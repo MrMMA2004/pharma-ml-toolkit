@@ -156,7 +156,6 @@ def test_the_honest_refusal_lanes(client):
     # a feature-space prior is refused with the molecular pointer:
     # train a feature prior over the GAN lane first (a 2-feature
     # dataset uploaded through the standard datasets route)
-    import io
 
     import pandas as pd
 

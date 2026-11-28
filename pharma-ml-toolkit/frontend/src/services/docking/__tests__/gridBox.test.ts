@@ -15,6 +15,7 @@ import {
   FAR_ORIGIN_ANGSTROM,
   formatCoord,
   REFERENCE_FRAME_NOTE,
+  spacingNoteFor,
   SPACING_NOTE,
   UNIT_NOTE,
   validateGridBox,
@@ -183,8 +184,16 @@ describe("formatting + pinned notes", () => {
     expect(REFERENCE_FRAME_NOTE).toContain("receptor's own coordinate frame");
   });
 
-  it("pins the spacing honesty (DockRequest carries no spacing field)", () => {
-    expect(SPACING_NOTE).toContain("not a DockRequest field");
+  it("pins the spacing honesty (the live value rides the dock request)", () => {
+    expect(SPACING_NOTE).toContain("rides the dock request");
+    expect(SPACING_NOTE).toContain("vina ignores it");
+    // DOCK-1: the live-value readout names the exact spacing + the
+    // engine's own npts rule, never an imagined default
+    expect(spacingNoteFor(0.75)).toContain("Grid spacing 0.75 Å");
+    expect(spacingNoteFor(0.75)).toContain("npts = round(size / spacing) + 1");
+    expect(spacingNoteFor(0.375)).toContain("Grid spacing 0.375 Å");
+    // a malformed spacing falls back to AutoDock's own default, stated
+    expect(spacingNoteFor(Number.NaN)).toContain("Grid spacing 0.375 Å");
   });
 
   it("pins the unit note (Å)", () => {

@@ -55,6 +55,7 @@ from pharmaml.exceptions import (
 from pharmaml.generative.diffusion import FeatureSpaceDiffusion
 from pharmaml.generative.gan import FeatureSpaceGAN
 from pharmaml.generative.genetic import GeneticOptimizer
+from pharmaml.generative.mcts import run_mcts_optimization
 from pharmaml.generative.moses_metrics import generation_metrics
 from pharmaml.generative.rl import run_rl_optimization
 from pharmaml.generative.rnn import SmilesRnn
@@ -1280,6 +1281,290 @@ def rl_optimize(req: RlOptimizeRequest, request: Request) -> dict:
         corpus=corpus,
         prior_epochs=req.prior_epochs,
         rl_kwargs=rl_kwargs,
+        iterations=req.iterations,
+        top_n=req.top_n,
+        prior_source=prior_source,
+        prior_record=prior_record,
+        bus=request.app.state.bus,
+        manager=manager,
+    )
+    return {"mode": "job", "job": record.public()}
+
+
+class MctsOptimizeRequest(BaseModel):
+    """POST /api/v1/generative/mcts-optimize — the tree-search body.
+
+    The objective spec rides the SAME vocabulary every optimize lane
+    serves (``_build_objective`` — one builder, one catalog, never a
+    second scoring authority); the tree policy is a session-trained
+    molecular RNN prior (``prior_id``, injected as the engine's own
+    ``policy`` callable) or the engine's own on-the-fly prior over an
+    inline corpus (or the engine's DEFAULT_CORPUS when neither is
+    given); ``prefix`` is ChemTSv2's extension mode -- root the tree at
+    a partial SMILES and search only its continuations.
+    """
+
+    objective: dict[str, Any]
+    # a session-trained molecular prior (POST /api/v1/generative/rnn/train)
+    # used as the tree POLICY; when None the engine trains its own prior
+    prior_id: str | None = None
+    # the on-the-fly prior's corpus (ignored — refused — with prior_id):
+    # inline SMILES, or None for the engine's own DEFAULT_CORPUS
+    smiles: list[str] | None = Field(
+        default=None, max_length=_MAX_INLINE_SMILES
+    )
+    prior_epochs: int = Field(default=8, ge=1, le=200)
+    # ChemTSv2's extension mode: root the tree at this partial SMILES
+    prefix: str = ""
+    # the engine's own optimize knobs (mirrored verbatim, bounds and all)
+    iterations: int = Field(default=16, ge=1, le=500)
+    c_val: float = Field(default=1.0, ge=0.0, le=100.0)
+    tree_policy: Literal["uct", "puct"] = "uct"
+    puct_c: float = Field(default=2.5, ge=0.0, le=100.0)
+    expansion_threshold: float = Field(default=0.995, gt=0.0, le=1.0)
+    simulation_num: int = Field(default=3, ge=1, le=100)
+    max_len: int = Field(default=80, ge=4, le=256)
+    seed: int = Field(default=42, ge=0, le=2**31 - 1)
+    top_n: int = Field(default=20, ge=1, le=100)
+    mode: Literal["job", "sync"] = "job"
+
+
+def _mcts_optimize_body(
+    objective_spec: dict[str, Any],
+    policy: Any,
+    corpus: list[str] | None,
+    prior_epochs: int,
+    mcts_kwargs: dict[str, Any],
+    prefix: str,
+    iterations: int,
+    top_n: int,
+    prior_source: str,
+    prior_record=None,
+    bus=None,
+    manager=None,
+    job_id: str | None = None,
+    cancel_event=None,
+) -> dict:
+    """Job/sync body: the REAL tree search (UCB1/PUCT over prefixes)."""
+    if cancel_event is not None and cancel_event.is_set():
+        raise CancelledJob("Cancelled before the MCTS assembly stage.")
+    if manager is not None and job_id is not None:
+        manager.report_progress(job_id, 5, "assembling the objective")
+    objective = _build_objective(objective_spec)
+    if manager is not None and job_id is not None:
+        manager.report_progress(
+            job_id, 12, f"the tree policy ({prior_source})"
+        )
+
+    def on_iteration(index: int) -> None:
+        # the cancellation seam (the RL lane's own precedent): a mid-run
+        # cancel lands BETWEEN cycles, before this cycle's selection —
+        # the engine's own hook
+        if cancel_event is not None and cancel_event.is_set():
+            raise CancelledJob(
+                f"Cancelled between MCTS cycles (after {index})"
+            )
+        if manager is not None and job_id is not None:
+            manager.report_progress(
+                job_id,
+                min(90, 12 + int(78.0 * (index + 1) / max(1, iterations))),
+                f"MCTS cycle {index + 1}/{iterations}",
+                event=EventType.ITERATION_UPDATE,
+            )
+
+    try:
+        result = run_mcts_optimization(
+            objective,
+            policy=policy,
+            corpus=corpus,
+            prior_epochs=prior_epochs,
+            prefix=prefix,
+            on_iteration=on_iteration,
+            **mcts_kwargs,
+        )
+    except (DataValidationError, ModelError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    if manager is not None and job_id is not None:
+        manager.report_progress(job_id, 92, "ranking the run")
+
+    # the per-cycle telemetry published through the SAME event the RL
+    # lane rides (TRAINING_METRICS): the mean/best score curves + the
+    # tree's own bookkeeping (unique molecules, cache hits) — the
+    # history the engine already computed, never a fabricated stream
+    if bus is not None:
+        bus.publish(
+            EventType.TRAINING_METRICS,
+            {
+                "stage": "mcts optimized",
+                "iterations": len(result.history),
+                "mean_scores": [
+                    json_safe(row.get("mean_score"))
+                    for row in result.history
+                ],
+                "best_scores": [
+                    json_safe(row.get("best_score"))
+                    for row in result.history
+                ],
+                "n_unique": [
+                    json_safe(row.get("n_unique"))
+                    for row in result.history
+                ],
+            },
+            job_id=job_id,
+        )
+
+    ranked = sorted(
+        zip(result.smiles, result.scores, result.breakdown),
+        key=lambda t: t[1],
+        reverse=True,
+    )
+    top = [
+        {"smiles": s, "score": json_safe(sc),
+         "breakdown": json_safe(br)}
+        for s, sc, br in ranked[:top_n]
+    ]
+    return {
+        "optimization": {
+            "best": result.best,
+            "best_score": json_safe(result.best_score),
+            "iterations": len(result.history),
+            "history": json_safe(result.history),
+            "metadata": json_safe(result.metadata),
+            "top": top,
+        },
+        "prior": prior_record.view() if prior_record is not None else None,
+        "note": (
+            "the ChemTSv2-style tree search over the REAL engine: UCB1 "
+            "or PUCT over SMILES prefixes, the expansion threshold's "
+            "adaptive branching, the dedup cache scoring every distinct "
+            "canonical molecule once; the history carries one record "
+            "per cycle (best/mean score, unique molecules, nodes, cache "
+            "hits) — the engine's own introspection, never a fabricated "
+            "stream"
+        ),
+    }
+
+
+@router.post("/mcts-optimize")
+def mcts_optimize(req: MctsOptimizeRequest, request: Request) -> dict:
+    """GEN-4 — the MCTS molecule designer (ChemTSv2's one-player game).
+
+    ``run_mcts_optimization`` over a session-trained prior injected as
+    the tree policy (``prior_id``) or the engine's own on-the-fly
+    prior; the objective spec rides the SAME vocabulary the GA and RL
+    lanes serve; a managed job with per-cycle telemetry (the RL lane's
+    event pattern) and cancellation BETWEEN cycles (the engine's own
+    ``on_iteration`` hook); ``prefix`` is ChemTSv2's extension mode.
+    """
+    # the objective spec validated up front (both modes): an unknown
+    # kind is a client error, not an asynchronous job failure
+    _build_objective(req.objective)
+
+    policy = None
+    prior_record = None
+    corpus = None
+    prior_source = "engine's on-the-fly prior over the DEFAULT_CORPUS"
+    if req.prior_id is not None:
+        if req.smiles is not None:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    "pass prior_id or an inline corpus (smiles), not both — "
+                    "the MCTS lane never silently ignores a corpus"
+                ),
+            )
+        prior_record = request.app.state.prior_store.get(req.prior_id)
+        if prior_record is None:
+            raise HTTPException(
+                status_code=404, detail="Unknown prior_id."
+            )
+        if not isinstance(prior_record.model, SmilesRnn):
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    f"prior {req.prior_id} is a feature-space prior; the "
+                    "MCTS lane needs a MOLECULAR prior trained through "
+                    "POST /api/v1/generative/rnn/train"
+                ),
+            )
+        # the engine's own policy protocol: the trained RNN's
+        # next-token distribution IS the callable the search rides
+        policy = prior_record.model.next_token_distribution
+        prior_source = f"session prior {req.prior_id}"
+    elif req.smiles is not None:
+        corpus = [s for s in req.smiles if isinstance(s, str) and s.strip()]
+        if len(corpus) < 5:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    "an on-the-fly prior corpus needs at least 5 SMILES "
+                    "strings (the prior-train lane's own minimum)"
+                ),
+            )
+        prior_source = f"engine's on-the-fly prior over {len(corpus)} SMILES"
+
+    # ChemTSv2's extension mode pre-flighted up front (the DL-1 rule):
+    # a prefix with no room to grow is a client error, never an
+    # asynchronous job failure — the engine's own bound, mirrored here
+    if not isinstance(req.prefix, str):
+        raise HTTPException(
+            status_code=422,
+            detail=f"prefix must be a str, got {req.prefix!r}",
+        )
+    if len(req.prefix) >= req.max_len:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"prefix ({len(req.prefix)} chars) must be shorter than "
+                f"max_len ({req.max_len}) — there is no room to grow"
+            ),
+        )
+
+    mcts_kwargs = {
+        "iterations": req.iterations,
+        "c_val": req.c_val,
+        "tree_policy": req.tree_policy,
+        "puct_c": req.puct_c,
+        "expansion_threshold": req.expansion_threshold,
+        "simulation_num": req.simulation_num,
+        "max_len": req.max_len,
+        "seed": req.seed,
+    }
+    manager = request.app.state.job_manager
+    if req.mode == "sync":
+        return {
+            "mode": "sync",
+            **_mcts_optimize_body(
+                req.objective, policy, corpus, req.prior_epochs,
+                mcts_kwargs, req.prefix, req.iterations, req.top_n,
+                prior_source,
+                prior_record=prior_record, bus=request.app.state.bus,
+            ),
+        }
+    record = manager.submit(
+        "generative.mcts-optimize",
+        "generative-ai",
+        _mcts_optimize_body,
+        configuration={
+            "objective": req.objective,
+            "prior_id": req.prior_id,
+            "corpus": (
+                f"inline ({len(corpus)} SMILES)"
+                if corpus is not None
+                else ("none" if req.prior_id is not None else "DEFAULT_CORPUS")
+            ),
+            "prefix": req.prefix or "none",
+            "iterations": req.iterations,
+            "tree_policy": req.tree_policy,
+            "seed": req.seed,
+        },
+        objective_spec=req.objective,
+        policy=policy,
+        corpus=corpus,
+        prior_epochs=req.prior_epochs,
+        mcts_kwargs=mcts_kwargs,
+        prefix=req.prefix,
         iterations=req.iterations,
         top_n=req.top_n,
         prior_source=prior_source,

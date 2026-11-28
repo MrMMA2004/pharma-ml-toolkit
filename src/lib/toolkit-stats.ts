@@ -97,7 +97,18 @@
     pin: the fifth set's rows -- the 7 DL-3 API tests + the 5 DL-4
     API tests + the 4 GEN-3 API tests + the 6 DL-3 + 6 DL-4 + 7
     GEN-3 drift-guard tests). */
-export const SHIPPED_TEST_COUNT = 8509;
+/*  r385 re-true (the v1.2.257 sixth-set ship, measurement-last): the
+    sixth 3-item set's lanes land -- GEN-4 (the MCTS designer: 5 API +
+    9 vitest + the drift guard), DOCK-1 (the spacing lane: 3 API + the
+    gridBox/viewer vitest pair + the trued drift guard), DOCK-2 (the
+    durable campaign: 4 API incl. the PATH-shimmed stand-in vina
+    end-to-end + the campaign card + its vitest pair + the drift
+    guard) -- 8,540 collected / 0 errors (the tail-session's own
+    pre-pair reading of 8,529 superseded: the continuation completed
+    the missing DOCK-2 vitest pair + drift guard, and re-measured at
+    the FINAL fixed point after the rollback recovery restored the
+    stale md-route content that had silenced part of the collection). */
+export const SHIPPED_TEST_COUNT = 8540;
 
 /*  r366 (the part18 all-phases verification pass, the owner-directed
     firing): the collection re-measured LIVE at the r365 terminal
@@ -190,7 +201,13 @@ export const SHIPPED_TEST_COUNT = 8509;
     client-parser tests) + the 13-test DL-4 pair (the 5 mpnn-lane
     page tests + the 8 client-parser tests) + the 8-test GEN-3 pair
     (the 2 rl-lane page tests + the 6 client-parser tests)). */
-export const SHIPPED_COMPONENT_TEST_COUNT = 508;
+/*  r385 re-true (measurement-last): vitest 527/527 over 71 files
+    (the +19/+4 over the r384 pin: the GEN-4 MctsLane page pair +
+    the mcts-client pair + the DOCK-2 CampaignLane page pair + the
+    campaign-client pair; tsc 0 across the whole frontend; the
+    tail-session's pre-pair reading 517/69 superseded by the
+    continuation's completed DOCK-2 vitest pair). */
+export const SHIPPED_COMPONENT_TEST_COUNT = 527;
 
 /*  r366 re-true: the vitest suite re-measured live at the r365
     terminal -- 346/346 over 39 files (54.36s). The r361-era pin 337
@@ -362,7 +379,14 @@ export const SHIPPED_COMPONENT_TEST_COUNT = 508;
     256-zip homes (the toolkit's download/ + dist-archive/); the
     byte growth over 1,017,905,081 B is the 256 zips + the
     re-executed notebook outputs + the fifth set's own lanes). */
-export const SHIPPED_FILE_COUNT = 1968;
+/*  r385 re-true (measurement-last, the committed census_210
+    semantics): 1,980 files (the +12 over the r384 pin = the sixth
+    set's six new pytest files + the four vitest pair files + the
+    two new in-tree 257-zip homes, net of the swept resurrection
+    ghosts; the DOCK-2 drift guard riding the continuation's
+    close-out; bytes 1,132,393,638 B per the replica walk — the
+    same reading the live page render takes). */
+export const SHIPPED_FILE_COUNT = 1980;
 
 /*  r366 re-true (measurement-last): the offline census replica
     re-walked the toolkit tree at the r365 terminal AFTER this
@@ -608,7 +632,14 @@ export const SHIPPED_FILE_COUNT = 1968;
     records (the counter's r384 note + the worklog's R384 entry) and
     re-measured: 617,971 lines (the +69 over the recovered 617,902 =
     the three completed entries; files unchanged at 1,968). */
-export const SHIPPED_SOURCE_LINES = 617971;
+/*  r385 re-true (measurement-last under the census_210 countLines
+    semantics): 620,419 lines (the +2,448 over the r384 pin: the
+    three rows' routes/engines/cards + the six new test files + the
+    campaign vitest pair + the DOCK-2 drift guard + the contract
+    re-export + the roadmap execution-log entries + the CHANGELOG
+    lead + the ledger carriers; the tail-session's pre-pair reading
+    619,650 superseded). */
+export const SHIPPED_SOURCE_LINES = 620419;
 
 /*  r366-continuation re-true (measurement-last): the firing's
     close-out correction (the drift-guard figure 202 -> 130 and the

@@ -22,7 +22,9 @@
  * * the honesty rules — every atom rendered is a record that actually
  *   arrived (the page's own PDBQT parse; the viewer renders only what
  *   its props carry, never an imagined structure); the spacing note
- *   states that the backend DockRequest carries no spacing field; the
+ *   states the LIVE grid spacing the dock request serializes (DOCK-1:
+ *   the value + the engine's own npts rule — vina's ignoring stated,
+ *   never silent); the
  *   WebGL-unavailable fallback is an honest rendered card, never a
  *   blank canvas;
  * * the required controls — protein / grid-box / ligand /
@@ -52,7 +54,7 @@ import {
   countAtomsInBox,
   formatCoord,
   REFERENCE_FRAME_NOTE,
-  SPACING_NOTE,
+  spacingNoteFor,
   UNIT_NOTE,
   validateGridBox,
 } from "@/services/docking/gridBox";
@@ -80,6 +82,8 @@ export interface GridBoxViewerProps {
     readonly sizeY: number;
     readonly sizeZ: number;
   };
+  /** DOCK-1 — the live grid spacing the dock request will serialize. */
+  readonly spacing: number;
 }
 
 type WebglSupport = "unchecked" | "available" | "unavailable";
@@ -232,6 +236,7 @@ export function GridBoxViewer({
   receptorDiagnostics,
   ligand,
   config,
+  spacing,
 }: GridBoxViewerProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const sceneRef = useRef<SceneRefs | null>(null);
@@ -676,7 +681,9 @@ export function GridBoxViewer({
             {formatCoord(config.sizeY)} × {formatCoord(config.sizeZ)} Å
           </p>
           <p className="text-xs text-[var(--color-muted-foreground)]">{REFERENCE_FRAME_NOTE}</p>
-          <p className="text-xs text-[var(--color-muted-foreground)]">{SPACING_NOTE}</p>
+          <p className="text-xs text-[var(--color-muted-foreground)]" data-spacing-note="live">
+            {spacingNoteFor(spacing)}
+          </p>
         </CardContent>
       </Card>
     );
@@ -794,7 +801,9 @@ export function GridBoxViewer({
           </p>
         ) : null}
         <p className="text-xs text-[var(--color-muted-foreground)]">{REFERENCE_FRAME_NOTE}</p>
-        <p className="text-xs text-[var(--color-muted-foreground)]">{SPACING_NOTE}</p>
+        <p className="text-xs text-[var(--color-muted-foreground)]" data-spacing-note="live">
+          {spacingNoteFor(spacing)}
+        </p>
       </CardContent>
     </Card>
   );

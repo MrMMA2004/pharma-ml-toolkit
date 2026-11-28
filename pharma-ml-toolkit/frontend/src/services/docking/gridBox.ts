@@ -70,11 +70,23 @@ export const REFERENCE_FRAME_NOTE =
   "The grid box is drawn in the receptor's own coordinate frame — the viewer never shifts, rescales, or rotates the protein.";
 
 /**
- * The pinned spacing honesty note (Phase 9's "where supported" rule):
- * the backend DockRequest carries center + size only.
+ * The pinned spacing honesty note (DOCK-1 — the live-value rule):
+ * the backend DockRequest now carries the AutoDock4 grid spacing the
+ * engine always took; the note states the LIVE value the request will
+ * serialize, never an imagined default.
  */
 export const SPACING_NOTE =
-  "Grid spacing is not a DockRequest field — the docking engine's own grid spacing default applies, so no spacing control is rendered.";
+  "Grid spacing (AutoDock4 quantization) rides the dock request — vina ignores it (its box is sized in Å directly).";
+
+/** The live-spacing readout: the note names the exact value + the npts rule. */
+export function spacingNoteFor(spacing: number): string {
+  const value = Number.isFinite(spacing) && spacing > 0 ? spacing : 0.375;
+  return (
+    `Grid spacing ${value} Å rides the dock request — AutoDock4 quantises ` +
+    `the box to npts = round(size / spacing) + 1 per axis; vina ignores it ` +
+    `(its box is sized in Å directly).`
+  );
+}
 
 /** The pinned unit note (Phase 9's "Show … units" rule). */
 export const UNIT_NOTE = "All coordinates and dimensions are Ångström (Å).";

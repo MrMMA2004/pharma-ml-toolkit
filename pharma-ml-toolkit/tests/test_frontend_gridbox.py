@@ -112,18 +112,33 @@ def test_the_reference_frame_note_is_pinned_and_renders() -> None:
     assert "REFERENCE_FRAME_NOTE" in viewer, "the frame note must render verbatim in the viewer"
 
 
-def test_the_spacing_note_is_pinned_and_the_backend_has_no_spacing_field() -> None:
+def test_the_spacing_note_is_pinned_and_the_backend_carries_the_field() -> None:
+    """DOCK-1 (round 385) trued the three-way honesty: the request now
+    CARRIES the AutoDock4 grid quantization (0.375 default, forwarded
+    verbatim; vina's ignoring it stated), the lane's note states the
+    LIVE value (spacingNoteFor) and the viewer renders it."""
     lane = _read(SERVICES / "gridBox.ts")
     viewer = _read(COMPONENTS / "GridBoxViewer.tsx")
     route = _read(DOCKING_ROUTE)
-    assert "not a DockRequest field" in lane
-    assert "SPACING_NOTE" in viewer, "the spacing note must render verbatim"
-    # the backend DockRequest schema really carries no spacing field
+    assert "rides the dock request" in lane, (
+        "the spacing note must state that the field rides the request"
+    )
+    assert "vina ignores it" in lane
+    assert "export function spacingNoteFor(" in lane, (
+        "the live-value readout helper must stay"
+    )
+    assert "spacingNoteFor(spacing)" in viewer, (
+        "the viewer must render the LIVE spacing, never a stale constant"
+    )
+    # the backend DockRequest schema now carries the spacing field with
+    # the engine-mirrored bounds
     request = route[route.index("class DockRequest") :]
     request = request[: request.index("\n\n@")]
-    assert "spacing" not in request, (
-        "if the backend ever grows a spacing field, the honest note and "
-        "the rendered control must be trued together"
+    assert "spacing: float = Field(default=0.375, gt=0.0, le=2.0)" in request, (
+        "the DockRequest spacing field (or its bounds) drifted"
+    )
+    assert "spacing=spacing," in route, (
+        "the dock route must forward spacing verbatim into the engine"
     )
     assert "center: list[float]" in request and "size: list[float]" in request
 

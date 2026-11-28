@@ -30,8 +30,11 @@ import {
 import { getEventStream } from "@/services/websocket/client";
 import {
   dockingApi,
+  parseCampaignResultView,
   parseDockRows,
   parseJobProgressPayload,
+  type CampaignCensusView,
+  type CampaignResultView,
   type ConsensusResponse,
   type ContactAtomFields,
   type ContactsResponse,
@@ -643,6 +646,9 @@ export function DockingPage() {
   const [dockEngine, setDockEngine] = useState<"vina" | "autodock4">("vina");
   const [exhaustiveness, setExhaustiveness] = useState(8);
   const [numModes, setNumModes] = useState(9);
+  // DOCK-1 — the AutoDock4 grid quantization riding the dock request
+  // (vina ignores it — stated, never silent)
+  const [gridSpacing, setGridSpacing] = useState(0.375);
   const [workers, setWorkers] = useState(1);
   const [dockSeed, setDockSeed] = useState(0);
   const [timeoutS, setTimeoutS] = useState(3600);
@@ -936,6 +942,7 @@ export function DockingPage() {
         engine: dockEngine,
         center: [centerX, centerY, centerZ],
         size: [sizeX, sizeY, sizeZ],
+        spacing: gridSpacing,
         exhaustiveness,
         numModes,
         workers,
@@ -955,7 +962,7 @@ export function DockingPage() {
     }
   }, [
     ligands, receptorText, dockEngine, centerX, centerY, centerZ,
-    sizeX, sizeY, sizeZ, exhaustiveness, numModes, workers, dockSeed,
+    sizeX, sizeY, sizeZ, gridSpacing, exhaustiveness, numModes, workers, dockSeed,
     timeoutS, dockMode,
   ]);
 
@@ -966,6 +973,144 @@ export function DockingPage() {
       setDockError(describeError(error));
     }
   }, []);
+
+  // DOCK-2 — the durable, resumable campaign lane (the roadmap's
+  // row 20): named ligand PDBQT entries pasted as
+  // "=== name ==="-marked blocks, the same box the dock lane rides,
+  // the resume census read lane
+  const [campaignIdInput, setCampaignIdInput] = useState("");
+  const [campaignLigandsText, setCampaignLigandsText] = useState("");
+  const [campaignBusy, setCampaignBusy] = useState(false);
+  const [campaignJobId, setCampaignJobId] = useState<string | null>(null);
+  const [campaignError, setCampaignError] = useState<string | null>(null);
+  const [campaignResult, setCampaignResult] = useState<
+    CampaignResultView | null
+  >(null);
+  const [campaignCensus, setCampaignCensus] = useState<
+    CampaignCensusView | null
+  >(null);
+  const [campaignLastId, setCampaignLastId] = useState<string | null>(null);
+  const [campaignSkipExisting, setCampaignSkipExisting] = useState(true);
+
+  const parseCampaignEntries = useCallback((): {
+    name: string;
+    text: string;
+  }[] | string => {
+    // the "=== name ==="-marked blocks: the client pre-flight parses
+    // the paste lane BEFORE any request fires (the DL-1 rule)
+    const entries: { name: string; text: string }[] = [];
+    const blocks = campaignLigandsText.split(/^=== (.+?) ===$/m);
+    // split yields [pre, name1, text1, name2, text2, ...]
+    for (let i = 1; i + 1 < blocks.length + 1; i += 2) {
+      const name = (blocks[i] ?? "").trim();
+      const text = (blocks[i + 1] ?? "").trim();
+      if (name === "" || text === "") {
+        return "every campaign ligand needs a non-empty name and PDBQT text";
+      }
+      if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(name)) {
+        return (
+          `the ligand name ${JSON.stringify(name)} must be filename-safe ` +
+          "[A-Za-z0-9][A-Za-z0-9._-]{0,63}"
+        );
+      }
+      entries.push({ name, text });
+    }
+    if (entries.length === 0) {
+      return "the campaign lane needs at least one " +
+        '\"=== name ===\"-marked ligand PDBQT block';
+    }
+    const names = entries.map((entry) => entry.name);
+    if (new Set(names).size !== names.length) {
+      return "ligand names must be unique within the campaign";
+    }
+    return entries;
+  }, [campaignLigandsText]);
+
+  const handleCampaignSubmit = useCallback(async () => {
+    setCampaignBusy(true);
+    setCampaignError(null);
+    setCampaignJobId(null);
+    setCampaignResult(null);
+    setCampaignCensus(null);
+    try {
+      const entries = parseCampaignEntries();
+      if (typeof entries === "string") {
+        throw new Error(entries);
+      }
+      const response = await dockingApi.campaignSubmit({
+        campaignId: campaignIdInput.trim() === "" ? null : campaignIdInput.trim(),
+        ligands: entries,
+        receptorPdbqt: receptorText,
+        center: [centerX, centerY, centerZ],
+        size: [sizeX, sizeY, sizeZ],
+        spacing: gridSpacing,
+        exhaustiveness,
+        numModes,
+        workers,
+        seed: dockSeed,
+        timeoutS,
+        skipExisting: campaignSkipExisting,
+      });
+      setCampaignLastId(response.campaign_id);
+      setCampaignCensus(response.census);
+      setCampaignJobId(response.job.job_id);
+    } catch (error) {
+      setCampaignError(describeError(error));
+    } finally {
+      setCampaignBusy(false);
+    }
+  }, [
+    parseCampaignEntries,
+    campaignIdInput,
+    receptorText,
+    centerX,
+    centerY,
+    centerZ,
+    sizeX,
+    sizeY,
+    sizeZ,
+    gridSpacing,
+    exhaustiveness,
+    numModes,
+    workers,
+    dockSeed,
+    timeoutS,
+    campaignSkipExisting,
+  ]);
+
+  const handleCampaignResult = useCallback((result: unknown) => {
+    try {
+      const view = parseCampaignResultView(
+        result,
+        "campaign job result",
+      );
+      setCampaignResult(view);
+      setCampaignCensus(view.census);
+    } catch (error) {
+      setCampaignError(describeError(error));
+    }
+  }, []);
+
+  const handleCampaignCensus = useCallback(async () => {
+    const id = campaignLastId ?? campaignIdInput.trim();
+    if (id === "") {
+      setCampaignError(
+        "the census read lane needs a campaign id (submit first or paste one)",
+      );
+      return;
+    }
+    setCampaignBusy(true);
+    setCampaignError(null);
+    try {
+      const view = await dockingApi.campaignCensus(id);
+      setCampaignCensus(view.census);
+      setCampaignLastId(view.campaign_id);
+    } catch (error) {
+      setCampaignError(describeError(error));
+    } finally {
+      setCampaignBusy(false);
+    }
+  }, [campaignLastId, campaignIdInput]);
 
   // stage 6's live telemetry: the dock job's per-ligand job.progress
   // envelopes (progress-only — the rows come from the REST relay)
@@ -1929,6 +2074,7 @@ export function DockingPage() {
             sizeY,
             sizeZ,
           }}
+          spacing={gridSpacing}
         />
       </StageHeader>
 
@@ -2174,6 +2320,25 @@ export function DockingPage() {
                   </select>
                 </label>
                 <label className="flex flex-col gap-1">
+                  spacing (Å) — AutoDock4 grids
+                  <input
+                    type="number"
+                    min={0.1}
+                    max={2}
+                    step={0.125}
+                    value={gridSpacing}
+                    aria-label="grid spacing"
+                    onChange={(event) =>
+                      setGridSpacing(Number(event.target.value))
+                    }
+                    className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
+                  />
+                  <span className="text-[10px] text-[var(--color-muted-foreground)]">
+                    npts = round(size / spacing) + 1 per axis — vina ignores
+                    this (its box is sized in Å directly)
+                  </span>
+                </label>
+                <label className="flex flex-col gap-1">
                   exhaustiveness (1–64)
                   <input
                     type="number"
@@ -2331,6 +2496,167 @@ export function DockingPage() {
             and the engine from stage 5.
           </p>
         )}
+
+        <Card className="mt-4" data-testid="campaign-card">
+          <CardHeader>
+            <CardTitle className="text-base">
+              The durable, resumable campaign (DOCK-2)
+            </CardTitle>
+            <CardDescription>
+              POST /api/v1/docking/campaign — the REAL run_vina_batch
+              with skip-existing resume over a durable per-campaign
+              folder: cancel at ligand N and every completed pose
+              survives on disk; re-submit with the same campaign_id to
+              skip the completed ligands.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {campaignError !== null ? (
+              <ErrorBanner message={campaignError} />
+            ) : null}
+            <label className="flex flex-col gap-1 text-xs">
+              campaign id (blank = mint a new durable campaign)
+              <input
+                value={campaignIdInput}
+                onChange={(event) => setCampaignIdInput(event.target.value)}
+                placeholder={campaignLastId ?? "campaign-…"}
+                aria-label="the campaign id"
+                className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 font-mono text-xs"
+              />
+            </label>
+            <label className="mt-3 flex flex-col gap-1 text-xs">
+              the campaign ligands (one{" "}
+              <span className="font-mono">=== name ===</span>-marked PDBQT
+              block per ligand)
+              <textarea
+                value={campaignLigandsText}
+                onChange={(event) =>
+                  setCampaignLigandsText(event.target.value)
+                }
+                aria-label="the campaign ligand PDBQT blocks"
+                rows={6}
+                placeholder={"=== lig1 ===\nROOT\nENDROOT\nTER\nEND\n=== lig2 ===\nROOT\nENDROOT\nTER\nEND"}
+                className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 font-mono text-xs"
+              />
+            </label>
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <label className="flex items-center gap-2 text-xs text-[var(--color-muted-foreground)]">
+                <input
+                  type="checkbox"
+                  checked={campaignSkipExisting}
+                  onChange={(event) =>
+                    setCampaignSkipExisting(event.target.checked)
+                  }
+                />
+                skip existing (the resume lane)
+              </label>
+              <Button
+                onClick={() => void handleCampaignSubmit()}
+                disabled={campaignBusy || campaignJobId !== null}
+                data-testid="campaign-submit"
+              >
+                {campaignBusy ? "submitting…" : "Run the campaign"}
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => void handleCampaignCensus()}
+                disabled={campaignBusy}
+                data-testid="campaign-census-read"
+              >
+                read the census
+              </Button>
+            </div>
+            <p className="mt-2 text-xs leading-relaxed text-[var(--color-muted-foreground)]">
+              The campaign rides the same box + spacing the dock lane
+              carries (the conf is Vina&apos;s own vocabulary — the box
+              sized in Å directly). The engine&apos;s own file-presence
+              heuristic decides the skip: it does not match ligand
+              content, configuration, engine, or seed — its stated
+              caveat.
+            </p>
+            {campaignCensus !== null ? (
+              <p
+                className="mt-2 text-xs text-[var(--color-foreground)]"
+                data-testid="campaign-census-view"
+              >
+                the census: {campaignCensus.total} ligands ·{" "}
+                {campaignCensus.docked} already docked ·{" "}
+                {campaignCensus.remaining} to go ·{" "}
+                {campaignCensus.collisions} name collisions
+              </p>
+            ) : null}
+            {campaignJobId !== null ? (
+              <div className="mt-3">
+                <JobRunCard
+                  jobId={campaignJobId}
+                  resultLabel="the campaign result relay"
+                  onResult={handleCampaignResult}
+                />
+              </div>
+            ) : null}
+            {campaignResult !== null ? (
+              <div className="mt-3" data-testid="campaign-result-view">
+                <p className="text-sm text-[var(--color-foreground)]">
+                  {campaignResult.n_ligands} ligands ·{" "}
+                  {campaignResult.n_ok} ok ·{" "}
+                  {campaignResult.n_failed} failed ·{" "}
+                  {campaignResult.n_skipped} skipped (the resume lane) —
+                  campaign {campaignResult.campaign_id}
+                </p>
+                <div className="mt-2 max-h-48 overflow-auto rounded-lg border border-[var(--color-border)]">
+                  <table className="w-full border-collapse text-xs">
+                    <thead className="sticky top-0 bg-[var(--color-muted)]">
+                      <tr>
+                        {["log", "ok", "skipped", "seconds", "error"].map(
+                          (header) => (
+                            <th
+                              key={header}
+                              scope="col"
+                              className="whitespace-nowrap px-3 py-2 text-left font-semibold text-[var(--color-foreground)]"
+                            >
+                              {header}
+                            </th>
+                          ),
+                        )}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {campaignResult.rows.map((row, i) => (
+                        <tr
+                          key={i}
+                          className={
+                            row.skipped
+                              ? "border-t border-[var(--color-border)] bg-[var(--color-muted)]"
+                              : "border-t border-[var(--color-border)]"
+                          }
+                        >
+                          <td className="whitespace-nowrap px-3 py-1.5 font-mono text-[10px] text-[var(--color-muted-foreground)]">
+                            {row.log_file ?? "—"}
+                          </td>
+                          <td className="px-3 py-1.5 text-[var(--color-muted-foreground)]">
+                            {String(row.ok)}
+                          </td>
+                          <td
+                            className="px-3 py-1.5 text-[var(--color-muted-foreground)]"
+                            data-skipped={row.skipped ? "true" : undefined}
+                          >
+                            {String(row.skipped)}
+                          </td>
+                          <td className="px-3 py-1.5 text-[var(--color-muted-foreground)]">
+                            {formatValue(row.seconds)}
+                          </td>
+                          <td className="px-3 py-1.5 text-[10px] text-[var(--color-muted-foreground)]">
+                            {row.error ?? ""}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            ) : null}
+          </CardContent>
+        </Card>
       </StageHeader>
 
       <StageHeader

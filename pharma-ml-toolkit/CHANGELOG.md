@@ -1,3 +1,43 @@
+## [1.2.257] — 2026-11-29 — round 385 (the 178th recorded run: the WORKFLOW_ENHANCEMENT_ROADMAP continues — the sixth 3-item set, three rows one after another: GEN-4 + DOCK-1 + DOCK-2, the set closed in one round)
+
+- **GEN-4 (the roadmap's row 18 — the MCTS molecule designer)**: the
+  ChemTSv2-style one-player game at last reachable from the GUI:
+  `POST /api/v1/generative/mcts-optimize` over the REAL
+  `generative/mcts.py` engine (UCB1/PUCT over SMILES prefixes, the
+  expansion threshold's adaptive branching, the dedup cache scoring
+  every distinct canonical molecule once). The objective spec rides
+  the SAME builder the GA/RL lanes serve; a session prior rides the
+  lane as the tree POLICY (the engine's own
+  `next_token_distribution` protocol) or the engine's on-the-fly
+  prior; ChemTSv2's extension mode (`prefix`) is pre-flighted up
+  front (a prefix with no room to grow is a 422, never an async job
+  failure); per-cycle TRAINING_METRICS telemetry and cancellation
+  BETWEEN cycles through the engine's own new `on_iteration` hook
+  (the full generative engine suite re-run green after the
+  extension); the method selector's FOURTH card + the MCTS execution
+  block (the tree-policy select, the prefix input, the
+  cycles/policy-rule/seed controls, the verdict card with the
+  leaderboard + the per-cycle step curve through PlotlyFigure).
+- **DOCK-1 (the roadmap's row 19 — the spacing lane)**: the AutoDock4
+  grid quantization the engine always carried is now a request
+  field: `spacing: float = 0.375` rides `DockRequest` (the
+  engine-mirrored finite-and-positive bounds with the route's
+  sanity cap) and forwards verbatim into
+  `dock_smiles_array(spacing=...)`; vina's ignoring it is STATED in
+  the route docstring, the engine-stage input's own note, and the
+  GridBoxViewer's live-value readout (`spacingNoteFor(spacing)` —
+  the exact spacing + the `npts = round(size / spacing) + 1` rule).
+- **DOCK-2 (the roadmap's row 20 — the durable, resumable campaign)**:
+  `POST /api/v1/docking/campaign` (job mode) + the census read lane
+  over the REAL `run_vina_batch(skip_existing=...)` engine grown the
+  `on_ligand` cancellation seam: every pose + log lands under a
+  durable per-campaign folder in the persistence data dir; the
+  pre-flight resume census rides the submit answer AND
+  `GET /api/v1/docking/campaign/{id}/census`; a cancelled screen is
+  a PARTIAL RESULT (the durable folder), never a total loss.
+  The Run Docking stage's campaign card carries the id input, the
+  `=== name ===`-marked ligand paste lane, the skip-existing
+  toggle, the census readout, and the per-ligand rows.
 ## [1.2.256] — 2026-11-28 — round 384 (the 177th recorded run: the WORKFLOW_ENHANCEMENT_ROADMAP continues — the fifth 3-item set, three rows one after another: DL-3 + DL-4 + GEN-3, the set closed in one round; trace 1a2228bc4dbfa515)
 
 - **DL-3 (the roadmap's row 15 — the efficiency lab)**: the weight

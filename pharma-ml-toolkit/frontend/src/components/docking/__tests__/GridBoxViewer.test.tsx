@@ -52,6 +52,7 @@ describe("GridBoxViewer — the empty state", () => {
         receptorDiagnostics={null}
         ligand={null}
         config={SANE_CONFIG}
+        spacing={0.375}
       />,
     );
     expect(screen.getByText("No receptor atoms arrived yet.")).toBeInTheDocument();
@@ -70,10 +71,22 @@ describe("GridBoxViewer — the empty state", () => {
         receptorDiagnostics={null}
         ligand={null}
         config={SANE_CONFIG}
+        spacing={0.375}
       />,
     );
     expect(screen.getAllByText(/never shifts, rescales, or rotates/).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/not a DockRequest field/).length).toBeGreaterThan(0);
+    // DOCK-1: the LIVE spacing value rides the note (never an
+    // imagined default), the vina-ignores-it rule stated
+    expect(
+      screen.getAllByText(/Grid spacing 0\.375 Å rides the dock request/)
+        .length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.getAllByText(/npts = round\(size \/ spacing\) \+ 1/).length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.getAllByText(/vina ignores it/).length,
+    ).toBeGreaterThan(0);
   });
 });
 
@@ -85,6 +98,7 @@ describe("GridBoxViewer — the fallback + readout lane (jsdom: no WebGL)", () =
         receptorDiagnostics={null}
         ligand={null}
         config={SANE_CONFIG}
+        spacing={0.375}
       />,
     );
     expect(
@@ -102,6 +116,7 @@ describe("GridBoxViewer — the fallback + readout lane (jsdom: no WebGL)", () =
         receptorDiagnostics={null}
         ligand={null}
         config={SANE_CONFIG}
+        spacing={0.375}
       />,
     );
     expect(screen.getByText(/center \(1\.00, 0\.50, 0\.20\) Å/)).toBeInTheDocument();
@@ -120,6 +135,7 @@ describe("GridBoxViewer — the fallback + readout lane (jsdom: no WebGL)", () =
         receptorDiagnostics={null}
         ligand={null}
         config={SANE_CONFIG}
+        spacing={0.375}
       />,
     );
     const protein = screen.getByRole("checkbox", { name: "Protein" });
@@ -140,6 +156,7 @@ describe("GridBoxViewer — the fallback + readout lane (jsdom: no WebGL)", () =
         receptorDiagnostics={null}
         ligand={null}
         config={SANE_CONFIG}
+        spacing={0.375}
       />,
     );
     const protein = screen.getByRole("checkbox", { name: "Protein" });
@@ -157,6 +174,7 @@ describe("GridBoxViewer — the fallback + readout lane (jsdom: no WebGL)", () =
         receptorDiagnostics={null}
         ligand={null}
         config={SANE_CONFIG}
+        spacing={0.375}
       />,
     );
     expect(screen.queryByText(/must be positive/)).toBeNull();
@@ -170,6 +188,7 @@ describe("GridBoxViewer — the fallback + readout lane (jsdom: no WebGL)", () =
         receptorDiagnostics={null}
         ligand={null}
         config={{ ...SANE_CONFIG, sizeX: 0 }}
+        spacing={0.375}
       />,
     );
     expect(screen.getByText(/Every box dimension must be positive/)).toBeInTheDocument();
@@ -182,6 +201,7 @@ describe("GridBoxViewer — the fallback + readout lane (jsdom: no WebGL)", () =
         receptorDiagnostics={null}
         ligand={null}
         config={{ centerX: 400, centerY: 400, centerZ: 400, sizeX: 5, sizeY: 5, sizeZ: 5 }}
+        spacing={0.375}
       />,
     );
     expect(screen.getByText(/No receptor atoms fall inside the box/)).toBeInTheDocument();
@@ -194,6 +214,7 @@ describe("GridBoxViewer — the fallback + readout lane (jsdom: no WebGL)", () =
         receptorDiagnostics="2 malformed records skipped (counted, never silent)"
         ligand={null}
         config={SANE_CONFIG}
+        spacing={0.375}
       />,
     );
     expect(
@@ -215,6 +236,7 @@ describe("GridBoxViewer — the fallback + readout lane (jsdom: no WebGL)", () =
           diagnostics: null,
         }}
         config={SANE_CONFIG}
+        spacing={0.375}
       />,
     );
     const ligand = screen.getByRole("checkbox", { name: "Ligand" });
@@ -233,6 +255,7 @@ describe("GridBoxViewer — the fallback + readout lane (jsdom: no WebGL)", () =
           diagnostics: null,
         }}
         config={SANE_CONFIG}
+        spacing={0.375}
       />,
     );
     expect(

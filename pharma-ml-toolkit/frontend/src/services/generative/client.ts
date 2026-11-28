@@ -296,6 +296,66 @@ export interface RlJobResponse {
 
 export type RlOptimizeResponse = RlJobResponse | RlOptimizeResult;
 
+/** GEN-4 — the MCTS lane's submission options (the route's own knobs). */
+export interface MctsOptimizeOptions {
+  /** The objective spec (the SAME vocabulary the GA/RL lanes ride). */
+  readonly objective: Record<string, unknown>;
+  /** a session-trained molecular prior used as the tree POLICY, or null */
+  readonly priorId: string | null;
+  /** an inline on-the-fly prior corpus (or null for DEFAULT_CORPUS) */
+  readonly smiles: readonly string[] | null;
+  readonly priorEpochs: number;
+  /** ChemTSv2's extension mode: root the tree at a partial SMILES */
+  readonly prefix: string;
+  readonly iterations: number;
+  readonly cVal: number;
+  readonly treePolicy: "uct" | "puct";
+  readonly puctC: number;
+  readonly expansionThreshold: number;
+  readonly simulationNum: number;
+  readonly maxLen: number;
+  readonly seed: number;
+  readonly topN: number;
+  readonly mode?: "job" | "sync";
+}
+
+/** GEN-4 — one MCTS cycle row (the engine's own introspection). */
+export interface MctsCycleRow {
+  readonly cycle: number;
+  readonly best_score: number | null;
+  readonly best_smiles: string | null;
+  readonly mean_score: number | null;
+  readonly n_unique: number | null;
+  readonly n_nodes: number | null;
+  readonly cache_hits: number | null;
+}
+
+/** GEN-4 — the mcts-optimize answer's optimization block. */
+export interface MctsOptimizationView {
+  readonly best: string | null;
+  readonly best_score: number | null;
+  readonly iterations: number;
+  readonly history: readonly MctsCycleRow[];
+  readonly metadata: Readonly<Record<string, unknown>>;
+  readonly top: readonly OptimizationTopRow[];
+}
+
+/** GEN-4 — the mcts-optimize sync answer (the job relay carries the same). */
+export interface MctsOptimizeResult {
+  readonly mode: "sync";
+  readonly optimization: MctsOptimizationView;
+  readonly prior: PriorView | null;
+  readonly note: string;
+}
+
+/** The MCTS lane's submission answer (job mode). */
+export interface MctsJobResponse {
+  readonly mode: "job";
+  readonly job: JobView;
+}
+
+export type MctsOptimizeResponse = MctsJobResponse | MctsOptimizeResult;
+
 /** The engine's mutation-mode vocabulary (the route Literal's own set). */
 export const GA_MUTATION_LITERALS = [
   "uniform",
@@ -634,6 +694,49 @@ export const generativeApi = {
     return {
       mode: "job",
       job: parseJobView(raw["job"], "rl-optimize(job)"),
+    };
+  },
+
+  /**
+   * `POST /api/v1/generative/mcts-optimize` — GEN-4 (the roadmap's
+   * row 18): the MCTS molecule designer over the REAL engine (the
+   * ChemTSv2-style one-player game: UCB1/PUCT over SMILES prefixes,
+   * the expansion threshold's adaptive branching, the dedup cache
+   * scoring every distinct canonical molecule once) — a managed job
+   * with per-cycle telemetry and cancellation BETWEEN cycles, or
+   * sync; the session prior rides the lane as the tree POLICY.
+   */
+  async mctsOptimize(
+    options: MctsOptimizeOptions,
+  ): Promise<MctsOptimizeResponse> {
+    const request: Record<string, unknown> = {
+      objective: options.objective,
+      prior_id: options.priorId ?? undefined,
+      smiles: options.smiles === null ? undefined : [...options.smiles],
+      prior_epochs: options.priorEpochs,
+      prefix: options.prefix,
+      iterations: options.iterations,
+      c_val: options.cVal,
+      tree_policy: options.treePolicy,
+      puct_c: options.puctC,
+      expansion_threshold: options.expansionThreshold,
+      simulation_num: options.simulationNum,
+      max_len: options.maxLen,
+      seed: options.seed,
+      top_n: options.topN,
+      mode: options.mode ?? "job",
+    };
+    const raw = (await api.post(
+      "/api/v1/generative/mcts-optimize",
+      request,
+    )) as Record<string, unknown>;
+    if (raw["mode"] === "sync") {
+      const parsed = parseMctsOptimizeView(raw, "mcts-optimize(sync)");
+      return parsed;
+    }
+    return {
+      mode: "job",
+      job: parseJobView(raw["job"], "mcts-optimize(job)"),
     };
   },
 
@@ -1029,6 +1132,78 @@ export function parseRlOptimizeView(
         drift: asNumber(row["drift"]),
         entropy: asNumber(row["entropy"]),
         loss: asNumber(row["loss"]),
+      });
+    }
+  }
+  const priorRaw = r["prior"];
+  const prior =
+    typeof priorRaw === "object" && priorRaw !== null
+      ? parsePriorView(priorRaw, `${what} prior`)
+      : null;
+  return {
+    mode: "sync",
+    optimization: {
+      best: typeof optimization["best"] === "string"
+        ? optimization["best"]
+        : null,
+      best_score: asNumber(optimization["best_score"]),
+      iterations,
+      history,
+      metadata:
+        typeof optimization["metadata"] === "object" &&
+        optimization["metadata"] !== null
+          ? (optimization["metadata"] as Record<string, unknown>)
+          : {},
+      top: Array.isArray(top)
+        ? top.map((row, i) =>
+            parseOptimizationTopRow(row, `${what} top[${i}]`),
+          )
+        : [],
+    },
+    prior,
+    note,
+  };
+}
+
+/**
+ * GEN-4 — narrow the mcts-optimize answer: the optimization block
+ * (the engine's own per-cycle history rows: best/mean score, the
+ * unique-molecule count, the tree's node count, the cache hits), the
+ * prior view (null on the on-the-fly lane), and the note.  The
+ * history rows' absent statistics stay null, never implied zeros.
+ */
+export function parseMctsOptimizeView(
+  raw: unknown,
+  what: string,
+): MctsOptimizeResult {
+  const r = expectObject(raw, what);
+  const optimizationRaw = r["optimization"];
+  if (typeof optimizationRaw !== "object" || optimizationRaw === null) {
+    throw new Error(`${what}: the optimization block is missing`);
+  }
+  const optimization = expectObject(optimizationRaw, `${what} optimization`);
+  const top = optimization["top"];
+  const historyRaw = optimization["history"];
+  const iterations = asNumber(optimization["iterations"]);
+  const note = r["note"];
+  if (iterations === null || typeof note !== "string") {
+    throw new Error(
+      `${what}: the optimization block lost its iterations/note`,
+    );
+  }
+  const history: MctsCycleRow[] = [];
+  if (Array.isArray(historyRaw)) {
+    for (const rowRaw of historyRaw as unknown[]) {
+      const row = expectObject(rowRaw, `${what} history row`);
+      history.push({
+        cycle: asNumber(row["cycle"]) ?? 0,
+        best_score: asNumber(row["best_score"]),
+        best_smiles:
+          typeof row["best_smiles"] === "string" ? row["best_smiles"] : null,
+        mean_score: asNumber(row["mean_score"]),
+        n_unique: asNumber(row["n_unique"]),
+        n_nodes: asNumber(row["n_nodes"]),
+        cache_hits: asNumber(row["cache_hits"]),
       });
     }
   }

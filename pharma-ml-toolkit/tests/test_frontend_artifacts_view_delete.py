@@ -70,13 +70,19 @@ def test_the_page_view_deletes_through_the_typed_client_only() -> None:
 
 def test_no_parallel_artifact_view_delete_client_anywhere() -> None:
     offenders: list[Path] = []
+    # the call-shaped rule (r385 tightening): a parallel client is one
+    # whose api.get/api.delete CALL actually targets the artifacts
+    # paths -- not a file that merely MENTIONS an artifacts path for
+    # another lane (the docking client's figure POST) while carrying a
+    # legitimate non-artifacts GET (its campaign census read lane).
+    call_pattern = re.compile(
+        r"api\.(?:get|delete)\([^()]{0,200}?/api/v1/artifacts/", re.S
+    )
     for path in SRC.rglob("*.ts"):
         if path == ARTIFACTS_CLIENT:
             continue
         text = path.read_text(encoding="utf-8", errors="replace")
-        if "/api/v1/artifacts/" in text and (
-            "api.get(" in text or "api.delete(" in text
-        ):
+        if call_pattern.search(text):
             offenders.append(path)
     assert offenders == [], f"duplicate artifact view/delete clients: {offenders}"
 

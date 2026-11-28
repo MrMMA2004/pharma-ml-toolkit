@@ -478,7 +478,7 @@ operator surfaces below are not.
 | Field | Entry |
 | --- | --- |
 | ID / Feature | GEN-4 — `POST /api/v1/generative/mcts-optimize` over `run_mcts_optimization` |
-| Current status | Partial (engine Implemented, `tests/test_mcts.py`; route Missing) |
+| Current status | **Implemented (round 385, v1.2.257)** — the `POST /api/v1/generative/mcts-optimize` route served over the REAL engine (`generative/mcts.py`'s `run_mcts_optimization` — ChemTSv2's one-player game): the objective spec over the SAME builder the GA/RL lanes ride, the session prior injected as the tree POLICY (the engine's own `next_token_distribution` protocol, the feature-prior refused with its own MOLECULAR-prior pointer) or the engine's own on-the-fly prior (the inline corpus ≥5 minimum, prior_id + corpus both a 422), ChemTSv2's extension mode (`prefix`) pre-flighted up front (the DL-1 rule: a prefix with no room to grow is a 422, never an asynchronous job failure), a managed job with per-cycle TRAINING_METRICS telemetry (mean/best curves + the unique-molecule count — the engine's own introspection history) and cancellation BETWEEN cycles through the engine's own new `on_iteration` hook (the RL lane's precedent, the full engine suite re-run green after the extension); the method selector's FOURTH card + the MCTS execution block (the tree-policy select over the session registry, the prefix input, the cycles/policy-rule/seed controls, the verdict card with the leaderboard + the per-cycle step curve through PlotlyFigure) — pinned by `tests/api/test_generative_mcts.py` (5 API tests: the seeded determinism + the node budget, the extension mode, the session-prior lane, the honest refusals, the mid-run cancellation), the vitest pair, and this drift guard `tests/test_frontend_generative_mcts.py` |
 | Problem | `generative/mcts.py` (MctsOptimizer + `run_mcts_optimization`) has no route and no UI card; the workspace's exploration budget method count stays at (post-GEN-3) three while the backend ships a fourth. |
 | Proposed solution | Same shape as GEN-3: a managed job over the tree search with per-iteration telemetry, a fourth method card, the top-molecules table reusing the existing rank stage components. |
 | Scientific value | MCTS explores the fragment tree with explicit budget/UCB control — complementary to GA (population) and RL (gradient); its rollouts are measurable against the same objective catalog. |
@@ -526,7 +526,7 @@ capabilities the route never forwards.
 | Field | Entry |
 | --- | --- |
 | ID / Feature | DOCK-1 — Expose `spacing` (AutoDock4 grid quantization) in `POST /docking/dock` |
-| Current status | Partial (engine parameter Implemented; request model omits it) |
+| Current status | **Implemented (round 385, v1.2.257)** — the `spacing: float = 0.375` field rides `DockRequest` (the bounds mirroring the engine's own finite-and-positive validation with the route's sanity cap) and forwards verbatim into the engine's own `dock_smiles_array(spacing=...)` (the job configuration echo carries it; the route's own docstring states VINA IGNORES IT — its box is sized in Å directly — never silent); the GridBoxViewer's note updates from "default applies" to the LIVE value (`spacingNoteFor(spacing)` — the exact spacing the request will serialize + the engine's own `npts = round(size/spacing)+1` rule + the vina-ignores-it statement, pinned by the vitest pair); the Engine stage gains the spacing input (the npts rule stated beside it) and the dock call carries the live value — pinned by `tests/api/test_docking_spacing.py` (3 API tests: the model acceptance at the honest engine-unavailability boundary, the bounds 422s, the DOCUMENTED npts arithmetic fixture-pinned at the engine's own GridBox fencepost — 61 vs 31 on the 22.5 Å box, the 19.875 quantization gap honestly named) and this drift guard |
 | Problem | `dock_smiles_array(..., spacing=0.375, ...)` (`smiles_docking.py:183`) quantizes the AutoDock4 box to `npts = round(size/spacing)+1` — but `routes/docking.py:207` `DockRequest` carries `center` and `size` only, and the `GridBoxViewer` itself pins the honesty note "the backend DockRequest carries center + size only, NO spacing field — the engine's own default applies, stated rather than an imagined control" (`GridBoxViewer.tsx` module doc). The stated-not-controllable note is exactly the acknowledged gap. |
 | Proposed solution | Add `spacing: float = 0.375` (ge/le bounds mirroring the engine's) to `DockRequest`, forwarded verbatim; the viewer's spacing note updates from "default applies" to the live value, and the Engine stage gains the input (Vina ignores it; that is stated). |
 | Scientific value | AutoGrid span ≠ requested size unless spacing is deliberate (the engine's own docstring warns the bundled AutoGrid4 interprets even npts as intervals) — grid control is a real reproducibility knob, not chrome. |
@@ -544,7 +544,7 @@ capabilities the route never forwards.
 | Field | Entry |
 | --- | --- |
 | ID / Feature | DOCK-2 — A campaign route over `run_vina_batch` (skip-existing resume + pre-flight census) |
-| Current status | Partial (engine Implemented and tested; route uses a throwaway temp dir) |
+| Current status | **Implemented (round 385, v1.2.257)** — the `POST /api/v1/docking/campaign` route (job mode) + the `GET /api/v1/docking/campaign/{id}/census` resume read lane served over the REAL engine (`docking/workflow.py`'s `run_vina_batch(skip_existing=...)` grown the engine's own `on_ligand` cancellation seam — the population-route precedent): every pose + log lands under a DURABLE per-campaign folder in the persistence data dir (`<data_dir>/campaigns/<campaign_id>/` — ligands/, receptor.pdbqt, vina.conf, out/), the pre-flight resume census (`vina_batch_progress` — the engine's own skip rule, the same collision-disambiguated names) rides the submit answer AND the census read lane; cancellation lands BETWEEN ligands (every pose already promoted stays on disk — the durable folder IS the partial result); the honest refusals: the ephemeral-session boundary (an app without the durable data dir never silently throws a campaign away), filename-unsafe ids/names (422), unknown campaign_id (404), duplicate ligand names (422), the client-error set validated BEFORE the engine pre-flight and the folder writes (never an orphan folder); the conf is Vina's own vocabulary (the box sized in Å directly — spacing stated, never silently applied); the Run Docking stage's campaign card (the id input, the `=== name ===`-marked ligand blocks paste lane, the skip-existing toggle, the census readout, the per-ligand rows with the skipped rows highlighted) — pinned by `tests/api/test_docking_campaign.py` (4 API tests incl. the PATH-shimmed stand-in vina running the REAL batch end-to-end: 3 ligands dock, poses on disk, the re-submit census reads 3/3 and the resume run reports every row skipped=true) and this drift guard |
 | Problem | `docking/campaign.py:726 run_vina_batch(skip_existing=True)` + `vina_batch_progress` (the pre-flight resume census) + the `campaign_launch/preview/status` modules exist for resumable multi-ligand campaigns — but `routes/docking.py:501` `_dock_body` runs `dock_smiles_array` inside `tempfile.TemporaryDirectory(...)` with `keep_folders=False` and no `checkpoint_dir`: cancel a 100-ligand job at ligand 90 and every completed pose is destroyed with the temp dir; re-running starts from zero. |
 | Proposed solution | Add `POST /api/v1/docking/campaign` (job mode) writing to a durable per-campaign folder under the persistence data dir (the same layout the artifact vault uses), forwarding `checkpoint_dir/checkpoint_every/checkpoint_resume` and the progress census; a resume lane reads the census and reports `done/total/remaining`. The Run Docking stage gains the campaign submit + resume controls. |
 | Scientific value | Ligand-library screens are hours-long; honest resume is the difference between a cancelled screen being a partial result (the engine already guarantees partial rows) and a total loss. |
@@ -1366,3 +1366,81 @@ tree; every "zero frontend consumer" claim above was verified by diffing all
 actually call; the unconsumed set (`/capabilities`, `/model-evaluation/*`,
 `/applicability-domain/knn|domain-box`, plus the engine-only modules named per
 row) is exactly the Immediate tier of this roadmap.
+
+— execution log: **row 18 (GEN-4) executed in round 385 at v1.2.257** — the
+MCTS molecule designer, the row that opens the sixth 3-item set: the
+`POST /api/v1/generative/mcts-optimize` route over the REAL engine
+(`generative/mcts.py`'s `run_mcts_optimization` — ChemTSv2's one-player
+game: UCB1/PUCT over SMILES prefixes, the expansion threshold's adaptive
+branching, the dedup cache scoring every distinct canonical molecule
+once), the objective spec over the SAME builder the GA/RL lanes ride,
+the session prior injected as the tree POLICY (the engine's own
+`next_token_distribution` protocol) or the engine's own on-the-fly
+prior (the inline corpus ≥5 minimum; prior_id + corpus both a 422),
+ChemTSv2's extension mode (`prefix`) pre-flighted up front (the DL-1
+rule), a managed job with per-cycle TRAINING_METRICS telemetry and
+cancellation BETWEEN cycles through the engine's own new
+`on_iteration` hook (the RL lane's precedent, the engine suite
+re-run green after the extension); the method selector's FOURTH card +
+the MCTS execution block (the tree-policy select, the prefix input,
+the cycles/policy-rule/seed controls, the verdict card with the
+leaderboard + the per-cycle step curve through PlotlyFigure); 5 API
+tests (the seeded determinism + the node budget, the extension mode,
+the session-prior lane, the honest refusals, the mid-run
+cancellation) + 9 vitests + the drift guard
+`tests/test_frontend_generative_mcts.py`; the contract re-exported at
+155 paths / 110 schemas (the mcts path + the MctsOptimizeRequest DTO,
+with all four count pins trued). The next row is DOCK-1 (the
+AutoDock4 grid spacing — item 2 of the sixth set).
+
+— execution log: **row 19 (DOCK-1) executed in round 385 at v1.2.257** — the
+AutoDock4 grid quantization lane, item 2 of the sixth set: the
+`spacing: float = 0.375` field rides `DockRequest` (the bounds
+mirroring the engine's own finite-and-positive validation with the
+route's sanity cap) and forwards verbatim into the engine's own
+`dock_smiles_array(spacing=...)` (the job configuration echo carries
+it; the route's own docstring states VINA IGNORES IT — never
+silent); the GridBoxViewer's note updates from "default applies" to
+the LIVE value (`spacingNoteFor(spacing)` — the exact spacing the
+request will serialize + the engine's own npts rule + the
+vina-ignores-it statement); the Engine stage gains the spacing input
+(the npts rule stated beside it) and the dock call carries the live
+value; 3 API tests (the model acceptance at the honest
+engine-unavailability boundary, the bounds 422s, the DOCUMENTED
+npts arithmetic fixture-pinned at the engine's own GridBox fencepost
+— 61 vs 31 on the 22.5 Å box, the 19.875 quantization gap honestly
+named) + the trued vitest pair (the gridBox `spacingNoteFor` pins +
+the viewer's live-note pins) + the drift guard
+`tests/test_frontend_docking_spacing.py`. The next row is DOCK-2
+(the durable, resumable campaign — the row that closes the sixth
+set).
+
+— execution log: **row 20 (DOCK-2) executed in round 385 at v1.2.257** — the
+durable, resumable docking campaign, the row that CLOSES the sixth
+3-item set: the `POST /api/v1/docking/campaign` route (job mode) +
+the `GET /api/v1/docking/campaign/{id}/census` resume read lane over
+the REAL engine (`docking/workflow.py`'s `run_vina_batch` grown the
+engine's own `on_ligand` cancellation seam — the population-route
+precedent): every pose + log lands under a DURABLE per-campaign
+folder in the persistence data dir, the pre-flight resume census
+(`vina_batch_progress` — the engine's own skip rule, the same
+collision-disambiguated names) rides the submit answer AND the read
+lane, cancellation lands BETWEEN ligands (every pose already
+promoted stays on disk — the durable folder IS the partial result),
+the honest refusals: the ephemeral-session boundary (an app without
+the durable data dir never silently throws a campaign away — the
+exact defect DOCK-2 closes), filename-unsafe ids/names, unknown
+campaign_id, duplicate ligand names, the client-error set validated
+BEFORE the engine pre-flight and the folder writes (never an orphan
+folder); the Run Docking stage's campaign card (the id input, the
+`=== name ===`-marked ligand blocks paste lane with its client
+pre-flight, the skip-existing toggle, the census readout, the
+per-ligand rows with the skipped rows highlighted); 4 API tests
+(incl. the PATH-shimmed stand-in vina running the REAL batch
+end-to-end: 3 ligands dock, poses on disk, the re-submit census
+reads 3/3 and the resume run reports every row skipped=true; the
+crashed-ligand zero-byte-log redo rule fixture-pinned) + 10 vitests
+(the campaign lane page pair + the client pair) + the drift guard
+`tests/test_frontend_docking_campaign.py`. The sixth 3-item set
+(GEN-4 + DOCK-1 + DOCK-2) is now closed. The next row is INT-3 (the
+glossary/tooltip layer — the seventh 3-item set opens with it).

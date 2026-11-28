@@ -101,8 +101,10 @@ def test_the_contract_carries_the_seven_new_paths() -> None:
     # drift path; 147 -> 148 by the r383 DL-2 gnn-explain path
         # 148 -> 152 by the r384 fifth 3-item set (the DL-3 efficiency
     # path + the DL-4 mpnn-train/mpnn-predict pair + the GEN-3
-    # rl-optimize path)
-    assert len(paths) == 152, f"the contract drifted: {len(paths)} paths"
+    # rl-optimize path); 152 -> 153 by the r385 GEN-4 mcts-optimize path
+    # 153 -> 155 by the r385 sixth 3-item set (the DOCK-2 campaign pair: the
+    # POST /api/v1/docking/campaign run path + the GET census read path)
+    assert len(paths) == 155, f"the contract drifted: {len(paths)} paths"
     # 87 by the r365 part18 lanes; 87 -> 96 by the r367 part18 §5
     # DL architecture expansion (the four pairs' request DTOs)
     # 96 -> 97 by the r375 ML-3 train-lane split section (the
@@ -114,8 +116,11 @@ def test_the_contract_carries_the_seven_new_paths() -> None:
     # the r382 ML-4 PcaRequest DTO; 101 -> 102 by the r383 ML-5
     # DriftRequest DTO; 102 -> 103 by the r383 DL-2 GnnExplainRequest
     # DTO; 103 -> 107 by the r384 fifth 3-item set (the DLEfficiencyRequest,
-    # the MpnnTrainRequest + MpnnPredictRequest pair, the RlOptimizeRequest)
-    assert len(schema["components"]["schemas"]) == 107
+    # the MpnnTrainRequest + MpnnPredictRequest pair, the RlOptimizeRequest);
+    # 107 -> 108 by the r385 GEN-4 MctsOptimizeRequest DTO
+    # 108 -> 110 by the r385 sixth 3-item set (the DOCK-2 CampaignRequest +
+    # PdbqtLigand DTOs; MctsOptimizeRequest rode the 107 -> 108 GEN-4 export)
+    assert len(schema["components"]["schemas"]) == 110
     for path in (
         "/api/v1/rsm/registry",
         "/api/v1/rsm/design",

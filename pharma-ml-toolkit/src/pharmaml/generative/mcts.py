@@ -279,7 +279,12 @@ class MctsOptimizer:
     # ------------------------------------------------------------------ #
     # public API
     # ------------------------------------------------------------------ #
-    def optimize(self, *, prefix: str = "") -> GenerationResult:
+    def optimize(
+        self,
+        *,
+        prefix: str = "",
+        on_iteration: Callable[[int], None] | None = None,
+    ) -> GenerationResult:
         """Run the search and return the ranked :class:`GenerationResult`.
 
         Parameters
@@ -290,6 +295,12 @@ class MctsOptimizer:
             The characters of the prefix must exist in the policy's
             vocabulary (the RNN maps unknowns to ``<unk>``, which rarely
             leads anywhere productive -- audit the prefix first).
+        on_iteration:
+            Called with the upcoming cycle's index (0-based) BEFORE every
+            search cycle runs -- the caller's cancellation/telemetry seam
+            (the RL engine's own pattern: a raised exception stops the
+            search BETWEEN cycles, never mid-cycle; ``None`` keeps the
+            historical behaviour byte-identical).
 
         Returns
         -------
@@ -339,6 +350,11 @@ class MctsOptimizer:
         history: list[dict[str, Any]] = []
 
         for cycle in range(self.iterations):
+            # the caller's seam (the RL engine's own pattern): the hook
+            # fires between cycles, so a raised cancellation lands before
+            # this cycle's selection -- never mid-cycle
+            if on_iteration is not None:
+                on_iteration(cycle)
             # -- 1. selection ------------------------------------------------
             node = root
             while node.children and not node.is_terminal:
@@ -580,7 +596,13 @@ def _safe_log(visits: int) -> float:
     return math.log(visits) if visits > 0 else 0.0
 
 
-def run_mcts_optimization(objective: Any, **kwargs: Any) -> GenerationResult:
+def run_mcts_optimization(
+    objective: Any,
+    *,
+    prefix: str = "",
+    on_iteration: Callable[[int], None] | None = None,
+    **kwargs: Any,
+) -> GenerationResult:
     """One-call MCTS convenience (mirrors ``run_genetic_optimization``).
 
     Example
@@ -593,4 +615,6 @@ def run_mcts_optimization(objective: Any, **kwargs: Any) -> GenerationResult:
     >>> result.metadata["method"]
     'mcts'
     """
-    return MctsOptimizer(objective, **kwargs).optimize()
+    return MctsOptimizer(objective, **kwargs).optimize(
+        prefix=prefix, on_iteration=on_iteration
+    )

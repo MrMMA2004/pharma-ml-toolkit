@@ -93,6 +93,7 @@ import shutil
 import struct
 import subprocess
 import tempfile
+from collections.abc import Callable
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 from pathlib import Path
@@ -732,6 +733,7 @@ def run_vina_batch(
     timeout_s: float = 3600.0,
     skip_existing: bool = False,
     engine_dir: str | Path | None = None,
+    on_ligand: Callable[[int], None] | None = None,
 ) -> list[DockingRunResult]:
     """Dock every ``.pdbqt`` under a directory with one Vina config.
 
@@ -780,6 +782,14 @@ def run_vina_batch(
         Folder holding the engine binary (``vina`` / ``vina.exe``),
         searched before PATH -- the Windows ``.exe`` build the toolkit
         ships.
+    on_ligand:
+        Called with the upcoming ligand's 0-based index BEFORE each
+        ``_dock_one`` (sequential) or each submit (parallel) — the
+        caller's cancellation/telemetry seam (the RL engine's own
+        pattern): an exception raised from the hook stops the batch
+        BETWEEN ligands, and every pose/log already promoted stays on
+        disk (the durable campaign folder IS the partial result).
+        ``None`` keeps the historical behaviour.
 
     Returns
     -------
@@ -870,10 +880,18 @@ def run_vina_batch(
     )
     if max_parallel > 1:
         with ThreadPoolExecutor(max_workers=max_parallel) as executor:
-            futures = [executor.submit(_dock_one, ligand) for ligand in ligands]
+            futures = []
+            for index, ligand in enumerate(ligands):
+                if on_ligand is not None:
+                    on_ligand(index)
+                futures.append(executor.submit(_dock_one, ligand))
             results = [future.result() for future in futures]
     else:
-        results = [_dock_one(ligand) for ligand in ligands]
+        results = []
+        for index, ligand in enumerate(ligands):
+            if on_ligand is not None:
+                on_ligand(index)
+            results.append(_dock_one(ligand))
 
     failures = [r for r in results if not r.ok]
     if failures:

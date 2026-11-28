@@ -43,11 +43,13 @@ import {
   GA_MUTATION_LITERALS,
   generativeApi,
   parseIterationUpdatePayload,
+  parseMctsOptimizeView,
   parseOptimizeResult,
   parsePriorTrainResult,
   parseRlOptimizeView,
   parseTrainingMetricsPayload,
   type GenerationMetricsResult,
+  type MctsOptimizeResult,
   type ObjectiveCatalogEntry,
   type OptimizationView,
   type PriorView,
@@ -107,7 +109,11 @@ const TABLE_EXPORT_MAX_ROWS = 5000;
 /** The chemistry engine's own request cap (chemistry.py's max_length). */
 const CHEMISTRY_MAX_SMILES = 500;
 
-type GenerationMethod = "prior-sample" | "optimize" | "rl-optimize";
+type GenerationMethod =
+  | "prior-sample"
+  | "optimize"
+  | "rl-optimize"
+  | "mcts-optimize";
 
 /** One working-set molecule — the unified row both engines produce. */
 interface WorkingRow {
@@ -374,6 +380,22 @@ export function GenerativePage() {
   const [rlJobId, setRlJobId] = useState<string | null>(null);
   const [rlError, setRlError] = useState<string | null>(null);
   const [rlResult, setRlResult] = useState<RlOptimizeResult | null>(null);
+
+  // the MCTS lane (GEN-4 — the roadmap's row 18: the ChemTSv2-style
+  // tree search over a session prior (the tree POLICY) or the engine's
+  // own on-the-fly one; the extension mode roots the tree at a prefix)
+  const [mctsPriorId, setMctsPriorId] = useState<string>("");
+  const [mctsPrefix, setMctsPrefix] = useState<string>("");
+  const [mctsIterations, setMctsIterations] = useState(16);
+  const [mctsTreePolicy, setMctsTreePolicy] = useState<"uct" | "puct">("uct");
+  const [mctsSeed, setMctsSeed] = useState(42);
+  const [mctsTopN, setMctsTopN] = useState(20);
+  const [mctsBusy, setMctsBusy] = useState(false);
+  const [mctsJobId, setMctsJobId] = useState<string | null>(null);
+  const [mctsError, setMctsError] = useState<string | null>(null);
+  const [mctsResult, setMctsResult] = useState<MctsOptimizeResult | null>(
+    null,
+  );
 
   // the unified working set (both engines land here)
   const [workingSet, setWorkingSet] = useState<readonly WorkingRow[]>([]);
@@ -899,6 +921,71 @@ export function GenerativePage() {
       );
     } catch (error) {
       setRlError(describeError(error));
+    }
+  }, []);
+
+  const handleMctsOptimize = useCallback(async () => {
+    setMctsBusy(true);
+    setMctsError(null);
+    setMctsJobId(null);
+    setMctsResult(null);
+    setWorkingSet([]);
+    try {
+      // the client pre-flight mirrors the route's own contract (the
+      // DL-1 rule): a prefix with no room to grow is refused HERE,
+      // never fired
+      if (mctsPrefix.length >= 80) {
+        throw new Error(
+          `prefix (${mctsPrefix.length} chars) must be shorter than the
+           max length (80) — there is no room to grow`,
+        );
+      }
+      const response = await generativeApi.mctsOptimize({
+        objective: objectiveSpec,
+        priorId: mctsPriorId === "" ? null : mctsPriorId,
+        smiles: null,
+        priorEpochs: 8,
+        prefix: mctsPrefix,
+        iterations: mctsIterations,
+        cVal: 1.0,
+        treePolicy: mctsTreePolicy,
+        puctC: 2.5,
+        expansionThreshold: 0.995,
+        simulationNum: 3,
+        maxLen: 80,
+        seed: mctsSeed,
+        topN: mctsTopN,
+        mode: "job",
+      });
+      if (response.mode === "job") {
+        setMctsJobId(response.job.job_id);
+      }
+    } catch (error) {
+      setMctsError(describeError(error));
+    } finally {
+      setMctsBusy(false);
+    }
+  }, [objectiveSpec, mctsPriorId, mctsPrefix, mctsIterations, mctsTreePolicy, mctsSeed, mctsTopN]);
+
+  const handleMctsOptimizeResult = useCallback((result: unknown) => {
+    try {
+      const mcts = parseMctsOptimizeView(
+        result,
+        "generative mcts-optimize result",
+      );
+      setMctsResult(mcts);
+      setWorkingSet(
+        mcts.optimization.top.map((row) => ({
+          smiles: row.smiles,
+          score: row.score,
+          breakdown: row.breakdown,
+        })),
+      );
+      setWorkingSetLabel(
+        `the MCTS run's top ${mcts.optimization.top.length} molecules`,
+      );
+    } catch (error) {
+      setMctsError(describeError(error));
     }
   }, []);
 
@@ -1438,7 +1525,7 @@ export function GenerativePage() {
       <StageHeader
         index={1}
         title="Select Generation Method"
-        hint="the backend's two REAL engines + the live objective catalog"
+        hint="the backend's four REAL method lanes + the live objective catalog"
         icon={<Sparkles aria-hidden className="h-4 w-4" />}
       >
         <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
@@ -1461,6 +1548,12 @@ export function GenerativePage() {
                 title: "RL optimization (REINVENT-style)",
                 description:
                   "run_rl_optimization — the policy-gradient fine-tuning of a SMILES RNN prior against the scoring objective, with the prior-drift anchor and the experience-replay buffer; a session prior or the engine's own on-the-fly prior.",
+              },
+              {
+                id: "mcts-optimize" as GenerationMethod,
+                title: "MCTS designer (ChemTSv2-style)",
+                description:
+                  "run_mcts_optimization — the tree search over SMILES prefixes: UCB1 or PUCT exploration, the expansion threshold's adaptive branching, and the dedup cache scoring every distinct canonical molecule once; a session prior rides the lane as the tree POLICY, and the extension mode roots the tree at a chosen prefix.",
               },
             ] as const
           ).map((entry) => (
@@ -2427,6 +2520,230 @@ export function GenerativePage() {
                         yaxis: { title: "objective score" },
                       }}
                       ariaLabel="the RL run's per-iteration step curve"
+                    />
+                  </div>
+                </CardContent>
+              </Card>
+            ) : null}
+          </>
+        ) : method === "mcts-optimize" ? (
+          <>
+            {mctsError !== null ? <ErrorBanner message={mctsError} /> : null}
+            <div className="flex flex-wrap items-end gap-3">
+              <label className="text-xs text-[var(--color-muted-foreground)]">
+                tree policy
+                <select
+                  aria-label="the MCTS lane's prior (the tree policy)"
+                  value={mctsPriorId}
+                  onChange={(event) => setMctsPriorId(event.target.value)}
+                  className="mt-1 block w-44 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+                >
+                  <option value="">
+                    the engine&apos;s own (on-the-fly, DEFAULT_CORPUS)
+                  </option>
+                  {priors.map((prior) => (
+                    <option key={prior.prior_id} value={prior.prior_id}>
+                      {prior.name} · {prior.n_train_smiles} SMILES
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="text-xs text-[var(--color-muted-foreground)]">
+                prefix (extension mode)
+                <input
+                  type="text"
+                  value={mctsPrefix}
+                  placeholder="e.g. CC(=O)O — root the tree here"
+                  aria-label="the MCTS lane's prefix"
+                  onChange={(event) => setMctsPrefix(event.target.value)}
+                  className="mt-1 w-40 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 font-mono text-xs"
+                />
+              </label>
+              <label className="text-xs text-[var(--color-muted-foreground)]">
+                cycles
+                <input
+                  type="number"
+                  min={1}
+                  max={500}
+                  value={mctsIterations}
+                  aria-label="mcts cycles"
+                  onChange={(event) =>
+                    setMctsIterations(Number(event.target.value))
+                  }
+                  className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+                />
+              </label>
+              <label className="text-xs text-[var(--color-muted-foreground)]">
+                tree policy rule
+                <select
+                  aria-label="the MCTS tree policy rule"
+                  value={mctsTreePolicy}
+                  onChange={(event) =>
+                    setMctsTreePolicy(
+                      event.target.value === "puct" ? "puct" : "uct",
+                    )
+                  }
+                  className="mt-1 block w-24 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+                >
+                  <option value="uct">UCT (v2)</option>
+                  <option value="puct">PUCT (v1)</option>
+                </select>
+              </label>
+              <label className="text-xs text-[var(--color-muted-foreground)]">
+                seed
+                <input
+                  type="number"
+                  min={0}
+                  value={mctsSeed}
+                  aria-label="mcts seed"
+                  onChange={(event) =>
+                    setMctsSeed(Number(event.target.value))
+                  }
+                  className="mt-1 w-16 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+                />
+              </label>
+              <label className="text-xs text-[var(--color-muted-foreground)]">
+                top_n
+                <input
+                  type="number"
+                  min={1}
+                  max={100}
+                  value={mctsTopN}
+                  aria-label="mcts top_n"
+                  onChange={(event) =>
+                    setMctsTopN(Number(event.target.value))
+                  }
+                  className="mt-1 w-16 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+                />
+              </label>
+              <Button
+                onClick={() => void handleMctsOptimize()}
+                disabled={mctsBusy || mctsJobId !== null}
+              >
+                {mctsBusy ? "submitting…" : "Run the tree search"}
+              </Button>
+            </div>
+            <p className="mt-2 text-xs leading-relaxed text-[var(--color-muted-foreground)]">
+              POST /api/v1/generative/mcts-optimize (job mode) — the REAL
+              ChemTSv2-style engine: UCB1/PUCT over SMILES prefixes with the
+              expansion threshold&apos;s adaptive branching and the dedup
+              cache scoring every distinct canonical molecule once; the same
+              seed answers the same ranked tree (deterministic budget);
+              cancellation lands BETWEEN cycles (the RL lane&apos;s own
+              precedent).
+            </p>
+            {mctsJobId !== null ? (
+              <div className="mt-3">
+                <JobRunCard
+                  jobId={mctsJobId}
+                  resultLabel="the MCTS optimization view relay"
+                  onResult={handleMctsOptimizeResult}
+                />
+              </div>
+            ) : null}
+            {mctsResult !== null ? (
+              <Card className="mt-3">
+                <CardHeader>
+                  <CardTitle className="text-base">
+                    The tree search&apos;s verdict
+                  </CardTitle>
+                  <CardDescription>
+                    best {formatValue(mctsResult.optimization.best)} · score{" "}
+                    {formatValue(mctsResult.optimization.best_score)} ·{" "}
+                    {mctsResult.optimization.iterations} cycles ·{" "}
+                    {mctsResult.optimization.top.length} ranked molecules ·{" "}
+                    {mctsResult.optimization.metadata["n_nodes"] !== undefined
+                      ? `${mctsResult.optimization.metadata["n_nodes"]} tree nodes`
+                      : ""}
+                    {mctsResult.prior !== null
+                      ? ` · session prior ${mctsResult.prior.prior_id}`
+                      : ""}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="max-h-48 overflow-auto">
+                    <table className="w-full border-collapse text-xs">
+                      <thead className="sticky top-0 bg-[var(--color-muted)]">
+                        <tr className="text-left font-semibold text-[var(--color-foreground)]">
+                          <th scope="col" className="px-3 py-2">#</th>
+                          <th scope="col" className="px-3 py-2">SMILES</th>
+                          <th scope="col" className="px-3 py-2">score</th>
+                          <th scope="col" className="px-3 py-2">breakdown</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {mctsResult.optimization.top.map((row, i) => (
+                          <tr
+                            key={`${row.smiles}-${i}`}
+                            data-top={i === 0 ? "true" : undefined}
+                            className={
+                              i === 0
+                                ? "border-t border-[var(--color-border)] bg-[var(--color-muted)] font-medium"
+                                : "border-t border-[var(--color-border)]"
+                            }
+                          >
+                            <td className="px-3 py-1.5 text-[var(--color-muted-foreground)]">
+                              {i + 1}
+                            </td>
+                            <td className="whitespace-nowrap px-3 py-1.5 font-mono text-[var(--color-foreground)]">
+                              {row.smiles}
+                            </td>
+                            <td className="whitespace-nowrap px-3 py-1.5 text-[var(--color-muted-foreground)]">
+                              {formatValue(row.score)}
+                            </td>
+                            <td className="px-3 py-1.5 text-[10px] text-[var(--color-muted-foreground)]">
+                              {Object.entries(row.breakdown)
+                                .map(([k, v]) => `${k}=${formatValue(v)}`)
+                                .join(" · ")}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  <div className="mt-3">
+                    <p className="text-xs font-semibold text-[var(--color-foreground)]">
+                      the per-cycle step curve (mean + best score, unique
+                      molecules)
+                    </p>
+                    <PlotlyFigure
+                      data={[
+                        {
+                          name: "mean score",
+                          x: mctsResult.optimization.history.map(
+                            (row) => row.cycle + 1,
+                          ),
+                          y: mctsResult.optimization.history.map(
+                            (row) => row.mean_score,
+                          ),
+                          mode: "lines+markers",
+                        },
+                        {
+                          name: "best score",
+                          x: mctsResult.optimization.history.map(
+                            (row) => row.cycle + 1,
+                          ),
+                          y: mctsResult.optimization.history.map(
+                            (row) => row.best_score,
+                          ),
+                          mode: "lines+markers",
+                        },
+                        {
+                          name: "unique molecules",
+                          x: mctsResult.optimization.history.map(
+                            (row) => row.cycle + 1,
+                          ),
+                          y: mctsResult.optimization.history.map(
+                            (row) => row.n_unique,
+                          ),
+                          mode: "lines+markers",
+                        },
+                      ] as PlotTrace[]}
+                      layout={{
+                        xaxis: { title: "MCTS cycle" },
+                        yaxis: { title: "objective score / unique count" },
+                      }}
+                      ariaLabel="the MCTS run's per-cycle step curve"
                     />
                   </div>
                 </CardContent>

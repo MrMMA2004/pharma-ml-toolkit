@@ -1,0 +1,118 @@
+"""The DOCK-1 spacing-lane drift guard (the roadmap's row 19).
+
+The lane spans four sources that must never drift apart:
+
+* the route -- ``routes/docking.py``'s ``DockRequest.spacing`` field
+  (the AutoDock4 grid quantization the engine has always carried,
+  forwarded verbatim into ``dock_smiles_array``; vina's ignoring it
+  stated in the route's own docstring);
+* the engine -- ``docking/smiles_docking.py``'s own ``spacing``
+  parameter + the ``npts = round(size / spacing) + 1`` quantization
+  the autodock branch computes;
+* the client -- ``services/docking/client.ts``'s ``DockOptions``
+  carries the field and the request builder serializes it;
+* the page -- ``features/docking/DockingPage.tsx``'s engine-stage
+  spacing input + the ``GridBoxViewer``'s LIVE-value note (the
+  spacing the request will serialize, never an imagined default);
+"""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+ROUTE = REPO / "src" / "pharmaml" / "api" / "routes" / "docking.py"
+ENGINE = REPO / "src" / "pharmaml" / "docking" / "smiles_docking.py"
+CLIENT = REPO / "frontend" / "src" / "services" / "docking" / "client.ts"
+PAGE = REPO / "frontend" / "src" / "features" / "docking" / "DockingPage.tsx"
+VIEWER = (
+    REPO / "frontend" / "src" / "components" / "docking" / "GridBoxViewer.tsx"
+)
+GRIDBOX = REPO / "frontend" / "src" / "services" / "docking" / "gridBox.ts"
+ROADMAP = REPO / "docs" / "QA" / "WORKFLOW_ENHANCEMENT_ROADMAP.md"
+
+
+def test_the_route_carries_and_forwards_the_field() -> None:
+    """The DockRequest spacing field reaches the engine verbatim."""
+    src = ROUTE.read_text(encoding="utf-8")
+    assert "spacing: float = Field(default=0.375, gt=0.0, le=2.0)" in src, (
+        "the DockRequest lost its spacing field (or its engine-mirrored bounds)"
+    )
+    # the forwarding into the REAL engine call
+    assert "spacing=spacing," in src, (
+        "the route stopped forwarding spacing into dock_smiles_array"
+    )
+    # the job configuration echo carries it
+    assert '"spacing": req.spacing,' in src
+    # vina's ignoring is stated in the route's own docstring, never silent
+    assert "vina ignores it" in src.lower()
+
+
+def test_the_engine_keeps_the_quantization() -> None:
+    """The engine's own spacing parameter + npts formula stay."""
+    src = ENGINE.read_text(encoding="utf-8")
+    assert "spacing: float = 0.375" in src, (
+        "the engine's own spacing default changed"
+    )
+    assert "round(edge / spacing) + 1" in src, (
+        "the engine's own npts quantization formula changed"
+    )
+
+
+def test_the_client_serializes_the_field() -> None:
+    """The client's DockOptions + request builder carry the field."""
+    src = CLIENT.read_text(encoding="utf-8")
+    assert "readonly spacing: number;" in src, (
+        "the DockOptions lost its spacing field"
+    )
+    assert "spacing: options.spacing," in src, (
+        "the request builder stopped serializing spacing"
+    )
+
+
+def test_the_page_and_viewer_carry_the_live_value() -> None:
+    """The engine-stage input + the viewer's LIVE-value note stay."""
+    page = PAGE.read_text(encoding="utf-8")
+    assert "gridSpacing" in page, (
+        "the page lost its grid-spacing state"
+    )
+    assert 'aria-label="grid spacing"' in page, (
+        "the engine stage lost its accessible spacing input"
+    )
+    assert "npts = round(size / spacing) + 1 per axis" in page, (
+        "the input's own npts rule note was dropped"
+    )
+    assert "spacing: gridSpacing," in page, (
+        "the dock request call stopped carrying the live spacing"
+    )
+    assert "spacing={gridSpacing}" in page, (
+        "the viewer stopped receiving the live spacing"
+    )
+
+    viewer = VIEWER.read_text(encoding="utf-8")
+    assert "readonly spacing: number;" in viewer, (
+        "the viewer props lost the spacing field"
+    )
+    assert "spacingNoteFor(spacing)" in viewer, (
+        "the viewer stopped rendering the LIVE-value note"
+    )
+
+    gridbox = GRIDBOX.read_text(encoding="utf-8")
+    assert "export function spacingNoteFor(" in gridbox, (
+        "the live-spacing readout helper was removed"
+    )
+    assert "npts = round(size / spacing) + 1" in gridbox
+
+
+def test_roadmap_row_nineteen_is_marked_implemented() -> None:
+    """The roadmap's own row tracks the lane as Implemented."""
+    src = ROADMAP.read_text(encoding="utf-8")
+    match = re.search(
+        r"\| Current status \| \*\*Implemented \(round 385[^\n]*"
+        r"spacing[^\n]*npts",
+        src,
+    )
+    assert match is not None, (
+        "the DOCK-1 row's status was not trued to the r385 implementation"
+    )

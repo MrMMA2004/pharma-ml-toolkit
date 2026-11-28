@@ -41,8 +41,10 @@ REAL backend (part10's row four).
 
 from __future__ import annotations
 
+import re
 import sys
 import tempfile
+import uuid
 from pathlib import Path
 from typing import Any, Literal
 
@@ -77,7 +79,12 @@ from pharmaml.docking.scoring import (
     ligand_efficiency,
 )
 from pharmaml.docking.smiles_docking import dock_smiles_array
-from pharmaml.docking.workflow import engine_argv, locate_engine_binary
+from pharmaml.docking.workflow import (
+    engine_argv,
+    locate_engine_binary,
+    run_vina_batch,
+    vina_batch_progress,
+)
 from pharmaml.exceptions import (
     DataValidationError,
     DependencyError,
@@ -212,6 +219,14 @@ class DockRequest(BaseModel):
     size: list[float] = Field(
         default=[22.5, 22.5, 22.5], min_length=3, max_length=3
     )
+    # DOCK-1 — the AutoDock4 grid quantization the engine has always
+    # carried (``dock_smiles_array(..., spacing=0.375)``): the box is
+    # quantised to npts = round(size / spacing) + 1 per axis.  Vina
+    # IGNORES it (its box is sized in Å directly) — stated here so
+    # the knob is never mistaken for a Vina control.  The bounds
+    # mirror the engine's own finite-and-positive validation with the
+    # route's sanity cap (0.375 is AutoDock's own default).
+    spacing: float = Field(default=0.375, gt=0.0, le=2.0)
     exhaustiveness: int = Field(default=8, ge=1, le=64)
     num_modes: int = Field(default=9, ge=1, le=36)
     workers: int = Field(default=1, ge=1, le=16)
@@ -474,6 +489,7 @@ def _dock_body(
     engine: str,
     center: tuple[float, float, float],
     size: tuple[float, float, float],
+    spacing: float,
     exhaustiveness: int,
     num_modes: int,
     workers: int,
@@ -510,6 +526,7 @@ def _dock_body(
                 engine=engine,
                 center=center,
                 size=size,
+                spacing=spacing,
                 exhaustiveness=exhaustiveness,
                 num_modes=num_modes,
                 workers=workers,
@@ -534,6 +551,14 @@ def _dock_body(
 
 @router.post("/dock")
 def dock(req: DockRequest, request: Request) -> dict:
+    """Dock ligands against one prepared receptor (the REAL engine).
+
+    DOCK-1: the request now carries ``spacing`` — the AutoDock4 grid
+    quantization the engine has always taken (``npts = round(size /
+    spacing) + 1`` per axis, 0.375 = AutoDock's own default),
+    forwarded verbatim; **vina ignores it** (its box is sized in Å
+    directly) — the stated-not-silently-dropped rule.
+    """
     # pre-validate the engine launch up front (both modes): an
     # unlaunchable engine is an environmental boundary, not a job
     try:
@@ -550,8 +575,8 @@ def dock(req: DockRequest, request: Request) -> dict:
             "mode": "sync",
             **_dock_body(
                 req.smiles, req.receptor_pdbqt, req.engine, center, size,
-                req.exhaustiveness, req.num_modes, req.workers, req.seed,
-                req.timeout_s,
+                req.spacing, req.exhaustiveness, req.num_modes, req.workers,
+                req.seed, req.timeout_s,
             ),
         }
     manager = request.app.state.job_manager
@@ -564,6 +589,7 @@ def dock(req: DockRequest, request: Request) -> dict:
             "n_smiles": len(req.smiles),
             "center": req.center,
             "size": req.size,
+            "spacing": req.spacing,
             "exhaustiveness": req.exhaustiveness,
             "num_modes": req.num_modes,
             "workers": req.workers,
@@ -575,6 +601,7 @@ def dock(req: DockRequest, request: Request) -> dict:
         engine=req.engine,
         center=center,
         size=size,
+        spacing=req.spacing,
         exhaustiveness=req.exhaustiveness,
         num_modes=req.num_modes,
         workers=req.workers,
@@ -583,3 +610,338 @@ def dock(req: DockRequest, request: Request) -> dict:
         manager=manager,
     )
     return {"mode": "job", "job": record.public()}
+
+
+# ---------------------------------------------------------------------------
+# DOCK-2 — durable, resumable docking campaigns (the roadmap's row 20)
+# ---------------------------------------------------------------------------
+
+#: filename-safe campaign/ligand identifiers (no path traversal, ever)
+_SAFE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
+
+#: the campaign lane's own ligand bound (a multi-hour screen, not a
+#: quick dock: 256 ligands is the honest ceiling of one request)
+_MAX_CAMPAIGN_LIGANDS = 256
+
+
+class PdbqtLigand(BaseModel):
+    """One named ligand PDBQT text riding a campaign request."""
+
+    name: str = Field(min_length=1, max_length=64)
+    text: str = Field(min_length=1, max_length=_MAX_RECEPTOR_TEXT)
+
+
+class CampaignRequest(BaseModel):
+    """POST /api/v1/docking/campaign — the durable, resumable campaign.
+
+    The engine (``run_vina_batch``) docks every ligand PDBQT against
+    one receptor with one Vina config, writing ``<stem>_out.pdbqt`` +
+    ``<stem>.log`` into a DURABLE per-campaign folder under the
+    persistence data dir (``<data_dir>/campaigns/<campaign_id>/``):
+    cancel at ligand 90 of 100 and every completed pose survives on
+    disk — re-submit with the same ``campaign_id`` and
+    ``skip_existing=True`` skips the completed ligands (the engine's
+    own file-presence heuristic, its caveats stated in the answer).
+    """
+
+    # the resume lane: re-submit with an existing campaign's id; None
+    # mints a fresh durable campaign folder
+    campaign_id: str | None = None
+    ligands: list[PdbqtLigand] = Field(min_length=1, max_length=_MAX_CAMPAIGN_LIGANDS)
+    receptor_pdbqt: str = Field(min_length=1, max_length=_MAX_RECEPTOR_TEXT)
+    center: list[float] = Field(default=[0.0, 0.0, 0.0], min_length=3, max_length=3)
+    size: list[float] = Field(
+        default=[22.5, 22.5, 22.5], min_length=3, max_length=3
+    )
+    # DOCK-1's own vocabulary rides here too (the campaign conf is
+    # Vina's, whose box is sized in Å directly — spacing is stated,
+    # never silently applied)
+    spacing: float = Field(default=0.375, gt=0.0, le=2.0)
+    exhaustiveness: int = Field(default=8, ge=1, le=64)
+    num_modes: int = Field(default=9, ge=1, le=36)
+    workers: int = Field(default=1, ge=1, le=16)
+    seed: int = Field(default=0, ge=0, le=2**31 - 1)
+    timeout_s: float = Field(default=3600.0, gt=0.0, le=7200.0)
+    # the resume lane: True skips ligands whose pose + non-empty log
+    # already exist (the engine's own heuristic)
+    skip_existing: bool = True
+
+
+def _campaign_root(request: Request) -> Path:
+    """The durable campaigns root under the persistence data dir."""
+    persistence = request.app.state.persistence
+    if persistence is None:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "the campaign lane needs the durable data dir "
+                "(create_app(data_dir=...) or PHARMAML_STUDIO_DATA) — "
+                "an ephemeral session never silently throws a campaign "
+                "away (the exact defect DOCK-2 closes)"
+            ),
+        )
+    root = Path(persistence.data_dir) / "campaigns"
+    root.mkdir(parents=True, exist_ok=True)
+    return root
+
+
+def _census_view(campaign_dir: Path) -> dict:
+    """The pre-flight resume census over one campaign's folders."""
+    try:
+        progress = vina_batch_progress(
+            campaign_dir / "ligands", campaign_dir / "out"
+        )
+    except DockingError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {
+        "total": int(progress.total),
+        "docked": int(progress.docked),
+        "remaining": int(progress.remaining),
+        "collisions": int(progress.collisions),
+    }
+
+
+@router.post("/campaign")
+def campaign_submit(req: CampaignRequest, request: Request) -> dict:
+    """DOCK-2 — the durable, resumable docking campaign (job mode).
+
+    ``run_vina_batch(skip_existing=...)`` over a DURABLE per-campaign
+    folder under the persistence data dir: the ligand PDBQTs and the
+    Vina conf are written before the job starts, the pre-flight
+    resume census (``vina_batch_progress`` — the engine's own skip
+    rule) rides the submit answer, and cancellation lands BETWEEN
+    ligands through the engine's own ``on_ligand`` seam — every pose
+    already promoted stays on disk (the durable folder IS the partial
+    result).  The conf is Vina's own vocabulary: the box is sized in
+    Å directly — DOCK-1's ``spacing`` is stated in the answer, never
+    silently applied.
+    """
+    # the durability precondition FIRST (the structural one: an app
+    # without the durable data dir can never host a campaign,
+    # regardless of the engine boundary) — then the client-error
+    # validations — then the engine pre-flight (the environmental
+    # boundary) — then the writes
+    root = _campaign_root(request)
+
+    campaign_id = req.campaign_id
+    if campaign_id is not None:
+        if not _SAFE_NAME.match(campaign_id):
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    "campaign_id must be filename-safe "
+                    "[A-Za-z0-9][A-Za-z0-9._-]{0,63}"
+                ),
+            )
+        campaign_dir = root / campaign_id
+        if not campaign_dir.is_dir():
+            raise HTTPException(
+                status_code=404,
+                detail=f"Unknown campaign_id {campaign_id!r}.",
+            )
+    else:
+        campaign_id = f"campaign-{uuid.uuid4().hex[:12]}"
+        campaign_dir = root / campaign_id
+
+    # the ligand-name validations BEFORE any write (a doomed request
+    # is a client error, never a half-written campaign folder)
+    names = []
+    for ligand in req.ligands:
+        if not _SAFE_NAME.match(ligand.name):
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    f"ligand name {ligand.name!r} must be filename-safe "
+                    "[A-Za-z0-9][A-Za-z0-9._-]{0,63} (the campaign folder "
+                    "writes it as <name>.pdbqt)"
+                ),
+            )
+        names.append(ligand.name)
+    if len(set(names)) != len(names):
+        raise HTTPException(
+            status_code=422,
+            detail="ligand names must be unique within the campaign",
+        )
+
+    # the engine pre-flight (the DL-1 rule): an unlaunchable engine is
+    # an environmental boundary, not a job failure — and never an
+    # orphan campaign folder: nothing is written before this passes
+    try:
+        engine_argv("vina", None)
+    except DockingError as exc:
+        raise HTTPException(
+            status_code=422,
+            detail=f"docking engine unavailable on this host: {exc}",
+        ) from exc
+
+    campaign_dir.mkdir(parents=True, exist_ok=True)
+
+    # the ligand PDBQTs land in the durable folder BEFORE the job
+    # starts (re-submission overwrites: the engine's own skip
+    # heuristic does not match ligand CONTENT — its stated caveat)
+    ligands_dir = campaign_dir / "ligands"
+    ligands_dir.mkdir(parents=True, exist_ok=True)
+    for ligand in req.ligands:
+        (ligands_dir / f"{ligand.name}.pdbqt").write_text(
+            ligand.text, encoding="utf-8"
+        )
+
+    # the receptor + the Vina conf (the engine resolves the receptor
+    # relative to the conf's own directory)
+    (campaign_dir / "receptor.pdbqt").write_text(
+        req.receptor_pdbqt, encoding="utf-8"
+    )
+    conf_lines = [
+        "receptor = receptor.pdbqt",
+        f"center_x = {float(req.center[0])}",
+        f"center_y = {float(req.center[1])}",
+        f"center_z = {float(req.center[2])}",
+        f"size_x = {float(req.size[0])}",
+        f"size_y = {float(req.size[1])}",
+        f"size_z = {float(req.size[2])}",
+        f"exhaustiveness = {int(req.exhaustiveness)}",
+        f"num_modes = {int(req.num_modes)}",
+        f"seed = {int(req.seed)}",
+    ]
+    conf_path = campaign_dir / "vina.conf"
+    conf_path.write_text("\n".join(conf_lines) + "\n", encoding="utf-8")
+
+    out_dir = campaign_dir / "out"
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    # the pre-flight resume census BEFORE the job starts (the honest
+    # "N ligands already docked, M to go" promise the run keeps)
+    census = _census_view(campaign_dir)
+
+    manager = request.app.state.job_manager
+
+    def _campaign_body(
+        conf_path=conf_path,
+        ligands_dir=ligands_dir,
+        out_dir=out_dir,
+        workers=req.workers,
+        timeout_s=req.timeout_s,
+        skip_existing=req.skip_existing,
+        n_total=len(req.ligands),
+        campaign_id=campaign_id,
+        campaign_dir=campaign_dir,
+        manager=None,
+        job_id=None,
+        cancel_event=None,
+    ) -> dict:
+        if cancel_event is not None and cancel_event.is_set():
+            raise CancelledJob("Cancelled before the campaign stage.")
+
+        def on_ligand(index: int) -> None:
+            # the cancellation seam (the engine's own hook): a mid-run
+            # cancel lands BETWEEN ligands — every pose already
+            # promoted stays on disk (the durable folder IS the
+            # partial result)
+            if cancel_event is not None and cancel_event.is_set():
+                raise CancelledJob(
+                    f"Cancelled between campaign ligands (after {index})"
+                )
+            if manager is not None and job_id is not None:
+                manager.report_progress(
+                    job_id,
+                    min(90, int(90.0 * index / max(1, n_total))),
+                    f"campaign ligand {index + 1}/{n_total}",
+                )
+
+        try:
+            results = run_vina_batch(
+                conf_path,
+                ligands_dir,
+                out_dir,
+                max_parallel=workers,
+                timeout_s=timeout_s,
+                skip_existing=skip_existing,
+                on_ligand=on_ligand,
+            )
+        except DockingError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+        if manager is not None and job_id is not None:
+            manager.report_progress(job_id, 92, "the post-run census")
+        post_census = _census_view(campaign_dir)
+        # the engine's own rows: one DockingRunResult per ligand (the
+        # stem rides the log/pose filename)
+        rows = [
+            {
+                "log_file": str(result.log_file) if result.log_file else None,
+                "ok": bool(result.ok),
+                "skipped": bool(result.skipped),
+                "seconds": float(result.seconds),
+                "error": result.error,
+            }
+            for result in results
+        ]
+        n_ok = sum(1 for r in rows if r["ok"])
+        n_skipped = sum(1 for r in rows if r["skipped"])
+        return {
+            "campaign_id": campaign_id,
+            "n_ligands": len(rows),
+            "n_ok": n_ok,
+            "n_failed": len(rows) - n_ok,
+            "n_skipped": n_skipped,
+            "rows": rows,
+            "census": post_census,
+            "note": (
+                "the durable, resumable campaign over the REAL engine: "
+                "run_vina_batch(skip_existing) writing every pose + log "
+                "under the campaign folder — cancel at ligand N and every "
+                "completed pose survives on disk; re-submit with the same "
+                "campaign_id to skip the completed ligands (the engine's "
+                "own file-presence heuristic: it does not match ligand "
+                "content, configuration, engine, or seed — its stated "
+                "caveat). The conf is Vina's own vocabulary (the box "
+                "sized in Å directly; spacing is stated, never applied)."
+            ),
+        }
+
+    record = manager.submit(
+        "docking.campaign",
+        "docking",
+        _campaign_body,
+        configuration={
+            "campaign_id": campaign_id,
+            "n_ligands": len(req.ligands),
+            "skip_existing": req.skip_existing,
+            "workers": req.workers,
+            "seed": req.seed,
+            "census_at_submit": census,
+        },
+        manager=manager,
+    )
+    return {
+        "mode": "job",
+        "campaign_id": campaign_id,
+        "census": census,
+        "job": record.public(),
+    }
+
+
+@router.get("/campaign/{campaign_id}/census")
+def campaign_census(campaign_id: str, request: Request) -> dict:
+    """DOCK-2's resume read lane — the pre-flight census of a campaign.
+
+    ``vina_batch_progress`` over the durable campaign folder: the
+    same skip rule the engine applies, with the same
+    collision-disambiguated output names — "N ligands already docked,
+    M to go" is a promise the resumed run keeps.
+    """
+    if not _SAFE_NAME.match(campaign_id):
+        raise HTTPException(
+            status_code=422,
+            detail="campaign_id must be filename-safe",
+        )
+    root = _campaign_root(request)
+    campaign_dir = root / campaign_id
+    if not campaign_dir.is_dir():
+        raise HTTPException(
+            status_code=404, detail=f"Unknown campaign_id {campaign_id!r}."
+        )
+    return {
+        "campaign_id": campaign_id,
+        "census": _census_view(campaign_dir),
+    }

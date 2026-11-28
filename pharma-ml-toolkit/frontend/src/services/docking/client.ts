@@ -283,6 +283,63 @@ export interface DockSyncResponse extends DockRowsView {
 
 export type DockResponse = DockJobResponse | DockSyncResponse;
 
+/** DOCK-2 — the pre-flight resume census (vina_batch_progress's own view). */
+export interface CampaignCensusView {
+  readonly total: number;
+  readonly docked: number;
+  readonly remaining: number;
+  readonly collisions: number;
+}
+
+/** DOCK-2 — one campaign result row (the engine's own DockingRunResult). */
+export interface CampaignRowView {
+  readonly log_file: string | null;
+  readonly ok: boolean;
+  readonly skipped: boolean;
+  readonly seconds: number | null;
+  readonly error: string | null;
+}
+
+/** DOCK-2 — the campaign job's relayed result. */
+export interface CampaignResultView {
+  readonly campaign_id: string;
+  readonly n_ligands: number;
+  readonly n_ok: number;
+  readonly n_failed: number;
+  readonly n_skipped: number;
+  readonly rows: readonly CampaignRowView[];
+  readonly census: CampaignCensusView | null;
+  readonly note: string;
+}
+
+/** DOCK-2 — the campaign submit answer (job mode only by design). */
+export interface CampaignSubmitView {
+  readonly mode: "job";
+  readonly campaign_id: string;
+  readonly census: CampaignCensusView | null;
+  readonly job: JobView;
+}
+
+/** DOCK-2 — the campaign lane's submission options. */
+export interface CampaignOptions {
+  /** the resume lane: an existing campaign's id, or null to mint one */
+  readonly campaignId: string | null;
+  readonly ligands: readonly {
+    readonly name: string;
+    readonly text: string;
+  }[];
+  readonly receptorPdbqt: string;
+  readonly center: readonly number[];
+  readonly size: readonly number[];
+  readonly spacing: number;
+  readonly exhaustiveness: number;
+  readonly numModes: number;
+  readonly workers: number;
+  readonly seed: number;
+  readonly timeoutS: number;
+  readonly skipExisting: boolean;
+}
+
 /**
  * One `job.progress` envelope payload — the dock lane's REAL
  * per-ligand telemetry (`JobManager.report_progress`'s own
@@ -360,6 +417,8 @@ export interface DockOptions {
   readonly engine: "vina" | "autodock4";
   readonly center: readonly number[];
   readonly size: readonly number[];
+  /** DOCK-1 — the AutoDock4 grid quantization (vina ignores it). */
+  readonly spacing: number;
   readonly exhaustiveness: number;
   readonly numModes: number;
   readonly workers: number;
@@ -642,6 +701,7 @@ export const dockingApi = {
       engine: options.engine,
       center: [...options.center],
       size: [...options.size],
+      spacing: options.spacing,
       exhaustiveness: options.exhaustiveness,
       num_modes: options.numModes,
       workers: options.workers,
@@ -657,6 +717,72 @@ export const dockingApi = {
       return { mode: "sync", ...parseDockRows(raw, "dock(sync)") };
     }
     return { mode: "job", job: parseJobView(raw["job"], "dock(job)") };
+  },
+
+  /**
+   * `POST /api/v1/docking/campaign` — DOCK-2 (the roadmap's row 20):
+   * the durable, resumable docking campaign over the REAL engine
+   * (`run_vina_batch(skip_existing=...)`): every pose + log lands in
+   * a durable per-campaign folder under the persistence data dir —
+   * cancel at ligand N and every completed pose survives on disk;
+   * re-submit with the same campaign_id to skip the completed
+   * ligands (the engine's own file-presence heuristic). The
+   * pre-flight resume census rides the submit answer.
+   */
+  async campaignSubmit(options: CampaignOptions): Promise<CampaignSubmitView> {
+    const request: Record<string, unknown> = {
+      campaign_id: options.campaignId ?? undefined,
+      ligands: options.ligands.map((ligand) => ({
+        name: ligand.name,
+        text: ligand.text,
+      })),
+      receptor_pdbqt: options.receptorPdbqt,
+      center: [...options.center],
+      size: [...options.size],
+      spacing: options.spacing,
+      exhaustiveness: options.exhaustiveness,
+      num_modes: options.numModes,
+      workers: options.workers,
+      seed: options.seed,
+      timeout_s: options.timeoutS,
+      skip_existing: options.skipExisting,
+    };
+    const raw = (await api.post(
+      "/api/v1/docking/campaign",
+      request,
+    )) as Record<string, unknown>;
+    const campaignId = raw["campaign_id"];
+    if (typeof campaignId !== "string") {
+      throw new Error("campaign submit: the campaign_id is missing");
+    }
+    return {
+      mode: "job",
+      campaign_id: campaignId,
+      census: parseCampaignCensus(raw["census"], "campaign submit census"),
+      job: parseJobView(raw["job"], "campaign submit job"),
+    };
+  },
+
+  /**
+   * `GET /api/v1/docking/campaign/{id}/census` — DOCK-2's resume read
+   * lane: the pre-flight census over the durable campaign folder
+   * (the same skip rule the engine applies, the same
+   * collision-disambiguated names).
+   */
+  async campaignCensus(
+    campaignId: string,
+  ): Promise<{ campaign_id: string; census: CampaignCensusView | null }> {
+    const raw = (await api.get(
+      `/api/v1/docking/campaign/${encodeURIComponent(campaignId)}/census`,
+    )) as Record<string, unknown>;
+    const id = raw["campaign_id"];
+    if (typeof id !== "string") {
+      throw new Error("campaign census: the campaign_id is missing");
+    }
+    return {
+      campaign_id: id,
+      census: parseCampaignCensus(raw["census"], "campaign census"),
+    };
   },
 
   /**
@@ -1086,6 +1212,69 @@ export function parseDockRows(raw: unknown, what: string): DockRowsView {
     n_ok: asNumber(r["n_ok"]) ?? 0,
     n_failed: asNumber(r["n_failed"]) ?? 0,
     rows: rows.map((row, i) => expectObject(row, `${what} rows[${i}]`)),
+  };
+}
+
+/**
+ * DOCK-2 — narrow the pre-flight resume census: the four counts the
+ * engine's own `vina_batch_progress` computes (the same skip rule
+ * the run applies — "N docked, M to go" is a promise the run keeps).
+ */
+export function parseCampaignCensus(
+  raw: unknown,
+  what: string,
+): CampaignCensusView | null {
+  if (raw === null || raw === undefined) {
+    return null;
+  }
+  const r = expectObject(raw, what);
+  return {
+    total: asNumber(r["total"]) ?? 0,
+    docked: asNumber(r["docked"]) ?? 0,
+    remaining: asNumber(r["remaining"]) ?? 0,
+    collisions: asNumber(r["collisions"]) ?? 0,
+  };
+}
+
+/**
+ * DOCK-2 — narrow the campaign job's relayed result: the engine's
+ * own rows (one DockingRunResult per ligand — the skipped rows carry
+ * `skipped: true` with ok true), the post-run census, and the note.
+ */
+export function parseCampaignResultView(
+  raw: unknown,
+  what: string,
+): CampaignResultView {
+  const r = expectObject(raw, what);
+  const campaignId = r["campaign_id"];
+  const rowsRaw = r["rows"];
+  const note = r["note"];
+  if (typeof campaignId !== "string" || typeof note !== "string") {
+    throw new Error(`${what}: the campaign result lost its id/note`);
+  }
+  const rows: CampaignRowView[] = [];
+  if (Array.isArray(rowsRaw)) {
+    for (const rowRaw of rowsRaw as unknown[]) {
+      const row = expectObject(rowRaw, `${what} rows[]`);
+      rows.push({
+        log_file:
+          typeof row["log_file"] === "string" ? row["log_file"] : null,
+        ok: row["ok"] === true,
+        skipped: row["skipped"] === true,
+        seconds: asNumber(row["seconds"]),
+        error: typeof row["error"] === "string" ? row["error"] : null,
+      });
+    }
+  }
+  return {
+    campaign_id: campaignId,
+    n_ligands: asNumber(r["n_ligands"]) ?? rows.length,
+    n_ok: asNumber(r["n_ok"]) ?? 0,
+    n_failed: asNumber(r["n_failed"]) ?? 0,
+    n_skipped: asNumber(r["n_skipped"]) ?? 0,
+    rows,
+    census: parseCampaignCensus(r["census"], `${what} census`),
+    note,
   };
 }
 
