@@ -1,0 +1,847 @@
+### بررسی جامع تکالیف سم‌شناسی دارویی (Drug Toxicology)
+
+در ادامه هر چهار موضوع را از دیدگاه فارماکولوژی، سم‌شناسی مولکولی، مکانیسم آسیب سلولی، تظاهرات بالینی و اصول درمان بررسی می‌کنم. هدف این است که علاوه بر حفظ کردن پاسخ‌ها، بتوانید منطق علمی پشت هر مکانیسم را نیز توضیح دهید.
+
+### ۱. کنترل و درمان مسمومیت با ایفوسفامید (Ifosfamide)
+
+![Ifosfamide Pharmaceutical Secondary Standard CRM](https://images.openai.com/static-rsc-4/7xIOZSsa98JQu6E2gVmDdMfrvplfDLOdCFilhCcOGL4-qElejRaJZ89Ad-AXlD3H6un9W47WWH3YVmqM8UoJ3imElwE1txsl8Z5PAZOVWcN1lVZn90gf51OK3iJooataHMttUljUZFczXWQ9gJFEaMKGdUUI-m4067pm-FhgtUZo9W3AAMV-WRIjxyHpqqZ0?purpose=fullsize)
+
+### ۱.۱. معرفی و مکانیسم ایجاد سمیت
+
+ایفوسفامید (Ifosfamide) یک داروی ضدسرطان از خانواده آلکیله‌کننده‌ها (Alkylating Agents) و از مشتقات نیتروژن موستارد است.
+
+این دارو یک پیش‌دارو (Prodrug) محسوب می‌شود؛ یعنی برای فعال شدن به متابولیسم کبدی نیاز دارد.
+
+پس از ورود به بدن، عمدتاً توسط آنزیم‌های خانواده CYP450 در کبد متابولیزه می‌شود و دو مسیر مهم دارد:
+
+الف) مسیر فعال‌سازی:
+
+تبدیل ایفوسفامید به 4-hydroxyifosfamide و سپس آلدوایفوسفامید (Aldoifosfamide).
+
+آلدوایفوسفامید به دو ترکیب تبدیل می‌شود:
+
+* Isophosphoramide mustard: متابولیت فعال ضدسرطان که با آلکیله کردن DNA، تکثیر سلول‌های سرطانی را مهار می‌کند.
+
+* Acrolein: متابولیتی سمی که عامل اصلی آسیب به مثانه است.
+
+ب) مسیر غیرفعال‌سازی و تولید متابولیت سمی:
+
+در مسیر N-dechloroethylation، متابولیت‌هایی مانند کلرواستالدهید (Chloroacetaldehyde) تولید می‌شوند.
+
+کلرواستالدهید در ایجاد سمیت عصبی (Neurotoxicity) و اختلال عملکرد میتوکندری نقش مهمی دارد.
+
+![Frontiers | A narrative review on diagnosis and treatment of ifosfamide-induced encephalopathy, the perspective of a EURACAN reference center for sarcomas](https://images.openai.com/static-rsc-4/3MqvddzHjiXlPftzWifNFnIeLVzC7Xg6S43WAxlOy1QyfC-gE0_ZlFyW-uEDFiwLZSTgJQ0J_PA4zlX6EM7ps-vWpUjjtvkQ-xvyg09gvLgYsxEyixXI6-an8PDCxJ0hX8DFJhPaoMAKYhR9X3gRKpl8vX0OR4HDjiTY1_NL7XkZFnHEe4tjfhvnhMfIR4Hm?purpose=fullsize)
+
+### ۱.۲. انواع اصلی سمیت
+
+| نوع سمیت       | عامل اصلی                      | پیامد              |
+| -------------- | ------------------------------ | ------------------ |
+| سمیت اورولوژیک | Acrolein                       | سیستیت هموراژیک    |
+| سمیت عصبی      | Chloroacetaldehyde             | انسفالوپاتی        |
+| سمیت کلیوی     | متابولیت‌های سمی و آسیب توبولی | اختلال عملکرد کلیه |
+| سمیت خونی      | اثر آلکیله‌کننده               | سرکوب مغز استخوان  |
+
+### الف) سیستیت هموراژیک (Hemorrhagic Cystitis)
+
+آکرولئین از طریق ادرار دفع شده و در تماس با اپی‌تلیوم مثانه قرار می‌گیرد.
+
+این ترکیب یک آلدهید بسیار واکنش‌پذیر است و می‌تواند:
+
+* با پروتئین‌ها و مولکول‌های سلولی واکنش دهد.
+
+* استرس اکسیداتیو و التهاب موضعی ایجاد کند.
+
+* به سلول‌های پوششی مثانه آسیب برساند.
+
+* موجب خونریزی و التهاب دیواره مثانه شود.
+
+تظاهرات بالینی:
+
+* هماچوری (وجود خون در ادرار)
+
+* سوزش و درد هنگام دفع ادرار
+
+* تکرر ادرار
+
+* درد ناحیه تحتانی شکم
+
+### ب) انسفالوپاتی ناشی از ایفوسفامید (Ifosfamide-induced Encephalopathy)
+
+یکی از عوارض مهم ایفوسفامید، سمیت سیستم عصبی مرکزی است.
+
+کلرواستالدهید می‌تواند عملکرد میتوکندری را مختل کند و تولید ATP را کاهش دهد.
+
+از آنجا که نورون‌ها برای حفظ عملکرد طبیعی خود به انرژی زیادی نیاز دارند، کاهش ATP موجب اختلال عملکرد نورونی می‌شود.
+
+علاوه بر این، اختلال در انتقال الکترون میتوکندریایی، تعادل نوروترنسمیترها و عملکرد مسیرهای متابولیک مغز نیز ممکن است در این عارضه نقش داشته باشد.
+
+علائم بالینی:
+
+* گیجی و اختلال تمرکز
+
+* خواب‌آلودگی
+
+* اختلال تکلم
+
+* توهم
+
+* تشنج
+
+* کاهش سطح هوشیاری و در موارد شدید کما
+
+### ۱.۳. روش‌های کنترل و درمان
+
+### ۱. Mesna
+
+![Mesna molecule. It is used to reduce the negative effects of some anticancer drugs on the bladder. Structural chemical formula on the dark blue background](https://images.openai.com/static-rsc-4/WEnjwUUaRYs55vZ5j1O4xclAVdWAq-JvXv6ki6AqMTOUp2UvAYtlqp8jIZjEG9UgPQYjQT9raecFBaFryRGW4b9k_Q14f39lJAZ0ZJqO8tPDbpeuDHUSigXcOq1gFH-xBki64zQxWWC9oXNRtnQELyu8mWbcNXTALjMm5PFn_gMyietOEijRIwJoOh9f8GlL?purpose=fullsize)
+
+Mesna (2-Mercaptoethane Sulfonate)
+
+یک ترکیب محافظتی از خانواده ترکیبات تیول است که برای پیشگیری از سمیت اورولوژیک ایفوسفامید استفاده می‌شود.
+
+مکانیسم اثر:
+
+Mesna دارای گروه سولفیدریل آزاد (–SH) است.
+
+این گروه با آکرولئین واکنش داده و از طریق واکنش افزایشی، ترکیب کم‌ضررتری ایجاد می‌کند.
+
+در نتیجه، آکرولئین پیش از آنکه بتواند به سلول‌های اپی‌تلیال مثانه آسیب برساند، خنثی می‌شود.
+
+نکته مهم: مسنا از سیستیت هموراژیک پیشگیری می‌کند، اما از انسفالوپاتی یا سمیت عصبی ایفوسفامید جلوگیری نمی‌کند.
+
+همچنین مسنا جایگزین هیدراتاسیون مناسب نیست.
+
+### ۲. متیلن بلو (Methylene Blue)
+
+![Methylene Blue: Mitochondrial Support, Nootropic Use, and Safety](https://images.openai.com/static-rsc-4/t5xeowSXfzFScXIWVZ_GF1b0m85G4pZ8WsVm-DAxvi3CEoJVgJs2gVQS9RHuTWwqYsoQEhh-yEPgt0UhWoN85nDYmsh1LsByYeU1u6ibu5XK52m8d3yNEpdPTtbZSxTeO1Tf1CgcgXBMmjSa-syKJV5mN7m_m7yiMj2DLhEoNIWb5mC9O1FVSCOp0U5uJ_lD?purpose=fullsize)
+
+Methylene Blue
+
+یک عامل اکسایش ـ کاهش (Redox Agent) است که در برخی موارد انسفالوپاتی ناشی از ایفوسفامید به‌صورت درمان کمکی استفاده می‌شود.
+
+مکانیسم پیشنهادی:
+
+متیلن بلو می‌تواند در انتقال الکترون میتوکندریایی نقش داشته باشد و به‌عنوان یک پذیرنده و دهنده الکترون عمل کند.
+
+بنابراین ممکن است بخشی از اختلال عملکرد میتوکندری و تولید انرژی سلولی را بهبود دهد.
+
+همچنین احتمال دارد با کاهش تشکیل برخی متابولیت‌های سمی از طریق اثر بر مسیرهای اکسیداسیون ایفوسفامید، در بهبود وضعیت بیمار نقش داشته باشد.
+
+نکته بالینی مهم:
+
+* متیلن بلو درمان قطعی و تضمین‌شده نیست.
+
+* شواهد اثربخشی آن عمدتاً از گزارش‌های موردی و مطالعات محدود به دست آمده است.
+
+* در موارد مشکوک به کمبود G6PD خطر همولیز وجود دارد.
+
+* مصرف هم‌زمان با داروهای سروتونرژیک می‌تواند خطر سندرم سروتونین را افزایش دهد.
+
+### ۳. سایر اقدامات درمانی
+
+* قطع موقت یا دائمی ایفوسفامید بر اساس شدت عارضه.
+
+* هیدراتاسیون مناسب و پایش حجم ادرار.
+
+* اصلاح اختلالات الکترولیتی.
+
+* بررسی عملکرد کلیه و کبد.
+
+* پایش سطح هوشیاری و وضعیت عصبی.
+
+* درمان حمایتی تشنج یا سایر عوارض عصبی در صورت نیاز.
+
+نکته امتحانی
+
+Mesna برای محافظت از مثانه در برابر Acrolein است؛ Methylene Blue برای مدیریت برخی موارد انسفالوپاتی ایفوسفامید استفاده می‌شود. این دو دارو اثر یکسان ندارند.
+
+### ۲. چرا ریه ارگان اصلی سمیت بلئومایسین است؟
+
+![Bleomycin](https://images.openai.com/static-rsc-4/hDkY3wbvYyukEyozvlRdgBjIRnN0l8LRncTOGBRDTWAmpXZ_tNmzxW9UrlsdkEd0iPeCzhaliLHf0XiVGrV3vbH6FZWu18A4a9omTbXWAjfDVL-VoOBYTE_0-QubtufffvfgXJkZjfIxJKwwXnRdOCLxRVnDN_-2svT8UpdqkmCMkb-NjZBwKYe39VWZ0TIL?purpose=fullsize)
+
+### ۲.۱. معرفی بلئومایسین
+
+بلئومایسین (Bleomycin) یک آنتی‌بیوتیک ضدسرطان از خانواده Glycopeptideها است که در درمان برخی بدخیمی‌ها، از جمله لنفوم هوچکین و سرطان سلول زایا، استفاده می‌شود.
+
+مکانیسم اصلی اثر آن آسیب به DNA سلول‌های سرطانی است.
+
+اما یکی از مهم‌ترین عوارض محدودکننده مصرف آن، سمیت ریوی (Pulmonary Toxicity) است.
+
+### ۲.۲. چرا ریه بیشتر آسیب می‌بیند؟
+
+مهم‌ترین دلیل، فعالیت پایین آنزیم Bleomycin Hydrolase در بافت ریه است.
+
+این آنزیم در بسیاری از بافت‌ها بلئومایسین را از طریق هیدرولیز غیرفعال می‌کند.
+
+اما در بافت ریه، فعالیت آن نسبتاً پایین است.
+
+بنابراین:
+
+* غیرفعال‌سازی بلئومایسین کاهش می‌یابد.
+
+* داروی فعال مدت بیشتری در بافت باقی می‌ماند.
+
+* احتمال آسیب به سلول‌های ریوی افزایش پیدا می‌کند.
+
+البته این تنها عامل نیست؛ نوع سلول‌های ریوی، التهاب، وضعیت آنتی‌اکسیدانی و میزان مواجهه با اکسیژن نیز در حساسیت ریه نقش دارند.
+
+### ۲.۳. مکانیسم مولکولی آسیب ریوی
+
+![Overexpression of OSM and IL-6 impacts the polarization of pro-fibrotic macrophages and the development of bleomycin-induced lung fibrosis | Scientific Reports](https://images.openai.com/static-rsc-4/_pH-Zk1ibV61Kh0Ie1ahV3_qQorUmO9ch7H-3e--QN8p180R_Q902635Dx92LQV1k2r584btEBWZW6ftNpx6hq5mTUNSfOxY7PyDQ8l75KM60eWmVM3ke2Q8fpS3y2i0_L7XpSY4lc0LzfiaG3lARcch7ofO0anLGfvr0k94tq4K8Zp5F20aVZNK598f7pPS?purpose=fullsize)
+
+بلئومایسین برای ایجاد آسیب DNA به یون آهن و اکسیژن نیاز دارد.
+
+مراحل اصلی:
+
+مرحله اول: تشکیل کمپلکس بلئومایسین ـ آهن
+
+بلئومایسین به یون آهن دوظرفیتی (Fe²⁺) متصل می‌شود.
+
+مرحله دوم: فعال‌سازی اکسیژن
+
+کمپلکس تشکیل‌شده با اکسیژن واکنش داده و گونه‌های فعال اکسیژن (ROS) تولید می‌کند.
+
+مرحله سوم: آسیب سلولی
+
+ROSها موجب موارد زیر می‌شوند:
+
+* شکست رشته‌های DNA
+
+* پراکسیداسیون لیپیدهای غشایی
+
+* اکسیداسیون پروتئین‌ها
+
+* آسیب میتوکندری
+
+* فعال شدن مسیرهای مرگ سلولی
+
+مرحله چهارم: التهاب ریوی
+
+آسیب سلولی موجب آزادسازی سایتوکاین‌های التهابی مانند:
+
+* TNF-α
+
+* IL-1β
+
+* IL-6
+
+می‌شود.
+
+همچنین ماکروفاژها و سلول‌های التهابی در محل آسیب تجمع پیدا می‌کنند.
+
+مرحله پنجم: فیبروز ریوی
+
+یکی از مهم‌ترین واسطه‌های ایجاد فیبروز، TGF-β است.
+
+این فاکتور باعث فعال شدن فیبروبلاست‌ها و تبدیل آن‌ها به میوفیبروبلاست می‌شود.
+
+در نتیجه، تولید و رسوب کلاژن و سایر اجزای ماتریکس خارج سلولی افزایش پیدا می‌کند.
+
+در نهایت بافت ریه خاصیت ارتجاعی طبیعی خود را از دست می‌دهد.
+
+### ۲.۴. تظاهرات بالینی
+
+![Pulmonary fibrosis and normal lung tissue infographic. Vector illustration isolated on white background, cartoon style](https://images.openai.com/static-rsc-4/uXaC6pKyRi7cLeCS9w6m0eTXxzXC5JOeZK8fLP92rkQG0teDeCzC26mD7dq3IOWEFuFsgfw7h054QDdHbWb9ceOPmtS0EnGHdj8s74tyu68f3gRGiIbwRr9HnRv4IDz1FqMo9_pHtaNyGgMZUqIZDRPHS23_S-7P1bcy5_ghKtuFQbT4cUx8OUOG05Yla5dY?purpose=fullsize)
+
+مهم‌ترین علائم:
+
+* سرفه خشک
+
+* تنگی نفس
+
+* کاهش تحمل فعالیت
+
+* تب در برخی بیماران
+
+* کاهش ظرفیت انتشار گازها در ریه (DLCO)
+
+در موارد پیشرفته ممکن است فیبروز ریوی غیرقابل برگشت ایجاد شود.
+
+### ۲.۵. عوامل افزایش‌دهنده خطر سمیت
+
+| عامل                 | علت افزایش خطر              |
+| -------------------- | --------------------------- |
+| دوز تجمعی بالا       | افزایش مواجهه با دارو       |
+| سن بالاتر            | کاهش ذخیره عملکردی ریه      |
+| نارسایی کلیه         | کاهش دفع دارو               |
+| سابقه بیماری ریوی    | آسیب‌پذیری بیشتر بافت       |
+| اکسیژن با غلظت بالا  | احتمال تشدید آسیب اکسیداتیو |
+| پرتودرمانی قفسه سینه | افزایش آسیب بافت ریوی       |
+
+نکته: اکسیژن مورد نیاز بیمار نباید به دلیل نگرانی از بلئومایسین محدود شود؛ باید اکسیژن‌رسانی بر اساس وضعیت بالینی و با کمترین غلظت مؤثر انجام شود.
+
+### ۲.۶. پیشگیری و درمان
+
+* ارزیابی وضعیت ریوی قبل از درمان.
+
+* پایش علائم تنفسی در طول درمان.
+
+* بررسی عملکرد ریوی و DLCO در شرایط مناسب.
+
+* قطع بلئومایسین در صورت شک قوی به سمیت ریوی.
+
+* درمان حمایتی و اکسیژن در صورت نیاز.
+
+* بررسی استفاده از کورتیکواستروئیدها در پنومونیت التهابی؛ شواهد اثربخشی آن‌ها در همه مراحل یکسان نیست.
+
+نکته امتحانی
+
+علت کلاسیک حساسیت ریه به بلئومایسین، فعالیت پایین Bleomycin Hydrolase است؛ اما تولید ROS، آسیب DNA، التهاب و فعال شدن TGF-β در ایجاد فیبروز نقش دارند.
+
+### ۳. استرس اکسیداتیو چگونه در بدن ایجاد می‌شود؟
+
+![Oxidative Stress: Free Radicals, Antioxidants, and How to Test](https://images.openai.com/static-rsc-4/1A81a5RnJsR5YrXYP4K7qMgfAKzKohAFmoQ_-oOGxeZxXZFpca1goPaUJqZW66Dvqzn8DvzBuF79ZB9K2-PwpBztskNqet0gpb_Av_wBwkVXsPNPD7gI9guQUabJssKcSsF0YfrO-dX8kk9GPZHHLJfHbXMJRx_kD25A1TBctArA54wmgIYm4fkSZ1B5NoC8?purpose=fullsize)
+
+### ۳.۱. تعریف استرس اکسیداتیو
+
+استرس اکسیداتیو (Oxidative Stress) شرایطی است که در آن تعادل بین تولید گونه‌های فعال اکسیژن (Reactive Oxygen Species یا ROS) و ظرفیت سیستم‌های آنتی‌اکسیدانی برای کنترل آن‌ها مختل می‌شود.
+
+نکته مهم این است که ROSها همیشه مضر نیستند.
+
+در غلظت‌های فیزیولوژیک، ROS در عملکردهای طبیعی سلول نقش دارند، از جمله:
+
+* انتقال پیام‌های داخل سلولی (Cell Signaling)
+
+* تنظیم بیان ژن
+
+* پاسخ ایمنی
+
+* تنظیم تکثیر و تمایز سلولی
+
+* دفاع در برابر میکروارگانیسم‌ها
+
+اما تولید بیش از حد ROS یا کاهش ظرفیت دفاع آنتی‌اکسیدانی باعث آسیب اکسیداتیو می‌شود.
+
+### ۳.۲. انواع مهم گونه‌های فعال اکسیژن
+
+سه گونه مهم ROS عبارت‌اند از:
+
+### الف) سوپراکسید (Superoxide: O₂•⁻)
+
+یکی از اولین محصولات حاصل از کاهش ناقص اکسیژن است.
+
+منابع تولید:
+
+* زنجیره انتقال الکترون میتوکندری
+
+* آنزیم NADPH Oxidase
+
+* آنزیم Xanthine Oxidase
+
+در میتوکندری، نشت الکترون از کمپلکس‌های I و III زنجیره انتقال الکترون می‌تواند باعث تبدیل اکسیژن به سوپراکسید شود.
+
+### ب) پراکسید هیدروژن (Hydrogen Peroxide: H₂O₂)
+
+سوپراکسید توسط آنزیم Superoxide Dismutase (SOD) به پراکسید هیدروژن تبدیل می‌شود.
+
+2O_2^{\\bullet-}+2H^+
+\\xrightarrow{SOD}
+H_2O_2+O_2
+
+پراکسید هیدروژن یک ROS غیررادیکالی است.
+
+این ماده در غلظت‌های پایین می‌تواند در پیام‌رسانی سلولی شرکت کند؛ اما در غلظت‌های بالا، به‌ویژه در حضور آهن، می‌تواند آسیب‌زا باشد.
+
+### ج) رادیکال هیدروکسیل (Hydroxyl Radical: •OH)
+
+یکی از واکنش‌پذیرترین گونه‌های اکسیدکننده در سیستم زیستی است.
+
+از طریق واکنش فنتون (Fenton Reaction) تولید می‌شود:
+
+Fe^{2+}+H_2O_2
+\\rightarrow Fe^{3+}+OH^-+\\bullet OH
+
+این رادیکال می‌تواند تقریباً بلافاصله با مولکول‌های نزدیک خود واکنش داده و به DNA، پروتئین‌ها و لیپیدها آسیب برساند.
+
+![Publisher of Open Access Journals | MDPI](https://images.openai.com/static-rsc-4/GMMYu4tKUpSFdwCyGkG47j96rf83KnoiiDbyuvY6KyJbXtB7atH1f6xvC7ZWKDUmq3KvdAu-wtTh0P4-QMXdFzPvCSZ6wCBRFFDg7gYD8RToJPYmjJlXUpJAesxzqT5L4emznSgDJnsUV_ion9YMtkY4dP39dr3bM-bspyIdhM6xd8oAEtomhSWKC8lZxdm2?purpose=fullsize)
+
+### ۳.۳. منابع تولید ROS در بدن
+
+ROS از منابع مختلفی تولید می‌شود.
+
+| منبع             | مکانیسم تولید ROS                    |
+| ---------------- | ------------------------------------ |
+| میتوکندری        | نشت الکترون از زنجیره انتقال الکترون |
+| NADPH Oxidase    | تولید سوپراکسید در سلول‌های ایمنی    |
+| Xanthine Oxidase | تولید ROS طی متابولیسم پورین‌ها      |
+| پراکسی‌زوم‌ها    | واکنش‌های اکسیداسیون اسیدهای چرب     |
+| سیستم CYP450     | تولید ROS در برخی واکنش‌های متابولیک |
+| التهاب           | فعال شدن نوتروفیل‌ها و ماکروفاژها    |
+
+### نقش میتوکندری
+
+میتوکندری یکی از مهم‌ترین منابع تولید ROS در سلول است.
+
+در حالت طبیعی، الکترون‌ها از کمپلکس‌های زنجیره انتقال الکترون عبور می‌کنند و در نهایت اکسیژن به آب تبدیل می‌شود.
+
+اما بخشی از الکترون‌ها ممکن است پیش از رسیدن به اکسیژن نهایی نشت کنند و سوپراکسید تولید شود.
+
+در شرایط اختلال عملکرد میتوکندری، این فرآیند ممکن است افزایش پیدا کند.
+
+### ۳.۴. سیستم دفاع آنتی‌اکسیدانی بدن
+
+بدن برای جلوگیری از آسیب ناشی از ROS از دو گروه دفاعی استفاده می‌کند.
+
+### الف) آنتی‌اکسیدان‌های آنزیمی
+
+![RCSB PDB - 7FB9: Crystal Structure of Human Cu, Zn Superoxide Dismutase (SOD1)](https://images.openai.com/static-rsc-4/T_Jp1TXDv2sQwprjmDDGZ3QeeqqOb702OAlesZsfWKAUxTKPTjvLRRqym4ZBziAxb1O_sV8bPMNH8PizGbG78rsYvDD723nm998K_0bw7mZiiCjUV52uviq0Azx5FnvdmUJiWmslcRskE4BQJX8J7Sn2kdWuwOXAR7z0Ok4gDplj1Dv5bF-WRkLCHKxYo94j?purpose=fullsize)
+
+۱. Superoxide Dismutase (SOD)
+
+سوپراکسید را به پراکسید هیدروژن و اکسیژن تبدیل می‌کند.
+
+![PDB-101: Molecule of the Month: Catalase](https://images.openai.com/static-rsc-4/iUg7As1VZU1yDyspTAp0Ylru8i9HIcRlzhFifS2IQncA2GzNCvW1tpKMij3QZ04qdg1MIu76sT9diZVd-RSKWuUkQQOxv1BcSgputl5z2Yqfo1ebnVeai27i60Q0yYPsKm-lNq1po6X9tE3ZRtzZ6aINgyyqV5s98qkkool6cwUGrBN5-jqQ7mPTUY7b1wR_?purpose=fullsize)
+
+۲. Catalase (CAT)
+
+پراکسید هیدروژن را به آب و اکسیژن تبدیل می‌کند.
+
+2H_2O_2 \\rightarrow 2H_2O+O_2
+
+![RCSB PDB - 2F8A: Crystal structure of the selenocysteine to glycine mutant of human glutathione peroxidase 1](https://images.openai.com/static-rsc-4/Ga1KLWUQ9KUwCy_mobFbD1bDoCdsC-PBXIhrm1H1pmjzy3jNUZZocFqq-B2_thguLEfJqIiP3dbD6DS-BbiQHUcfWFNT-PBPudw9lqDgCSggnst2-2rCVsxGYoBOQyHNCbkBjGkHTjvcfGrwSXG-EHvLYNMYGPt39okANaTOvnY3ohm0TAly8VK1gx_dTZu2?purpose=fullsize)
+
+۳. Glutathione Peroxidase (GPx)
+
+با استفاده از گلوتاتیون احیاشده (GSH)، پراکسید هیدروژن و پراکسیدهای لیپیدی را کاهش می‌دهد.
+
+واکنش مهم GPx:
+
+2GSH+H_2O_2
+\\xrightarrow{GPx}
+GSSG+2H_2O
+
+در این واکنش، گلوتاتیون احیاشده به گلوتاتیون اکسیدشده (GSSG) تبدیل می‌شود.
+
+آنزیم Glutathione Reductase با مصرف NADPH، گلوتاتیون اکسیدشده را دوباره احیا می‌کند:
+
+GSSG+NADPH+H^+
+\\rightarrow 2GSH+NADP^+
+
+بنابراین، نسبت GSH به GSSG یکی از شاخص‌های مهم وضعیت اکسیداسیون ـ احیای سلول است.
+
+### ب) آنتی‌اکسیدان‌های غیرآنزیمی
+
+| آنتی‌اکسیدان | عملکرد                                     |
+| ------------ | ------------------------------------------ |
+| Glutathione  | خنثی‌سازی پراکسیدها و ترکیبات الکتروفیل    |
+| Vitamin C    | آنتی‌اکسیدان محلول در آب                   |
+| Vitamin E    | محافظت از غشا در برابر پراکسیداسیون لیپیدی |
+| Coenzyme Q10 | نقش در انتقال الکترون و دفاع آنتی‌اکسیدانی |
+| Uric Acid    | خاصیت آنتی‌اکسیدانی در پلاسما              |
+
+### ۳.۵. استرس اکسیداتیو چگونه به سلول آسیب می‌زند؟
+
+سه هدف اصلی آسیب اکسیداتیو عبارت‌اند از:
+
+### ۱. پراکسیداسیون لیپیدها (Lipid Peroxidation)
+
+ROSها به اسیدهای چرب غیراشباع موجود در غشای سلول حمله می‌کنند.
+
+این فرآیند به‌صورت زنجیره‌ای پیش می‌رود:
+
+* آغاز واکنش (Initiation)
+
+* انتشار زنجیره‌ای (Propagation)
+
+* خاتمه واکنش (Termination)
+
+در نتیجه، ساختار و عملکرد غشای سلولی مختل می‌شود.
+
+از محصولات مهم این فرآیند می‌توان به موارد زیر اشاره کرد:
+
+* Malondialdehyde (MDA)
+
+* 4-Hydroxynonenal (4-HNE)
+
+این ترکیبات علاوه بر اینکه نشانگر آسیب اکسیداتیو هستند، خودشان نیز می‌توانند با پروتئین‌ها و DNA واکنش دهند.
+
+### ۲. اکسیداسیون پروتئین‌ها (Protein Oxidation)
+
+ROSها می‌توانند موجب موارد زیر شوند:
+
+* اکسیداسیون گروه‌های سولفیدریل
+
+* تشکیل Carbonyl Groups
+
+* تغییر ساختار سه‌بعدی پروتئین
+
+* اختلال فعالیت آنزیم‌ها
+
+* افزایش تخریب پروتئین‌های آسیب‌دیده
+
+### ۳. آسیب DNA
+
+استرس اکسیداتیو می‌تواند باعث:
+
+* شکست تک‌رشته‌ای DNA
+
+* شکست دورشته‌ای DNA
+
+* تغییر بازهای نیتروژنی
+
+* ایجاد 8-Oxo-2'-Deoxyguanosine (8-OHdG)
+
+شود.
+
+در صورت عدم ترمیم مناسب، این آسیب‌ها ممکن است به جهش، اختلال تکثیر و مرگ سلولی منجر شوند.
+
+### ۳.۶. ارتباط استرس اکسیداتیو با مرگ سلولی
+
+استرس اکسیداتیو شدید می‌تواند مسیرهای مختلف مرگ سلولی را فعال کند.
+
+| نوع مرگ سلولی | مکانیسم                                   |
+| ------------- | ----------------------------------------- |
+| Apoptosis     | فعال شدن مسیرهای وابسته به کاسپازها       |
+| Necrosis      | آسیب شدید غشا و از بین رفتن هموستازی      |
+| Ferroptosis   | پراکسیداسیون وابسته به آهن لیپیدهای غشایی |
+
+![The role of pyroptosis and gasdermin family in tumor progression and immune microenvironment | Experimental Hematology & Oncology | Springer Nature Link](https://images.openai.com/static-rsc-4/uSgta3MJZRjGsRFpdoGpMmuLr8Gvg6_ANHLlH9_UtpAPqpxx6_2PXYyIpdPV6vqKAbKAfcHkQ4GN7RzvadcIG-A0J1yg7_r58B4mskwuwefHZD4bI-FBnISI0aAfgCpXw2f9Rv2ptUJyOLQNvtHzSXRWJMAiAiyELReWT6rezRXvOl87iDk77BpN0dgLwSFq?purpose=fullsize)
+
+نکته تخصصی: ارتباط استرس اکسیداتیو و Ferroptosis
+
+فروپتوز نوعی مرگ سلولی تنظیم‌شده است که به آهن وابسته است.
+
+در این مسیر، کاهش عملکرد سیستم آنتی‌اکسیدانی GPX4 و کاهش دسترسی به GSH موجب تجمع پراکسیدهای لیپیدی می‌شود.
+
+این مکانیسم در تحقیقات سرطان و بررسی مقاومت دارویی اهمیت زیادی دارد.
+
+### ۳.۷. چگونه استرس اکسیداتیو را در آزمایشگاه اندازه‌گیری می‌کنیم؟
+
+برای بررسی استرس اکسیداتیو معمولاً چند شاخص به‌صورت هم‌زمان بررسی می‌شوند.
+
+| شاخص     | روش ارزیابی                   | مفهوم                  |
+| -------- | ----------------------------- | ---------------------- |
+| MDA      | TBARS یا HPLC                 | پراکسیداسیون لیپیدی    |
+| 4-HNE    | ELISA یا Western Blot         | آسیب لیپیدی            |
+| GSH/GSSG | روش آنزیمی یا HPLC            | وضعیت Redox            |
+| SOD      | Enzymatic Assay               | فعالیت آنتی‌اکسیدانی   |
+| CAT      | Enzymatic Assay               | تجزیه H₂O₂             |
+| GPx      | Enzymatic Assay               | حذف پراکسیدها          |
+| 8-OHdG   | ELISA یا LC-MS/MS             | آسیب اکسیداتیو DNA     |
+| ROS      | DCFH-DA یا روش‌های اختصاصی‌تر | بررسی اکسیداسیون سلولی |
+
+![Reactive Oxygen Species Assay Kit 100T - ROS Detection | APExBIO](https://images.openai.com/static-rsc-4/uAAZH5ddTY_YFzv0HTUmn3kod_I8sv8kRrCp1jgA-ywGU3QeteTY0qC6zERoGWDmdr_VRYWRxza-wV7PhT-x9NWc24zkXZ6nqXG1LARYzcDBq5LpSJDtpBk98oNrRdI0Pt1jiUZfemoCh0hcLyEkRzs1naI7KVkmd7sCiMYwo16_lYQ8fDXXypamUxagr7zS?purpose=fullsize)
+
+محدودیت مهم روش DCFH-DA: این روش یک سنجش عمومی اکسیداسیون داخل سلولی است و نمی‌تواند به‌طور اختصاصی غلظت یک نوع مشخص ROS، مثلاً H₂O₂ یا رادیکال هیدروکسیل را اندازه‌گیری کند.
+
+برای اندازه‌گیری دقیق‌تر باید از پروب‌ها و روش‌های اختصاصی استفاده شود.
+
+نکته امتحانی
+
+استرس اکسیداتیو حاصل افزایش تولید ROS، کاهش دفاع آنتی‌اکسیدانی یا ترکیبی از هر دو است. پیامدهای اصلی آن شامل Lipid Peroxidation، Protein Oxidation و DNA Damage است.
+
+### ۴. کاربرد درمانی آرسنیک، مکانیسم اثر و سمیت آن
+
+![arsenikk – Store medisinske leksikon](https://images.openai.com/static-rsc-4/snxBLWKav7J2t7qY7zgOjBY1iEnYNKLmeAOzFP1vX39OMHTq-wFXXPTOqJFLAJt7Fj2HXuI0BJ_y6Qi6s-BAzEHZ9XS5oL0z1d3-9Nwrxs8GbbmEOM4hnbQ99_p0DR3AmfyLJQ_xVMf7llChq6XTPUj9OYbnZVj5c-eTlhdOULC8GUggBLGFzWbqjDJICBXq?purpose=fullsize)
+
+### ۴.۱. معرفی آرسنیک
+
+آرسنیک (Arsenic) یک شبه‌فلز (Metalloid) است که در طبیعت به اشکال مختلف وجود دارد.
+
+از نظر سم‌شناسی، دو شکل مهم آن عبارت‌اند از:
+
+* آرسنیک سه‌ظرفیتی (As³⁺ یا Arsenite)
+
+* آرسنیک پنج‌ظرفیتی (As⁵⁺ یا Arsenate)
+
+این دو شکل از نظر مکانیسم سمیت با یکدیگر تفاوت دارند.
+
+با وجود سمیت شناخته‌شده آرسنیک، ترکیب آرسنیک تری‌اکسید (Arsenic Trioxide یا As₂O₃) کاربرد درمانی مهمی در سرطان خون دارد.
+
+### ۴.۲. کاربرد درمانی: درمان لوسمی پرومیلوسیتیک حاد (APL)
+
+![File:Cytology of acute promyelocytic leukemia, annotated.png - Wikimedia Commons](https://images.openai.com/static-rsc-4/76tVNpjsL_l8W8d1Z8tlLC06qnDmeJIsE7POQgNR1nlRlKi6f1jR0acAA1uqh9O1CF5BxPt_2bDuY2shPCHZ04tWdq1j3b2uFul09vuVtLpT6mYIpcTy1pwz_chYNw5FRnx05-KfzDa4Rxn5ka6Yby2rQ9XeRPxdGTg4gFJYi5ksMVDaFEP-xGS0NnJODzWf?purpose=fullsize)
+
+APL یکی از زیرگروه‌های لوسمی حاد میلوئیدی (AML) است.
+
+ویژگی مولکولی مهم این بیماری، جابه‌جایی کروموزومی زیر است:
+
+t(15;17)(q24;q21)
+
+این جابه‌جایی موجب تشکیل ژن فیوژن PML-RARα می‌شود.
+
+### نقش پروتئین PML-RARα در ایجاد سرطان
+
+در حالت طبیعی، سلول‌های بنیادی و پیش‌ساز میلوئیدی باید مراحل مختلف تمایز را طی کنند تا به سلول‌های بالغ تبدیل شوند.
+
+پروتئین RARα در تنظیم تمایز سلولی نقش دارد.
+
+اما تشکیل پروتئین فیوژن PML-RARα باعث اختلال در تنظیم رونویسی ژن‌های مرتبط با تمایز می‌شود.
+
+در نتیجه:
+
+* تمایز طبیعی سلول‌های میلوئیدی متوقف می‌شود.
+
+* پرومیلوسیت‌های نابالغ تجمع پیدا می‌کنند.
+
+* عملکرد طبیعی مغز استخوان مختل می‌شود.
+
+* بیماری APL ایجاد می‌شود.
+
+### ۴.۳. مکانیسم درمانی آرسنیک تری‌اکسید
+
+![The SUMO E3-ligase PIAS1 regulates the tumor suppressor PML and its oncogenic counterpart PML-RARA - PMC](https://images.openai.com/static-rsc-4/3OfB8dYryz13lsM7DQ2GlsipcpzKgcdWkBlMZ0IJwNBkYoG7XSvc1vHrbHQexQ6gN2pIUtFdo0ahXo4vw3HPb9pUFha0eMpmtF42v8LriJDZf0haudsUn1p2sFYaHhk6QZHpWLxUSON9MeW7dEWHOD9jYE9FjvxLUsqS3-wJqZN4SM3W0IIgG0JqkYA1Y-OZ?purpose=fullsize)
+
+مهم‌ترین هدف مولکولی آرسنیک تری‌اکسید، پروتئین PML-RARα است.
+
+### مرحله اول: اتصال آرسنیک به پروتئین PML
+
+آرسنیک تری‌اکسید پس از ورود به سلول به گونه‌های فعال آرسنیک تبدیل می‌شود.
+
+آرسنیک سه‌ظرفیتی تمایل زیادی به اتصال با گروه‌های تیول (Thiol) دارد.
+
+این ویژگی باعث می‌شود با بخش‌های غنی از سیستئین در پروتئین PML تعامل کند.
+
+### مرحله دوم: افزایش SUMOylation
+
+اتصال آرسنیک موجب تغییر ساختار و افزایش اصلاح پساترجمه‌ای پروتئین PML از طریق SUMOylation می‌شود.
+
+SUMOylation نوعی اصلاح پروتئینی است که در تنظیم عملکرد، محل قرارگیری و پایداری پروتئین‌ها نقش دارد.
+
+### مرحله سوم: تخریب پروتئین PML-RARα
+
+افزایش SUMOylation می‌تواند موجب شناسایی پروتئین توسط مسیرهای تخریب وابسته به Ubiquitin و Proteasome شود.
+
+در نتیجه، مقدار پروتئین فیوژن سرطان‌زا کاهش می‌یابد.
+
+### مرحله چهارم: القای تمایز و آپوپتوز
+
+با کاهش پروتئین فیوژن، بخشی از اختلال تمایز سلولی برطرف می‌شود.
+
+همچنین آرسنیک تری‌اکسید می‌تواند مسیرهای آپوپتوز را فعال کند.
+
+دو پیامد مهم عبارت‌اند از:
+
+* Differentiation: بلوغ سلول‌های پرومیلوسیتی
+
+* Apoptosis: مرگ برنامه‌ریزی‌شده سلول‌های بدخیم
+
+نکته مهم: آرسنیک تری‌اکسید و ATRA (All-trans Retinoic Acid) هر دو بر محور PML-RARα اثر می‌گذارند، اما از مسیرهای مولکولی متفاوت و مکمل استفاده می‌کنند. ترکیب این دو در درمان APL اهمیت بالایی دارد.
+
+### ۴.۴. مکانیسم سمیت آرسنیک
+
+آرسنیک می‌تواند از چند مسیر مختلف موجب آسیب سلولی شود.
+
+مهم‌ترین مسیرها عبارت‌اند از:
+
+* اتصال به گروه‌های سولفیدریل پروتئین‌ها
+
+* اختلال در متابولیسم انرژی
+
+* مهار عملکرد میتوکندری
+
+* افزایش ROS
+
+* اختلال در مسیرهای ترمیم DNA
+
+* القای آپوپتوز یا سایر اشکال مرگ سلولی
+
+### الف) سمیت آرسنیک سه‌ظرفیتی (Arsenite: As³⁺)
+
+آرسنیک سه‌ظرفیتی تمایل بالایی به اتصال با گروه‌های سولفیدریل (–SH) و به‌خصوص گروه‌های دی‌تیول مجاور دارد.
+
+این گروه‌ها در عملکرد طبیعی بسیاری از آنزیم‌ها ضروری هستند.
+
+یکی از اهداف مهم، آنزیم‌های وابسته به لیپوئیک اسید (Lipoic Acid-dependent Enzymes) است.
+
+از جمله:
+
+* Pyruvate Dehydrogenase (PDH)
+
+* α-Ketoglutarate Dehydrogenase
+
+این آنزیم‌ها در متابولیسم انرژی و چرخه کربس نقش دارند.
+
+با مهار آن‌ها:
+
+* تبدیل پیرووات به استیل‌کوآ مختل می‌شود.
+
+* ورود کربن به چرخه کربس کاهش می‌یابد.
+
+* تولید NADH و FADH₂ مختل می‌شود.
+
+* عملکرد زنجیره انتقال الکترون و تولید ATP تحت تأثیر قرار می‌گیرد.
+
+بنابراین سلول با کمبود انرژی و اختلال عملکرد میتوکندری مواجه می‌شود.
+
+### ب) سمیت آرسنیک پنج‌ظرفیتی (Arsenate: As⁵⁺)
+
+آرسنات از نظر ساختاری شباهت زیادی به فسفات (PO₄³⁻) دارد.
+
+به همین دلیل می‌تواند در برخی واکنش‌های وابسته به فسفات جایگزین آن شود.
+
+یکی از مثال‌های مهم در مسیر گلیکولیز است.
+
+در واکنش طبیعی آنزیم Glyceraldehyde-3-phosphate Dehydrogenase، فسفات غیرآلی وارد واکنش می‌شود و 1,3-Bisphosphoglycerate تشکیل می‌شود.
+
+اما در حضور آرسنات، ترکیب ناپایدار 1-Arseno-3-phosphoglycerate ایجاد می‌شود.
+
+این ترکیب به‌سرعت هیدرولیز شده و مرحله تولید ATP توسط آنزیم Phosphoglycerate Kinase دور زده می‌شود.
+
+![PPT - Glycolysis PowerPoint Presentation, free download - ID:4023205](https://images.openai.com/static-rsc-4/X8-AbfqS_3Z0V6nHZ51hwcm6V7lx5qrdh8WR-UUyv-CfRRu4KM01hDGmNJDEaoOSQqfmRgHWyH6xZlVKiGr1hpUoaVIuPQF3ckumxTJbMYAJg_MxoKUWIRGkfTxyrH1dAZXV1LzSTurYJ6bTtDWhvwIT2Kf7RwULlQBkoohX0W4nU0lPVNIlkthwhRDS3XOL?purpose=fullsize)
+
+بنابراین:
+
+* فسفریلاسیون در سطح سوبسترا کاهش می‌یابد.
+
+* بازده تولید ATP کاهش پیدا می‌کند.
+
+* متابولیسم انرژی سلول مختل می‌شود.
+
+همچنین آرسنات می‌تواند در برخی فرآیندهای میتوکندریایی جایگزین فسفات شود و باعث Uncoupling یا کاهش کارایی فسفریلاسیون اکسیداتیو شود.
+
+### ۴.۵. نقش آرسنیک در استرس اکسیداتیو
+
+یکی از مهم‌ترین مکانیسم‌های سمیت آرسنیک، افزایش استرس اکسیداتیو است.
+
+این اتفاق از چند طریق رخ می‌دهد:
+
+۱. افزایش تولید ROS
+
+آرسنیک می‌تواند عملکرد میتوکندری را مختل کند و موجب افزایش نشت الکترون از زنجیره انتقال الکترون شود.
+
+۲. کاهش گلوتاتیون
+
+آرسنیک می‌تواند با گروه‌های سولفیدریل گلوتاتیون واکنش دهد و همچنین تعادل GSH/GSSG را مختل کند.
+
+۳. اختلال در آنزیم‌های آنتی‌اکسیدانی
+
+فعالیت سیستم‌های دفاعی سلول، از جمله GPx و سایر آنزیم‌های آنتی‌اکسیدانی، ممکن است کاهش پیدا کند.
+
+۴. آسیب DNA و پروتئین‌ها
+
+افزایش ROS موجب آسیب اکسیداتیو به DNA، پروتئین‌ها و غشاهای سلولی می‌شود.
+
+![Contemporary Comprehensive Review on Arsenic-Induced Male Reproductive Toxicity and Mechanisms of Phytonutrient Intervention](https://images.openai.com/static-rsc-4/O6z6rTH2P_niUUAEm85ZDkkZn-zpQJkMvMrNbaHJXEIoHGt_qpqeynhmhHlAiPnSYJJFQFuWEcwDyti1X3nxH_WlmRaKqjh8-8pDxAJvcqMhhHuEBLXHFaN5Be0dMGwPCzDeesDM9Tg-gFnGJalZyDslJ9a3o0qS9UvoM_7BJ-DmyrTYUFXGTKAnlNF4oA2Q?purpose=fullsize)
+
+### ۴.۶. تظاهرات سمیت آرسنیک در بدن
+
+سمیت آرسنیک به شکل شیمیایی، مقدار مواجهه و مدت تماس بستگی دارد.
+
+| ارگان            | عوارض احتمالی                      |
+| ---------------- | ---------------------------------- |
+| دستگاه گوارش     | تهوع، استفراغ، اسهال و درد شکمی    |
+| سیستم قلبی عروقی | آریتمی و اختلال هدایت قلبی         |
+| سیستم عصبی       | نوروپاتی محیطی و اختلالات عصبی     |
+| کبد              | آسیب کبدی                          |
+| کلیه             | اختلال عملکرد کلیه                 |
+| پوست             | هایپرپیگمانتاسیون و Hyperkeratosis |
+| سیستم خونساز     | کم‌خونی و سایر اختلالات خونی       |
+
+### سمیت مزمن و سرطان‌زایی
+
+مواجهه طولانی‌مدت با آرسنیک غیرآلی با افزایش خطر برخی سرطان‌ها ارتباط دارد، از جمله:
+
+* سرطان پوست
+
+* سرطان ریه
+
+* سرطان مثانه
+
+مکانیسم سرطان‌زایی آرسنیک پیچیده است و شامل استرس اکسیداتیو، تغییرات اپی‌ژنتیک، اختلال ترمیم DNA و ناپایداری ژنومی می‌شود.
+
+نکته مهم: آرسنیک لزوماً یک جهش‌زای مستقیم و کلاسیک نیست؛ بخش مهمی از اثر سرطان‌زایی آن از مسیرهای غیرمستقیم و تغییر تنظیم ژن‌ها ایجاد می‌شود.
+
+### ۴.۷. عوارض اختصاصی درمان با آرسنیک تری‌اکسید
+
+باید بین مسمومیت عمومی با آرسنیک و عوارض درمانی آرسنیک تری‌اکسید تفاوت قائل شد.
+
+مهم‌ترین عوارض درمانی عبارت‌اند از:
+
+۱. Differentiation Syndrome
+
+به دلیل تمایز سریع سلول‌های لوسمیک و آزادسازی واسطه‌های التهابی ایجاد می‌شود.
+
+علائم:
+
+* تب
+
+* تنگی نفس
+
+* افزایش وزن سریع
+
+* ادم محیطی
+
+* افت فشار خون
+
+* ارتشاح ریوی
+
+* نارسایی کلیه
+
+این عارضه می‌تواند تهدیدکننده حیات باشد و در صورت شک بالینی، درمان فوری با کورتیکواستروئیدها ضروری است.
+
+۲. QT Prolongation
+
+آرسنیک تری‌اکسید می‌تواند فاصله QT را در نوار قلب افزایش دهد و خطر Torsades de Pointes را بالا ببرد.
+
+به همین دلیل ECG و الکترولیت‌های بیمار، به‌ویژه پتاسیم و منیزیم، باید پایش شوند.
+
+۳. سمیت کبدی و عصبی
+
+افزایش آنزیم‌های کبدی و در مواردی انسفالوپاتی نیز گزارش شده است.
+
+درمان با آرسنیک تری‌اکسید نیازمند پایش تخصصی است. دیلی‌مد +2
+
+نکته امتحانی
+
+* As³⁺: اتصال به گروه‌های سولفیدریل و اختلال عملکرد آنزیم‌ها.
+
+* As⁵⁺: تقلید از فسفات و اختلال در تولید ATP.
+
+* As₂O₃: تخریب PML-RARα و القای تمایز و آپوپتوز در سلول‌های APL.
+
+### ۵. مقایسه و ارتباط بین چهار موضوع
+
+این چهار موضوع با وجود تفاوت در داروها و مکانیسم‌ها، چند مسیر مشترک سم‌شناسی دارند.
+
+| موضوع            | عامل اصلی آسیب     | مکانیسم مولکولی                 | پیامد                  |
+| ---------------- | ------------------ | ------------------------------- | ---------------------- |
+| Ifosfamide       | Acrolein           | آسیب شیمیایی و التهاب           | Hemorrhagic Cystitis   |
+| Ifosfamide       | Chloroacetaldehyde | اختلال میتوکندری                | Encephalopathy         |
+| Bleomycin        | ROS                | آسیب اکسیداتیو DNA              | Pulmonary Fibrosis     |
+| Oxidative Stress | ROS                | اکسیداسیون لیپید، پروتئین و DNA | Cellular Injury        |
+| Arsenic III      | اتصال به Thiol     | مهار آنزیم‌ها                   | اختلال متابولیسم انرژی |
+| Arsenic V        | جایگزینی فسفات     | کاهش تولید ATP                  | اختلال انرژی سلولی     |
+| Arsenic Trioxide | PML-RARα           | تخریب پروتئین فیوژن             | درمان APL              |
+
+### ۶. سؤالات تکمیلی برای تسلط بیشتر
+
+این سؤالات برای آمادگی امتحان و درک عمیق‌تر مکانیسم‌ها مفید هستند.
+
+* چرا Mesna نمی‌تواند از انسفالوپاتی ناشی از ایفوسفامید جلوگیری کند؟
+
+* چرا کاهش فعالیت Bleomycin Hydrolase در ریه باعث افزایش سمیت بلئومایسین می‌شود؟
+
+* تفاوت ROS و RNS (Reactive Nitrogen Species) چیست؟
+
+* چرا افزایش آهن آزاد می‌تواند استرس اکسیداتیو را تشدید کند؟
+
+* تفاوت Apoptosis، Necrosis و Ferroptosis چیست؟
+
+* چرا آرسنیک سه‌ظرفیتی نسبت به آرسنیک پنج‌ظرفیتی تمایل بیشتری به اتصال به گروه‌های تیول دارد؟
+
+* چرا یک ترکیب سمی مانند Arsenic Trioxide می‌تواند در دوز و شرایط درمانی مشخص، اثر ضدسرطان داشته باشد؟
+
+* تفاوت مکانیسم ATRA و Arsenic Trioxide در درمان APL چیست؟
+
+* چرا پایش QT در بیماران تحت درمان با آرسنیک تری‌اکسید اهمیت دارد؟
+
+* چگونه می‌توان با اندازه‌گیری MDA، GSH/GSSG و فعالیت GPx، سمیت اکسیداتیو یک دارو را ارزیابی کرد؟
+
+### ۷. منابع علمی پیشنهادی
+
+برای مطالعه دانشگاهی و استفاده در تکالیف، این منابع معتبر را پیشنهاد می‌کنم:
+
+* [Ifosfamide-induced encephalopathy and methylene blue – PubMed](https://pubmed.ncbi.nlm.nih.gov/?term=ifosfamide+induced+encephalopathy+methylene+blue+review&utm_source=chatgpt.com)
+
+* [Bleomycin-induced pulmonary toxicity – PubMed](https://pubmed.ncbi.nlm.nih.gov/?term=bleomycin+induced+pulmonary+toxicity+mechanism+review&utm_source=chatgpt.com)
+
+* [Oxidative stress and antioxidant defense – PubMed](https://pubmed.ncbi.nlm.nih.gov/?term=oxidative+stress+reactive+oxygen+species+antioxidant+defense+review&utm_source=chatgpt.com)
+
+* [Arsenic trioxide mechanism in APL – PubMed](https://pubmed.ncbi.nlm.nih.gov/?term=arsenic+trioxide+PML+RARalpha+mechanism+APL+review&utm_source=chatgpt.com)
+
+* [Arsenic Trioxide – Official Drug Information (DailyMed)](https://dailymed.nlm.nih.gov/dailymed/search.cfm?query=arsenic+trioxide&utm_source=chatgpt.com).
+
+یک اصلاح علمی مهم درباره تکلیف اول: متیلن بلو را نباید یک پادزهر قطعی برای ایفوسفامید در نظر گرفت. کاربرد آن در انسفالوپاتی، درمان کمکی و مبتنی بر شواهد محدود است. همچنین مکانیسم آن صرفاً کاهش اختلال میتوکندری نیست و مهار احتمالی مسیرهای تولید کلرواستالدهید نیز مطرح شده است.
+
+پیشنهاد برای مطالعه: ارتباط بین ROS، میتوکندری، گلوتاتیون، Ferroptosis و سمیت داروهای ضدسرطان را به‌صورت یک مبحث مستقل مطالعه کنید؛ این مسیرها در سم‌شناسی دارویی و تحقیقات سرطان اهمیت زیادی دارند.
