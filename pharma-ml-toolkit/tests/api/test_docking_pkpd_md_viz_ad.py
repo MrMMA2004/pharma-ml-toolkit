@@ -826,7 +826,18 @@ class TestVisualization:
         )
         assert r.status_code == 200
         payload = r.json()
-        assert len(payload["families"]) == 5
+        # the VIZ-3 round added the chem-figures family (6 families);
+        # the stat family serves all six statplots kinds (VIZ-2)
+        assert len(payload["families"]) == 6
+        stat_family = next(
+            family
+            for family in payload["families"]
+            if family["family"] == "stat"
+        )
+        assert stat_family["kinds"] == [
+            "box", "histogram", "ecdf", "regression",
+            "clustermap", "pairgrid",
+        ]
         assert payload["palette"]
         assert payload["export_formats"] == ["PNG", "SVG", "TIFF", "JPEG"]
 

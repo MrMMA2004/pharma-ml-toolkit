@@ -2966,6 +2966,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/visualization/chem": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Chem */
+        post: operations["chem_api_v1_visualization_chem_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/visualization/concentration-profile": {
         parameters: {
             query?: never;
@@ -3467,6 +3484,55 @@ export interface components {
              * @default 1
              */
             workers: number;
+        };
+        /**
+         * ChemFigureRequest
+         * @description The VIZ-3 chem figure request (the roadmap's row 36).
+         *
+         *     One registered dataset + the kind's own inputs: a ``columns``
+         *     subset for the descriptor distributions, a ``smiles_column`` for
+         *     the similarity heatmap and the SELFIES robustness experiment, and
+         *     a second dataset + ``id_column`` for the ligand-set comparison.
+         */
+        ChemFigureRequest: {
+            /** Annotate */
+            annotate?: boolean | null;
+            /**
+             * Bins
+             * @default 25
+             */
+            bins: number;
+            /** Columns */
+            columns?: string[] | null;
+            /** Dataset B Id */
+            dataset_b_id?: string | null;
+            /** Dataset Id */
+            dataset_id: string;
+            /**
+             * Dpi
+             * @default 150
+             */
+            dpi: number;
+            /**
+             * Format
+             * @default PNG
+             * @enum {string}
+             */
+            format: "PNG" | "SVG" | "TIFF" | "JPEG";
+            /** Id Column */
+            id_column?: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "descriptor-distributions" | "similarity-heatmap" | "table-comparison" | "selfies-robustness";
+            /**
+             * Max Columns
+             * @default 9
+             */
+            max_columns: number;
+            /** Smiles Column */
+            smiles_column?: string | null;
         };
         /**
          * ClusterRequest
@@ -6701,6 +6767,8 @@ export interface components {
              * @default auto
              */
             bins: number | string;
+            /** Col Labels */
+            col_labels?: string[] | null;
             /** Color */
             color?: string | null;
             /**
@@ -6713,12 +6781,16 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "box" | "histogram" | "ecdf" | "regression";
+            kind: "box" | "histogram" | "ecdf" | "regression" | "clustermap" | "pairgrid";
+            /** Matrix */
+            matrix?: number[][] | null;
             /**
              * N Boot
              * @default 200
              */
             n_boot: number;
+            /** Row Labels */
+            row_labels?: string[] | null;
             /**
              * Seed
              * @default 0
@@ -12280,6 +12352,41 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    chem_api_v1_visualization_chem_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChemFigureRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

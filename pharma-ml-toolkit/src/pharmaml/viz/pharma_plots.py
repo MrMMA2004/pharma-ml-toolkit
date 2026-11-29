@@ -143,7 +143,7 @@ def plot_concentration_profile(
     return fig
 
 
-def plot_dose_accumulation(
+def dose_accumulation_points(
     dose: float,
     tau: float,
     t_half: float | None = None,
@@ -151,37 +151,14 @@ def plot_dose_accumulation(
     vd: float | None = None,
     f: float = 1.0,
     n_doses: int = 6,
-    title: str = "Repeated dosing — approach to steady state",
-) -> Any:
-    """One-compartment superposition of an intermittent IV regimen.
+) -> dict[str, Any]:
+    """The superposition curve the dose-accumulation figure draws.
 
-    Each bolus adds ``F·dose/Vd · e^(−ke·(t − t_i))`` after its dose
-    time ``t_i``; the summed curve is drawn together with the
-    steady-state peak/trough envelope
-    ``Cmax_ss = C0/(1 − e^(−ke·τ))`` and ``Cmin_ss = Cmax_ss·e^(−ke·τ)``,
-    the accumulation ratio R, and the ~5·t½ steady-state marker.
-
-    Parameters
-    ----------
-    dose:
-        Administered amount per dose.
-    tau:
-        Dosing interval (same time unit as ``t_half``/``ke``).
-    t_half:
-        Terminal half-life (mutually exclusive with ``ke``).
-    ke:
-        Elimination rate constant (mutually exclusive with ``t_half``).
-    vd:
-        Volume of distribution — required to convert dose to
-        concentration.
-    f:
-        Bioavailability fraction.
-    n_doses:
-        Number of doses to draw.
-
-    Returns
-    -------
-    matplotlib.figure.Figure
+    The VIZ-4 echo lane: the ROUTE answers the same arrays the figure
+    consumed (one pure function, so the echoed ``times``/``conc`` are
+    the plot inputs by construction — never a re-simulation).  The
+    dict carries the sampled grid, the summed curve, and the
+    steady-state envelope the figure annotates.
     """
     from pharmaml.pharma.pk import accumulation_ratio, elimination_rate_constant, half_life
     from pharmaml.utils.validation import validate_positive
@@ -233,6 +210,68 @@ def plot_dose_accumulation(
     c_min_ss = c_max_ss * math.exp(-ke * tau)
     ratio = accumulation_ratio(tau, math.log(2) / ke)
     t_ss = 5.0 * half_life(ke)
+    return {
+        "times": grid,
+        "conc": total,
+        "c_max_ss": c_max_ss,
+        "c_min_ss": c_min_ss,
+        "ratio": ratio,
+        "t_ss": t_ss,
+        "horizon": horizon,
+        "n_doses": int(n_doses),
+        "tau": tau,
+    }
+
+
+def plot_dose_accumulation(
+    dose: float,
+    tau: float,
+    t_half: float | None = None,
+    ke: float | None = None,
+    vd: float | None = None,
+    f: float = 1.0,
+    n_doses: int = 6,
+    title: str = "Repeated dosing — approach to steady state",
+) -> Any:
+    """One-compartment superposition of an intermittent IV regimen.
+
+    Each bolus adds ``F·dose/Vd · e^(−ke·(t − t_i))`` after its dose
+    time ``t_i``; the summed curve is drawn together with the
+    steady-state peak/trough envelope
+    ``Cmax_ss = C0/(1 − e^(−ke·τ))`` and ``Cmin_ss = Cmax_ss·e^(−ke·τ)``,
+    the accumulation ratio R, and the ~5·t½ steady-state marker.  The
+    curve itself is :func:`dose_accumulation_points`' pure computation,
+    consumed here for the figure and echoed by the routes for the VIZ-4
+    inline preview.
+
+    Parameters
+    ----------
+    dose:
+        Administered amount per dose.
+    tau:
+        Dosing interval (same time unit as ``t_half``/``ke``).
+    t_half:
+        Terminal half-life (mutually exclusive with ``ke``).
+    ke:
+        Elimination rate constant (mutually exclusive with ``t_half``).
+    vd:
+        Volume of distribution — required to convert dose to
+        concentration.
+    f:
+        Bioavailability fraction.
+    n_doses:
+        Number of doses to draw.
+
+    Returns
+    -------
+    matplotlib.figure.Figure
+    """
+    curve = dose_accumulation_points(
+        dose, tau, t_half=t_half, ke=ke, vd=vd, f=f, n_doses=n_doses,
+    )
+    grid, total = curve["times"], curve["conc"]
+    c_max_ss, c_min_ss = curve["c_max_ss"], curve["c_min_ss"]
+    ratio, t_ss, horizon = curve["ratio"], curve["t_ss"], curve["horizon"]
 
     fig, ax = new_figure(figsize=(9.6, 5.4))
     for index in range(n_doses):

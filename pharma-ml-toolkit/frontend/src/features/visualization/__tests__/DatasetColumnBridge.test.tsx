@@ -120,6 +120,13 @@ vi.mock("@/services/websocket/client", () => ({
   }),
 }));
 
+// the plotly chunk is stubbed at the component boundary (the md/dl
+// tests' own pattern) — the stat lane's VIZ-4 inline preview renders
+// through it once a result lands
+vi.mock("@/components/charts/PlotlyFigure", () => ({
+  PlotlyFigure: () => <div data-testid="plotly-stub" />,
+}));
+
 vi.mock("@/services/api/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/services/api/client")>();
   return { ...actual, api: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() } };
@@ -183,6 +190,15 @@ function statAnswer(values: readonly number[]) {
     n_points: values.length,
     stats: { mean: values.reduce((a, b) => a + b, 0) / values.length },
     artifact: null,
+    // the VIZ-4 echo: the route answers the plot inputs verbatim
+    data: {
+      values,
+      x: null,
+      y: null,
+      matrix: null,
+      row_labels: null,
+      col_labels: null,
+    },
   };
 }
 
@@ -302,7 +318,7 @@ describe("VisualizationPage stage 3 — the registered dataset column bridge (VI
     );
     expect(
       await screen.findByText(
-        /4 values · \d+ time\/conc points · the \.xvg text is pasted/,
+        /4 values · \d+ time\/conc points · (no matrix pasted|the matrix lane is pasted) · the \.xvg text is pasted/,
       ),
     ).toBeInTheDocument();
 

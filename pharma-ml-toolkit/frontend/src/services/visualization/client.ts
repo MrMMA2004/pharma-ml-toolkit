@@ -87,16 +87,36 @@ export interface VizCatalogResponse {
  * `regression_stats`), rendered type-aware and bounded by the page.
  */
 export interface StatResponse {
-  readonly kind: "box" | "histogram" | "ecdf" | "regression";
+  readonly kind:
+    | "box"
+    | "histogram"
+    | "ecdf"
+    | "regression"
+    | "clustermap"
+    | "pairgrid";
   readonly n_points: number;
   readonly stats: Readonly<Record<string, unknown>>;
   readonly artifact: ArtifactView | null;
+  /** The VIZ-4 echo: the arrays the figure was built from. */
+  readonly data: StatEchoData;
+}
+
+/** The stat lane's echoed plot inputs (the kind's own shape). */
+export interface StatEchoData {
+  readonly values: readonly number[] | null;
+  readonly x: readonly number[] | null;
+  readonly y: readonly number[] | null;
+  readonly matrix: readonly (readonly number[])[] | null;
+  readonly row_labels: readonly string[] | null;
+  readonly col_labels: readonly string[] | null;
 }
 
 /** The `POST /concentration-profile` answer. */
 export interface ConcentrationProfileResponse {
   readonly artifact: ArtifactView;
   readonly n_points: number;
+  /** The VIZ-4 echo: the plot inputs, verbatim. */
+  readonly data: { readonly times: readonly number[]; readonly conc: readonly number[] };
 }
 
 /** The `POST /dose-accumulation` answer. */
@@ -104,6 +124,8 @@ export interface DoseAccumulationResponse {
   readonly artifact: ArtifactView;
   readonly tau: number;
   readonly n_doses: number;
+  /** The VIZ-4 echo: the curve the figure drew. */
+  readonly data: { readonly times: readonly number[]; readonly conc: readonly number[] };
 }
 
 /** One named `.xvg` series' stats row — the route's own `series` block. */
@@ -119,6 +141,8 @@ export interface VizMdSeriesResponse {
   readonly series: Readonly<Record<string, VizSeriesStatView>>;
   readonly plot: Readonly<Record<string, unknown>> | null;
   readonly artifact: ArtifactView;
+  /** The VIZ-4 echo: the parsed .xvg series, verbatim. */
+  readonly data: Readonly<Record<string, { readonly x: readonly number[]; readonly y: readonly number[] }>>;
 }
 
 /** The `POST /table` answer. */
@@ -161,10 +185,20 @@ export interface JobProgressPayload {
 // -- the option payloads ----------------------------------------------
 
 export interface StatOptions {
-  readonly kind: "box" | "histogram" | "ecdf" | "regression";
+  readonly kind:
+    | "box"
+    | "histogram"
+    | "ecdf"
+    | "regression"
+    | "clustermap"
+    | "pairgrid";
   readonly values: readonly number[] | null;
   readonly x: readonly number[] | null;
   readonly y: readonly number[] | null;
+  /** The VIZ-2 matrix kinds: the pasted column set (rows of numbers). */
+  readonly matrix: readonly (readonly number[])[] | null;
+  readonly rowLabels: readonly string[] | null;
+  readonly colLabels: readonly string[] | null;
   readonly bins: string | number;
   readonly whis: number;
   readonly nBoot: number;
@@ -172,6 +206,62 @@ export interface StatOptions {
   readonly color: string | null;
   readonly withArtifact: boolean;
   readonly format: "PNG" | "SVG";
+}
+
+/** The VIZ-3 chem figure request payload (the route's own fields). */
+export interface ChemFigureOptions {
+  readonly kind:
+    | "descriptor-distributions"
+    | "similarity-heatmap"
+    | "table-comparison"
+    | "selfies-robustness";
+  readonly datasetId: string;
+  readonly columns: readonly string[] | null;
+  readonly smilesColumn: string | null;
+  readonly bins: number;
+  readonly maxColumns: number;
+  readonly annotate: boolean | null;
+  readonly datasetBId: string | null;
+  readonly idColumn: string | null;
+  readonly format: "PNG" | "SVG" | "TIFF" | "JPEG";
+  readonly dpi: number;
+}
+
+/** The `POST /chem` answer — the artifact + the honest meta. */
+export interface ChemFigureResponse {
+  readonly artifact: ArtifactView;
+  readonly kind: string;
+  readonly dataset_id: string;
+  readonly n_valid_molecules: number | null;
+  readonly molecule_cap: number | null;
+  readonly dataset_a: string | null;
+  readonly dataset_b: string | null;
+  readonly id_column: string | null;
+  readonly pool_size: number | null;
+}
+
+/** The chem kinds' per-kind pre-flight (the route's own 422s). */
+export function assertChemFigureBounds(
+  what: string,
+  options: ChemFigureOptions,
+): void {
+  if (options.datasetId.trim() === "") {
+    throw new Error(`${what}: pick a registered dataset first`);
+  }
+  if (options.kind === "similarity-heatmap" && options.smilesColumn === null) {
+    throw new Error(`${what}: similarity-heatmap needs a smiles column`);
+  }
+  if (options.kind === "selfies-robustness" && options.smilesColumn === null) {
+    throw new Error(`${what}: selfies-robustness needs a smiles column`);
+  }
+  if (options.kind === "table-comparison") {
+    if (options.datasetBId === null || options.datasetBId.trim() === "") {
+      throw new Error(`${what}: table-comparison needs a second dataset`);
+    }
+    if (options.idColumn === null || options.idColumn.trim() === "") {
+      throw new Error(`${what}: table-comparison needs an id column`);
+    }
+  }
 }
 
 export interface ConcentrationProfileOptions {
@@ -247,6 +337,15 @@ export const vizApi = {
       ...(options.values === null ? {} : { values: [...options.values] }),
       ...(options.x === null ? {} : { x: [...options.x] }),
       ...(options.y === null ? {} : { y: [...options.y] }),
+      ...(options.matrix === null
+        ? {}
+        : { matrix: options.matrix.map((row) => [...row]) }),
+      ...(options.rowLabels === null
+        ? {}
+        : { row_labels: [...options.rowLabels] }),
+      ...(options.colLabels === null
+        ? {}
+        : { col_labels: [...options.colLabels] }),
       bins: options.bins,
       whis: options.whis,
       n_boot: options.nBoot,
@@ -260,6 +359,37 @@ export const vizApi = {
       request,
     )) as Record<string, unknown>;
     return parseStatResponse(raw, "stat");
+  },
+
+  /**
+   * `POST /api/v1/visualization/chem` — the VIZ-3 chem figure
+   * families over a registered dataset (descriptor histograms, the
+   * Tanimoto heatmap computed server-side, the ligand-set
+   * reconciliation, the SELFIES robustness experiment).
+   */
+  async chem(options: ChemFigureOptions): Promise<ChemFigureResponse> {
+    const request: Record<string, unknown> = {
+      kind: options.kind,
+      dataset_id: options.datasetId,
+      ...(options.columns === null ? {} : { columns: [...options.columns] }),
+      ...(options.smilesColumn === null
+        ? {}
+        : { smiles_column: options.smilesColumn }),
+      bins: options.bins,
+      max_columns: options.maxColumns,
+      ...(options.annotate === null ? {} : { annotate: options.annotate }),
+      ...(options.datasetBId === null
+        ? {}
+        : { dataset_b_id: options.datasetBId }),
+      ...(options.idColumn === null ? {} : { id_column: options.idColumn }),
+      format: options.format,
+      dpi: options.dpi,
+    };
+    const raw = (await api.post(
+      "/api/v1/visualization/chem",
+      request,
+    )) as Record<string, unknown>;
+    return parseChemFigureResponse(raw, "chem");
   },
 
   /**
@@ -423,6 +553,29 @@ function asString(raw: unknown): string {
   return typeof raw === "string" ? raw : "";
 }
 
+function asNumberArray(raw: unknown, what: string): readonly number[] {
+  if (!Array.isArray(raw)) {
+    throw new Error(`${what}: expected a numeric array`);
+  }
+  return raw.map((v) => {
+    const n = asNumber(v);
+    if (n === null) {
+      throw new Error(`${what}: expected only finite numbers`);
+    }
+    return n;
+  });
+}
+
+function asNumberMatrix(
+  raw: unknown,
+  what: string,
+): readonly (readonly number[])[] {
+  if (!Array.isArray(raw)) {
+    throw new Error(`${what}: expected a numeric matrix`);
+  }
+  return raw.map((row, i) => asNumberArray(row, `${what} row ${i + 1}`));
+}
+
 // -- the response parsers ------------------------------------------------
 
 /** Narrow the `/catalog` answer (families + palette + formats + themes). */
@@ -472,7 +625,8 @@ export function parseStatResponse(
   const kind = r["kind"];
   if (
     kind !== "box" && kind !== "histogram" &&
-    kind !== "ecdf" && kind !== "regression"
+    kind !== "ecdf" && kind !== "regression" &&
+    kind !== "clustermap" && kind !== "pairgrid"
   ) {
     throw new Error(`${what}: kind is not a statplots kind`);
   }
@@ -482,6 +636,29 @@ export function parseStatResponse(
   }
   const stats = expectObject(r["stats"], `${what} stats`);
   const artifact = r["artifact"];
+  // the VIZ-4 echo: the arrays the figure was built from (the kind's
+  // own shape, the request's lists verbatim)
+  const dataRaw = expectObject(r["data"], `${what} data`);
+  const data: StatEchoData = {
+    values: dataRaw["values"] === null || dataRaw["values"] === undefined
+      ? null
+      : asNumberArray(dataRaw["values"], `${what} data.values`),
+    x: dataRaw["x"] === null || dataRaw["x"] === undefined
+      ? null
+      : asNumberArray(dataRaw["x"], `${what} data.x`),
+    y: dataRaw["y"] === null || dataRaw["y"] === undefined
+      ? null
+      : asNumberArray(dataRaw["y"], `${what} data.y`),
+    matrix: dataRaw["matrix"] === null || dataRaw["matrix"] === undefined
+      ? null
+      : asNumberMatrix(dataRaw["matrix"], `${what} data.matrix`),
+    row_labels: Array.isArray(dataRaw["row_labels"])
+      ? (dataRaw["row_labels"] as readonly string[])
+      : null,
+    col_labels: Array.isArray(dataRaw["col_labels"])
+      ? (dataRaw["col_labels"] as readonly string[])
+      : null,
+  };
   return {
     kind,
     n_points: nPoints,
@@ -489,6 +666,35 @@ export function parseStatResponse(
     artifact: artifact === null
       ? null
       : parseArtifactView(artifact, `${what} artifact`),
+    data,
+  };
+}
+
+/** Narrow the `POST /chem` answer (the meta stays honest-optional). */
+export function parseChemFigureResponse(
+  raw: unknown,
+  what: string,
+): ChemFigureResponse {
+  const r = expectObject(raw, what);
+  const artifact = parseArtifactView(r["artifact"], `${what} artifact`);
+  const kind = asString(r["kind"]);
+  if (kind === "") {
+    throw new Error(`${what}: kind is missing`);
+  }
+  const datasetId = asString(r["dataset_id"]);
+  if (datasetId === "") {
+    throw new Error(`${what}: dataset_id is missing`);
+  }
+  return {
+    artifact,
+    kind,
+    dataset_id: datasetId,
+    n_valid_molecules: asNumber(r["n_valid_molecules"]),
+    molecule_cap: asNumber(r["molecule_cap"]),
+    dataset_a: asString(r["dataset_a"]),
+    dataset_b: asString(r["dataset_b"]),
+    id_column: asString(r["id_column"]),
+    pool_size: asNumber(r["pool_size"]),
   };
 }
 
@@ -509,7 +715,23 @@ export function parseConcentrationProfileResponse(
   return {
     artifact: parseArtifactView(artifact, `${what} artifact`),
     n_points: nPoints,
+    data: parseTimesConc(expectObject(r["data"], `${what} data`), what),
   };
+}
+
+/** The VIZ-4 echo shape: equal-length times/conc arrays. */
+function parseTimesConc(
+  data: Readonly<Record<string, unknown>>,
+  what: string,
+): { readonly times: readonly number[]; readonly conc: readonly number[] } {
+  const times = asNumberArray(data["times"], `${what} data.times`);
+  const conc = asNumberArray(data["conc"], `${what} data.conc`);
+  if (times.length !== conc.length) {
+    throw new Error(
+      `${what}: data.times carries ${times.length} points, data.conc carries ${conc.length}`,
+    );
+  }
+  return { times, conc };
 }
 
 /** Narrow the `POST /dose-accumulation` answer. */
@@ -531,6 +753,7 @@ export function parseDoseAccumulationResponse(
     artifact: parseArtifactView(artifact, `${what} artifact`),
     tau,
     n_doses: nDoses,
+    data: parseTimesConc(expectObject(r["data"], `${what} data`), what),
   };
 }
 
@@ -573,6 +796,23 @@ export function parseVizMdSeriesResponse(
   if (typeof artifact !== "object" || artifact === null) {
     throw new Error(`${what}: the figure lane answered without an artifact`);
   }
+  // the VIZ-4 echo: the parsed .xvg series, verbatim
+  const dataRaw = expectObject(r["data"], `${what} data`);
+  const data: Record<
+    string,
+    { readonly x: readonly number[]; readonly y: readonly number[] }
+  > = {};
+  for (const [name, pairRaw] of Object.entries(dataRaw)) {
+    const pair = expectObject(pairRaw, `${what} data[${name}]`);
+    const x = asNumberArray(pair["x"], `${what} data[${name}].x`);
+    const y = asNumberArray(pair["y"], `${what} data[${name}].y`);
+    if (x.length !== y.length) {
+      throw new Error(
+        `${what} data[${name}]: x carries ${x.length} points, y carries ${y.length}`,
+      );
+    }
+    data[name] = { x, y };
+  }
   return {
     n_series: nSeries,
     series,
@@ -580,6 +820,7 @@ export function parseVizMdSeriesResponse(
       ? (plot as Readonly<Record<string, unknown>>)
       : null,
     artifact: parseArtifactView(artifact, `${what} artifact`),
+    data,
   };
 }
 
@@ -710,6 +951,63 @@ export function assertStatBounds(
   if (values.length > STAT_MAX_POINTS) {
     throw new Error(
       `${what}: ${values.length} points, over the ${STAT_MAX_POINTS} cap`,
+    );
+  }
+}
+
+/** The route's own VIZ-2 matrix cap (`StatRequest.matrix`'s bound). */
+export const STAT_MATRIX_MAX_ROWS = 200;
+
+/**
+ * The VIZ-2 matrix kinds' pre-flight (the route's own bounds):
+ * clustermap / pairgrid need `matrix` with `2…200` rows, every row
+ * the same width, that width ≥ 2, and — when given — the label lists
+ * matching the shape exactly.
+ */
+export function assertStatMatrixBounds(
+  what: string,
+  kind: "clustermap" | "pairgrid",
+  matrix: readonly (readonly number[])[] | null,
+  rowLabels: readonly string[] | null,
+  colLabels: readonly string[] | null,
+): void {
+  if (matrix === null) {
+    throw new Error(
+      `${what}: ${kind} needs matrix=[[...]] (at least 2 rows x 2 columns)`,
+    );
+  }
+  if (matrix.length < 2) {
+    throw new Error(
+      `${what}: matrix carries ${matrix.length} row(s), at least 2 required`,
+    );
+  }
+  if (matrix.length > STAT_MATRIX_MAX_ROWS) {
+    throw new Error(
+      `${what}: matrix carries ${matrix.length} rows, over the ${STAT_MATRIX_MAX_ROWS} cap`,
+    );
+  }
+  const width = matrix[0]?.length ?? 0;
+  if (width < 2) {
+    throw new Error(
+      `${what}: matrix needs at least 2 columns, got ${width}`,
+    );
+  }
+  for (let i = 0; i < matrix.length; i += 1) {
+    const rowWidth = matrix[i]?.length ?? -1;
+    if (rowWidth !== width) {
+      throw new Error(
+        `${what}: matrix row ${i + 1} carries ${rowWidth} value(s); the first row carries ${width}`,
+      );
+    }
+  }
+  if (rowLabels !== null && rowLabels.length !== matrix.length) {
+    throw new Error(
+      `${what}: row_labels carries ${rowLabels.length} name(s); the matrix has ${matrix.length} row(s)`,
+    );
+  }
+  if (colLabels !== null && colLabels.length !== width) {
+    throw new Error(
+      `${what}: col_labels carries ${colLabels.length} name(s); the matrix has ${width} column(s)`,
     );
   }
 }

@@ -530,6 +530,131 @@
         "title": "CampaignRequest",
         "type": "object"
       },
+      "ChemFigureRequest": {
+        "description": "The VIZ-3 chem figure request (the roadmap's row 36).\n\nOne registered dataset + the kind's own inputs: a ``columns``\nsubset for the descriptor distributions, a ``smiles_column`` for\nthe similarity heatmap and the SELFIES robustness experiment, and\na second dataset + ``id_column`` for the ligand-set comparison.",
+        "properties": {
+          "annotate": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Annotate"
+          },
+          "bins": {
+            "default": 25,
+            "maximum": 200.0,
+            "minimum": 2.0,
+            "title": "Bins",
+            "type": "integer"
+          },
+          "columns": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 40,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Columns"
+          },
+          "dataset_b_id": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataset B Id"
+          },
+          "dataset_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "dpi": {
+            "default": 150,
+            "maximum": 300.0,
+            "minimum": 72.0,
+            "title": "Dpi",
+            "type": "integer"
+          },
+          "format": {
+            "default": "PNG",
+            "enum": [
+              "PNG",
+              "SVG",
+              "TIFF",
+              "JPEG"
+            ],
+            "title": "Format",
+            "type": "string"
+          },
+          "id_column": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id Column"
+          },
+          "kind": {
+            "enum": [
+              "descriptor-distributions",
+              "similarity-heatmap",
+              "table-comparison",
+              "selfies-robustness"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "max_columns": {
+            "default": 9,
+            "maximum": 20.0,
+            "minimum": 2.0,
+            "title": "Max Columns",
+            "type": "integer"
+          },
+          "smiles_column": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Smiles Column"
+          }
+        },
+        "required": [
+          "kind",
+          "dataset_id"
+        ],
+        "title": "ChemFigureRequest",
+        "type": "object"
+      },
       "ClusterRequest": {
         "description": "POST /api/v1/unsupervised/cluster \u2014 the shared request body.",
         "properties": {
@@ -7257,6 +7382,21 @@
             "default": "auto",
             "title": "Bins"
           },
+          "col_labels": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 200,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Col Labels"
+          },
           "color": {
             "anyOf": [
               {
@@ -7283,10 +7423,31 @@
               "box",
               "histogram",
               "ecdf",
-              "regression"
+              "regression",
+              "clustermap",
+              "pairgrid"
             ],
             "title": "Kind",
             "type": "string"
+          },
+          "matrix": {
+            "anyOf": [
+              {
+                "items": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "type": "array"
+                },
+                "maxItems": 200,
+                "minItems": 2,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Matrix"
           },
           "n_boot": {
             "default": 200,
@@ -7294,6 +7455,21 @@
             "minimum": 0.0,
             "title": "N Boot",
             "type": "integer"
+          },
+          "row_labels": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 200,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Row Labels"
           },
           "seed": {
             "default": 0,
@@ -14743,6 +14919,49 @@
           }
         },
         "summary": "Catalog",
+        "tags": [
+          "visualization"
+        ]
+      }
+    },
+    "/api/v1/visualization/chem": {
+      "post": {
+        "operationId": "chem_api_v1_visualization_chem_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChemFigureRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Chem Api V1 Visualization Chem Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Chem",
         "tags": [
           "visualization"
         ]

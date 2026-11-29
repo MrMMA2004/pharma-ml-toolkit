@@ -12,8 +12,17 @@ session artifact store with the same download contract as
   reports) + ``PALETTE`` + the export formats.
 * ``POST /api/v1/visualization/stat`` — the statplots family
   (:func:`plot_box`, :func:`plot_histogram`, :func:`plot_ecdf`,
-  :func:`plot_regression`): the REAL stats dict plus the rendered
+  :func:`plot_regression`, :func:`plot_clustermap`,
+  :func:`plot_pairgrid`): the REAL stats dict plus the rendered
   figure artifact.
+* ``POST /api/v1/visualization/chem`` — the chem figure families
+  (:func:`plot_descriptor_distributions`,
+  :func:`plot_similarity_heatmap`, :func:`plot_table_comparison`,
+  :func:`plot_selfies_robustness`) over a registered dataset — the
+  descriptor histograms, the Tanimoto heatmap (computed server-side
+  through the toolkit's own fingerprints + :func:`tanimoto_matrix`),
+  the two-table ligand-set reconciliation, and the SELFIES
+  robustness experiment, each as the four-format artifact.
 * ``POST /api/v1/visualization/concentration-profile`` —
   :func:`pharmaml.viz.pharma_plots.plot_concentration_profile`.
 * ``POST /api/v1/visualization/dose-accumulation`` —
@@ -39,19 +48,32 @@ import pandas as pd
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
+from pharmaml.chem.descriptors import compute_fingerprints
+from pharmaml.chem.selfies_codec import selfies_robustness_experiment
+from pharmaml.chem.similarity import tanimoto_matrix
+from pharmaml.chem.tables import compare_tables
 from pharmaml.exceptions import DataValidationError, DependencyError
 from pharmaml.viz._compat import PALETTE, close_figure
+from pharmaml.viz.chem_plots import (
+    plot_descriptor_distributions,
+    plot_selfies_robustness,
+    plot_similarity_heatmap,
+    plot_table_comparison,
+)
 from pharmaml.viz.export import export_figure
 from pharmaml.viz.md_plots import plot_md_series
 from pharmaml.viz.pharma_plots import (
+    dose_accumulation_points,
     plot_concentration_profile,
     plot_dose_accumulation,
 )
 from pharmaml.viz.report import REPORT_THEMES, HTMLReport, export_table
 from pharmaml.viz.statplots import (
     plot_box,
+    plot_clustermap,
     plot_ecdf,
     plot_histogram,
+    plot_pairgrid,
     plot_regression,
 )
 
@@ -120,7 +142,10 @@ def _export_and_register(
 
 
 class StatRequest(BaseModel):
-    kind: Literal["box", "histogram", "ecdf", "regression"]
+    # the matrix kinds (clustermap / pairgrid) ride the DataFrame-wide
+    # engines -- the roadmap's VIZ-2 row: a column set instead of one
+    # column.
+    kind: Literal["box", "histogram", "ecdf", "regression", "clustermap", "pairgrid"]
     values: list[float] | None = Field(
         default=None, min_length=4, max_length=_MAX_POINTS
     )
@@ -130,6 +155,11 @@ class StatRequest(BaseModel):
     y: list[float] | None = Field(
         default=None, min_length=4, max_length=_MAX_POINTS
     )
+    matrix: list[list[float]] | None = Field(
+        default=None, min_length=2, max_length=200
+    )
+    row_labels: list[str] | None = Field(default=None, max_length=200)
+    col_labels: list[str] | None = Field(default=None, max_length=200)
     bins: int | str = Field(default="auto")
     whis: float = Field(default=1.5, gt=0.0, le=10.0)
     n_boot: int = Field(default=200, ge=0, le=2000)
@@ -208,13 +238,26 @@ def catalog(request: Request) -> dict:
         "families": [
             {
                 "family": "stat",
-                "kinds": ["box", "histogram", "ecdf", "regression"],
+                "kinds": [
+                    "box", "histogram", "ecdf", "regression",
+                    "clustermap", "pairgrid",
+                ],
                 "backend": "pharmaml.viz.statplots",
             },
             {
                 "family": "pharma-figures",
                 "kinds": ["concentration-profile", "dose-accumulation"],
                 "backend": "pharmaml.viz.pharma_plots",
+            },
+            {
+                "family": "chem-figures",
+                "kinds": [
+                    "descriptor-distributions",
+                    "similarity-heatmap",
+                    "table-comparison",
+                    "selfies-robustness",
+                ],
+                "backend": "pharmaml.viz.chem_plots",
             },
             {
                 "family": "md-series",
@@ -253,7 +296,55 @@ def stat(req: StatRequest, request: Request) -> dict:
             path = (
                 Path(tmp) / f"stat{extension}" if req.with_artifact else None
             )
-            if req.kind == "regression":
+            if req.kind in ("clustermap", "pairgrid"):
+                # the VIZ-2 matrix kinds: the DataFrame-wide engines
+                # over a pasted column set (the roadmap's own "a column
+                # set instead of one column").  The engine's own
+                # DataValidationErrors (constant column, label mismatch,
+                # sub-2x2 shape) surface verbatim as 422s.
+                if req.matrix is None:
+                    raise HTTPException(
+                        status_code=422,
+                        detail=f"{req.kind} needs matrix=[[...]] (at least 2 rows x 2 columns)",
+                    )
+                width = len(req.matrix[0])
+                if any(len(row) != width for row in req.matrix):
+                    raise HTTPException(
+                        status_code=422,
+                        detail="matrix rows must all have the same width",
+                    )
+                if width < 2:
+                    raise HTTPException(
+                        status_code=422,
+                        detail=(
+                            f"{req.kind} needs at least 2 columns, got {width}"
+                        ),
+                    )
+                if req.col_labels is not None and len(req.col_labels) != width:
+                    raise HTTPException(
+                        status_code=422,
+                        detail=(
+                            f"col_labels has {len(req.col_labels)} name(s); "
+                            f"the matrix has {width} column(s)"
+                        ),
+                    )
+                frame = (
+                    pd.DataFrame(req.matrix, columns=[str(c) for c in req.col_labels])
+                    if req.col_labels is not None
+                    else req.matrix
+                )
+                if req.kind == "clustermap":
+                    stats = plot_clustermap(
+                        frame,
+                        row_labels=req.row_labels,
+                        col_labels=req.col_labels,
+                        path=path,
+                    )
+                    n_points = len(req.matrix) * width
+                else:
+                    stats = plot_pairgrid(frame, path)
+                    n_points = len(req.matrix)
+            elif req.kind == "regression":
                 if req.x is None or req.y is None:
                     raise HTTPException(
                         status_code=422,
@@ -293,14 +384,209 @@ def stat(req: StatRequest, request: Request) -> dict:
                     meta={"family": "statplots", "kind": req.kind},
                 )
                 artifact = record.view()
-    except DependencyError as exc:
+    except (DataValidationError, DependencyError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return {
         "kind": req.kind,
         "n_points": int(n_points),
         "stats": json_safe(stats),
         "artifact": artifact,
+        # the VIZ-4 echo: the arrays the figure was built from —
+        # the same lists the request carried, verbatim.
+        "data": (
+            {"x": req.x, "y": req.y}
+            if req.kind == "regression"
+            else {
+                "matrix": req.matrix,
+                "row_labels": req.row_labels,
+                "col_labels": req.col_labels,
+            }
+            if req.kind in ("clustermap", "pairgrid")
+            else {"values": req.values}
+        ),
     }
+
+
+class ChemFigureRequest(BaseModel):
+    """The VIZ-3 chem figure request (the roadmap's row 36).
+
+    One registered dataset + the kind's own inputs: a ``columns``
+    subset for the descriptor distributions, a ``smiles_column`` for
+    the similarity heatmap and the SELFIES robustness experiment, and
+    a second dataset + ``id_column`` for the ligand-set comparison.
+    """
+
+    kind: Literal[
+        "descriptor-distributions",
+        "similarity-heatmap",
+        "table-comparison",
+        "selfies-robustness",
+    ]
+    dataset_id: str = Field(min_length=1, max_length=128)
+    columns: list[str] | None = Field(default=None, min_length=1, max_length=40)
+    smiles_column: str | None = Field(
+        default=None, min_length=1, max_length=128
+    )
+    bins: int = Field(default=25, ge=2, le=200)
+    max_columns: int = Field(default=9, ge=2, le=20)
+    annotate: bool | None = None
+    dataset_b_id: str | None = Field(default=None, min_length=1, max_length=128)
+    id_column: str | None = Field(default=None, min_length=1, max_length=128)
+    format: Literal["PNG", "SVG", "TIFF", "JPEG"] = "PNG"
+    dpi: int = Field(default=150, ge=72, le=300)
+
+
+#: The similarity/robustness lanes' molecule cap — the engines' own
+#: O(n²) heatmap and the experiment's own 64-sample pool make more
+#: molecules dishonest work for one figure.
+_CHEM_MOLECULE_CAP = 64
+
+
+@router.post("/chem")
+def chem(req: ChemFigureRequest, request: Request) -> dict:
+    store = request.app.state.artifact_store
+    dataset_store = request.app.state.dataset_store
+    record = dataset_store.get(req.dataset_id)
+    if record is None:
+        raise HTTPException(status_code=404, detail="Unknown dataset_id.")
+    frame = record.frame
+    try:
+        if req.kind == "descriptor-distributions":
+            if req.columns is not None:
+                unknown = [c for c in req.columns if c not in frame.columns]
+                if unknown:
+                    raise HTTPException(
+                        status_code=422,
+                        detail=(
+                            "unknown column(s): "
+                            + ", ".join(sorted(unknown))
+                        ),
+                    )
+                if len(set(req.columns)) != len(req.columns):
+                    raise HTTPException(
+                        status_code=422,
+                        detail="columns must be unique (the engine's own rule)",
+                    )
+            figure = plot_descriptor_distributions(
+                frame,
+                columns=req.columns,
+                max_columns=req.max_columns,
+                bins=req.bins,
+            )
+            meta: dict[str, Any] = {"kind": req.kind, "dataset_id": req.dataset_id}
+        elif req.kind == "similarity-heatmap":
+            if req.smiles_column is None:
+                raise HTTPException(
+                    status_code=422,
+                    detail="similarity-heatmap needs smiles_column",
+                )
+            if req.smiles_column not in frame.columns:
+                raise HTTPException(
+                    status_code=422,
+                    detail=(
+                        f"unknown smiles_column {req.smiles_column!r}; the "
+                        "dataset carries: "
+                        + ", ".join(map(str, frame.columns[:20]))
+                    ),
+                )
+            smiles = [
+                str(s) for s in frame[req.smiles_column].tolist() if str(s).strip()
+            ]
+            bits, valid_idx = compute_fingerprints(
+                smiles, kind="morgan", n_bits=2048, radius=2
+            )
+            if len(valid_idx) == 0:
+                raise HTTPException(
+                    status_code=422,
+                    detail=(
+                        f"column {req.smiles_column!r} carries no valid "
+                        "SMILES — the similarity kind needs molecules"
+                    ),
+                )
+            if len(valid_idx) > _CHEM_MOLECULE_CAP:
+                valid_idx = valid_idx[:_CHEM_MOLECULE_CAP]
+                bits = bits[:_CHEM_MOLECULE_CAP]
+            similarity = tanimoto_matrix(bits, bits)
+            labels = [str(frame.index[pos]) for pos in valid_idx]
+            sim_frame = pd.DataFrame(similarity, index=labels, columns=labels)
+            figure = plot_similarity_heatmap(
+                sim_frame,
+                annotate=req.annotate,
+            )
+            meta = {
+                "kind": req.kind,
+                "dataset_id": req.dataset_id,
+                "n_valid_molecules": len(valid_idx),
+                "molecule_cap": _CHEM_MOLECULE_CAP,
+            }
+        elif req.kind == "table-comparison":
+            if req.dataset_b_id is None:
+                raise HTTPException(
+                    status_code=422,
+                    detail="table-comparison needs dataset_b_id",
+                )
+            if req.id_column is None:
+                raise HTTPException(
+                    status_code=422,
+                    detail="table-comparison needs id_column",
+                )
+            record_b = dataset_store.get(req.dataset_b_id)
+            if record_b is None:
+                raise HTTPException(status_code=404, detail="Unknown dataset_id.")
+            for name, rc in (("dataset_a", record), ("dataset_b", record_b)):
+                if req.id_column not in rc.frame.columns:
+                    raise HTTPException(
+                        status_code=422,
+                        detail=(
+                            f"{name}: unknown id_column {req.id_column!r}"
+                        ),
+                    )
+            comparison = compare_tables(
+                record.frame, record_b.frame, req.id_column
+            )
+            figure = plot_table_comparison(
+                comparison,
+                labels=(str(req.dataset_id), str(req.dataset_b_id)),
+            )
+            meta = {
+                "kind": req.kind,
+                "dataset_a": req.dataset_id,
+                "dataset_b": req.dataset_b_id,
+                "id_column": req.id_column,
+            }
+        else:  # selfies-robustness
+            if req.smiles_column is None:
+                raise HTTPException(
+                    status_code=422,
+                    detail="selfies-robustness needs smiles_column",
+                )
+            if req.smiles_column not in frame.columns:
+                raise HTTPException(
+                    status_code=422,
+                    detail=(
+                        f"unknown smiles_column {req.smiles_column!r}; the "
+                        "dataset carries: "
+                        + ", ".join(map(str, frame.columns[:20]))
+                    ),
+                )
+            smiles = [
+                str(s) for s in frame[req.smiles_column].tolist() if str(s).strip()
+            ][:256]
+            report = selfies_robustness_experiment(smiles)
+            figure = plot_selfies_robustness(report)
+            meta = {
+                "kind": req.kind,
+                "dataset_id": req.dataset_id,
+                "pool_size": len(smiles),
+            }
+    except (DataValidationError, DependencyError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    view = _export_and_register(
+        store, figure, f"chem-{req.kind}",
+        format=req.format, dpi=req.dpi, meta=meta,
+    )
+    close_figure(figure)
+    return {"artifact": view, **meta}
 
 
 @router.post("/concentration-profile")
@@ -321,7 +607,12 @@ def concentration_profile(req: ConcentrationProfileRequest, request: Request) ->
         format=req.format, dpi=req.dpi, meta={"n_points": len(req.times)},
     )
     close_figure(figure)
-    return {"artifact": view, "n_points": len(req.times)}
+    return {
+        "artifact": view,
+        "n_points": len(req.times),
+        # the VIZ-4 echo: the plot inputs, verbatim
+        "data": {"times": req.times, "conc": req.conc},
+    }
 
 
 @router.post("/dose-accumulation")
@@ -339,13 +630,28 @@ def dose_accumulation(req: DoseAccumulationRequest, request: Request) -> dict:
         )
     except (DataValidationError, DependencyError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+    # the VIZ-4 echo: the curve the figure drew — the same pure
+    # function consumed the same arguments, so these arrays ARE the
+    # figure's plot inputs.
+    curve = dose_accumulation_points(
+        req.dose, req.tau, t_half=req.t_half, ke=req.ke, vd=req.vd,
+        f=req.f, n_doses=req.n_doses,
+    )
     view = _export_and_register(
         store, figure, "dose-accumulation",
         format=req.format, dpi=req.dpi,
         meta={"tau": req.tau, "n_doses": req.n_doses},
     )
     close_figure(figure)
-    return {"artifact": view, "tau": req.tau, "n_doses": req.n_doses}
+    return {
+        "artifact": view,
+        "tau": req.tau,
+        "n_doses": req.n_doses,
+        "data": {
+            "times": json_safe(curve["times"]),
+            "conc": json_safe(curve["conc"]),
+        },
+    }
 
 
 @router.post("/md-series")
@@ -395,6 +701,14 @@ def md_series(req: MdSeriesRequest, request: Request) -> dict:
         },
         "plot": json_safe(stats) if isinstance(stats, dict) else None,
         "artifact": record.view(),
+        # the VIZ-4 echo: the parsed .xvg series, verbatim
+        "data": {
+            name: {
+                "x": json_safe(series.time),
+                "y": json_safe(series.values),
+            }
+            for name, series in series_map.items()
+        },
     }
 
 

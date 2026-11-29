@@ -1,3 +1,44 @@
+## [1.2.263] — 2026-11-30 — round 392 (the WORKFLOW_ENHANCEMENT_ROADMAP continues — the twelfth 3-item set, three rows one after another: VIZ-2 + VIZ-3 + VIZ-4; the Visualization chapter VIZ-1..VIZ-4 now fully implemented)
+
+- **VIZ-2 (the roadmap's row 35 — the clustermap / pairgrid stat
+  kinds)**: the stat route's `kind` literal serves all SIX statplots
+  kinds. `clustermap` and `pairgrid` ride the REAL DataFrame-wide
+  engines (`viz/statplots.py`'s `plot_clustermap` / `plot_pairgrid`)
+  over a pasted `matrix` (a column set instead of one column), with
+  `row_labels` / `col_labels` and the engines' own honest 422s (the
+  sub-2×2 shape, the label mismatch, the constant-column Pearson
+  refusal) surfacing verbatim. The page's Configure stage gains the
+  two kind chips, the matrix paste lane (one row per line, labeled
+  pre-flight parser, the demo descriptor-matrix fixture), and the
+  strict `assertStatMatrixBounds` pre-flight. 14 API tests + the
+  vitest pair + the drift guard.
+- **VIZ-3 (the roadmap's row 36 — the chem figure families)**: the
+  `POST /api/v1/visualization/chem` route over the four REAL
+  `viz/chem_plots.py` engines through the session's own dataset
+  bridge — descriptor distributions over a registered dataset's
+  numeric columns, the Tanimoto similarity heatmap computed
+  server-side (Morgan fingerprints + `tanimoto_matrix`, the
+  ≤64-molecule cap honest in the meta), the ligand-set reconciliation
+  via `compare_tables` over a second dataset + `id_column`, and the
+  SELFIES robustness experiment; a non-SMILES column 422s on the
+  similarity kind. The page gains the chem-figures family (the four
+  kind chips, the dataset pickers, the per-kind inputs). 16 API
+  tests + the vitest pair + the drift guard.
+- **VIZ-4 (the roadmap's row 37 — the inline interactive previews)**:
+  the stat / concentration / dose / md-series responses now carry
+  `data` — the arrays the figure was built from, verbatim (the dose
+  curve through the engine's own pure `dose_accumulation_points` that
+  `plot_dose_accumulation` itself consumes) — and the Inspect stage
+  renders each result through the house `PlotlyFigure`
+  (`hovermode: "closest"` per §22.4) beside the unchanged artifact
+  download lane (the regression clause, pinned by test). 7 contract
+  tests + the vitest receives-exactly-those-arrays clause + the drift
+  guard.
+- **Also absorbed this round**: the `arena/3eb4a9a6` parity-claims
+  scoping round merged (README provenance wording + the
+  source-repository install guidance; the toolkit-stats pins carrier
+  kept and annotated).
+
 ## [1.2.262] — 2026-11-29 — round 391 (the 184th recorded run: the WORKFLOW_ENHANCEMENT_ROADMAP continues — the eleventh 3-item set, three rows one after another: MD-2 + MD-3 + MD-4)
 
 - **MD-2 (the roadmap's row 33 — the protein–ligand interaction

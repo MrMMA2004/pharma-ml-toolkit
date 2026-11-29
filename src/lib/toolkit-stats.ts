@@ -133,6 +133,12 @@
     source modules), re-measured at the FINAL fixed point after the
     round's roadmap + changelog ledger edits (the +42 over the r388
     pin: 27 API + 15 drift-guard tests). */
+/*  r392 re-true (measurement-last): 8,811 collected / 0 errors
+    (7,882 over the 287 test files + 929 doctest items over the 216
+    source modules) -- the +69 over the r391 pin: the twelfth set's
+    three API suites (14 + 16 + 7) + the three drift guards (6 + 6 +
+    5) + the ad-file catalog pin true. Re-measured at the FINAL fixed
+    point after the round's own ledger edits. */
 /*  r390 re-true (the v1.2.261 tenth-set ship, measurement-last): the
     tenth 3-item set's lanes land -- PK-3 (the DDI risk-assessment
     lane: 15 API tests + the vitest pairs + the drift guard), PK-4
@@ -153,7 +159,7 @@
     source modules), re-measured at the FINAL fixed point after the
     round's roadmap + changelog ledger edits (the +39 over the r390
     pin: exactly the eleventh set's three API suites). */
-export const SHIPPED_TEST_COUNT = 8742;
+export const SHIPPED_TEST_COUNT = 8811;
 
 /*  r366 (the part18 all-phases verification pass, the owner-directed
     firing): the collection re-measured LIVE at the r365 terminal
@@ -280,7 +286,7 @@ export const SHIPPED_TEST_COUNT = 8742;
     the PlifOccupancyCard pair 5, the MD-3 cv-client pair 7 + the
     CvSeriesCard pair 6, the MD-4 RdfDihedralLane pair 5; tsc 0
     across the whole frontend, the regenerated api.d.ts included). */
-export const SHIPPED_COMPONENT_TEST_COUNT = 646;
+export const SHIPPED_COMPONENT_TEST_COUNT = 655;
 
 /*  r366 re-true: the vitest suite re-measured live at the r365
     terminal -- 346/346 over 39 files (54.36s). The r361-era pin 337
@@ -504,7 +510,7 @@ export const SHIPPED_COMPONENT_TEST_COUNT = 646;
     at the FINAL fixed point, AFTER the round's own roadmap +
     changelog ledger edits -- the same reading the live page render
     takes). */
-export const SHIPPED_FILE_COUNT = 2003;
+export const SHIPPED_FILE_COUNT = 2011;
 
 /*  r366 re-true (measurement-last): the offline census replica
     re-walked the toolkit tree at the r365 terminal AFTER this
@@ -792,7 +798,7 @@ export const SHIPPED_FILE_COUNT = 2003;
     the notebooks' 1.2.262 re-execution + the regenerated api.d.ts;
     zips are never line-counted, so the ship moved no lines; measured
     at the FINAL fixed point, AFTER the round's own ledger edits). */
-export const SHIPPED_SOURCE_LINES = 630056;
+export const SHIPPED_SOURCE_LINES = 631925;
 
 /*  r366-continuation re-true (measurement-last): the firing's
     close-out correction (the drift-guard figure 202 -> 130 and the

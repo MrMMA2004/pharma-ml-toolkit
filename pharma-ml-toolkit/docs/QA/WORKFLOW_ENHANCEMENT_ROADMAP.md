@@ -820,7 +820,7 @@ bridge and no `PlotlyFigure` usage.
 | Field | Entry |
 | --- | --- |
 | ID / Feature | VIZ-2 — Add `clustermap` and `pairgrid` kinds to `POST /visualization/stat` |
-| Current status | Partial (engines Implemented; route serves 4 of 6 statplots kinds) |
+| Current status | **Implemented (round 392, v1.2.263)** — the stat route's `kind` literal serves all SIX statplots kinds: `clustermap` and `pairgrid` ride the REAL DataFrame-wide engines (`plot_clustermap` / `plot_pairgrid`) over a pasted `matrix` (a column set instead of one column — the row's own clause), with `row_labels`/`col_labels` and the engines' own DataValidationErrors (the sub-2x2 shape, the label mismatch, the constant-column Pearson refusal) surfacing verbatim as the route's own honest 422s; the catalog's stat family lists the six; the page's Configure stage gains the two kind chips, the matrix paste lane (one row per line, the labeled pre-flight parser + the demo descriptor matrix fixture), the clustermap/pairgrid Inspect-stage heatmap riding the echoed `data.matrix`, the strict `StatOptions`/`StatEchoData` client, and the `assertStatMatrixBounds` pre-flight (the 2…200 rows cap mirrors the route's own bound); pinned by the 14-test API suite (`tests/api/test_visualization_stat_matrix.py` — the 3-column fixture renders both kinds and registers the artifact, the honest 422s, the six-kind catalog, the box-kind regression clause), the vitest chip/payload pair, and the drift guard `tests/test_frontend_viz_stat_kinds.py` |
 | Problem | `viz/statplots.py:755/794` implement `plot_clustermap` and `plot_pairgrid` (the DataFrame-wide structure plots — `tests/test_viz.py`), but `routes/visualization.py`'s stat family serves `box / histogram / ecdf / regression` only, and the page's kind chips (`VisualizationPage.tsx:1395`) mirror that same four. |
 | Proposed solution | Extend the stat route's `kind` literal + the request (a column set instead of one column for pairgrid); the page's kind chips and Configure stage gain the two options with the same stats-dict contract. |
 | Scientific value | A descriptor-matrix pairgrid is the one-glance correlation structure a QSAR dataset review starts with; clustermap is its unsupervised companion. |
@@ -838,8 +838,7 @@ bridge and no `PlotlyFigure` usage.
 | Field | Entry |
 | --- | --- |
 | ID / Feature | VIZ-3 — `POST /api/v1/visualization/chem` over `viz/chem_plots.py` |
-| Current status | Partial (engines Implemented; route Missing) |
-| Problem | `viz/chem_plots.py` implements `plot_descriptor_distributions`, `plot_similarity_heatmap`, `plot_table_comparison`, `plot_selfies_robustness` (the capability-registry's "viz.charts" family beyond statplots) — served by no route, so a chemist cannot plot a descriptor distribution histogram or a Tanimoto heatmap of a registered set from the GUI. |
+| Current status | **Implemented (round 392, v1.2.263)** — the `POST /api/v1/visualization/chem` family route over the REAL `viz/chem_plots.py` engines (`plot_descriptor_distributions`, `plot_similarity_heatmap`, `plot_table_comparison`, `plot_selfies_robustness`) through the session's own `dataset_store` bridge: the similarity heatmap computes the Tanimoto matrix server-side through the toolkit's own Morgan fingerprints + `tanimoto_matrix` (the ≤64-molecule cap honest in the meta), the comparison kind rides `chem/tables.py`'s `compare_tables` over a second dataset + `id_column`, the robustness kind runs the REAL `selfies_robustness_experiment` over the dataset's SMILES column, and a non-SMILES column 422s on the similarity kind (the row's own acceptance clause); the four kinds each register through the shared `export_figure` stack with the digest contract; the page gains the chem-figures family (the four kind chips, the dataset pickers, the per-kind inputs, the Inspect-stage meta line), the strict `ChemFigureOptions`/`ChemFigureResponse` client + `assertChemFigureBounds`, and the generated `ChemFigureRequest` mirror; pinned by the 16-test API suite (`tests/api/test_visualization_chem.py`), the vitest family-chip + catalog-row pair, and the drift guard `tests/test_frontend_viz_chem_families.py` |
 | Proposed solution | Add a `/visualization/chem` family route taking `{kind, dataset_id, columns | smiles_column}` through the existing store bridges; artifact registration through the shared `export_figure` stack; the family chips + catalog row update (the catalog route already lists families from the route source). |
 | Scientific value | Descriptor distributions and similarity heatmaps are the two figures every compound-library review begins with. |
 | Feasibility / Priority / Effort | High · P2 · Medium |
@@ -854,7 +853,7 @@ bridge and no `PlotlyFigure` usage.
 | Field | Entry |
 | --- | --- |
 | ID / Feature | VIZ-4 — Render the plotted data through the house `PlotlyFigure` beside the downloadable artifact |
-| Current status | Partial (PlotlyFigure Integrated in 4 other workspaces; this page renders downloads + stats tables only) |
+| Current status | **Implemented (round 392, v1.2.263)** — the stat / concentration / dose / md-series responses now carry `data`: the arrays the figure was built from, verbatim (the stat lane's per-kind shapes — `values` / `x`+`y` / `matrix`+labels — the pharma lanes' `times`+`conc`, the dose curve through the engine's own pure `dose_accumulation_points` that `plot_dose_accumulation` itself consumes, the parsed .xvg per-series pairs), and the Inspect stage renders each result through the house `PlotlyFigure` (`hovermode: "closest"` per §22.4) beside the unchanged `ArtifactRow` download lane (the regression clause, pinned by test); the client narrows the echoes strictly (`StatEchoData`, `parseTimesConc`, the per-series pairs); pinned by the 7-test contract suite (`tests/api/test_visualization_data_echo.py` — the field names pinned, the dose echo approx-equal to the engine's own curve, the sha256 download-lane contract), the vitest receives-exactly-those-arrays clause, and the drift guard `tests/test_frontend_viz_plotly_echo.py` |
 | Problem | The stat/pharma/md families return the *stats* + the artifact; the page renders the stats table + an `ArtifactRow` download link (`VisualizationPage.tsx:1705-1777`) — the actual curve never appears on screen, even though `PlotlyFigure` (`components/charts/PlotlyFigure.tsx`) is the house chart surface already used by the ML/DL/MD/PKPD pages, and the backend responses already carry the plotted arrays (stat values; concentration time/conc; md-series per-series points). |
 | Proposed solution | Have the routes include the plotted data arrays in the responses they already build (no new computation — the arrays are the plot inputs), and render each family's result through `PlotlyFigure` (scatter/bar traces from those arrays, hovermode "closest" per the §22.4 contract) beside the artifact row. The matplotlib artifact stays the archival lane. |
 | Scientific value | Zoom/hover on a concentration profile or an ECDF is the readout step; a download-only figure forces the user into an external viewer. |
@@ -923,9 +922,9 @@ bridge and no `PlotlyFigure` usage.
 | 32 | MD-2 | P2 | **Implemented** (round 391, v1.2.262) — the /md/plif lane: the typed-geometry fingerprint matrix + the census. |
 | 33 | MD-3 | P2 | **Implemented** (round 391, v1.2.262) — the /md/cv lane: the PLUMED paste + the structured specs + the COLVAR text. |
 | 34 | MD-4 | P2 | **Implemented** (round 391, v1.2.262) — the analyze/study include lane: the time-averaged g(r) + the dihedral histograms. |
-| 35 | VIZ-2 | P2 | clustermap/pairgrid kinds — the statplots route serves four of six. |
-| 36 | VIZ-3 | P2 | chem figure families (descriptor distributions, similarity heatmap) unrouted. |
-| 37 | VIZ-4 | P2 | PlotlyFigure reuse — the one workspace without an inline figure preview. |
+| 35 | VIZ-2 | P2 | **Implemented** (round 392, v1.2.263) — the clustermap/pairgrid kinds: the DataFrame-wide stat lanes + the matrix paste lane. |
+| 36 | VIZ-3 | P2 | **Implemented** (round 392, v1.2.263) — the /visualization/chem family: the four chem figure kinds over a registered dataset. |
+| 37 | VIZ-4 | P2 | **Implemented** (round 392, v1.2.263) — the data echo + the inline PlotlyFigure previews on the stat/pharma/md lanes. |
 | 38 | DL-4 | P3 | D-MPNN exposure — needs scientific validation before any UI claim. |
 | 39 | GEN-5 | P3 | SELFIES representation mode — validity-by-construction, validation-gated. |
 | 40 | PK-5 | P3 | NLME estimation — the long pharmacometrics arc, recovery-test gated. |
@@ -1820,3 +1819,47 @@ The eleventh 3-item set (MD-2 + MD-3 + MD-4) is now closed — the
 Molecular Dynamics Analysis chapter (MD-1..MD-4) is fully
 implemented. The next row is VIZ-2 (the clustermap/pairgrid
 statplots kinds — the twelfth 3-item set opens with it).
+
+— execution log: **row 35 (VIZ-2) executed in round 392 at v1.2.263** —
+the stat route's `kind` literal now serves all six statplots kinds:
+`clustermap` and `pairgrid` ride the REAL `plot_clustermap` /
+`plot_pairgrid` engines over a pasted `matrix` (a column set instead
+of one column), the engines' own DataValidationErrors surfacing
+verbatim as the route's honest 422s; the Configure stage gained the
+two kind chips + the matrix paste lane with its labeled pre-flight
+parser + the demo descriptor-matrix fixture; 14 API tests (the
+3-column fixture renders both kinds and registers the artifact), the
+vitest chip/payload pair, and the drift guard
+``tests/test_frontend_viz_stat_kinds.py``.
+
+— execution log: **row 36 (VIZ-3) executed in round 392 at v1.2.263** —
+the ``POST /api/v1/visualization/chem`` family route over the four
+REAL ``viz/chem_plots.py`` engines through the session's own
+``dataset_store`` bridge: the similarity heatmap computes the Tanimoto
+matrix server-side (the toolkit's own Morgan fingerprints +
+``tanimoto_matrix``, the ≤64-molecule cap honest in the meta), the
+comparison kind rides ``compare_tables`` over a second dataset +
+``id_column``, the robustness kind runs the REAL SELFIES experiment,
+and a non-SMILES column 422s on the similarity kind; the page gained
+the chem-figures family (the four kind chips, the dataset pickers,
+the per-kind inputs); 16 API tests, the vitest family-chip +
+catalog-row pair, and the drift guard
+``tests/test_frontend_viz_chem_families.py``.
+
+— execution log: **row 37 (VIZ-4) executed in round 392 at v1.2.263** —
+the stat / concentration / dose / md-series responses now carry
+``data``: the arrays the figure was built from, verbatim (the dose
+curve through the engine's own pure ``dose_accumulation_points`` that
+``plot_dose_accumulation`` itself consumes), and the Inspect stage
+renders each result through the house ``PlotlyFigure`` (§22.4
+``hovermode: "closest"``) beside the unchanged artifact download lane
+(the regression clause, pinned by test); 7 contract tests (the field
+names pinned, the dose echo approx-equal to the engine's own curve,
+the sha256 download contract), the vitest
+receives-exactly-those-arrays clause, and the drift guard
+``tests/test_frontend_viz_plotly_echo.py``.
+
+The twelfth 3-item set (VIZ-2 + VIZ-3 + VIZ-4) is now closed — the
+Visualization chapter (VIZ-1..VIZ-4) is fully implemented; VIZ-5
+stays the long-term research row (#42). The next row is DL-4 (the
+D-MPNN exposure — the thirteenth 3-item set opens with it).
