@@ -514,6 +514,34 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/datasets/{dataset_id}/endpoint": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Prepare Endpoint
+         * @description DS-5: the potency-target preparation stage (``POST .../endpoint``).
+         *
+         *     One frame with a SMILES side and an IC50/Ki/EC50 magnitude side
+         *     becomes a NEW derived dataset whose target column is the
+         *     log-transformed ``out_col`` (pIC50/pKi/pEC50 = ``-log10(value
+         *     [M])`` with the input ``unit`` respected) -- through the REAL
+         *     engine, with the honest per-molecule convertibility report riding
+         *     the answer (censored ``<``/``>`` magnitudes counted, duplicates
+         *     collapsed under the requested rule, every dropped row bucketed).
+         */
+        post: operations["prepare_endpoint_api_v1_datasets__dataset_id__endpoint_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/datasets/{dataset_id}/preview": {
         parameters: {
             query?: never;
@@ -1430,6 +1458,32 @@ export interface paths {
         put?: never;
         /** Train Prior */
         post: operations["train_prior_api_v1_generative_rnn_train_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/glossary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Glossary
+         * @description The engine's own GLOSSARY, projected row-by-row.
+         *
+         *     ``total`` is the engine's live length (never a hardcoded count);
+         *     ``source`` names the engine module so a stale projection is
+         *     discoverable; the rows keep the engine's insertion order (stable
+         *     for a given version, grouped the way the glossary file groups
+         *     them).
+         */
+        get: operations["glossary_api_v1_glossary_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2557,6 +2611,42 @@ export interface paths {
          * @description The §15.5 read-only diagnostics answer (see the section notes).
          */
         get: operations["diagnostics_api_v1_system_diagnostics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/presets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Presets
+         * @description The INT-4 memory-aware execution presets, evidenced.
+         *
+         *     The single source of truth is the existing
+         *     ``pharmaml.utils.resources`` engine (part6 §17 E, Phase 5): the
+         *     ``PRESETS`` resource policies over the two knobs the code already
+         *     honours (joblib ``n_jobs`` via ``utils.compute`` and the streaming
+         *     reader's ``chunk_rows``), ``preset_for_low_memory``'s honest
+         *     recommendation (``eco`` only when memory was EVIDENCED and is under
+         *     the engine's own 2 GiB threshold — an unknown memory size is never
+         *     a low-memory signal), and the live ``snapshot()`` the
+         *     recommendation was made against. The API layer PROJECTS the engine
+         *     verbatim — no preset is re-declared here, so the settings panel and
+         *     the engine can never drift apart.
+         *
+         *     The lane is read-only: ``stored_preset`` is reported as the
+         *     session's current echo (the env override the GUI passes through),
+         *     never mutated by this GET.
+         */
+        get: operations["presets_api_v1_system_presets_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3989,6 +4079,49 @@ export interface components {
             protein: string;
             /** Smiles */
             smiles: string;
+        };
+        /**
+         * EndpointRequest
+         * @description ``POST /{dataset_id}/endpoint`` -- the pIC50/pKi target prep.
+         *
+         *     ``value_column`` left null = the engine's own candidate list (the
+         *     upload's ``EC50 (nM)`` / ``IC50_nM`` / bare spellings); an
+         *     explicit name must exist (the engine names every column it
+         *     tried). ``smiles_column`` the same (``Ligand SMILES`` first).
+         */
+        EndpointRequest: {
+            /**
+             * Aggregate
+             * @default median
+             * @enum {string}
+             */
+            aggregate: "median" | "mean" | "first" | "keep";
+            /**
+             * Mode
+             * @default sync
+             * @enum {string}
+             */
+            mode: "job" | "sync";
+            /**
+             * Out Col
+             * @default pEC50
+             */
+            out_col: string;
+            /** Smiles Column */
+            smiles_column?: string | null;
+            /**
+             * Unit
+             * @default nM
+             * @enum {string}
+             */
+            unit: "M" | "mM" | "uM" | "µM" | "nM" | "pM";
+            /**
+             * Upper Limit
+             * @default 1000000000
+             */
+            upper_limit: number;
+            /** Value Column */
+            value_column?: string | null;
         };
         /** EnmRequest */
         EnmRequest: {
@@ -7365,6 +7498,43 @@ export interface operations {
             };
         };
     };
+    prepare_endpoint_api_v1_datasets__dataset_id__endpoint_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EndpointRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     dataset_preview_api_v1_datasets__dataset_id__preview_get: {
         parameters: {
             query?: {
@@ -8950,6 +9120,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    glossary_api_v1_glossary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };
@@ -10895,6 +11087,28 @@ export interface operations {
         };
     };
     diagnostics_api_v1_system_diagnostics_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    presets_api_v1_system_presets_get: {
         parameters: {
             query?: never;
             header?: never;

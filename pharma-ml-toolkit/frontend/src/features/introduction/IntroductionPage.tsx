@@ -12,10 +12,12 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { CapabilityCensusCard } from "@/components/system/CapabilityCensusCard";
 import { DemoDataSection } from "@/components/demo/DemoDataSection";
 import { DatabasePreferences } from "@/components/system/DatabasePreferences";
 import { DiagnosticsCard } from "@/components/system/DiagnosticsCard";
 import { JobCenterCard } from "@/components/system/JobCenterCard";
+import { StartupRecoveryNotice } from "@/components/system/StartupRecoveryNotice";
 import { WORKSPACES } from "@/app/workspaces";
 import { ApiError } from "@/services/api/client";
 import { artifactsApi } from "@/services/artifacts/client";
@@ -133,6 +135,16 @@ export function IntroductionPage() {
             </li>
           ))}
         </ol>
+
+        {/* INT-1 (the roadmap's row 25): the live capability census —
+            what `GET /api/v1/capabilities` actually ships, read from the
+            registry (read-only, no second registry), so the curated
+            directory above and the backend's own count can be compared
+            honestly — the not-integrated rows name their tests and
+            optional deps instead of the page claiming them */}
+        <div className="mt-4">
+          <CapabilityCensusCard />
+        </div>
       </div>
 
       {/* part16 §8 (Phase 5): the global demonstration entry point —
@@ -384,6 +396,13 @@ function StudioDatabaseSection() {
               ))}
             </dl>
           ) : null}
+
+          {/* INT-2 (the roadmap's row 26): the startup-recovery verdict
+              the database status has always carried, never rendered —
+              presence shows the per-table re-registration counts and the
+              full report behind the bounded-JSON reveal; a clean startup
+              stays silent */}
+          <StartupRecoveryNotice report={status?.startup_recovery} />
         </Card>
 
         <Card className="p-5">

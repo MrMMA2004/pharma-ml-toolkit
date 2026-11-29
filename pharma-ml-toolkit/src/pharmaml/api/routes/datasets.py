@@ -28,7 +28,7 @@ import pandas as pd
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from pydantic import BaseModel, Field
 
-from pharmaml.chem.converters import sdf_to_table, smi_to_csv
+from pharmaml.chem.converters import prepare_pic50_dataset, sdf_to_table, smi_to_csv
 from pharmaml.chem.csv_standardize import detect_smiles_column
 from pharmaml.data import load_dataset, split_table
 from pharmaml.data_profiling import profile_frame
@@ -114,6 +114,31 @@ class SplitRequest(BaseModel):
     strategy: Literal["random", "stratified", "scaffold", "group", "kennard_stone", "temporal"] | None = None
     smiles_column: str | None = None
     group_column: str | None = None
+    mode: Literal["job", "sync"] = "sync"
+
+
+# DS-5 — the endpoint-preparation request: the engine's own knobs,
+# verbatim (``chem/converters.py``'s ``prepare_pic50_dataset``
+# contract -- nothing re-declared, nothing re-defaulted). ``unit``'s
+# Literal is the engine's own scale dict; ``aggregate`` its own
+# duplicate-resolution vocabulary; ``upper_limit`` its own magnitude
+# cap (the engine validates finite-and-positive itself -- the honest
+# 422 surfaces the engine's own message, never pydantic's).
+class EndpointRequest(BaseModel):
+    """``POST /{dataset_id}/endpoint`` -- the pIC50/pKi target prep.
+
+    ``value_column`` left null = the engine's own candidate list (the
+    upload's ``EC50 (nM)`` / ``IC50_nM`` / bare spellings); an
+    explicit name must exist (the engine names every column it
+    tried). ``smiles_column`` the same (``Ligand SMILES`` first).
+    """
+
+    value_column: str | None = None
+    smiles_column: str | None = None
+    unit: Literal["M", "mM", "uM", "µM", "nM", "pM"] = "nM"
+    out_col: str = "pEC50"
+    aggregate: Literal["median", "mean", "first", "keep"] = "median"
+    upper_limit: float = 1e9
     mode: Literal["job", "sync"] = "sync"
 
 
@@ -748,5 +773,144 @@ def split_dataset(
         strategy=req.strategy,
         smiles_column=req.smiles_column,
         group_column=req.group_column,
+    )
+    return {"mode": "job", "job": job.public()}
+
+
+def _endpoint_prepare_body(
+    frame: pd.DataFrame,
+    dataset_id: str,
+    name: str,
+    *,
+    value_column: str | None,
+    smiles_column: str | None,
+    unit: str,
+    out_col: str,
+    aggregate: str,
+    upper_limit: float,
+    store: DatasetStore,
+    cancel_event=None,
+) -> dict:
+    """Job/sync body: the REAL endpoint engine + the derived registration.
+
+    Runs ``chem/converters.py``'s ``prepare_pic50_dataset`` over the
+    source record's frame -- never writing it: the modelling-ready
+    result (one row per unique SMILES, the aggregated raw magnitude,
+    the converted ``out_col``) is staged into a temp CSV and
+    registered through the SAME ``load_dataset`` +
+    ``DatasetStore.register`` path every upload takes (the DS-2/DS-3
+    derived-dataset precedent). The ``EndpointDatasetReport`` rides
+    the answer verbatim: every row that did not survive is accounted
+    for by exactly one bucket -- an unconvertible row is REPORTED,
+    never silently dropped.
+
+    The derived dataset registers with ``target=out_col`` /
+    ``task="regression"`` -- the row's own scientific claim: pIC50
+    (not IC50) is the regression target every QSAR model expects.
+    """
+    if cancel_event is not None and cancel_event.is_set():
+        raise CancelledJob("Cancelled before the endpoint preparation.")
+    result, report = prepare_pic50_dataset(
+        frame,
+        smiles_col=smiles_column,
+        endpoint_col=value_column,
+        unit=unit,
+        out_col=out_col,
+        upper_limit=upper_limit,
+        aggregate=aggregate,
+    )
+    if cancel_event is not None and cancel_event.is_set():
+        raise CancelledJob("Cancelled after the endpoint preparation.")
+    with tempfile.TemporaryDirectory(prefix="pharmaml-endpoint-") as tmp:
+        path = Path(tmp) / "endpoint.csv"
+        result.to_csv(path, index=False)
+        data = path.read_bytes()
+        dataset = load_dataset(path, target=out_col, task="regression")
+    provenance = {
+        "kind": "endpoint-prepared",
+        "source_dataset_id": dataset_id,
+        "smiles_column": report.smiles_col,
+        "endpoint_column": report.endpoint_col,
+        "unit": unit,
+        "out_col": out_col,
+        "aggregate": aggregate,
+        "upper_limit": float(upper_limit),
+    }
+    record = store.register(
+        dataset,
+        name=f"{name} ({out_col})",
+        source_bytes=len(data),
+        source_filename=f"{safe_filename(name) or 'dataset'}-{out_col}.csv",
+        raw_bytes=data,  # the durable write-through, same as uploads
+        derived=provenance,
+    )
+    return {
+        "source_dataset_id": dataset_id,
+        "dataset": record.view(),
+        "report": report.as_dict(),
+    }
+
+
+@router.post("/{dataset_id}/endpoint")
+def prepare_endpoint(
+    dataset_id: str, req: EndpointRequest, request: Request
+) -> dict:
+    """DS-5: the potency-target preparation stage (``POST .../endpoint``).
+
+    One frame with a SMILES side and an IC50/Ki/EC50 magnitude side
+    becomes a NEW derived dataset whose target column is the
+    log-transformed ``out_col`` (pIC50/pKi/pEC50 = ``-log10(value
+    [M])`` with the input ``unit`` respected) -- through the REAL
+    engine, with the honest per-molecule convertibility report riding
+    the answer (censored ``<``/``>`` magnitudes counted, duplicates
+    collapsed under the requested rule, every dropped row bucketed).
+    """
+    store: DatasetStore = request.app.state.dataset_store
+    record = store.get(dataset_id)
+    if record is None:
+        raise HTTPException(status_code=404, detail="Unknown dataset_id.")
+    if req.mode == "sync":
+        try:
+            return {
+                "mode": "sync",
+                **_endpoint_prepare_body(
+                    record.frame,
+                    dataset_id,
+                    record.name,
+                    value_column=req.value_column,
+                    smiles_column=req.smiles_column,
+                    unit=req.unit,
+                    out_col=req.out_col,
+                    aggregate=req.aggregate,
+                    upper_limit=req.upper_limit,
+                    store=store,
+                ),
+            }
+        except DataValidationError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+    manager = request.app.state.job_manager
+    job = manager.submit(
+        "datasets.endpoint",
+        "datasets",
+        _endpoint_prepare_body,
+        configuration={
+            "dataset_id": dataset_id,
+            "value_column": req.value_column,
+            "smiles_column": req.smiles_column,
+            "unit": req.unit,
+            "out_col": req.out_col,
+            "aggregate": req.aggregate,
+            "upper_limit": req.upper_limit,
+        },
+        frame=record.frame,
+        dataset_id=dataset_id,
+        name=record.name,
+        value_column=req.value_column,
+        smiles_column=req.smiles_column,
+        unit=req.unit,
+        out_col=req.out_col,
+        aggregate=req.aggregate,
+        upper_limit=req.upper_limit,
+        store=store,
     )
     return {"mode": "job", "job": job.public()}

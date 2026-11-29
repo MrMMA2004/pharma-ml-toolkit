@@ -2360,6 +2360,78 @@
         "title": "DtaPairRow",
         "type": "object"
       },
+      "EndpointRequest": {
+        "description": "``POST /{dataset_id}/endpoint`` -- the pIC50/pKi target prep.\n\n``value_column`` left null = the engine's own candidate list (the\nupload's ``EC50 (nM)`` / ``IC50_nM`` / bare spellings); an\nexplicit name must exist (the engine names every column it\ntried). ``smiles_column`` the same (``Ligand SMILES`` first).",
+        "properties": {
+          "aggregate": {
+            "default": "median",
+            "enum": [
+              "median",
+              "mean",
+              "first",
+              "keep"
+            ],
+            "title": "Aggregate",
+            "type": "string"
+          },
+          "mode": {
+            "default": "sync",
+            "enum": [
+              "job",
+              "sync"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "out_col": {
+            "default": "pEC50",
+            "title": "Out Col",
+            "type": "string"
+          },
+          "smiles_column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Smiles Column"
+          },
+          "unit": {
+            "default": "nM",
+            "enum": [
+              "M",
+              "mM",
+              "uM",
+              "\u00b5M",
+              "nM",
+              "pM"
+            ],
+            "title": "Unit",
+            "type": "string"
+          },
+          "upper_limit": {
+            "default": 1000000000.0,
+            "title": "Upper Limit",
+            "type": "number"
+          },
+          "value_column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value Column"
+          }
+        },
+        "title": "EndpointRequest",
+        "type": "object"
+      },
       "EnmRequest": {
         "properties": {
           "coords": {
@@ -8295,6 +8367,61 @@
           }
         },
         "summary": "Dataset Column",
+        "tags": [
+          "datasets"
+        ]
+      }
+    },
+    "/api/v1/datasets/{dataset_id}/endpoint": {
+      "post": {
+        "description": "DS-5: the potency-target preparation stage (``POST .../endpoint``).\n\nOne frame with a SMILES side and an IC50/Ki/EC50 magnitude side\nbecomes a NEW derived dataset whose target column is the\nlog-transformed ``out_col`` (pIC50/pKi/pEC50 = ``-log10(value\n[M])`` with the input ``unit`` respected) -- through the REAL\nengine, with the honest per-molecule convertibility report riding\nthe answer (censored ``<``/``>`` magnitudes counted, duplicates\ncollapsed under the requested rule, every dropped row bucketed).",
+        "operationId": "prepare_endpoint_api_v1_datasets__dataset_id__endpoint_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dataset_id",
+            "required": true,
+            "schema": {
+              "title": "Dataset Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EndpointRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Prepare Endpoint Api V1 Datasets  Dataset Id  Endpoint Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Prepare Endpoint",
         "tags": [
           "datasets"
         ]

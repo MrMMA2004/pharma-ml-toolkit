@@ -1,4 +1,76 @@
-## [1.2.258] — 2026-11-29 — round 387 (the 180th recorded run: the WORKFLOW_ENHANCEMENT_ROADMAP continues — the seventh 3-item set, three rows one after another: INT-3 + INT-4 + DS-4, the set closed in one round)
+## [1.2.259] — 2026-11-29 — round 388 (the 181st recorded run: the WORKFLOW_ENHANCEMENT_ROADMAP continues — the eighth 3-item set, three rows one after another: DS-5 + INT-1 + INT-2, the set closed in one round)
+
+- **DS-5 (the roadmap's row 24 — the pIC50 endpoint-preparation lane)**:
+  the potency-target engine is at last reachable from a route:
+  `POST /api/v1/datasets/{id}/endpoint` runs the REAL
+  `chem/converters.py::prepare_pic50_dataset` over the source record's
+  frame (never writing it) and registers the modelling-ready result
+  through the SAME `load_dataset` + `DatasetRecord` path every table
+  upload takes — a NEW derived dataset whose target IS the
+  log-transformed column (`out_col`, task: regression — exactly the
+  regression target every QSAR model expects). The request rides the
+  engine's own vocabulary verbatim (the auto-detecting
+  value/smiles columns, the six-unit Literal from the engine's own
+  scale dict, the aggregate rule, the magnitude cap); the
+  `EndpointDatasetReport` rides the answer: every row that did not
+  survive is accounted for by exactly one bucket — censored `<`/`>`
+  magnitudes are kept and counted, duplicates collapse under the
+  requested rule, unconvertible rows are REPORTED, never silently
+  dropped. Pinned by `tests/api/test_datasets_endpoint.py` (14 API
+  tests: the nM-1000 → pIC50-6.0-exact acceptance pin, the bucketed
+  accounting, the censored lane, the duplicate collapse under both
+  rules, the engine's auto-detection, the untouched-source proof, the
+  honest refusals — 404 / the engine's own 422s — the session guard,
+  and the job-mode lane) + the Datasets stage-4 endpoint card (the
+  auto-detect column, the unit, the output column, the aggregate rule,
+  the honest report counts, the derived-dataset select action) with
+  its two page-pair clauses + the drift guard
+  `tests/test_frontend_datasets_endpoint.py`.
+- **INT-1 (the roadmap's row 25 — the live capability census card)**:
+  `GET /api/v1/capabilities` — the 62-row studio registry the route
+  has always projected — at last has a frontend consumer: the strict
+  `capabilitiesApi` client (narrowed DTOs, malformed-payload throws,
+  the registry's own four status literals) feeds the
+  `CapabilityCensusCard` mounted beside the Introduction page's
+  static workspace directory: the by-status/by-card summary, the
+  collapsible honest-exceptions table (every row whose status is not
+  "integrated" — cli / api / blocked — each naming its own tests and
+  optional deps), read-only, no second registry declared client-side
+  (the route stays the single source, so the curated directory and
+  the live census can be compared honestly, never silently
+  reconciled; today's registry is all-integrated, and the card says
+  so). Pinned by the client + component vitest pairs (10 tests, the
+  by-status summary against a mocked 62-row payload) + the drift
+  guard `tests/test_frontend_capability_census.py`.
+- **INT-2 (the roadmap's row 26 — the startup_recovery report,
+  surfaced)**: the optional `startup_recovery` report the database
+  status has always carried (typed in the client since part12,
+  rendered nowhere) now renders inside the studio-database Status
+  card: the compact notice with `recover_registry`'s own per-table
+  re-registration counts (datasets / models / priors / artifacts /
+  runs), the honestly-degraded dropped rows when any, and the full
+  report behind a bounded-JSON reveal (the Job Center's own
+  4,000-character pattern — never a fake summary, never an unbounded
+  payload); a clean startup stays silent (absence renders nothing).
+  Pinned by the notice's vitest pair (3 tests: presence, the bounded
+  cap, absence) + the drift guard
+  `tests/test_frontend_startup_recovery.py` (the field name pinned
+  on the route's status payload).
+- **The gates green end-to-end**: vitest 564/564 over 78 files (the
+  +15 = the census client pair 6 + the census card pair 4 + the
+  recovery-notice pair 3 + the two DS-5 page-pair clauses), tsc 0,
+  ruff whole-tree green after the rollback's 92-file exec-bit sweep +
+  the guard's own duplicate-import fix, mypy clean over 316 source
+  files, the drift suite 374/374 (the +17 = the three new guards),
+  the ten-chunk pytest gate green end-to-end, the ledger guard 12/12,
+  the 8 notebooks re-executed at 1.2.259 + the 7 twins re-stripped.
+- **The v1.2.259 ship per the standing ritual** (six homes + the
+  offsite, zero leaks, NO release — v1.2.244 stands published) + the
+  contract re-exported 158 paths / 111 schemas (the endpoint path +
+  the `EndpointRequest` DTO) with all four count pins trued
+  measurement-last at the FINAL fixed point.
+
+## [1.2.258] — 2026-11-29 — round 387 (the 180th recorded run: the WORKFLOW_ENHANCEMENT_ROADMAP continues — the seventh 3-item set, three rows one after another: INT-3 + INT-4 + DS-4, the set closed in one round)## [1.2.258] — 2026-11-29 — round 387 (the 180th recorded run: the WORKFLOW_ENHANCEMENT_ROADMAP continues — the seventh 3-item set, three rows one after another: INT-3 + INT-4 + DS-4, the set closed in one round)
 
 - **INT-3 (the roadmap's row 21 — the contextual glossary tooltips)**:
   the ~45-entry studio glossary engine is at last reachable from the

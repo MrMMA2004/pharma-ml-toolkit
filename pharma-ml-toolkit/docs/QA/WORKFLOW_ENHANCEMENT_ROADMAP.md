@@ -74,7 +74,7 @@ only in the generated `types/api.d.ts`.
 | Field | Entry |
 | --- | --- |
 | ID / Feature | INT-1 — Surface `GET /api/v1/capabilities` as a live capability census in the Introduction page |
-| Current status | Partial (backend Implemented; frontend consumer Missing) |
+| Current status | **Implemented (round 388, v1.2.259)** — the strict `capabilitiesApi` client (the narrowed DTOs, the malformed-payload throws, the registry's own four status literals) feeds the `CapabilityCensusCard` mounted beside the Introduction page's static workspace directory: the by-status/by-card summary, the collapsible honest-exceptions table (every row whose status is not "integrated" — cli / api / blocked — each naming its own tests and optional deps), read-only, no second registry declared client-side (the route stays the single source; today's registry is all-integrated and the card says so) — pinned by the client + component vitest pairs (10 tests, the by-status summary against a mocked 62-row payload) and the drift guard `tests/test_frontend_capability_census.py` |
 | Problem | `routes/capabilities.py:18` projects the 62-row `pharmaml.studio.capability_registry` (status, tests, optional deps, engines per row), but `rg capabilities frontend/src` hits only `types/api.d.ts` — zero service client, zero UI. The page's workspace directory is the static `WORKSPACES` array in `app/workspaces.ts`, so what the backend actually ships and what the page claims can drift silently. |
 | Proposed solution | Add `capabilitiesApi.list()` (+ optional `view(id)`) to a small service client; render a collapsible card beside the directory showing the by-status/by-card summary and the rows whose `status != "integrated"` (the honest exceptions), each row linking its named `tests` and `optional_deps`. Read-only; no second registry — the route stays the single source. |
 | Scientific value | A user checking "is scaffold-aware splitting actually integrated or engine-only?" gets the backend's own answer instead of the page's static claim. |
@@ -90,7 +90,7 @@ only in the generated `types/api.d.ts`.
 | Field | Entry |
 | --- | --- |
 | ID / Feature | INT-2 — Render the startup-recovery verdict inside the studio-database card |
-| Current status | Partial (field typed in the client; never rendered) |
+| Current status | **Implemented (round 388, v1.2.259)** — the `StartupRecoveryNotice` renders inside the studio-database Status card when the report is present: `recover_registry`'s own per-table re-registration counts (datasets / models / priors / artifacts / runs), the honestly-degraded dropped rows when any, and the full report behind a bounded-JSON reveal (the Job Center's own 4,000-character pattern); a clean startup stays silent (absence renders nothing) — pinned by the notice's vitest pair (3 tests: presence, the bounded cap, absence) and the drift guard `tests/test_frontend_startup_recovery.py` (the field name pinned on the route's status payload) |
 | Problem | `services/database/client.ts:44` types `startup_recovery?: Readonly<Record<string, unknown>>` on `DatabaseStatus`, documenting "the optional startup_recovery report" — but `IntroductionPage.tsx` renders only `database/journal_mode/integrity/tables` counts; the recovery report (what the persistence layer restored after the last unclean exit) is dropped on the floor. |
 | Proposed solution | When `status.startup_recovery` is present, render a compact one-row notice ("last session recovered: N datasets, M jobs re-registered — from backup <ts>") under the Status card, with the full JSON behind the existing bounded-JSON pattern the Job Center uses for job results. |
 | Scientific value | Reliability honesty: after a crash the user learns what survived without opening the diagnostics card. |
@@ -221,7 +221,7 @@ split) + `services/quality/client.ts` (the §15.4 data-quality report) +
 | Field | Entry |
 | --- | --- |
 | ID / Feature | DS-5 — `prepare_pic50_dataset` as the potency-target preparation stage |
-| Current status | Partial (engine Implemented; route Missing) |
+| Current status | **Implemented (round 388, v1.2.259)** — the `POST /api/v1/datasets/{id}/endpoint` route over the REAL engine (`prepare_pic50_dataset` + the `EndpointDatasetReport`): the derived dataset registers through the SAME `load_dataset` + `DatasetRecord` path every table upload takes with `target=out_col` / `task="regression"` (the log-transformed column IS the regression target every QSAR model expects), the request rides the engine's own vocabulary verbatim (the auto-detecting columns, the six-unit Literal, the aggregate rule, the magnitude cap), every dropped row is bucketed in the report — censored magnitudes kept and counted, duplicates collapsed under the requested rule, never a silent drop — and the Datasets stage-4 endpoint card renders the honest counts + the derived-dataset select action — pinned by `tests/api/test_datasets_endpoint.py` (14 API tests: the nM-1000 → pIC50-6.0-exact pin, the bucketed accounting, the honest refusals, the job lane), the two page-pair clauses, and the drift guard `tests/test_frontend_datasets_endpoint.py` |
 | Problem | `chem/converters.py:549 prepare_pic50_dataset` (+ `add_pic50_column`, `ic50_to_pic50`, `ki_to_pki`, `EndpointDatasetReport`, `pic50_from_ic50_series`) implements the IC50/Ki → pIC50/pKi target transform with unit scaling and an honest per-molecule convertibility report — none of it is reachable from any route; a user with an IC50_nM column must hand-compute the log transform before upload. |
 | Proposed solution | `POST /api/v1/datasets/{id}/endpoint` taking `{value_column, unit, out_col}`; registers the derived dataset (pIC50 column added, unconvertible rows reported, `EndpointDatasetReport` rendered in the response); the Datasets stage 4/6 area gains the lane. |
 | Scientific value | pIC50 (not IC50) is the regression target every QSAR model expects; the report's convertibility accounting is exactly the honesty the §15.4 quality card established. |
@@ -1515,6 +1515,77 @@ size cap, the counted-not-silent dropped record) + the page-pair
 clause + the 4-clause drift guard
 `tests/test_frontend_molecule_upload.py`.
 
-The seventh 3-item set (INT-3 + INT-4 + DS-4) is now closed. The next
-row is DS-5 (the pIC50 endpoint-preparation lane — the eighth 3-item
-set opens with it).
+— execution log: **row 24 (DS-5) executed in round 388 at v1.2.259** —
+the pIC50 endpoint-preparation lane, the row that OPENS the eighth
+3-item set (the Datasets chapter closes with it): the
+`POST /api/v1/datasets/{id}/endpoint` route over the REAL
+`prepare_pic50_dataset` engine (the potency-target transform the tree
+has always shipped, unreachable from any route until now) — the
+request rides the engine's own vocabulary verbatim (the auto-detecting
+value/smiles columns over the engine's candidate lists, the six-unit
+Literal from the engine's own scale dict, the aggregate rule, the
+magnitude cap), the derived dataset registers through the SAME
+`load_dataset` + `DatasetRecord` path every table upload takes with
+`target=out_col` / `task="regression"` (pIC50, not IC50, IS the
+regression target every QSAR model expects — the row's own scientific
+claim), and the `EndpointDatasetReport` rides the answer verbatim:
+every row that did not survive is accounted for by exactly one bucket
+(censored `<`/`>` magnitudes kept and counted inside `rows_valid`,
+duplicates collapsed under the requested rule with the count in the
+report, unconvertible rows REPORTED never silently dropped); the
+honest refusals surface the engine's own messages (the missing
+column, the reserved `out_col` collision, the no-surviving-rows, the
+non-positive cap — all 422s); the Datasets stage-4 endpoint card (the
+auto-detect column select, the unit, the output column, the aggregate
+rule, the honest report counts line, the derived-dataset select
+action); pinned by `tests/api/test_datasets_endpoint.py` (14 API
+tests: the nM-1000 → pIC50-6.0-exact acceptance pin, the bucketed
+accounting, the censored lane, the duplicate collapse under both
+rules, the engine auto-detection, the untouched-source proof, the
+refusals, the session guard, the job-mode lane) + the two page-pair
+clauses + the 5-clause drift guard
+`tests/test_frontend_datasets_endpoint.py`.
+
+— execution log: **row 25 (INT-1) executed in round 388 at v1.2.259** —
+the live capability census card, the row that CLOSES the Integration
+chapter's frontend consumer gap: the strict `capabilitiesApi` client
+(`GET /api/v1/capabilities` — the narrowed DTOs, the
+malformed-payload throws, the registry's own four status literals,
+the duplicate-id refusal) feeds the `CapabilityCensusCard` mounted
+beside the Introduction page's static workspace directory — the
+by-status/by-card summary line, the per-workspace chips, and the
+collapsible honest-exceptions table showing exactly the rows whose
+status is not "integrated" (the cli / api / blocked rows), each
+naming its own tests and optional deps; read-only by construction,
+no second registry declared client-side (the route stays the single
+source, so the curated directory and the live census can be compared
+honestly, never silently reconciled — today's registry is
+all-integrated and the card's empty-exceptions state says so);
+pinned by the client pair (6 vitests) + the component pair (4
+vitests, the by-status summary against a mocked 62-row payload — the
+acceptance's own wording) + the 6-clause drift guard
+`tests/test_frontend_capability_census.py`.
+
+— execution log: **row 26 (INT-2) executed in round 388 at v1.2.259** —
+the `startup_recovery` report surfaced, the row that CLOSES the
+eighth 3-item set (and the Integration chapter with it): the optional
+report the database status has always carried (typed in the client
+since part12, rendered nowhere) now renders inside the studio-database
+Status card through the `StartupRecoveryNotice` — the compact notice
+with `recover_registry`'s own per-table re-registration counts
+(datasets / models / priors / artifacts / runs), the
+honestly-degraded dropped rows when any ("reported, never silently
+skipped"), and the full JSON behind a bounded-JSON reveal (the Job
+Center's own 4,000-character cap — never a fake summary, never an
+unbounded payload); a clean startup stays silent (absence renders
+nothing — the component's null lane); pinned by the notice's vitest
+pair (3 tests: presence renders the notice line, the bounded cap, the
+absence lane) + the 6-clause drift guard
+`tests/test_frontend_startup_recovery.py` (the field name pinned on
+`routes/database.py`'s status payload).
+
+The eighth 3-item set (DS-5 + INT-1 + INT-2) is now closed — the
+Datasets chapter (DS-1..DS-5) and the Integration chapter (INT-1..INT-4)
+are both fully implemented. The next row is DOCK-3 (the PDB-text
+receptor preparation, the Meeko lane — the ninth 3-item set opens with
+it).

@@ -151,6 +151,48 @@ export interface DatasetUploadOptions {
   readonly mode?: "job" | "sync";
 }
 
+/** DS-5 — the `EndpointDatasetReport` the engine answers: every row
+ * that did not survive the preparation is accounted for by exactly
+ * one bucket (the honest per-molecule convertibility accounting). */
+export interface EndpointPrepareReport {
+  readonly smiles_col: string;
+  readonly endpoint_col: string;
+  readonly unit: string;
+  readonly aggregate: string;
+  readonly upper_limit: number;
+  readonly rows_in: number;
+  readonly rows_missing_smiles: number;
+  readonly rows_unparsable: number;
+  readonly rows_out_of_range: number;
+  readonly rows_censored: number;
+  readonly rows_valid: number;
+  readonly duplicates_collapsed: number;
+  readonly rows_out: number;
+}
+
+/** The endpoint lane's knobs — the engine's own vocabulary. */
+export interface EndpointPrepareOptions {
+  value_column?: string | null;
+  smiles_column?: string | null;
+  unit?: "M" | "mM" | "uM" | "µM" | "nM" | "pM";
+  out_col?: string;
+  aggregate?: "median" | "mean" | "first" | "keep";
+  upper_limit?: number;
+  mode?: "job" | "sync";
+}
+
+/** The sync answer: the derived dataset + the honest report. */
+export interface EndpointPrepareSyncResponse {
+  readonly mode: "sync";
+  readonly source_dataset_id: string;
+  readonly dataset: DatasetView;
+  readonly report: EndpointPrepareReport;
+}
+
+export type EndpointPrepareResponse =
+  | EndpointPrepareSyncResponse
+  | { mode: "job"; job: JobView };
+
 export const datasetsApi = {
   /**
    * `POST /api/v1/datasets` — multipart streaming upload through the
@@ -266,9 +308,97 @@ export const datasetsApi = {
     );
     return parseSplitResponse(raw);
   },
+
+  /**
+   * `POST /api/v1/datasets/{id}/endpoint` — DS-5, the potency-target
+   * preparation lane: the REAL `prepare_pic50_dataset` engine turns a
+   * raw SMILES + IC50/Ki/EC50 table into a NEW derived dataset whose
+   * target column is the log-transformed pIC50/pKi/pEC50 (exactly the
+   * regression target every QSAR model expects). The honest
+   * convertibility report (`EndpointDatasetReport`) rides the sync
+   * answer: every row that did not survive is accounted for by
+   * exactly one bucket — never silently dropped.
+   */
+  async endpoint(
+    datasetId: string,
+    options: EndpointPrepareOptions = {},
+  ): Promise<EndpointPrepareResponse> {
+    const request: Record<string, unknown> = {
+      value_column: options.value_column ?? null,
+      smiles_column: options.smiles_column ?? null,
+      unit: options.unit ?? "nM",
+      out_col: options.out_col ?? "pEC50",
+      aggregate: options.aggregate ?? "median",
+      upper_limit: options.upper_limit ?? 1e9,
+      mode: options.mode ?? "sync",
+    };
+    const raw = (await api.post(
+      `/api/v1/datasets/${encodeURIComponent(datasetId)}/endpoint`,
+      request,
+    )) as Record<string, unknown>;
+    if (raw["mode"] === "job") {
+      return { mode: "job", job: parseJobView(raw["job"], "endpoint(job)") };
+    }
+    return {
+      mode: "sync",
+      source_dataset_id: _endpointString(
+        raw["source_dataset_id"], "source_dataset_id", "endpoint(sync)",
+      ),
+      dataset: parseDatasetView(raw["dataset"], "endpoint(sync)"),
+      report: parseEndpointReport(raw["report"], "endpoint(sync)"),
+    };
+  },
 };
 
 // -- validation helpers (§8.1) ------------------------------------------
+
+function _endpointString(
+  value: unknown,
+  field: string,
+  what: string,
+): string {
+  if (typeof value !== "string" || value.length === 0) {
+    throw new Error(`${what}: ${field} must be a non-empty string`);
+  }
+  return value;
+}
+
+/** Narrow the engine's `EndpointDatasetReport` — every count a
+ * non-negative integer, every label a non-empty string (a malformed
+ * report must never render half-accounted rows). */
+export function parseEndpointReport(
+  raw: unknown,
+  what: string,
+): EndpointPrepareReport {
+  const r = expectObject(raw, what);
+  const report: Record<string, unknown> = {};
+  for (const field of [
+    "smiles_col",
+    "endpoint_col",
+    "unit",
+    "aggregate",
+  ] as const) {
+    report[field] = _endpointString(r[field], field, what);
+  }
+  for (const field of [
+    "upper_limit",
+    "rows_in",
+    "rows_missing_smiles",
+    "rows_unparsable",
+    "rows_out_of_range",
+    "rows_censored",
+    "rows_valid",
+    "duplicates_collapsed",
+    "rows_out",
+  ] as const) {
+    const value = r[field];
+    if (typeof value !== "number" || !Number.isFinite(value)) {
+      throw new Error(`${what}: ${field} must be a finite number`);
+    }
+    report[field] = value;
+  }
+  return report as unknown as EndpointPrepareReport;
+}
 
 function expectObject(raw: unknown, what: string): Record<string, unknown> {
   if (typeof raw !== "object" || raw === null) {

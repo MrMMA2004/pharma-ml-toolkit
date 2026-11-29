@@ -1,0 +1,120 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import {
+  ApiSchemaError,
+  capabilitiesApi,
+  parseCapabilityCensus,
+} from "@/services/capabilities/client";
+import { api } from "@/services/api/client";
+
+/**
+ * INT-1 (the roadmap's row 25) — the capability-census client's own
+ * contract: the narrowed DTOs, the malformed-payload throws, and the
+ * one read-only GET the card rides.
+ */
+
+vi.mock("@/services/api/client", () => ({
+  api: { get: vi.fn() },
+}));
+
+const row = (overrides: Record<string, unknown> = {}) => ({
+  capability_id: "ml.scaffold-split",
+  name: "Scaffold-aware splitting",
+  card: "machine-learning",
+  workspace: "machine-learning",
+  status: "integrated",
+  tests: ["tests/test_frontend_ml_split.py"],
+  optional_deps: [],
+  ...overrides,
+});
+
+const PAYLOAD = {
+  total: 2,
+  by_card: { "machine-learning": 2 },
+  by_status: { integrated: 1, cli: 1 },
+  capabilities: [
+    row(),
+    row({
+      capability_id: "md.plumed",
+      name: "PLUMED CV parsing",
+      card: "molecular-dynamics",
+      workspace: "molecular-dynamics",
+      status: "cli",
+      tests: ["tests/test_md_cv.py", "tests/test_md_plumed.py"],
+      optional_deps: ["mdanalysis", "plumed"],
+    }),
+  ],
+};
+
+describe("the capability-census client pair", () => {
+  beforeEach(() => {
+    vi.mocked(api.get).mockReset();
+  });
+
+  it("narrows the wire DTO — the rows, the counts, the four-literal status", () => {
+    const view = parseCapabilityCensus(PAYLOAD, "census");
+    expect(view.total).toBe(2);
+    expect(view.by_status).toEqual({ integrated: 1, cli: 1 });
+    expect(view.by_card).toEqual({ "machine-learning": 2 });
+    expect(view.capabilities).toHaveLength(2);
+    const cliRow = view.capabilities.find((r) => r.status === "cli");
+    expect(cliRow).toBeDefined();
+    expect(cliRow?.tests).toEqual([
+      "tests/test_md_cv.py",
+      "tests/test_md_plumed.py",
+    ]);
+    expect(cliRow?.optional_deps).toEqual([
+      "mdanalysis",
+      "plumed",
+    ]);
+  });
+
+  it("throws on a total that disagrees with the rows", () => {
+    expect(() =>
+      parseCapabilityCensus({ ...PAYLOAD, total: 3 }, "census"),
+    ).toThrow(ApiSchemaError);
+  });
+
+  it("throws on a status outside the registry's own four literals", () => {
+    expect(() =>
+      parseCapabilityCensus(
+        {
+          ...PAYLOAD,
+          capabilities: [
+            row(),
+            row({ capability_id: "ml.engine-only", status: "engine-only" }),
+          ],
+        },
+        "census",
+      ),
+    ).toThrow(/four literals/);
+  });
+
+  it("throws on a duplicate capability_id", () => {
+    expect(() =>
+      parseCapabilityCensus(
+        { ...PAYLOAD, capabilities: [row(), row()] },
+        "census",
+      ),
+    ).toThrow(/duplicate capability_id/);
+  });
+
+  it("throws when capabilities is not an array or a count is not a count", () => {
+    expect(() =>
+      parseCapabilityCensus({ ...PAYLOAD, capabilities: "no" }, "census"),
+    ).toThrow(/must be an array/);
+    expect(() =>
+      parseCapabilityCensus(
+        { ...PAYLOAD, by_status: { integrated: "many" } },
+        "census",
+      ),
+    ).toThrow(/non-negative integer/);
+  });
+
+  it("rides the one read-only GET the card needs", async () => {
+    vi.mocked(api.get).mockResolvedValueOnce(PAYLOAD);
+    const view = await capabilitiesApi.capabilities();
+    expect(api.get).toHaveBeenCalledWith("/api/v1/capabilities");
+    expect(view.total).toBe(2);
+  });
+});

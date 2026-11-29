@@ -61,6 +61,7 @@ const datasetsMocks = vi.hoisted(() => ({
   split: vi.fn(),
   column: vi.fn(),
   remove: vi.fn(),
+  endpoint: vi.fn(),
 }));
 
 vi.mock("@/services/datasets/client", () => ({
@@ -73,6 +74,7 @@ vi.mock("@/services/datasets/client", () => ({
     split: datasetsMocks.split,
     column: datasetsMocks.column,
     remove: datasetsMocks.remove,
+    endpoint: datasetsMocks.endpoint,
   },
 }));
 
@@ -154,6 +156,7 @@ beforeEach(() => {
   jobsMocks.result.mockReset();
   chemistryMocks.standardize.mockReset();
   chemistryMocks.registerFrames.mockReset();
+  datasetsMocks.endpoint.mockReset();
 });
 
 describe("the Import stage — file selection, submission, validation errors", () => {
@@ -783,6 +786,130 @@ describe("the Clean/Standardize stage — DS-2's derived-dataset action", () => 
     });
     expect(runButton).toBeDisabled();
     expect(chemistryMocks.standardize).not.toHaveBeenCalled();
+  });
+});
+
+describe("the Clean/Prepare stage — DS-5's endpoint-preparation lane", () => {
+  it("runs the sync preparation over the potency engine and renders the report's counts + the derived dataset's select action, the registry refresh riding the same lane", async () => {
+    datasetsMocks.list.mockResolvedValue({ datasets: [DATASET] });
+    datasetsMocks.view.mockResolvedValue(DATASET);
+    datasetsMocks.preview.mockResolvedValue(FRAME);
+    datasetsMocks.endpoint.mockResolvedValueOnce({
+      mode: "sync",
+      source_dataset_id: "ds-1",
+      dataset: {
+        ...DATASET,
+        dataset_id: "ds-2-ep",
+        name: "solubility.csv (pIC50)",
+        shape: [1, 4],
+        target: "pIC50",
+        task: "regression",
+      },
+      report: {
+        smiles_col: "smiles",
+        endpoint_col: "solubility",
+        unit: "nM",
+        aggregate: "median",
+        upper_limit: 1e9,
+        rows_in: 4,
+        rows_missing_smiles: 1,
+        rows_unparsable: 1,
+        rows_out_of_range: 0,
+        rows_censored: 1,
+        rows_valid: 2,
+        duplicates_collapsed: 1,
+        rows_out: 1,
+      },
+    });
+
+    render(<DatasetsPage />);
+    await waitFor(() => {
+      expect(datasetsMocks.list).toHaveBeenCalledTimes(1);
+    });
+
+    // select the registered dataset — the endpoint lane arms on the
+    // selection (auto-detect column, nM, pIC50, median defaults)
+    await userEvent.click(await screen.findByText("solubility.csv"));
+    await waitFor(() => {
+      expect(datasetsMocks.view).toHaveBeenCalledWith("ds-1");
+    });
+
+    const runButton = await screen.findByRole("button", {
+      name: "Prepare → derived dataset",
+    });
+    expect(runButton).toBeEnabled();
+    await userEvent.click(runButton);
+
+    await waitFor(() => {
+      expect(datasetsMocks.endpoint).toHaveBeenCalledWith("ds-1", {
+        value_column: null,
+        unit: "nM",
+        out_col: "pIC50",
+        aggregate: "median",
+        mode: "sync",
+      });
+    });
+
+    // the registry refresh rides the same completion (the derived
+    // record lands in the list call)
+    await waitFor(() => {
+      expect(datasetsMocks.list).toHaveBeenCalledTimes(2);
+    });
+
+    // the report's honest counts render: 4 in -> 1 out with every
+    // dropped row bucketed (1 unparsable, 1 missing SMILES, 1
+    // censored magnitude kept, 1 duplicate collapsed)
+    expect(
+      await screen.findByText(/4 rows in → 1 out/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/target pIC50 \(regression\)/)).toBeInTheDocument();
+    expect(screen.getByText(/the source is untouched/)).toBeInTheDocument();
+
+    // the derived-dataset select action re-selects through the real lane
+    await userEvent.click(
+      screen.getByRole("button", { name: "Select the derived dataset" }),
+    );
+    await waitFor(() => {
+      expect(datasetsMocks.view).toHaveBeenCalledWith("ds-2-ep");
+    });
+  });
+
+  it("gates the run honestly — a blank output column disables the button, and the engine's own 422 surfaces verbatim", async () => {
+    datasetsMocks.list.mockResolvedValue({ datasets: [DATASET] });
+    datasetsMocks.view.mockResolvedValue(DATASET);
+    datasetsMocks.preview.mockResolvedValue(FRAME);
+    datasetsMocks.endpoint.mockRejectedValueOnce(
+      new ApiError(
+        422,
+        "out_col 'SMILES' collides with a reserved result column -- pick a different name",
+      ),
+    );
+
+    render(<DatasetsPage />);
+    await waitFor(() => {
+      expect(datasetsMocks.list).toHaveBeenCalled();
+    });
+    await userEvent.click(await screen.findByText("solubility.csv"));
+    await waitFor(() => {
+      expect(datasetsMocks.view).toHaveBeenCalledWith("ds-1");
+    });
+
+    // blank output column -> the button stays disabled, no request
+    const outInput = screen.getByLabelText("Output column name");
+    await userEvent.clear(outInput);
+    const runButton = screen.getByRole("button", {
+      name: "Prepare → derived dataset",
+    });
+    expect(runButton).toBeDisabled();
+    expect(datasetsMocks.endpoint).not.toHaveBeenCalled();
+
+    // a filled name runs and the honest refusal surfaces verbatim
+    await userEvent.type(outInput, "pIC50");
+    await userEvent.click(runButton);
+    expect(
+      await screen.findByText(/collides with a reserved result column/),
+    ).toBeInTheDocument();
+    expect(datasetsMocks.endpoint).toHaveBeenCalledTimes(1);
   });
 });
 

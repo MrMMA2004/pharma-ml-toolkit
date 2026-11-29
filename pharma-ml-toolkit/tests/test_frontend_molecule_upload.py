@@ -38,7 +38,12 @@ def test_the_route_admits_the_molecule_families_through_the_converters() -> None
         " ", ""
     ) or 'MOLECULE_UPLOAD_FORMATS = {"sdf", "mol", "smi"}' in src
     # the REAL converters are imported and used, not re-implemented
-    assert "from pharmaml.chem.converters import sdf_to_table, smi_to_csv" in src
+    # (r388 DS-5: the import line grew the prepare_pic50_dataset engine
+    # from the same module — the endpoint lane's own ride)
+    assert (
+        "from pharmaml.chem.converters import prepare_pic50_dataset, "
+        "sdf_to_table, smi_to_csv" in src
+    ) or "from pharmaml.chem.converters import sdf_to_table, smi_to_csv" in src
     assert "sdf_to_table(source)" in src
     assert "smi_to_csv(path, smi_csv)" in src
     # the gzipped SDF lane (a double suffix)

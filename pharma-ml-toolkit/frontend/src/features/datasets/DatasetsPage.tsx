@@ -40,6 +40,7 @@ import {
   type ColumnValues,
   type DatasetSplitResponse,
   type DatasetView,
+  type EndpointPrepareSyncResponse,
   type FramePreview,
   type SplitStrategy,
 } from "@/services/datasets/client";
@@ -293,6 +294,20 @@ export function DatasetsPage({
   const [stdBusy, setStdBusy] = useState(false);
   const [stdReport, setStdReport] = useState<StandardizeReport | null>(null);
 
+  // stage 4: the endpoint preparation lane (DS-5 — the potency-target
+  // verb: IC50/Ki magnitudes -> the log-transformed regression target)
+  const [epColumn, setEpColumn] = useState("");
+  const [epUnit, setEpUnit] = useState<
+    "M" | "mM" | "uM" | "µM" | "nM" | "pM"
+  >("nM");
+  const [epOutCol, setEpOutCol] = useState("pIC50");
+  const [epAggregate, setEpAggregate] = useState<
+    "median" | "mean" | "first" | "keep"
+  >("median");
+  const [epBusy, setEpBusy] = useState(false);
+  const [epError, setEpError] = useState<string | null>(null);
+  const [epReport, setEpReport] = useState<EndpointPrepareSyncResponse | null>(null);
+
   // stage 5: chemistry
   const [smilesColumn, setSmilesColumn] = useState("");
   const [column, setColumn] = useState<ColumnValues | null>(null);
@@ -368,6 +383,8 @@ export function DatasetsPage({
     setChemJobId(null);
     setStdJobId(null);
     setStdReport(null);
+    setEpReport(null);
+    setEpError(null);
     setDescriptorFrame(null);
     setFpMatrix(null);
     setRegJobId(null);
@@ -562,6 +579,36 @@ export function DatasetsPage({
       setStdBusy(false);
     }
   }, [selectedId, stdColumn, stdTautomer, stdChain, stdNeutralize, stdBusy]);
+
+  const handleEndpoint = useCallback(async () => {
+    if (selectedId === null || epBusy) {
+      return;
+    }
+    const out = epOutCol.trim();
+    if (out === "") {
+      return;
+    }
+    setEpBusy(true);
+    setEpError(null);
+    setEpReport(null);
+    try {
+      const response = await datasetsApi.endpoint(selectedId, {
+        value_column: epColumn === "" ? null : epColumn,
+        unit: epUnit,
+        out_col: out,
+        aggregate: epAggregate,
+        mode: "sync",
+      });
+      if (response.mode === "sync") {
+        setEpReport(response);
+        await refreshRegistry();
+      }
+    } catch (error) {
+      setEpError(describeError(error));
+    } finally {
+      setEpBusy(false);
+    }
+  }, [selectedId, epColumn, epUnit, epOutCol, epAggregate, epBusy, refreshRegistry]);
 
   const handleStandardizeResult = useCallback(
     (result: unknown) => {
@@ -1310,6 +1357,110 @@ export function DatasetsPage({
                         size="sm"
                         variant="outline"
                         onClick={() => void selectDataset(stdReport.dataset.dataset_id)}
+                      >
+                        Select the derived dataset
+                      </Button>
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+
+            {selected !== null ? (
+              <div className="mt-4 rounded-lg border border-[var(--color-border)] p-4">
+                <div className="flex items-center gap-2">
+                  <Beaker aria-hidden className="h-4 w-4 text-[var(--color-primary)]" />
+                  <span className="text-sm font-medium text-[var(--color-foreground)]">
+                    Prepare endpoint — the pIC50/pKi target lane (the potency engine)
+                  </span>
+                </div>
+                <div className="mt-3 flex flex-wrap items-end gap-3">
+                  <label className="text-sm">
+                    <span className="mb-1 block font-medium text-[var(--color-foreground)]">Endpoint column</span>
+                    <select
+                      value={epColumn}
+                      onChange={(event) => setEpColumn(event.target.value)}
+                      className="w-52 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 text-sm"
+                    >
+                      <option value="">auto-detect (EC50 / IC50 candidates)</option>
+                      {selectedColumns.map((name) => (
+                        <option key={name} value={name}>{name}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="text-sm">
+                    <span className="mb-1 block font-medium text-[var(--color-foreground)]">Unit</span>
+                    <select
+                      value={epUnit}
+                      onChange={(event) => {
+                        const next = event.target.value as typeof epUnit;
+                        setEpUnit(next);
+                      }}
+                      className="w-24 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 text-sm"
+                    >
+                      {(["nM", "uM", "µM", "mM", "M", "pM"] as const).map((unit) => (
+                        <option key={unit} value={unit}>{unit}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="text-sm">
+                    <span className="mb-1 block font-medium text-[var(--color-foreground)]">Output column</span>
+                    <input
+                      value={epOutCol}
+                      onChange={(event) => setEpOutCol(event.target.value)}
+                      aria-label="Output column name"
+                      className="w-32 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 text-sm"
+                    />
+                  </label>
+                  <label className="text-sm">
+                    <span className="mb-1 block font-medium text-[var(--color-foreground)]">Duplicate SMILES</span>
+                    <select
+                      value={epAggregate}
+                      onChange={(event) => {
+                        const next = event.target.value as typeof epAggregate;
+                        setEpAggregate(next);
+                      }}
+                      className="w-28 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 text-sm"
+                    >
+                      {(["median", "mean", "first", "keep"] as const).map((rule) => (
+                        <option key={rule} value={rule}>{rule}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={selectedId === null || epOutCol.trim() === "" || epBusy}
+                    onClick={() => void handleEndpoint()}
+                  >
+                    {epBusy ? "Preparing…" : "Prepare → derived dataset"}
+                  </Button>
+                </div>
+                <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
+                  The engine converts the magnitude column to −log10(value&nbsp;[M])
+                  with the unit respected and registers a NEW derived dataset whose
+                  target IS the converted column (task: regression) — exactly the
+                  regression target every QSAR model expects. Censored
+                  &lt;/&gt; magnitudes keep their value; every dropped row is
+                  bucketed in the report, never silently dropped; the source
+                  dataset is untouched.
+                </p>
+                {epError !== null ? <div className="mt-3"><ErrorBanner message={epError} /></div> : null}
+                {epReport !== null ? (
+                  <div className="mt-4 rounded-lg border border-[var(--color-border)] bg-[var(--color-muted)]/40 p-4">
+                    <p className="text-xs text-[var(--color-muted-foreground)]">
+                      {epReport.report.rows_in} rows in → {epReport.report.rows_out} out · valid {epReport.report.rows_valid} · unparsable {epReport.report.rows_unparsable} · missing SMILES {epReport.report.rows_missing_smiles} · above {epReport.report.upper_limit} {epReport.report.unit}: {epReport.report.rows_out_of_range} · censored magnitudes used {epReport.report.rows_censored} · duplicates collapsed {epReport.report.duplicates_collapsed} ({epReport.report.aggregate})
+                    </p>
+                    <div className="mt-3 flex flex-wrap items-center gap-3">
+                      <span className="text-xs text-[var(--color-muted-foreground)]">
+                        derived dataset: {epReport.dataset.name} ({epReport.dataset.dataset_id}) ·{" "}
+                        {epReport.dataset.shape[0]} × {epReport.dataset.shape[1]} · target {epReport.dataset.target}{" "}
+                        ({epReport.dataset.task}) · provenance kind &quot;endpoint-prepared&quot; from {epReport.source_dataset_id} — the source is untouched
+                      </span>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => void selectDataset(epReport.dataset.dataset_id)}
                       >
                         Select the derived dataset
                       </Button>

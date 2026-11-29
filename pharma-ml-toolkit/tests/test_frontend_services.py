@@ -284,6 +284,9 @@ def test_dataset_rest_surface_covered() -> None:
         # the §11.1 chemistry-stage bridge (bounded by the chemistry
         # engine's own request cap — see routes/datasets.py)
         "/api/v1/datasets/{dataset_id}/column/{column}": {"GET"},
+        # DS-5 (r388): the pIC50 endpoint-preparation lane — the
+        # potency-target verb over the REAL prepare_pic50_dataset engine
+        "/api/v1/datasets/{dataset_id}/endpoint": {"POST"},
     }
     assert backend == expected | quality_lane, (
         f"the backend dataset routes moved: {backend}"
