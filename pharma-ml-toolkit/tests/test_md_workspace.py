@@ -170,6 +170,12 @@ def test_md_rest_surface_covered() -> None:
         # MD-1 (r390) — the H-bond / salt-bridge timeline lane (the gmx
         # hbond criterion over donor/acceptor selections)
         "/api/v1/md/hbond": {"POST"},
+        # MD-2 (r391) — the protein-ligand interaction fingerprint
+        # lane (the ProLIF-style typed geometry over typed selections)
+        "/api/v1/md/plif": {"POST"},
+        # MD-3 (r391) — the collective-variables lane (PLUMED-style
+        # CVs, the plumed.dat parser + the structured specs)
+        "/api/v1/md/cv": {"POST"},
         "/api/v1/md/xvg": {"POST"},
         "/api/v1/md/enm": {"POST"},
         "/api/v1/md/pca": {"POST"},
@@ -214,7 +220,14 @@ def test_trajectory_lane_requests_mirror_the_backend() -> None:
         "the synthetic request keys drifted from SyntheticRequest"
     )
     analyze_fields = _pydantic_fields(route, "MDAnalyzeRequest")
-    assert analyze_fields == {"coords", "masses"}, (
+    assert analyze_fields == {
+        "coords", "masses",
+        # MD-4 (r391) — the optional structure selections (absent
+        # include keeps the answer byte-identical to the pre-MD-4
+        # bundle, the roadmap's own regression clause)
+        "include", "rdf_a", "rdf_b", "rdf_r_max", "rdf_bins",
+        "dihedrals", "dihedral_bins",
+    }, (
         f"the analyze DTO drifted: {sorted(analyze_fields)}"
     )
     assert _client_request_keys(client, "MDAnalyzeRequest") == analyze_fields, (
@@ -251,7 +264,31 @@ def test_xvg_enm_pca_study_requests_mirror_the_backend() -> None:
     assert _pydantic_fields(route, "StudyRequest") == {
         "n_frames", "seed", "n_residues", "noise", "drift_radians",
         "title", "mode",
+        # MD-4 (r391) — the study job answers the same structure
+        # selections the analyze route takes
+        "include", "rdf_a", "rdf_b", "rdf_r_max", "rdf_bins",
+        "dihedrals", "dihedral_bins",
     }, "the study DTO drifted"
+    # MD-2/MD-3 (r391): the plif + cv lanes' request bodies mirror
+    # their own pydantic DTOs field-for-field
+    plif_fields = _pydantic_fields(route, "PlifRequest")
+    assert _client_request_keys(client, "PlifRequest") == plif_fields, (
+        "the plif request keys drifted from PlifRequest"
+    )
+    assert plif_fields == {
+        "source", "n_frames", "seed", "n_residues", "noise",
+        "drift_radians", "flexible_residues", "coords",
+        "ligand", "protein",
+    }, f"the plif DTO drifted: {sorted(plif_fields)}"
+    cv_fields = _pydantic_fields(route, "CvRequest")
+    assert _client_request_keys(client, "CvRequest") == cv_fields, (
+        "the cv request keys drifted from CvRequest"
+    )
+    assert cv_fields == {
+        "source", "n_frames", "seed", "n_residues", "noise",
+        "drift_radians", "flexible_residues", "coords",
+        "definitions", "specs",
+    }, f"the cv DTO drifted: {sorted(cv_fields)}"
     # the generated contract types carry all five request DTOs
     generated = _read(FRONTEND / "src" / "types" / "api.d.ts")
     for dto in ("SyntheticRequest", "MDAnalyzeRequest", "XvgRequest",

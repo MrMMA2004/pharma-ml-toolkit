@@ -722,7 +722,7 @@ fraction (+ PCA, ENM); Kabsch superposition is already inside `rmsd_trajectory`
 | Field | Entry |
 | --- | --- |
 | ID / Feature | MD-2 — `POST /api/v1/md/plif` over `md/plif.py` |
-| Current status | Partial (engine Implemented; route Missing) |
+| Current status | **Implemented (round 391, v1.2.262)** — the `POST /api/v1/md/plif` route over the REAL ProLIF-style typed-geometry engine (`md/plif.py`): the same inline/synthetic trajectory sources the analyze route takes, sliced per frame by the typed ligand/protein selections (`index:TYPE` rows over the engine's own `INTERACTION_TYPES` vocabulary), the answer carrying the per-frame fingerprint matrix (bits + counts in the engine's own `INTERACTION_ORDER`), the per-residue interaction census (ligand-selection row × protein-selection row, frames + occupancy, sorted worst-first), and the frames-with-any totals; the degenerate selections — out-of-range, repeated, ligand∩protein overlap — are the route's own honest 422s surfaced verbatim; the MD page's Select Analysis stage gains the two typed paste lanes (the `index:TYPE` grammar with its labeled pre-flight parser) and the roadmap's own fail-first demo fixture button, and the Inspect stage renders the occupancy heatmap through PlotlyFigure over the backend's own counts matrix + the totals chips + the census table — pinned by 16 API tests (`tests/api/test_md_plif.py`: the fail-first fixture's [0,1,0,1,1]/[0,0,0,1,0] fingerprint codes with the 1.0/0.5 census rows, the geometry-rides-the-codes lane, the synthetic-source honesty, the selection 422s, the catalog entries), the vitest pairs (`plif-client.test.ts` + `PlifOccupancyCard.test.tsx`), and the drift guard `tests/test_frontend_md_plif.py` |
 | Problem | `src/pharmaml/md/plif.py` implements `interaction_fingerprint` (the typed interaction record with plane-normal geometry for π-stacking, the residue-level fingerprint) — unused by any route; the docking workspace's contacts route covers static poses, but a ligand-in-pocket *trajectory* fingerprint has no lane. |
 | Proposed solution | Add `/md/plif` taking a ligand atom selection + the trajectory frames; the response is the per-frame fingerprint matrix + the per-residue interaction census; the Inspect stage renders the occupancy heatmap (PlotlyFigure heatmap trace over backend arrays). |
 | Scientific value | The PLIF is the bridge between MD and med-chem: which interaction persists across the ensemble is what a modeller reports — and the engine's typed geometry beats a bare distance cutoff. |
@@ -738,7 +738,7 @@ fraction (+ PCA, ENM); Kabsch superposition is already inside `rmsd_trajectory`
 | Field | Entry |
 | --- | --- |
 | ID / Feature | MD-3 — `POST /api/v1/md/cv` over `md/cv.py` (incl. `parse_plumed_cvs`) |
-| Current status | Partial (engine Implemented, `tests/test_md_cv.py`; route Missing) |
+| Current status | **Implemented (round 391, v1.2.262)** — the `POST /api/v1/md/cv` route over the REAL `md/cv.py` engines: the CVs declared EITHER as a pasted `plumed.dat`-style definitions string (the engine's own `parse_plumed_cvs` parser, 1-based PLUMED atom numbering honoured at the boundary, its malformed-definition errors surfaced verbatim) OR as structured spec rows (the six-action `PLUMED_ACTIONS` vocabulary over the toolkit's 0-based indices — an honest, documented difference); both at once and neither are the route's own honest 422s; the answer is the engine's own `CVTable` (the time axis + the named series), the per-CV summary stats, and the `COLVAR` text PLUMED's `PRINT` would have written; the Select Analysis stage gains the CV sub-lane (the PLUMED/structured mode toggle + the two declaration textareas with their labeled pre-flight parser + the demo fixture button) and the Inspect stage renders the series through PlotlyFigure (one trace per CV) + the stats table + the COLVAR reveal — pinned by 13 API tests (`tests/api/test_md_cv.py`: the fail-first equality — the distance CV over the seeded trajectory equals the direct pairwise computation on a frame — plus the engine's own COLVAR text, the six-action structured lane, the duplicate-name and malformed-PLUMED 422s), the vitest pairs (`cv-client.test.ts` + `CvSeriesCard.test.tsx`), and the drift guard `tests/test_frontend_md_cv.py` |
 | Problem | `src/pharmaml/md/cv.py` implements `cv_distance/angle/dihedral/coordination/rmsd/gyration`, the `CVTable` collector, and `parse_plumed_cvs` (a PLUMED input-file CV parser) — none served by `routes/md.py`, although the MD page's xvg lane already proves the pasted-text input pattern works. |
 | Proposed solution | Add `/md/cv` taking the trajectory source + either structured CV specs or pasted PLUMED-style definitions; the response is the CVTable (per-CV series + summary stats); the Select Analysis stage gains the CV sub-lane and the Visualize stage renders the series through PlotlyFigure. |
 | Scientific value | Distances/angles/dihedrals/coordination numbers are the collective variables any enhanced-sampling or stability discussion reduces to; PLUMED-definition compatibility means an existing CV script's numbers can be reproduced exactly. |
@@ -754,7 +754,7 @@ fraction (+ PCA, ENM); Kabsch superposition is already inside `rmsd_trajectory`
 | Field | Entry |
 | --- | --- |
 | ID / Feature | MD-4 — Expose `radial_distribution_function` and `dihedral` from `md/metrics.py` |
-| Current status | Partial (engines Implemented; not in the served metric bundle) |
+| Current status | **Implemented (round 391, v1.2.262)** — the `POST /api/v1/md/analyze` include lane (and the study job's own selection) over the REAL `md/metrics.py` engines: `include: ["rdf", "dihedrals"]` adds the time-averaged g(r) curve (`radial_distribution_function` per frame, the finite-system ideal-gas normalization at the r_max reference sphere; the groups may overlap — a self g(r) is the `gmx rdf` default, its zero-distance self pairs honestly included) and the per-dihedral series + histogram (the engine's own praxeolitic `dihedral` per frame over the [-180, 180] bins); absent include keeps the answer byte-identical to the pre-MD-4 bundle — the roadmap's own regression clause, pinned by test; the structure-selections card (the two include checkboxes, the g(r) group inputs + r_max/bins, the dihedral quadruple paste lane with its labeled pre-flight parser) renders on the trajectory-metrics and study lanes, and the Inspect stage draws the g(r) curve + the dihedral histograms through PlotlyFigure — pinned by 10 API tests (`tests/api/test_md_rdf.py`: the flat-g(r) fail-first clause over uniform coordinates, the engine's own doctest-fixture argmax pin, the pinned torsion series 0/180/60/-120, the honest refusals, the study-lane extras + the no-include regression), the vitest pairs (`RdfDihedralLane.test.tsx`), and the drift guard `tests/test_frontend_md_rdf.py` |
 | Problem | `md/metrics.py` exports `radial_distribution_function` (g(r) with normalization) and `dihedral` in its `__all__` (lines 61–65) — the analyze/study routes' bundle carries only rmsd/rmsf/Rg/contact-map/native-fraction/PCA; g(r) is the standard liquid/pocket structure readout and dihedral distributions the standard flexibility readout, both unreachable. |
 | Proposed solution | Extend `/md/analyze` (and the study job) with optional `include: ["rdf", "dihedrals"]` selections; the response adds the g(r) curve and the per-dihedral histogram data; the Inspect stage renders both through PlotlyFigure. |
 | Scientific value | g(r) is how solvent/pocket structure is reported; dihedral distributions are how a rotamer stability claim is made — both are figure-first analyses the workspace's Visualize stage is built for. |
@@ -920,9 +920,9 @@ bridge and no `PlotlyFigure` usage.
 | 29 | PK-3 | P2 | **Implemented** (round 390, v1.2.261) — the /pkpd/ddi lane: the basic model + the Guest window + the network. |
 | 30 | PK-4 | P2 | **Implemented** (round 390, v1.2.261) — the /pkpd/sensitivity lane: the OSP elasticities + the 31-entry registry. |
 | 31 | MD-1 | P2 | **Implemented** (round 390, v1.2.261) — the /md/hbond lane: the timelines + the pair-occupancy table. |
-| 32 | MD-2 | P2 | PLIF engine unused; trajectories have no interaction fingerprint lane. |
-| 33 | MD-3 | P2 | CV table + PLUMED parsing engine unused. |
-| 34 | MD-4 | P2 | g(r) and dihedral engines exported but outside the served bundle. |
+| 32 | MD-2 | P2 | **Implemented** (round 391, v1.2.262) — the /md/plif lane: the typed-geometry fingerprint matrix + the census. |
+| 33 | MD-3 | P2 | **Implemented** (round 391, v1.2.262) — the /md/cv lane: the PLUMED paste + the structured specs + the COLVAR text. |
+| 34 | MD-4 | P2 | **Implemented** (round 391, v1.2.262) — the analyze/study include lane: the time-averaged g(r) + the dihedral histograms. |
 | 35 | VIZ-2 | P2 | clustermap/pairgrid kinds — the statplots route serves four of six. |
 | 36 | VIZ-3 | P2 | chem figure families (descriptor distributions, similarity heatmap) unrouted. |
 | 37 | VIZ-4 | P2 | PlotlyFigure reuse — the one workspace without an inline figure preview. |
@@ -1750,3 +1750,73 @@ vitest pair, and the drift guard ``tests/test_frontend_md_hbond.py``.
 The tenth 3-item set (PK-3 + PK-4 + MD-1) is now closed. The next
 row is MD-2 (the protein-ligand interaction fingerprint lane — the
 eleventh 3-item set opens with it).
+
+— execution log: **row 33 (MD-2) executed in round 391 at v1.2.262** —
+the protein-ligand interaction fingerprint lane: the
+``POST /api/v1/md/plif`` route over the REAL ProLIF-style
+typed-geometry engines (``md/plif.py`` — the hydrophobic/H-bond/
+ionic/π-stacking criteria over typed atom selections, the plane-
+normal stacking test, tested in-tree, served by no route until
+now): the request takes the same inline/synthetic trajectory
+sources the analyze route accepts plus the typed ligand/protein
+selections (``index:TYPE`` rows over the engine's own vocabulary —
+non-empty, duplicate-free, in-range and disjoint, each rule the
+route's own honest 422), and the answer carries the per-frame
+fingerprint matrix (bits + counts in the engine's own
+``INTERACTION_ORDER``), the per-residue interaction census (which
+selection-row pair interacted, how many frames, sorted
+worst-first), and the frames-with-any totals; the Select Analysis
+stage gains the two typed paste lanes (the ``index:TYPE`` grammar
+with its labeled pre-flight parser) and the roadmap's own
+fail-first demo-fixture button, and the Inspect stage renders the
+occupancy heatmap through PlotlyFigure over the backend's own
+counts matrix + the totals chips + the census table — pinned by 16
+API tests, the component vitest pairs, and the drift guard
+``tests/test_frontend_md_plif.py``.
+
+— execution log: **row 34 (MD-3) executed in round 391 at v1.2.262** —
+the collective-variables lane: the ``POST /api/v1/md/cv`` route
+over the REAL ``md/cv.py`` engines (the six PLUMED CV actions, the
+``CVTable`` collector, the ``plumed.dat`` mini-parser — none served
+by any route until now): the request takes the trajectory source
+plus EITHER the pasted PLUMED definitions (1-based atom numbering
+honoured at the boundary, the engine's own malformed-definition
+errors surfaced verbatim) OR the structured spec rows (0-based
+toolkit indices — an honest, documented difference), both-at-once
+and neither the route's own honest 422s, and the answer is the
+engine's own CVTable (time + names + series), the per-CV summary
+stats, and the ``COLVAR`` text PLUMED's ``PRINT`` would have
+written; the Select Analysis stage gains the CV sub-lane (the
+mode toggle + the two declaration textareas with their labeled
+pre-flight parser + the demo fixture button) and the Inspect stage
+renders the series through PlotlyFigure (one trace per CV) + the
+stats table + the COLVAR reveal — pinned by 13 API tests (the
+fail-first equality — the distance CV equals the direct pairwise
+computation on a frame of the seeded trajectory), the component
+vitest pairs, and the drift guard ``tests/test_frontend_md_cv.py``.
+
+— execution log: **row 35 (MD-4) executed in round 391 at v1.2.262** —
+the RDF and dihedral distribution lanes: the optional
+``include: ["rdf", "dihedrals"]`` selections on ``POST
+/api/v1/md/analyze`` (and the study job) over the REAL
+``md/metrics.py`` engines — ``radial_distribution_function``
+answering the time-averaged g(r) over two atom groups (they may
+overlap — a self g(r) is the ``gmx rdf`` default, its zero-distance
+self pairs honestly included) and ``dihedral`` answering the
+per-dihedral series + histogram over the engine's own [-180, 180]
+bins; absent include keeps the answer byte-identical to the
+pre-MD-4 bundle — the roadmap's own regression clause, pinned by
+test; the structure-selections card (the include checkboxes, the
+g(r) group inputs + r_max/bins, the dihedral quadruple paste lane)
+renders on the trajectory-metrics and study lanes, and the Inspect
+stage draws the g(r) curve + the dihedral histograms through
+PlotlyFigure — pinned by 10 API tests (the flat-g(r) fail-first
+clause over uniform coordinates, the engine's own doctest-fixture
+argmax pin, the pinned torsion series 0/180/60/-120, the honest
+refusals, the study-lane extras), the component vitest pairs, and
+the drift guard ``tests/test_frontend_md_rdf.py``.
+
+The eleventh 3-item set (MD-2 + MD-3 + MD-4) is now closed — the
+Molecular Dynamics Analysis chapter (MD-1..MD-4) is fully
+implemented. The next row is VIZ-2 (the clustermap/pairgrid
+statplots kinds — the twelfth 3-item set opens with it).

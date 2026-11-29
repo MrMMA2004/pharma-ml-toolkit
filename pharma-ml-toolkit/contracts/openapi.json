@@ -1553,6 +1553,212 @@
         "title": "CoverageDiagnosticsRequest",
         "type": "object"
       },
+      "CvRequest": {
+        "description": "MD-3 \u2014 the collective-variables lane (PLUMED-style).\n\n``source`` picks the trajectory the same way the analyze route\ndoes; the CVs come EITHER as a pasted ``plumed.dat``-style\n``definitions`` string (1-based PLUMED atom numbering, the\nengine's own parser \u2014 its malformed-definition errors surface\nverbatim) OR as structured ``specs`` rows (0-based indices).\nBoth at once is the route's own honest 422; neither is too.",
+        "properties": {
+          "coords": {
+            "anyOf": [
+              {
+                "items": {
+                  "items": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "type": "array"
+                  },
+                  "type": "array"
+                },
+                "maxItems": 2000,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coords"
+          },
+          "definitions": {
+            "anyOf": [
+              {
+                "maxLength": 100000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Definitions"
+          },
+          "drift_radians": {
+            "default": 0.05,
+            "maximum": 3.0,
+            "minimum": 0.0,
+            "title": "Drift Radians",
+            "type": "number"
+          },
+          "flexible_residues": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "maxItems": 50,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flexible Residues"
+          },
+          "n_frames": {
+            "default": 80,
+            "maximum": 2000.0,
+            "minimum": 1.0,
+            "title": "N Frames",
+            "type": "integer"
+          },
+          "n_residues": {
+            "default": 10,
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "N Residues",
+            "type": "integer"
+          },
+          "noise": {
+            "default": 0.25,
+            "maximum": 10.0,
+            "minimum": 0.0,
+            "title": "Noise",
+            "type": "number"
+          },
+          "seed": {
+            "default": 0,
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "source": {
+            "enum": [
+              "synthetic",
+              "inline"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "specs": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/CvSpec"
+                },
+                "maxItems": 32,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Specs"
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "title": "CvRequest",
+        "type": "object"
+      },
+      "CvSpec": {
+        "description": "MD-3 \u2014 one structured CV declaration.\n\nThe structured lane speaks the toolkit's own 0-based indices\n(the PLUMED paste lane is 1-based per PLUMED semantics \u2014 an\nhonest, documented difference); ``action`` is the engine's own\n``PLUMED_ACTIONS`` vocabulary; ``atoms`` serves the geometric\nCVs, ``group_a``/``group_b``/``r_0`` the COORDINATION CV, and\n``mass`` the GYRATION mass-weighting flag (needs topology\nmasses \u2014 the engine's own refusal otherwise).",
+        "properties": {
+          "action": {
+            "enum": [
+              "DISTANCE",
+              "ANGLE",
+              "DIHEDRAL",
+              "COORDINATION",
+              "RMSD",
+              "GYRATION"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "atoms": {
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 300,
+            "title": "Atoms",
+            "type": "array"
+          },
+          "group_a": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "maxItems": 300,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group A"
+          },
+          "group_b": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "maxItems": 300,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group B"
+          },
+          "mass": {
+            "default": false,
+            "title": "Mass",
+            "type": "boolean"
+          },
+          "name": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "r_0": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 50.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "R 0"
+          }
+        },
+        "required": [
+          "name",
+          "action"
+        ],
+        "title": "CvSpec",
+        "type": "object"
+      },
       "DLEfficiencyRequest": {
         "description": "POST /api/v1/dl/efficiency \u2014 DL-3's weight-efficiency body.",
         "properties": {
@@ -2069,6 +2275,25 @@
           "dataset_id"
         ],
         "title": "DiffusionTrainRequest",
+        "type": "object"
+      },
+      "DihedralSelection": {
+        "description": "MD-4 \u2014 one dihedral: the four distinct atom indices.",
+        "properties": {
+          "atoms": {
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 4,
+            "minItems": 4,
+            "title": "Atoms",
+            "type": "array"
+          }
+        },
+        "required": [
+          "atoms"
+        ],
+        "title": "DihedralSelection",
         "type": "object"
       },
       "DockFigureRequest": {
@@ -4166,6 +4391,49 @@
             "title": "Coords",
             "type": "array"
           },
+          "dihedral_bins": {
+            "default": 36,
+            "maximum": 180.0,
+            "minimum": 12.0,
+            "title": "Dihedral Bins",
+            "type": "integer"
+          },
+          "dihedrals": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/DihedralSelection"
+                },
+                "maxItems": 100,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dihedrals"
+          },
+          "include": {
+            "anyOf": [
+              {
+                "items": {
+                  "enum": [
+                    "rdf",
+                    "dihedrals"
+                  ],
+                  "type": "string"
+                },
+                "maxItems": 2,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Include"
+          },
           "masses": {
             "anyOf": [
               {
@@ -4180,6 +4448,52 @@
               }
             ],
             "title": "Masses"
+          },
+          "rdf_a": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "maxItems": 300,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rdf A"
+          },
+          "rdf_b": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "maxItems": 300,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rdf B"
+          },
+          "rdf_bins": {
+            "default": 50,
+            "maximum": 200.0,
+            "minimum": 5.0,
+            "title": "Rdf Bins",
+            "type": "integer"
+          },
+          "rdf_r_max": {
+            "default": 10.0,
+            "exclusiveMinimum": 0.0,
+            "maximum": 50.0,
+            "title": "Rdf R Max",
+            "type": "number"
           }
         },
         "required": [
@@ -5326,6 +5640,145 @@
           }
         },
         "title": "PharmacogenomicsAnalyzeRequest",
+        "type": "object"
+      },
+      "PlifAtom": {
+        "description": "MD-2 \u2014 one typed selection row: the ProLIF atom type rides the\nindex (the engine's own ``INTERACTION_TYPES`` vocabulary).",
+        "properties": {
+          "index": {
+            "maximum": 299.0,
+            "minimum": 0.0,
+            "title": "Index",
+            "type": "integer"
+          },
+          "type": {
+            "enum": [
+              "HBD",
+              "HBA",
+              "HYD",
+              "POS",
+              "NEG",
+              "PI"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "index",
+          "type"
+        ],
+        "title": "PlifAtom",
+        "type": "object"
+      },
+      "PlifRequest": {
+        "description": "MD-2 \u2014 the protein-ligand interaction fingerprint lane.\n\n``source`` picks the trajectory the same way the analyze/hbond\nroutes do (the seeded synthetic demo or the inline coordinate\nstack); ``ligand`` + ``protein`` are the typed selections \u2014 one\nrow per interaction-capable atom (index + ProLIF type).  The\nengine's own ProLIF defaults (hydrophobic 4.5 A, H-bond 3.5 A,\nionic 4.0 A, pi 5.5 A) run every frame; the selections must be\nnon-empty, duplicate-free, in-range and disjoint (an atom is\neither ligand or protein, never both).",
+        "properties": {
+          "coords": {
+            "anyOf": [
+              {
+                "items": {
+                  "items": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "type": "array"
+                  },
+                  "type": "array"
+                },
+                "maxItems": 2000,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coords"
+          },
+          "drift_radians": {
+            "default": 0.05,
+            "maximum": 3.0,
+            "minimum": 0.0,
+            "title": "Drift Radians",
+            "type": "number"
+          },
+          "flexible_residues": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "maxItems": 50,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flexible Residues"
+          },
+          "ligand": {
+            "items": {
+              "$ref": "#/components/schemas/PlifAtom"
+            },
+            "maxItems": 300,
+            "minItems": 1,
+            "title": "Ligand",
+            "type": "array"
+          },
+          "n_frames": {
+            "default": 80,
+            "maximum": 2000.0,
+            "minimum": 1.0,
+            "title": "N Frames",
+            "type": "integer"
+          },
+          "n_residues": {
+            "default": 10,
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "N Residues",
+            "type": "integer"
+          },
+          "noise": {
+            "default": 0.25,
+            "maximum": 10.0,
+            "minimum": 0.0,
+            "title": "Noise",
+            "type": "number"
+          },
+          "protein": {
+            "items": {
+              "$ref": "#/components/schemas/PlifAtom"
+            },
+            "maxItems": 300,
+            "minItems": 1,
+            "title": "Protein",
+            "type": "array"
+          },
+          "seed": {
+            "default": 0,
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "source": {
+            "enum": [
+              "synthetic",
+              "inline"
+            ],
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "ligand",
+          "protein"
+        ],
+        "title": "PlifRequest",
         "type": "object"
       },
       "PopulationRequest": {
@@ -6977,12 +7430,55 @@
       },
       "StudyRequest": {
         "properties": {
+          "dihedral_bins": {
+            "default": 36,
+            "maximum": 180.0,
+            "minimum": 12.0,
+            "title": "Dihedral Bins",
+            "type": "integer"
+          },
+          "dihedrals": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/DihedralSelection"
+                },
+                "maxItems": 100,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dihedrals"
+          },
           "drift_radians": {
             "default": 0.05,
             "maximum": 3.0,
             "minimum": 0.0,
             "title": "Drift Radians",
             "type": "number"
+          },
+          "include": {
+            "anyOf": [
+              {
+                "items": {
+                  "enum": [
+                    "rdf",
+                    "dihedrals"
+                  ],
+                  "type": "string"
+                },
+                "maxItems": 2,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Include"
           },
           "mode": {
             "default": "job",
@@ -7012,6 +7508,52 @@
             "maximum": 10.0,
             "minimum": 0.0,
             "title": "Noise",
+            "type": "number"
+          },
+          "rdf_a": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "maxItems": 300,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rdf A"
+          },
+          "rdf_b": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "maxItems": 300,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rdf B"
+          },
+          "rdf_bins": {
+            "default": 50,
+            "maximum": 200.0,
+            "minimum": 5.0,
+            "title": "Rdf Bins",
+            "type": "integer"
+          },
+          "rdf_r_max": {
+            "default": 10.0,
+            "exclusiveMinimum": 0.0,
+            "maximum": 50.0,
+            "title": "Rdf R Max",
             "type": "number"
           },
           "seed": {
@@ -11470,6 +12012,50 @@
         ]
       }
     },
+    "/api/v1/md/cv": {
+      "post": {
+        "description": "The collective-variables lane (MD-3, PLUMED-style).\n\nThe roadmap's row 34: ``pharmaml.md.cv`` \u2014 the geometric /\ncoordination CVs (``DISTANCE`` / ``ANGLE`` / ``DIHEDRAL`` /\n``COORDINATION`` / ``RMSD`` / ``GYRATION``) over the same\ninline/synthetic trajectory sources, declared EITHER as a pasted\n``plumed.dat``-style definitions string (the engine's own\nparser, 1-based PLUMED atom numbering, its malformed-definition\nerrors surfaced verbatim) OR as structured specs (0-based\nindices).  The answer is the engine's own ``CVTable`` (time\naxis, per-CV series), the per-CV summary stats, and the\n``COLVAR`` text PLUMED's ``PRINT`` would have written.",
+        "operationId": "cv_api_v1_md_cv_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CvRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Cv Api V1 Md Cv Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cv",
+        "tags": [
+          "md"
+        ]
+      }
+    },
     "/api/v1/md/enm": {
       "post": {
         "operationId": "enm_api_v1_md_enm_post",
@@ -11595,6 +12181,50 @@
           }
         },
         "summary": "Pca",
+        "tags": [
+          "md"
+        ]
+      }
+    },
+    "/api/v1/md/plif": {
+      "post": {
+        "description": "The protein-ligand interaction fingerprint lane (MD-2).\n\nThe roadmap's row 33: ``pharmaml.md.plif`` \u2014 the ProLIF-style\ntyped-geometry fingerprint (hydrophobic, H-bond both directions,\nionic, pi-stacking with the plane-normal test) \u2014 runs over every\nframe of the same inline/synthetic trajectory sources the\nanalyze route accepts, sliced by the typed ligand/protein\nselections.  The answer carries the per-frame fingerprint\nmatrix (bits + counts in the engine's own ``INTERACTION_ORDER``)\nand the per-residue interaction census (which ligand-selection\nrow interacts with which protein-selection row, how many frames,\nsorted worst-first).",
+        "operationId": "plif_api_v1_md_plif_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlifRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Plif Api V1 Md Plif Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Plif",
         "tags": [
           "md"
         ]

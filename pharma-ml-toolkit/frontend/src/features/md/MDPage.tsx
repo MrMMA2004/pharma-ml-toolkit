@@ -41,6 +41,7 @@ import {
   parseJobProgressPayload,
   parseStudyBody,
   SALT_BRIDGE_CUTOFF,
+  type CvResponse,
   type EnmResponse,
   type HbondDonorOptions,
   type HbondResponse,
@@ -49,6 +50,9 @@ import {
   type MdSeriesFigureResponse,
   type MetricBundleView,
   type PcaResponse,
+  type CvSpecOptions,
+  type PlifAtomOptions,
+  type PlifResponse,
   type StudyBodyView,
   type XvgResponse,
 } from "@/services/md/client";
@@ -127,6 +131,8 @@ type AnalysisKey =
   | "enm"
   | "pca"
   | "hbond"
+  | "plif"
+  | "cv"
   | "study";
 
 type ExportFormat = "csv" | "tsv" | "xlsx" | "md" | "json" | "html";
@@ -492,6 +498,244 @@ function parseIndexList(text: string, label: string): number[] {
 }
 
 /**
+ * MD-2 — parse the `index:TYPE` typed-selection lanes over the
+ * engine's own ProLIF vocabulary (the labeled pre-flight grammar).
+ */
+function parseTypedSelections(
+  text: string,
+  label: string,
+): PlifAtomOptions[] {
+  const cells = text.split(/[\s,]+/).filter((cell) => cell !== "");
+  if (cells.length === 0) {
+    throw new Error(
+      `${label}: no typed selections parsed, at least one required ("0:HBD")`,
+    );
+  }
+  const vocabulary = ["HBD", "HBA", "HYD", "POS", "NEG", "PI"] as const;
+  return cells.map((cell, i) => {
+    const parts = cell.split(":");
+    if (parts.length !== 2) {
+      throw new Error(
+        `${label} entry ${i + 1}: "${cell}" is not an index:TYPE pair`,
+      );
+    }
+    const index = Number(parts[0]);
+    if (!Number.isInteger(index) || index < 0) {
+      throw new Error(
+        `${label} entry ${i + 1}: "${parts[0]}" is not a non-negative integer index`,
+      );
+    }
+    const type = (parts[1] ?? "") as (typeof vocabulary)[number];
+    if (!(vocabulary as readonly string[]).includes(parts[1] ?? "")) {
+      throw new Error(
+        `${label} entry ${i + 1}: type "${parts[1]}" is not in the ProLIF vocabulary ${vocabulary.join("/")}`,
+      );
+    }
+    return { index, type };
+  });
+}
+
+/**
+ * The roadmap's own MD-2 fail-first fixture as the inline paste lane's
+ * grammar (six frames of the eight-atom interaction stage, the same
+ * blank-line-between-frames contract): the persistent H-bond is atom 0
+ * (HBD ligand) to atom 2 (HBA protein) at 2 Å — under the engine's
+ * 3.5 Å cutoff; the pi stack is atom 1 (PI ligand) to atom 3 (PI
+ * protein) at 5.0 Å — under the 5.5 Å centroid criterion (no ring
+ * normals: the honest distance-only test); the ionic pair is atoms 4
+ * (POS) / 5 (NEG) at 3 Å in every frame; atoms 6/7 are the far
+ * hydrophobic controls (10 Å — never interacting). The broken frames
+ * move the acceptor to 9 Å and the ring to 8.5 Å. The expected
+ * verdict — the same one `tests/api/test_md_plif.py` pins: the
+ * fingerprint codes [0,1,0,1,1] then [0,0,0,1,0], the census rows at
+ * 1.0 / 0.5 occupancy, the ionic pair full.
+ */
+function plifDemoFixtureText(): string {
+  const frame = (hbond: boolean, stack: boolean): string =>
+    [
+      "0.0   0.0   0.0", // atom 0 — ligand HBD (the persistent donor)
+      "1.0   0.0   0.0", // atom 1 — ligand PI (the stacker)
+      `${hbond ? "2.0" : "9.0"}   0.0   0.0`, // atom 2 — protein HBA
+      `${stack ? "6.0" : "8.5"}   0.0   0.0`, // atom 3 — protein PI
+      "3.0   0.0   0.0", // atom 4 — ligand POS
+      "6.0   0.0   0.0", // atom 5 — protein NEG (3 Å ionic pair)
+      "0.0   10.0  0.0", // atom 6 — ligand HYD (the far control)
+      "10.0  10.0  0.0", // atom 7 — protein HYD (never interacting)
+    ].join("\n");
+  return [
+    frame(true, true),
+    frame(true, true),
+    frame(true, true),
+    frame(false, false),
+    frame(false, false),
+    frame(false, false),
+  ].join("\n\n");
+}
+
+/**
+ * MD-3 — parse the structured-specs JSON lane (the CvSpec schema
+ * verbatim; 0-based toolkit indices — the honest difference from the
+ * PLUMED paste lane's 1-based numbering, stated up front).
+ */
+function parseCvSpecs(text: string): CvSpecOptions[] {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch (err) {
+    throw new Error(
+      `the structured CV specs are not valid JSON: ${
+        err instanceof Error ? err.message : String(err)
+      }`,
+    );
+  }
+  if (!Array.isArray(parsed) || parsed.length === 0) {
+    throw new Error(
+      "the structured CV specs need a non-empty JSON array of spec rows",
+    );
+  }
+  const actions = [
+    "DISTANCE", "ANGLE", "DIHEDRAL", "COORDINATION", "RMSD", "GYRATION",
+  ] as const;
+  return parsed.map((rowRaw, i) => {
+    const row = rowRaw as Record<string, unknown>;
+    const name = row["name"];
+    const action = row["action"];
+    if (typeof name !== "string" || name.trim() === "") {
+      throw new Error(`spec row ${i + 1}: "name" is not a non-empty string`);
+    }
+    if (
+      typeof action !== "string" ||
+      !(actions as readonly string[]).includes(action)
+    ) {
+      throw new Error(
+        `spec row ${i + 1}: "action" is not one of ${actions.join("/")}`,
+      );
+    }
+    const atomsRaw = row["atoms"];
+    const atoms = Array.isArray(atomsRaw)
+      ? atomsRaw.map((v, j) => {
+          if (typeof v !== "number" || !Number.isInteger(v) || v < 0) {
+            throw new Error(
+              `spec row ${i + 1} atoms[${j}] is not a non-negative integer`,
+            );
+          }
+          return v;
+        })
+      : [];
+    const groupA = Array.isArray(row["group_a"]) ? [...row["group_a"]].map(Number) : null;
+    const groupB = Array.isArray(row["group_b"]) ? [...row["group_b"]].map(Number) : null;
+    const r0 = typeof row["r_0"] === "number" ? row["r_0"] : null;
+    const mass = row["mass"] === true;
+    return {
+      name,
+      action: action as CvSpecOptions["action"],
+      atoms,
+      groupA,
+      groupB,
+      r0,
+      mass,
+    };
+  });
+}
+
+/**
+ * MD-4 — parse the include-lane selections (the analyze/study
+ * structure lanes): the g(r) group indices + r_max/bins and the
+ * dihedral quadruples + bins, each with its own labeled pre-flight
+ * grammar; both unchecked answers the null include (the
+ * byte-identical pre-MD-4 bundle).
+ */
+function parseStructureSelections(opts: {
+  rdfChecked: boolean;
+  dihedralsChecked: boolean;
+  rdfAText: string;
+  rdfBText: string;
+  rdfRMaxText: string;
+  rdfBinsText: string;
+  dihedralsText: string;
+  dihedralBinsText: string;
+}): {
+  include: readonly ("rdf" | "dihedrals")[] | null;
+  rdfA: readonly number[] | null;
+  rdfB: readonly number[] | null;
+  rdfRMax: number;
+  rdfBins: number;
+  dihedrals: readonly (readonly number[])[] | null;
+  dihedralBins: number;
+} {
+  if (!opts.rdfChecked && !opts.dihedralsChecked) {
+    return {
+      include: null,
+      rdfA: null,
+      rdfB: null,
+      rdfRMax: 10.0,
+      rdfBins: 50,
+      dihedrals: null,
+      dihedralBins: 36,
+    };
+  }
+  const include: ("rdf" | "dihedrals")[] = [];
+  let rdfA: readonly number[] | null = null;
+  let rdfB: readonly number[] | null = null;
+  let rdfRMax = 10.0;
+  let rdfBins = 50;
+  let dihedrals: readonly (readonly number[])[] | null = null;
+  let dihedralBins = 36;
+  if (opts.rdfChecked) {
+    include.push("rdf");
+    rdfA = parseIndexList(opts.rdfAText, "the g(r) group A indices");
+    rdfB = parseIndexList(opts.rdfBText, "the g(r) group B indices");
+    const rMax = Number(opts.rdfRMaxText);
+    if (!Number.isFinite(rMax) || rMax <= 0) {
+      throw new Error(
+        "the g(r) r_max must be a positive finite number (the groups may overlap — a self g(r) is the gmx rdf default)",
+      );
+    }
+    rdfRMax = rMax;
+    const bins = Number(opts.rdfBinsText);
+    if (!Number.isInteger(bins) || bins < 5 || bins > 200) {
+      throw new Error("the g(r) bins must be an integer in 5…200");
+    }
+    rdfBins = bins;
+  }
+  if (opts.dihedralsChecked) {
+    include.push("dihedrals");
+    const lines = opts.dihedralsText
+      .split(/[\n;]+/)
+      .map((line) => line.trim())
+      .filter((line) => line !== "");
+    if (lines.length === 0) {
+      throw new Error(
+        "the dihedral lane needs at least one quadruple — one per line (e.g. 0, 1, 2, 3)",
+      );
+    }
+    dihedrals = lines.map((line, i) => {
+      const idx = parseIndexList(line, `dihedral ${i + 1}`);
+      if (idx.length !== 4) {
+        throw new Error(
+          `dihedral ${i + 1}: "${line}" is not four comma-separated indices`,
+        );
+      }
+      return idx;
+    });
+    const bins = Number(opts.dihedralBinsText);
+    if (!Number.isInteger(bins) || bins < 12 || bins > 180) {
+      throw new Error("the dihedral bins must be an integer in 12…180");
+    }
+    dihedralBins = bins;
+  }
+  return {
+    include,
+    rdfA,
+    rdfB,
+    rdfRMax,
+    rdfBins,
+    dihedrals,
+    dihedralBins,
+  };
+}
+
+/**
  * The roadmap's own MD-1 fail-first fixture as the inline paste lane's
  * grammar (six frames of the eight-atom interaction stage, one x/y/z
  * triple per line, a blank line between frames): the persistent triple
@@ -733,6 +977,171 @@ function HbondTimelineFigure({
   );
 }
 
+/**
+ * MD-2's occupancy heatmap — the per-frame pair counts as a heatmap
+ * over the frames (x) and the engine's own interaction families (y),
+ * drawn ONLY from the matrix the backend answered; the all-zero map
+ * renders too (the engine's own verdict, never an error).
+ */
+function PlifOccupancyFigure({
+  counts,
+  interactionOrder,
+}: {
+  counts: readonly (readonly number[])[];
+  interactionOrder: readonly string[];
+}) {
+  const traces = useMemo<readonly PlotTrace[]>(() => {
+    // z[y][x]: one row per interaction family, one column per frame
+    const z = interactionOrder.map((_, fi) =>
+      counts.map((row) => row[fi] ?? 0),
+    );
+    return [
+      {
+        type: "heatmap",
+        z,
+        x: counts.map((_, i) => i),
+        y: [...interactionOrder],
+        colorscale: "Viridis",
+        hovertemplate:
+          "frame %{x} · %{y}: %{z} pair(s)<extra></extra>",
+        showscale: true,
+        colorbar: { thickness: 10 },
+      },
+    ];
+  }, [counts, interactionOrder]);
+  return (
+    <figure>
+      <PlotlyFigure
+        data={traces}
+        layout={{
+          xaxis: { title: { text: "frame" } },
+          yaxis: { title: { text: "interaction family" } },
+          margin: { l: 110, r: 12, t: 8, b: 40 },
+        }}
+        height={240}
+        ariaLabel="the per-frame interaction-count heatmap"
+      />
+      <figcaption className="mt-1 text-[11px] text-[var(--color-muted-foreground)]">
+        {counts.length} frames x {interactionOrder.length} families in the
+        engine&apos;s own INTERACTION_ORDER · the cells are per-frame pair
+        counts (a zero column is the honest no-interaction verdict)
+      </figcaption>
+    </figure>
+  );
+}
+
+/**
+ * MD-3's CV series figure — one trace per named CV over the engine's
+ * own time axis, drawn ONLY from the series the backend answered.
+ */
+function CvSeriesFigure({
+  time,
+  names,
+  series,
+}: {
+  time: readonly number[];
+  names: readonly string[];
+  series: readonly (readonly number[])[];
+}) {
+  const palette = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)"];
+  const traces = useMemo<readonly PlotTrace[]>(
+    () =>
+      names.map((name, k) => ({
+        type: "scatter",
+        mode: "lines",
+        name,
+        x: [...time],
+        y: series.map((row) => row[k] ?? 0),
+        hovertemplate: `time: %{x:.4g}<br>${name}: %{y:.4g}<extra></extra>`,
+        line: {
+          color: palette[k % palette.length] ?? "var(--chart-1)",
+          width: 2,
+        },
+      })),
+    [time, names, series, palette],
+  );
+  if (names.length === 0 || time.length < 2) {
+    return (
+      <p className="text-xs text-[var(--color-muted-foreground)]">
+        the CV series draw only from points that actually arrived — two
+        time points is the honest minimum
+      </p>
+    );
+  }
+  return (
+    <figure>
+      <PlotlyFigure
+        data={traces}
+        layout={{
+          xaxis: { title: { text: "time" } },
+          yaxis: { title: { text: "collective variable" } },
+          margin: { l: 56, r: 12, t: 8, b: 40 },
+        }}
+        height={240}
+        ariaLabel="the collective-variable series over time"
+      />
+      <figcaption className="mt-1 text-[11px] text-[var(--color-muted-foreground)]">
+        {names.length} CVs over {time.length} time points · the traces are
+        the engine&apos;s own CVTable series
+      </figcaption>
+    </figure>
+  );
+}
+
+/**
+ * MD-4's dihedral histogram — the per-dihedral distribution over the
+ * engine's own bin centers (bar traces, one per requested dihedral).
+ */
+function DihedralHistogramFigure({
+  rows,
+}: {
+  rows: readonly {
+    atoms: readonly number[];
+    histogram: { bin_centers: readonly number[]; counts: readonly number[] };
+  }[];
+}) {
+  const traces = useMemo<readonly PlotTrace[]>(
+    () =>
+      rows.map((row) => ({
+        type: "bar",
+        name: `dihedral ${row.atoms.join("-")}`,
+        x: [...row.histogram.bin_centers],
+        y: [...row.histogram.counts],
+        customdata: row.histogram.counts.map((c) => [c]),
+        hovertemplate: `deg: %{x:.1f}<br>frames: %{customdata[0]}<extra>${row.atoms.join("-")}</extra>`,
+        opacity: 0.85,
+        showlegend: rows.length > 1,
+      })),
+    [rows],
+  );
+  if (rows.length === 0) {
+    return (
+      <p className="text-xs text-[var(--color-muted-foreground)]">
+        the histograms draw only from bins the backend actually counted
+      </p>
+    );
+  }
+  return (
+    <figure>
+      <PlotlyFigure
+        data={traces}
+        layout={{
+          barmode: "overlay",
+          xaxis: { title: { text: "dihedral angle (deg)" } },
+          yaxis: { title: { text: "frames per bin" } },
+          margin: { l: 56, r: 12, t: 8, b: 40 },
+        }}
+        height={220}
+        ariaLabel="the dihedral-angle histograms"
+      />
+      <figcaption className="mt-1 text-[11px] text-[var(--color-muted-foreground)]">
+        {rows.length} dihedral(s) · the bars are the engine&apos;s own
+        [-180, 180] histograms over the frames
+      </figcaption>
+    </figure>
+  );
+}
+
 /** One registered figure artifact's row + digest-verified download. */
 function ArtifactRow({
   artifact,
@@ -866,6 +1275,41 @@ export function MDPage() {
     String(SALT_BRIDGE_CUTOFF),
   );
   const [hbondResult, setHbondResult] = useState<HbondResponse | null>(null);
+
+  // stage 3 — MD-2: the PLIF lane's typed selections (the
+  // `index:TYPE` paste lanes over the engine's own ProLIF vocabulary)
+  // + the answer
+  const [plifLigandText, setPlifLigandText] = useState(
+    "0:HBD, 1:PI, 2:POS, 3:HYD",
+  );
+  const [plifProteinText, setPlifProteinText] = useState(
+    "0:HBA, 1:PI, 2:NEG, 3:HYD",
+  );
+  const [plifResult, setPlifResult] = useState<PlifResponse | null>(null);
+
+  // stage 3 — MD-3: the CV lane's declaration source (the PLUMED
+  // paste, 1-based, vs the structured JSON specs, 0-based) + the
+  // answer
+  const [cvMode, setCvMode] = useState<"plumed" | "structured">("plumed");
+  const [cvDefinitionsText, setCvDefinitionsText] = useState(
+    "d: DISTANCE ATOMS=1,2\nrg: GYRATION ATOMS=1-4",
+  );
+  const [cvSpecsText, setCvSpecsText] = useState(
+    '[\n  {"name": "d", "action": "DISTANCE", "atoms": [0, 1]},\n  {"name": "rg", "action": "GYRATION", "atoms": [0, 1, 2, 3]}\n]',
+  );
+  const [cvResult, setCvResult] = useState<CvResponse | null>(null);
+
+  // stage 3 — MD-4: the analyze/study include selections (the two
+  // structure lanes ride the SAME trajectory the metrics lane reads)
+  const [rdfChecked, setRdfChecked] = useState(false);
+  const [dihedralsChecked, setDihedralsChecked] = useState(false);
+  const [rdfAText, setRdfAText] = useState("0, 1, 2");
+  const [rdfBText, setRdfBText] = useState("3, 4, 5");
+  const [rdfRMaxText, setRdfRMaxText] = useState("10");
+  const [rdfBinsText, setRdfBinsText] = useState("50");
+  const [dihedralsText, setDihedralsText] = useState("0, 1, 2, 3");
+  const [dihedralBinsText, setDihedralBinsText] = useState("36");
+
   const [enmCoordsText, setEnmCoordsText] = useState(SAMPLE_ENM_COORDS);
   const [enmCutoff, setEnmCutoff] = useState("13");
   const [enmGamma, setEnmGamma] = useState("1");
@@ -1003,6 +1447,8 @@ export function MDPage() {
     setEnmResult(null);
     setPcaResult(null);
     setHbondResult(null);
+    setPlifResult(null);
+    setCvResult(null);
     setStudyJobId(null);
     setStudyBody(null);
     setStudyProgress([]);
@@ -1096,10 +1542,90 @@ export function MDPage() {
     setSaltCutoffText(String(SALT_BRIDGE_CUTOFF));
   }, []);
 
+  // stage 3 — MD-2: the demo fixture button fills the inline lane with
+  // the roadmap's fail-first PLIF fixture (the persistent H-bond + the
+  // aromatic stack + the ionic pair + the far control) and the lane's
+  // own typed selections in one click
+  const loadPlifDemoFixture = useCallback(() => {
+    setSourceKey("inline");
+    setCoordsText(plifDemoFixtureText());
+    setCoordsStack(null);
+    setCoordsMassesValue(null);
+    setLoadedShape(null);
+    setAnalysisKey("plif");
+    setPlifLigandText("0:HBD, 1:PI, 4:POS, 6:HYD");
+    setPlifProteinText("2:HBA, 3:PI, 5:NEG, 7:HYD");
+  }, []);
+
+  // stage 3 — MD-3: the demo fixture button fills the inline lane with
+  // a small deterministic stack and the two-CV PLUMED demo (a distance
+  // + a radius of gyration over the same atoms)
+  const loadCvDemoFixture = useCallback(() => {
+    setSourceKey("inline");
+    setCoordsText(SAMPLE_COORDS);
+    setCoordsStack(null);
+    setCoordsMassesValue(null);
+    setLoadedShape(null);
+    setAnalysisKey("cv");
+    setCvMode("plumed");
+    setCvDefinitionsText("d: DISTANCE ATOMS=1,2\nrg: GYRATION ATOMS=1-3");
+    setCvSpecsText(
+      '[\n  {"name": "d", "action": "DISTANCE", "atoms": [0, 1]},\n  {"name": "rg", "action": "GYRATION", "atoms": [0, 1, 2]}\n]',
+    );
+  }, []);
+
   // stage 4: the execute lane
   const handleExecute = useCallback(async () => {
     clearRunResults();
     setBusy(true);
+    // the shared source resolver for the MD-2/MD-3 lanes: the SAME
+    // stage-one rule the hbond lane rides (the inline stack the stage
+    // loaded — the validated stack if present, else the paste area —
+    // or the seeded synthetic knobs)
+    const resolvePlifSource = () => {
+      if (sourceKey === "inline") {
+        const coords = coordsStack ?? parseCoordsStack(coordsText, "the inline stack");
+        assertCoordsBounds(analysisKey, coords, null);
+        return {
+          coords,
+          knobs: null as {
+            nFrames: number;
+            seed: number;
+            nResidues: number;
+            noise: number;
+            driftRadians: number;
+            flexibleResidues: readonly number[] | null;
+          } | null,
+        };
+      }
+      const nFrames = Number(synFrames);
+      const seed = Number(synSeed);
+      const nResidues = Number(synResidues);
+      const noise = Number(synNoise);
+      const drift = Number(synDrift);
+      if (![nFrames, seed, nResidues, noise, drift].every(Number.isFinite)) {
+        throw new Error("the synthetic parameters must all be finite numbers");
+      }
+      const flexible =
+        synFlexible.trim() === ""
+          ? null
+          : synFlexible
+              .split(/[\s,]+/)
+              .filter((cell) => cell !== "")
+              .map(Number);
+      assertSyntheticBounds("synthetic", nFrames, nResidues, flexible);
+      return {
+        coords: null,
+        knobs: {
+          nFrames,
+          seed,
+          nResidues,
+          noise,
+          driftRadians: drift,
+          flexibleResidues: flexible,
+        },
+      };
+    };
     try {
       if (analysisKey === "trajectory-metrics") {
         if (sourceKey === "inline") {
@@ -1109,10 +1635,21 @@ export function MDPage() {
             );
           }
           assertCoordsBounds("analyze", coordsStack, coordsMassesValue);
+          const structure = parseStructureSelections({
+            rdfChecked,
+            dihedralsChecked,
+            rdfAText,
+            rdfBText,
+            rdfRMaxText,
+            rdfBinsText,
+            dihedralsText,
+            dihedralBinsText,
+          });
           setBundle(
             await mdApi.analyze({
               coords: coordsStack,
               masses: coordsMassesValue,
+              ...structure,
             }),
           );
         } else {
@@ -1266,6 +1803,54 @@ export function MDPage() {
             ...(knobs ?? {}),
           }),
         );
+      } else if (analysisKey === "plif") {
+        // the MD-2 lane — the same source stage one loaded, sliced by
+        // the typed selections (the engine's own ProLIF geometry runs
+        // per frame)
+        const ligand = parseTypedSelections(
+          plifLigandText,
+          "the ligand typed selection",
+        );
+        const protein = parseTypedSelections(
+          plifProteinText,
+          "the protein typed selection",
+        );
+        const ligandIdx = ligand.map((row) => row.index);
+        const proteinIdx = protein.map((row) => row.index);
+        if (
+          ligandIdx.some((i) => proteinIdx.includes(i))
+        ) {
+          throw new Error(
+            "the ligand and protein selections must be disjoint — an atom is one or the other, never both",
+          );
+        }
+        const source = resolvePlifSource();
+        setPlifResult(
+          await mdApi.plif({
+            source: sourceKey,
+            coords: source.coords,
+            ligand,
+            protein,
+            ...(source.knobs ?? {}),
+          }),
+        );
+      } else if (analysisKey === "cv") {
+        // the MD-3 lane — the same source stage one loaded, with the
+        // CV declarations EITHER as the PLUMED paste (1-based) or the
+        // structured specs (0-based)
+        const definitions = cvMode === "plumed" ? cvDefinitionsText : null;
+        const specs =
+          cvMode === "structured" ? parseCvSpecs(cvSpecsText) : null;
+        const source = resolvePlifSource();
+        setCvResult(
+          await mdApi.cv({
+            source: sourceKey,
+            coords: source.coords,
+            definitions,
+            specs,
+            ...(source.knobs ?? {}),
+          }),
+        );
       } else {
         // the study lane (job default / sync)
         const nFrames = Number(synFrames);
@@ -1288,6 +1873,16 @@ export function MDPage() {
             "the study lane's n_residues must be an integer in 1…60 (the route's own cap)",
           );
         }
+        const structure = parseStructureSelections({
+          rdfChecked,
+          dihedralsChecked,
+          rdfAText,
+          rdfBText,
+          rdfRMaxText,
+          rdfBinsText,
+          dihedralsText,
+          dihedralBinsText,
+        });
         const response = await mdApi.study({
           nFrames,
           seed,
@@ -1296,6 +1891,7 @@ export function MDPage() {
           driftRadians: drift,
           title: studyTitle,
           mode: studyMode,
+          ...structure,
         });
         if (response.mode === "sync") {
           setStudyBody(response);
@@ -1323,6 +1919,19 @@ export function MDPage() {
     hbondDistanceText,
     hbondDonorsText,
     pcaComponents,
+    cvDefinitionsText,
+    cvMode,
+    cvSpecsText,
+    dihedralBinsText,
+    dihedralsChecked,
+    dihedralsText,
+    plifLigandText,
+    plifProteinText,
+    rdfAText,
+    rdfBText,
+    rdfBinsText,
+    rdfChecked,
+    rdfRMaxText,
     saltCutoffText,
     saltChecked,
     saltNegativeText,
@@ -1793,6 +2402,8 @@ export function MDPage() {
                   ["enm", "Elastic-network ANM fluctuations"],
                   ["pca", "Standalone trajectory PCA"],
                   ["hbond", "H-bond / salt-bridge timeline (interactions)"],
+                  ["plif", "Protein–ligand interaction fingerprint (PLIF)"],
+                  ["cv", "Collective variables (PLUMED-style)"],
                   ["study", "Full study job (metrics + 2 figure artifacts)"],
                 ] as const
               ).map(([key, label]) => (
@@ -2030,6 +2641,285 @@ export function MDPage() {
             </p>
           </CardContent>
         </Card>
+
+        {/* MD-2 (the roadmap's row 33) — the PLIF lane's typed
+            selections: the `index:TYPE` paste lanes over the engine's
+            own ProLIF vocabulary, riding the SAME trajectory source
+            stage one loaded */}
+        <Card className="mt-4">
+          <CardHeader>
+            <CardTitle className="text-base">
+              Protein–ligand interaction fingerprint
+            </CardTitle>
+            <CardDescription>
+              POST /api/v1/md/plif — the REAL ProLIF-style typed-geometry
+              engine per frame over the SAME trajectory source stage one
+              loaded: one selection row per interaction-capable atom (the
+              index + its ProLIF type — HBD/HBA/HYD/POS/NEG/PI), the
+              engine&apos;s own cutoffs (hydrophobic 4.5 Å, H-bond 3.5 Å,
+              ionic 4.0 Å, π 5.5 Å). The selections must be non-empty,
+              duplicate-free, in-range and disjoint — the route&apos;s own
+              honest 422s, surfaced verbatim.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="text-xs">
+                <span className="text-[var(--color-muted-foreground)]">
+                  ligand selection (index:TYPE, comma/space separated)
+                </span>
+                <input
+                  value={plifLigandText}
+                  onChange={(event) => setPlifLigandText(event.target.value)}
+                  aria-label="the PLIF ligand typed selection"
+                  placeholder="e.g. 0:HBD, 1:PI, 2:POS"
+                  className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1 font-mono text-xs"
+                />
+              </label>
+              <label className="text-xs">
+                <span className="text-[var(--color-muted-foreground)]">
+                  protein selection (index:TYPE, comma/space separated)
+                </span>
+                <input
+                  value={plifProteinText}
+                  onChange={(event) => setPlifProteinText(event.target.value)}
+                  aria-label="the PLIF protein typed selection"
+                  placeholder="e.g. 2:HBA, 3:PI, 5:NEG"
+                  className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1 font-mono text-xs"
+                />
+              </label>
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={loadPlifDemoFixture}
+              >
+                Load the MD-2 demo fixture
+              </Button>
+              <span className="text-xs text-[var(--color-muted-foreground)]">
+                the roadmap&apos;s fail-first fixture rides the inline source:
+                six frames of eight atoms — the persistent H-bond (0/2), the
+                π stack (1/3), the ionic pair (4/5), the far control (6/7);
+                expected codes [0,1,0,1,1] then [0,0,0,1,0]
+              </span>
+            </div>
+            <p className="mt-2 text-[11px] text-[var(--color-muted-foreground)]">
+              the answer carries the per-frame fingerprint matrix (bits +
+              counts in the engine&apos;s own order), the per-residue census
+              (which selection row interacted with which, how long) and the
+              frames-with-any totals; a zero row is the engine&apos;s own
+              verdict, never an error.
+            </p>
+          </CardContent>
+        </Card>
+
+        {/* MD-3 (the roadmap's row 34) — the CV lane's declarations:
+            the PLUMED paste (1-based) or the structured specs (0-based),
+            riding the SAME trajectory source stage one loaded */}
+        <Card className="mt-4">
+          <CardHeader>
+            <CardTitle className="text-base">
+              Collective variables (PLUMED-style)
+            </CardTitle>
+            <CardDescription>
+              POST /api/v1/md/cv — the REAL <code>md/cv</code> engine over
+              the SAME trajectory source stage one loaded: the CVs come
+              EITHER as a pasted <code>plumed.dat</code>-style definitions
+              text (1-based PLUMED atom numbering — the engine&apos;s own
+              parser, its malformed-definition errors surfaced verbatim) OR
+              as structured JSON spec rows (the toolkit&apos;s 0-based
+              indices — an honest, documented difference). Both at once and
+              neither are the route&apos;s own honest 422s.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="flex flex-wrap gap-2">
+              {(["plumed", "structured"] as const).map((mode) => (
+                <Button
+                  key={mode}
+                  size="sm"
+                  variant={cvMode === mode ? "default" : "outline"}
+                  onClick={() => setCvMode(mode)}
+                >
+                  {mode === "plumed"
+                    ? "PLUMED definitions paste (1-based)"
+                    : "Structured specs JSON (0-based)"}
+                </Button>
+              ))}
+            </div>
+            {cvMode === "plumed" ? (
+              <textarea
+                value={cvDefinitionsText}
+                onChange={(event) => setCvDefinitionsText(event.target.value)}
+                rows={4}
+                spellCheck={false}
+                aria-label="the PLUMED CV definitions text"
+                placeholder={"label: ACTION KEY=VALUE ... (one per line)"}
+                className="mt-3 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-2 font-mono text-xs"
+              />
+            ) : (
+              <textarea
+                value={cvSpecsText}
+                onChange={(event) => setCvSpecsText(event.target.value)}
+                rows={6}
+                spellCheck={false}
+                aria-label="the structured CV spec rows as JSON"
+                placeholder={'[{"name": "d", "action": "DISTANCE", "atoms": [0, 1]}]'}
+                className="mt-3 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-2 font-mono text-xs"
+              />
+            )}
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <Button size="sm" variant="outline" onClick={loadCvDemoFixture}>
+                Load the MD-3 demo fixture
+              </Button>
+              <span className="text-xs text-[var(--color-muted-foreground)]">
+                a distance + a radius-of-gyration CV over the seeded demo
+                stack; the answer carries the engine&apos;s own CVTable (time
+                + names + series), the per-CV stats, and the COLVAR text
+                PLUMED&apos;s PRINT would have written
+              </span>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* MD-4 (the roadmap's row 35) — the analyze/study include
+            selections: the two structure lanes ride the SAME trajectory
+            the trajectory-metrics/study lane reads; both unchecked keeps
+            the answer byte-identical to the pre-MD-4 bundle */}
+        {analysisKey === "trajectory-metrics" || analysisKey === "study" ? (
+          <Card className="mt-4">
+            <CardHeader>
+              <CardTitle className="text-base">
+                Structure selections (g(r) + dihedrals)
+              </CardTitle>
+              <CardDescription>
+                MD-4 — the <code>include</code> selections on POST
+                /api/v1/md/analyze (and the study job): <code>rdf</code> adds
+                the time-averaged g(r) curve over two atom groups (the REAL
+                <code>radial_distribution_function</code> engine; the groups
+                may overlap — a self g(r) is the gmx rdf default, its
+                zero-distance self pairs honestly included),
+                <code>dihedrals</code> the per-dihedral series + histogram
+                (the REAL praxeolitic dihedral engine). Both unchecked keeps
+                the answer byte-identical to the pre-MD-4 bundle — the
+                roadmap&apos;s own regression clause.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="flex flex-wrap gap-4">
+                <label className="flex items-center gap-2 text-xs">
+                  <input
+                    type="checkbox"
+                    checked={rdfChecked}
+                    onChange={(event) => setRdfChecked(event.target.checked)}
+                    aria-label="the g(r) include checkbox"
+                  />
+                  <span className="text-[var(--color-foreground)]">
+                    g(r) curve (rdf)
+                  </span>
+                </label>
+                <label className="flex items-center gap-2 text-xs">
+                  <input
+                    type="checkbox"
+                    checked={dihedralsChecked}
+                    onChange={(event) =>
+                      setDihedralsChecked(event.target.checked)
+                    }
+                    aria-label="the dihedral-distributions include checkbox"
+                  />
+                  <span className="text-[var(--color-foreground)]">
+                    dihedral distributions
+                  </span>
+                </label>
+              </div>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <label className="text-xs">
+                  <span className="text-[var(--color-muted-foreground)]">
+                    g(r) group A (indices)
+                  </span>
+                  <input
+                    value={rdfAText}
+                    onChange={(event) => setRdfAText(event.target.value)}
+                    disabled={!rdfChecked}
+                    aria-label="the g(r) group A indices"
+                    className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1 font-mono text-xs"
+                  />
+                </label>
+                <label className="text-xs">
+                  <span className="text-[var(--color-muted-foreground)]">
+                    g(r) group B (indices)
+                  </span>
+                  <input
+                    value={rdfBText}
+                    onChange={(event) => setRdfBText(event.target.value)}
+                    disabled={!rdfChecked}
+                    aria-label="the g(r) group B indices"
+                    className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1 font-mono text-xs"
+                  />
+                </label>
+                <label className="text-xs">
+                  <span className="text-[var(--color-muted-foreground)]">
+                    r_max Å
+                  </span>
+                  <input
+                    value={rdfRMaxText}
+                    onChange={(event) => setRdfRMaxText(event.target.value)}
+                    disabled={!rdfChecked}
+                    aria-label="the g(r) r_max"
+                    className="mt-1 w-24 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1 font-mono text-xs"
+                  />
+                </label>
+                <label className="text-xs">
+                  <span className="text-[var(--color-muted-foreground)]">
+                    g(r) bins
+                  </span>
+                  <input
+                    value={rdfBinsText}
+                    onChange={(event) => setRdfBinsText(event.target.value)}
+                    disabled={!rdfChecked}
+                    aria-label="the g(r) bins"
+                    className="mt-1 w-24 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1 font-mono text-xs"
+                  />
+                </label>
+                <label className="text-xs">
+                  <span className="text-[var(--color-muted-foreground)]">
+                    dihedral bins
+                  </span>
+                  <input
+                    value={dihedralBinsText}
+                    onChange={(event) => setDihedralBinsText(event.target.value)}
+                    disabled={!dihedralsChecked}
+                    aria-label="the dihedral histogram bins"
+                    className="mt-1 w-24 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1 font-mono text-xs"
+                  />
+                </label>
+              </div>
+              {dihedralsChecked ? (
+                <label className="mt-3 block text-xs">
+                  <span className="text-[var(--color-muted-foreground)]">
+                    dihedral quadruples — one per line (four indices each)
+                  </span>
+                  <textarea
+                    value={dihedralsText}
+                    onChange={(event) => setDihedralsText(event.target.value)}
+                    rows={3}
+                    spellCheck={false}
+                    aria-label="the dihedral quadruples"
+                    placeholder={"0, 1, 2, 3"}
+                    className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-2 font-mono text-xs"
+                  />
+                </label>
+              ) : null}
+              <p className="mt-2 text-[11px] text-[var(--color-muted-foreground)]">
+                the g(r) normalization is the engine&apos;s own finite-system
+                convention (the r_max reference sphere, no periodic box) —
+                a flat ideal-gas level rides V_sphere/V_box with the
+                honest boundary decay at larger r.
+              </p>
+            </CardContent>
+          </Card>
+        ) : null}
       </StageHeader>
 
       {/* stage 4: Execute */}
@@ -2067,7 +2957,11 @@ export function MDPage() {
                         ? "POST /api/v1/md/pca over the validated inline stack"
                         : analysisKey === "hbond"
                           ? "POST /api/v1/md/hbond over the trajectory source + the interaction selections"
-                          : "POST /api/v1/md/study — the full managed bundle"}
+                          : analysisKey === "plif"
+                            ? "POST /api/v1/md/plif over the trajectory source + the typed selections"
+                            : analysisKey === "cv"
+                              ? "POST /api/v1/md/cv over the trajectory source + the CV declarations"
+                              : "POST /api/v1/md/study — the full managed bundle"}
               </span>
             </div>
             {runError ? <div className="mt-3"><ErrorBanner message={runError} /></div> : null}
@@ -2213,6 +3107,68 @@ export function MDPage() {
                         </td>
                         <td className="py-0.5 text-right">{bundle.pca.method}</td>
                       </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            ) : null}
+            {bundle !== null && bundle.rdf !== null ? (
+              <div className="mt-3 rounded-md border border-[var(--color-border)] p-3">
+                <p className="text-xs font-semibold text-[var(--color-foreground)]">
+                  g(r) — time-averaged over {bundle.rdf.n_frames_averaged} frames
+                  · groups {bundle.rdf.n_a}/{bundle.rdf.n_b} atoms ·{" "}
+                  {bundle.rdf.bins} bins · r_max{" "}
+                  {formatValue(bundle.rdf.r_max)} Å
+                </p>
+                <div className="mt-2">
+                  <CurveFigure
+                    points={bundle.rdf.r.map((r, i) => ({
+                      x: r,
+                      y: bundle.rdf!.g[i] ?? 0,
+                    }))}
+                    xLabel="r (Å)"
+                    yLabel="g(r)"
+                  />
+                </div>
+                <p className="mt-1 text-[11px] text-[var(--color-muted-foreground)]">
+                  the engine&apos;s own finite-system normalization (the r_max
+                  reference sphere, no periodic box); the groups may overlap —
+                  a self g(r) honestly includes its zero-distance pairs.
+                </p>
+              </div>
+            ) : null}
+            {bundle !== null && bundle.dihedrals !== null ? (
+              <div className="mt-3 rounded-md border border-[var(--color-border)] p-3">
+                <p className="text-xs font-semibold text-[var(--color-foreground)]">
+                  dihedral distributions — {bundle.dihedrals.length} selected
+                  torsion(s), per-frame series + histograms
+                </p>
+                <div className="mt-2">
+                  <DihedralHistogramFigure rows={bundle.dihedrals} />
+                </div>
+                <div className="mt-2 max-h-40 overflow-auto rounded-md border border-[var(--color-border)]">
+                  <table className="w-full border-collapse text-[11px]">
+                    <thead className="sticky top-0 bg-[var(--color-muted)]">
+                      <tr>
+                        <th className="px-2 py-1 text-left font-medium">atoms</th>
+                        <th className="px-2 py-1 text-left font-medium">first / last (deg)</th>
+                        <th className="px-2 py-1 text-left font-medium">min / max</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {bundle.dihedrals.map((row, i) => (
+                        <tr key={i} className="odd:bg-[var(--color-muted)]/40">
+                          <td className="px-2 py-0.5">{row.atoms.join("-")}</td>
+                          <td className="px-2 py-0.5">
+                            {formatValue(row.series[0])} /{" "}
+                            {formatValue(row.series[row.series.length - 1])}
+                          </td>
+                          <td className="px-2 py-0.5">
+                            {formatValue(Math.min(...row.series))} /{" "}
+                            {formatValue(Math.max(...row.series))}
+                          </td>
+                        </tr>
+                      ))}
                     </tbody>
                   </table>
                 </div>
@@ -2391,6 +3347,117 @@ export function MDPage() {
                 )}
               </div>
             ) : null}
+            {plifResult !== null ? (
+              <div className="mt-3 rounded-md border border-[var(--color-border)] p-3">
+                <p className="text-xs font-semibold text-[var(--color-foreground)]">
+                  interaction fingerprint — {plifResult.n_frames} frames ·{" "}
+                  {plifResult.n_ligand} ligand rows ×{" "}
+                  {plifResult.n_protein} protein rows ({plifResult.source}{" "}
+                  lane, the engine&apos;s own order)
+                </p>
+                <div className="mt-2">
+                  <PlifOccupancyFigure
+                    counts={plifResult.counts}
+                    interactionOrder={plifResult.interaction_order}
+                  />
+                </div>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {plifResult.interaction_order.map((family) => (
+                    <span
+                      key={family}
+                      className="rounded-md border border-[var(--color-border)] px-2 py-0.5 text-[11px]"
+                    >
+                      {family}: {plifResult.totals[family]}/
+                      {plifResult.n_frames} frames
+                    </span>
+                  ))}
+                </div>
+                {plifResult.census.length > 0 ? (
+                  <div className="mt-2 max-h-48 overflow-auto rounded-md border border-[var(--color-border)]">
+                    <table className="w-full border-collapse text-[11px]">
+                      <thead className="sticky top-0 bg-[var(--color-muted)]">
+                        <tr>
+                          <th className="px-2 py-1 text-left font-medium">ligand row</th>
+                          <th className="px-2 py-1 text-left font-medium">protein row</th>
+                          <th className="px-2 py-1 text-left font-medium">interaction</th>
+                          <th className="px-2 py-1 text-left font-medium">frames</th>
+                          <th className="px-2 py-1 text-left font-medium">occupancy</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {plifResult.census.map((row, i) => (
+                          <tr key={i} className="odd:bg-[var(--color-muted)]/40">
+                            <td className="px-2 py-0.5">{row.ligand}</td>
+                            <td className="px-2 py-0.5">{row.protein}</td>
+                            <td className="px-2 py-0.5">{row.interaction}</td>
+                            <td className="px-2 py-0.5">{row.frames}</td>
+                            <td className="px-2 py-0.5">
+                              {(row.occupancy * 100).toFixed(1)}%
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <p className="mt-2 text-[11px] text-[var(--color-muted-foreground)]">
+                    no interaction family registered in any frame — the
+                    engine&apos;s own honest zero verdict
+                  </p>
+                )}
+              </div>
+            ) : null}
+            {cvResult !== null ? (
+              <div className="mt-3 rounded-md border border-[var(--color-border)] p-3">
+                <p className="text-xs font-semibold text-[var(--color-foreground)]">
+                  collective variables — {cvResult.n_cvs} CVs over{" "}
+                  {cvResult.n_frames} frames ({cvResult.definitions_mode}{" "}
+                  declarations, {cvResult.source} lane)
+                </p>
+                <div className="mt-2">
+                  <CvSeriesFigure
+                    time={cvResult.table.time}
+                    names={cvResult.table.names}
+                    series={cvResult.table.series}
+                  />
+                </div>
+                <div className="mt-2 max-h-40 overflow-auto rounded-md border border-[var(--color-border)]">
+                  <table className="w-full border-collapse text-[11px]">
+                    <thead className="sticky top-0 bg-[var(--color-muted)]">
+                      <tr>
+                        <th className="px-2 py-1 text-left font-medium">CV</th>
+                        <th className="px-2 py-1 text-left font-medium">mean</th>
+                        <th className="px-2 py-1 text-left font-medium">std</th>
+                        <th className="px-2 py-1 text-left font-medium">min</th>
+                        <th className="px-2 py-1 text-left font-medium">max</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {cvResult.table.names.map((name) => {
+                        const s = cvResult.stats[name]!;
+                        return (
+                          <tr key={name} className="odd:bg-[var(--color-muted)]/40">
+                            <td className="px-2 py-0.5">{name}</td>
+                            <td className="px-2 py-0.5 text-right">{formatValue(s.mean)}</td>
+                            <td className="px-2 py-0.5 text-right">{formatValue(s.std)}</td>
+                            <td className="px-2 py-0.5 text-right">{formatValue(s.min)}</td>
+                            <td className="px-2 py-0.5 text-right">{formatValue(s.max)}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+                <details className="mt-2">
+                  <summary className="cursor-pointer text-[11px] text-[var(--color-muted-foreground)]">
+                    the COLVAR text (PLUMED&apos;s own PRINT output)
+                  </summary>
+                  <pre className="mt-1 max-h-40 overflow-auto rounded-md border border-[var(--color-border)] bg-[var(--color-muted)]/40 p-2 font-mono text-[10px]">
+                    {cvResult.colvar}
+                  </pre>
+                </details>
+              </div>
+            ) : null}
             {studyBody !== null ? (
               <div className="mt-3 rounded-md border border-[var(--color-border)] p-3">
                 <p className="text-xs font-semibold text-[var(--color-foreground)]">
@@ -2442,10 +3509,39 @@ export function MDPage() {
                     ))}
                   </tbody>
                 </table>
+                {studyBody.rdf !== null ? (
+                  <div className="mt-2">
+                    <p className="text-[11px] font-semibold text-[var(--color-foreground)]">
+                      the study&apos;s g(r) (MD-4 include, {" "}
+                      {studyBody.rdf.n_frames_averaged} frames averaged)
+                    </p>
+                    <div className="mt-1">
+                      <CurveFigure
+                        points={studyBody.rdf.r.map((r, i) => ({
+                          x: r,
+                          y: studyBody.rdf!.g[i] ?? 0,
+                        }))}
+                        xLabel="r (Å)"
+                        yLabel="g(r)"
+                      />
+                    </div>
+                  </div>
+                ) : null}
+                {studyBody.dihedrals !== null ? (
+                  <div className="mt-2">
+                    <p className="text-[11px] font-semibold text-[var(--color-foreground)]">
+                      the study&apos;s dihedral histograms (MD-4 include)
+                    </p>
+                    <div className="mt-1">
+                      <DihedralHistogramFigure rows={studyBody.dihedrals} />
+                    </div>
+                  </div>
+                ) : null}
               </div>
             ) : null}
             {bundle === null && xvgResult === null && enmResult === null &&
             pcaResult === null && hbondResult === null &&
+            plifResult === null && cvResult === null &&
             studyBody === null ? (
               <p className="text-xs text-[var(--color-muted-foreground)]">
                 run an analysis first (stage four)

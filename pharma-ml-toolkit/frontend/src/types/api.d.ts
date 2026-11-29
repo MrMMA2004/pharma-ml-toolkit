@@ -1636,6 +1636,37 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/md/cv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cv
+         * @description The collective-variables lane (MD-3, PLUMED-style).
+         *
+         *     The roadmap's row 34: ``pharmaml.md.cv`` — the geometric /
+         *     coordination CVs (``DISTANCE`` / ``ANGLE`` / ``DIHEDRAL`` /
+         *     ``COORDINATION`` / ``RMSD`` / ``GYRATION``) over the same
+         *     inline/synthetic trajectory sources, declared EITHER as a pasted
+         *     ``plumed.dat``-style definitions string (the engine's own
+         *     parser, 1-based PLUMED atom numbering, its malformed-definition
+         *     errors surfaced verbatim) OR as structured specs (0-based
+         *     indices).  The answer is the engine's own ``CVTable`` (time
+         *     axis, per-CV series), the per-CV summary stats, and the
+         *     ``COLVAR`` text PLUMED's ``PRINT`` would have written.
+         */
+        post: operations["cv_api_v1_md_cv_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/md/enm": {
         parameters: {
             query?: never;
@@ -1690,6 +1721,37 @@ export interface paths {
         put?: never;
         /** Pca */
         post: operations["pca_api_v1_md_pca_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/md/plif": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Plif
+         * @description The protein-ligand interaction fingerprint lane (MD-2).
+         *
+         *     The roadmap's row 33: ``pharmaml.md.plif`` — the ProLIF-style
+         *     typed-geometry fingerprint (hydrophobic, H-bond both directions,
+         *     ionic, pi-stacking with the plane-normal test) — runs over every
+         *     frame of the same inline/synthetic trajectory sources the
+         *     analyze route accepts, sliced by the typed ligand/protein
+         *     selections.  The answer carries the per-frame fingerprint
+         *     matrix (bits + counts in the engine's own ``INTERACTION_ORDER``)
+         *     and the per-residue interaction census (which ligand-selection
+         *     row interacts with which protein-selection row, how many frames,
+         *     sorted worst-first).
+         */
+        post: operations["plif_api_v1_md_plif_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3779,6 +3841,91 @@ export interface components {
             smiles?: string[] | null;
         };
         /**
+         * CvRequest
+         * @description MD-3 — the collective-variables lane (PLUMED-style).
+         *
+         *     ``source`` picks the trajectory the same way the analyze route
+         *     does; the CVs come EITHER as a pasted ``plumed.dat``-style
+         *     ``definitions`` string (1-based PLUMED atom numbering, the
+         *     engine's own parser — its malformed-definition errors surface
+         *     verbatim) OR as structured ``specs`` rows (0-based indices).
+         *     Both at once is the route's own honest 422; neither is too.
+         */
+        CvRequest: {
+            /** Coords */
+            coords?: number[][][] | null;
+            /** Definitions */
+            definitions?: string | null;
+            /**
+             * Drift Radians
+             * @default 0.05
+             */
+            drift_radians: number;
+            /** Flexible Residues */
+            flexible_residues?: number[] | null;
+            /**
+             * N Frames
+             * @default 80
+             */
+            n_frames: number;
+            /**
+             * N Residues
+             * @default 10
+             */
+            n_residues: number;
+            /**
+             * Noise
+             * @default 0.25
+             */
+            noise: number;
+            /**
+             * Seed
+             * @default 0
+             */
+            seed: number;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "synthetic" | "inline";
+            /** Specs */
+            specs?: components["schemas"]["CvSpec"][] | null;
+        };
+        /**
+         * CvSpec
+         * @description MD-3 — one structured CV declaration.
+         *
+         *     The structured lane speaks the toolkit's own 0-based indices
+         *     (the PLUMED paste lane is 1-based per PLUMED semantics — an
+         *     honest, documented difference); ``action`` is the engine's own
+         *     ``PLUMED_ACTIONS`` vocabulary; ``atoms`` serves the geometric
+         *     CVs, ``group_a``/``group_b``/``r_0`` the COORDINATION CV, and
+         *     ``mass`` the GYRATION mass-weighting flag (needs topology
+         *     masses — the engine's own refusal otherwise).
+         */
+        CvSpec: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "DISTANCE" | "ANGLE" | "DIHEDRAL" | "COORDINATION" | "RMSD" | "GYRATION";
+            /** Atoms */
+            atoms?: number[];
+            /** Group A */
+            group_a?: number[] | null;
+            /** Group B */
+            group_b?: number[] | null;
+            /**
+             * Mass
+             * @default false
+             */
+            mass: boolean;
+            /** Name */
+            name: string;
+            /** R 0 */
+            r_0?: number | null;
+        };
+        /**
          * DLEfficiencyRequest
          * @description POST /api/v1/dl/efficiency — DL-3's weight-efficiency body.
          */
@@ -4025,6 +4172,14 @@ export interface components {
              * @default 0.0001
              */
             weight_decay: number;
+        };
+        /**
+         * DihedralSelection
+         * @description MD-4 — one dihedral: the four distinct atom indices.
+         */
+        DihedralSelection: {
+            /** Atoms */
+            atoms: number[];
         };
         /**
          * DockFigureRequest
@@ -4998,8 +5153,31 @@ export interface components {
         MDAnalyzeRequest: {
             /** Coords */
             coords: number[][][];
+            /**
+             * Dihedral Bins
+             * @default 36
+             */
+            dihedral_bins: number;
+            /** Dihedrals */
+            dihedrals?: components["schemas"]["DihedralSelection"][] | null;
+            /** Include */
+            include?: ("rdf" | "dihedrals")[] | null;
             /** Masses */
             masses?: number[] | null;
+            /** Rdf A */
+            rdf_a?: number[] | null;
+            /** Rdf B */
+            rdf_b?: number[] | null;
+            /**
+             * Rdf Bins
+             * @default 50
+             */
+            rdf_bins: number;
+            /**
+             * Rdf R Max
+             * @default 10
+             */
+            rdf_r_max: number;
         };
         /**
          * MctsOptimizeRequest
@@ -5612,6 +5790,73 @@ export interface components {
              * @default 5
              */
             top_k: number;
+        };
+        /**
+         * PlifAtom
+         * @description MD-2 — one typed selection row: the ProLIF atom type rides the
+         *     index (the engine's own ``INTERACTION_TYPES`` vocabulary).
+         */
+        PlifAtom: {
+            /** Index */
+            index: number;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "HBD" | "HBA" | "HYD" | "POS" | "NEG" | "PI";
+        };
+        /**
+         * PlifRequest
+         * @description MD-2 — the protein-ligand interaction fingerprint lane.
+         *
+         *     ``source`` picks the trajectory the same way the analyze/hbond
+         *     routes do (the seeded synthetic demo or the inline coordinate
+         *     stack); ``ligand`` + ``protein`` are the typed selections — one
+         *     row per interaction-capable atom (index + ProLIF type).  The
+         *     engine's own ProLIF defaults (hydrophobic 4.5 A, H-bond 3.5 A,
+         *     ionic 4.0 A, pi 5.5 A) run every frame; the selections must be
+         *     non-empty, duplicate-free, in-range and disjoint (an atom is
+         *     either ligand or protein, never both).
+         */
+        PlifRequest: {
+            /** Coords */
+            coords?: number[][][] | null;
+            /**
+             * Drift Radians
+             * @default 0.05
+             */
+            drift_radians: number;
+            /** Flexible Residues */
+            flexible_residues?: number[] | null;
+            /** Ligand */
+            ligand: components["schemas"]["PlifAtom"][];
+            /**
+             * N Frames
+             * @default 80
+             */
+            n_frames: number;
+            /**
+             * N Residues
+             * @default 10
+             */
+            n_residues: number;
+            /**
+             * Noise
+             * @default 0.25
+             */
+            noise: number;
+            /** Protein */
+            protein: components["schemas"]["PlifAtom"][];
+            /**
+             * Seed
+             * @default 0
+             */
+            seed: number;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "synthetic" | "inline";
         };
         /** PopulationRequest */
         PopulationRequest: {
@@ -6512,10 +6757,19 @@ export interface components {
         /** StudyRequest */
         StudyRequest: {
             /**
+             * Dihedral Bins
+             * @default 36
+             */
+            dihedral_bins: number;
+            /** Dihedrals */
+            dihedrals?: components["schemas"]["DihedralSelection"][] | null;
+            /**
              * Drift Radians
              * @default 0.05
              */
             drift_radians: number;
+            /** Include */
+            include?: ("rdf" | "dihedrals")[] | null;
             /**
              * Mode
              * @default job
@@ -6537,6 +6791,20 @@ export interface components {
              * @default 0.25
              */
             noise: number;
+            /** Rdf A */
+            rdf_a?: number[] | null;
+            /** Rdf B */
+            rdf_b?: number[] | null;
+            /**
+             * Rdf Bins
+             * @default 50
+             */
+            rdf_bins: number;
+            /**
+             * Rdf R Max
+             * @default 10
+             */
+            rdf_r_max: number;
             /**
              * Seed
              * @default 0
@@ -9862,6 +10130,41 @@ export interface operations {
             };
         };
     };
+    cv_api_v1_md_cv_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CvRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     enm_api_v1_md_enm_post: {
         parameters: {
             query?: never;
@@ -9942,6 +10245,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["PcaRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    plif_api_v1_md_plif_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlifRequest"];
             };
         };
         responses: {

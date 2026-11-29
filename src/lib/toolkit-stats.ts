@@ -144,7 +144,16 @@
     re-measured at the FINAL fixed point after the round's roadmap +
     changelog ledger edits (the +58 over the r389 pin: 43 API + 15
     drift-guard tests). */
-export const SHIPPED_TEST_COUNT = 8703;
+/*  r391 re-true (measurement-last): the eleventh 3-item set landed
+    (MD-2 the plif lane: 16 API tests + the vitest pairs + the drift
+    guard, MD-3 the cv lane: 13 API tests + the vitest pairs + the
+    drift guard, MD-4 the rdf/dihedral include lane: 10 API tests +
+    the vitest pairs + the drift guard) -- 8,742 collected / 0 errors
+    (7,813 over the 278 test files + 929 doctest items over the 216
+    source modules), re-measured at the FINAL fixed point after the
+    round's roadmap + changelog ledger edits (the +39 over the r390
+    pin: exactly the eleventh set's three API suites). */
+export const SHIPPED_TEST_COUNT = 8742;
 
 /*  r366 (the part18 all-phases verification pass, the owner-directed
     firing): the collection re-measured LIVE at the r365 terminal
@@ -266,7 +275,12 @@ export const SHIPPED_TEST_COUNT = 8703;
     pair 5 + the sensitivity-client pair 9, the MD-1 HbondTimeline
     card pair 5 + the hbond-client pair 8; tsc 0 across the whole
     frontend, the regenerated api.d.ts included). */
-export const SHIPPED_COMPONENT_TEST_COUNT = 616;
+/*  r391 re-true (measurement-last): vitest 646/646 over 92 files
+    (the +30 over the r390 pin 616/85: the MD-2 plif-client pair 7 +
+    the PlifOccupancyCard pair 5, the MD-3 cv-client pair 7 + the
+    CvSeriesCard pair 6, the MD-4 RdfDihedralLane pair 5; tsc 0
+    across the whole frontend, the regenerated api.d.ts included). */
+export const SHIPPED_COMPONENT_TEST_COUNT = 646;
 
 /*  r366 re-true: the vitest suite re-measured live at the r365
     terminal -- 346/346 over 39 files (54.36s). The r361-era pin 337
@@ -482,7 +496,15 @@ export const SHIPPED_COMPONENT_TEST_COUNT = 616;
     the walked tree; measured at the FINAL fixed point, AFTER the
     round's own roadmap + changelog ledger edits -- the same reading
     the live page render takes). */
-export const SHIPPED_FILE_COUNT = 1992;
+/*  r391 re-true (measurement-last): 2,003 files / 558,670,393 B per
+    the replica walk. The eleventh set landed (+3 API batteries + 3
+    drift guards + 5 vitest pair files + the roadmap execution-log +
+    changelog ledger) + the round's own v1.2.262 ship joined the two
+    in-tree zip homes with the 8-newest trim keeping them; measured
+    at the FINAL fixed point, AFTER the round's own roadmap +
+    changelog ledger edits -- the same reading the live page render
+    takes). */
+export const SHIPPED_FILE_COUNT = 2003;
 
 /*  r366 re-true (measurement-last): the offline census replica
     re-walked the toolkit tree at the r365 terminal AFTER this
@@ -763,7 +785,14 @@ export const SHIPPED_FILE_COUNT = 1992;
     zip-home trim the disk wall forced — zips are never line-counted,
     so the trim moved no lines; measured at the FINAL fixed point,
     AFTER the round's own ledger edits). */
-export const SHIPPED_SOURCE_LINES = 627440;
+/*  r391 re-true (measurement-last): 630,056 lines (the +2,616 over
+    the r390 pin 627,440: the eleventh set's lanes -- the md route
+    module's three lanes + the md client + the page + their tests +
+    the round's roadmap execution-log entries + the CHANGELOG lead +
+    the notebooks' 1.2.262 re-execution + the regenerated api.d.ts;
+    zips are never line-counted, so the ship moved no lines; measured
+    at the FINAL fixed point, AFTER the round's own ledger edits). */
+export const SHIPPED_SOURCE_LINES = 630056;
 
 /*  r366-continuation re-true (measurement-last): the firing's
     close-out correction (the drift-guard figure 202 -> 130 and the

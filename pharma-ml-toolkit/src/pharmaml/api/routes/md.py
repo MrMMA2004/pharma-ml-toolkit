@@ -44,6 +44,16 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from pharmaml.exceptions import MDAnalysisError
+from pharmaml.md.cv import (
+    cv_angle,
+    cv_coordination,
+    cv_dihedral,
+    cv_distance,
+    cv_gyration,
+    cv_rmsd,
+    cv_table,
+    parse_plumed_cvs,
+)
 from pharmaml.md.dimred import trajectory_pca
 from pharmaml.md.enm import anm_fluctuations
 from pharmaml.md.hbond import (
@@ -56,10 +66,16 @@ from pharmaml.md.hbond import (
 )
 from pharmaml.md.metrics import (
     contact_map,
+    dihedral,
     native_contact_fraction,
+    radial_distribution_function,
     radius_of_gyration_trajectory,
     rmsd_trajectory,
     rmsf,
+)
+from pharmaml.md.plif import (
+    INTERACTION_ORDER,
+    interaction_fingerprint,
 )
 from pharmaml.md.trajectory import Topology, Trajectory, synthetic_trajectory
 from pharmaml.md.xvg import XvgSeries, metric_stats, moving_average, parse_xvg
@@ -87,11 +103,36 @@ class SyntheticRequest(BaseModel):
     )
 
 
+class DihedralSelection(BaseModel):
+    """MD-4 — one dihedral: the four distinct atom indices."""
+
+    atoms: list[int] = Field(min_length=4, max_length=4)
+
+
 class MDAnalyzeRequest(BaseModel):
     # renamed for a unique OpenAPI component name — see the note in
     # routes/applicability_domain.py
     coords: list[list[list[float]]] = Field(min_length=1, max_length=_MAX_FRAMES)
     masses: list[float] | None = Field(default=None, max_length=_MAX_ATOMS)
+    # MD-4 (the roadmap's row 35) — the optional structure selections:
+    # absent/None keeps the answer byte-identical to the pre-MD-4
+    # bundle (the regression clause); "rdf" adds the time-averaged
+    # g(r) curve, "dihedrals" the per-dihedral series + histogram.
+    include: list[Literal["rdf", "dihedrals"]] | None = Field(
+        default=None, min_length=1, max_length=2
+    )
+    rdf_a: list[int] | None = Field(
+        default=None, min_length=1, max_length=_MAX_ATOMS
+    )
+    rdf_b: list[int] | None = Field(
+        default=None, min_length=1, max_length=_MAX_ATOMS
+    )
+    rdf_r_max: float = Field(default=10.0, gt=0.0, le=50.0)
+    rdf_bins: int = Field(default=50, ge=5, le=200)
+    dihedrals: list[DihedralSelection] | None = Field(
+        default=None, min_length=1, max_length=100
+    )
+    dihedral_bins: int = Field(default=36, ge=12, le=180)
 
 
 class XvgRequest(BaseModel):
@@ -162,6 +203,107 @@ class HbondRequest(BaseModel):
     )
 
 
+class PlifAtom(BaseModel):
+    """MD-2 — one typed selection row: the ProLIF atom type rides the
+    index (the engine's own ``INTERACTION_TYPES`` vocabulary)."""
+
+    index: int = Field(ge=0, le=_MAX_ATOMS - 1)
+    type: Literal["HBD", "HBA", "HYD", "POS", "NEG", "PI"]
+
+
+class PlifRequest(BaseModel):
+    """MD-2 — the protein-ligand interaction fingerprint lane.
+
+    ``source`` picks the trajectory the same way the analyze/hbond
+    routes do (the seeded synthetic demo or the inline coordinate
+    stack); ``ligand`` + ``protein`` are the typed selections — one
+    row per interaction-capable atom (index + ProLIF type).  The
+    engine's own ProLIF defaults (hydrophobic 4.5 A, H-bond 3.5 A,
+    ionic 4.0 A, pi 5.5 A) run every frame; the selections must be
+    non-empty, duplicate-free, in-range and disjoint (an atom is
+    either ligand or protein, never both).
+    """
+
+    source: Literal["synthetic", "inline"]
+    # the synthetic knobs (source="synthetic"):
+    n_frames: int = Field(default=80, ge=1, le=_MAX_FRAMES)
+    seed: int = Field(default=0, ge=0, le=2**31 - 1)
+    n_residues: int = Field(default=10, ge=1, le=100)
+    noise: float = Field(default=0.25, ge=0.0, le=10.0)
+    drift_radians: float = Field(default=0.05, ge=0.0, le=3.0)
+    flexible_residues: list[int] | None = Field(
+        default=None, max_length=50
+    )
+    # the inline source (source="inline"):
+    coords: list[list[list[float]]] | None = Field(
+        default=None, min_length=1, max_length=_MAX_FRAMES
+    )
+    # the typed selections:
+    ligand: list[PlifAtom] = Field(min_length=1, max_length=_MAX_ATOMS)
+    protein: list[PlifAtom] = Field(min_length=1, max_length=_MAX_ATOMS)
+
+
+class CvSpec(BaseModel):
+    """MD-3 — one structured CV declaration.
+
+    The structured lane speaks the toolkit's own 0-based indices
+    (the PLUMED paste lane is 1-based per PLUMED semantics — an
+    honest, documented difference); ``action`` is the engine's own
+    ``PLUMED_ACTIONS`` vocabulary; ``atoms`` serves the geometric
+    CVs, ``group_a``/``group_b``/``r_0`` the COORDINATION CV, and
+    ``mass`` the GYRATION mass-weighting flag (needs topology
+    masses — the engine's own refusal otherwise).
+    """
+
+    name: str = Field(min_length=1, max_length=32)
+    action: Literal[
+        "DISTANCE", "ANGLE", "DIHEDRAL", "COORDINATION", "RMSD", "GYRATION"
+    ]
+    atoms: list[int] = Field(default_factory=list, max_length=_MAX_ATOMS)
+    group_a: list[int] | None = Field(
+        default=None, min_length=1, max_length=_MAX_ATOMS
+    )
+    group_b: list[int] | None = Field(
+        default=None, min_length=1, max_length=_MAX_ATOMS
+    )
+    r_0: float | None = Field(default=None, gt=0.0, le=50.0)
+    mass: bool = False
+
+
+class CvRequest(BaseModel):
+    """MD-3 — the collective-variables lane (PLUMED-style).
+
+    ``source`` picks the trajectory the same way the analyze route
+    does; the CVs come EITHER as a pasted ``plumed.dat``-style
+    ``definitions`` string (1-based PLUMED atom numbering, the
+    engine's own parser — its malformed-definition errors surface
+    verbatim) OR as structured ``specs`` rows (0-based indices).
+    Both at once is the route's own honest 422; neither is too.
+    """
+
+    source: Literal["synthetic", "inline"]
+    # the synthetic knobs (source="synthetic"):
+    n_frames: int = Field(default=80, ge=1, le=_MAX_FRAMES)
+    seed: int = Field(default=0, ge=0, le=2**31 - 1)
+    n_residues: int = Field(default=10, ge=1, le=100)
+    noise: float = Field(default=0.25, ge=0.0, le=10.0)
+    drift_radians: float = Field(default=0.05, ge=0.0, le=3.0)
+    flexible_residues: list[int] | None = Field(
+        default=None, max_length=50
+    )
+    # the inline source (source="inline"):
+    coords: list[list[list[float]]] | None = Field(
+        default=None, min_length=1, max_length=_MAX_FRAMES
+    )
+    # the CV declarations — either the PLUMED paste or the specs:
+    definitions: str | None = Field(
+        default=None, min_length=1, max_length=100_000
+    )
+    specs: list[CvSpec] | None = Field(
+        default=None, min_length=1, max_length=32
+    )
+
+
 class StudyRequest(BaseModel):
     n_frames: int = Field(default=60, ge=2, le=_MAX_FRAMES)
     seed: int = Field(default=0, ge=0, le=2**31 - 1)
@@ -170,6 +312,24 @@ class StudyRequest(BaseModel):
     drift_radians: float = Field(default=0.05, ge=0.0, le=3.0)
     title: str = "MD study"
     mode: Literal["job", "sync"] = "job"
+    # MD-4 (the roadmap's row 35) — the study job answers the same
+    # optional structure selections the analyze route takes; absent
+    # keeps the study body byte-identical to the pre-MD-4 shape.
+    include: list[Literal["rdf", "dihedrals"]] | None = Field(
+        default=None, min_length=1, max_length=2
+    )
+    rdf_a: list[int] | None = Field(
+        default=None, min_length=1, max_length=_MAX_ATOMS
+    )
+    rdf_b: list[int] | None = Field(
+        default=None, min_length=1, max_length=_MAX_ATOMS
+    )
+    rdf_r_max: float = Field(default=10.0, gt=0.0, le=50.0)
+    rdf_bins: int = Field(default=50, ge=5, le=200)
+    dihedrals: list[DihedralSelection] | None = Field(
+        default=None, min_length=1, max_length=100
+    )
+    dihedral_bins: int = Field(default=36, ge=12, le=180)
 
 
 @router.get("/catalog")
@@ -177,10 +337,15 @@ def catalog(request: Request) -> dict:
     return {
         "groups": [
             {"group": "trajectory", "routes": ["/synthetic", "/analyze"],
-             "backend": "pharmaml.md.trajectory + pharmaml.md.metrics"},
-            {"group": "interactions", "routes": ["/hbond"],
+             "backend": "pharmaml.md.trajectory + pharmaml.md.metrics "
+                        "(+ md/metrics rdf/dihedral on the include lane)"},
+            {"group": "interactions", "routes": ["/hbond", "/plif"],
              "backend": "pharmaml.md.hbond (the gmx hbond criterion + "
-                        "salt bridges)"},
+                        "salt bridges) + pharmaml.md.plif (the ProLIF "
+                        "typed-geometry fingerprint)"},
+            {"group": "collective-variables", "routes": ["/cv"],
+             "backend": "pharmaml.md.cv (PLUMED-style CVs + the "
+                        "plumed.dat parser)"},
             {"group": "xvg", "routes": ["/xvg"], "backend": "pharmaml.md.xvg"},
             {"group": "enm", "routes": ["/enm"], "backend": "pharmaml.md.enm"},
             {"group": "dimred", "routes": ["/pca"], "backend": "pharmaml.md.dimred"},
@@ -192,6 +357,86 @@ def catalog(request: Request) -> dict:
 
 def _topology_for(n_atoms: int) -> Topology:
     return Topology(atom_names=[f"A{i}" for i in range(n_atoms)])
+
+
+class _SourceTrajectory:
+    """The validated source the MD-2/MD-3 lanes share (a plain
+    attribute bag so both routes read the same stage-one rule)."""
+
+    def __init__(self, traj: Trajectory) -> None:
+        self.traj = traj
+
+
+def _trajectory_from_source(
+    lane: str,
+    *,
+    source: str,
+    coords: list[list[list[float]]] | None,
+    n_frames: int,
+    seed: int,
+    n_residues: int,
+    noise: float,
+    drift_radians: float,
+    flexible_residues: list[int] | None,
+) -> _SourceTrajectory:
+    """Resolve the inline/synthetic trajectory source (the analyze and
+    hbond routes' own stage-one rule, shared by the plif/cv lanes)."""
+    if source == "inline":
+        if coords is None:
+            raise HTTPException(
+                status_code=422,
+                detail="source 'inline' needs coords (frames x atoms x 3)",
+            )
+        try:
+            arr = np.asarray(coords, dtype=float)
+        except (TypeError, ValueError) as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        if arr.ndim != 3 or arr.shape[2] != 3:
+            raise HTTPException(
+                status_code=422,
+                detail="coords must be a frames x atoms x 3 array",
+            )
+        n_atoms = int(arr.shape[1])
+        if n_atoms > _MAX_ATOMS or arr.size > _MAX_COORD_ELEMENTS:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    f"coords too large for the inline path ({arr.shape[0]} x "
+                    f"{n_atoms}); limits: atoms <= {_MAX_ATOMS}, elements "
+                    f"<= {_MAX_COORD_ELEMENTS}"
+                ),
+            )
+        return _SourceTrajectory(
+            Trajectory(
+                coords=arr,
+                topology=Topology(
+                    atom_names=[f"A{i}" for i in range(n_atoms)]
+                ),
+            )
+        )
+    if coords is not None:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "source 'synthetic' builds its own trajectory — do not "
+                "also send coords"
+            ),
+        )
+    if flexible_residues is not None and not flexible_residues:
+        raise HTTPException(
+            status_code=422,
+            detail="flexible_residues must be non-empty when given",
+        )
+    kwargs: dict[str, Any] = {
+        "n_frames": n_frames,
+        "seed": seed,
+        "n_residues": n_residues,
+        "noise": noise,
+        "drift_radians": drift_radians,
+    }
+    if flexible_residues is not None:
+        kwargs["flexible_residues"] = tuple(flexible_residues)
+    return _SourceTrajectory(synthetic_trajectory(**kwargs))
 
 
 def _metric_bundle(traj: Trajectory) -> dict[str, Any]:
@@ -249,6 +494,134 @@ def synthetic(req: SyntheticRequest, request: Request) -> dict:
     return {"source": "synthetic", **_metric_bundle(traj)}
 
 
+def _check_indices(indices: list[int], n_atoms: int, label: str) -> list[int]:
+    """MD-4 — validate one atom-index list (in-range; the honest 422
+    names the offending index and the trajectory's own atom count)."""
+    for i in indices:
+        if not 0 <= i < n_atoms:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    f"{label} atom index {i} out of range for the "
+                    f"trajectory's {n_atoms} atoms (valid: 0..{n_atoms - 1})"
+                ),
+            )
+    return indices
+
+
+def _rdf_block(
+    traj: Trajectory,
+    a_idx: list[int],
+    b_idx: list[int],
+    *,
+    r_max: float,
+    bins: int,
+) -> dict[str, Any]:
+    """MD-4 — the time-averaged g(r) over the two requested groups
+    (the engine's own ``radial_distribution_function`` per frame; the
+    groups may overlap — a self g(r) is the ``gmx rdf`` default)."""
+    n_frames = len(traj)
+    acc = np.zeros(bins, dtype=float)
+    centers: np.ndarray | None = None
+    for frame in traj.coords:
+        centers, g = radial_distribution_function(
+            frame[a_idx], frame[b_idx], r_max=r_max, bins=bins
+        )
+        acc += g
+    assert centers is not None
+    return {
+        "r": json_safe([float(v) for v in centers]),
+        "g": json_safe([float(v) for v in acc / n_frames]),
+        "r_max": float(r_max),
+        "bins": int(bins),
+        "n_frames_averaged": int(n_frames),
+        "n_a": len(a_idx),
+        "n_b": len(b_idx),
+    }
+
+
+def _dihedral_blocks(
+    traj: Trajectory,
+    quads: list[DihedralSelection],
+    *,
+    bins: int,
+) -> list[dict[str, Any]]:
+    """MD-4 — the per-dihedral series + histogram (the engine's own
+    ``dihedral`` per frame; the histogram rides numpy's own edges over
+    the [-180, 180] window)."""
+    edges = np.linspace(-180.0, 180.0, bins + 1)
+    centers = 0.5 * (edges[:-1] + edges[1:])
+    rows: list[dict[str, Any]] = []
+    for quad in quads:
+        a, b, c, d = _check_indices(
+            list(quad.atoms), traj.n_atoms, "dihedral"
+        )
+        if len({a, b, c, d}) != 4:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    f"dihedral {quad.atoms} needs four distinct atoms"
+                ),
+            )
+        series = [
+            dihedral(frame[a], frame[b], frame[c], frame[d])
+            for frame in traj.coords
+        ]
+        counts, _ = np.histogram(series, bins=bins, range=(-180.0, 180.0))
+        rows.append(
+            {
+                "atoms": [int(a), int(b), int(c), int(d)],
+                "series": json_safe([float(v) for v in series]),
+                "histogram": {
+                    "bin_centers": json_safe(
+                        [float(v) for v in centers]
+                    ),
+                    "counts": json_safe([int(v) for v in counts]),
+                },
+            }
+        )
+    return rows
+
+
+def _structure_extras(traj: Trajectory, req: MDAnalyzeRequest | StudyRequest) -> dict[str, Any]:
+    """MD-4 — the ``include`` selections' answer blocks (empty when the
+    include list is absent: the answer stays byte-identical to the
+    pre-MD-4 bundle — the roadmap's own regression clause)."""
+    if not req.include:
+        return {}
+    extras: dict[str, Any] = {}
+    if "rdf" in req.include:
+        if req.rdf_a is None or req.rdf_b is None:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    "include 'rdf' needs both rdf_a and rdf_b atom-index "
+                    "lists (the g(r) groups — they may overlap; a self "
+                    "g(r) is the gmx rdf default)"
+                ),
+            )
+        extras["rdf"] = _rdf_block(
+            traj,
+            _check_indices(req.rdf_a, traj.n_atoms, "rdf_a"),
+            _check_indices(req.rdf_b, traj.n_atoms, "rdf_b"),
+            r_max=req.rdf_r_max,
+            bins=req.rdf_bins,
+        )
+    if "dihedrals" in req.include:
+        if not req.dihedrals:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    "include 'dihedrals' needs the dihedrals list (four "
+                    "distinct atom indices each)"
+                ),
+            )
+        extras["dihedrals"] = _dihedral_blocks(
+            traj, list(req.dihedrals), bins=req.dihedral_bins
+        )
+    return extras
+
+
 @router.post("/analyze")
 def analyze(req: MDAnalyzeRequest, request: Request) -> dict:
     try:
@@ -287,7 +660,8 @@ def analyze(req: MDAnalyzeRequest, request: Request) -> dict:
                 masses=masses,
             ),
         )
-        return {"source": "inline", **_metric_bundle(traj)}
+        extras = _structure_extras(traj, req)
+        return {"source": "inline", **_metric_bundle(traj), **extras}
     except MDAnalysisError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
@@ -440,6 +814,238 @@ def hbond(req: HbondRequest, request: Request) -> dict:
     }
 
 
+@router.post("/plif")
+def plif(req: PlifRequest, request: Request) -> dict:
+    """The protein-ligand interaction fingerprint lane (MD-2).
+
+    The roadmap's row 33: ``pharmaml.md.plif`` — the ProLIF-style
+    typed-geometry fingerprint (hydrophobic, H-bond both directions,
+    ionic, pi-stacking with the plane-normal test) — runs over every
+    frame of the same inline/synthetic trajectory sources the
+    analyze route accepts, sliced by the typed ligand/protein
+    selections.  The answer carries the per-frame fingerprint
+    matrix (bits + counts in the engine's own ``INTERACTION_ORDER``)
+    and the per-residue interaction census (which ligand-selection
+    row interacts with which protein-selection row, how many frames,
+    sorted worst-first).
+    """
+    source = _trajectory_from_source(
+        "plif",
+        source=req.source,
+        coords=req.coords,
+        n_frames=req.n_frames,
+        seed=req.seed,
+        n_residues=req.n_residues,
+        noise=req.noise,
+        drift_radians=req.drift_radians,
+        flexible_residues=req.flexible_residues,
+    )
+    traj = source.traj
+    lig_rows = [(row.index, row.type) for row in req.ligand]
+    prot_rows = [(row.index, row.type) for row in req.protein]
+    lig_indices = [i for i, _ in lig_rows]
+    prot_indices = [i for i, _ in prot_rows]
+    for label, indices in (("ligand", lig_indices), ("protein", prot_indices)):
+        for i in indices:
+            if not 0 <= i < traj.n_atoms:
+                raise HTTPException(
+                    status_code=422,
+                    detail=(
+                        f"{label} atom index {i} out of range for the "
+                        f"trajectory's {traj.n_atoms} atoms (valid: "
+                        f"0..{traj.n_atoms - 1})"
+                    ),
+                )
+        if len(set(indices)) != len(indices):
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    f"the {label} selection repeats an atom — each atom "
+                    f"appears at most once (got {sorted(indices)})"
+                ),
+            )
+    overlap = sorted(set(lig_indices) & set(prot_indices))
+    if overlap:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"the ligand and protein selections must be disjoint — "
+                f"atom(s) {overlap} appear in both"
+            ),
+        )
+    lig_types = [t for _, t in lig_rows]
+    prot_types = [t for _, t in prot_rows]
+    matrix: list[list[int]] = []
+    counts_rows: list[list[int]] = []
+    census: dict[tuple[int, int, str], int] = {}
+    for frame in traj.coords:
+        try:
+            fp = interaction_fingerprint(
+                frame[lig_indices],
+                lig_types,
+                frame[prot_indices],
+                prot_types,
+            )
+        except MDAnalysisError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        matrix.append([int(bool(b)) for b in fp.bits])
+        counts_rows.append([int(fp.counts[k]) for k in INTERACTION_ORDER])
+        for family in INTERACTION_ORDER:
+            for pair in fp.pairs[family]:
+                census[(pair[0], pair[1], family)] = (
+                    census.get((pair[0], pair[1], family), 0) + 1
+                )
+    n_frames = int(traj.n_frames)
+    census_rows = [
+        {
+            "ligand": int(i),
+            "protein": int(j),
+            "interaction": family,
+            "frames": int(count),
+            "occupancy": float(count) / n_frames,
+        }
+        for (i, j, family), count in sorted(
+            census.items(), key=lambda kv: (-kv[1], kv[0])
+        )
+    ]
+    totals = {
+        family: int(sum(1 for row in counts_rows if row[k] > 0))
+        for k, family in enumerate(INTERACTION_ORDER)
+    }
+    return {
+        "source": req.source,
+        "n_frames": n_frames,
+        "n_atoms": int(traj.n_atoms),
+        "n_ligand": len(lig_indices),
+        "n_protein": len(prot_indices),
+        "interaction_order": list(INTERACTION_ORDER),
+        "matrix": matrix,
+        "counts": counts_rows,
+        "census": census_rows,
+        "totals": totals,
+    }
+
+
+@router.post("/cv")
+def cv(req: CvRequest, request: Request) -> dict:
+    """The collective-variables lane (MD-3, PLUMED-style).
+
+    The roadmap's row 34: ``pharmaml.md.cv`` — the geometric /
+    coordination CVs (``DISTANCE`` / ``ANGLE`` / ``DIHEDRAL`` /
+    ``COORDINATION`` / ``RMSD`` / ``GYRATION``) over the same
+    inline/synthetic trajectory sources, declared EITHER as a pasted
+    ``plumed.dat``-style definitions string (the engine's own
+    parser, 1-based PLUMED atom numbering, its malformed-definition
+    errors surfaced verbatim) OR as structured specs (0-based
+    indices).  The answer is the engine's own ``CVTable`` (time
+    axis, per-CV series), the per-CV summary stats, and the
+    ``COLVAR`` text PLUMED's ``PRINT`` would have written.
+    """
+    source = _trajectory_from_source(
+        "cv",
+        source=req.source,
+        coords=req.coords,
+        n_frames=req.n_frames,
+        seed=req.seed,
+        n_residues=req.n_residues,
+        noise=req.noise,
+        drift_radians=req.drift_radians,
+        flexible_residues=req.flexible_residues,
+    )
+    traj = source.traj
+    if req.definitions is not None and req.specs is not None:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "pass either the PLUMED definitions or the structured "
+                "specs, not both"
+            ),
+        )
+    if req.definitions is None and req.specs is None:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "the cv lane needs the CV declarations — either the "
+                "PLUMED definitions text or the structured specs list"
+            ),
+        )
+    try:
+        if req.definitions is not None:
+            table = parse_plumed_cvs(traj, req.definitions)
+            mode = "plumed"
+        else:
+            cvs: dict[str, np.ndarray] = {}
+            spec_names = [spec.name for spec in req.specs or []]
+            if len(set(spec_names)) != len(spec_names):
+                raise MDAnalysisError(
+                    f"duplicate CV labels in {tuple(spec_names)}"
+                )
+            for spec in req.specs or []:
+                if spec.action == "DISTANCE":
+                    series = cv_distance(traj, spec.atoms)
+                elif spec.action == "ANGLE":
+                    series = cv_angle(traj, spec.atoms)
+                elif spec.action == "DIHEDRAL":
+                    series = cv_dihedral(traj, spec.atoms)
+                elif spec.action == "COORDINATION":
+                    if (
+                        spec.group_a is None
+                        or spec.group_b is None
+                        or spec.r_0 is None
+                    ):
+                        raise MDAnalysisError(
+                            "COORDINATION needs group_a, group_b and r_0 "
+                            "(the rational switching keywords D_0/NN/MM are "
+                            "not the honest subset)"
+                        )
+                    series = cv_coordination(
+                        traj,
+                        spec.group_a,
+                        spec.group_b,
+                        r_0=spec.r_0,
+                    )
+                elif spec.action == "RMSD":
+                    series = cv_rmsd(traj, spec.atoms)
+                else:  # GYRATION
+                    masses = (
+                        np.asarray(traj.topology.masses, dtype=float)
+                        if spec.mass
+                        else None
+                    )
+                    if spec.mass and traj.topology.masses is None:
+                        raise MDAnalysisError(
+                            "GYRATION mass=True needs topology masses, but "
+                            "this trajectory carries none"
+                        )
+                    series = cv_gyration(traj, spec.atoms, masses=masses)
+                cvs[spec.name] = series
+            table = cv_table(traj, cvs)
+            mode = "structured"
+    except MDAnalysisError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    stats = {
+        name: json_safe(
+            {
+                "mean": float(np.mean(table.series[:, k])),
+                "std": float(np.std(table.series[:, k])),
+                "min": float(np.min(table.series[:, k])),
+                "max": float(np.max(table.series[:, k])),
+            }
+        )
+        for k, name in enumerate(table.names)
+    }
+    return {
+        "source": req.source,
+        "n_frames": int(traj.n_frames),
+        "n_atoms": int(traj.n_atoms),
+        "n_cvs": int(table.n_cvs),
+        "definitions_mode": mode,
+        "table": table.to_dict(),
+        "stats": stats,
+        "colvar": table.to_colvar(),
+    }
+
+
 @router.post("/xvg")
 def xvg(req: XvgRequest, request: Request) -> dict:
     try:
@@ -531,8 +1137,10 @@ def _study_body(
     manager=None,
     job_id: str | None = None,
     cancel_event=None,
+    structure: StudyRequest | None = None,
 ) -> dict:
-    """Job/sync body: the full REAL metric suite + two figure artifacts."""
+    """Job/sync body: the full REAL metric suite + two figure artifacts
+    (+ the MD-4 structure extras when the request selected them)."""
     if cancel_event is not None and cancel_event.is_set():
         raise CancelledJob("Cancelled before the trajectory stage.")
 
@@ -556,6 +1164,9 @@ def _study_body(
     pca = trajectory_pca(traj, n_components=2)
     if cancel_event is not None and cancel_event.is_set():
         raise CancelledJob("Cancelled after the metric stage.")
+    # MD-4 — the study job answers the same structure selections the
+    # analyze route takes (absent: no extra keys, the body unchanged)
+    extras = _structure_extras(traj, structure) if structure is not None else {}
     metrics = {
         "n_frames": int(traj.n_frames),
         "n_atoms": int(traj.n_atoms),
@@ -592,7 +1203,7 @@ def _study_body(
                 )
                 artifacts.append(record.view())
     _report(95, "registering the artifacts")
-    return {"title": title, "seed": seed, "metrics": metrics, "artifacts": artifacts}
+    return {"title": title, "seed": seed, "metrics": metrics, "artifacts": artifacts, **extras}
 
 
 @router.post("/study")
@@ -604,6 +1215,7 @@ def study(req: StudyRequest, request: Request) -> dict:
                 req.n_frames, req.seed, req.n_residues, req.noise,
                 req.drift_radians, req.title,
                 artifact_store=request.app.state.artifact_store,
+                structure=req,
             ),
         }
     manager = request.app.state.job_manager
@@ -618,6 +1230,7 @@ def study(req: StudyRequest, request: Request) -> dict:
             "noise": req.noise,
             "drift_radians": req.drift_radians,
             "title": req.title,
+            "include": req.include,
         },
         n_frames=req.n_frames,
         seed=req.seed,
@@ -627,5 +1240,6 @@ def study(req: StudyRequest, request: Request) -> dict:
         title=req.title,
         artifact_store=request.app.state.artifact_store,
         manager=manager,
+        structure=req,
     )
     return {"mode": "job", "job": record.public()}

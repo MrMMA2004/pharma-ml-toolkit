@@ -17,7 +17,10 @@
  *   `radius_of_gyration_trajectory`, `native_contact_fraction`, the
  *   `contact_map` occupancy summary and `trajectory_pca`).
  * * `POST /api/v1/md/analyze` — `MDAnalyzeRequest` (the same metric
- *   bundle over inline `frames x atoms x 3` coordinates; a
+ *   bundle over inline `frames x atoms x 3` coordinates; MD-4 adds
+ *   the optional `include` selections — `"rdf"` the time-averaged
+ *   g(r) curve over two atom groups, `"dihedrals"` the per-dihedral
+ *   series + histogram — absent keeps the answer byte-identical; a
  *   non-3D or oversized array is the validator's own honest 422).
  * * `POST /api/v1/md/xvg` — `XvgRequest` (the REAL `parse_xvg` over
  *   pasted GROMACS `.xvg` text with `metric_stats` +
@@ -34,6 +37,20 @@
  *   salt-bridge timeline — over the same inline/synthetic sources
  *   the analyze route takes; the selection rules stay the engine's
  *   own honest 422s).
+ * * `POST /api/v1/md/plif` — `PlifRequest` (MD-2 — the protein-ligand
+ *   interaction fingerprint lane over the REAL ProLIF-style
+ *   typed-geometry engine: the per-frame fingerprint matrix in the
+ *   engine's own `INTERACTION_ORDER`, the per-frame pair counts, and
+ *   the per-residue interaction census (ligand-selection row x
+ *   protein-selection row, frames + occupancy, worst-first) over the
+ *   same inline/synthetic sources).
+ * * `POST /api/v1/md/cv` — `CvRequest` (MD-3 — the PLUMED-style
+ *   collective-variables lane over the REAL `md/cv` engine: the
+ *   pasted `plumed.dat` definitions text (1-based PLUMED numbering,
+ *   the engine's own parser) OR the structured specs rows (0-based
+ *   toolkit indices); the answer is the engine's own `CVTable`
+ *   (time + names + series), the per-CV summary stats, and the
+ *   `COLVAR` text PLUMED's `PRINT` would have written).
  * * `POST /api/v1/md/study` — `StudyRequest` (the full bundle as a
  *   managed job: the synthetic trajectory, the metric suite, and
  *   two REAL figures rendered by `viz.md_plots.plot_md_series`,
@@ -69,6 +86,8 @@ type XvgRequest = components["schemas"]["XvgRequest"];
 type EnmRequest = components["schemas"]["EnmRequest"];
 type PcaRequest = components["schemas"]["PcaRequest"];
 type HbondRequest = components["schemas"]["HbondRequest"];
+type PlifRequest = components["schemas"]["PlifRequest"];
+type CvRequest = components["schemas"]["CvRequest"];
 type StudyRequest = components["schemas"]["StudyRequest"];
 type MdSeriesRequest = components["schemas"]["MdSeriesRequest"];
 type VisualizationTableRequest =
@@ -105,7 +124,9 @@ export interface TrajectoryPcaView {
 /**
  * The REAL metric bundle both trajectory lanes return
  * (`_metric_bundle`'s own keys; `source` distinguishes the seeded
- * demo path from the inline coordinate path).
+ * demo path from the inline coordinate path; MD-4's optional
+ * structure blocks ride as null when the include selection was
+ * absent — never a fabricated curve).
  */
 export interface MetricBundleView {
   readonly source: "synthetic" | "inline";
@@ -117,6 +138,8 @@ export interface MetricBundleView {
   readonly native_contact_fraction: readonly number[];
   readonly contact_map: ContactMapSummaryView;
   readonly pca: TrajectoryPcaView;
+  readonly rdf: RdfView | null;
+  readonly dihedrals: readonly DihedralRowView[] | null;
 }
 
 /** `metric_stats()` — mean / population std / cv (all null-aware). */
@@ -213,17 +236,101 @@ export interface StudyMetricsView {
   readonly pca_explained_variance_ratio: readonly number[];
 }
 
+/** One MD-4 g(r) curve block — the route's own keys. */
+export interface RdfView {
+  readonly r: readonly number[];
+  readonly g: readonly number[];
+  readonly r_max: number;
+  readonly bins: number;
+  readonly n_frames_averaged: number;
+  readonly n_a: number;
+  readonly n_b: number;
+}
+
+/** One MD-4 dihedral row — the route's own keys. */
+export interface DihedralRowView {
+  readonly atoms: readonly number[];
+  readonly series: readonly number[];
+  readonly histogram: {
+    readonly bin_centers: readonly number[];
+    readonly counts: readonly number[];
+  };
+}
+
+/** One MD-2 census row — which selection-row pair interacted, how long. */
+export interface PlifCensusRowView {
+  readonly ligand: number;
+  readonly protein: number;
+  readonly interaction: string;
+  readonly frames: number;
+  readonly occupancy: number;
+}
+
+/**
+ * The `POST /api/v1/md/plif` answer — the per-frame fingerprint
+ * matrix (bits + counts in the engine's own `INTERACTION_ORDER`),
+ * the per-residue interaction census (worst-first), and the
+ * frames-with-any totals per family.
+ */
+export interface PlifResponse {
+  readonly source: "synthetic" | "inline";
+  readonly n_frames: number;
+  readonly n_atoms: number;
+  readonly n_ligand: number;
+  readonly n_protein: number;
+  readonly interaction_order: readonly string[];
+  readonly matrix: readonly (readonly number[])[];
+  readonly counts: readonly (readonly number[])[];
+  readonly census: readonly PlifCensusRowView[];
+  readonly totals: Readonly<Record<string, number>>;
+}
+
+/** One CV's summary stats row — the route's own stats block. */
+export interface CvStatsView {
+  readonly mean: number;
+  readonly std: number;
+  readonly min: number;
+  readonly max: number;
+}
+
+/** The engine's own `CVTable` dict — the route's `table` block. */
+export interface CvTableView {
+  readonly time: readonly number[];
+  readonly names: readonly string[];
+  readonly series: readonly (readonly number[])[];
+  readonly source: string;
+}
+
+/**
+ * The `POST /api/v1/md/cv` answer — the engine's own CVTable, the
+ * per-CV summary stats, and the `COLVAR` text PLUMED's `PRINT`
+ * would have written.
+ */
+export interface CvResponse {
+  readonly source: "synthetic" | "inline";
+  readonly n_frames: number;
+  readonly n_atoms: number;
+  readonly n_cvs: number;
+  readonly definitions_mode: "plumed" | "structured";
+  readonly table: CvTableView;
+  readonly stats: Readonly<Record<string, CvStatsView>>;
+  readonly colvar: string;
+}
+
 /**
  * The study body — the shape BOTH lanes return (the sync answer and
  * the COMPLETED job's REST `result` payload; the page relays the
  * authoritative REST result through the jobs client, never the WS
- * event payload alone).
+ * event payload alone; MD-4's optional structure blocks ride as null
+ * when the include selection was absent).
  */
 export interface StudyBodyView {
   readonly title: string;
   readonly seed: number;
   readonly metrics: StudyMetricsView;
   readonly artifacts: readonly ArtifactView[];
+  readonly rdf: RdfView | null;
+  readonly dihedrals: readonly DihedralRowView[] | null;
 }
 
 /** The sync-mode study answer. */
@@ -264,6 +371,15 @@ export interface AnalyzeOptions {
   /** The `frames x atoms x 3` coordinate stack (the route's own cap). */
   readonly coords: readonly (readonly (readonly number[])[])[];
   readonly masses: readonly number[] | null;
+  /** MD-4 — the optional structure selections (null keeps the answer
+   * byte-identical to the pre-MD-4 bundle). */
+  readonly include?: readonly ("rdf" | "dihedrals")[] | null;
+  readonly rdfA?: readonly number[] | null;
+  readonly rdfB?: readonly number[] | null;
+  readonly rdfRMax?: number;
+  readonly rdfBins?: number;
+  readonly dihedrals?: readonly (readonly number[])[] | null;
+  readonly dihedralBins?: number;
 }
 
 export interface XvgOptions {
@@ -318,6 +434,71 @@ export interface StudyOptions {
   readonly driftRadians: number;
   readonly title: string;
   readonly mode: "job" | "sync";
+  /** MD-4 — the optional structure selections on the study lane too. */
+  readonly include?: readonly ("rdf" | "dihedrals")[] | null;
+  readonly rdfA?: readonly number[] | null;
+  readonly rdfB?: readonly number[] | null;
+  readonly rdfRMax?: number;
+  readonly rdfBins?: number;
+  readonly dihedrals?: readonly (readonly number[])[] | null;
+  readonly dihedralBins?: number;
+}
+
+/** One MD-2 typed selection row — the ProLIF atom type rides the index. */
+export interface PlifAtomOptions {
+  readonly index: number;
+  readonly type: "HBD" | "HBA" | "HYD" | "POS" | "NEG" | "PI";
+}
+
+export interface PlifOptions {
+  /** Which trajectory the lane reads (the analyze route's own rule). */
+  readonly source: "synthetic" | "inline";
+  /** The seeded-demo knobs (read when source="synthetic"). */
+  readonly nFrames?: number;
+  readonly seed?: number;
+  readonly nResidues?: number;
+  readonly noise?: number;
+  readonly driftRadians?: number;
+  readonly flexibleResidues?: readonly number[] | null;
+  /** The inline `frames x atoms x 3` stack (required when source="inline"). */
+  readonly coords: readonly (readonly (readonly number[])[])[] | null;
+  /** The typed selections (non-empty, duplicate-free, disjoint). */
+  readonly ligand: readonly PlifAtomOptions[];
+  readonly protein: readonly PlifAtomOptions[];
+}
+
+/** One MD-3 structured CV row (0-based indices — the PLUMED paste is 1-based). */
+export interface CvSpecOptions {
+  readonly name: string;
+  readonly action:
+    | "DISTANCE"
+    | "ANGLE"
+    | "DIHEDRAL"
+    | "COORDINATION"
+    | "RMSD"
+    | "GYRATION";
+  readonly atoms: readonly number[];
+  readonly groupA?: readonly number[] | null;
+  readonly groupB?: readonly number[] | null;
+  readonly r0?: number | null;
+  readonly mass?: boolean;
+}
+
+export interface CvOptions {
+  /** Which trajectory the lane reads (the analyze route's own rule). */
+  readonly source: "synthetic" | "inline";
+  /** The seeded-demo knobs (read when source="synthetic"). */
+  readonly nFrames?: number;
+  readonly seed?: number;
+  readonly nResidues?: number;
+  readonly noise?: number;
+  readonly driftRadians?: number;
+  readonly flexibleResidues?: readonly number[] | null;
+  /** The inline `frames x atoms x 3` stack (required when source="inline"). */
+  readonly coords: readonly (readonly (readonly number[])[])[] | null;
+  /** The CV declarations — the PLUMED paste OR the structured specs. */
+  readonly definitions?: string | null;
+  readonly specs?: readonly CvSpecOptions[] | null;
 }
 
 /** The md-series figure lane's named `.xvg` series + labels. */
@@ -403,6 +584,25 @@ export const mdApi = {
         frame.map((atom) => [...atom]),
       ),
       masses: options.masses === null ? null : [...options.masses],
+      include:
+        options.include === null || options.include === undefined
+          ? null
+          : [...options.include],
+      rdf_a:
+        options.rdfA === null || options.rdfA === undefined
+          ? null
+          : [...options.rdfA],
+      rdf_b:
+        options.rdfB === null || options.rdfB === undefined
+          ? null
+          : [...options.rdfB],
+      rdf_r_max: options.rdfRMax ?? 10.0,
+      rdf_bins: options.rdfBins ?? 50,
+      dihedrals:
+        options.dihedrals === null || options.dihedrals === undefined
+          ? null
+          : options.dihedrals.map((atoms) => ({ atoms: [...atoms] })),
+      dihedral_bins: options.dihedralBins ?? 36,
     };
     const raw = (await api.post(
       "/api/v1/md/analyze",
@@ -515,6 +715,111 @@ export const mdApi = {
   },
 
   /**
+   * `POST /api/v1/md/plif` — MD-2's protein-ligand interaction
+   * fingerprint lane over the REAL ProLIF-style typed-geometry engine:
+   * the per-frame fingerprint matrix in the engine's own
+   * `INTERACTION_ORDER`, the per-frame pair counts, and the
+   * per-residue interaction census (worst-first) over the same
+   * inline/synthetic sources the analyze route takes. The selection
+   * rules (out-of-range, repeated, overlapping selections) stay the
+   * route's own honest 422s, surfaced verbatim.
+   */
+  async plif(options: PlifOptions): Promise<PlifResponse> {
+    const request: PlifRequest = {
+      source: options.source,
+      n_frames: options.nFrames ?? 80,
+      seed: options.seed ?? 0,
+      n_residues: options.nResidues ?? 10,
+      noise: options.noise ?? 0.25,
+      drift_radians: options.driftRadians ?? 0.05,
+      flexible_residues:
+        options.flexibleResidues === null || options.flexibleResidues === undefined
+          ? null
+          : [...options.flexibleResidues],
+      coords:
+        options.coords === null || options.coords === undefined
+          ? null
+          : options.coords.map((frame) =>
+              frame.map((atom) => [...atom]),
+            ),
+      ligand: options.ligand.map((row) => ({
+        index: row.index,
+        type: row.type,
+      })),
+      protein: options.protein.map((row) => ({
+        index: row.index,
+        type: row.type,
+      })),
+    };
+    const raw = (await api.post(
+      "/api/v1/md/plif",
+      request,
+    )) as Record<string, unknown>;
+    return parsePlifResponse(raw, "plif");
+  },
+
+  /**
+   * `POST /api/v1/md/cv` — MD-3's PLUMED-style collective-variables
+   * lane over the REAL `md/cv` engine: the pasted `plumed.dat`
+   * definitions text (1-based PLUMED numbering, the engine's own
+   * parser — malformed definitions surface its own errors verbatim)
+   * OR the structured specs rows (0-based toolkit indices). The
+   * answer is the engine's own CVTable, the per-CV summary stats and
+   * the COLVAR text; both-at-once and neither are the route's own
+   * honest 422s.
+   */
+  async cv(options: CvOptions): Promise<CvResponse> {
+    const request: CvRequest = {
+      source: options.source,
+      n_frames: options.nFrames ?? 80,
+      seed: options.seed ?? 0,
+      n_residues: options.nResidues ?? 10,
+      noise: options.noise ?? 0.25,
+      drift_radians: options.driftRadians ?? 0.05,
+      flexible_residues:
+        options.flexibleResidues === null || options.flexibleResidues === undefined
+          ? null
+          : [...options.flexibleResidues],
+      coords:
+        options.coords === null || options.coords === undefined
+          ? null
+          : options.coords.map((frame) =>
+              frame.map((atom) => [...atom]),
+            ),
+      definitions:
+        options.definitions === null || options.definitions === undefined
+          ? null
+          : options.definitions,
+      specs:
+        options.specs === null || options.specs === undefined
+          ? null
+          : options.specs.map((spec) => ({
+              name: spec.name,
+              action: spec.action,
+              atoms: [...spec.atoms],
+              group_a:
+                spec.groupA === null || spec.groupA === undefined
+                  ? null
+                  : [...spec.groupA],
+              group_b:
+                spec.groupB === null || spec.groupB === undefined
+                  ? null
+                  : [...spec.groupB],
+              r_0:
+                spec.r0 === null || spec.r0 === undefined
+                  ? null
+                  : spec.r0,
+              mass: spec.mass === true,
+            })),
+    };
+    const raw = (await api.post(
+      "/api/v1/md/cv",
+      request,
+    )) as Record<string, unknown>;
+    return parseCvResponse(raw, "cv");
+  },
+
+  /**
    * `POST /api/v1/md/study` — the full bundle as a managed job: the
    * synthetic trajectory, the REAL metric suite and two REAL figure
    * artifacts. The default job lane publishes honest `job.progress`
@@ -533,6 +838,25 @@ export const mdApi = {
       drift_radians: options.driftRadians,
       title: options.title,
       mode: options.mode,
+      include:
+        options.include === null || options.include === undefined
+          ? null
+          : [...options.include],
+      rdf_a:
+        options.rdfA === null || options.rdfA === undefined
+          ? null
+          : [...options.rdfA],
+      rdf_b:
+        options.rdfB === null || options.rdfB === undefined
+          ? null
+          : [...options.rdfB],
+      rdf_r_max: options.rdfRMax ?? 10.0,
+      rdf_bins: options.rdfBins ?? 50,
+      dihedrals:
+        options.dihedrals === null || options.dihedrals === undefined
+          ? null
+          : options.dihedrals.map((atoms) => ({ atoms: [...atoms] })),
+      dihedral_bins: options.dihedralBins ?? 36,
     };
     const raw = (await api.post(
       "/api/v1/md/study",
@@ -781,6 +1105,8 @@ export function parseMetricBundle(
     native_contact_fraction: q,
     contact_map: parseContactMapSummary(r["contact_map"], `${what} contact_map`),
     pca: parseTrajectoryPca(r["pca"], `${what} pca`),
+    rdf: parseRdfView(r["rdf"], `${what} rdf`),
+    dihedrals: parseDihedralRows(r["dihedrals"], `${what} dihedrals`, nFrames),
   };
 }
 
@@ -813,6 +1139,309 @@ export function parseXvgResponse(
     values,
     stats: parseXvgStats(r["stats"], `${what} stats`),
     moving_average: movingAverage,
+  };
+}
+
+/** Narrow one MD-4 g(r) block (absent in the payload -> null). */
+function parseRdfView(raw: unknown, what: string): RdfView | null {
+  if (raw === null || raw === undefined) {
+    return null;
+  }
+  const r = expectObject(raw, what);
+  const rMax = asNumber(r["r_max"]);
+  const bins = asNumber(r["bins"]);
+  const framesAvg = asNumber(r["n_frames_averaged"]);
+  const nA = asNumber(r["n_a"]);
+  const nB = asNumber(r["n_b"]);
+  if (
+    rMax === null || bins === null || framesAvg === null ||
+    nA === null || nB === null
+  ) {
+    throw new Error(`${what}: a scalar field is not a finite number`);
+  }
+  const rr = numberArray(r["r"], `${what} r`, 1, 200);
+  const g = numberArray(r["g"], `${what} g`, 1, 200);
+  if (rr.length !== bins || g.length !== bins) {
+    throw new Error(
+      `${what}: the curve carries ${rr.length} points, the route binned ${bins}`,
+    );
+  }
+  return {
+    r: rr, g, r_max: rMax, bins,
+    n_frames_averaged: framesAvg, n_a: nA, n_b: nB,
+  };
+}
+
+/** Narrow the MD-4 dihedral rows (absent in the payload -> null). */
+function parseDihedralRows(
+  raw: unknown,
+  what: string,
+  nFrames: number,
+): DihedralRowView[] | null {
+  if (raw === null || raw === undefined) {
+    return null;
+  }
+  if (!Array.isArray(raw)) {
+    throw new Error(`${what}: dihedrals is not an array`);
+  }
+  return raw.map((rowRaw, i) => {
+    const row = expectObject(rowRaw, `${what} dihedrals[${i}]`);
+    const atomsRaw = row["atoms"];
+    if (!Array.isArray(atomsRaw) || atomsRaw.length !== 4) {
+      throw new Error(
+        `${what} dihedrals[${i}]: atoms is not a four-index array`,
+      );
+    }
+    const atoms = atomsRaw.map((v, j) => {
+      const n = asNumber(v);
+      if (n === null) {
+        throw new Error(
+          `${what} dihedrals[${i}].atoms[${j}] is not a finite number`,
+        );
+      }
+      return n;
+    });
+    const series = numberArray(
+      row["series"], `${what} dihedrals[${i}] series`, 1, 2000,
+    );
+    if (series.length !== nFrames) {
+      throw new Error(
+        `${what} dihedrals[${i}]: the series carries ${series.length} points, the trajectory has ${nFrames} frames`,
+      );
+    }
+    const h = expectObject(row["histogram"], `${what} dihedrals[${i}] histogram`);
+    const centers = numberArray(
+      h["bin_centers"], `${what} dihedrals[${i}] histogram.bin_centers`, 1, 180,
+    );
+    const counts = numberArray(
+      h["counts"], `${what} dihedrals[${i}] histogram.counts`, 1, 180,
+    );
+    if (centers.length !== counts.length) {
+      throw new Error(
+        `${what} dihedrals[${i}]: the histogram carries ${centers.length} centers but ${counts.length} counts`,
+      );
+    }
+    if (counts.reduce((a, b) => a + b, 0) !== nFrames) {
+      throw new Error(
+        `${what} dihedrals[${i}]: the histogram counts ${counts.reduce((a, b) => a + b, 0)} frames, the series carries ${nFrames}`,
+      );
+    }
+    return { atoms, series, histogram: { bin_centers: centers, counts } };
+  });
+}
+
+/**
+ * Narrow the `POST /plif` answer — the per-frame fingerprint matrix
+ * (every row a 0/1 code in the engine's own order), the census rows
+ * (worst-first, occupancy <= 1), and the frames-with-any totals.
+ */
+export function parsePlifResponse(
+  raw: unknown,
+  what: string,
+): PlifResponse {
+  const r = expectObject(raw, what);
+  const source = r["source"];
+  if (source !== "synthetic" && source !== "inline") {
+    throw new Error(`${what}: source is not "synthetic" or "inline"`);
+  }
+  const nFrames = asNumber(r["n_frames"]);
+  const nAtoms = asNumber(r["n_atoms"]);
+  const nLigand = asNumber(r["n_ligand"]);
+  const nProtein = asNumber(r["n_protein"]);
+  if (
+    nFrames === null || nAtoms === null || nLigand === null ||
+    nProtein === null
+  ) {
+    throw new Error(`${what}: a scalar field is not a finite number`);
+  }
+  const orderRaw = r["interaction_order"];
+  if (!Array.isArray(orderRaw) || orderRaw.length !== 5) {
+    throw new Error(
+      `${what}: interaction_order is not the engine's five-family list`,
+    );
+  }
+  const interactionOrder = orderRaw.map((v, i) => {
+    if (typeof v !== "string") {
+      throw new Error(`${what} interaction_order[${i}] is not a string`);
+    }
+    return v;
+  });
+  const matrixRaw = r["matrix"];
+  if (!Array.isArray(matrixRaw)) {
+    throw new Error(`${what}: matrix is not an array`);
+  }
+  const matrix = matrixRaw.map((rowRaw, i) => {
+    const row = numberArray(rowRaw, `${what} matrix[${i}]`, 5, 5);
+    if (row.some((v) => v !== 0 && v !== 1)) {
+      throw new Error(`${what} matrix[${i}] carries a non-bit entry`);
+    }
+    return row;
+  });
+  if (matrix.length !== nFrames) {
+    throw new Error(
+      `${what}: the matrix carries ${matrix.length} rows, the trajectory has ${nFrames} frames`,
+    );
+  }
+  const countsRaw = r["counts"];
+  if (!Array.isArray(countsRaw)) {
+    throw new Error(`${what}: counts is not an array`);
+  }
+  const counts = countsRaw.map((rowRaw, i) =>
+    numberArray(rowRaw, `${what} counts[${i}]`, 5, 5),
+  );
+  if (counts.length !== nFrames) {
+    throw new Error(
+      `${what}: the counts carry ${counts.length} rows, the trajectory has ${nFrames} frames`,
+    );
+  }
+  const censusRaw = r["census"];
+  if (!Array.isArray(censusRaw)) {
+    throw new Error(`${what}: census is not an array`);
+  }
+  const census = censusRaw.map((rowRaw, i) => {
+    const row = expectObject(rowRaw, `${what} census[${i}]`);
+    const ligand = asNumber(row["ligand"]);
+    const protein = asNumber(row["protein"]);
+    const frames = asNumber(row["frames"]);
+    const occupancy = asNumber(row["occupancy"]);
+    const interaction = row["interaction"];
+    if (
+      ligand === null || protein === null || frames === null ||
+      occupancy === null
+    ) {
+      throw new Error(
+        `${what} census[${i}]: a row field is not a finite number`,
+      );
+    }
+    if (typeof interaction !== "string") {
+      throw new Error(`${what} census[${i}]: interaction is not a string`);
+    }
+    if (ligand >= nLigand || protein >= nProtein) {
+      throw new Error(
+        `${what} census[${i}]: a selection row index is out of range`,
+      );
+    }
+    if (frames > nFrames || occupancy < 0 || occupancy > 1) {
+      throw new Error(
+        `${what} census[${i}]: the occupancy is out of range`,
+      );
+    }
+    return { ligand, protein, interaction, frames, occupancy };
+  });
+  const totalsRaw = r["totals"];
+  const totalsObj = expectObject(totalsRaw, `${what} totals`);
+  const totals: Record<string, number> = {};
+  for (const key of interactionOrder) {
+    const v = asNumber(totalsObj[key]);
+    if (v === null || v > nFrames) {
+      throw new Error(
+        `${what} totals: ${key} is not a frames-with-any count`,
+      );
+    }
+    totals[key] = v;
+  }
+  return {
+    source,
+    n_frames: nFrames,
+    n_atoms: nAtoms,
+    n_ligand: nLigand,
+    n_protein: nProtein,
+    interaction_order: interactionOrder,
+    matrix,
+    counts,
+    census,
+    totals,
+  };
+}
+
+/**
+ * Narrow the `POST /cv` answer — the engine's own CVTable (a series
+ * row per frame, one column per named CV), the per-CV stats, and
+ * the COLVAR text.
+ */
+export function parseCvResponse(
+  raw: unknown,
+  what: string,
+): CvResponse {
+  const r = expectObject(raw, what);
+  const source = r["source"];
+  if (source !== "synthetic" && source !== "inline") {
+    throw new Error(`${what}: source is not "synthetic" or "inline"`);
+  }
+  const mode = r["definitions_mode"];
+  if (mode !== "plumed" && mode !== "structured") {
+    throw new Error(`${what}: definitions_mode is neither plumed nor structured`);
+  }
+  const nFrames = asNumber(r["n_frames"]);
+  const nAtoms = asNumber(r["n_atoms"]);
+  const nCvs = asNumber(r["n_cvs"]);
+  if (nFrames === null || nAtoms === null || nCvs === null) {
+    throw new Error(`${what}: a scalar field is not a finite number`);
+  }
+  const t = expectObject(r["table"], `${what} table`);
+  const time = numberArray(t["time"], `${what} table.time`, 1, 2000);
+  const namesRaw = t["names"];
+  if (!Array.isArray(namesRaw) || namesRaw.length !== nCvs) {
+    throw new Error(
+      `${what}: the table carries ${(namesRaw as unknown[]).length} names, n_cvs is ${nCvs}`,
+    );
+  }
+  const names = namesRaw.map((v, i) => {
+    if (typeof v !== "string") {
+      throw new Error(`${what} table.names[${i}] is not a string`);
+    }
+    return v;
+  });
+  const seriesRaw = t["series"];
+  if (!Array.isArray(seriesRaw)) {
+    throw new Error(`${what}: table.series is not an array`);
+  }
+  const series = seriesRaw.map((rowRaw, i) =>
+    numberArray(rowRaw, `${what} table.series[${i}]`, 1, 32),
+  );
+  if (series.length !== nFrames) {
+    throw new Error(
+      `${what}: the table carries ${series.length} rows, the trajectory has ${nFrames} frames`,
+    );
+  }
+  if (series.some((row) => row.length !== nCvs)) {
+    throw new Error(
+      `${what}: a series row does not carry the declared ${nCvs} CVs`,
+    );
+  }
+  const tableSource = t["source"];
+  if (typeof tableSource !== "string") {
+    throw new Error(`${what}: table.source is not a string`);
+  }
+  const statsRaw = r["stats"];
+  const stats = expectObject(statsRaw, `${what} stats`);
+  const statRows: Record<string, CvStatsView> = {};
+  for (const name of names) {
+    const s = expectObject(stats[name], `${what} stats[${name}]`);
+    const mean = asNumber(s["mean"]);
+    const std = asNumber(s["std"]);
+    const min = asNumber(s["min"]);
+    const max = asNumber(s["max"]);
+    if (mean === null || std === null || min === null || max === null) {
+      throw new Error(
+        `${what} stats[${name}]: a summary field is not a finite number`,
+      );
+    }
+    statRows[name] = { mean, std, min, max };
+  }
+  const colvar = r["colvar"];
+  if (typeof colvar !== "string" || !colvar.startsWith("#! FIELDS")) {
+    throw new Error(`${what}: colvar is not the engine's COLVAR text`);
+  }
+  return {
+    source,
+    n_frames: nFrames,
+    n_atoms: nAtoms,
+    n_cvs: nCvs,
+    definitions_mode: mode,
+    table: { time, names, series, source: tableSource },
+    stats: statRows,
+    colvar,
   };
 }
 
@@ -1028,6 +1657,11 @@ export function parseStudyBody(
   const artifacts = artifactsRaw.map((item, i) =>
     parseArtifactView(item, `${what} artifacts[${i}]`),
   );
+  const nFramesMetric = nFrames;
+  const rdf = parseRdfView(r["rdf"], `${what} rdf`);
+  const dihedrals = parseDihedralRows(
+    r["dihedrals"], `${what} dihedrals`, nFramesMetric,
+  );
   return {
     title,
     seed,
@@ -1043,6 +1677,8 @@ export function parseStudyBody(
       pca_explained_variance_ratio: variance,
     },
     artifacts,
+    rdf,
+    dihedrals,
   };
 }
 

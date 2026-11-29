@@ -104,7 +104,7 @@ def test_the_contract_carries_the_seven_new_paths() -> None:
     # rl-optimize path); 152 -> 153 by the r385 GEN-4 mcts-optimize path
     # 153 -> 155 by the r385 sixth 3-item set (the DOCK-2 campaign pair: the
     # POST /api/v1/docking/campaign run path + the GET census read path)
-    assert len(paths) == 163, f"the contract drifted: {len(paths)} paths "  # trued r390: +3 the PK-3 ddi + PK-4 sensitivity + MD-1 hbond paths
+    assert len(paths) == 165, f"the contract drifted: {len(paths)} paths "  # trued r391: +2 the MD-2 plif + MD-3 cv paths (163 at r390)
     # 87 by the r365 part18 lanes; 87 -> 96 by the r367 part18 §5
     # DL architecture expansion (the four pairs' request DTOs)
     # 96 -> 97 by the r375 ML-3 train-lane split section (the
@@ -120,7 +120,7 @@ def test_the_contract_carries_the_seven_new_paths() -> None:
     # 107 -> 108 by the r385 GEN-4 MctsOptimizeRequest DTO
     # 108 -> 110 by the r385 sixth 3-item set (the DOCK-2 CampaignRequest +
     # PdbqtLigand DTOs; MctsOptimizeRequest rode the 107 -> 108 GEN-4 export)
-    assert len(schema["components"]["schemas"]) == 118  # trued r390: +4 the DdiRequest + SensitivityRequest + HbondRequest + HbondDonor DTOs
+    assert len(schema["components"]["schemas"]) == 123  # trued r391: +5 the PlifAtom + PlifRequest + CvSpec + CvRequest + DihedralSelection DTOs (118 at r390)
     for path in (
         "/api/v1/rsm/registry",
         "/api/v1/rsm/design",
