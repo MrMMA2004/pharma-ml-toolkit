@@ -60,6 +60,7 @@ Examples
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -671,6 +672,7 @@ def fit_population(
     iterations: int = 500,
     lr: float = 0.06,
     history_every: int = 25,
+    on_iteration: Callable[[int, int], bool] | None = None,
 ) -> NLMEFit:
     """Fit the population model by joint likelihood on the autograd tape.
 
@@ -697,6 +699,12 @@ def fit_population(
         so the fit has real work to do).
     iterations, lr:
         Adam's budget.
+    on_iteration:
+        PK-5 (the roadmap's row 40): the cancellation-between-iterations
+        hook the RL/MCTS engines established -- called after every Adam
+        step with ``(iteration, iterations)``; returning ``False`` raises
+        :class:`~pharmaml.exceptions.JobCancelled` (the run stops
+        BETWEEN steps, never mid-backprop).
 
     Examples
     --------
@@ -816,6 +824,16 @@ def fit_population(
     history: list[float] = []
     completed = 0
     for iteration in range(1, iterations + 1):
+        if (
+            on_iteration is not None
+            and not on_iteration(iteration, iterations)
+        ):
+            from pharmaml.exceptions import JobCancelled
+
+            raise JobCancelled(
+                f"NLME fit cancelled after iteration "
+                f"{iteration}/{iterations} -- stopped between Adam steps"
+            )
         optimizer.zero_grad()
         loss = objective()
         value = float(loss.item())

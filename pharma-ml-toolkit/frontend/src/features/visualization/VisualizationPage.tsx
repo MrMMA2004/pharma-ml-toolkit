@@ -359,8 +359,10 @@ function statsEntries(
  * verbatim — the same arrays the backend answered, no re-computation.
  */
 function statEchoTraces(result: StatResponse): readonly PlotTrace[] {
+  // the echo block rides the answer only when the backend echoed it —
+  // an absent data block renders no preview (never a crash)
   if (result.kind === "regression") {
-    return result.data.x && result.data.y
+    return result.data?.x && result.data?.y
       ? [
           {
             type: "scatter",
@@ -372,10 +374,10 @@ function statEchoTraces(result: StatResponse): readonly PlotTrace[] {
         ]
       : [];
   }
-  if (result.data.matrix) {
+  if (result.data?.matrix) {
     return [{ type: "heatmap", name: "the matrix", z: result.data.matrix }];
   }
-  if (result.data.values) {
+  if (result.data?.values) {
     return [
       {
         type: "scatter",

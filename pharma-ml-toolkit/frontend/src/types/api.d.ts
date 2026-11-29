@@ -1701,9 +1701,42 @@ export interface paths {
          *     user reaches for first — per-frame H-bond counts, the donor-acceptor
          *     pair occupancy table, and the salt-bridge timeline — over the REAL
          *     geometric engines (distance + angle criterion), on the same
-         *     inline/synthetic trajectory sources the analyze route accepts.
+         *     inline/synthetic/session trajectory sources the other lanes accept.
          */
         post: operations["hbond_api_v1_md_hbond_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/md/load": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Load Trajectory Route
+         * @description MD-5: the real trajectory file ingestion lane.
+         *
+         *     A multi-model ``.pdb`` (topology + frames in one file) or an
+         *     ``.xtc`` / ``.dcd`` / ``.trr`` upload WITH its topology file
+         *     arrives, is decoded by the OPTIONAL ``MDAnalysis`` wheel
+         *     (:func:`pharmaml.md.readers.load_trajectory` — the honest
+         *     ``DependencyError`` with the pip hint when absent), registered in
+         *     the session trajectory store, and run through the SAME REAL metric
+         *     bundle the analyze route serves; the hbond / plif / cv lanes
+         *     re-analyze the stored trajectory via ``source: "session"`` +
+         *     ``trajectory_id``.  The upload rides the datasets lane's own
+         *     64 MiB cap and extension whitelist; the decode bounds (frames /
+         *     atoms / elements) live in :mod:`pharmaml.md.readers` and fail the
+         *     request BEFORE the coordinates are materialised.
+         */
+        post: operations["load_trajectory_route_api_v1_md_load_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2260,6 +2293,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/pkpd/nlme/diagnostics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Nlme Diagnostics */
+        post: operations["nlme_diagnostics_api_v1_pkpd_nlme_diagnostics_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pkpd/nlme/fit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Nlme Fit */
+        post: operations["nlme_fit_api_v1_pkpd_nlme_fit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/pkpd/ode": {
         parameters: {
             query?: never;
@@ -2334,6 +2401,34 @@ export interface paths {
         put?: never;
         /** Population */
         post: operations["population_api_v1_pkpd_population_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pkpd/population-fit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Population Fit
+         * @description PK-5: the NLME estimation lane over the REAL engine.
+         *
+         *     ``fit_population`` is the FOCEI-flavored joint-likelihood estimator
+         *     on the toolkit's own autograd tape; the records arrive from the
+         *     demo study (truth known -- the recovery block rides the answer),
+         *     a pasted NONMEM CSV, or a registered dataset (the row-aligned
+         *     column bridge).  The route pre-flights the doomed shapes in-request
+         *     (the DL-1 rule); the fit itself is a managed job by default (CPU
+         *     minutes per fit) with cancellation honored at the stage boundaries.
+         */
+        post: operations["population_fit_api_v1_pkpd_population_fit_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3393,6 +3488,13 @@ export interface components {
             /** Times */
             times: number[];
         };
+        /** Body_load_trajectory_route_api_v1_md_load_post */
+        Body_load_trajectory_route_api_v1_md_load_post: {
+            /** Topology */
+            topology?: string | null;
+            /** Trajectory */
+            trajectory?: string | null;
+        };
         /** Body_upload_dataset_api_v1_datasets_post */
         Body_upload_dataset_api_v1_datasets_post: {
             /**
@@ -3953,9 +4055,11 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "synthetic" | "inline";
+            source: "synthetic" | "inline" | "session";
             /** Specs */
             specs?: components["schemas"]["CvSpec"][] | null;
+            /** Trajectory Id */
+            trajectory_id?: string | null;
         };
         /**
          * CvSpec
@@ -5076,8 +5180,10 @@ export interface components {
          * @description MD-1 — the H-bond / salt-bridge timeline lane.
          *
          *     ``source`` picks the trajectory the same way the analyze route
-         *     does (the seeded synthetic demo or the inline coordinate stack);
-         *     ``donors`` are the (heavy atom, hydrogen) index pairs,
+         *     does (the seeded synthetic demo, the inline coordinate stack, or
+         *     MD-5's session store: a file uploaded through ``POST /md/load``,
+         *     picked by ``trajectory_id``); ``donors`` are the (heavy atom,
+         *     hydrogen) index pairs,
          *     ``acceptors`` the acceptor indices — the engine's own ``gmx
          *     hbond`` criterion (distance + angle) runs per frame.  ``positive``
          *     + ``negative`` (both or neither) add the salt-bridge timeline.
@@ -5139,7 +5245,9 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "synthetic" | "inline";
+            source: "synthetic" | "inline" | "session";
+            /** Trajectory Id */
+            trajectory_id?: string | null;
         };
         /** IvBolusRequest */
         IvBolusRequest: {
@@ -5524,6 +5632,63 @@ export interface components {
             /** Times */
             times: number[];
         };
+        /** NlmeFitRequest */
+        NlmeFitRequest: {
+            /** Init */
+            init?: {
+                [key: string]: number;
+            } | null;
+            /**
+             * Iterations
+             * @default 300
+             */
+            iterations: number;
+            /**
+             * Lr
+             * @default 0.08
+             */
+            lr: number;
+            /**
+             * Mode
+             * @default job
+             * @enum {string}
+             */
+            mode: "job" | "sync";
+            /**
+             * N Subjects
+             * @default 8
+             */
+            n_subjects: number;
+            /** Records */
+            records?: components["schemas"]["NlmeRawRow"][] | null;
+            /**
+             * Seed
+             * @default 42
+             */
+            seed: number;
+            /**
+             * Source
+             * @default demo
+             * @enum {string}
+             */
+            source: "demo" | "records";
+        };
+        /**
+         * NlmeRawRow
+         * @description One raw observation row (the source project's own layout).
+         */
+        NlmeRawRow: {
+            /** Conc Mg L */
+            CONC_MG_L: number;
+            /** Dose Mg */
+            DOSE_MG: number;
+            /** Id */
+            ID: number;
+            /** Time H */
+            TIME_H: number;
+            /** Weight Kg */
+            WEIGHT_KG: number;
+        };
         /** ObjectiveRequest */
         ObjectiveRequest: {
             /** Name */
@@ -5683,6 +5848,12 @@ export interface components {
              * @default 64
              */
             population_size: number;
+            /**
+             * Representation
+             * @default smiles
+             * @enum {string}
+             */
+            representation: "smiles" | "selfies";
             /**
              * Seed
              * @default 42
@@ -5922,7 +6093,89 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "synthetic" | "inline";
+            source: "synthetic" | "inline" | "session";
+            /** Trajectory Id */
+            trajectory_id?: string | null;
+        };
+        /**
+         * PoppkDiagnosticsRequest
+         * @description PK-5 stage 1: the poppk diagnostics over user-supplied tables.
+         *
+         *     Every block is optional but at least one must be given, and each
+         *     block's own inputs must arrive together (etas needs omega,
+         *     observed needs predicted) -- the honest 422s name the pair.
+         */
+        PoppkDiagnosticsRequest: {
+            /** Covariance */
+            covariance?: number[][] | null;
+            /** Etas */
+            etas?: number[][] | null;
+            /** Iwres */
+            iwres?: number[] | null;
+            /** Observed */
+            observed?: number[] | null;
+            /** Omega Variances */
+            omega_variances?: number[] | null;
+            /** Predicted */
+            predicted?: number[] | null;
+        };
+        /**
+         * PopulationFitRequest
+         * @description PK-5: the NLME estimation request (``POST /pkpd/population-fit``).
+         */
+        PopulationFitRequest: {
+            /** Cmt Column */
+            cmt_column?: string | null;
+            /** Dataset Id */
+            dataset_id?: string | null;
+            /** Dose Column */
+            dose_column?: string | null;
+            /** Dv Column */
+            dv_column?: string | null;
+            /** Evid Column */
+            evid_column?: string | null;
+            /** Id Column */
+            id_column?: string | null;
+            /** Init */
+            init?: {
+                [key: string]: number;
+            } | null;
+            /**
+             * Iterations
+             * @default 400
+             */
+            iterations: number;
+            /**
+             * Lr
+             * @default 0.08
+             */
+            lr: number;
+            /**
+             * Mode
+             * @default job
+             * @enum {string}
+             */
+            mode: "job" | "sync";
+            /**
+             * N Subjects
+             * @default 12
+             */
+            n_subjects: number;
+            /** Records */
+            records?: string | null;
+            /**
+             * Seed
+             * @default 42
+             */
+            seed: number;
+            /**
+             * Source
+             * @default demo
+             * @enum {string}
+             */
+            source: "demo" | "paste" | "dataset";
+            /** Time Column */
+            time_column?: string | null;
         };
         /** PopulationRequest */
         PopulationRequest: {
@@ -6081,6 +6334,12 @@ export interface components {
              * @default smiles-prior
              */
             name: string;
+            /**
+             * Representation
+             * @default smiles
+             * @enum {string}
+             */
+            representation: "smiles" | "selfies";
             /**
              * Seed
              * @default 42
@@ -10307,6 +10566,41 @@ export interface operations {
             };
         };
     };
+    load_trajectory_route_api_v1_md_load_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_load_trajectory_route_api_v1_md_load_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     pca_api_v1_md_pca_post: {
         parameters: {
             query?: never;
@@ -11261,6 +11555,76 @@ export interface operations {
             };
         };
     };
+    nlme_diagnostics_api_v1_pkpd_nlme_diagnostics_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PoppkDiagnosticsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    nlme_fit_api_v1_pkpd_nlme_fit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NlmeFitRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     ode_api_v1_pkpd_ode_post: {
         parameters: {
             query?: never;
@@ -11376,6 +11740,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["PopulationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    population_fit_api_v1_pkpd_population_fit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PopulationFitRequest"];
             };
         };
         responses: {

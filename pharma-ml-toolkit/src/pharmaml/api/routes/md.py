@@ -25,6 +25,17 @@ only, no file dependencies for the demo path):
 * ``POST /api/v1/md/enm`` — :func:`pharmaml.md.enm.anm_fluctuations`.
 * ``POST /api/v1/md/pca`` — standalone
   :func:`pharmaml.md.dimred.trajectory_pca`.
+* ``POST /api/v1/md/load`` — the real trajectory file ingestion lane
+  (MD-5): an ``.xtc`` / ``.dcd`` / multi-model ``.pdb`` upload (the
+  datasets lane's own 64 MiB cap + extension whitelist) decoded by
+  the OPTIONAL ``MDAnalysis`` wheel (``pharmaml.md.readers``) into
+  the SAME in-memory ``Trajectory`` the synthetic demo feeds, then
+  run through the REAL metric bundle; the parsed trajectory is
+  registered in the session store so the hbond / plif / cv lanes
+  re-analyze it via ``source: "session"``.  Without the wheel the
+  lane answers the honest ``DependencyError`` (the pip hint), never
+  a silent 500 — the probe rides ``/api/v1/system/diagnostics``'s
+  optional tier.
 * ``POST /api/v1/md/study`` — the full bundle as a managed job:
   the synthetic trajectory, the metric suite, and two REAL figures
   (RMSD + Rg rendered by :func:`pharmaml.viz.md_plots.plot_md_series`)
@@ -40,10 +51,14 @@ from pathlib import Path
 from typing import Any, Literal
 
 import numpy as np
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request, UploadFile
 from pydantic import BaseModel, Field
 
-from pharmaml.exceptions import MDAnalysisError
+from pharmaml.exceptions import (
+    DataValidationError,
+    DependencyError,
+    MDAnalysisError,
+)
 from pharmaml.md.cv import (
     cv_angle,
     cv_coordination,
@@ -77,12 +92,18 @@ from pharmaml.md.plif import (
     INTERACTION_ORDER,
     interaction_fingerprint,
 )
+from pharmaml.md.readers import (
+    TOPOLOGY_SUFFIXES,
+    TRAJECTORY_SUFFIXES,
+    load_trajectory,
+    mdanalysis_available,
+)
 from pharmaml.md.trajectory import Topology, Trajectory, synthetic_trajectory
 from pharmaml.md.xvg import XvgSeries, metric_stats, moving_average, parse_xvg
 from pharmaml.viz.md_plots import plot_md_series
 
 from ..jobs import CancelledJob
-from ..stores import json_safe
+from ..stores import MAX_UPLOAD_BYTES, json_safe
 
 router = APIRouter(prefix="/md", tags=["md"])
 
@@ -162,14 +183,17 @@ class HbondRequest(BaseModel):
     """MD-1 — the H-bond / salt-bridge timeline lane.
 
     ``source`` picks the trajectory the same way the analyze route
-    does (the seeded synthetic demo or the inline coordinate stack);
-    ``donors`` are the (heavy atom, hydrogen) index pairs,
+    does (the seeded synthetic demo, the inline coordinate stack, or
+    MD-5's session store: a file uploaded through ``POST /md/load``,
+    picked by ``trajectory_id``); ``donors`` are the (heavy atom,
+    hydrogen) index pairs,
     ``acceptors`` the acceptor indices — the engine's own ``gmx
     hbond`` criterion (distance + angle) runs per frame.  ``positive``
     + ``negative`` (both or neither) add the salt-bridge timeline.
     """
 
-    source: Literal["synthetic", "inline"]
+    source: Literal["synthetic", "inline", "session"]
+    trajectory_id: str | None = None
     # the synthetic knobs (source="synthetic"):
     n_frames: int = Field(default=80, ge=1, le=_MAX_FRAMES)
     seed: int = Field(default=0, ge=0, le=2**31 - 1)
@@ -224,7 +248,8 @@ class PlifRequest(BaseModel):
     either ligand or protein, never both).
     """
 
-    source: Literal["synthetic", "inline"]
+    source: Literal["synthetic", "inline", "session"]
+    trajectory_id: str | None = None
     # the synthetic knobs (source="synthetic"):
     n_frames: int = Field(default=80, ge=1, le=_MAX_FRAMES)
     seed: int = Field(default=0, ge=0, le=2**31 - 1)
@@ -281,7 +306,8 @@ class CvRequest(BaseModel):
     Both at once is the route's own honest 422; neither is too.
     """
 
-    source: Literal["synthetic", "inline"]
+    source: Literal["synthetic", "inline", "session"]
+    trajectory_id: str | None = None
     # the synthetic knobs (source="synthetic"):
     n_frames: int = Field(default=80, ge=1, le=_MAX_FRAMES)
     seed: int = Field(default=0, ge=0, le=2**31 - 1)
@@ -378,9 +404,33 @@ def _trajectory_from_source(
     noise: float,
     drift_radians: float,
     flexible_residues: list[int] | None,
+    md_store=None,
+    trajectory_id: str | None = None,
 ) -> _SourceTrajectory:
-    """Resolve the inline/synthetic trajectory source (the analyze and
-    hbond routes' own stage-one rule, shared by the plif/cv lanes)."""
+    """Resolve the inline/synthetic/session trajectory source (the
+    analyze and hbond routes' own stage-one rule, shared by the
+    plif/cv lanes; the MD-5 "session" branch reads a file uploaded
+    through ``POST /md/load`` from the app's trajectory store)."""
+    if source == "session":
+        if trajectory_id is None:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    "source 'session' needs trajectory_id (the id "
+                    "POST /md/load answered)"
+                ),
+            )
+        if md_store is None:
+            raise HTTPException(
+                status_code=422,
+                detail="the session trajectory store is unavailable",
+            )
+        record = md_store.get(trajectory_id)
+        if record is None:
+            raise HTTPException(
+                status_code=404, detail="Unknown trajectory_id."
+            )
+        return _SourceTrajectory(record.traj)
     if source == "inline":
         if coords is None:
             raise HTTPException(
@@ -406,6 +456,11 @@ def _trajectory_from_source(
                     f"<= {_MAX_COORD_ELEMENTS}"
                 ),
             )
+        if trajectory_id is not None:
+            raise HTTPException(
+                status_code=422,
+                detail="trajectory_id only applies to source 'session'",
+            )
         return _SourceTrajectory(
             Trajectory(
                 coords=arr,
@@ -421,6 +476,11 @@ def _trajectory_from_source(
                 "source 'synthetic' builds its own trajectory — do not "
                 "also send coords"
             ),
+        )
+    if trajectory_id is not None:
+        raise HTTPException(
+            status_code=422,
+            detail="trajectory_id only applies to source 'session'",
         )
     if flexible_residues is not None and not flexible_residues:
         raise HTTPException(
@@ -448,8 +508,31 @@ def _metric_bundle(traj: Trajectory) -> dict[str, Any]:
     cmap = contact_map(traj)
     n_pairs = cmap.shape[0] * max(0, cmap.shape[1] - 1) // 2
     strong_pairs = int((cmap[np.triu_indices(cmap.shape[0], k=1)] >= 0.5).sum())
-    pca = trajectory_pca(traj, n_components=2)
-    projections = pca.transform_trajectory(traj)
+    # PCA needs >= 2 frames (the engine's own refusal) — a single-frame
+    # trajectory (only possible through the MD-5 file lane) reports the
+    # honest None + note instead of an error; every multi-frame caller
+    # answers byte-identically to the pre-MD-5 bundle.
+    if traj.n_frames >= 2:
+        pca = trajectory_pca(traj, n_components=2)
+        projections = pca.transform_trajectory(traj)
+        pca_block: dict[str, Any] = {
+            "method": pca.method,
+            "explained_variance_ratio": json_safe(
+                [float(v) for v in pca.explained_variance_ratio]
+            ),
+            "projections": json_safe(
+                [[float(v) for v in row] for row in np.asarray(projections)]
+            ),
+        }
+    else:
+        pca_block = {
+            "method": None,
+            "explained_variance_ratio": None,
+            "projections": None,
+            "note": "PCA needs at least two frames -- the uploaded file "
+            "carries one (add the trajectory file pair for a real "
+            "time series)",
+        }
     return {
         "n_frames": int(traj.n_frames),
         "n_atoms": int(traj.n_atoms),
@@ -462,15 +545,7 @@ def _metric_bundle(traj: Trajectory) -> dict[str, Any]:
             "strong_pairs": strong_pairs,
             "strong_pair_fraction": float(strong_pairs / n_pairs) if n_pairs else 0.0,
         },
-        "pca": {
-            "method": pca.method,
-            "explained_variance_ratio": json_safe(
-                [float(v) for v in pca.explained_variance_ratio]
-            ),
-            "projections": json_safe(
-                [[float(v) for v in row] for row in np.asarray(projections)]
-            ),
-        },
+        "pca": pca_block,
     }
 
 
@@ -674,9 +749,26 @@ def hbond(req: HbondRequest, request: Request) -> dict:
     user reaches for first — per-frame H-bond counts, the donor-acceptor
     pair occupancy table, and the salt-bridge timeline — over the REAL
     geometric engines (distance + angle criterion), on the same
-    inline/synthetic trajectory sources the analyze route accepts.
+    inline/synthetic/session trajectory sources the other lanes accept.
     """
-    if req.source == "inline":
+    if req.source == "session":
+        if req.trajectory_id is None:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    "source 'session' needs trajectory_id (the id "
+                    "POST /md/load answered)"
+                ),
+            )
+        md_record = request.app.state.md_trajectory_store.get(
+            req.trajectory_id
+        )
+        if md_record is None:
+            raise HTTPException(
+                status_code=404, detail="Unknown trajectory_id."
+            )
+        traj = md_record.traj
+    elif req.source == "inline":
         if req.coords is None:
             raise HTTPException(
                 status_code=422,
@@ -839,6 +931,8 @@ def plif(req: PlifRequest, request: Request) -> dict:
         noise=req.noise,
         drift_radians=req.drift_radians,
         flexible_residues=req.flexible_residues,
+        md_store=request.app.state.md_trajectory_store,
+        trajectory_id=req.trajectory_id,
     )
     traj = source.traj
     lig_rows = [(row.index, row.type) for row in req.ligand]
@@ -951,6 +1045,8 @@ def cv(req: CvRequest, request: Request) -> dict:
         noise=req.noise,
         drift_radians=req.drift_radians,
         flexible_residues=req.flexible_residues,
+        md_store=request.app.state.md_trajectory_store,
+        trajectory_id=req.trajectory_id,
     )
     traj = source.traj
     if req.definitions is not None and req.specs is not None:
@@ -1243,3 +1339,148 @@ def study(req: StudyRequest, request: Request) -> dict:
         structure=req,
     )
     return {"mode": "job", "job": record.public()}
+
+
+# --------------------------------------------------------------------------- #
+# MD-5 -- real trajectory file ingestion (the roadmap's row 41)
+# --------------------------------------------------------------------------- #
+
+#: The upload whitelist (the topology/trajectory suffixes the reader
+#: itself accepts, minus the dual-role `.pdb` overlap).
+_LOAD_SUFFIXES = sorted(TOPOLOGY_SUFFIXES | TRAJECTORY_SUFFIXES)
+
+
+def _suffix_of(filename: str | None) -> str:
+    suffix = Path(filename or "").suffix.lower()
+    if suffix not in _LOAD_SUFFIXES:
+        raise HTTPException(
+            status_code=415,
+            detail=(
+                f"Unsupported trajectory file type {suffix or '<none>'!r}; "
+                "allowed: " + ", ".join(_LOAD_SUFFIXES)
+            ),
+        )
+    return suffix
+
+
+async def _read_upload(file: UploadFile | None, label: str) -> bytes | None:
+    if file is None or not file.filename:
+        return None
+    _suffix_of(file.filename)
+    data = await file.read(MAX_UPLOAD_BYTES + 1)
+    if len(data) > MAX_UPLOAD_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail=(
+                f"Upload of {label} ({len(data)} bytes) exceeds the "
+                f"{MAX_UPLOAD_BYTES}-byte session cap."
+            ),
+        )
+    if not data:
+        raise HTTPException(
+            status_code=422, detail=f"Empty {label} upload."
+        )
+    return data
+
+
+@router.post("/load")
+async def load_trajectory_route(
+    request: Request,
+    topology: UploadFile | None = None,
+    trajectory: UploadFile | None = None,
+) -> dict:
+    """MD-5: the real trajectory file ingestion lane.
+
+    A multi-model ``.pdb`` (topology + frames in one file) or an
+    ``.xtc`` / ``.dcd`` / ``.trr`` upload WITH its topology file
+    arrives, is decoded by the OPTIONAL ``MDAnalysis`` wheel
+    (:func:`pharmaml.md.readers.load_trajectory` — the honest
+    ``DependencyError`` with the pip hint when absent), registered in
+    the session trajectory store, and run through the SAME REAL metric
+    bundle the analyze route serves; the hbond / plif / cv lanes
+    re-analyze the stored trajectory via ``source: "session"`` +
+    ``trajectory_id``.  The upload rides the datasets lane's own
+    64 MiB cap and extension whitelist; the decode bounds (frames /
+    atoms / elements) live in :mod:`pharmaml.md.readers` and fail the
+    request BEFORE the coordinates are materialised.
+    """
+    if not mdanalysis_available():
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "MDAnalysis is required to read real trajectory files "
+                "(.xtc / .dcd / multi-model .pdb) but is not installed "
+                "— install the optional wheel with "
+                "`pip install MDAnalysis` (the toolkit's `mdanalysis` "
+                "extra pins the compatible range); the probe rides "
+                "/api/v1/system/diagnostics's optional tier"
+            ),
+        )
+    top_bytes = await _read_upload(topology, "topology")
+    traj_bytes = await _read_upload(trajectory, "trajectory")
+    top_name = (topology.filename if topology else "") or ""
+    traj_name = (trajectory.filename if trajectory else "") or ""
+    top_suffix = Path(top_name).suffix.lower()
+    traj_suffix = Path(traj_name).suffix.lower()
+    # the file-pair rule: a multi-model pdb is self-contained; an
+    # xtc/dcd/trr needs its topology; a topology-only upload of a
+    # single-model pdb is still a (one-frame) trajectory
+    if top_suffix == "" and traj_suffix == "":
+        raise HTTPException(
+            status_code=422,
+            detail="upload at least one file (a multi-model .pdb, or a "
+            "topology + trajectory pair)",
+        )
+    if traj_suffix in {".xtc", ".dcd", ".trr"} and top_suffix == "":
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"a {traj_suffix} trajectory needs its topology file "
+                "(.pdb / .gro / .psf / .tpr) uploaded alongside it"
+            ),
+        )
+    if top_bytes is None and traj_bytes is None:
+        raise HTTPException(status_code=422, detail="Empty upload.")
+
+    import tempfile
+
+    store = request.app.state.md_trajectory_store
+    with tempfile.TemporaryDirectory(prefix="md-load-") as workdir:
+        top_path: Path | None = None
+        traj_path: Path | None = None
+        if top_bytes is not None:
+            top_path = Path(workdir) / ("topology" + top_suffix)
+            top_path.write_bytes(top_bytes)
+        if traj_bytes is not None:
+            traj_path = Path(workdir) / ("trajectory" + traj_suffix)
+            traj_path.write_bytes(traj_bytes)
+        effective_top = top_path if top_path is not None else traj_path
+        if effective_top is None:
+            raise HTTPException(
+                status_code=422, detail="no topology-like file arrived"
+            )
+        try:
+            traj = load_trajectory(effective_top, traj_path)
+        except DependencyError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        except DataValidationError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        except MDAnalysisError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    record = store.register(
+        traj,
+        {
+            "topology": top_name or traj_name,
+            "trajectory": traj_name or None,
+            "n_frames": int(traj.n_frames),
+            "n_atoms": int(traj.n_atoms),
+        },
+    )
+    bundle = _metric_bundle(traj)
+    return {
+        "trajectory_id": record.trajectory_id,
+        "meta": record.meta,
+        "mdanalysis": True,
+        **bundle,
+    }

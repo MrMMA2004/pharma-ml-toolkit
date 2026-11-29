@@ -45,8 +45,13 @@ from typing import Any, Literal
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
+from pharmaml.chem.selfies_codec import (
+    batch_smiles_to_selfies,
+    selfies_to_smiles,
+)
 from pharmaml.exceptions import (
     DataValidationError,
+    DependencyError,
     ModelError,
 )
 from pharmaml.exceptions import (
@@ -247,6 +252,11 @@ class PriorTrainRequest(BaseModel):
     grad_clip: float = Field(default=5.0, gt=0.0, le=100.0)
     seed: int = Field(default=42, ge=0, le=2**31 - 1)
     mode: Literal["job", "sync"] = "job"
+    # GEN-5 (the roadmap's row 39): the genome vocabulary the prior
+    # trains over.  "selfies" encodes the corpus through the codec
+    # BEFORE training (valid-by-construction samples) and /rnn/sample
+    # decodes the raw samples back to working-set SMILES.
+    representation: Literal["smiles", "selfies"] = "smiles"
 
 
 class SampleRequest(BaseModel):
@@ -287,6 +297,11 @@ class OptimizeRequest(BaseModel):
     seed: int = Field(default=42, ge=0, le=2**31 - 1)
     top_n: int = Field(default=10, ge=1, le=50)
     mode: Literal["job", "sync"] = "job"
+    # GEN-5: same switch, GA lane -- the seed corpus is encoded to
+    # SELFIES genomes, the evolution's mutation/crossover ride the
+    # codec's symbol-level operators, and the ranked working set comes
+    # back decoded.
+    representation: Literal["smiles", "selfies"] = "smiles"
 
 
 def _resolve_corpus(
@@ -359,6 +374,57 @@ def prior_view(prior_id: str, request: Request) -> dict:
     return record.view()
 
 
+def _canonical_workset(smiles: str) -> str | None:
+    """The RDKit canonical working-set spelling (``None`` = refused).
+
+    The GEN-5 decode lane's final arbiter -- the SELFIES grammar is
+    robust, but its default semantic constraints admit valence states
+    RDKit's model rejects, so a decoded sample only enters the working
+    set when RDKit sanitises it (the same admission every smiles-mode
+    molecule passes).
+    """
+    from pharmaml.generative._utils import canonical_smiles
+
+    return canonical_smiles(smiles)
+
+
+def _encode_corpus(corpus: list[str]) -> tuple[list[str], dict[str, Any]]:
+    """GEN-5: encode a SMILES corpus to SELFIES genomes (row 39).
+
+    The codec's own batch report rides along: every failed row is
+    counted and listed (never silently dropped), and the 5-corpus
+    minimum is enforced on the ENCODED set -- a corpus that mostly
+    fails to encode is a client error, not a doomed job.  A missing
+    optional wheel is the honest 422 with the codec's own pip hint,
+    never a bare 500.
+    """
+    try:
+        report = batch_smiles_to_selfies(corpus)
+    except (DataValidationError, DependencyError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    encoded = [s for s in report.selfies if s is not None]
+    meta: dict[str, Any] = {
+        "n_input": report.n_input,
+        "n_encoded": report.n_encoded,
+        "n_failed": report.n_failed,
+        "errors": [
+            {"index": i, "smiles": s, "message": m}
+            for i, s, m in report.errors[:20]
+        ],
+    }
+    if len(encoded) < 5:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"only {len(encoded)}/{report.n_input} corpus rows encoded "
+                "to SELFIES -- a prior corpus needs at least 5 "
+                f"({report.n_failed} failed, first: "
+                f"{[e[1] for e in report.errors[:3]]})"
+            ),
+        )
+    return encoded, meta
+
+
 def _prior_train_body(
     name: str,
     corpus: list[str],
@@ -370,6 +436,7 @@ def _prior_train_body(
     manager=None,
     job_id: str | None = None,
     cancel_event=None,
+    representation: str = "smiles",
 ) -> dict:
     """Job/sync body: the REAL SmilesRnn.train_prior + registration."""
     if cancel_event is not None and cancel_event.is_set():
@@ -394,6 +461,7 @@ def _prior_train_body(
         n_train_smiles=len(corpus),
         losses=[float(x) for x in losses],
         corpus_source=corpus_source,
+        representation=representation,
     )
     prior_store.register(record)
     # the loss curve is REAL telemetry: publish it as training.metrics
@@ -414,12 +482,28 @@ def _prior_train_body(
 @router.post("/rnn/train")
 def train_prior(req: PriorTrainRequest, request: Request) -> dict:
     corpus, source = _resolve_corpus(request, req)
-    build_params = {
+    # GEN-5: the corpus is encoded through the codec BEFORE training
+    # (the roadmap's own clause) -- the batch report rides the corpus
+    # source so the page can render the honest encode accounting.
+    encode_meta: dict[str, Any] | None = None
+    if req.representation == "selfies":
+        corpus, encode_meta = _encode_corpus(corpus)
+        source = {
+            **json_safe(source),
+            "representation": "selfies",
+            "selfies_encode": encode_meta,
+        }
+    build_params: dict[str, Any] = {
         "embedding_dim": req.embedding_dim,
         "hidden_dim": req.hidden_dim,
         "n_layers": req.n_layers,
         "seed": req.seed,
     }
+    if req.representation == "selfies":
+        # GEN-5: the SELFIES prior trains over the codec's symbol
+        # vocabulary (token-level, not character-level) so sampled
+        # strings are grammatical SELFIES sequences
+        build_params["tokenizer"] = "selfies"
     train_params = {
         "epochs": req.epochs,
         "batch_size": req.batch_size,
@@ -433,6 +517,7 @@ def train_prior(req: PriorTrainRequest, request: Request) -> dict:
                 req.name, corpus, json_safe(source), build_params,
                 train_params, request.app.state.prior_store,
                 bus=request.app.state.bus,
+                representation=req.representation,
             ),
         }
     manager = request.app.state.job_manager
@@ -443,6 +528,7 @@ def train_prior(req: PriorTrainRequest, request: Request) -> dict:
         configuration={
             "name": req.name,
             "corpus": source,
+            "representation": req.representation,
             **build_params,
             **train_params,
         },
@@ -454,6 +540,7 @@ def train_prior(req: PriorTrainRequest, request: Request) -> dict:
         prior_store=request.app.state.prior_store,
         bus=request.app.state.bus,
         manager=manager,
+        representation=req.representation,
     )
     return {"mode": "job", "job": record.public()}
 
@@ -463,19 +550,59 @@ def sample(req: SampleRequest, request: Request) -> dict:
     record = request.app.state.prior_store.get(req.prior_id)
     if record is None:
         raise HTTPException(status_code=404, detail="Unknown prior_id.")
-    samples = record.model.sample(
+    raw_samples = record.model.sample(
         req.n,
         temperature=req.temperature,
         seed=req.seed,
         max_length=req.max_length,
         top_k=req.top_k,
     )
+    # GEN-5: a SELFIES prior samples genomes -- the working set is the
+    # DECODED SMILES (the roadmap's "samples decoded for the working
+    # set" clause), with the honest round-trip accounting: a genome
+    # that fails to decode (or decodes to a molecule RDKit refuses) is
+    # counted and listed, never silently dropped.
+    if record.representation == "selfies":
+        samples: list[str] = []
+        rejected: list[str] = []
+        for genome in raw_samples:
+            try:
+                decoded = selfies_to_smiles(genome)
+            except (DataValidationError, DependencyError):
+                rejected.append(genome)
+                continue
+            canonical = _canonical_workset(decoded)
+            if canonical is None:
+                rejected.append(genome)
+            else:
+                samples.append(canonical)
+        return {
+            "prior_id": req.prior_id,
+            "n_requested": req.n,
+            "n_sampled": len(samples),
+            "unique": len(set(samples)),
+            "samples": samples,
+            "representation": "selfies",
+            "roundtrip": {
+                "n_raw": len(raw_samples),
+                "n_decoded": len(samples),
+                "n_rejected": len(rejected),
+                "rejected": rejected[:20],
+            },
+            "params": {
+                "temperature": req.temperature,
+                "top_k": req.top_k,
+                "seed": req.seed,
+                "max_length": req.max_length,
+            },
+        }
     return {
         "prior_id": req.prior_id,
         "n_requested": req.n,
-        "n_sampled": len(samples),
-        "unique": len(set(samples)),
-        "samples": samples,
+        "n_sampled": len(raw_samples),
+        "unique": len(set(raw_samples)),
+        "samples": raw_samples,
+        "representation": "smiles",
         "params": {
             "temperature": req.temperature,
             "top_k": req.top_k,
@@ -547,6 +674,22 @@ def optimize(req: OptimizeRequest, request: Request) -> dict:
     # validate the objective spec up front (both modes): an unknown
     # kind is a client error, not an asynchronous job failure
     _build_objective(req.objective)
+    # GEN-5: the SELFIES lane's own up-front client errors -- a doomed
+    # request fails here, never as an asynchronous job failure (the
+    # DL-1 rule the mpnn lane codified).
+    if (
+        req.representation == "selfies"
+        and (req.mutation != "uniform" or req.crossover != "splice")
+    ):
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "SELFIES representation rides the symbol-level "
+                "uniform mutation + the token splice crossover -- "
+                "the structural operators (scaffold / topology / "
+                "bioisostere / scaffold_hop) need the SMILES grammar"
+            ),
+        )
     seed_smiles = req.seed_smiles
     corpus: list[str] | None = None
     if req.dataset_id is not None:
@@ -562,7 +705,20 @@ def optimize(req: OptimizeRequest, request: Request) -> dict:
                 ),
             )
         seed_smiles = list(corpus)
-    ga_kwargs = {
+    # GEN-5: encode the seed corpus through the codec -- the evolution
+    # runs over SELFIES genomes (symbol mutation + token splice, the
+    # codec's own operators) and the ranked working set comes back
+    # decoded by the engine.
+    encode_meta: dict[str, Any] | None = None
+    if req.representation == "selfies":
+        pool = list(corpus) if corpus is not None else list(seed_smiles or [])
+        genomes, encode_meta = _encode_corpus(pool)
+        if corpus is not None:
+            corpus = genomes
+        else:
+            corpus = genomes
+        seed_smiles = genomes
+    ga_kwargs: dict[str, Any] = {
         "population_size": req.population_size,
         "generations": req.generations,
         "mutation_rate": req.mutation_rate,
@@ -576,14 +732,26 @@ def optimize(req: OptimizeRequest, request: Request) -> dict:
         "crossover": req.crossover,
         "min_heavy_atoms": req.min_heavy_atoms,
         "seed": req.seed,
+        "representation": req.representation,
     }
+    if req.representation == "selfies":
+        # SELFIES genomes run longer than their SMILES spellings
+        # (bracketed symbols) -- the length cap scales to the longest
+        # encoded genome so the corpus is not silently decimated by
+        # the cap the SMILES lane calibrated (bounded at 4x the
+        # request's cap: the honest knob stays the user's).
+        longest = max(len(g) for g in (corpus or []))
+        ga_kwargs["max_smiles_length"] = max(
+            req.max_smiles_length, min(4 * req.max_smiles_length, longest)
+        )
     if req.mode == "sync":
-        return {
-            "mode": "sync",
-            **_optimize_body(
-                req.objective, seed_smiles, corpus, ga_kwargs, req.top_n,
-            ),
-        }
+        result = _optimize_body(
+            req.objective, seed_smiles, corpus, ga_kwargs, req.top_n,
+        )
+        if encode_meta is not None:
+            result["optimization"]["representation"] = "selfies"
+            result["optimization"]["selfies_encode"] = encode_meta
+        return {"mode": "sync", **result}
     manager = request.app.state.job_manager
     record = manager.submit(
         "generative.optimize",
@@ -593,6 +761,7 @@ def optimize(req: OptimizeRequest, request: Request) -> dict:
             "objective": req.objective,
             "n_seed_smiles": len(seed_smiles or []),
             "corpus": bool(corpus),
+            "representation": req.representation,
             **ga_kwargs,
         },
         objective_spec=req.objective,

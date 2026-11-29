@@ -55,6 +55,14 @@ tqdm==4.67.1
 # pure-Python stdlib with zero transitive dependencies):
 # selfies==2.1.1
 
+# MDAnalysis real trajectory file loading (md/readers.py + the
+# POST /api/v1/md/load lane — MD-5): .xtc / .dcd / multi-model .pdb
+# files enter the workflow without external conversion. Optional
+# exactly like selfies/meeko — when absent the lane answers the honest
+# DependencyError (the pip hint) and /api/v1/system/diagnostics
+# reports the probe (runtime-verified at 2.11.0 on the numpy 1.26.4 stack):
+# MDAnalysis==2.11.0
+
 # Deep learning (torch 'dnn' / 'dnn_residual' estimators + generative
 # RNN/RL). CPU wheel — install with:
 #   python -m pip install -c requirements.txt torch==2.14.1 \

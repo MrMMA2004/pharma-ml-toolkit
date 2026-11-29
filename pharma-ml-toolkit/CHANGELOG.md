@@ -1,3 +1,59 @@
+## [1.2.264] — 2026-11-30 — round 393 (the WORKFLOW_ENHANCEMENT_ROADMAP continues — the thirteenth 3-item set, three rows one after another: GEN-5 + PK-5 + MD-5)
+
+- **GEN-5 (the roadmap's row 39 — the SELFIES representation mode for
+  the generators)**: the `representation: "smiles"|"selfies"` switch
+  on the prior-train (`POST /api/v1/generative/rnn/train`) and
+  optimize (`POST /api/v1/generative/optimize`) requests. The corpus
+  is encoded through the existing codec BEFORE training (the honest
+  batch encode accounting rides the corpus source), the RNN prior
+  trains over the codec's symbol vocabulary (`tokenizer: "selfies"`),
+  and `/rnn/sample` decodes the raw genomes back to working-set
+  SMILES with the honest round-trip accounting — RDKit stays the
+  final arbiter, so a genome the grammar admits but RDKit refuses is
+  counted and listed, never silently shipped. The GA lane rides the
+  codec's own symbol-level operators (the semantic-robust-alphabet
+  mutation + the token-boundary splice — the structural operators
+  need the SMILES grammar and say so), and the ranked working set
+  comes back decoded. The page's representation switch covers both
+  cards and resets the structural operators visibly. 9 API tests
+  (the 10k-random-token-edits zero-grammar-failure guarantee, the
+  encode accounting, the round-trip verdicts, the structural-operator
+  422s, the absent-codec honest 422, the smiles byte-identity
+  regression pin) + the vitest pair + the drift guard.
+- **PK-5 (the roadmap's row 40 — population PK / NLME estimation)**:
+  the `POST /api/v1/pkpd/nlme/fit` lane served over the REAL
+  `fit_population` engine (every per-subject eta a free parameter on
+  the toolkit's own autograd tape): the demo ground-truth lane (the
+  recovery block rides the answer), the records lane over pasted raw
+  rows (the engine's own 3-subjects-x-2-observations minimum a client
+  error), the managed job with cancellation honored BETWEEN Adam
+  steps (the engine's own `on_iteration` hook), and the poppk
+  diagnostics reported WITH every fit (eta-shrinkage, the Omega
+  condition number, the GOF block, the AIC/BIC over the joint
+  objective). The staged plan's step 1 lands alongside it:
+  `POST /api/v1/pkpd/nlme/diagnostics` — the poppk blocks over
+  user-supplied tables, optional-but-paired. The page's estimation
+  card renders the theta table with the truth/recovery columns. 7
+  API tests (the recovery acceptance at the engine's own doctest
+  tolerances, the job completion, the cancellation clause, the
+  diagnostics blocks + pair 422s) + the vitest + the drift guard.
+- **MD-5 (the roadmap's row 41 — real trajectory file ingestion)**:
+  the `POST /api/v1/md/load` upload lane over the OPTIONAL
+  `MDAnalysis` wheel (`md/readers.py`): a multi-model `.pdb` or an
+  `.xtc` / `.dcd` / `.trr` + its topology file enters the workflow
+  without external conversion; the parse bounds (frames / atoms /
+  elements) fail the request BEFORE the coordinates materialise; the
+  honest `DependencyError` (the pip hint) when the wheel is absent;
+  the probe rides `/api/v1/system/diagnostics`'s optional tier. The
+  parsed trajectory registers in the session store and the REAL
+  metric bundle rides the answer (the single-frame PCA note honest);
+  the hbond / PLIF / CV lanes re-analyze it via `source: "session"`.
+  The page's stage-one file chip carries the two file inputs and the
+  honest-degrade note. 8 API tests (the dependency-gated 1crn.pdb
+  lane executed at the installed wheel — crambin's 327 atoms + the
+  RMSD-to-first-frame verdict — plus the honest-degrade, cap,
+  whitelist and file-pair lanes) + the vitest pair + the drift guard.
+
 ## [1.2.263] — 2026-11-30 — round 392 (the WORKFLOW_ENHANCEMENT_ROADMAP continues — the twelfth 3-item set, three rows one after another: VIZ-2 + VIZ-3 + VIZ-4; the Visualization chapter VIZ-1..VIZ-4 now fully implemented)
 
 - **VIZ-2 (the roadmap's row 35 — the clustermap / pairgrid stat

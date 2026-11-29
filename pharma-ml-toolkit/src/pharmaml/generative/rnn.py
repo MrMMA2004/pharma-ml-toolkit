@@ -179,10 +179,15 @@ class SmilesRnn:
         n_layers: int = 1,
         seed: int = 42,
         device: str = "cpu",
+        tokenizer: str = "char",
     ) -> None:
         if device != "cpu":
             raise DataValidationError(
                 f"SmilesRnn is CPU-only, got device={device!r}"
+            )
+        if tokenizer not in ("char", "selfies"):
+            raise DataValidationError(
+                f"tokenizer must be 'char' or 'selfies', got {tokenizer!r}"
             )
         _validate_torch_seed(seed, "seed")
         if embedding_dim < 4 or hidden_dim < 8:
@@ -197,6 +202,13 @@ class SmilesRnn:
         self.n_layers = n_layers
         self.seed = seed
         self.device = "cpu"
+        # GEN-5: the unit the vocabulary is built over.  "char" keeps
+        # every historical prior byte-identical (the character
+        # alphabet); "selfies" splits each corpus string into SELFIES
+        # symbols (the codec's own tokenizer), so every sampled string
+        # is a grammatical symbol sequence -- the representation the
+        # roadmap's prior-train lane trains over.
+        self.tokenizer = tokenizer
         self._vocab: list[str] | None = None
         self._model: Any = None  # torch.nn.Module, built by train_prior
 
@@ -211,10 +223,26 @@ class SmilesRnn:
         """True once a prior has been trained (model weights exist)."""
         return self._model is not None
 
+    def _split(self, text: str) -> list[str]:
+        """Split a corpus string into vocabulary tokens.
+
+        ``char`` mode: single characters (the historical behaviour,
+        byte-identical).  ``selfies`` mode: the codec's own symbol
+        tokenizer (``selfies_tokens``) -- bracketed symbols stay whole,
+        so the sampled strings are grammatical SELFIES sequences.
+        """
+        if self.tokenizer == "selfies":
+            from pharmaml.chem.selfies_codec import selfies_tokens
+
+            return selfies_tokens(str(text))
+        return [char for char in str(text)]
+
     def _build_vocab(self, smiles_list: Sequence[str]) -> list[str]:
-        """Special tokens + the sorted character alphabet of the corpus."""
-        chars = sorted({char for smiles in smiles_list for char in str(smiles)})
-        vocab = [*_SPECIAL_TOKENS, *chars]
+        """Special tokens + the sorted alphabet of the corpus (chars or symbols)."""
+        units = sorted(
+            {unit for smiles in smiles_list for unit in self._split(smiles)}
+        )
+        vocab = [*_SPECIAL_TOKENS, *units]
         seen: set[str] = set()
         unique = []
         for token in vocab:
@@ -230,9 +258,9 @@ class SmilesRnn:
         return {token: index for index, token in enumerate(self._vocab)}
 
     def _encode(self, smiles: str) -> list[int]:
-        """Token indices of ``smiles`` (unknown characters -> ``<unk>``)."""
+        """Token indices of ``smiles`` (unknown tokens -> ``<unk>``)."""
         mapping = self._token_map()
-        tokens = [START] + [char for char in str(smiles)] + [END]
+        tokens = [START] + self._split(smiles) + [END]
         return [mapping.get(token, mapping[UNK]) for token in tokens]
 
     # -- model construction ----------------------------------------------
@@ -346,6 +374,7 @@ class SmilesRnn:
             hidden_dim=self.hidden_dim,
             n_layers=self.n_layers,
             seed=self.seed,
+            tokenizer=self.tokenizer,
         )
         clone._vocab = list(self._vocab) if self._vocab is not None else None
         if self._model is not None:

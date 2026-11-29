@@ -133,12 +133,13 @@
     source modules), re-measured at the FINAL fixed point after the
     round's roadmap + changelog ledger edits (the +42 over the r388
     pin: 27 API + 15 drift-guard tests). */
-/*  r392 re-true (measurement-last): 8,811 collected / 0 errors
-    (7,882 over the 287 test files + 929 doctest items over the 216
-    source modules) -- the +69 over the r391 pin: the twelfth set's
-    three API suites (14 + 16 + 7) + the three drift guards (6 + 6 +
-    5) + the ad-file catalog pin true. Re-measured at the FINAL fixed
-    point after the round's own ledger edits. */
+/*  r393 re-true (measurement-last): 8,868 collected / 0 errors
+    (7,937 over the 289 test files + 931 doctest items over the 217
+    source modules) -- the +57 over the r392 pin: the thirteenth
+    set's lanes (the GEN-5 selfies suite 9 + the MD-5 load suite 8 +
+    the PK-5 nlme suite 7 + the three drift guards 11 + 9 + 11 + the
+    readers doctest + the md/pkpd workspace pins). Re-measured at the
+    FINAL fixed point after the round's own ledger edits. */
 /*  r390 re-true (the v1.2.261 tenth-set ship, measurement-last): the
     tenth 3-item set's lanes land -- PK-3 (the DDI risk-assessment
     lane: 15 API tests + the vitest pairs + the drift guard), PK-4
@@ -159,7 +160,7 @@
     source modules), re-measured at the FINAL fixed point after the
     round's roadmap + changelog ledger edits (the +39 over the r390
     pin: exactly the eleventh set's three API suites). */
-export const SHIPPED_TEST_COUNT = 8811;
+export const SHIPPED_TEST_COUNT = 8868;
 
 /*  r366 (the part18 all-phases verification pass, the owner-directed
     firing): the collection re-measured LIVE at the r365 terminal
@@ -281,12 +282,12 @@ export const SHIPPED_TEST_COUNT = 8811;
     pair 5 + the sensitivity-client pair 9, the MD-1 HbondTimeline
     card pair 5 + the hbond-client pair 8; tsc 0 across the whole
     frontend, the regenerated api.d.ts included). */
-/*  r391 re-true (measurement-last): vitest 646/646 over 92 files
-    (the +30 over the r390 pin 616/85: the MD-2 plif-client pair 7 +
-    the PlifOccupancyCard pair 5, the MD-3 cv-client pair 7 + the
-    CvSeriesCard pair 6, the MD-4 RdfDihedralLane pair 5; tsc 0
-    across the whole frontend, the regenerated api.d.ts included). */
-export const SHIPPED_COMPONENT_TEST_COUNT = 655;
+/*  r393 re-true (measurement-last): vitest 662/662 over 97 files
+    (the +7 over the r392 pin 655/94: the GEN-5 SelfiesLane pair 2 +
+    the MD-5 TrajectoryUploadLane pair 2 + the PK-5 NlmeEstimationCard
+    trio 3; tsc 0 across the whole frontend, the regenerated api.d.ts
+    included). */
+export const SHIPPED_COMPONENT_TEST_COUNT = 662;
 
 /*  r366 re-true: the vitest suite re-measured live at the r365
     terminal -- 346/346 over 39 files (54.36s). The r361-era pin 337
@@ -502,6 +503,12 @@ export const SHIPPED_COMPONENT_TEST_COUNT = 655;
     the walked tree; measured at the FINAL fixed point, AFTER the
     round's own roadmap + changelog ledger edits -- the same reading
     the live page render takes). */
+/*  r393 re-true (measurement-last): 2,024 files / 644,844,425 B per
+    the LIVE fresh walk (/api/toolkit/tree?fresh=1 at the v1.2.264
+    tree, the same reading the pins below paint). The thirteenth set
+    landed (the readers module + the md/pkpd route growth + 4 drift
+    guards + 3 vitest pair files + 3 API suites) + the round's own
+    v1.2.264 ship rides the in-tree zip homes. */
 /*  r391 re-true (measurement-last): 2,003 files / 558,670,393 B per
     the replica walk. The eleventh set landed (+3 API batteries + 3
     drift guards + 5 vitest pair files + the roadmap execution-log +
@@ -510,7 +517,7 @@ export const SHIPPED_COMPONENT_TEST_COUNT = 655;
     at the FINAL fixed point, AFTER the round's own roadmap +
     changelog ledger edits -- the same reading the live page render
     takes). */
-export const SHIPPED_FILE_COUNT = 2011;
+export const SHIPPED_FILE_COUNT = 2024;
 
 /*  r366 re-true (measurement-last): the offline census replica
     re-walked the toolkit tree at the r365 terminal AFTER this
@@ -798,7 +805,10 @@ export const SHIPPED_FILE_COUNT = 2011;
     the notebooks' 1.2.262 re-execution + the regenerated api.d.ts;
     zips are never line-counted, so the ship moved no lines; measured
     at the FINAL fixed point, AFTER the round's own ledger edits). */
-export const SHIPPED_SOURCE_LINES = 631925;
+/*  r393 re-true (measurement-last): 635,136 lines per the live fresh
+    walk at the v1.2.264 tree (the thirteenth set's lanes + the ledger
+    edits; zips are never line-counted, so the ship moved no lines). */
+export const SHIPPED_SOURCE_LINES = 635136;
 
 /*  r366-continuation re-true (measurement-last): the firing's
     close-out correction (the drift-guard figure 202 -> 130 and the

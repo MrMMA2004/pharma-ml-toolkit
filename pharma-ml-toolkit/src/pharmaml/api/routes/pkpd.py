@@ -42,6 +42,22 @@ All calculations are the toolkit's own pharmacometrics layer:
   batches lands the job CANCELLED, never FAILED.  The payload returns
   population summary curves (mean / p5 / p95) plus the first few
   subject profiles.
+* ``POST /api/v1/pkpd/nlme/fit`` — the NLME estimation lane (PK-5)
+  over :func:`pharmaml.pharma.nlme.fit_population` (the
+  FOCEI-flavored joint-likelihood estimator on the toolkit's own
+  autograd tape): the NONMEM-style records arrive from the demo study
+  (truth known — the recovery block rides the answer) or pasted raw
+  rows; the fit is a managed job with cancellation honored BETWEEN
+  Adam steps (the engine's own ``on_iteration`` hook), and the answer
+  carries the fitted thetas / Omega / sigma, the per-subject
+  empirical-Bayes etas, the PRED/IPRED/CWRES rows, the AIC/BIC over
+  the joint objective, and the eta-shrinkage + Omega condition number
+  + GOF block (the :mod:`pharmaml.pharma.poppk` helpers) reported
+  WITH the fit.
+* ``POST /api/v1/pkpd/nlme/diagnostics`` — the poppk diagnostics over
+  user-supplied parameter tables (the staged plan's step 1): the
+  eta-shrinkage / epsilon-shrinkage / condition-number / GOF / VPC
+  blocks, each optional-but-paired (the honest 422s name the pair).
 """
 
 from __future__ import annotations
@@ -49,6 +65,7 @@ from __future__ import annotations
 from typing import Any, Literal
 
 import numpy as np
+import pandas as pd
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
@@ -60,6 +77,7 @@ from pharmaml.pharma.odesim import (
 )
 from pharmaml.pharma.pd import effect_table
 from pharmaml.pharma.pk import auc_trapezoid, iv_bolus_concentration, nca_summary
+from pharmaml.pharma.poppk import eta_shrinkage as poppk_eta_shrinkage
 from pharmaml.pkpd.compartments import bateman, superposition
 from pharmaml.pkpd.ddi import (
     P_GP_DDI_RECORDS,
@@ -82,6 +100,7 @@ from pharmaml.pkpd.sensitivity import (
 )
 from pharmaml.utils.validation import validate_concentration_series
 
+from ..events import EventType
 from ..jobs import CancelledJob
 from ..stores import json_safe
 
@@ -1001,3 +1020,317 @@ def population(req: PopulationRequest, request: Request) -> dict:
         manager=manager,
     )
     return {"mode": "job", "job": record.public()}
+
+
+# -- PK-5 (the roadmap's row 40): the NLME estimation lane --------------
+#
+# The staged plan the row names: (1) the poppk diagnostics over
+# user-supplied parameter tables (the /nlme/diagnostics lane below),
+# (2) the bounded joint-likelihood estimator over the REAL engine
+# (pharma/nlme.py's fit_population -- every per-subject eta a free
+# parameter on the autograd tape, conditional estimation with the
+# interaction half honored) as a managed job with cancellation
+# between Adam steps, (3) the UI estimation card.  The pre-registered
+# acceptance is pinned by test: parameter recovery within tolerance
+# on the demo ground-truth population, eta-shrinkage and the Omega
+# condition number reported with every fit.
+
+
+class NlmeRawRow(BaseModel):
+    """One raw observation row (the source project's own layout)."""
+
+    ID: int = Field(ge=1, le=100000)
+    TIME_H: float = Field(ge=0.0, le=10000.0)
+    CONC_MG_L: float = Field(ge=0.0, le=100000.0)
+    DOSE_MG: float = Field(gt=0.0, le=100000.0)
+    WEIGHT_KG: float = Field(gt=0.0, le=500.0)
+
+
+class NlmeFitRequest(BaseModel):
+    source: Literal["demo", "records"] = "demo"
+    # the demo lane: the seeded ground-truth population (the
+    # acceptance fixture -- the recovery verdict rides the answer)
+    seed: int = Field(default=42, ge=0, le=2**31 - 1)
+    n_subjects: int = Field(default=8, ge=3, le=40)
+    # the records lane: raw observation rows (>= 3 subjects x 2 rows,
+    # the engine's own minimums enforced at the fit)
+    records: list[NlmeRawRow] | None = Field(default=None, max_length=2000)
+    init: dict[str, float] | None = None
+    iterations: int = Field(default=300, ge=20, le=2000)
+    lr: float = Field(default=0.08, gt=0.0, le=1.0)
+    mode: Literal["job", "sync"] = "job"
+
+
+def _nlme_records_frame(req: NlmeFitRequest):
+    """The NONMEM records frame: the demo ground truth or the pasted rows."""
+
+    from pharmaml.pharma.nlme import build_nonmem_records, demo_population
+
+    if req.source == "demo":
+        study = demo_population(seed=req.seed, n_subjects=req.n_subjects)
+        return study.records, study.truth
+    if not req.records or len(req.records) < 6:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "the records lane needs the raw observation rows (>= 6: "
+                "at least 3 subjects x 2 observations -- the engine's own "
+                "subject/observation minimums)"
+            ),
+        )
+    raw = pd.DataFrame([row.model_dump() for row in req.records])
+    try:
+        records = build_nonmem_records(raw)
+    except DataValidationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return records, None
+
+
+def _nlme_fit_body(
+    records,
+    truth,
+    init,
+    iterations,
+    lr,
+    manager=None,
+    job_id: str | None = None,
+    cancel_event=None,
+) -> dict:
+    """Job/sync body: the REAL fit_population + the diagnostics block."""
+    from pharmaml.pharma.nlme import fit_population
+    from pharmaml.pharma.poppk import condition_number, gof_summary
+
+    if cancel_event is not None and cancel_event.is_set():
+        raise CancelledJob("Cancelled before the estimation stage.")
+
+    def on_iteration(iteration: int, total: int) -> bool:
+        if manager is not None and job_id is not None and iteration % 25 == 0:
+            manager.report_progress(
+                job_id,
+                min(95, int(100.0 * iteration / max(1, total))),
+                f"optimizing {iteration}/{total}",
+                event=EventType.ITERATION_UPDATE,
+            )
+        return not (cancel_event is not None and cancel_event.is_set())
+
+    if manager is not None and job_id is not None:
+        manager.report_progress(job_id, 5, "fitting the joint likelihood")
+    from pharmaml.exceptions import JobCancelled as BackendJobCancelled
+
+    try:
+        fit = fit_population(
+            records, init=init, iterations=iterations, lr=lr,
+            on_iteration=on_iteration,
+        )
+    except BackendJobCancelled as exc:
+        # the engine's own between-steps signal -> the JobManager's
+        # cancellation state machine (the RL lane's own translation)
+        raise CancelledJob(str(exc)) from exc
+    if manager is not None and job_id is not None:
+        manager.report_progress(job_id, 96, "the diagnostics block")
+    shrinkage = fit.shrinkage()
+    omega_matrix = np.diag(
+        [fit.omega["ka"], fit.omega["cl"], fit.omega["v"]]
+    )
+    cond = float(condition_number(omega_matrix))
+    predictions = fit.predict()
+    observed = predictions["DV"].to_numpy(dtype=float)
+    ipred = predictions["IPRED"].to_numpy(dtype=float)
+    gof = gof_summary(observed, ipred)
+    n_obs = len(predictions)
+    n_params = 8  # tka, tcl, tv, 3 omega, 2 sigma (the etas are modes)
+    # AIC/BIC over the joint objective (the standard -2LL forms; the
+    # poppk.aic_bic helper is the RSS-based twin for least-squares fits)
+    aic = fit.ofv + 2.0 * n_params
+    bic = fit.ofv + n_params * float(np.log(max(1, n_obs)))
+    recovery: dict[str, float] | None = None
+    if truth:
+        recovery = {
+            key: abs(fit.theta[key] - float(truth[key]))
+            for key in ("tka", "tcl", "tv")
+        }
+    if manager is not None and job_id is not None:
+        manager.report_progress(job_id, 100, "the fit is registered")
+    return {
+        "fit": {
+            "theta": json_safe(dict(fit.theta)),
+            "omega": json_safe(dict(fit.omega)),
+            "sigma": json_safe(dict(fit.sigma)),
+            "ofv": float(fit.ofv),
+            "n_iterations": int(fit.n_iterations),
+            "history": json_safe([float(v) for v in fit.history]),
+            "n_subjects": int(fit.etas.shape[0]),
+            "n_observations": n_obs,
+            "n_parameters": n_params,
+            "aic": float(aic),
+            "bic": float(bic),
+        },
+        "diagnostics": {
+            "eta_shrinkage_pct": json_safe(dict(shrinkage)),
+            "omega_condition_number": cond,
+            "gof": json_safe(dict(gof)),
+        },
+        "truth": json_safe(truth) if truth else None,
+        "recovery": json_safe(recovery) if recovery else None,
+        "etas": json_safe(
+            fit.etas.to_dict(orient="records")
+        ),
+        "predictions": json_safe(
+            predictions.head(200).to_dict(orient="records")
+        ),
+    }
+
+
+@router.post("/nlme/fit")
+def nlme_fit(req: NlmeFitRequest, request: Request) -> dict:
+    records, truth = _nlme_records_frame(req)
+    if req.mode == "sync":
+        return {
+            "mode": "sync",
+            **_nlme_fit_body(
+                records, truth, req.init, req.iterations, req.lr,
+            ),
+        }
+    manager = request.app.state.job_manager
+    record = manager.submit(
+        "pkpd.nlme_fit",
+        "pkpd",
+        _nlme_fit_body,
+        configuration={
+            "source": req.source,
+            "n_subjects": (
+                req.n_subjects if req.source == "demo" else len(req.records or [])
+            ),
+            "iterations": req.iterations,
+            "lr": req.lr,
+            "seed": req.seed,
+        },
+        records=records,
+        truth=truth,
+        init=req.init,
+        iterations=req.iterations,
+        lr=req.lr,
+        manager=manager,
+    )
+    return {"mode": "job", "job": record.public()}
+
+
+class PoppkDiagnosticsRequest(BaseModel):
+    """PK-5 stage 1: the poppk diagnostics over user-supplied tables.
+
+    Every block is optional but at least one must be given, and each
+    block's own inputs must arrive together (etas needs omega,
+    observed needs predicted) -- the honest 422s name the pair.
+    """
+
+    # one row per subject, one column per random effect
+    etas: list[list[float]] | None = Field(
+        default=None, min_length=2, max_length=500
+    )
+    # the random-effect VARIANCES (nlme.eta_shrinkage's own contract)
+    omega_variances: list[float] | None = Field(
+        default=None, min_length=1, max_length=10
+    )
+    covariance: list[list[float]] | None = Field(
+        default=None, min_length=2, max_length=10
+    )
+    observed: list[float] | None = Field(
+        default=None, min_length=2, max_length=5000
+    )
+    predicted: list[float] | None = Field(
+        default=None, min_length=2, max_length=5000
+    )
+    iwres: list[float] | None = Field(
+        default=None, min_length=2, max_length=5000
+    )
+
+
+@router.post("/nlme/diagnostics")
+def nlme_diagnostics(req: PoppkDiagnosticsRequest, request: Request) -> dict:
+    from pharmaml.pharma.poppk import (
+        condition_number,
+        epsilon_shrinkage,
+        gof_summary,
+    )
+
+    computed: list[str] = []
+    shrinkage: dict[str, float] | None = None
+    cond: float | None = None
+    gof: dict[str, float] | None = None
+    eps_shrink: float | None = None
+    if req.etas is not None or req.omega_variances is not None:
+        if req.etas is None or req.omega_variances is None:
+            raise HTTPException(
+                status_code=422,
+                detail="eta shrinkage needs etas AND omega_variances together",
+            )
+        rows = np.asarray(req.etas, dtype=float)
+        if rows.ndim != 2 or rows.shape[1] != len(req.omega_variances):
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    f"etas is ({rows.shape[0]}, {rows.shape[1] if rows.ndim == 2 else 0}) "
+                    f"but omega_variances has {len(req.omega_variances)} "
+                    "entries -- one variance per eta column"
+                ),
+            )
+        omegas = np.asarray(req.omega_variances, dtype=float)
+        if np.any(omegas <= 0):
+            raise HTTPException(
+                status_code=422,
+                detail="omega_variances must be positive (variances)",
+            )
+        # the poppk engine takes standard deviations on its omega axis;
+        # the request names variances (the NLME convention) -- the
+        # sqrt is the unit conversion, documented here
+        shrinkage = {
+            f"eta_{index + 1}": 100.0 * float(value)
+            for index, value in enumerate(
+                poppk_eta_shrinkage(rows, np.sqrt(omegas))
+            )
+        }
+        computed.append("eta_shrinkage")
+    if req.covariance is not None:
+        matrix = np.asarray(req.covariance, dtype=float)
+        if matrix.ndim != 2 or matrix.shape[0] != matrix.shape[1]:
+            raise HTTPException(
+                status_code=422,
+                detail="covariance must be a square matrix",
+            )
+        cond = float(condition_number(matrix))
+        computed.append("condition_number")
+    if req.observed is not None or req.predicted is not None:
+        if req.observed is None or req.predicted is None:
+            raise HTTPException(
+                status_code=422,
+                detail="gof needs observed AND predicted together",
+            )
+        if len(req.observed) != len(req.predicted):
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    f"observed has {len(req.observed)} rows but predicted "
+                    f"{len(req.predicted)} -- the gof pair must align"
+                ),
+            )
+        gof = gof_summary(req.observed, req.predicted)
+        computed.append("gof")
+    if req.iwres is not None:
+        eps_shrink = 100.0 * float(epsilon_shrinkage(req.iwres))
+        computed.append("epsilon_shrinkage")
+    if not computed:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "give at least one diagnostics block: etas+omega_variances "
+                "(eta shrinkage), covariance (condition number), "
+                "observed+predicted (gof), or iwres (epsilon shrinkage)"
+            ),
+        )
+    return {
+        "computed": computed,
+        "eta_shrinkage_pct": json_safe(shrinkage) if shrinkage else None,
+        "condition_number": cond,
+        "gof": json_safe(gof) if gof else None,
+        "epsilon_shrinkage_pct": eps_shrink,
+    }

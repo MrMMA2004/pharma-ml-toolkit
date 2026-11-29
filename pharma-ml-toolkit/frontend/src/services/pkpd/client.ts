@@ -1835,3 +1835,299 @@ export function assertPopulationBounds(
     throw new Error(`${what}: ${times.length} grid points, over the 2000 cap`);
   }
 }
+
+// ---------------------------------------------------------------------------
+// PK-5 (the roadmap's row 40): the NLME estimation lane + the poppk
+// diagnostics over user-supplied tables
+// ---------------------------------------------------------------------------
+
+/** The `NlmeFitRequest` mirror (source: demo ground truth or raw rows). */
+export interface NlmeFitOptions {
+  readonly source: "demo" | "records";
+  readonly seed: number;
+  readonly nSubjects: number;
+  /** The raw observation rows (the records lane): ID/TIME_H/CONC_MG_L/
+   * DOSE_MG/WEIGHT_KG per row. */
+  readonly records: ReadonlyArray<Record<string, number>> | null;
+  readonly iterations: number;
+  readonly lr: number;
+  readonly mode: "job" | "sync";
+}
+
+/** One raw records row parsed off the paste lane. */
+export interface NlmeRawRowView extends Record<string, number> {
+  readonly ID: number;
+  readonly TIME_H: number;
+  readonly CONC_MG_L: number;
+  readonly DOSE_MG: number;
+  readonly WEIGHT_KG: number;
+}
+
+/** The fit block: theta/omega/sigma + the objective surfaces. */
+export interface NlmeFitBlock {
+  readonly theta: Readonly<Record<string, number>>;
+  readonly omega: Readonly<Record<string, number>>;
+  readonly sigma: Readonly<Record<string, number>>;
+  readonly ofv: number;
+  readonly n_iterations: number;
+  readonly history: readonly number[];
+  readonly n_subjects: number;
+  readonly n_observations: number;
+  readonly n_parameters: number;
+  readonly aic: number;
+  readonly bic: number;
+}
+
+/** The diagnostics block: shrinkage + conditioning + gof (the row's
+ * own acceptance clause — these ride EVERY fit). */
+export interface NlmeDiagnosticsBlock {
+  readonly eta_shrinkage_pct: Readonly<Record<string, number>>;
+  readonly omega_condition_number: number;
+  readonly gof: Readonly<Record<string, number>>;
+}
+
+/** One prediction row (PRED/IPRED/CWRES per observation). */
+export interface NlmePredictionRow {
+  readonly ID: number;
+  readonly TIME: number;
+  readonly DV: number;
+  readonly PRED: number;
+  readonly IPRED: number;
+  readonly CWRES: number;
+}
+
+/** The `/pkpd/nlme/fit` body (sync answer + job result payload). */
+export interface NlmeFitBodyView {
+  readonly fit: NlmeFitBlock;
+  readonly diagnostics: NlmeDiagnosticsBlock;
+  readonly truth: Readonly<Record<string, number>> | null;
+  readonly recovery: Readonly<Record<string, number>> | null;
+  readonly etas: ReadonlyArray<Readonly<Record<string, number>>>;
+  readonly predictions: readonly NlmePredictionRow[];
+}
+
+export interface NlmeFitJobResponse {
+  readonly mode: "job";
+  readonly job: JobView;
+}
+
+export interface NlmeFitSyncResponse extends NlmeFitBodyView {
+  readonly mode: "sync";
+}
+
+export type NlmeFitResponse = NlmeFitJobResponse | NlmeFitSyncResponse;
+
+/** The `/pkpd/nlme/diagnostics` answer (each block null when not
+ * computed — the honest absent lane, never implied zeros). */
+export interface PoppkDiagnosticsView {
+  readonly computed: readonly string[];
+  readonly eta_shrinkage_pct: Readonly<Record<string, number>> | null;
+  readonly condition_number: number | null;
+  readonly gof: Readonly<Record<string, number>> | null;
+  readonly epsilon_shrinkage_pct: number | null;
+}
+
+function _numberRecord(
+  raw: unknown,
+  what: string,
+): Record<string, number> {
+  const obj = expectObject(raw, what);
+  const out: Record<string, number> = {};
+  for (const [key, value] of Object.entries(obj)) {
+    const num = asNumber(value);
+    out[key] = num ?? 0;
+  }
+  return out;
+}
+
+export function parseNlmeFitBody(raw: unknown, what: string): NlmeFitBodyView {
+  const r = expectObject(raw, what);
+  const fitRaw = expectObject(r["fit"], `${what} fit`);
+  const ofv = asNumber(fitRaw["ofv"]);
+  const aic = asNumber(fitRaw["aic"]);
+  const bic = asNumber(fitRaw["bic"]);
+  const nSub = asNumber(fitRaw["n_subjects"]);
+  const nObs = asNumber(fitRaw["n_observations"]);
+  const nPar = asNumber(fitRaw["n_parameters"]);
+  const nIter = asNumber(fitRaw["n_iterations"]);
+  if (
+    ofv === null || aic === null || bic === null || nSub === null ||
+    nObs === null || nPar === null || nIter === null
+  ) {
+    throw new Error(`${what}: the fit block is missing its numeric surfaces`);
+  }
+  const historyRaw = fitRaw["history"];
+  const diagnosticsRaw = expectObject(r["diagnostics"], `${what} diagnostics`);
+  const cond = asNumber(diagnosticsRaw["omega_condition_number"]);
+  if (cond === null) {
+    throw new Error(
+      `${what}: omega_condition_number is not a finite number`,
+    );
+  }
+  const predictionsRaw = r["predictions"];
+  if (!Array.isArray(predictionsRaw)) {
+    throw new Error(`${what}: predictions is not an array`);
+  }
+  const predictions: NlmePredictionRow[] = predictionsRaw.map((row, i) => {
+    const p = expectObject(row, `${what} predictions[${i}]`);
+    const id = asNumber(p["ID"]);
+    const time = asNumber(p["TIME"]);
+    const dv = asNumber(p["DV"]);
+    const pred = asNumber(p["PRED"]);
+    const ipred = asNumber(p["IPRED"]);
+    const cwres = asNumber(p["CWRES"]);
+    if (
+      id === null || time === null || dv === null || pred === null ||
+      ipred === null || cwres === null
+    ) {
+      throw new Error(`${what}: predictions[${i}] is missing a column`);
+    }
+    return {
+      ID: id, TIME: time, DV: dv, PRED: pred, IPRED: ipred, CWRES: cwres,
+    };
+  });
+  const etasRaw = r["etas"];
+  if (!Array.isArray(etasRaw)) {
+    throw new Error(`${what}: etas is not an array`);
+  }
+  const truthRaw = r["truth"];
+  const recoveryRaw = r["recovery"];
+  return {
+    fit: {
+      theta: _numberRecord(fitRaw["theta"], `${what} fit.theta`),
+      omega: _numberRecord(fitRaw["omega"], `${what} fit.omega`),
+      sigma: _numberRecord(fitRaw["sigma"], `${what} fit.sigma`),
+      ofv,
+      n_iterations: nIter,
+      history: Array.isArray(historyRaw)
+        ? historyRaw.map((v) => asNumber(v) ?? 0)
+        : [],
+      n_subjects: nSub,
+      n_observations: nObs,
+      n_parameters: nPar,
+      aic,
+      bic,
+    },
+    diagnostics: {
+      eta_shrinkage_pct: _numberRecord(
+        diagnosticsRaw["eta_shrinkage_pct"],
+        `${what} diagnostics.eta_shrinkage_pct`,
+      ),
+      omega_condition_number: cond,
+      gof: _numberRecord(diagnosticsRaw["gof"], `${what} diagnostics.gof`),
+    },
+    truth:
+      typeof truthRaw === "object" && truthRaw !== null
+        ? _numberRecord(truthRaw, `${what} truth`)
+        : null,
+    recovery:
+      typeof recoveryRaw === "object" && recoveryRaw !== null
+        ? _numberRecord(recoveryRaw, `${what} recovery`)
+        : null,
+    etas: etasRaw.map((row) =>
+      _numberRecord(row, `${what} etas row`),
+    ),
+    predictions,
+  };
+}
+
+export function parsePoppkDiagnostics(
+  raw: unknown,
+  what: string,
+): PoppkDiagnosticsView {
+  const r = expectObject(raw, what);
+  const computedRaw = r["computed"];
+  if (!Array.isArray(computedRaw)) {
+    throw new Error(`${what}: computed is not an array`);
+  }
+  const shrinkRaw = r["eta_shrinkage_pct"];
+  const gofRaw = r["gof"];
+  const cond = asNumber(r["condition_number"]);
+  const eps = asNumber(r["epsilon_shrinkage_pct"]);
+  return {
+    computed: computedRaw.map((v) => String(v)),
+    eta_shrinkage_pct:
+      typeof shrinkRaw === "object" && shrinkRaw !== null
+        ? _numberRecord(shrinkRaw, `${what} eta_shrinkage_pct`)
+        : null,
+    condition_number: cond,
+    gof:
+      typeof gofRaw === "object" && gofRaw !== null
+        ? _numberRecord(gofRaw, `${what} gof`)
+        : null,
+    epsilon_shrinkage_pct: eps,
+  };
+}
+
+export const pkpdNlmeApi = {
+  /**
+   * `POST /api/v1/pkpd/nlme/fit` — PK-5 stage 2: the bounded
+   * joint-likelihood estimator over the REAL engine (every
+   * per-subject eta a free parameter on the autograd tape) as a
+   * managed job with cancellation between Adam steps, or sync. The
+   * demo lane answers the ground truth + the measured recovery; the
+   * records lane fits the user's own rows with no fabricated truth.
+   */
+  async nlmeFit(options: NlmeFitOptions): Promise<NlmeFitResponse> {
+    const request: Record<string, unknown> = {
+      source: options.source,
+      seed: options.seed,
+      n_subjects: options.nSubjects,
+      iterations: options.iterations,
+      lr: options.lr,
+      mode: options.mode,
+    };
+    if (options.records !== null) {
+      request["records"] = options.records.map((row) => ({ ...row }));
+    }
+    const raw = (await api.post(
+      "/api/v1/pkpd/nlme/fit",
+      request,
+    )) as Record<string, unknown>;
+    if (raw["mode"] === "sync") {
+      const body = parseNlmeFitBody(raw, "nlme/fit(sync)");
+      return { mode: "sync", ...body };
+    }
+    return { mode: "job", job: parseJobView(raw["job"], "nlme/fit(job)") };
+  },
+
+  /**
+   * `POST /api/v1/pkpd/nlme/diagnostics` — PK-5 stage 1: the poppk
+   * diagnostics over user-supplied parameter tables (eta shrinkage,
+   * the covariance condition number, the gof block, epsilon
+   * shrinkage — each block optional, each pair honest about its 422).
+   */
+  async nlmeDiagnostics(payload: {
+    etas: readonly (readonly number[])[] | null;
+    omegaVariances: readonly number[] | null;
+    covariance: readonly (readonly number[])[] | null;
+    observed: readonly number[] | null;
+    predicted: readonly number[] | null;
+    iwres: readonly number[] | null;
+  }): Promise<PoppkDiagnosticsView> {
+    const request: Record<string, unknown> = {};
+    if (payload.etas !== null) {
+      request["etas"] = payload.etas.map((row) => [...row]);
+    }
+    if (payload.omegaVariances !== null) {
+      request["omega_variances"] = [...payload.omegaVariances];
+    }
+    if (payload.covariance !== null) {
+      request["covariance"] = payload.covariance.map((row) => [...row]);
+    }
+    if (payload.observed !== null) {
+      request["observed"] = [...payload.observed];
+    }
+    if (payload.predicted !== null) {
+      request["predicted"] = [...payload.predicted];
+    }
+    if (payload.iwres !== null) {
+      request["iwres"] = [...payload.iwres];
+    }
+    const raw = (await api.post(
+      "/api/v1/pkpd/nlme/diagnostics",
+      request,
+    )) as Record<string, unknown>;
+    return parsePoppkDiagnostics(raw, "nlme/diagnostics");
+  },
+};

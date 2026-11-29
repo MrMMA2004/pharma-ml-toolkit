@@ -54,6 +54,7 @@ import {
   type PlifAtomOptions,
   type PlifResponse,
   type StudyBodyView,
+  type TrajectoryLoadResponse,
   type XvgResponse,
 } from "@/services/md/client";
 import {
@@ -1179,10 +1180,12 @@ function ArtifactRow({
 }
 
 export function MDPage() {
-  // stage 1: the trajectory source lanes
-  const [sourceKey, setSourceKey] = useState<"synthetic" | "inline">(
-    "synthetic",
-  );
+  // stage 1: the trajectory source lanes (MD-5 adds the real-file lane:
+  // the OPTIONAL MDAnalysis wheel decodes the upload server-side and
+  // registers the parsed trajectory in the session store)
+  const [sourceKey, setSourceKey] = useState<
+    "synthetic" | "inline" | "file"
+  >("synthetic");
   const [synFrames, setSynFrames] = useState("80");
   const [synSeed, setSynSeed] = useState("7");
   const [synResidues, setSynResidues] = useState("12");
@@ -1195,6 +1198,44 @@ export function MDPage() {
   const [xvgWindow, setXvgWindow] = useState("3");
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loadedShape, setLoadedShape] = useState<string | null>(null);
+  // MD-5: the real-trajectory upload lane (stage one's file chip) — the
+  // multipart pair (a multi-model .pdb alone; an .xtc/.dcd/.trr needs
+  // its topology file) and the session record the answer registers
+  const [topologyFile, setTopologyFile] = useState<File | null>(null);
+  const [trajectoryFile, setTrajectoryFile] = useState<File | null>(null);
+  const [uploadBusy, setUploadBusy] = useState(false);
+  const [loadResult, setLoadResult] = useState<TrajectoryLoadResponse | null>(
+    null,
+  );
+
+  const handleUploadTrajectory = useCallback(async () => {
+    if (topologyFile === null && trajectoryFile === null) {
+      setLoadError(
+        "choose a trajectory file first (a multi-model .pdb, or a topology + trajectory pair)",
+      );
+      return;
+    }
+    setUploadBusy(true);
+    setLoadError(null);
+    setLoadResult(null);
+    setBundle(null);
+    try {
+      const response = await mdApi.loadTrajectory({
+        topology: topologyFile,
+        trajectory: trajectoryFile,
+      });
+      setLoadResult(response);
+      setLoadedShape(
+        `${response.meta.n_frames} frame(s) x ${response.meta.n_atoms} atoms ` +
+        `from ${response.meta.topology}` +
+        (response.meta.trajectory ? ` + ${response.meta.trajectory}` : ""),
+      );
+    } catch (error) {
+      setLoadError(describeError(error));
+    } finally {
+      setUploadBusy(false);
+    }
+  }, [topologyFile, trajectoryFile]);
 
   // stage 2: the validated stack (the page's working trajectory)
   const [coordsStack, setCoordsStack] = useState<
@@ -1583,6 +1624,31 @@ export function MDPage() {
     // loaded — the validated stack if present, else the paste area —
     // or the seeded synthetic knobs)
     const resolvePlifSource = () => {
+      if (sourceKey === "file") {
+        // MD-5: the file lane re-analyzes the SESSION trajectory (the
+        // server-side store) — no coords, no synthetic knobs
+        if (loadResult === null) {
+          throw new Error(
+            "upload and load a trajectory file first (stage one)",
+          );
+        }
+        return {
+          coords: null,
+          knobs: null,
+          sessionId: loadResult.trajectory_id,
+        } as {
+          coords: readonly (readonly Atom[])[] | null;
+          knobs: {
+            nFrames: number;
+            seed: number;
+            nResidues: number;
+            noise: number;
+            driftRadians: number;
+            flexibleResidues: readonly number[] | null;
+          } | null;
+          sessionId: string;
+        };
+      }
       if (sourceKey === "inline") {
         const coords = coordsStack ?? parseCoordsStack(coordsText, "the inline stack");
         assertCoordsBounds(analysisKey, coords, null);
@@ -1596,6 +1662,7 @@ export function MDPage() {
             driftRadians: number;
             flexibleResidues: readonly number[] | null;
           } | null,
+          sessionId: undefined as string | undefined,
         };
       }
       const nFrames = Number(synFrames);
@@ -1624,11 +1691,34 @@ export function MDPage() {
           driftRadians: drift,
           flexibleResidues: flexible,
         },
+        sessionId: undefined as string | undefined,
       };
     };
     try {
       if (analysisKey === "trajectory-metrics") {
-        if (sourceKey === "inline") {
+        if (sourceKey === "file") {
+          // MD-5: the file lane's metrics ride the load answer itself
+          // (the upload in stage one already ran the REAL bundle) — the
+          // run re-presents the stored response, never a re-upload
+          if (loadResult === null) {
+            throw new Error(
+              "upload and load a trajectory file first (stage one)",
+            );
+          }
+          setBundle({
+            source: "file",
+            n_frames: loadResult.n_frames,
+            n_atoms: loadResult.n_atoms,
+            rmsd: loadResult.rmsd,
+            rmsf: loadResult.rmsf,
+            radius_of_gyration: loadResult.radius_of_gyration,
+            native_contact_fraction: loadResult.native_contact_fraction,
+            contact_map: loadResult.contact_map,
+            pca: loadResult.pca,
+            rdf: null,
+            dihedrals: null,
+          });
+        } else if (sourceKey === "inline") {
           if (coordsStack === null) {
             throw new Error(
               "load and validate the inline stack first (stage two)",
@@ -1756,7 +1846,13 @@ export function MDPage() {
           driftRadians: number;
           flexibleResidues: readonly number[] | null;
         } | null = null;
-        if (sourceKey === "inline") {
+        if (sourceKey === "file") {
+          if (loadResult === null) {
+            throw new Error(
+              "upload and load a trajectory file first (stage one)",
+            );
+          }
+        } else if (sourceKey === "inline") {
           coords = coordsStack ?? parseCoordsStack(coordsText, "the inline stack");
           assertCoordsBounds("hbond", coords, null);
         } else {
@@ -1791,7 +1887,9 @@ export function MDPage() {
         }
         setHbondResult(
           await mdApi.hbond({
-            source: sourceKey,
+            source: sourceKey === "file" ? "session" : sourceKey,
+            trajectoryId:
+              sourceKey === "file" ? loadResult?.trajectory_id : undefined,
             coords,
             donors,
             acceptors,
@@ -1827,7 +1925,8 @@ export function MDPage() {
         const source = resolvePlifSource();
         setPlifResult(
           await mdApi.plif({
-            source: sourceKey,
+            source: sourceKey === "file" ? "session" : sourceKey,
+            trajectoryId: source.sessionId,
             coords: source.coords,
             ligand,
             protein,
@@ -1844,7 +1943,8 @@ export function MDPage() {
         const source = resolvePlifSource();
         setCvResult(
           await mdApi.cv({
-            source: sourceKey,
+            source: sourceKey === "file" ? "session" : sourceKey,
+            trajectoryId: source.sessionId,
             coords: source.coords,
             definitions,
             specs,
@@ -2151,7 +2251,7 @@ export function MDPage() {
       <StageHeader
         index={1}
         title="Load Topology/Trajectory"
-        hint="the seeded demo trajectory, an inline coordinate stack, or pasted GROMACS .xvg text"
+        hint="the seeded demo trajectory, an inline coordinate stack, a real trajectory file (MD-5), or pasted GROMACS .xvg text"
         icon={<Atom className="h-4 w-4 text-[var(--color-muted-foreground)]" />}
       >
         <Card>
@@ -2167,7 +2267,7 @@ export function MDPage() {
           </CardHeader>
           <CardContent>
             <div className="flex flex-wrap gap-2">
-              {(["synthetic", "inline"] as const).map((key) => (
+              {(["synthetic", "inline", "file"] as const).map((key) => (
                 <Button
                   key={key}
                   size="sm"
@@ -2176,7 +2276,9 @@ export function MDPage() {
                 >
                   {key === "synthetic"
                     ? "Seeded demo trajectory"
-                    : "Inline coordinate stack"}
+                    : key === "inline"
+                      ? "Inline coordinate stack"
+                      : "Trajectory file (MD-5)"}
                 </Button>
               ))}
             </div>
@@ -2211,6 +2313,62 @@ export function MDPage() {
                     className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1 font-mono text-xs"
                   />
                 </label>
+              </div>
+            ) : sourceKey === "file" ? (
+              <div className="mt-3">
+                <p className="text-xs leading-relaxed text-[var(--color-muted-foreground)]">
+                  POST /api/v1/md/load (MD-5): a multi-model .pdb alone, or an
+                  .xtc / .dcd / .trr WITH its topology file (.pdb / .gro /
+                  .psf / .tpr) — decoded server-side by the OPTIONAL
+                  MDAnalysis wheel (the datasets lane&apos;s own 64 MiB cap and
+                  the 415 whitelist rule). Without the wheel the lane answers
+                  the honest 422 with the pip hint — never a silent failure;
+                  the probe rides /api/v1/system/diagnostics.
+                </p>
+                <div className="mt-2 flex flex-wrap items-center gap-3">
+                  <label className="text-xs">
+                    <span className="text-[var(--color-muted-foreground)]">
+                      topology file
+                    </span>
+                    <input
+                      type="file"
+                      accept=".pdb,.gro,.psf,.tpr"
+                      aria-label="the trajectory topology file"
+                      onChange={(event) =>
+                        setTopologyFile(event.target.files?.[0] ?? null)
+                      }
+                      className="mt-1 block w-56 text-xs"
+                    />
+                  </label>
+                  <label className="text-xs">
+                    <span className="text-[var(--color-muted-foreground)]">
+                      trajectory file (optional for a multi-model .pdb)
+                    </span>
+                    <input
+                      type="file"
+                      accept=".xtc,.dcd,.trr,.pdb"
+                      aria-label="the trajectory coordinate file"
+                      onChange={(event) =>
+                        setTrajectoryFile(event.target.files?.[0] ?? null)
+                      }
+                      className="mt-1 block w-56 text-xs"
+                    />
+                  </label>
+                  <Button
+                    onClick={() => void handleUploadTrajectory()}
+                    disabled={uploadBusy}
+                  >
+                    {uploadBusy ? "loading…" : "Load and analyze"}
+                  </Button>
+                </div>
+                {loadResult !== null ? (
+                  <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
+                    session trajectory {loadResult.trajectory_id} ·{" "}
+                    {loadResult.meta.n_frames} frame(s) ·{" "}
+                    {loadResult.meta.n_atoms} atoms — the hbond / PLIF / CV
+                    lanes re-analyze it via the file source (stage four)
+                  </p>
+                ) : null}
               </div>
             ) : (
               <div className="mt-3">
@@ -3093,19 +3251,33 @@ export function MDPage() {
                           {formatValue(bundle.contact_map.strong_pair_fraction)}
                         </td>
                       </tr>
-                      {bundle.pca.explained_variance_ratio.map((v, i) => (
-                        <tr key={`pc${i}`}>
+                      {bundle.pca.explained_variance_ratio !== null ? (
+                        bundle.pca.explained_variance_ratio.map((v, i) => (
+                          <tr key={`pc${i}`}>
+                            <td className="py-0.5 pr-2 text-[var(--color-muted-foreground)]">
+                              pca.explained_variance_ratio[{i}]
+                            </td>
+                            <td className="py-0.5 text-right">{formatValue(v)}</td>
+                          </tr>
+                        ))
+                      ) : (
+                        <tr>
                           <td className="py-0.5 pr-2 text-[var(--color-muted-foreground)]">
-                            pca.explained_variance_ratio[{i}]
+                            pca
                           </td>
-                          <td className="py-0.5 text-right">{formatValue(v)}</td>
+                          <td className="py-0.5 text-right text-[var(--color-muted-foreground)]">
+                            {bundle.pca.note ??
+                              "unavailable for this trajectory"}
+                          </td>
                         </tr>
-                      ))}
+                      )}
                       <tr>
                         <td className="py-0.5 pr-2 text-[var(--color-muted-foreground)]">
                           pca.method
                         </td>
-                        <td className="py-0.5 text-right">{bundle.pca.method}</td>
+                        <td className="py-0.5 text-right">
+                          {bundle.pca.method ?? "—"}
+                        </td>
                       </tr>
                     </tbody>
                   </table>

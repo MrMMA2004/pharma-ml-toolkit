@@ -247,6 +247,7 @@ _DEPENDENCY_PROBES: tuple[tuple[str, str, str], ...] = (
     ("mordred", "the descriptor engine", "optional"),
     ("meeko", "the docking preparation (SMILES -> PDBQT)", "optional"),
     ("gemmi", "the structure-file handling", "optional"),
+    ("MDAnalysis", "the real trajectory file loading (MD-5)", "optional"),
     ("fastapi", "this API", "required"),
     ("uvicorn", "this server", "required"),
     ("pydantic", "the request validation", "required"),

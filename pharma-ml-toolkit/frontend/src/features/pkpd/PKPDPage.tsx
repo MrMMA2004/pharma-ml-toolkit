@@ -37,19 +37,24 @@ import {
   assertPopulationBounds,
   assertTimesBounds,
   parseJobProgressPayload,
+  parseNlmeFitBody,
   parsePopulationBody,
   pkpdApi,
+  pkpdNlmeApi,
   type BatemanResponse,
   type DdiResponse,
   type IvBolusResponse,
   type JobProgressPayload,
   type NcaResponse,
+  type NlmeFitBodyView,
+  type NlmeRawRowView,
   type OdeEventOptions,
   type OdeResponse,
   type PbpkResponse,
   type PdResponse,
   type PkpdCatalogResponse,
   type PopulationBodyView,
+  type PoppkDiagnosticsView,
   type SensitivityResponse,
   type SteadyStateResponse,
   type SuperpositionResponse,
@@ -813,6 +818,28 @@ export function PKPDPage() {
   const [ddiError, setDdiError] = useState<string | null>(null);
   const [ddiBusy, setDdiBusy] = useState(false);
 
+  // stage 6 — PK-5 (the roadmap's row 40): the NLME estimation card
+  const [nlmeSource, setNlmeSource] = useState<"demo" | "records">("demo");
+  const [nlmeSeed, setNlmeSeed] = useState("42");
+  const [nlmeSubjects, setNlmeSubjects] = useState("8");
+  const [nlmeIterations, setNlmeIterations] = useState("300");
+  const [nlmeRecordsText, setNlmeRecordsText] = useState("");
+  const [nlmeMode, setNlmeMode] = useState<"job" | "sync">("job");
+  const [nlmeBody, setNlmeBody] = useState<NlmeFitBodyView | null>(null);
+  const [nlmeJobId, setNlmeJobId] = useState<string | null>(null);
+  const [nlmeError, setNlmeError] = useState<string | null>(null);
+  const [nlmeBusy, setNlmeBusy] = useState(false);
+
+  // PK-5 stage 1: the poppk diagnostics paste lane
+  const [diagEtasText, setDiagEtasText] = useState("");
+  const [diagOmegaText, setDiagOmegaText] = useState("");
+  const [diagObservedText, setDiagObservedText] = useState("");
+  const [diagPredictedText, setDiagPredictedText] = useState("");
+  const [diagIwresText, setDiagIwresText] = useState("");
+  const [diagResult, setDiagResult] = useState<PoppkDiagnosticsView | null>(null);
+  const [diagError, setDiagError] = useState<string | null>(null);
+  const [diagBusy, setDiagBusy] = useState(false);
+
   // stage 7: the figure artifacts
   const [figureError, setFigureError] = useState<string | null>(null);
   const [exposureArtifact, setExposureArtifact] = useState<ArtifactView | null>(null);
@@ -1271,6 +1298,155 @@ export function PKPDPage() {
     ddiPredictedText,
     ddiIncludeNetwork,
   ]);
+
+  // PK-5 (the roadmap's row 40): the NLME estimation card's own
+  // submit + result relay + the poppk diagnostics paste lane
+  const parseNlmeRecords = useCallback((): NlmeRawRowView[] => {
+    const rows: NlmeRawRowView[] = [];
+    for (const line of nlmeRecordsText.split(/\n+/)) {
+      const trimmed = line.trim();
+      if (trimmed === "") {
+        continue;
+      }
+      const cells = trimmed.split(/[\t,;]+/).map((c) => c.trim());
+      if (cells.length !== 5) {
+        throw new Error(
+          `a records row needs 5 cells (ID, TIME_H, CONC_MG_L, DOSE_MG, ` +
+            `WEIGHT_KG) -- got ${cells.length}: "${trimmed.slice(0, 40)}"`,
+        );
+      }
+      const cells5 = cells.map(Number);
+      // the 5-cell length is checked above; the finiteness check below
+      // rejects NaN (a non-numeric cell) — the non-null assertions are
+      // the length check's own guarantee
+      const id = cells5[0]!;
+      const time = cells5[1]!;
+      const conc = cells5[2]!;
+      const dose = cells5[3]!;
+      const weight = cells5[4]!;
+      if (
+        !Number.isFinite(id) || !Number.isFinite(time) ||
+        !Number.isFinite(conc) || !Number.isFinite(dose) ||
+        !Number.isFinite(weight)
+      ) {
+        throw new Error(
+          `a records row carries a non-numeric cell: "${trimmed.slice(0, 40)}"`,
+        );
+      }
+      rows.push({
+        ID: id, TIME_H: time, CONC_MG_L: conc, DOSE_MG: dose, WEIGHT_KG: weight,
+      });
+    }
+    if (rows.length < 6) {
+      throw new Error(
+        `the records lane needs at least 6 rows (3 subjects x 2 ` +
+          `observations) -- parsed ${rows.length}`,
+      );
+    }
+    return rows;
+  }, [nlmeRecordsText]);
+
+  const handleNlmeFit = useCallback(async () => {
+    setNlmeBusy(true);
+    setNlmeError(null);
+    setNlmeBody(null);
+    setNlmeJobId(null);
+    try {
+      const response = await pkpdNlmeApi.nlmeFit({
+        source: nlmeSource,
+        seed: Number(nlmeSeed),
+        nSubjects: Number(nlmeSubjects),
+        records: nlmeSource === "records" ? parseNlmeRecords() : null,
+        iterations: Number(nlmeIterations),
+        lr: 0.08,
+        mode: nlmeMode,
+      });
+      if (response.mode === "sync") {
+        setNlmeBody(response);
+      } else {
+        setNlmeJobId(response.job.job_id);
+      }
+    } catch (error) {
+      setNlmeError(describeError(error));
+    } finally {
+      setNlmeBusy(false);
+    }
+  }, [nlmeSource, nlmeSeed, nlmeSubjects, nlmeIterations, nlmeMode, parseNlmeRecords]);
+
+  const handleNlmeResult = useCallback((result: unknown) => {
+    try {
+      setNlmeBody(parseNlmeFitBody(result, "nlme fit job result"));
+    } catch (error) {
+      setNlmeError(describeError(error));
+    }
+  }, []);
+
+  const handleNlmeDiagnostics = useCallback(async () => {
+    setDiagBusy(true);
+    setDiagError(null);
+    setDiagResult(null);
+    try {
+      const numberList = (text: string, label: string): number[] => {
+        const values: number[] = [];
+        for (const token of text.split(/[\s,;]+/)) {
+          if (token === "") {
+            continue;
+          }
+          const value = Number(token);
+          if (!Number.isFinite(value)) {
+            throw new Error(`${label}: "${token}" is not a finite number`);
+          }
+          values.push(value);
+        }
+        return values;
+      };
+      const matrixRows = (text: string, label: string): number[][] => {
+        const rows: number[][] = [];
+        for (const line of text.split(/\n+/)) {
+          const trimmed = line.trim();
+          if (trimmed === "") {
+            continue;
+          }
+          rows.push(numberList(trimmed, label));
+        }
+        return rows;
+      };
+      const etas =
+        diagEtasText.trim() === "" ? null : matrixRows(diagEtasText, "the etas matrix");
+      const omega =
+        diagOmegaText.trim() === "" ? null : numberList(diagOmegaText, "the omega variances");
+      const observed =
+        diagObservedText.trim() === "" ? null : numberList(diagObservedText, "the observed list");
+      const predicted =
+        diagPredictedText.trim() === ""
+          ? null
+          : numberList(diagPredictedText, "the predicted list");
+      const iwres =
+        diagIwresText.trim() === "" ? null : numberList(diagIwresText, "the IWRES list");
+      if (
+        etas === null && omega === null && observed === null &&
+        predicted === null && iwres === null
+      ) {
+        throw new Error(
+          "give at least one diagnostics block (etas + omega variances, " +
+            "observed + predicted, or IWRES)",
+        );
+      }
+      const result = await pkpdNlmeApi.nlmeDiagnostics({
+        etas,
+        omegaVariances: omega,
+        covariance: null,
+        observed,
+        predicted,
+        iwres,
+      });
+      setDiagResult(result);
+    } catch (error) {
+      setDiagError(describeError(error));
+    } finally {
+      setDiagBusy(false);
+    }
+  }, [diagEtasText, diagOmegaText, diagObservedText, diagPredictedText, diagIwresText]);
 
   const handleSimulate = useCallback(async () => {
     clearSimResults();
@@ -3151,6 +3327,273 @@ export function PKPDPage() {
                 </div>
               </div>
             ) : null}
+          </CardContent>
+        </Card>
+
+        {/* PK-5 — the NLME estimation card (the roadmap's row 40): the
+            staged plan's terminal -- the bounded joint-likelihood
+            estimator over the REAL engine (every per-subject eta a
+            free parameter on the autograd tape), the diagnostics that
+            ride every fit, and the poppk parameter-table lane. */}
+        <Card className="mt-4">
+          <CardHeader>
+            <CardTitle className="text-base">NLME population estimation</CardTitle>
+            <CardDescription>
+              POST /api/v1/pkpd/nlme/fit — the joint-likelihood fit over
+              the demo ground-truth population (the recovery verdict
+              measured, never asserted) or your own observation rows;
+              eta-shrinkage + the Omega condition number ride every fit.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid gap-3 lg:grid-cols-2">
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <select
+                    aria-label="nlme data source"
+                    value={nlmeSource}
+                    onChange={(event) =>
+                      setNlmeSource(event.target.value as "demo" | "records")
+                    }
+                    className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
+                  >
+                    <option value="demo">demo ground truth</option>
+                    <option value="records">records paste</option>
+                  </select>
+                  <select
+                    aria-label="nlme mode"
+                    value={nlmeMode}
+                    onChange={(event) =>
+                      setNlmeMode(event.target.value as "job" | "sync")
+                    }
+                    className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
+                  >
+                    <option value="job">job mode</option>
+                    <option value="sync">sync</option>
+                  </select>
+                </div>
+                {nlmeSource === "demo" ? (
+                  <div className="grid grid-cols-3 gap-2 text-xs">
+                    <label className="flex flex-col gap-1">
+                      seed
+                      <input
+                        type="number"
+                        aria-label="nlme seed"
+                        value={nlmeSeed}
+                        onChange={(event) => setNlmeSeed(event.target.value)}
+                        className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
+                      />
+                    </label>
+                    <label className="flex flex-col gap-1">
+                      subjects (3–40)
+                      <input
+                        type="number"
+                        aria-label="nlme subjects"
+                        value={nlmeSubjects}
+                        onChange={(event) => setNlmeSubjects(event.target.value)}
+                        className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
+                      />
+                    </label>
+                    <label className="flex flex-col gap-1">
+                      iterations (20–2000)
+                      <input
+                        type="number"
+                        aria-label="nlme iterations"
+                        value={nlmeIterations}
+                        onChange={(event) => setNlmeIterations(event.target.value)}
+                        className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
+                      />
+                    </label>
+                  </div>
+                ) : (
+                  <label className="flex flex-col gap-1 text-xs">
+                    records — one row per observation (ID, TIME_H, CONC_MG_L,
+                    DOSE_MG, WEIGHT_KG; ≥ 6 rows)
+                    <textarea
+                      aria-label="nlme records paste"
+                      rows={6}
+                      value={nlmeRecordsText}
+                      onChange={(event) => setNlmeRecordsText(event.target.value)}
+                      placeholder={"1\t0.5\t2.9\t320\t70\n1\t2.0\t2.1\t320\t70"}
+                      className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 font-mono text-xs"
+                    />
+                  </label>
+                )}
+                <div className="flex flex-wrap items-center gap-3">
+                  <Button
+                    onClick={() => void handleNlmeFit()}
+                    disabled={nlmeBusy}
+                  >
+                    {nlmeBusy ? "estimating…" : "Run estimation"}
+                  </Button>
+                  <span className="text-xs text-[var(--color-muted-foreground)]">
+                    cancellation lands between Adam steps (CANCELLED, never
+                    FAILED)
+                  </span>
+                </div>
+                {nlmeError !== null ? (
+                  <div className="mt-2">
+                    <ErrorBanner message={nlmeError} />
+                  </div>
+                ) : null}
+                {nlmeJobId !== null ? (
+                  <div className="mt-3">
+                    <JobRunCard
+                      jobId={nlmeJobId}
+                      resultLabel="the fit body relay"
+                      onResult={handleNlmeResult}
+                    />
+                  </div>
+                ) : null}
+              </div>
+              <div>
+                {nlmeBody !== null ? (
+                  <div className="rounded-md border border-[var(--color-border)] p-3">
+                    <p className="text-xs font-semibold text-[var(--color-foreground)]">
+                      the fit (ofv {formatValue(nlmeBody.fit.ofv)} · AIC{" "}
+                      {formatValue(nlmeBody.fit.aic)} · BIC{" "}
+                      {formatValue(nlmeBody.fit.bic)} ·{" "}
+                      {nlmeBody.fit.n_iterations} iterations)
+                    </p>
+                    <table className="mt-2 w-full border-collapse text-[11px]">
+                      <thead>
+                        <tr>
+                          <th className="px-2 py-1 text-left font-medium">theta</th>
+                          <th className="px-2 py-1 text-right font-medium">fit</th>
+                          <th className="px-2 py-1 text-right font-medium">truth</th>
+                          <th className="px-2 py-1 text-right font-medium">|Δ|</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {Object.keys(nlmeBody.fit.theta).map((key) => (
+                          <tr key={key} className="odd:bg-[var(--color-muted)]/40">
+                            <td className="px-2 py-0.5">{key}</td>
+                            <td className="px-2 py-0.5 text-right">
+                              {formatValue(nlmeBody.fit.theta[key])}
+                            </td>
+                            <td className="px-2 py-0.5 text-right">
+                              {nlmeBody.truth !== null
+                                ? formatValue(nlmeBody.truth[key])
+                                : "—"}
+                            </td>
+                            <td className="px-2 py-0.5 text-right">
+                              {nlmeBody.recovery !== null
+                                ? formatValue(nlmeBody.recovery[key])
+                                : "—"}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                    <p className="mt-2 text-[11px] text-[var(--color-muted-foreground)]">
+                      η-shrinkage: eta_ka{" "}
+                      {formatValue(nlmeBody.diagnostics.eta_shrinkage_pct["eta_ka"])}%
+                      · eta_cl{" "}
+                      {formatValue(nlmeBody.diagnostics.eta_shrinkage_pct["eta_cl"])}%
+                      · eta_v{" "}
+                      {formatValue(nlmeBody.diagnostics.eta_shrinkage_pct["eta_v"])}%
+                      · Ω condition number{" "}
+                      {formatValue(nlmeBody.diagnostics.omega_condition_number)}
+                    </p>
+                    <p className="mt-1 text-[11px] text-[var(--color-muted-foreground)]">
+                      {nlmeBody.fit.n_subjects} subjects ·{" "}
+                      {nlmeBody.fit.n_observations} observations · the first{" "}
+                      {nlmeBody.predictions.length} PRED/IPRED/CWRES rows in
+                      the answer
+                    </p>
+                  </div>
+                ) : (
+                  <p className="text-sm text-[var(--color-muted-foreground)]">
+                    run the estimation — the demo lane answers the ground
+                    truth + the measured recovery (the pre-registered
+                    acceptance), the paste lane fits your rows with no
+                    fabricated truth.
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="mt-4 border-t border-[var(--color-border)] pt-3">
+              <p className="text-xs font-semibold text-[var(--color-foreground)]">
+                poppk diagnostics over your parameter tables
+              </p>
+              <div className="mt-2 grid gap-2 lg:grid-cols-3">
+                <label className="flex flex-col gap-1 text-xs">
+                  etas (one row per subject)
+                  <textarea
+                    aria-label="poppk etas"
+                    rows={3}
+                    value={diagEtasText}
+                    onChange={(event) => setDiagEtasText(event.target.value)}
+                    className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 font-mono text-xs"
+                  />
+                </label>
+                <label className="flex flex-col gap-1 text-xs">
+                  omega variances (one per eta column)
+                  <textarea
+                    aria-label="poppk omega"
+                    rows={3}
+                    value={diagOmegaText}
+                    onChange={(event) => setDiagOmegaText(event.target.value)}
+                    className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 font-mono text-xs"
+                  />
+                </label>
+                <label className="flex flex-col gap-1 text-xs">
+                  observed / predicted / IWRES (one list each)
+                  <div className="grid grid-cols-3 gap-1">
+                    <textarea
+                      aria-label="poppk observed"
+                      rows={3}
+                      value={diagObservedText}
+                      onChange={(event) => setDiagObservedText(event.target.value)}
+                      className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-1 py-1.5 font-mono text-xs"
+                    />
+                    <textarea
+                      aria-label="poppk predicted"
+                      rows={3}
+                      value={diagPredictedText}
+                      onChange={(event) => setDiagPredictedText(event.target.value)}
+                      className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-1 py-1.5 font-mono text-xs"
+                    />
+                    <textarea
+                      aria-label="poppk iwres"
+                      rows={3}
+                      value={diagIwresText}
+                      onChange={(event) => setDiagIwresText(event.target.value)}
+                      className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-1 py-1.5 font-mono text-xs"
+                    />
+                  </div>
+                </label>
+              </div>
+              <div className="mt-2 flex flex-wrap items-center gap-3">
+                <Button
+                  onClick={() => void handleNlmeDiagnostics()}
+                  disabled={diagBusy}
+                >
+                  {diagBusy ? "computing…" : "Compute diagnostics"}
+                </Button>
+                {diagResult !== null ? (
+                  <span className="text-xs text-[var(--color-muted-foreground)]">
+                    computed: {diagResult.computed.join(", ")}
+                    {diagResult.eta_shrinkage_pct !== null
+                      ? ` · η-shrinkage ${Object.entries(
+                          diagResult.eta_shrinkage_pct,
+                        )
+                          .map(([k, v]) => `${k} ${formatValue(v)}%`)
+                          .join(" · ")}`
+                      : ""}
+                    {diagResult.epsilon_shrinkage_pct !== null
+                      ? ` · ε-shrinkage ${formatValue(diagResult.epsilon_shrinkage_pct)}%`
+                      : ""}
+                  </span>
+                ) : null}
+              </div>
+              {diagError !== null ? (
+                <div className="mt-2">
+                  <ErrorBanner message={diagError} />
+                </div>
+              ) : null}
+            </div>
           </CardContent>
         </Card>
       </StageHeader>

@@ -204,6 +204,10 @@ def test_pkpd_rest_surface_covered() -> None:
         "/api/v1/pkpd/sensitivity": {"POST"},
         "/api/v1/pkpd/pd": {"POST"},
         "/api/v1/pkpd/population": {"POST"},
+        # PK-5 (r393) -- the NLME estimation lane: the managed fit +
+        # the poppk diagnostics over user-supplied tables
+        "/api/v1/pkpd/nlme/fit": {"POST"},
+        "/api/v1/pkpd/nlme/diagnostics": {"POST"},
     }, f"the pkpd route surface drifted: {sorted(pkpd_routes)}"
     for path, methods in pkpd_routes.items():
         assert path in carried, f"{path} is not carried by the pkpd client"

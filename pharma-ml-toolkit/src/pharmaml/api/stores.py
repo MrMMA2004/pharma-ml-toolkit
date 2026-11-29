@@ -344,6 +344,7 @@ class PriorRecord:
         n_train_smiles: int,
         losses: list[float],
         corpus_source: str,
+        representation: str = "smiles",
     ) -> None:
         self.prior_id = prior_id
         self.model = model  # the fitted SmilesRnn (never JSON'd)
@@ -352,6 +353,11 @@ class PriorRecord:
         self.n_train_smiles = int(n_train_smiles)
         self.losses = [float(x) for x in (losses or [])]
         self.corpus_source = corpus_source
+        # GEN-5: the genome vocabulary the prior was trained over --
+        # "smiles" (the historical lane) or "selfies" (the corpus was
+        # encoded through the codec before training; /rnn/sample decodes
+        # the raw samples back to the working-set SMILES).
+        self.representation = str(representation or "smiles")
         self.created_at = _now_iso()
 
     def view(self) -> dict:
@@ -365,6 +371,7 @@ class PriorRecord:
             "final_loss": self.losses[-1] if self.losses else None,
             "losses": json_safe(self.losses),
             "corpus_source": self.corpus_source,
+            "representation": self.representation,
             "created_at": self.created_at,
             "sample_url": "/api/v1/generative/rnn/sample",
         }
@@ -570,4 +577,69 @@ class ArtifactStore:
         if artifact_id not in self._items:
             return False
         self._forget(artifact_id)
+        return True
+
+
+class MDTrajectoryRecord:
+    """One file-loaded MD trajectory (MD-5) held for the session.
+
+    ``traj`` is the REAL in-memory
+    :class:`~pharmaml.md.trajectory.Trajectory` the readers decoded
+    (never JSON'd — the coordinate stack stays numpy); ``meta`` is the
+    honest provenance block (the uploaded file names, the frame/atom
+    counts) the page renders beside the trajectory id.
+    """
+
+    __slots__ = ("created_at", "meta", "traj", "trajectory_id")
+
+    def __init__(self, trajectory_id: str, traj: Any, meta: dict) -> None:
+        self.trajectory_id = trajectory_id
+        self.traj = traj
+        self.meta = dict(meta)
+        self.created_at = _now_iso()
+
+    def view(self) -> dict:
+        """The JSON-safe metadata view (no coordinates)."""
+        return {
+            "trajectory_id": self.trajectory_id,
+            "meta": json_safe(self.meta),
+            "created_at": self.created_at,
+        }
+
+
+class MDTrajectoryStore:
+    """The session-scoped registry of file-loaded MD trajectories.
+
+    Deliberately NOT persistent: a decoded production trajectory is a
+    numpy coordinate stack (tens to hundreds of MB), not a database
+    row — the honest contract is "loaded for this session, re-analyzed
+    through the hbond/plif/cv lanes via ``source: 'session'``", bounded
+    like the artifact store (the oldest record evicts at the cap).
+    """
+
+    MAX_ENTRIES = 8
+
+    def __init__(self) -> None:
+        self._items: dict[str, MDTrajectoryRecord] = {}
+
+    def register(self, traj: Any, meta: dict) -> MDTrajectoryRecord:
+        trajectory_id = f"mdtraj-{uuid.uuid4().hex[:12]}"
+        record = MDTrajectoryRecord(trajectory_id, traj, meta)
+        while len(self._items) >= self.MAX_ENTRIES:
+            oldest = min(self._items.values(), key=lambda r: r.created_at)
+            self._items.pop(oldest.trajectory_id, None)
+        self._items[trajectory_id] = record
+        return record
+
+    def get(self, trajectory_id: str) -> MDTrajectoryRecord | None:
+        return self._items.get(trajectory_id)
+
+    def list(self) -> list[dict]:
+        views = [r.view() for r in self._items.values()]
+        return sorted(views, key=lambda v: v["created_at"])
+
+    def evict(self, trajectory_id: str) -> bool:
+        if trajectory_id not in self._items:
+            return False
+        self._items.pop(trajectory_id, None)
         return True

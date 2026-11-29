@@ -70,6 +70,7 @@ from .security import SessionSecurity, reset_session_security
 from .stores import (
     ArtifactStore,
     DatasetStore,
+    MDTrajectoryStore,
     ModelStore,
     PriorStore,
 )
@@ -79,6 +80,7 @@ __all__ = [
     "DatasetStore",
     "EventBus",
     "JobManager",
+    "MDTrajectoryStore",
     "ModelStore",
     "Persistence",
     "PriorStore",
@@ -127,6 +129,10 @@ def create_app(
     app.state.model_store = ModelStore(persistence=persistence)
     app.state.artifact_store = ArtifactStore(persistence=persistence)
     app.state.prior_store = PriorStore(persistence=persistence)
+    # MD-5 (the roadmap's row 41) — the session registry of real
+    # trajectory files decoded by the optional MDAnalysis wheel; the
+    # hbond/plif/cv lanes re-analyze them via source: "session".
+    app.state.md_trajectory_store = MDTrajectoryStore()
     # part16 §15.2 (Phase 12) — the experiment-run registry (run
     # lineage recorded at the ml.train completion/failure points).
     app.state.run_store = RunStore(persistence=persistence)

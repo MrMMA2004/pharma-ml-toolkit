@@ -97,6 +97,9 @@ export interface PriorView {
   readonly final_loss: number | null;
   readonly losses: readonly (number | null)[];
   readonly corpus_source: Readonly<Record<string, unknown>>;
+  /** GEN-5: the genome vocabulary this prior was trained over
+   * ("smiles" | "selfies"; /rnn/sample decodes a selfies prior). */
+  readonly representation: string;
   readonly created_at: string;
   readonly sample_url: string;
 }
@@ -125,12 +128,27 @@ export interface SampleResponse {
   readonly n_sampled: number;
   readonly unique: number;
   readonly samples: readonly string[];
+  /** GEN-5: "selfies" when the working set was decoded from genomes. */
+  readonly representation: string;
+  /** GEN-5: the honest decode accounting (null on the smiles lane):
+   * raw == decoded + rejected, the rejected genomes listed. */
+  readonly roundtrip: SampleRoundtrip | null;
   readonly params: {
     readonly temperature: number;
     readonly top_k: number | null;
     readonly seed: number | null;
     readonly max_length: number;
   };
+}
+
+/** GEN-5 — the SELFIES sample round-trip accounting (the route's own
+ * `roundtrip` block: genomes that failed to decode, or decoded to a
+ * molecule RDKit refuses, are counted and listed -- never dropped). */
+export interface SampleRoundtrip {
+  readonly n_raw: number;
+  readonly n_decoded: number;
+  readonly n_rejected: number;
+  readonly rejected: readonly string[];
 }
 
 /** One ranked optimize row — `top`'s own keys. */
@@ -196,6 +214,10 @@ export interface PriorTrainOptions {
   readonly gradClip: number;
   readonly seed: number;
   readonly mode?: "job" | "sync";
+  /** GEN-5: the representation the prior trains over ("selfies"
+   * encodes the corpus through the codec first — the token-level
+   * vocabulary, valid-by-construction samples). */
+  readonly representation?: "smiles" | "selfies";
 }
 
 export interface SampleOptions {
@@ -230,6 +252,10 @@ export interface OptimizeOptions {
   readonly seed: number;
   readonly topN: number;
   readonly mode?: "job" | "sync";
+  /** GEN-5: same switch, GA lane — the codec's symbol-level operators
+   * (uniform mutation + token splice only) with the ranked working set
+   * decoded. */
+  readonly representation?: "smiles" | "selfies";
 }
 
 /**
@@ -575,6 +601,7 @@ export const generativeApi = {
       grad_clip: options.gradClip,
       seed: options.seed,
       mode: options.mode ?? "job",
+      representation: options.representation ?? "smiles",
     };
     const raw = (await api.post(
       "/api/v1/generative/rnn/train",
@@ -637,6 +664,7 @@ export const generativeApi = {
       seed: options.seed,
       top_n: options.topN,
       mode: options.mode ?? "job",
+      representation: options.representation ?? "smiles",
     };
     const raw = (await api.post(
       "/api/v1/generative/optimize",
@@ -1049,6 +1077,8 @@ export function parsePriorView(raw: unknown, what: string): PriorView {
       typeof corpusSource === "object" && corpusSource !== null
         ? (corpusSource as Record<string, unknown>)
         : {},
+    representation:
+      typeof r["representation"] === "string" ? r["representation"] : "smiles",
     created_at: typeof r["created_at"] === "string" ? r["created_at"] : "",
     sample_url: typeof r["sample_url"] === "string" ? r["sample_url"] : "",
   };
@@ -1067,12 +1097,31 @@ export function parseSampleResponse(
   const params = expectObject(r["params"], `${what} params`);
   const topK = params["top_k"];
   const seed = params["seed"];
+  const roundtripRaw = r["roundtrip"];
+  const roundtrip: SampleRoundtrip | null =
+    typeof roundtripRaw === "object" && roundtripRaw !== null
+      ? (() => {
+          const t = roundtripRaw as Record<string, unknown>;
+          const rejected = t["rejected"];
+          return {
+            n_raw: asNumber(t["n_raw"]) ?? 0,
+            n_decoded: asNumber(t["n_decoded"]) ?? 0,
+            n_rejected: asNumber(t["n_rejected"]) ?? 0,
+            rejected: Array.isArray(rejected)
+              ? rejected.map((v) => (typeof v === "string" ? v : String(v)))
+              : [],
+          };
+        })()
+      : null;
   return {
     prior_id: typeof r["prior_id"] === "string" ? r["prior_id"] : "",
     n_requested: typeof r["n_requested"] === "number" ? r["n_requested"] : 0,
     n_sampled: typeof r["n_sampled"] === "number" ? r["n_sampled"] : 0,
     unique: typeof r["unique"] === "number" ? r["unique"] : 0,
     samples: samples.map((v) => (typeof v === "string" ? v : String(v))),
+    representation:
+      typeof r["representation"] === "string" ? r["representation"] : "smiles",
+    roundtrip,
     params: {
       temperature: asNumber(params["temperature"]) ?? 0,
       top_k: typeof topK === "number" ? topK : null,

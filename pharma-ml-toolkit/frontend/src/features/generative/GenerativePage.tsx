@@ -300,6 +300,16 @@ export function GenerativePage() {
   const [lr, setLr] = useState(0.005);
   const [gradClip, setGradClip] = useState(5);
   const [priorSeed, setPriorSeed] = useState(42);
+  // GEN-5 (row 39): the representation switch — one state for both
+  // lanes (the roadmap's "the prior-train/optimize requests").
+  // "selfies" encodes the corpus through the codec before training
+  // (token-level vocabulary) and the GA rides the symbol-level
+  // operators; switching away resets structural operator modes to
+  // the SELFIES lane's uniform/splice pair — a visible change, never
+  // a silent server-side coercion.
+  const [representation, setRepresentation] = useState<"smiles" | "selfies">(
+    "smiles",
+  );
 
   const [objectiveKind, setObjectiveKind] = useState("qed");
   const [objectiveParams, setObjectiveParams] = useState<Record<string, string>>({});
@@ -580,6 +590,7 @@ export function GenerativePage() {
         lr,
         gradClip,
         seed: priorSeed,
+        representation,
       });
       if (response.mode === "sync") {
         setTrainedPrior(response.prior);
@@ -595,7 +606,7 @@ export function GenerativePage() {
   }, [
     corpusSource, inlineCorpus, selectedDatasetId, selectedColumn,
     priorName, embeddingDim, hiddenDim, nLayers, epochs, batchSize,
-    lr, gradClip, priorSeed,
+    lr, gradClip, priorSeed, representation,
   ]);
 
   const handlePriorTrainResult = useCallback((result: unknown) => {
@@ -819,6 +830,7 @@ export function GenerativePage() {
         minHeavyAtoms: gaMinHeavyAtoms,
         seed: gaSeed,
         topN,
+        representation,
       });
       if (response.mode === "sync") {
         setOptimization(response.optimization);
@@ -845,7 +857,7 @@ export function GenerativePage() {
     objectiveSpec, corpusSource, inlineCorpus, selectedDatasetId,
     selectedColumn, populationSize, generations, mutationRate,
     crossoverRate, elitism, tournamentK, maxSmilesLength, gaMutationMode,
-    gaCrossoverMode, gaMinHeavyAtoms, gaSeed, topN,
+    gaCrossoverMode, gaMinHeavyAtoms, gaSeed, topN, representation,
   ]);
 
   const handleOptimizeResult = useCallback((result: unknown) => {
@@ -1796,6 +1808,45 @@ export function GenerativePage() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
+                <div className="mb-3 flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-medium text-[var(--color-foreground)]">
+                    representation
+                  </span>
+                  {(["smiles", "selfies"] as const).map((mode) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      aria-pressed={representation === mode}
+                      onClick={() => {
+                        setRepresentation(mode);
+                        if (mode === "selfies") {
+                          // the codec's symbol-level lane: uniform
+                          // mutation + token splice only (the structural
+                          // operators need the SMILES grammar — the
+                          // reset is visible in the selects below)
+                          setGaMutationMode("uniform");
+                          setGaCrossoverMode("splice");
+                        }
+                      }}
+                      className={
+                        "rounded-full border px-3 py-1 text-xs transition-colors " +
+                        (representation === mode
+                          ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-[var(--color-primary-foreground)]"
+                          : "border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)]")
+                      }
+                    >
+                      {mode === "smiles" ? "SMILES" : "SELFIES"}
+                    </button>
+                  ))}
+                  {representation === "selfies" ? (
+                    <span className="text-[11px] text-[var(--color-muted-foreground)]">
+                      GEN-5: the corpus is encoded through the SELFIES codec
+                      before training — the symbol vocabulary makes every
+                      sample a grammatical genome (decoded for the working
+                      set; invalidity collapses toward zero)
+                    </span>
+                  ) : null}
+                </div>
                 <div className="grid grid-cols-2 gap-3 text-xs">
                   <label className="flex flex-col gap-1">
                     name
@@ -2000,6 +2051,41 @@ export function GenerativePage() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
+                <div className="mb-3 flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-medium text-[var(--color-foreground)]">
+                    representation
+                  </span>
+                  {(["smiles", "selfies"] as const).map((mode) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      aria-pressed={representation === mode}
+                      onClick={() => {
+                        setRepresentation(mode);
+                        if (mode === "selfies") {
+                          setGaMutationMode("uniform");
+                          setGaCrossoverMode("splice");
+                        }
+                      }}
+                      className={
+                        "rounded-full border px-3 py-1 text-xs transition-colors " +
+                        (representation === mode
+                          ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-[var(--color-primary-foreground)]"
+                          : "border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)]")
+                      }
+                    >
+                      {mode === "smiles" ? "SMILES" : "SELFIES"}
+                    </button>
+                  ))}
+                  {representation === "selfies" ? (
+                    <span className="text-[11px] text-[var(--color-muted-foreground)]">
+                      the evolution runs over SELFIES genomes — symbol-level
+                      mutation + token splice (the structural operators need
+                      the SMILES grammar); the ranked working set comes back
+                      decoded
+                    </span>
+                  ) : null}
+                </div>
                 <div className="grid grid-cols-2 gap-3 text-xs">
                   <label className="flex flex-col gap-1">
                     population (4–512)
@@ -2315,7 +2401,20 @@ export function GenerativePage() {
                         {sampleResult.unique} unique · temperature{" "}
                         {sampleResult.params.temperature} · top_k{" "}
                         {formatValue(sampleResult.params.top_k)}
+                        {sampleResult.representation === "selfies"
+                          ? " · SELFIES genomes decoded for the working set"
+                          : ""}
                       </p>
+                      {sampleResult.roundtrip !== null ? (
+                        <p className="mt-1 text-[11px] text-[var(--color-muted-foreground)]">
+                          round-trip: {sampleResult.roundtrip.n_decoded}/
+                          {sampleResult.roundtrip.n_raw} genomes decoded ·{" "}
+                          {sampleResult.roundtrip.n_rejected} rejected (the
+                          honest accounting — a genome that fails to decode,
+                          or decodes to a molecule RDKit refuses, is counted,
+                          never silently dropped)
+                        </p>
+                      ) : null}
                       <div className="mt-2 max-h-40 overflow-auto rounded-md border border-[var(--color-border)]">
                         <ul className="divide-y divide-[var(--color-border)]">
                           {sampleResult.samples.map((smiles, i) => (

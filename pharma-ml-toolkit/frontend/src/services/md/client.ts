@@ -116,9 +116,11 @@ export interface ContactMapSummaryView {
 
 /** The trajectory PCA block — the route's own keys. */
 export interface TrajectoryPcaView {
-  readonly method: string;
-  readonly explained_variance_ratio: readonly number[];
-  readonly projections: readonly (readonly number[])[];
+  readonly method: string | null;
+  readonly explained_variance_ratio: readonly number[] | null;
+  readonly projections: readonly (readonly number[])[] | null;
+  /** MD-5: the single-frame honest-degrade note (null otherwise). */
+  readonly note?: string | null;
 }
 
 /**
@@ -129,7 +131,7 @@ export interface TrajectoryPcaView {
  * absent — never a fabricated curve).
  */
 export interface MetricBundleView {
-  readonly source: "synthetic" | "inline";
+  readonly source: "synthetic" | "inline" | "file";
   readonly n_frames: number;
   readonly n_atoms: number;
   readonly rmsd: readonly number[];
@@ -140,6 +142,39 @@ export interface MetricBundleView {
   readonly pca: TrajectoryPcaView;
   readonly rdf: RdfView | null;
   readonly dihedrals: readonly DihedralRowView[] | null;
+}
+
+/** The provenance block a file-loaded trajectory carries (MD-5). */
+export interface TrajectoryLoadMetaView {
+  readonly topology: string;
+  readonly trajectory: string | null;
+  readonly n_frames: number;
+  readonly n_atoms: number;
+}
+
+/** The `POST /api/v1/md/load` answer: the session trajectory id + the
+ * same REAL metric bundle the analyze route serves (no `source` key —
+ * the file lane names itself through `mdanalysis: true` + the meta). */
+export interface TrajectoryLoadResponse {
+  readonly trajectory_id: string;
+  readonly meta: TrajectoryLoadMetaView;
+  readonly mdanalysis: boolean;
+  readonly n_frames: number;
+  readonly n_atoms: number;
+  readonly rmsd: readonly number[];
+  readonly rmsf: readonly number[];
+  readonly radius_of_gyration: readonly number[];
+  readonly native_contact_fraction: readonly number[];
+  readonly contact_map: ContactMapSummaryView;
+  readonly pca: TrajectoryPcaView;
+}
+
+/** `TrajectoryLoadOptions` — the multipart file pair (a multi-model
+ * `.pdb` alone suffices; an `.xtc` / `.dcd` / `.trr` needs its
+ * topology alongside). */
+export interface TrajectoryLoadOptions {
+  readonly topology: File | null;
+  readonly trajectory: File | null;
 }
 
 /** `metric_stats()` — mean / population std / cv (all null-aware). */
@@ -212,7 +247,7 @@ export interface SaltBridgeView {
  * not ride the request).
  */
 export interface HbondResponse {
-  readonly source: "synthetic" | "inline";
+  readonly source: "synthetic" | "inline" | "session";
   readonly n_frames: number;
   readonly n_atoms: number;
   readonly distance_cutoff: number;
@@ -273,7 +308,7 @@ export interface PlifCensusRowView {
  * frames-with-any totals per family.
  */
 export interface PlifResponse {
-  readonly source: "synthetic" | "inline";
+  readonly source: "synthetic" | "inline" | "session";
   readonly n_frames: number;
   readonly n_atoms: number;
   readonly n_ligand: number;
@@ -307,7 +342,7 @@ export interface CvTableView {
  * would have written.
  */
 export interface CvResponse {
-  readonly source: "synthetic" | "inline";
+  readonly source: "synthetic" | "inline" | "session";
   readonly n_frames: number;
   readonly n_atoms: number;
   readonly n_cvs: number;
@@ -400,8 +435,11 @@ export interface PcaOptions {
 }
 
 export interface HbondOptions {
-  /** Which trajectory the lane reads (the analyze route's own rule). */
-  readonly source: "synthetic" | "inline";
+  /** Which trajectory the lane reads (the analyze route's own rule;
+   * "session" reads an MD-5 file-loaded trajectory by trajectoryId). */
+  readonly source: "synthetic" | "inline" | "session";
+  /** MD-5: the file-loaded trajectory id (read when source="session"). */
+  readonly trajectoryId?: string | null;
   /** The seeded-demo knobs (read when source="synthetic"; the route's own defaults). */
   readonly nFrames?: number;
   readonly seed?: number;
@@ -451,8 +489,11 @@ export interface PlifAtomOptions {
 }
 
 export interface PlifOptions {
-  /** Which trajectory the lane reads (the analyze route's own rule). */
-  readonly source: "synthetic" | "inline";
+  /** Which trajectory the lane reads (the analyze route's own rule;
+   * "session" reads an MD-5 file-loaded trajectory by trajectoryId). */
+  readonly source: "synthetic" | "inline" | "session";
+  /** MD-5: the file-loaded trajectory id (read when source="session"). */
+  readonly trajectoryId?: string | null;
   /** The seeded-demo knobs (read when source="synthetic"). */
   readonly nFrames?: number;
   readonly seed?: number;
@@ -485,8 +526,11 @@ export interface CvSpecOptions {
 }
 
 export interface CvOptions {
-  /** Which trajectory the lane reads (the analyze route's own rule). */
-  readonly source: "synthetic" | "inline";
+  /** Which trajectory the lane reads (the analyze route's own rule;
+   * "session" reads an MD-5 file-loaded trajectory by trajectoryId). */
+  readonly source: "synthetic" | "inline" | "session";
+  /** MD-5: the file-loaded trajectory id (read when source="session"). */
+  readonly trajectoryId?: string | null;
   /** The seeded-demo knobs (read when source="synthetic"). */
   readonly nFrames?: number;
   readonly seed?: number;
@@ -570,6 +614,36 @@ export const mdApi = {
       request,
     )) as Record<string, unknown>;
     return parseMetricBundle(raw, "synthetic");
+  },
+
+  /**
+   * `POST /api/v1/md/load` — the MD-5 real-trajectory upload lane
+   * (multipart): a multi-model `.pdb` or an `.xtc` / `.dcd` / `.trr`
+   * + its topology file, decoded by the OPTIONAL MDAnalysis wheel
+   * server-side.  The honest 422 (the pip hint) arrives when the
+   * wheel is absent; 413/415 are the datasets lane's own cap and
+   * whitelist rules; the answer is the session trajectory id + the
+   * REAL metric bundle.
+   */
+  async loadTrajectory(
+    options: TrajectoryLoadOptions,
+  ): Promise<TrajectoryLoadResponse> {
+    const form = new FormData();
+    if (options.topology !== null) {
+      form.append("topology", options.topology, options.topology.name);
+    }
+    if (options.trajectory !== null) {
+      form.append(
+        "trajectory",
+        options.trajectory,
+        options.trajectory.name,
+      );
+    }
+    const raw = (await api.postForm(
+      "/api/v1/md/load",
+      form,
+    )) as Record<string, unknown>;
+    return parseTrajectoryLoad(raw, "md load");
   },
 
   /**
@@ -677,6 +751,7 @@ export const mdApi = {
   async hbond(options: HbondOptions): Promise<HbondResponse> {
     const request: HbondRequest = {
       source: options.source,
+      trajectory_id: options.trajectoryId ?? null,
       n_frames: options.nFrames ?? 80,
       seed: options.seed ?? 0,
       n_residues: options.nResidues ?? 10,
@@ -727,6 +802,7 @@ export const mdApi = {
   async plif(options: PlifOptions): Promise<PlifResponse> {
     const request: PlifRequest = {
       source: options.source,
+      trajectory_id: options.trajectoryId ?? null,
       n_frames: options.nFrames ?? 80,
       seed: options.seed ?? 0,
       n_residues: options.nResidues ?? 10,
@@ -771,6 +847,7 @@ export const mdApi = {
   async cv(options: CvOptions): Promise<CvResponse> {
     const request: CvRequest = {
       source: options.source,
+      trajectory_id: options.trajectoryId ?? null,
       n_frames: options.nFrames ?? 80,
       seed: options.seed ?? 0,
       n_residues: options.nResidues ?? 10,
@@ -1042,6 +1119,19 @@ function parseContactMapSummary(
 function parseTrajectoryPca(raw: unknown, what: string): TrajectoryPcaView {
   const r = expectObject(raw, what);
   const method = r["method"];
+  if (method === null || method === undefined) {
+    // MD-5's single-frame honest degrade: the backend answers the
+    // null block + the note instead of a fabricated PCA
+    const note = typeof r["note"] === "string" ? r["note"] : null;
+    if (r["explained_variance_ratio"] === null && r["projections"] === null) {
+      return {
+        method: null,
+        explained_variance_ratio: null,
+        projections: null,
+        note,
+      };
+    }
+  }
   if (typeof method !== "string") {
     throw new Error(`${what}: method is not a string`);
   }
@@ -1069,8 +1159,8 @@ export function parseMetricBundle(
 ): MetricBundleView {
   const r = expectObject(raw, what);
   const source = r["source"];
-  if (source !== "synthetic" && source !== "inline") {
-    throw new Error(`${what}: source is not "synthetic" or "inline"`);
+  if (source !== "synthetic" && source !== "inline" && source !== "file") {
+    throw new Error(`${what}: source is not "synthetic", "inline" or "file"`);
   }
   const nFrames = asNumber(r["n_frames"]);
   const nAtoms = asNumber(r["n_atoms"]);
@@ -1107,6 +1197,78 @@ export function parseMetricBundle(
     pca: parseTrajectoryPca(r["pca"], `${what} pca`),
     rdf: parseRdfView(r["rdf"], `${what} rdf`),
     dihedrals: parseDihedralRows(r["dihedrals"], `${what} dihedrals`, nFrames),
+  };
+}
+
+/**
+ * Narrow the MD-5 file-load answer (`POST /api/v1/md/load`): the
+ * session trajectory id + the provenance meta + the SAME metric
+ * series the bundle carries (no `source` key — the file lane names
+ * itself through `mdanalysis: true`).
+ */
+export function parseTrajectoryLoad(
+  raw: unknown,
+  what: string,
+): TrajectoryLoadResponse {
+  const r = expectObject(raw, what);
+  const trajectoryId = r["trajectory_id"];
+  if (typeof trajectoryId !== "string" || !trajectoryId.startsWith("mdtraj-")) {
+    throw new Error(`${what}: trajectory_id is not an mdtraj- id`);
+  }
+  if (r["mdanalysis"] !== true) {
+    throw new Error(`${what}: the mdanalysis flag is not true`);
+  }
+  const metaRaw = expectObject(r["meta"], `${what} meta`);
+  const nFrames = asNumber(r["n_frames"]);
+  const nAtoms = asNumber(r["n_atoms"]);
+  if (nFrames === null || nAtoms === null) {
+    throw new Error(`${what}: n_frames/n_atoms is not a finite number`);
+  }
+  const metaNFrames = asNumber(metaRaw["n_frames"]);
+  const metaNAtoms = asNumber(metaRaw["n_atoms"]);
+  if (metaNFrames !== nFrames || metaNAtoms !== nAtoms) {
+    throw new Error(`${what}: the meta frame/atom counts disagree with the bundle`);
+  }
+  const rmsd = numberArray(r["rmsd"], `${what} rmsd`, 1, 2000);
+  const rmsf = numberArray(r["rmsf"], `${what} rmsf`, 1, 2000);
+  const rg = numberArray(
+    r["radius_of_gyration"], `${what} radius_of_gyration`, 1, 2000,
+  );
+  const q = numberArray(
+    r["native_contact_fraction"], `${what} native_contact_fraction`, 1, 2000,
+  );
+  if (rmsd.length !== nFrames || rg.length !== nFrames || q.length !== nFrames) {
+    throw new Error(
+      `${what}: a per-frame series carries ${rmsd.length} points, the trajectory has ${nFrames} frames`,
+    );
+  }
+  if (rmsf.length !== nAtoms) {
+    throw new Error(
+      `${what}: rmsf carries ${rmsf.length} entries, the trajectory has ${nAtoms} atoms`,
+    );
+  }
+  const topology = metaRaw["topology"];
+  const trajectoryName = metaRaw["trajectory"];
+  return {
+    trajectory_id: trajectoryId,
+    mdanalysis: true,
+    meta: {
+      topology: typeof topology === "string" ? topology : "",
+      trajectory:
+        typeof trajectoryName === "string" && trajectoryName !== ""
+          ? trajectoryName
+          : null,
+      n_frames: nFrames,
+      n_atoms: nAtoms,
+    },
+    n_frames: nFrames,
+    n_atoms: nAtoms,
+    rmsd,
+    rmsf,
+    radius_of_gyration: rg,
+    native_contact_fraction: q,
+    contact_map: parseContactMapSummary(r["contact_map"], `${what} contact_map`),
+    pca: parseTrajectoryPca(r["pca"], `${what} pca`),
   };
 }
 
@@ -1241,8 +1403,8 @@ export function parsePlifResponse(
 ): PlifResponse {
   const r = expectObject(raw, what);
   const source = r["source"];
-  if (source !== "synthetic" && source !== "inline") {
-    throw new Error(`${what}: source is not "synthetic" or "inline"`);
+  if (source !== "synthetic" && source !== "inline" && source !== "session") {
+    throw new Error(`${what}: source is not "synthetic", "inline" or "session"`);
   }
   const nFrames = asNumber(r["n_frames"]);
   const nAtoms = asNumber(r["n_atoms"]);
@@ -1365,8 +1527,8 @@ export function parseCvResponse(
 ): CvResponse {
   const r = expectObject(raw, what);
   const source = r["source"];
-  if (source !== "synthetic" && source !== "inline") {
-    throw new Error(`${what}: source is not "synthetic" or "inline"`);
+  if (source !== "synthetic" && source !== "inline" && source !== "session") {
+    throw new Error(`${what}: source is not "synthetic", "inline" or "session"`);
   }
   const mode = r["definitions_mode"];
   if (mode !== "plumed" && mode !== "structured") {
@@ -1518,8 +1680,8 @@ export function parseHbondResponse(
 ): HbondResponse {
   const r = expectObject(raw, what);
   const source = r["source"];
-  if (source !== "synthetic" && source !== "inline") {
-    throw new Error(`${what}: source is not "synthetic" or "inline"`);
+  if (source !== "synthetic" && source !== "inline" && source !== "session") {
+    throw new Error(`${what}: source is not "synthetic", "inline" or "session"`);
   }
   const nFrames = asNumber(r["n_frames"]);
   const nAtoms = asNumber(r["n_atoms"]);

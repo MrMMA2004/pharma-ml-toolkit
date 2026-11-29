@@ -496,7 +496,7 @@ operator surfaces below are not.
 | Field | Entry |
 | --- | --- |
 | ID / Feature | GEN-5 — SELFIES-encoded generation (valid-by-construction molecules) |
-| Current status | Partial (codec Implemented; the RNN/GA operate on SMILES strings only) |
+| Current status | **Implemented (round 393, v1.2.264)** — the `representation: "smiles"|"selfies"` switch on the prior-train (`POST /api/v1/generative/rnn/train`) and optimize (`POST /api/v1/generative/optimize`) requests: the corpus is encoded through the existing codec BEFORE training (the honest batch encode accounting rides the corpus source), the RNN prior trains over the codec's symbol vocabulary (`tokenizer: "selfies"`) and `/rnn/sample` decodes the raw genomes back to working-set SMILES with the honest round-trip accounting (RDKit stays the final arbiter — a genome the grammar admits but RDKit refuses is counted, never shipped); the GA lane rides the codec's own symbol-level operators (the semantic-robust-alphabet mutation + the token-boundary splice — the structural operators need the SMILES grammar and say so), the ranked working set comes back decoded; the page's representation switch (both cards, the structural operators reset visibly) — pinned by `tests/api/test_generative_selfies.py` (9 tests: the 10k-random-token-edits zero-grammar-failure guarantee at the codec's own level, the encode accounting, the round-trip verdicts, the structural-operator 422s, the absent-codec honest 422, the smiles byte-identity regression pin), the vitest pair `SelfiesLane.test.tsx`, and the drift guard `tests/test_frontend_generative_selfies.py` |
 | Problem | `chem/selfies_codec.py` ships the SELFIES round-trip (the optional `selfies>=2.1,<3` pin, the `/system/diagnostics` round-trip probe), but every generative engine (RNN prior, GA mutate/crossover) operates on raw SMILES, where a single token edit can invalidate the string — the page's own Validate stage exists largely to count exactly those failures. |
 | Proposed solution | A `representation: "smiles"|"selfies"` switch on the prior-train/optimize requests: the corpus is encoded through the existing codec before training, samples decoded for the working set; invalidity collapses toward zero and the Validate stage's parse verdict becomes the round-trip check. Needs a scientific validation pass (corpus-coverage statistics) before enabling by default — hence long-term. |
 | Scientific value | SELFIES guarantees chemical validity under arbitrary edits; the invalid-fraction metric stops measuring "string fragility" and starts measuring "out-of-distribution only". |
@@ -674,7 +674,7 @@ drawn through the house `PlotlyFigure`. The import stage is paste-only.
 | Field | Entry |
 | --- | --- |
 | ID / Feature | PK-5 — Estimation (not just simulation) of population PK models |
-| Current status | Partial (helpers Implemented: `pharma/nlme.py`, `pharma/poppk.py` eta-shrinkage/condition-number; the `/pkpd/population` route simulates IIV only) |
+| Current status | **Implemented (round 393, v1.2.264)** — the `POST /api/v1/pkpd/nlme/fit` lane served over the REAL `fit_population` engine (every per-subject eta a free parameter on the toolkit's own autograd tape): the demo ground-truth lane (the recovery block rides the answer), the records lane over pasted raw rows (the engine's own 3-subjects-x-2-observations minimum a client error), the managed job with cancellation honored BETWEEN Adam steps (the engine's own `on_iteration` hook), the poppk diagnostics reported WITH every fit (eta-shrinkage, the Omega condition number, the GOF block, the AIC/BIC over the joint objective) + the staged plan's step 1 (`POST /api/v1/pkpd/nlme/diagnostics` — the poppk blocks over user-supplied tables, optional-but-paired) + the page's estimation card (the labeled 5-cell records parser, the theta table with the truth/recovery columns) — pinned by `tests/api/test_pkpd_nlme.py` (7 tests: the recovery acceptance at the engine's own doctest tolerances, the job completion, the cancellation clause, the diagnostics blocks + pair 422s), the vitest `NlmeEstimationCard.test.tsx`, and the drift guard `tests/test_frontend_pk_nlme.py` |
 | Problem | The population route "simulates" (`routes/pkpd.py:25` — `simulate_population` over a bateman model with IIV on ka); fitting observed multi-subject data (NLME) has only engine helpers (`nlme.py`'s one-cmt oral concentrations + `individual_params`, `poppk.py`'s diagnostics) with no estimation loop and no route — the toolkit's pharmacometrics stops at simulation + NCA. |
 | Proposed solution | A staged plan: (1) route the `poppk` diagnostics over user-supplied parameter tables; (2) implement a bounded FOCE/FOCEI-style estimator over the existing ODE engine as a managed job; (3) only then a UI estimation card. Requires a scientific validation campaign against a published dataset before any "fitted" claim is shown — hence long-term. |
 | Scientific value | NLME is the core of clinical pharmacometrics; the run/lineage + diagnostics surfaces the toolkit already has are the accountability layer such fits need. |
@@ -772,7 +772,7 @@ fraction (+ PCA, ENM); Kabsch superposition is already inside `rmsd_trajectory`
 | Field | Entry |
 | --- | --- |
 | ID / Feature | MD-5 — An upload lane for real MD trajectory files |
-| Current status | Missing (deliberate today: "no file dependencies for the demo path" per `routes/md.py`'s docstring) |
+| Current status | **Implemented (round 393, v1.2.264)** — the `POST /api/v1/md/load` upload lane (the datasets cap + 415 whitelist + the file-pair rule) served over the OPTIONAL `MDAnalysis` wheel (`md/readers.py` — the parse bounds enforced before the decode, the honest `DependencyError` pip hint when absent, the probe on `/system/diagnostics`'s optional tier): the parsed Trajectory registers in the session store and the REAL metric bundle rides the answer (the single-frame PCA note honest); the hbond/plif/cv lanes re-analyze it via `source: "session"` + `trajectory_id`; the page's stage-one file chip (the two file inputs + the honest-degrade note + the session meta line) — pinned by `tests/api/test_md_load.py` (the dependency-gated 1crn.pdb lane executed at the installed wheel, the honest-degrade/cap/whitelist lanes wheel-independent), the vitest pair `TrajectoryUploadLane.test.tsx`, and the drift guard `tests/test_frontend_md_load.py` |
 | Problem | `routes/md.py` accepts only the synthetic generator, inline coordinate stacks (≤2000 frames × ≤300 atoms, 240k elements), or pasted `.xvg` text; `md/trajectory.py` is the in-memory container (the MDAnalysis/mdtraj *shape*, not the readers). A user's own XTC/DCD/multi-model PDB from GROMACS/AMBER/NAMD cannot enter the workflow without external conversion to inline text. |
 | Proposed solution | Add `POST /api/v1/md/load` (file upload, temp workspace) behind an **optional** `MDAnalysis` dependency shipped as an offline wheel and probed by the existing `/system/diagnostics` optional-tier pattern: when absent, the lane answers the honest DependencyError (with the pip hint), never a silent 500. The parsed Topology/Trajectory feeds the same metric routes. |
 | Scientific value | The workspace becomes analyzable over real production trajectories — the difference between an MD *demo* and an MD *tool*. |
@@ -1863,3 +1863,49 @@ The twelfth 3-item set (VIZ-2 + VIZ-3 + VIZ-4) is now closed — the
 Visualization chapter (VIZ-1..VIZ-4) is fully implemented; VIZ-5
 stays the long-term research row (#42). The next row is DL-4 (the
 D-MPNN exposure — the thirteenth 3-item set opens with it).
+
+— execution log: **rows 39+40+41 (GEN-5 + PK-5 + MD-5) executed in
+round 393 at v1.2.264** — the thirteenth 3-item set. (The previous
+close-out's "next row is DL-4" pointer was stale — DL-4 had been
+implemented at round 384/v1.2.256; the genuinely remaining rows were
+GEN-5 + PK-5 + MD-5, the set this round executed after the roadmap's
+own status fields were re-verified against every row.) GEN-5: the
+``representation: "smiles"|"selfies"`` switch on the prior-train and
+optimize requests — the corpus encoded through the codec BEFORE
+training, the RNN's ``tokenizer: "selfies"`` symbol vocabulary, the
+samples decoded back to working-set SMILES with the honest round-trip
+accounting (RDKit the final arbiter), the GA riding the codec's own
+symbol-level operators (the semantic-robust-alphabet mutation + the
+token-boundary splice; the structural operators refuse honestly), the
+page's representation switch; 9 API tests (the 10k-random-token-edits
+zero-grammar-failure guarantee at the codec's own level, the smiles
+byte-identity regression pin) + the vitest pair + the drift guard
+``tests/test_frontend_generative_selfies.py``. PK-5: the
+``POST /api/v1/pkpd/nlme/fit`` lane over the REAL ``fit_population``
+engine (every per-subject eta a free parameter on the autograd tape,
+cancellation honored BETWEEN Adam steps via the engine's own
+``on_iteration`` hook), the demo ground-truth lane carrying the
+recovery block, the records lane over pasted rows, the poppk
+diagnostics reported WITH every fit (eta-shrinkage, the Omega
+condition number, GOF, AIC/BIC) + the staged plan's step 1
+(``POST /api/v1/pkpd/nlme/diagnostics`` over user-supplied tables) +
+the page's estimation card; 7 API tests (the recovery acceptance at
+the engine's own doctest tolerances, the cancellation clause) + the
+vitest + the drift guard ``tests/test_frontend_pk_nlme.py``. MD-5:
+the ``POST /api/v1/md/load`` upload lane over the OPTIONAL
+MDAnalysis wheel (``md/readers.py`` — the parse bounds enforced
+before the decode, the honest ``DependencyError`` pip hint when
+absent, the probe on ``/system/diagnostics``'s optional tier), the
+parsed trajectory registered in the session store with the REAL
+metric bundle riding the answer (the single-frame PCA note honest),
+the hbond/plif/cv lanes re-analyzing it via ``source: "session"`` +
+``trajectory_id``, the page's stage-one file chip; 8 API tests (the
+dependency-gated 1crn.pdb lane executed at the installed wheel —
+crambin's 327 atoms, the RMSD-to-first-frame verdict — plus the
+honest-degrade/cap/whitelist lanes) + the vitest pair + the drift
+guard ``tests/test_frontend_md_load.py``.
+
+The thirteenth 3-item set (GEN-5 + PK-5 + MD-5) is now closed — 41 of
+the 42 rows are Implemented; VIZ-5 (#42, the figure-as-data / offline
+interactive HTML export) is the only row left. The next row is
+VIZ-5 — the fourteenth 3-item set opens (and closes) with it.

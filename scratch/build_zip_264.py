@@ -1,14 +1,12 @@
 #!/usr/bin/env python
-"""round-264 -- the release archive builder (the §4.3-fixed recipe; the r263
-builder's stale PREDECESSOR constant is the one lesson of this round: the
-sweep must chase the ACTUAL shipped previous version, not a hardcoded one).
+"""round-263 -- the release archive builder (the §4.3-fixed recipe).
 
 The round-258 recipe PLUS the r260 §4.3 hygiene (verified against the
-live v1.2.169 archive composition: 526 entries, no scratch/, no
+live v1.2.263 archive composition: 526 entries, no scratch/, no
 download/, no dist-archive/ -- the 8.6 MB release instead of the
 23.7 MB one that carried 8.7 MB of scratch/download debris).
 
-VERSION is read dynamically; the predecessor sweep removes v1.2.169
+VERSION is read dynamically; the predecessor sweep removes v1.2.263
 from all four homes; testzip integrity is checked per home; the leak
 scan refuses absolute home paths and token shapes.
 """
@@ -24,7 +22,7 @@ REPO = Path("/home/z/my-project")
 TOOLKIT = REPO / "pharma-ml-toolkit"
 VERSION = (TOOLKIT / "VERSION").read_text().strip()
 NAME = f"pharma-ml-toolkit-v{VERSION}.zip"
-PREDECESSOR = "pharma-ml-toolkit-v1.2.170.zip"
+PREDECESSOR = "pharma-ml-toolkit-v1.2.263.zip"
 
 EXCLUDES = [
     # the route's canonical list (toolkit-fs.ts ZIP_EXCLUDE_ARGS)

@@ -376,6 +376,36 @@
         "title": "BatemanRequest",
         "type": "object"
       },
+      "Body_load_trajectory_route_api_v1_md_load_post": {
+        "properties": {
+          "topology": {
+            "anyOf": [
+              {
+                "format": "binary",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topology"
+          },
+          "trajectory": {
+            "anyOf": [
+              {
+                "format": "binary",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trajectory"
+          }
+        },
+        "title": "Body_load_trajectory_route_api_v1_md_load_post",
+        "type": "object"
+      },
       "Body_upload_dataset_api_v1_datasets_post": {
         "properties": {
           "file": {
@@ -1769,7 +1799,8 @@
           "source": {
             "enum": [
               "synthetic",
-              "inline"
+              "inline",
+              "session"
             ],
             "title": "Source",
             "type": "string"
@@ -1789,6 +1820,17 @@
               }
             ],
             "title": "Specs"
+          },
+          "trajectory_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trajectory Id"
           }
         },
         "required": [
@@ -4150,7 +4192,7 @@
         "type": "object"
       },
       "HbondRequest": {
-        "description": "MD-1 \u2014 the H-bond / salt-bridge timeline lane.\n\n``source`` picks the trajectory the same way the analyze route\ndoes (the seeded synthetic demo or the inline coordinate stack);\n``donors`` are the (heavy atom, hydrogen) index pairs,\n``acceptors`` the acceptor indices \u2014 the engine's own ``gmx\nhbond`` criterion (distance + angle) runs per frame.  ``positive``\n+ ``negative`` (both or neither) add the salt-bridge timeline.",
+        "description": "MD-1 \u2014 the H-bond / salt-bridge timeline lane.\n\n``source`` picks the trajectory the same way the analyze route\ndoes (the seeded synthetic demo, the inline coordinate stack, or\nMD-5's session store: a file uploaded through ``POST /md/load``,\npicked by ``trajectory_id``); ``donors`` are the (heavy atom,\nhydrogen) index pairs,\n``acceptors`` the acceptor indices \u2014 the engine's own ``gmx\nhbond`` criterion (distance + angle) runs per frame.  ``positive``\n+ ``negative`` (both or neither) add the salt-bridge timeline.",
         "properties": {
           "acceptors": {
             "items": {
@@ -4298,10 +4340,22 @@
           "source": {
             "enum": [
               "synthetic",
-              "inline"
+              "inline",
+              "session"
             ],
             "title": "Source",
             "type": "string"
+          },
+          "trajectory_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trajectory Id"
           }
         },
         "required": [
@@ -5133,6 +5187,131 @@
         "title": "NcaRequest",
         "type": "object"
       },
+      "NlmeFitRequest": {
+        "properties": {
+          "init": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Init"
+          },
+          "iterations": {
+            "default": 300,
+            "maximum": 2000.0,
+            "minimum": 20.0,
+            "title": "Iterations",
+            "type": "integer"
+          },
+          "lr": {
+            "default": 0.08,
+            "exclusiveMinimum": 0.0,
+            "maximum": 1.0,
+            "title": "Lr",
+            "type": "number"
+          },
+          "mode": {
+            "default": "job",
+            "enum": [
+              "job",
+              "sync"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "n_subjects": {
+            "default": 8,
+            "maximum": 40.0,
+            "minimum": 3.0,
+            "title": "N Subjects",
+            "type": "integer"
+          },
+          "records": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/NlmeRawRow"
+                },
+                "maxItems": 2000,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Records"
+          },
+          "seed": {
+            "default": 42,
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "source": {
+            "default": "demo",
+            "enum": [
+              "demo",
+              "records"
+            ],
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "title": "NlmeFitRequest",
+        "type": "object"
+      },
+      "NlmeRawRow": {
+        "description": "One raw observation row (the source project's own layout).",
+        "properties": {
+          "CONC_MG_L": {
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Conc Mg L",
+            "type": "number"
+          },
+          "DOSE_MG": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 100000.0,
+            "title": "Dose Mg",
+            "type": "number"
+          },
+          "ID": {
+            "maximum": 100000.0,
+            "minimum": 1.0,
+            "title": "Id",
+            "type": "integer"
+          },
+          "TIME_H": {
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Time H",
+            "type": "number"
+          },
+          "WEIGHT_KG": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 500.0,
+            "title": "Weight Kg",
+            "type": "number"
+          }
+        },
+        "required": [
+          "ID",
+          "TIME_H",
+          "CONC_MG_L",
+          "DOSE_MG",
+          "WEIGHT_KG"
+        ],
+        "title": "NlmeRawRow",
+        "type": "object"
+      },
       "ObjectiveRequest": {
         "properties": {
           "name": {
@@ -5417,6 +5596,15 @@
             "minimum": 4.0,
             "title": "Population Size",
             "type": "integer"
+          },
+          "representation": {
+            "default": "smiles",
+            "enum": [
+              "smiles",
+              "selfies"
+            ],
+            "title": "Representation",
+            "type": "string"
           },
           "seed": {
             "default": 42,
@@ -5892,10 +6080,22 @@
           "source": {
             "enum": [
               "synthetic",
-              "inline"
+              "inline",
+              "session"
             ],
             "title": "Source",
             "type": "string"
+          },
+          "trajectory_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trajectory Id"
           }
         },
         "required": [
@@ -5904,6 +6104,115 @@
           "protein"
         ],
         "title": "PlifRequest",
+        "type": "object"
+      },
+      "PoppkDiagnosticsRequest": {
+        "description": "PK-5 stage 1: the poppk diagnostics over user-supplied tables.\n\nEvery block is optional but at least one must be given, and each\nblock's own inputs must arrive together (etas needs omega,\nobserved needs predicted) -- the honest 422s name the pair.",
+        "properties": {
+          "covariance": {
+            "anyOf": [
+              {
+                "items": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "type": "array"
+                },
+                "maxItems": 10,
+                "minItems": 2,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Covariance"
+          },
+          "etas": {
+            "anyOf": [
+              {
+                "items": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "type": "array"
+                },
+                "maxItems": 500,
+                "minItems": 2,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Etas"
+          },
+          "iwres": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 5000,
+                "minItems": 2,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Iwres"
+          },
+          "observed": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 5000,
+                "minItems": 2,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed"
+          },
+          "omega_variances": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 10,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Omega Variances"
+          },
+          "predicted": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 5000,
+                "minItems": 2,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Predicted"
+          }
+        },
+        "title": "PoppkDiagnosticsRequest",
         "type": "object"
       },
       "PopulationRequest": {
@@ -6246,6 +6555,15 @@
           "name": {
             "default": "smiles-prior",
             "title": "Name",
+            "type": "string"
+          },
+          "representation": {
+            "default": "smiles",
+            "enum": [
+              "smiles",
+              "selfies"
+            ],
+            "title": "Representation",
             "type": "string"
           },
           "seed": {
@@ -12277,7 +12595,7 @@
     },
     "/api/v1/md/hbond": {
       "post": {
-        "description": "The hydrogen-bond / salt-bridge timeline lane (``gmx hbond``).\n\nMD-1 (the roadmap's row 31): the interaction metrics the GROMACS\nuser reaches for first \u2014 per-frame H-bond counts, the donor-acceptor\npair occupancy table, and the salt-bridge timeline \u2014 over the REAL\ngeometric engines (distance + angle criterion), on the same\ninline/synthetic trajectory sources the analyze route accepts.",
+        "description": "The hydrogen-bond / salt-bridge timeline lane (``gmx hbond``).\n\nMD-1 (the roadmap's row 31): the interaction metrics the GROMACS\nuser reaches for first \u2014 per-frame H-bond counts, the donor-acceptor\npair occupancy table, and the salt-bridge timeline \u2014 over the REAL\ngeometric engines (distance + angle criterion), on the same\ninline/synthetic/session trajectory sources the other lanes accept.",
         "operationId": "hbond_api_v1_md_hbond_post",
         "requestBody": {
           "content": {
@@ -12314,6 +12632,49 @@
           }
         },
         "summary": "Hbond",
+        "tags": [
+          "md"
+        ]
+      }
+    },
+    "/api/v1/md/load": {
+      "post": {
+        "description": "MD-5: the real trajectory file ingestion lane.\n\nA multi-model ``.pdb`` (topology + frames in one file) or an\n``.xtc`` / ``.dcd`` / ``.trr`` upload WITH its topology file\narrives, is decoded by the OPTIONAL ``MDAnalysis`` wheel\n(:func:`pharmaml.md.readers.load_trajectory` \u2014 the honest\n``DependencyError`` with the pip hint when absent), registered in\nthe session trajectory store, and run through the SAME REAL metric\nbundle the analyze route serves; the hbond / plif / cv lanes\nre-analyze the stored trajectory via ``source: \"session\"`` +\n``trajectory_id``.  The upload rides the datasets lane's own\n64 MiB cap and extension whitelist; the decode bounds (frames /\natoms / elements) live in :mod:`pharmaml.md.readers` and fail the\nrequest BEFORE the coordinates are materialised.",
+        "operationId": "load_trajectory_route_api_v1_md_load_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_load_trajectory_route_api_v1_md_load_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Load Trajectory Route Api V1 Md Load Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Load Trajectory Route",
         "tags": [
           "md"
         ]
@@ -13492,6 +13853,92 @@
           }
         },
         "summary": "Nca",
+        "tags": [
+          "pkpd"
+        ]
+      }
+    },
+    "/api/v1/pkpd/nlme/diagnostics": {
+      "post": {
+        "operationId": "nlme_diagnostics_api_v1_pkpd_nlme_diagnostics_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PoppkDiagnosticsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Nlme Diagnostics Api V1 Pkpd Nlme Diagnostics Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Nlme Diagnostics",
+        "tags": [
+          "pkpd"
+        ]
+      }
+    },
+    "/api/v1/pkpd/nlme/fit": {
+      "post": {
+        "operationId": "nlme_fit_api_v1_pkpd_nlme_fit_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NlmeFitRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Nlme Fit Api V1 Pkpd Nlme Fit Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Nlme Fit",
         "tags": [
           "pkpd"
         ]

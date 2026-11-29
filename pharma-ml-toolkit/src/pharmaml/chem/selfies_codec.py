@@ -1063,6 +1063,26 @@ def selfies_feature_matrix(
     return flat.reshape(len(encoded), width * len(vocab)), vocab
 
 
+def semantic_robust_alphabet() -> list[str]:
+    """The semantic-robust symbol alphabet (the ``selfies_mutants`` pool).
+
+    Every symbol in this alphabet can replace any symbol in an encoded
+    string without leaving the grammar -- the ``[NoGo]``-free robustness
+    pool the selfies package itself uses for its STONED-style mutant
+    sweeps.  Raises the package's own
+    :class:`~pharmaml.exceptions.DependencyError` when the optional
+    wheel is absent (never a bare ``ImportError``).
+
+    Example
+    -------
+    >>> alphabet = semantic_robust_alphabet()
+    >>> len(alphabet) > 10 and "[C]" in alphabet
+    True
+    """
+    selfies = _require_selfies()
+    return sorted(str(symbol) for symbol in selfies.get_semantic_robust_alphabet())
+
+
 # --------------------------------------------------------------------------- #
 # semantic constraints (process-global state, handled safely)
 # --------------------------------------------------------------------------- #

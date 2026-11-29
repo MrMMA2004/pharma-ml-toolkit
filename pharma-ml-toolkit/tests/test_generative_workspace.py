@@ -284,6 +284,9 @@ def test_prior_view_fields_mirror_the_backend() -> None:
         "prior_id", "name", "kind", "params", "n_train_smiles",
         "n_epochs", "final_loss", "losses", "corpus_source",
         "created_at", "sample_url",
+        # GEN-5 (r393) -- the genome vocabulary the prior trains over
+        # ("smiles" | "selfies")
+        "representation",
     }, f"the prior view dict changed shape: {sorted(emitted)}"
     for key in emitted:
         pattern = r'r\["' + re.escape(key) + r'"\]'

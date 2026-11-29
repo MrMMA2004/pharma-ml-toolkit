@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pharmaml"
-version = "1.2.263"
+version = "1.2.264"
 description = "Research-oriented Python toolkit for QSAR, pharmaceutical calculations, cheminformatics, and molecular-docking workflows."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -74,6 +74,15 @@ selfies = [
     # codec / vocabulary / constraint surfaces need it; nothing else in
     # the toolkit does.
     "selfies>=2.1,<3",
+]
+mdanalysis = [
+    # MD-5 (the roadmap's row 41) -- the REAL trajectory file loading
+    # (md/readers.py + the POST /api/v1/md/load lane): .xtc / .dcd /
+    # multi-model .pdb files enter the workflow without external
+    # conversion.  Optional exactly like selfies/meeko: when the wheel
+    # is absent the lane answers the honest DependencyError (the pip
+    # hint) and /api/v1/system/diagnostics reports the probe.
+    "MDAnalysis>=2.0,<3",
 ]
 reports = [
     "matplotlib>=3.7",

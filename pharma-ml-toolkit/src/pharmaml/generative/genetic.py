@@ -124,6 +124,12 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+from pharmaml.chem.selfies_codec import (
+    selfies_available,
+    selfies_to_smiles,
+    selfies_tokens,
+    semantic_robust_alphabet,
+)
 from pharmaml.exceptions import DataValidationError
 from pharmaml.logger import get_logger
 
@@ -764,6 +770,7 @@ class GeneticOptimizer:
         aos_temperature: float = 0.1,
         seed: int = 42,
         min_heavy_atoms: int = 1,
+        representation: str = "smiles",
     ) -> None:
         if not callable(getattr(objective, "score", None)):
             raise DataValidationError(
@@ -808,6 +815,36 @@ class GeneticOptimizer:
                 f"operator_selection must be 'uniform' or 'adaptive', "
                 f"got {operator_selection!r}"
             )
+        # GEN-5 (the roadmap's SELFIES representation): the genome
+        # vocabulary the evolution runs over.  "smiles" keeps every
+        # historical trajectory byte-identical; "selfies" swaps the
+        # canonicalisation / scoring / mutation / crossover internals
+        # for the codec's own symbol-level counterparts (below).
+        if representation not in ("smiles", "selfies"):
+            raise DataValidationError(
+                f"representation must be 'smiles' or 'selfies', "
+                f"got {representation!r}"
+            )
+        if representation == "selfies":
+            if not selfies_available():
+                raise DataValidationError(
+                    "the SELFIES representation needs the optional "
+                    "selfies wheel (the codec's own probe answers the "
+                    "pip hint -- see /api/v1/system/diagnostics)"
+                )
+            if mutation != "uniform" or crossover != "splice":
+                raise DataValidationError(
+                    "the SELFIES representation rides the symbol-level "
+                    "uniform mutation + the token splice crossover -- the "
+                    "structural operators (scaffold / topology / "
+                    "bioisostere / scaffold_hop) need the SMILES grammar"
+                )
+            if operator_selection != "uniform":
+                raise DataValidationError(
+                    "the SELFIES representation rides the uniform "
+                    "operator selection -- the adaptive credit books "
+                    "track the SMILES-grammar operator geometries"
+                )
         if aos_window < 1:
             raise DataValidationError(f"aos_window must be >= 1, got {aos_window}")
         if not math.isfinite(aos_temperature) or aos_temperature <= 0.0:
@@ -833,8 +870,129 @@ class GeneticOptimizer:
         self.aos_window = aos_window
         self.aos_temperature = aos_temperature
         self.seed = seed
+        self.representation = representation
 
     # -- internals -------------------------------------------------------
+    def _decode_genome(self, genome: str) -> str | None:
+        """Decode a SELFIES genome to its canonical working-set SMILES.
+
+        ``None`` = the genome does not decode, or decodes to a molecule
+        RDKit refuses to sanitise.  The SELFIES grammar is robust, but
+        its default semantic constraints admit valence states RDKit's
+        model rejects (pentavalent phosphorus, some sulfur aromatics) --
+        so RDKit stays the final arbiter, exactly like the
+        ``canonical_smiles`` admission it replaces in smiles mode.  The
+        honest validity accounting rides the difference: genomes the
+        grammar admits but RDKit refuses are counted as rejected, never
+        silently scored or shipped.
+        """
+        try:
+            decoded = selfies_to_smiles(genome)
+        except DataValidationError:
+            return None
+        return canonical_smiles(decoded)
+
+    def _canonical(self, candidate: str) -> str | None:
+        """The population form of a candidate genome (``None`` = invalid).
+
+        SMILES mode: the RDKit canonical spelling -- the historical
+        behaviour, byte-identical.  SELFIES mode: the genome itself,
+        admitted only when it decodes to an RDKit-sanitisable molecule
+        (the admission check above -- an undecodable genome is honestly
+        dropped, never guessed at).
+        """
+        if self.representation == "selfies":
+            return candidate if self._decode_genome(candidate) is not None else None
+        return canonical_smiles(candidate)
+
+    def _candidate_smiles(self, candidate: str) -> str | None:
+        """The SMILES a genome scores as (``None`` = undecodable)."""
+        if self.representation == "selfies":
+            return self._decode_genome(candidate)
+        return candidate
+
+    def _score(self, candidate: str) -> float:
+        """Score a genome through the ONE objective authority.
+
+        SMILES mode: the historical :func:`_validated_score` call,
+        unchanged.  SELFIES mode: decode first (the objective
+        vocabulary is defined over SMILES), then the same validated
+        scoring -- an undecodable genome scores 0.0 (honestly
+        unscoreable, never a crash).
+        """
+        if self.representation == "selfies":
+            decoded = self._decode_genome(candidate)
+            if decoded is None:
+                return 0.0
+            return _validated_score(self.objective, decoded)
+        return _validated_score(self.objective, candidate)
+
+    def _working(self, genome: str) -> str:
+        """The working-set SMILES for a produced genome.
+
+        SMILES mode: the genome, unchanged.  SELFIES mode: decoded and
+        canonicalised -- the working set the roadmap's "samples decoded
+        for the working set" clause names (what the Validate stage and
+        the metrics card consume).
+        """
+        if self.representation == "selfies":
+            decoded = self._decode_genome(genome)
+            if decoded is None:  # pragma: no cover - the admission check guarantees decode
+                return genome
+            return decoded
+        return genome
+
+    def _selfies_symbol_mutate(self, genome: str, rng: random.Random) -> str:
+        """Symbol-level SELFIES mutation (the codec's own robustness move).
+
+        Mirrors the character mutator's rate semantics at the symbol
+        level: at least one symbol substituted / inserted / deleted,
+        drawn from the semantic-robust alphabet -- the
+        :func:`~pharmaml.chem.selfies_codec.selfies_mutants` STONED
+        recipe, so every product that decodes is a valid molecule by
+        construction (the guarantee this representation exists to
+        deliver).
+        """
+        tokens = selfies_tokens(genome)
+        if not tokens:
+            return genome
+        alphabet = semantic_robust_alphabet()
+        n_mutations = max(1, round(len(tokens) * self.mutation_rate))
+        for _ in range(n_mutations):
+            if not tokens:
+                break
+            position = rng.randrange(len(tokens))
+            draw = rng.random()
+            if draw < 0.45:  # substitute
+                tokens[position] = alphabet[rng.randrange(len(alphabet))]
+            elif draw < 0.8:  # insert
+                tokens.insert(position, alphabet[rng.randrange(len(alphabet))])
+            else:  # delete
+                del tokens[position]
+        return "".join(tokens)
+
+    def _selfies_token_splice(
+        self, parent_a: str, parent_b: str, rng: random.Random
+    ) -> str:
+        """Token-level splice crossover over SELFIES symbol lists.
+
+        The string-level splice of :meth:`_crossover` would cut
+        bracketed symbols in half (``[C`` + ``O]`` -- an undecodable
+        chimera); the token splice cuts at symbol boundaries so the
+        child stays inside the SELFIES grammar.
+        """
+        a = selfies_tokens(parent_a)
+        b = selfies_tokens(parent_b)
+        if len(a) < 2 or len(b) < 2:
+            return parent_a
+        cut_a = rng.randrange(1, len(a))
+        cut_b = rng.randrange(1, len(b))
+        child = a[:cut_a] + b[cut_b:]
+        joined = "".join(child)
+        if len(joined) > self.max_smiles_length:
+            return parent_a
+        return joined
+
     def _mutation_alphabet(self, corpus: list[str]) -> list[str]:
         """Characters the mutator draws from (the corpus alphabet)."""
         alphabet = smiles_alphabet(corpus)
@@ -861,6 +1019,8 @@ class GeneticOptimizer:
         rejected, over-length mutant -- fall through) via
         :func:`~pharmaml.generative.bioisostere.bioisostere_mutate`.
         """
+        if self.representation == "selfies":
+            return self._selfies_symbol_mutate(smiles, rng)
         if self.mutation == "topology":
             mutant = ring_topology_mutate(
                 smiles, rng, max_smiles_length=self.max_smiles_length
@@ -913,6 +1073,8 @@ class GeneticOptimizer:
         homologous cut or both recombinations unsanitisable / over-length
         for the scaffold hop).
         """
+        if self.representation == "selfies":
+            return self._selfies_token_splice(parent_a, parent_b, rng)
         if self.crossover == "scaffold_hop":
             child = scaffold_hop_crossover(
                 parent_a,
@@ -999,7 +1161,7 @@ class GeneticOptimizer:
         if seed_smiles is not None:
             for smiles in list(seed_smiles):  # caller's sequence stays untouched
                 canonical = (
-                    canonical_smiles(smiles) if isinstance(smiles, str) else None
+                    self._canonical(smiles) if isinstance(smiles, str) else None
                 )
                 if canonical is None:
                     _LOG.warning("dropping invalid seed SMILES %r", smiles)
@@ -1078,7 +1240,7 @@ class GeneticOptimizer:
         generations actually completed).
         """
         ranked_all = sorted(produced.items(), key=lambda kv: (-kv[1], kv[0]))
-        smiles_list = [smiles for smiles, _ in ranked_all]
+        smiles_list = [self._working(smiles) for smiles, _ in ranked_all]
         score_list = [score for _, score in ranked_all]
         breakdown: list[dict[str, float]] = []
         score_with_breakdown = getattr(
@@ -1101,6 +1263,8 @@ class GeneticOptimizer:
             "crossover": self.crossover,
             "partial": True,
         }
+        if self.representation == "selfies":
+            metadata["representation"] = self.representation
         if level1_book is not None and geometry_book is not None and mutation_book is not None:
             metadata["operator_selection"] = "adaptive"
             metadata["operator_stats"] = {
@@ -1251,7 +1415,7 @@ class GeneticOptimizer:
             )
         canonical_pool = []
         for smiles in pool:
-            canonical = canonical_smiles(smiles)
+            canonical = self._canonical(smiles)
             if canonical is not None and len(canonical) <= self.max_smiles_length:
                 canonical_pool.append(canonical)
         n_dropped = len(pool) - len(canonical_pool)
@@ -1421,6 +1585,7 @@ class GeneticOptimizer:
                         "aos_window": self.aos_window,
                         "aos_temperature": self.aos_temperature,
                         "seed": self.seed,
+                        "representation": self.representation,
                     },
                     canonical_pool=canonical_pool,
                     kept_seeds=kept_seeds,
@@ -1510,7 +1675,7 @@ class GeneticOptimizer:
         boundaries_since_save = 0
         for generation in range(start_generation, self.generations):
             fitness = {
-                smiles: _validated_score(self.objective, smiles)
+                smiles: self._score(smiles)
                 for smiles in population
             }
             for smiles, score in fitness.items():
@@ -1521,7 +1686,7 @@ class GeneticOptimizer:
                     "generation": generation,
                     "best_score": fitness[ranked[0]],
                     "mean_score": sum(fitness.values()) / len(fitness),
-                    "best_smiles": ranked[0],
+                    "best_smiles": self._working(ranked[0]),
                     "n_unique": len(set(population)),
                     "valid_offspring_fraction": last_fraction,
                 }
@@ -1643,16 +1808,14 @@ class GeneticOptimizer:
                 child_canonical: str | None = None
                 score_child: float | None = None
                 if child and len(child) <= self.max_smiles_length:
-                    child_canonical = canonical_smiles(child)
+                    child_canonical = self._canonical(child)
                     if (
                         child_canonical is not None
                         and len(child_canonical) <= self.max_smiles_length
                     ):
                         valid = True
                         if adaptive:
-                            score_child = _validated_score(
-                                self.objective, child_canonical
-                            )
+                            score_child = self._score(child_canonical)
                         if child_canonical not in next_population:
                             next_population.append(child_canonical)
                 if adaptive:
@@ -1789,7 +1952,7 @@ class GeneticOptimizer:
                 )
 
         ranked_all = sorted(produced.items(), key=lambda kv: (-kv[1], kv[0]))
-        smiles_list = [smiles for smiles, _ in ranked_all]
+        smiles_list = [self._working(smiles) for smiles, _ in ranked_all]
         score_list = [score for _, score in ranked_all]
         breakdown: list[dict[str, float]] = []
         score_with_breakdown = getattr(self.objective, "score_with_breakdown", None)
@@ -1809,8 +1972,12 @@ class GeneticOptimizer:
             "population_size": self.population_size,
             "mutation": self.mutation,
             "crossover": self.crossover,
-            "seed_molecules": kept_seeds,
+            "seed_molecules": [self._working(s) for s in kept_seeds],
         }
+        if self.representation == "selfies":
+            # SELFIES runs ONLY -- smiles-run metadata stays byte-
+            # identical (no new keys, no reordered values)
+            metadata["representation"] = self.representation
         if adaptive:
             # adaptive runs ONLY -- uniform-run metadata stays byte-
             # identical (no new keys, no reordered values)
