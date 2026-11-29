@@ -12,9 +12,9 @@ domains into one coherent package:
 | **`pharmaml.docking`** | Molecular docking — ligand CSV import + protein/receptor preparation (PDB & mmCIF), grids **and DPF generation**, AutoDock4 & Vina batch workflows (incl. config-driven batches), result parsing, scoring, torsion QA, campaign file management |
 | **`pharmaml.chem`** | Cheminformatics helpers — IC50/Ki ↔ pIC50/pKi conversion, RDKit descriptors, fingerprints, Tanimoto similarity, the eight-family **feature factory** (`compute_feature_frame` → 10,000+ columns per molecule, `rank_features`, `select_top_features` two-layer top-K selection; the 8th family is the **3D-RISM-KH solvation descriptor** set `compute_rism_descriptors`), SMI/CSV/SDF format conversion, tautomer standardization + 3D ligand generation (SMILES→PDB), ligand-table reconciliation & merging, **the SELFIES surface** (`chem/selfies_codec.py`: the robust molecular string codec, the round-trip fidelity audit, the corruption experiment — SELFIES vs SMILES validity — the vocabulary helpers, the label/one-hot feature matrix, the random-SELFIES generator, STONED-style symbol mutants and the save-and-restore constraint context manager) |
 
-This package is the upgraded, re-engineered version of a flat collection of research scripts:
-every module now has **type hints, Google-style docstrings, structured logging, custom
-exceptions, input validation, and pytest coverage** (**3531 tests**).
+The package exposes typed APIs, validation, and tests across its workflows. Coverage and
+optional-dependency behavior vary by module; passing software tests do not establish the
+scientific or clinical validity of a method or result.
 
 ---
 
@@ -67,6 +67,9 @@ exceptions, input validation, and pytest coverage** (**3531 tests**).
 
 ## Installation
 
+PharmaML is distributed from this source repository and GitHub Releases; it is not currently
+published on PyPI. Use the pinned core stack below for the recommended source install.
+
 **Reproducible route (recommended):** `requirements.txt` pins the exact
 stack the QA chain runs green under — install it first, then the package.
 
@@ -79,23 +82,16 @@ pip install -r requirements.txt
 pip install -e .
 ```
 
-Optional feature sets come as commented pinned blocks inside
-`requirements.txt` (cheminformatics, docking prep, boosting, deep
-learning with the torch CPU-wheel index line, reports, dev/QA) —
-uncomment what you need, or use the loose-range extras instead:
+Optional dependencies are source-local extras. From this package root, keep the
+pinned core constraints while adding the feature set you need:
 
 ```bash
-# with cheminformatics extras (RDKit descriptors/fingerprints/similarity)
-pip install -e ".[chem]"
-
-# with docking preparation extras (RDKit + Meeko: SMILES -> 3D PDBQT)
-pip install -e ".[docking]"
-
-# with gradient-boosting model families
-pip install -e ".[boosting]"
-
-# development (pytest, mypy, ruff)
-pip install -e ".[dev]"
+python -m pip install -c requirements.txt -e '.[chem]'
+python -m pip install -c requirements.txt -e '.[docking]'
+python -m pip install -c requirements.txt -e '.[boosting]'
+python -m pip install -c requirements.txt -e '.[deep]'
+python -m pip install -c requirements.txt -e '.[reports]'
+python -m pip install -c requirements.txt -e '.[dev]'
 ```
 
 Pick one philosophy per environment — the pinned file or the loose
@@ -384,7 +380,7 @@ outputs committed (numbers *and* inline figures):
 
 Open it, replace the demo file with your own CSV (and the §2 library with your
 own SMILES column), and re-run all cells. §2 needs RDKit —
-`pip install 'pharmaml[chem]'`.
+`python -m pip install -c requirements.txt -e '.[chem]'`.
 
 ### The complete docking process in one notebook
 
@@ -412,7 +408,7 @@ data-entry stages (CSV and PDB in), executed end-to-end without a docking engine
 
 Point `DOCKING_DIR` at your real campaign folder and re-run — parsers, rescoring
 and plots work unchanged on real `.dlg` trees. §1–§3 need
-`pip install 'pharmaml[docking]'`; a ready-to-use demo receptor ships at
+`python -m pip install -c requirements.txt -e '.[docking]'`; a ready-to-use demo receptor ships at
 `examples/data/lysozyme_1aki.pdb`.
 
 ### The complete PK/PD process in one notebook
@@ -512,8 +508,8 @@ laptop CPU:
 
 The 12-drug seed table ships as `examples/data/seed_molecules.csv` — point
 `SEEDS_CSV` at your own CSV and every cell below it runs unchanged. §1–§6 need
-RDKit (`pip install 'pharmaml[chem]'`); §7 additionally needs PyTorch
-(`pip install 'pharmaml[deep]'`).
+RDKit (`python -m pip install -c requirements.txt -e '.[chem]'`); §7 additionally needs PyTorch
+(`python -m pip install -c requirements.txt -e '.[deep]'`).
 
 ### The complete deep learning process in one notebook
 
@@ -541,7 +537,7 @@ walks the **direct estimator API** of `pharmaml.ml.neural`:
 
 Point §1 at your own descriptor table and every cell below runs unchanged
 (same story as the other notebooks). PyTorch is the only extra:
-`pip install 'pharmaml[deep]'`.
+`python -m pip install -c requirements.txt -e '.[deep]'`.
 
 ### The complete tuning & hierarchical workflow in one notebook
 
@@ -769,7 +765,7 @@ specialists blended with a global SVR, regression only), plus `xgboost` / `light
 `catboost` when the optional packages are installed — and two **deep-learning families**:
 `dnn` (deep feed-forward MLP) and `dnn_residual` (residual net with learned skip
 projections), both classification **and** regression, powered by PyTorch
-(`pip install 'pharmaml[deep]'`).
+(`python -m pip install -c requirements.txt -e '.[deep]'`).
 They are full sklearn-API citizens — `train_model("dnn", …)`, `compare_models(models=[…,
 "dnn"])` and grid search work unchanged; without torch installed they simply report
 unavailable instead of breaking anything.
@@ -980,7 +976,7 @@ from pharmaml.viz import (plot_shap_beeswarm, plot_shap_dependence,
                           plot_shap_heatmap, plot_shap_importance,
                           plot_shap_waterfall)
 
-summary = shap_summary(fitted_gbr, x_test)   # needs: pip install 'pharmaml[explain]'
+summary = shap_summary(fitted_gbr, x_test)   # needs: python -m pip install -c requirements.txt -e '.[explain]'
 summary.ranking(top_n=3)                     # mean |SHAP| per feature, descending
 plot_shap_beeswarm(summary)                  # every (sample, feature) point,
                                             # coloured by the feature's own value
@@ -1593,15 +1589,15 @@ de_novo.to_dataframe().head(10)   # ranked leaderboard: rank, smiles, score, bre
   — e.g. `pharmaml generative run --recipe druglike --pareto
   --pareto-keep 8 --pareto-plot front.png`) and
   `pharmaml generative corpus`.
-* Requires `pip install "pharmaml[chem]"`; the RNN/RL half additionally needs
-  `pip install "pharmaml[deep]"` (PyTorch is imported lazily — the package works without it).
+* Requires `python -m pip install -c requirements.txt -e '.[chem]'`; the RNN/RL half additionally needs
+  `python -m pip install -c requirements.txt -e '.[deep]'` (PyTorch is imported lazily — the package works without it).
 
 ### SELFIES: the robust molecular string (from 0 to 100)
 
 SMILES has one structural flaw a generative pipeline keeps paying for: an arbitrary
 string of SMILES characters is *usually not a molecule*. SELFIES (SELF-referencIng
 Embedded Strings, Krenn et al. 2020; `the-matter-lab/selfies`, Apache-2.0 — an optional
-`pip install 'pharmaml[selfies]'`, pure-Python with zero transitive dependencies)
+`python -m pip install -c requirements.txt -e '.[selfies]'`, pure-Python with zero transitive dependencies)
 fixes that by construction: its grammar clamps every bond, branch and ring to the
 remaining bonding capacity, so **any sequence of SELFIES symbols decodes to a valid
 molecule**. The `chem.selfies_codec` module is the toolkit's typed surface over it:
@@ -1654,7 +1650,7 @@ selfies_to_smiles("[C][#C]")                 # 'C#C' — restored, nothing leake
 * Honest scope: the decoder writes aromatic rings in kekulé form (`C1=CC=CC=C1`) —
   chemically identical, and canonical-equal under RDKit, which is exactly the
   round-trip audit's criterion.
-* Requires `pip install "pharmaml[selfies]"`; the audit / robustness / feature
+* Requires `python -m pip install -c requirements.txt -e '.[selfies]'`; the audit / robustness / feature
   halves additionally need RDKit. The package is imported lazily everywhere.
 
 ### REINVENT4's scoring DSL & diversity filters (from 0 to 100)
@@ -1930,7 +1926,7 @@ save_pdf_report(                             # or standalone, without the bundle
 )
 ```
 
-matplotlib is optional (``pip install 'pharmaml[reports]'``); the Agg backend is
+matplotlib is optional (``python -m pip install -c requirements.txt -e '.[reports]'``); the Agg backend is
 forced automatically outside notebooks, so plotting works on headless servers
 and CI — and renders inline inside Jupyter.
 
@@ -2004,7 +2000,7 @@ saves the adaptive GA's operator-trajectory figure, and
 `generative run --recipe druglike|novel|similar --pareto` prints the
 multi-objective Pareto front after the leaderboard (with
 `--pareto-plot <path>` saving the trade-off scatter). All plotting flags
-require the `reports` extra (`pip install 'pharmaml[reports]'`).
+require the `reports` extra (`python -m pip install -c requirements.txt -e '.[reports]'`).
 
 ---
 
