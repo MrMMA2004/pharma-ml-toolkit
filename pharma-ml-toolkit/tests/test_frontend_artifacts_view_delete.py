@@ -76,7 +76,7 @@ def test_no_parallel_artifact_view_delete_client_anywhere() -> None:
     # another lane (the docking client's figure POST) while carrying a
     # legitimate non-artifacts GET (its campaign census read lane).
     call_pattern = re.compile(
-        r"api\.(?:get|delete)\([^()]{0,200}?/api/v1/artifacts/", re.S
+        r"api\.(?:get|delete)\([^()]{0,200}?/api/v1/artifacts/", re.DOTALL
     )
     for path in SRC.rglob("*.ts"):
         if path == ARTIFACTS_CLIENT:

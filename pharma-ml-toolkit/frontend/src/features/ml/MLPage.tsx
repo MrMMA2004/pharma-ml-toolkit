@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DemoDataSection } from "@/components/demo/DemoDataSection";
+import { HelpTerm } from "@/components/help/HelpTerm";
 import {
   ReinforceLane,
   UnsupervisedLearningLane,
@@ -7349,15 +7350,15 @@ export function MLPage() {
                           {target}
                         </p>
                         <p className="mt-1 text-xs">
-                          R2{" "}
+                          <HelpTerm term="metric_r2" label="R2" />{" "}
                           <span className="font-mono">
                             {m.r2.toFixed(3)}
                           </span>{" "}
-                          · RMSE{" "}
+                          · <HelpTerm term="metric_rmse" label="RMSE" />{" "}
                           <span className="font-mono">
                             {m.rmse.toFixed(3)}
                           </span>{" "}
-                          · MAE{" "}
+                          · <HelpTerm term="metric_mae" label="MAE" />{" "}
                           <span className="font-mono">
                             {m.mae.toFixed(3)}
                           </span>

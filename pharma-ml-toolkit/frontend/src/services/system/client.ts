@@ -18,6 +18,7 @@ import {
   type CacheCleanupAnswer,
   type DiagnosticsSnapshot,
 } from "./diagnostics";
+import { parsePresetsView, type PresetsView } from "./presets";
 
 export type {
   ResourceSnapshot,
@@ -44,6 +45,12 @@ export type {
   RecoveryBlock,
   ScientificToolRow,
 } from "./diagnostics";
+export type {
+  ExecutionPresetRow,
+  PresetRecommendation,
+  PresetSnapshot,
+  PresetsView,
+} from "./presets";
 
 export const systemApi = {
   /** `GET /api/v1/system/resources` — the whole §15 snapshot. */
@@ -75,5 +82,17 @@ export const systemApi = {
       "/api/v1/system/cache/cleanup",
     );
     return parseCacheCleanupAnswer(raw, "cache cleanup");
+  },
+
+  /**
+   * `GET /api/v1/system/presets` — INT-4: the execution-presets
+   * table (the engine's own PRESETS, verbatim) + the recommendation
+   * made against the live snapshot + the session echo.
+   */
+  async presets(): Promise<PresetsView> {
+    const raw = await api.get<Record<string, unknown>>(
+      "/api/v1/system/presets",
+    );
+    return parsePresetsView(raw, "system presets");
   },
 };

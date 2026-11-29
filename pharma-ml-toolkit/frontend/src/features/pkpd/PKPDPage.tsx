@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DemoDataSection } from "@/components/demo/DemoDataSection";
+import { HelpTerm } from "@/components/help/HelpTerm";
 import {
   Card,
   CardContent,
@@ -98,6 +99,16 @@ const NCA_SUMMARY_KEYS: readonly (keyof NcaResponse["summary"])[] = [
   "Tmax",
   "t_half_terminal",
 ];
+
+/**
+ * INT-3 — the jargon-dense labels that carry a glossary entry. The
+ * slug is the ENGINE's key (never shown); the popover renders the
+ * engine's own definition, fetched from `GET /api/v1/glossary`.
+ */
+const NCA_SUMMARY_HELP: Partial<Record<string, string>> = {
+  AUC: "auc_pk",
+  t_half_terminal: "half_life",
+};
 
 /** The steady-state interval metric rows, in the backend's own order. */
 const STEADY_STATE_KEYS: readonly (keyof SteadyStateResponse["metrics"])[] = [
@@ -1493,13 +1504,19 @@ export function PKPDPage() {
                     <tbody>
                       {NCA_SUMMARY_KEYS.map((key) => (
                         <tr key={key}>
-                          <td className="py-0.5 pr-2 text-[var(--color-muted-foreground)]">{key}</td>
+                          <td className="py-0.5 pr-2 text-[var(--color-muted-foreground)]">
+                            {NCA_SUMMARY_HELP[key] !== undefined ? (
+                              <HelpTerm term={NCA_SUMMARY_HELP[key]} label={key} />
+                            ) : (
+                              key
+                            )}
+                          </td>
                           <td className="py-0.5 text-right">{formatValue(ncaResult.summary[key])}</td>
                         </tr>
                       ))}
                       <tr>
                         <td className="py-0.5 pr-2 text-[var(--color-muted-foreground)]">
-                          auc_trapezoid_linear
+                          <HelpTerm term="auc_pk" label="auc_trapezoid_linear" />
                         </td>
                         <td className="py-0.5 text-right">
                           {formatValue(ncaResult.auc_trapezoid_linear)}
@@ -1507,7 +1524,7 @@ export function PKPDPage() {
                       </tr>
                       <tr>
                         <td className="py-0.5 pr-2 text-[var(--color-muted-foreground)]">
-                          auc_trapezoid_log
+                          <HelpTerm term="auc_pk" label="auc_trapezoid_log" />
                         </td>
                         <td className="py-0.5 text-right">
                           {ncaResult.auc_trapezoid_log === null
@@ -1536,7 +1553,9 @@ export function PKPDPage() {
                         <td className="py-0.5 text-right">{formatValue(ncaResult.terminal.lambda_z)}</td>
                       </tr>
                       <tr>
-                        <td className="py-0.5 pr-2 text-[var(--color-muted-foreground)]">half_life</td>
+                        <td className="py-0.5 pr-2 text-[var(--color-muted-foreground)]">
+                          <HelpTerm term="half_life" label="half_life" />
+                        </td>
                         <td className="py-0.5 text-right">{formatValue(ncaResult.terminal.half_life)}</td>
                       </tr>
                       <tr>

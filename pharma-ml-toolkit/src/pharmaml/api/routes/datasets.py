@@ -18,6 +18,7 @@ Upload contract (the Phase-Eight preview delivered with this row):
 
 from __future__ import annotations
 
+import gzip
 import tempfile
 from math import ceil
 from pathlib import Path
@@ -27,13 +28,14 @@ import pandas as pd
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from pydantic import BaseModel, Field
 
+from pharmaml.chem.converters import sdf_to_table, smi_to_csv
 from pharmaml.chem.csv_standardize import detect_smiles_column
 from pharmaml.data import load_dataset, split_table
 from pharmaml.data_profiling import profile_frame
 from pharmaml.data_quality import data_quality_report
 from pharmaml.exceptions import DataValidationError
 from pharmaml.ml.splits import SPLIT_STRATEGIES, scaffold_groups, split_indices
-from pharmaml.utils.io import safe_filename
+from pharmaml.utils.io import safe_filename, write_table
 
 from ..jobs import CancelledJob
 from ..stores import MAX_UPLOAD_BYTES, DatasetStore, frame_payload, json_safe
@@ -42,6 +44,32 @@ router = APIRouter(prefix="/datasets", tags=["datasets"])
 
 #: The reader's documented file families (load_dataset's own contract).
 ALLOWED_UPLOAD_SUFFIXES = {".csv", ".tsv", ".txt", ".xlsx", ".xls", ".xlsm"}
+
+#: DS-4 — the molecule file families the REAL converters ship:
+#: ``chem/converters.py``'s ``sdf_to_table`` (SDF/MOL through RDKit's
+#: SDMolSupplier: title -> ``name``, SD properties -> typed columns,
+#: the canonical SMILES column, the unparseable-record accounting) and
+#: ``smi_to_csv`` (the streamed ``<SMILES> <ID>`` reader). The lane
+#: converts to the tabular form FIRST, then registers through the SAME
+#: DatasetRecord path every table upload takes (one ingest contract,
+#: however the compounds arrived).
+MOLECULE_UPLOAD_FORMATS = {"sdf", "mol", "smi"}
+
+
+def _molecule_format(filename: str) -> str | None:
+    """The molecule lane's format for a filename, else ``None``.
+
+    ``.sdf.gz`` is the gzipped SDF (a double suffix — ``Path.suffix``
+    alone would see only ``.gz`` and 415 it); ``.mol`` is a
+    single-record SD file (SDMolSupplier reads both shapes).
+    """
+    lower = filename.lower()
+    if lower.endswith(".sdf.gz"):
+        return "sdf-gz"
+    suffix = Path(lower).suffix
+    if suffix in {f".{fmt}" for fmt in MOLECULE_UPLOAD_FORMATS}:
+        return suffix[1:]
+    return None
 
 MAX_PREVIEW_ROWS = 500
 
@@ -89,6 +117,59 @@ class SplitRequest(BaseModel):
     mode: Literal["job", "sync"] = "sync"
 
 
+def _molecule_frame(path: Path, fmt: str, tmp: Path) -> tuple[pd.DataFrame, dict]:
+    """DS-4: a molecule file to a frame, through the REAL converters.
+
+    Returns the frame plus the honest ``molecule_ingestion`` block that
+    rides the record's ``derived`` provenance: the format, the total
+    record count, the dropped (unparseable) count — never a silent
+    drop — and which column carries the canonical SMILES the rest of
+    the toolkit (descriptors, fingerprints, docking) consumes. The
+    ``.smi`` reader streams lines without validating them as SMILES;
+    the block says so instead of claiming a parse it did not do.
+    """
+    if fmt == "smi":
+        smi_csv = tmp / "smi-converted.csv"
+        smi_to_csv(path, smi_csv)
+        frame = pd.read_csv(smi_csv, encoding="utf-8-sig")
+        ingestion = {
+            "kind": "molecule-ingestion",
+            "format": "smi",
+            "records_total": len(frame),
+            "records_dropped": 0,
+            "smiles_column": "SMILES",
+            "note": (
+                "the streamed <SMILES> <ID> reader; lines are not "
+                "validated as SMILES at ingest (the chemistry lanes "
+                "validate at use)"
+            ),
+        }
+        return frame, ingestion
+
+    source = path
+    if fmt == "sdf-gz":
+        plain = tmp / "upload.sdf"
+        with gzip.open(path, "rb") as compressed, open(plain, "wb") as out:
+            out.write(compressed.read())
+        source = plain
+    frame = sdf_to_table(source)
+    dropped = int(frame.attrs.get("sdf_dropped_records", 0))
+    total = int(frame.attrs.get("sdf_total_records", len(frame)))
+    ingestion = {
+        "kind": "molecule-ingestion",
+        "format": fmt,
+        "records_total": total,
+        "records_dropped": dropped,
+        "smiles_column": "SMILES",
+        "note": (
+            "sdf_to_table: canonical SMILES + the ``name`` title column "
+            "+ every SD property as a typed column; unparseable "
+            "records are counted, never silently dropped"
+        ),
+    }
+    return frame, ingestion
+
+
 def _load_and_register(
     data: bytes,
     suffix: str,
@@ -99,17 +180,37 @@ def _load_and_register(
     store: DatasetStore,
     cancel_event=None,
 ) -> dict:
-    """Job body/sync body: parse via the REAL loader, register, view."""
+    """Job body/sync body: parse via the REAL loader, register, view.
+
+    DS-4: a molecule-format upload (SDF / MOL / SMI / gzipped SDF)
+    converts to the tabular form through the REAL converters first
+    (:func:`_molecule_frame`), then takes the SAME ``load_dataset`` +
+    ``store.register`` path every table upload takes — one ingest
+    contract, however the compounds arrived. The ingestion accounting
+    rides ``derived`` (durable in the persisted view), never a silent
+    record drop.
+    """
     if cancel_event is not None and cancel_event.is_set():
         raise CancelledJob("Cancelled before the parse stage.")
-    with tempfile.TemporaryDirectory(prefix="pharmaml-ds-") as tmp:
-        path = Path(tmp) / f"upload{suffix}"
+    fmt = _molecule_format(source_filename)
+    derived: dict | None = None
+    with tempfile.TemporaryDirectory(prefix="pharmaml-ds-") as tmp_str:
+        tmp = Path(tmp_str)
+        path = tmp / f"upload{suffix}"
         path.write_bytes(data)
-        dataset = load_dataset(path, target=target, task=task)
+        if fmt is not None:
+            frame, ingestion = _molecule_frame(path, fmt, tmp)
+            table_csv = tmp / "converted.csv"
+            write_table(frame, table_csv)
+            dataset = load_dataset(table_csv, target=target, task=task)
+            derived = ingestion
+        else:
+            dataset = load_dataset(path, target=target, task=task)
     record = store.register(
         dataset, name=name, source_bytes=len(data),
         source_filename=source_filename,
         raw_bytes=data,  # part11 Phase Eleven: durable write-through
+        derived=derived,
     )
     return record.view(preview_rows=10)
 
@@ -386,12 +487,14 @@ async def upload_dataset(
     store: DatasetStore = request.app.state.dataset_store
     filename = file.filename or "upload.csv"
     suffix = Path(filename).suffix.lower()
-    if suffix not in ALLOWED_UPLOAD_SUFFIXES:
+    molecule_fmt = _molecule_format(filename)
+    if suffix not in ALLOWED_UPLOAD_SUFFIXES and molecule_fmt is None:
         raise HTTPException(
             status_code=415,
             detail=(
                 f"Unsupported upload type {suffix or '<none>'!r}; allowed: "
                 + ", ".join(sorted(ALLOWED_UPLOAD_SUFFIXES))
+                + " plus molecule files .sdf / .sdf.gz / .mol / .smi"
             ),
         )
     data = await file.read(MAX_UPLOAD_BYTES + 1)

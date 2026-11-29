@@ -10282,6 +10282,30 @@
         ]
       }
     },
+    "/api/v1/glossary": {
+      "get": {
+        "description": "The engine's own GLOSSARY, projected row-by-row.\n\n``total`` is the engine's live length (never a hardcoded count);\n``source`` names the engine module so a stale projection is\ndiscoverable; the rows keep the engine's insertion order (stable\nfor a given version, grouped the way the glossary file groups\nthem).",
+        "operationId": "glossary_api_v1_glossary_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Glossary Api V1 Glossary Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Glossary",
+        "tags": [
+          "glossary"
+        ]
+      }
+    },
     "/api/v1/health": {
       "get": {
         "operationId": "health_api_v1_health_get",
@@ -12796,6 +12820,30 @@
           }
         },
         "summary": "Diagnostics",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/api/v1/system/presets": {
+      "get": {
+        "description": "The INT-4 memory-aware execution presets, evidenced.\n\nThe single source of truth is the existing\n``pharmaml.utils.resources`` engine (part6 \u00a717 E, Phase 5): the\n``PRESETS`` resource policies over the two knobs the code already\nhonours (joblib ``n_jobs`` via ``utils.compute`` and the streaming\nreader's ``chunk_rows``), ``preset_for_low_memory``'s honest\nrecommendation (``eco`` only when memory was EVIDENCED and is under\nthe engine's own 2 GiB threshold \u2014 an unknown memory size is never\na low-memory signal), and the live ``snapshot()`` the\nrecommendation was made against. The API layer PROJECTS the engine\nverbatim \u2014 no preset is re-declared here, so the settings panel and\nthe engine can never drift apart.\n\nThe lane is read-only: ``stored_preset`` is reported as the\nsession's current echo (the env override the GUI passes through),\nnever mutated by this GET.",
+        "operationId": "presets_api_v1_system_presets_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Presets Api V1 System Presets Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Presets",
         "tags": [
           "system"
         ]

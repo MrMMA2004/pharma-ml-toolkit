@@ -104,7 +104,7 @@ def test_the_contract_carries_the_seven_new_paths() -> None:
     # rl-optimize path); 152 -> 153 by the r385 GEN-4 mcts-optimize path
     # 153 -> 155 by the r385 sixth 3-item set (the DOCK-2 campaign pair: the
     # POST /api/v1/docking/campaign run path + the GET census read path)
-    assert len(paths) == 155, f"the contract drifted: {len(paths)} paths"
+    assert len(paths) == 157, f"the contract drifted: {len(paths)} paths"
     # 87 by the r365 part18 lanes; 87 -> 96 by the r367 part18 §5
     # DL architecture expansion (the four pairs' request DTOs)
     # 96 -> 97 by the r375 ML-3 train-lane split section (the

@@ -33,7 +33,12 @@ vi.mock("@/services/websocket/client", () => ({
 
 const systemResourcesMock = vi.hoisted(() => vi.fn());
 vi.mock("@/services/system/client", () => ({
-  systemApi: { resources: () => systemResourcesMock() },
+  // the INT-4 presets lane is unreachable in the test shell — the
+  // panel renders its honest standalone-n_jobs state
+  systemApi: {
+    resources: () => systemResourcesMock(),
+    presets: () => Promise.reject(new Error("unreachable")),
+  },
 }));
 
 vi.mock("@/features/introduction/IntroductionPage", () => ({

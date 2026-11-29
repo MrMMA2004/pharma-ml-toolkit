@@ -561,6 +561,61 @@ def diagnostics(request: Request) -> dict:
     }
 
 
+@router.get("/presets")
+def presets() -> dict:
+    """The INT-4 memory-aware execution presets, evidenced.
+
+    The single source of truth is the existing
+    ``pharmaml.utils.resources`` engine (part6 §17 E, Phase 5): the
+    ``PRESETS`` resource policies over the two knobs the code already
+    honours (joblib ``n_jobs`` via ``utils.compute`` and the streaming
+    reader's ``chunk_rows``), ``preset_for_low_memory``'s honest
+    recommendation (``eco`` only when memory was EVIDENCED and is under
+    the engine's own 2 GiB threshold — an unknown memory size is never
+    a low-memory signal), and the live ``snapshot()`` the
+    recommendation was made against. The API layer PROJECTS the engine
+    verbatim — no preset is re-declared here, so the settings panel and
+    the engine can never drift apart.
+
+    The lane is read-only: ``stored_preset`` is reported as the
+    session's current echo (the env override the GUI passes through),
+    never mutated by this GET.
+    """
+    from pharmaml.utils import resources as res
+
+    snap = res.snapshot()
+    return {
+        "presets": [
+            {
+                "key": preset.key,
+                "label": preset.label,
+                "n_jobs": preset.n_jobs,
+                "chunk_rows": preset.chunk_rows,
+                "trades": preset.trades,
+            }
+            for preset in res.PRESETS
+        ],
+        "recommendation": {
+            "preset": res.preset_for_low_memory(),
+            # the engine's own default threshold, reported verbatim
+            # (2 << 30 bytes = 2 GiB) — the drift guard pins the pair.
+            "threshold_bytes": 2 << 30,
+            "rule": (
+                "eco only when snapshot().memory_bytes is not None and "
+                "is under the threshold; otherwise balanced — an "
+                "unknown memory size is never a low-memory signal "
+                "(§17 E honesty)"
+            ),
+        },
+        "snapshot": {
+            "cpu_count": snap.cpu_count,
+            "memory_bytes": snap.memory_bytes,
+            "memory_source": snap.memory_source,
+        },
+        "stored_preset": res.stored_preset(),
+    }
+
+
 @router.post("/cache/cleanup")
 def cache_cleanup(request: Request) -> dict:
     """§15.5's safe cache cleanup — the enumerated derived cache only.

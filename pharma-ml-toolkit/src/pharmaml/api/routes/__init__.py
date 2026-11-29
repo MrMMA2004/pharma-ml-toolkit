@@ -25,6 +25,7 @@ from . import (
     dta,
     events,
     generative,
+    glossary,
     health,
     jobs,
     md,
@@ -52,6 +53,10 @@ __all__ = ["api_router", "ws_router"]
 api_router = APIRouter(prefix="/api/v1")
 api_router.include_router(health.router)
 api_router.include_router(capabilities.router)
+# INT-3 (the roadmap's row 21) — the contextual-help lane over the
+# REAL studio glossary engine (one engine, two renderers: the Qt
+# tooltips and the web HelpTerm popover can never drift apart).
+api_router.include_router(glossary.router)
 api_router.include_router(jobs.router)
 api_router.include_router(chemistry.router)
 api_router.include_router(datasets.router)

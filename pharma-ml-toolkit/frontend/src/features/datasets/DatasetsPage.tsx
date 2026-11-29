@@ -77,7 +77,7 @@ interface StatResponse {
   readonly artifact: ArtifactView | null;
 }
 
-const ACCEPTED_SUFFIXES = ".csv,.tsv,.txt,.xlsx,.xls,.xlsm";
+const ACCEPTED_SUFFIXES = ".csv,.tsv,.txt,.xlsx,.xls,.xlsm,.sdf,.mol,.smi,.gz";
 
 function describeError(error: unknown): string {
   if (error instanceof ApiError) {
@@ -893,7 +893,7 @@ export function DatasetsPage({
             <div className="grid gap-4 md:grid-cols-[1fr_auto_auto] md:items-end">
               <label className="text-sm">
                 <span className="mb-1 block font-medium text-[var(--color-foreground)]">
-                  CSV / TSV / TXT / XLSX file
+                  CSV / TSV / TXT / XLSX / SDF / MOL / SMI file
                 </span>
                 <input
                   type="file"
@@ -929,7 +929,12 @@ export function DatasetsPage({
               The upload parses through the backend&apos;s own
               load_dataset engine (target auto-detection, task
               inference, non-numeric column policy) as a managed
-              background job.
+              background job. Molecule files (.sdf / .sdf.gz / .mol /
+              .smi) convert through the REAL sdf_to_table /
+              smi_to_csv engines first — the canonical SMILES column
+              plus every SD property as typed columns, unparseable
+              records counted, never silently dropped — then take the
+              same registration path as any table.
             </p>
             {uploadError !== null ? <div className="mt-3"><ErrorBanner message={uploadError} /></div> : null}
             {uploadJobId !== null ? (

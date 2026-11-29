@@ -178,7 +178,7 @@ describe("the Import stage — file selection, submission, validation errors", (
     const uploadButton = screen.getByRole("button", { name: "Upload" });
     expect(uploadButton).toBeDisabled();
 
-    const fileInput = screen.getByLabelText("CSV / TSV / TXT / XLSX file");
+    const fileInput = screen.getByLabelText("CSV / TSV / TXT / XLSX / SDF / MOL / SMI file");
     const file = new File(["smiles,solubility\nCCO,-1.2\n"], "solubility.csv", {
       type: "text/csv",
     });
@@ -208,7 +208,7 @@ describe("the Import stage — file selection, submission, validation errors", (
       expect(datasetsMocks.list).toHaveBeenCalled();
     });
 
-    const fileInput = screen.getByLabelText("CSV / TSV / TXT / XLSX file");
+    const fileInput = screen.getByLabelText("CSV / TSV / TXT / XLSX / SDF / MOL / SMI file");
     await userEvent.upload(
       fileInput,
       new File(["bad"], "bad.csv", { type: "text/csv" }),
@@ -221,6 +221,28 @@ describe("the Import stage — file selection, submission, validation errors", (
     expect(await screen.findByText(/API 422: non-numeric target column/)).toBeInTheDocument();
     // no job card was born — the failed request leaves nothing tracked
     expect(screen.queryByText("Tracking job…")).not.toBeInTheDocument();
+  });
+
+  it("accepts the molecule file families honestly (DS-4: the accept list + the label)", async () => {
+    render(<DatasetsPage />);
+    await waitFor(() => {
+      expect(datasetsMocks.list).toHaveBeenCalled();
+    });
+
+    const fileInput = screen.getByLabelText("CSV / TSV / TXT / XLSX / SDF / MOL / SMI file");
+    // the accept attribute carries the molecule suffixes the backend
+    // now ingests — the Import stage's label updates HONESTLY, it does
+    // not just widen the gate silently
+    expect(fileInput).toHaveAttribute(
+      "accept",
+      expect.stringContaining(".sdf"),
+    );
+    expect(fileInput.getAttribute("accept")).toContain(".mol");
+    expect(fileInput.getAttribute("accept")).toContain(".smi");
+    // and the conversion path is stated, not implied
+    expect(
+      screen.getByText(/sdf_to_table/i, { selector: "p" }),
+    ).toBeInTheDocument();
   });
 });
 
@@ -241,7 +263,7 @@ describe("the JobRunCard — progress display + cooperative cancellation", () =>
       expect(datasetsMocks.list).toHaveBeenCalled();
     });
 
-    const fileInput = screen.getByLabelText("CSV / TSV / TXT / XLSX file");
+    const fileInput = screen.getByLabelText("CSV / TSV / TXT / XLSX / SDF / MOL / SMI file");
     await userEvent.upload(
       fileInput,
       new File(["smiles\nCCO\n"], "mini.csv", { type: "text/csv" }),
@@ -281,7 +303,7 @@ describe("the JobRunCard — progress display + cooperative cancellation", () =>
       expect(datasetsMocks.list).toHaveBeenCalled();
     });
 
-    const fileInput = screen.getByLabelText("CSV / TSV / TXT / XLSX file");
+    const fileInput = screen.getByLabelText("CSV / TSV / TXT / XLSX / SDF / MOL / SMI file");
     await userEvent.upload(
       fileInput,
       new File(["smiles\nCCO\n"], "mini.csv", { type: "text/csv" }),

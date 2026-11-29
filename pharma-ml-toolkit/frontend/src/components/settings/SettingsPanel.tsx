@@ -15,13 +15,14 @@
  * inline (role=alert) and nothing applies.
  */
 
-import { useState, type KeyboardEvent } from "react";
+import { useEffect, useState, type KeyboardEvent } from "react";
 
 import { Button } from "@/components/ui/button";
 import { useSettings } from "@/hooks/useSettings";
 import { APP_VERSION } from "@/lib/version";
 import { getSettingsStore } from "@/services/settings/store";
 import { getLastStartupInfo } from "@/services/api/startup";
+import { systemApi, type PresetsView } from "@/services/system/client";
 
 /** One compact section heading. */
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -109,6 +110,27 @@ export function SettingsPanel() {
   );
   const backend = getLastStartupInfo();
 
+  // INT-4 — the execution-presets lane: the engine's own PRESETS
+  // table + the live-memory recommendation, fetched once per panel
+  // mount (the panel still renders honestly when the backend is
+  // unreachable — the picker hides, the n_jobs field stays).
+  const [presetsView, setPresetsView] = useState<PresetsView | null>(null);
+  const [presetsError, setPresetsError] = useState<string | null>(null);
+  useEffect(() => {
+    let active = true;
+    systemApi
+      .presets()
+      .then((view) => {
+        if (active) setPresetsView(view);
+      })
+      .catch(() => {
+        if (active) setPresetsError("the presets lane is unreachable");
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const commit = (apply: () => { ok: boolean; errors?: string[] }) => {
     const verdict = apply();
     setErrors(verdict.ok ? [] : verdict.errors ?? ["invalid value"]);
@@ -130,6 +152,18 @@ export function SettingsPanel() {
     if (event.key === "Enter") {
       commitFn();
     }
+  };
+
+  // INT-4 — picking a preset maps the engine's own n_jobs policy onto
+  // the existing execution-defaults field (the ML form's prefill
+  // reads exactly this value). The panel's own draft follows the
+  // committed value so the n_jobs input never shows a stale number.
+  const applyPreset = (key: string) => {
+    if (presetsView === null) return;
+    const preset = presetsView.presets.find((row) => row.key === key);
+    if (preset === undefined) return;
+    commit(() => store.update({ execution: { defaultParallelism: preset.n_jobs } }));
+    setParallelismDraft(String(preset.n_jobs));
   };
 
   return (
@@ -168,6 +202,38 @@ export function SettingsPanel() {
       </Section>
 
       <Section title="Scientific execution defaults">
+        {presetsView !== null ? (
+          <fieldset className="mb-2" data-testid="execution-presets">
+            <legend className="mb-1 text-xs text-[var(--color-muted-foreground)]">
+              Resource preset (the engine&apos;s own table)
+            </legend>
+            <div className="flex flex-wrap gap-1.5">
+              {presetsView.presets.map((preset) => (
+                <Radio
+                  key={preset.key}
+                  name="settings-execution-preset"
+                  value={preset.key}
+                  label={preset.label}
+                  checked={settings.execution.defaultParallelism === preset.n_jobs}
+                  onChange={() => applyPreset(preset.key)}
+                />
+              ))}
+            </div>
+            <p className="mt-0.5 text-[11px] leading-snug text-[var(--color-muted-foreground)]">
+              {presetsView.recommendation.preset === "eco" ?
+                "the live snapshot recommends the low-memory preset" :
+                "the live snapshot does not signal low memory — balanced stands"}
+              {presetsView.snapshot.memory_bytes !== null
+                ? ` (memory: ${(presetsView.snapshot.memory_bytes / (1 << 30)).toFixed(1)} GiB via ${presetsView.snapshot.memory_source})`
+                : " (memory unknown — never treated as a low-memory signal)"}
+              . Selecting a preset prefills n_jobs for every workspace.
+            </p>
+          </fieldset>
+        ) : presetsError !== null ? (
+          <p className="mb-1 text-[11px] text-[var(--color-muted-foreground)]">
+            {presetsError} — the n_jobs field stands alone.
+          </p>
+        ) : null}
         <label className="flex items-center gap-2 py-1 text-xs text-[var(--color-foreground)]">
           Default parallelism (n_jobs)
           <input

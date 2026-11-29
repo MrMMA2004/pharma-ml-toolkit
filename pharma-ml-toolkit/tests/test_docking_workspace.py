@@ -140,10 +140,23 @@ def _client_object_keys(client_src: str, type_name: str) -> set[str]:
     return keys
 
 
+def _snake(identifier: str) -> str:
+    """camelCase identifiers to the backend's snake_case param shape."""
+    return re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", identifier).lower()
+
+
 def _frontend_api_paths(source: str) -> set[str]:
     """Normalize the literals (query suffixes stripped, interpolations
     become ``{param}``) to the backend's route-path shapes."""
-    normalized = source.replace("${encodeURIComponent(name)}", "{name}")
+    # the general rule (the r387 widening): every interpolated path
+    # parameter -- ``${encodeURIComponent(id)}`` in any casing -- maps to
+    # the backend's ``{snake_case_param}`` shape, so the DOCK-2 census
+    # literal ``campaignId`` meets the declared ``campaign_id``.
+    normalized = re.sub(
+        r"\$\{encodeURIComponent\((\w+)\)\}",
+        lambda m: "{" + _snake(m.group(1)) + "}",
+        source,
+    )
     paths: set[str] = set()
     for match in re.finditer(r"[\"'`](/api/v[0-9]+/[^\"'`?]*)", normalized):
         paths.add(match.group(1))

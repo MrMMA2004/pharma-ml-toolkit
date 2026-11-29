@@ -97,18 +97,15 @@
     pin: the fifth set's rows -- the 7 DL-3 API tests + the 5 DL-4
     API tests + the 4 GEN-3 API tests + the 6 DL-3 + 6 DL-4 + 7
     GEN-3 drift-guard tests). */
-/*  r385 re-true (the v1.2.257 sixth-set ship, measurement-last): the
-    sixth 3-item set's lanes land -- GEN-4 (the MCTS designer: 5 API +
-    9 vitest + the drift guard), DOCK-1 (the spacing lane: 3 API + the
-    gridBox/viewer vitest pair + the trued drift guard), DOCK-2 (the
-    durable campaign: 4 API incl. the PATH-shimmed stand-in vina
-    end-to-end + the campaign card + its vitest pair + the drift
-    guard) -- 8,540 collected / 0 errors (the tail-session's own
-    pre-pair reading of 8,529 superseded: the continuation completed
-    the missing DOCK-2 vitest pair + drift guard, and re-measured at
-    the FINAL fixed point after the rollback recovery restored the
-    stale md-route content that had silenced part of the collection). */
-export const SHIPPED_TEST_COUNT = 8540;
+/*  r387 re-true (the v1.2.258 seventh-set ship, measurement-last): the
+    seventh 3-item set's lanes land -- INT-3 (the glossary tooltips:
+    5 API + 11 vitest + the drift guard), INT-4 (the execution
+    presets: 6 API + 10 vitest + the drift guard), DS-4 (the
+    molecule-file ingestion: 7 API + the page-pair clause + the drift
+    guard) -- 8,573 collected / 0 errors / 260 files, re-measured at
+    the FINAL fixed point after the round's roadmap + worklog ledger
+    edits (the +33 over the r385 pin: 18 API + 15 drift-guard tests). */
+export const SHIPPED_TEST_COUNT = 8573;
 
 /*  r366 (the part18 all-phases verification pass, the owner-directed
     firing): the collection re-measured LIVE at the r365 terminal
@@ -207,7 +204,14 @@ export const SHIPPED_TEST_COUNT = 8540;
     campaign-client pair; tsc 0 across the whole frontend; the
     tail-session's pre-pair reading 517/69 superseded by the
     continuation's completed DOCK-2 vitest pair). */
-export const SHIPPED_COMPONENT_TEST_COUNT = 527;
+/*  r387 re-true (measurement-last): vitest 549/549 over 75 files
+    (the +22 over the r385 pin 527/71: the INT-3 HelpTerm popover pair
+    5 + the glossary-client pair 6, the INT-4 ExecutionPresets picker
+    pair 3 + the presets-client pair 7, and the DatasetsPage pair's
+    own DS-4 accept-list clause 1; tsc 0 across the whole frontend;
+    the App.test.tsx system-client mock widened for the presets
+    lane's honest-unreachable state). */
+export const SHIPPED_COMPONENT_TEST_COUNT = 549;
 
 /*  r366 re-true: the vitest suite re-measured live at the r365
     terminal -- 346/346 over 39 files (54.36s). The r361-era pin 337
@@ -386,7 +390,15 @@ export const SHIPPED_COMPONENT_TEST_COUNT = 527;
     ghosts; the DOCK-2 drift guard riding the continuation's
     close-out; bytes 1,132,393,638 B per the replica walk — the
     same reading the live page render takes). */
-export const SHIPPED_FILE_COUNT = 1980;
+/*  r387 re-true (measurement-last): 1,996 files
+    (the +16 over the r385 pin 1,980: the seventh set's 7 backend files
+    -- the glossary route + the three API test files + the three
+    drift guards -- + the 7 frontend files -- the glossary client +
+    its pair, the HelpTerm component + its pair, the presets parser +
+    its pair, the ExecutionPresets picker pair -- + the two new
+    in-tree 258-zip homes; bytes 1,189,625,995 B per the replica walk
+    -- the same reading the live page render takes). */
+export const SHIPPED_FILE_COUNT = 1996;
 
 /*  r366 re-true (measurement-last): the offline census replica
     re-walked the toolkit tree at the r365 terminal AFTER this
@@ -639,7 +651,13 @@ export const SHIPPED_FILE_COUNT = 1980;
     re-export + the roadmap execution-log entries + the CHANGELOG
     lead + the ledger carriers; the tail-session's pre-pair reading
     619,650 superseded). */
-export const SHIPPED_SOURCE_LINES = 620419;
+/*  r387 re-true (measurement-last): 621,552 lines
+    (the +1,133 over the r385 pin 620,419: the seventh set's lanes +
+    their tests + the round's roadmap execution-log entries + the
+    CHANGELOG lead + the README's restored nine-workspace Studio
+    documentation + the notebooks' 1.2.258 re-execution; measured at
+    the FINAL fixed point, AFTER the round's own ledger edits). */
+export const SHIPPED_SOURCE_LINES = 621552;
 
 /*  r366-continuation re-true (measurement-last): the firing's
     close-out correction (the drift-guard figure 202 -> 130 and the

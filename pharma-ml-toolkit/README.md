@@ -40,6 +40,14 @@ exceptions, input validation, and pytest coverage** (**3531 tests**).
   and docstrings (`python scratch/build_docs_index.py` from the repo root); a drift-guard test
   (`tests/test_docs_index.py`) fails whenever the index and the live package diverge, so the
   documented symbol list can never silently rot.
+* **The companion app is the Studio**: the supported React/Tauri desktop ships the
+  nine workspace surfaces — the Datasets, Machine Learning, Deep Learning, Docking,
+  PK/PD, Molecular Dynamics, Visualization, Generative and Introduction workspaces —
+  and that is the interface this toolkit ships with; the retired PySide6 GUI is
+  banner-marked RETIRED in the quarantined `legacy/` tree and gone from every
+  launch surface (no stale page-count enumeration of the old surface belongs here),
+  and a §4.4 drift guard (`tests/test_checkpoint_tooling.py`) pins the README
+  to that truth.
 * **Explorer dataset parity**: the companion web app's dataset preview route (`/api/ml/dataset`)
   uses the *exact* same seeded generators as its training route (`/api/ml/train`) — identical
   `mulberry32` PRNG, `make_regression_data`, and `makeMoons` implementations — so previewed rows,

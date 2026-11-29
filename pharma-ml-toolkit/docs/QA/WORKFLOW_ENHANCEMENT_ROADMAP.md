@@ -108,7 +108,7 @@ only in the generated `types/api.d.ts`.
 | Field | Entry |
 | --- | --- |
 | ID / Feature | INT-3 — A scientific glossary/tooltip layer for the nine workspaces |
-| Current status | Partial (engine Implemented; API route Missing; UI Missing) |
+| Current status | **Implemented (round 387, v1.2.258)** — the `GET /api/v1/glossary` route serves the REAL studio glossary engine (`pharmaml.studio.glossary.GLOSSARY`, the ~45 entries) as `{term, short, long}` rows — one engine, two renderers (the Qt `apply_help` tooltips and the web popover can never drift apart, no term re-declared client-side); the frontend's `glossaryApi` (strict parser + the one session-cached GET shared by every popover) feeds the `HelpTerm` component — an info-icon popover rendering the engine's own short title + honest explanation with the three honest failure modes (loading, fetch-failure + retry, the no-entry state that says so) — wired onto the jargon-dense labels: the PK/PD NCA tables (the AUC and auc_trapezoid rows, the terminal half-life row) and the ML page's per-target metric cards (R2 / RMSE / MAE) — pinned by `tests/api/test_glossary.py` (5 API tests: the >=40-row pin, the three fields, the engine-verbatim projection, the uniqueness, the session guard), the popover + client vitest pairs, and the drift guard `tests/test_frontend_glossary.py` |
 | Problem | `src/pharmaml/studio/glossary.py` ships the ~45-entry `GLOSSARY` dict plus `apply_help` (the legacy "intro.glossary" capability row in `capability_registry.py:113`), but no route in `routes/` serves it and the web frontend has no tooltip/help surface at all — `apply_help` is Qt-widget-shaped, so the data, not the function, is the reusable part. |
 | Proposed solution | Add `GET /api/v1/glossary` returning `{term, short, long}` rows; a tiny frontend `HelpTerm` component (info-icon popover, English-only) used first on the PK/PD and ML pages' jargon-dense labels (AUC, lambda_z, AD, SHAP), sourced from the same route. Engine stays the single source; no terms re-declared client-side. |
 | Scientific value | Domain vocabulary (e.g. what "terminal phase" or "leverage" means) is exactly where a non-pharmacometrician stops; the definitions already exist in-repo. |
@@ -124,7 +124,7 @@ only in the generated `types/api.d.ts`.
 | Field | Entry |
 | --- | --- |
 | ID / Feature | INT-4 — Expose the `PRESETS` resource policies and prefill execution defaults |
-| Current status | Partial (engine Implemented; API route Missing; settings UI exists but disconnected) |
+| Current status | **Implemented (round 387, v1.2.258)** — the `GET /api/v1/system/presets` route serves the REAL resources engine (`pharmaml.utils.resources`: the `PRESETS` table projected VERBATIM — balanced n_jobs -1 / 50k chunks, eco n_jobs 1 / 10k chunks, each with its trades sentence — plus the live `snapshot()` memory evidence, `preset_for_low_memory`'s recommendation with the engine's own 2 GiB threshold reported verbatim, and the read-only `stored_preset` session echo); the SettingsPanel's preset picker maps the chosen policy onto the EXISTING `execution.defaultParallelism` field — exactly the value the ML form's n_jobs prefill reads — with the draft kept in sync and the honest unreachable-lane fallback (the n_jobs field stands alone) — pinned by `tests/api/test_system_presets.py` (6 API tests: the verbatim-table pin, the engine rule monkeypatched under/over/unknown memory, the threshold-constant pin, the read-only echo), the picker + client vitest pairs, and the drift guard `tests/test_frontend_presets.py` |
 | Problem | `src/pharmaml/utils/resources.py:154` defines `PRESETS` / `find_preset` / `preset_for_low_memory` / `stored_preset` (the "intro.presets" capability), and the frontend settings store already persists execution defaults (`services/settings/types.ts` "execution defaults — the ML form's n_jobs prefill"), but nothing connects them: the user cannot pick a Low/Balanced/High policy that prefills n_jobs/cv/epochs across workspaces from the machine's real memory. |
 | Proposed solution | Extend `routes/system.py` (or the capabilities router) with `GET /api/v1/system/presets` (the preset table + the live `snapshot()` memory that `preset_for_low_memory` would resolve to); a Settings panel row picks a preset; the settings store maps it onto the existing execution-defaults fields per workspace. |
 | Scientific value | Prevents the out-of-memory worker death the r344 fix had to translate — the user gets the clamp before the fit, not after. |
@@ -205,7 +205,7 @@ split) + `services/quality/client.ts` (the §15.4 data-quality report) +
 | Field | Entry |
 | --- | --- |
 | ID / Feature | DS-4 — Accept SDF/MOL/SMI uploads in `POST /api/v1/datasets` |
-| Current status | Partial (converter engines Implemented; upload route rejects the suffixes) |
+| Current status | **Implemented (round 387, v1.2.258)** — the `POST /api/v1/datasets` upload lane admits the molecule families (`.sdf` / `.sdf.gz` / `.mol` / `.smi`) through the REAL converters the tree always shipped (`chem/converters.py`'s `sdf_to_table` — the canonical SMILES column, the `name` title column, every SD property as a typed column, the unparseable-record accounting — and `smi_to_csv`, the streamed reader) and then registers through the SAME `load_dataset` + `DatasetRecord` path every table upload takes (one ingest contract, however the compounds arrived); the ingestion accounting rides the record's `derived` block (records_total / records_dropped / smiles_column — never a silent drop), the 415 STAYS for unknown suffixes (the honest message now names both families), a structure-only `.smi` answers the same honest 422 every target-less CSV answers; the Datasets Import stage's accept list + label update honestly (the conversion path stated, not implied) — pinned by `tests/api/test_datasets_molecules.py` (7 API tests: the 3-record SDF round-trip with the canonical-SMILES column pinned, the gzipped lane, the single-record .mol, the .smi tabular-contract 422, the 415 for unknown suffixes, the unchanged size cap, the counted-not-silent dropped record), the page-pair clause, and the drift guard `tests/test_frontend_molecule_upload.py` |
 | Problem | `routes/datasets.py:179` enforces `ALLOWED_UPLOAD_SUFFIXES` (CSV/TSV/TXT/XLSX) — an SDF is a 415. Yet `src/pharmaml/chem/converters.py` implements `sdf_to_table` / `table_to_sdf` (the "data.convert" capability, `test_format_converters.py`), i.e. the molecule-aware reader exists and is unused by the API. |
 | Proposed solution | Extend the upload route: for `.sdf`/`.sdf.gz`/`.mol`/`.smi`, read through `sdf_to_table` (title → optional ID column, properties → columns, canonical SMILES column), then register with the same `DatasetRecord` path; the Import stage's accept/label list updates honestly. |
 | Scientific value | SDF is the exchange format every compound collection ships in; today a user must convert externally, off-toolkit. |
@@ -1444,3 +1444,77 @@ crashed-ligand zero-byte-log redo rule fixture-pinned) + 10 vitests
 `tests/test_frontend_docking_campaign.py`. The sixth 3-item set
 (GEN-4 + DOCK-1 + DOCK-2) is now closed. The next row is INT-3 (the
 glossary/tooltip layer — the seventh 3-item set opens with it).
+
+— execution log: **row 21 (INT-3) executed in round 387 at v1.2.258** — the
+contextual glossary tooltips, the row that OPENS the seventh 3-item set:
+the `GET /api/v1/glossary` route over the REAL studio glossary engine
+(one engine, two renderers — the Qt `apply_help` tooltips and the web
+`HelpTerm` popover project the same GLOSSARY, so they can never drift
+apart; the engine stays the single source, no term re-declared
+client-side); the frontend's `glossaryApi` (the strict
+`parseGlossaryView` + the one session-cached GET shared by every
+popover) feeds the `HelpTerm` component — an info-icon popover with the
+three honest failure modes (loading, fetch-failure + retry, and the
+no-entry state that says so instead of inventing a definition) —
+wired onto the jargon-dense labels: the PK/PD NCA tables (the AUC
+summary row, the auc_trapezoid_linear/log rows, the terminal
+half-life row) and the ML page's per-target metric cards (R2 / RMSE /
+MAE); pinned by `tests/api/test_glossary.py` (5 API tests: the
+>=40-row pin with the three fields non-empty, the engine-verbatim
+projection compared against the live import, the uniqueness of the
+terms, the session guard) + the vitest pairs
+(`HelpTerm.test.tsx` — the popover open/render acceptance, the
+loading/error/unknown states, the Escape close — and
+`glossary-client.test.ts`, the parser's own refusals) + the 6-clause
+drift guard `tests/test_frontend_glossary.py`.
+
+— execution log: **row 22 (INT-4) executed in round 387 at v1.2.258** —
+the memory-aware execution presets wired to the settings store: the
+`GET /api/v1/system/presets` route over the REAL resources engine
+(the `PRESETS` table projected VERBATIM, the live `snapshot()` memory
+evidence, `preset_for_low_memory`'s recommendation — eco only when
+memory was EVIDENCED under the engine's own 2 GiB threshold, an
+unknown memory size never a low-memory signal — and the read-only
+`stored_preset` echo); the SettingsPanel's preset picker maps the
+chosen policy's own `n_jobs` onto the EXISTING
+`execution.defaultParallelism` field — exactly the value the ML
+form's n_jobs prefill reads — with the panel's draft kept in sync
+after the click and the honest unreachable-lane fallback (the n_jobs
+field stands alone); pinned by `tests/api/test_system_presets.py`
+(6 API tests: the verbatim-table pin against the live engine import,
+the recommendation rule monkeypatched under / over / unknown memory,
+the threshold-constant pin, the read-only echo) + the vitest pairs
+(`ExecutionPresets.test.tsx` — the roadmap's own acceptance: selecting
+the LOW preset prefills the ML form's n_jobs via the store — and
+`presets.test.ts`, the parser's own refusals) + the 5-clause drift
+guard `tests/test_frontend_presets.py` (the engine's threshold constant
+pinned against the route's report).
+
+— execution log: **row 23 (DS-4) executed in round 387 at v1.2.258** —
+the SDF / `.smi` molecular file ingestion, the row that CLOSES the
+seventh 3-item set: the `POST /api/v1/datasets` upload lane admits the
+molecule families (`.sdf` / `.sdf.gz` / `.mol` / `.smi`) through the
+REAL converters the tree always shipped (`sdf_to_table` /
+`smi_to_csv`) — converted to the tabular form FIRST (the canonical
+SMILES column, the `name` title column, every SD property as a typed
+column), then registered through the SAME `load_dataset` +
+`DatasetRecord` path every table upload takes (one ingest contract,
+however the compounds arrived); the ingestion accounting rides the
+record's `derived` block (records_total / records_dropped /
+smiles_column — an unparseable record is COUNTED, never silently
+dropped), the 415 STAYS for unknown suffixes (the honest message now
+names both families), a structure-only `.smi` answers the same honest
+422 every target-less CSV answers (the molecule lane inherits the
+tabular contract, not a parallel one); the Datasets Import stage's
+accept list + label update honestly (the conversion path stated, not
+implied); pinned by `tests/api/test_datasets_molecules.py` (7 API
+tests: the 3-record SDF round-trip with the canonical-SMILES column
+pinned, the gzipped lane, the single-record .mol, the .smi
+tabular-contract 422, the 415 for unknown suffixes, the unchanged
+size cap, the counted-not-silent dropped record) + the page-pair
+clause + the 4-clause drift guard
+`tests/test_frontend_molecule_upload.py`.
+
+The seventh 3-item set (INT-3 + INT-4 + DS-4) is now closed. The next
+row is DS-5 (the pIC50 endpoint-preparation lane — the eighth 3-item
+set opens with it).

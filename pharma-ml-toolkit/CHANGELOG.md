@@ -1,3 +1,81 @@
+## [1.2.258] — 2026-11-29 — round 387 (the 180th recorded run: the WORKFLOW_ENHANCEMENT_ROADMAP continues — the seventh 3-item set, three rows one after another: INT-3 + INT-4 + DS-4, the set closed in one round)
+
+- **INT-3 (the roadmap's row 21 — the contextual glossary tooltips)**:
+  the ~45-entry studio glossary engine is at last reachable from the
+  web app: `GET /api/v1/glossary` projects the REAL
+  `pharmaml.studio.glossary.GLOSSARY` as `{term, short, long}` rows —
+  one engine, two renderers, so the Qt `apply_help` tooltips and the
+  web popover can never drift apart (no term re-declared client-side).
+  The frontend's `glossaryApi` (strict parser, one session-cached GET
+  shared by every popover) feeds the new `HelpTerm` component — an
+  info-icon popover that renders the engine's own short title and
+  honest explanation, with the three failure modes honest (loading,
+  fetch-failure + retry, and a no-entry state that says so instead of
+  inventing a definition). Wired first onto the jargon-dense labels:
+  the PK/PD NCA tables (AUC / auc_trapezoid rows / the terminal
+  half-life row) and the ML page's per-target metric cards (R2 /
+  RMSE / MAE). 5 API tests (the >=40-row pin, the three fields, the
+  engine-verbatim projection, the uniqueness, the session guard) +
+  6 client-pair vitests + 5 popover vitests + the 6-clause drift
+  guard.
+- **INT-4 (the roadmap's row 22 — the memory-aware execution presets
+  wired to the settings store)**: `GET /api/v1/system/presets` — the
+  engine's OWN `PRESETS` table projected verbatim (balanced: n_jobs
+  -1 / 50k chunks; eco: n_jobs 1 / 10k chunks, each with its honest
+  trades sentence) + the live `snapshot()` memory evidence +
+  `preset_for_low_memory`'s recommendation (eco only when memory was
+  EVIDENCED under the engine's own 2 GiB threshold — an unknown
+  memory size is never a low-memory signal) + the read-only
+  `stored_preset` session echo. The SettingsPanel's new preset picker
+  maps the chosen policy onto the EXISTING
+  `execution.defaultParallelism` field — exactly the value the ML
+  form's n_jobs prefill reads — with the draft kept in sync and the
+  honest unreachable-lane fallback (the n_jobs field stands alone).
+  6 API tests (the verbatim-table pin, the engine rule pinned by
+  monkeypatched snapshots under/over/unknown, the threshold-constant
+  pin, the read-only echo) + 7 client-pair vitests + 3 picker
+  vitests + the 5-clause drift guard.
+- **DS-4 (the roadmap's row 23 — the SDF / .smi molecular file
+  ingestion)**: `POST /api/v1/datasets` now admits `.sdf` / `.sdf.gz`
+  / `.mol` / `.smi` through the REAL converters the tree has always
+  shipped — `sdf_to_table` (canonical SMILES column + the `name`
+  title column + every SD property as a typed column, the
+  unparseable-record accounting) and `smi_to_csv` (the streamed
+  reader) — then registers through the SAME `load_dataset` +
+  `DatasetRecord` path every table upload takes: one ingest contract,
+  however the compounds arrived. The ingestion accounting rides the
+  record's `derived` block (records_total / records_dropped /
+  smiles_column, never a silent drop); the 415 STAYS for unknown
+  suffixes (the honest message now names both families); a
+  structure-only .smi answers the same honest 422 every target-less
+  CSV answers. The Datasets Import stage's accept list + label
+  update honestly (the conversion path is stated, not implied).
+  7 API tests (the 3-record SDF round-trip with the canonical-SMILES
+  column pinned, the gzipped lane, the single-record .mol, the .smi
+  tabular-contract 422, the 415 for unknown suffixes, the unchanged
+  size cap, the counted-not-silent dropped record) + the page-pair
+  clause + the 4-clause drift guard.
+- **The round's own gate catch (two latent r384-era defects the full
+  ten-chunk pytest gate surfaced and this round fixed)**: the r384
+  README rewrite had dropped the "nine workspace" Studio
+  documentation the §4.4 drift guard pins (restored — the guard's
+  own RETIRED/React-Tauri clauses now satisfied too); and the DOCK-2
+  campaign-census URL's `encodeURIComponent(campaignId)` literal
+  tripped the docking workspace guard's interpolation normalizer
+  (generalized: every interpolated path parameter maps to the
+  backend's snake_case `{param}` shape, camelCase included).
+- **Gates green**: vitest 549/549 over 75 files, tsc 0, ruff
+  whole-tree green (the exec-bit sweep re-run), mypy clean over 316
+  source files, the drift suite 357/357, the ten-chunk pytest gate
+  green end-to-end (8 chunks + the src-doctest leg + the API suite's
+  883 passed + 1 skipped), the ledger guard 12/12, the 8 notebooks
+  re-executed at 1.2.258 + the 7 twins re-stripped.
+- **The v1.2.258 ship per the standing ritual** (six homes + the
+  offsite, zero leaks, NO release — v1.2.244 stands published) + the
+  contract re-exported 157 paths / 110 schemas with all four count
+  pins trued (the four 155-path pins + the portability profile) + the
+  four pins trued measurement-last at the FINAL fixed point.
+
 ## [1.2.257] — 2026-11-29 — round 385 (the 178th recorded run: the WORKFLOW_ENHANCEMENT_ROADMAP continues — the sixth 3-item set, three rows one after another: GEN-4 + DOCK-1 + DOCK-2, the set closed in one round)
 
 - **GEN-4 (the roadmap's row 18 — the MCTS molecule designer)**: the
