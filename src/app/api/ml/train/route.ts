@@ -482,9 +482,10 @@ function runRegression(
       ? { learnGpKernel: true }
       : {};
   const isLegacy = req.model === "linear" || req.model === "polynomial" || req.model === "ridge";
-  /* Legacy single-feature models keep the exact original call (degree for
-   * polynomial, ridge alpha on the diagonal) so responses stay
-   * byte-compatible; every other model fits over the 1-column matrix. */
+  /* Keep the legacy single-feature route on its existing 1-D helper
+   * (degree for polynomial, ridge alpha on the diagonal); other models
+   * fit over the 1-column matrix. This preserves the web request path,
+   * not a cross-language Python parity guarantee. */
   const degree = req.model === "polynomial" ? 2 : 1;
   const effAlpha = req.model === "ridge" ? hp.alpha : 0;
 

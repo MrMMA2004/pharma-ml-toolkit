@@ -38,7 +38,6 @@ import { fmtBytes, fmtInt } from "@/lib/format";
 import {
   SHIPPED_FILE_COUNT,
   SHIPPED_SOURCE_LINES,
-  SHIPPED_TEST_COUNT,
   SHIPPED_COMPONENT_TEST_COUNT,
   SHIPPED_MODEL_REGISTRY_SIZE,
   SHIPPED_SKLEARN_FAMILIES,
@@ -306,7 +305,7 @@ const UPGRADE_ROWS: Array<{ aspect: string; before: string; after: string }> = [
   {
     aspect: "Testing",
     before: "0 tests — changes verified by eyeball",
-    after: `${SHIPPED_TEST_COUNT} Python pytest cases collected at the shipped revision (collection count, not a live run). React/Tauri Studio and the separate Next.js console are tested in their own suites; archived PySide6 tests do not validate the supported desktop app.`,
+    after: "The Python pytest suite is included; its full collection total is not published until a clean collection is verified. React/Tauri Studio and the separate Next.js console have their own suites; archived PySide6 tests do not validate the supported desktop app.",
   },
   {
     aspect: "Interface",
@@ -449,13 +448,6 @@ export function Overview() {
                 countTo={treeStatus === "loading" ? undefined : stats?.totalLines}
                 label="lines of code"
                 hint="Counted live from the file tree"
-              />
-              <StatChip
-                icon={CircleCheck}
-                value={String(SHIPPED_TEST_COUNT)}
-                countTo={SHIPPED_TEST_COUNT}
-                label="recorded cases"
-                hint="Stored pytest collection count; runnable coverage depends on optional packages and platform libraries"
               />
               <StatChip
                 icon={CircleCheck}

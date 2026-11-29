@@ -1,19 +1,23 @@
 /**
  * PK/PD math shared by the playground PK/PD Explorer.
  *
- * Two layers, both mirroring the `pharmaml.pharma` Python package
- * (`pharma-ml-toolkit/src/pharmaml/pharma/pk.py` + `pd.py`):
+ * Browser-side PK/PD and NCA math for the playground, implementing
+ * selected formulas also available in the Python `pharmaml.pharma`
+ * package (`pharma-ml-toolkit/src/pharmaml/pharma/pk.py` + `pd.py`).
+ * The implementations and input handling are separate; the fixed values
+ * below are fixture spot checks, not a general parity guarantee.
  *
- *  1. PK regimen — one-compartment superposition (moved here from
- *     pk-simulator.tsx so the PD panel can reuse the exact same curve);
- *  2. PD effect models — the four models of pharmaml.pharma.pd;
- *  3. NCA over observed data — trapezoid AUC, log-linear terminal fit,
- *     extrapolation, CL/Vz (mirrors auc_trapezoid / nca_summary /
- *     clearance / volume_of_distribution semantics, extended with a
- *     selectable terminal-point count + regression r²).
+ *  1. PK regimen — one-compartment superposition (shared by the local
+ *     PK and PD panels);
+ *  2. PD effect models — four formulas also exposed by pharmaml;
+ *  3. NCA over observed data — trapezoid AUC, selectable log-linear
+ *     terminal fit, extrapolation, CL/Vz and regression r². The browser
+ *     auto-sorts/deduplicates points and selects a post-Tmax tail; Python
+ *     `nca_summary` validates input and uses the last two positive points.
  *
- * ─── Cross-validation vs pharmaml (Python 3, /home/z/.venv/bin/python) ───
- * Probe: scratch/probe_pkpd_20b.py — same inputs, pharmaml.pharma functions.
+ * ─── Selected fixture checks vs pharmaml (Python 3) ───
+ * Probe: scratch/probe_pkpd_20b.py — compares the listed profiles and
+ * PD values with the Python functions; it does not cover arbitrary input.
  *
  *  ORAL_CLEAN  t=[0,.25,.5,1,2,4,6,8,12,24,36,48]
  *              c=[0,1.28,2.21,3.33,4.08,3.85,3.31,2.82,2.05,.79,.30,.12]
@@ -112,7 +116,7 @@ export function derivePk(p: PkParamsLike): PkDerived {
 }
 
 /* ------------------------------------------------------------------ */
-/* PD effect models (pharmaml.pharma.pd mirror)                        */
+/* Browser PD effect models (related to pharmaml.pharma.pd)            */
 /* ------------------------------------------------------------------ */
 
 export type PdModelId = "linear" | "emax" | "sigmoid" | "inhibitory";
@@ -342,14 +346,14 @@ export interface NcaOptions {
 /**
  * Non-compartmental analysis of one observed profile.
  *
- * Semantics mirror pharmaml.pharma: AUC by linear trapezoid
- * (auc_trapezoid), terminal ke by log-linear regression on the last
- * positive points (nca_summary uses the last 2; here N is selectable —
- * N=2 reproduces nca_summary exactly), t½ = ln2/ke, AUC∞ = AUClast +
- * Clast/ke, CL = F·Dose/AUC∞ (clearance), Vz = CL/ke
- * (volume_of_distribution). Terminal candidates are positive points
- * strictly after Tmax; degenerate inputs produce warnings + null metrics
- * instead of NaN.
+ * Uses formulas also present in pharmaml.pharma: AUC by linear trapezoid,
+ * log-linear terminal slope, t½ = ln2/ke, AUC∞ = AUClast + Clast/ke,
+ * CL = F·Dose/AUC∞, and Vz = CL/ke. The browser selects a configurable
+ * number of positive points strictly after Tmax (Python `nca_summary`
+ * uses the last two positive points); on ordinary sorted profiles with
+ * at least two post-Tmax positives, N=2 uses the same two-point slope.
+ * The browser additionally sorts/deduplicates and returns warnings/null
+ * metrics for degenerate cases, so edge-case behavior is not identical.
  */
 export function computeNca(
   raw: NcaPoint[],

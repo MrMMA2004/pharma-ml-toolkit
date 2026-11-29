@@ -531,13 +531,12 @@ export interface MultivariateLogisticModel {
 
 /**
  * Multivariate logistic regression — the row-based sibling of the
- * 2-feature `fitLogisticRegression` above (identical trainer contract:
+ * 2-feature `fitLogisticRegression` above (same browser trainer contract:
  * column standardization on train statistics, batch gradient descent,
- * L2 with the bias exempt). This is the level-1 meta-learner of the
- * web mirror's stacking ensemble: its features are the level-0 members'
- * out-of-fold class-1 probabilities, one column per member — the web
- * mirror of sklearn's `StackingClassifier(final_estimator=LogisticRegression())`
- * default in the library's `build_stacking`.
+ * L2 with the bias exempt). This is the binary level-1 meta-learner used
+ * by the browser stacking route, trained on level-0 out-of-fold class-1
+ * probabilities. It is a custom GD fit, not sklearn's LogisticRegression
+ * meta-estimator or a coefficient/score parity implementation.
  */
 export function fitMultivariateLogistic(
   X: number[][],
@@ -1140,8 +1139,9 @@ function buildExtraRegressionNode(
  * (sklearn's `ExtraTreesRegressor(bootstrap=False)` default); every split
  * draws one random threshold per feature and keeps the best-gain
  * candidate. Importance = mean of per-tree normalized importances,
- * renormalized (the same convention as the forest). This is the web
- * mirror of the library's `extra_trees` regression family.
+ * renormalized (the same convention as the web forest). This browser
+ * ExtraTrees-style fitter corresponds to the Python `extra_trees` family
+ * name but is not a numerical port of sklearn ExtraTreesRegressor.
  */
 export function fitExtraTreesRegressor(
   X: number[][],
@@ -1240,8 +1240,9 @@ export interface PlsFit {
 
 /**
  * Partial least squares regression (projection to latent structures),
- * fit by NIPALS deflation — the web mirror of sklearn's
- * `PLSRegression` (the library's `pls` family). Features are
+ * fit by NIPALS deflation. This browser implementation corresponds to
+ * the Python registry's `pls` family at the model-category level, but is
+ * not a numerical port of sklearn `PLSRegression`. Features are
  * standardized and the target centred; each component extracts the
  * weight direction `w ∝ Zᵀy` that MAXIMIZES X–y covariance (not X
  * variance alone — the difference from PCA regression, and the reason
@@ -1366,10 +1367,11 @@ export function fitPlsRegression(
 /* ------------------------------------------------------------------ */
 
 /**
- * Robust linear regression with the Huber loss, fit by iteratively
- * reweighted least squares (IRLS) on standardized features — the web
- * mirror of sklearn's `HuberRegressor` (the library's `huber_regression`
- * family, the upgrade of the original Huber.py). Points with
+ * Browser robust linear regression with the Huber loss, fit by
+ * iteratively reweighted least squares (IRLS) on standardized features.
+ * It corresponds to the Python `huber_regression` family conceptually,
+ * but uses a separate solver from sklearn `HuberRegressor` and does not
+ * claim numerical parity. Points with
  * |residual| ≤ epsilon contribute their full quadratic (weight 1); the
  * tails are down-weighted linearly (weight = epsilon/|r|), so a handful
  * of bad rows cannot drag the plane the way OLS lets them. The final
@@ -1469,11 +1471,11 @@ export function fitHuberRegression(
  * AdaBoost.R2 regression: rounds of depth-2 CART stumps fit on weighted
  * bootstrap resamples, each round measuring the weighted loss, shrinking
  * the weights of well-fit rows (w *= β^(1−loss)) and predicting with the
- * α-weighted MEDIAN of the surviving stumps — the median (not the mean)
- * is Drucker's 1997 spec and sklearn's behaviour (the library's
- * `adaboost` regression family, the upgrade of the original ADAboost.py).
- * Importance accumulates each stump's variance-reduction gains scaled by
- * its α weight (sklearn's estimator-weighted convention). Stops early
+ * α-weighted MEDIAN of the surviving stumps — Drucker's AdaBoost.R2
+ * prediction rule. This browser implementation uses weighted bootstrap
+ * resampling and its own stump/importance calculations; the Python
+ * registry's `adaboost` regression uses sklearn AdaBoostRegressor, so
+ * the shared family name does not imply numerical parity. It stops early
  * when a round's weighted error reaches 1/2 (nothing left to learn).
  */
 export function fitAdaBoostRegressor(
@@ -1573,13 +1575,13 @@ export function fitAdaBoostRegressor(
 /* ------------------------------------------------------------------ */
 
 /**
- * RBF-kernel ridge regression (the least-squares reading of an SVR):
- * standardize features and target, form the Gaussian kernel
+ * RBF-kernel ridge regression: standardize features and target, form the Gaussian kernel
  * K_ij = exp(−γ‖z_i−z_j‖²), and solve the one-shot dual system
- * (K + λI)·a = t — no iterations, no local minima, and `alpha` (λ)
- * means exactly what it means in sklearn's KernelRidge. This is the
- * web mirror of the library's `svm` regression family (SVR's default
- * RBF kernel — the upgrade of the original SVM reg.py).
+ * (K + λI)·a = t — no iterations or local minima; `alpha` is the
+ * diagonal regularization term λ. This browser kernel-ridge fitter is
+ * used for the web `svm_rbf` regression slot; Python's similarly named
+ * `svm` family uses sklearn SVR, so the estimators and results are not
+ * numerically equivalent.
  */
 export function fitKernelRidgeRbf(
   X: number[][],
@@ -1876,8 +1878,9 @@ function forwardSubstitute(L: number[][], b: number[]): number[] {
 }
 
 /** Error function, Abramowitz & Stegun 7.1.26 rational approximation
- *  (max abs error 1.5e-7 — the 5-erf sigmoid integral's only
- *  approximation beyond sklearn's own, keeping proba parity ~5e-7). */
+ *  (max abs error about 1.5e-7). It adds a small error to the
+ *  fixed-kernel GP-classifier probe; that fixture does not guarantee
+ *  probability parity on arbitrary datasets. */
 function erfApprox(x: number): number {
   const ax = Math.abs(x);
   const t = 1 / (1 + 0.3275911 * ax);
@@ -1892,8 +1895,9 @@ function erfApprox(x: number): number {
 }
 
 /** Williams & Barber (1998) sigmoid-CDF integral constants — the logistic
- *  CDF written as a 5-term error-function combination (identical to
- *  sklearn's _gpc.py, so the predictive integral matches the reference). */
+ *  CDF written as a 5-term error-function combination. The coefficients
+ *  match sklearn's reference; the web calculation uses erfApprox below,
+ *  so numerical comparison is limited to the fixed-kernel probe fixture. */
 const GPC_LAMBDAS = [0.41, 0.4, 0.37, 0.44, 0.39];
 const GPC_COEFS = [
   -1854.8214151, 3516.89893646, 221.29346712, 128.12323805, -2010.49422654,
@@ -1918,10 +1922,10 @@ export interface GpClsFit {
 }
 
 /** One Laplace posterior solve on fixed hyperparameters — the inner loop
- *  shared by the grid search and the final fit (GPML Algorithm 3.1,
- *  sklearn-exact down to the iteration structure: the returned
- *  temporaries come from the TOP of the final executed iteration, and
- *  the convergence test is the lml's own < 1e-10 improvement stop). */
+ *  shared by the grid search and final fit (GPML Algorithm 3.1). The
+ *  fixed-kernel parity probe checks LML and predictive probabilities
+ *  against sklearn on its seeded fixture; it does not test kernel
+ *  selection or guarantee parity for every input. */
 function gpcNewton(
   Z: number[][],
   y: number[],
@@ -2003,9 +2007,10 @@ function gpcNewton(
 }
 
 /** Binary Laplace GP classification over raw (unstandardized) rows.
- *  For a fixed kernel, the Newton posterior and predictive-probability
+ * For a fixed kernel, the Newton posterior and predictive-probability
  *  calculation is checked against sklearn's GaussianProcessClassifier
- *  with `optimizer=None` by scratch/verify_gpc_parity.{py,ts} (the TS
+ *  on the probes' seeded fixtures with `optimizer=None` by
+ *  scratch/verify_gpc_parity.{py,ts} (the TS
  *  probe allows the erf approximation tolerance). That guard does not
  *  establish parity for kernel selection: when the learn directive is
  *  set, this web demo uses its own Laplace-LML grid search on a capped
@@ -2485,11 +2490,11 @@ function buildExtraClassificationNode(
 
 /**
  * Extremely randomized trees classifier: seeded ensemble of depth-capped
- * gini trees over the FULL standardized train set (no bootstrap —
- * sklearn's `ExtraTreesClassifier(bootstrap=False)` default), each split
- * drawing one random threshold per feature and keeping the best-gain
- * candidate; probability = mean of per-tree leaf class fractions. The web
- * mirror of the library's `extra_trees` classification family.
+ * gini trees over the FULL standardized train set (no bootstrap), each
+ * split drawing one random threshold per feature and keeping the best-gain
+ * candidate; probability = mean of per-tree leaf class fractions. This is
+ * the browser's ExtraTrees-style fitter associated with the Python
+ * `extra_trees` family name, not a numerical port of sklearn ExtraTrees.
  */
 export function fitExtraTreesClassifier(
   X: number[][],
@@ -2541,8 +2546,9 @@ export function fitExtraTreesClassifier(
  * (w *= e^α) and the ensemble's decision is the α-weighted vote. The
  * probability surface maps the margin to a logistic (Hastie's AdaBoost
  * population-margin reading) so the boundary plot has a smooth read.
- * This is the web mirror of the library's `adaboost` classification
- * family (the upgrade of the original ADAboost.py).
+ * This browser binary SAMME-style fitter uses weighted resampling and a
+ * web-specific probability map; Python's `adaboost` uses sklearn's
+ * AdaBoostClassifier, so the same family name does not promise parity.
  */
 export function fitAdaBoostClassifier(
   X: number[][],
@@ -2647,10 +2653,11 @@ export function fitAdaBoostClassifier(
  *   [ 0   1ᵀ ] [ b ]   [ 0 ]
  *   [ 1  K+λI ] [ a ] = [ y± ]
  * — the LS-SVM formulation (Suykens) — and classify by the sign of
- * b + Σ a_i·K(x, x_i). λ = 1/(2C) so the margin C slider means what it
- * means for the linear SVM (bigger C = harder margin). This is the web
- * mirror of the library's `svm` classification family (SVC's default
- * RBF kernel — the upgrade of the original SVM.py).
+ * b + Σ a_i·K(x, x_i). The browser's C control sets λ = 1/(2C), so
+ * larger C means weaker diagonal regularization. This browser LS-SVM is
+ * associated with Python's `svm` family, which
+ * uses sklearn SVC, but solves a different least-squares system and is
+ * not an estimator- or numerical-equivalent port.
  */
 export function fitRbfSvmClassifier(
   X: number[][],
@@ -2800,9 +2807,11 @@ export function fitGaussianNB(
 /** Linear SVM: L2-regularized squared-hinge objective solved by batch
  *  gradient descent,
  *    J(θ) = ½‖θ‖² + C·Σ max(0, 1 − y·θ·u)ᵀ²,  u = [z, 1],
- *  mirroring liblinear/LinearSVC — including its quirk of regularizing the
- *  bias (a constant-1 feature). The step size is 1/L with L an explicit
- *  Lipschitz upper bound (1 + 2C·Σ‖u‖²), so GD never diverges. */
+ *  an L2 squared-hinge objective of the kind used by LinearSVC/liblinear,
+ *  including regularization of the constant bias feature. This browser
+ *  fitter uses custom batch gradient descent, not sklearn's solver, so
+ *  matching objectives do not imply numerical parity. The step size is
+ *  1/L with an explicit Lipschitz upper bound (1 + 2C·Σ‖u‖²). */
 export function fitLinearSvm(
   X: number[][],
   labels: number[],
@@ -3078,14 +3087,16 @@ export interface HsvrModel extends RowRegressor {
 }
 
 /**
- * Hierarchical SVR (the web port of pharmaml.ml.hierarchical.HierarchicalSVR
- * with ridge as the local/global learner): seeded k-means in standardized
- * feature space, one ridge model per cluster plus a global ridge over all
- * rows. Predictions blend the nearest cluster's local model with the global
- * model through a linear trust radius — full local weight at the centroid,
- * zero at R = radiusFactor × the cluster's max member distance; queries
- * beyond R fall back to the pure global prediction. Clusters too small to
- * fit ridge (n < k + 2) keep a constant stand-in at the cluster mean.
+ * Browser hierarchical ridge model in the HSVR-style family; it is not a
+ * port of `pharmaml.ml.hierarchical.HierarchicalSVR`. The Python estimator
+ * uses sklearn SVR for its local and global fits, and its `alpha` scales the
+ * local blend weight. This web fitter uses ridge for both levels; here
+ * `alpha` is ridge regularization and the web blend reaches full local weight
+ * at the centroid. Seeded k-means runs in standardized feature space, with
+ * one ridge fit per cluster plus a global ridge over all rows. The local
+ * weight fades linearly to zero at R = radiusFactor × the cluster's max
+ * member distance; queries beyond R use the global prediction. Clusters too
+ * small for ridge (n < k + 2) predict their target mean.
  */
 export function fitHsvr(
   X: number[][],
@@ -3148,7 +3159,7 @@ export function fitHsvr(
         constant: false,
       });
     } else {
-      /* Constant stand-in (the _ConstantSVR equivalent): cluster mean. */
+      /* Local fallback for an undersized cluster: predict its target mean. */
       const yMean = mean(localY);
       locals.push({ predict: () => yMean });
       const sst = localY.reduce((acc, v) => acc + (v - yMean) ** 2, 0);

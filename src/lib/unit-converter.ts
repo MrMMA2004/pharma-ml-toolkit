@@ -1,10 +1,10 @@
 /**
- * Unit conversions — the browser twin of `pharmaml.pharma.units`
- * (the 100x-123 pair).
+ * Browser-side unit conversions, organized around the same
+ * dimension-aware conversion idea as `pharmaml.pharma.units`.
  *
- * The Python module's design choice is carried over: conversions go
- * through one `convertUnits` front door with dimension checking rather
- * than ad-hoc factors. `TestUnitConverterParity` pins exact conversion
+ * The browser exposes one `convertUnits` front door with dimension
+ * checking, following the design of Python's `UnitConverter.convert`.
+ * `TestUnitConverterParity` pins exact conversion
  * values and the listed dimension/error cases: every same-dimension
  * pair at 7.5, selected direct dimension lookups, sorted unit lists,
  * and cross-/unknown-unit errors. This is a bounded probe, not a claim
@@ -32,7 +32,7 @@ export const UNIT_SCALES: Record<Dimension, Record<string, number>> = {
   time: { s: 1.0, min: 60.0, h: 3600.0, hr: 3600.0, d: 86400.0, day: 86400.0 },
 };
 
-/** Mirrors pharmaml.exceptions.UnitConversionError (message parity). */
+/** Browser-side conversion error; only the probe's selected messages are compared with Python. */
 export class UnitConversionError extends Error {
   constructor(message: string) {
     super(message);
@@ -69,7 +69,8 @@ export function unitsForDimension(dimension: Dimension): string[] {
 /** Convert `value` between units of the same dimension.
  *
  * @throws UnitConversionError if either unit is unknown or the
- *   dimensions differ — with the library's exact message text.
+ *   dimensions differ. The cross-dimension probe pins its tested message;
+ *   unknown-unit payloads are compared structurally in the parity test.
  */
 export function convertUnits(value: number, fromUnit: string, toUnit: string): number {
   const source = fromUnit.trim();

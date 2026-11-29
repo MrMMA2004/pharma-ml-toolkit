@@ -2049,13 +2049,11 @@ class TestGaussianProcessFamily:
 
 
 class TestGaussianProcessClassifierFamily:
-    """100x-105 — the classification half of the GP family:
-    gaussian_process_classifier (Laplace approximation).  A latent GP
-    squashed through the logistic likelihood, posterior mode found by
-    Newton iteration (GPML Algorithm 3.1), predictive probabilities by
-    the Williams-Barber 5-erf integral — sklearn's
-    GaussianProcessClassifier, itself verified bit-exact against a
-    hand-rolled numpy Laplace in scratch/verify_gpc_parity.py.
+    """Python toolkit coverage for its sklearn-backed GP classifier:
+    a Laplace approximation with a logistic likelihood. Separate scratch
+    probes compare selected fixed-kernel formulas and predictions with
+    sklearn on seeded fixtures; those checks do not establish general
+    web/Python parity or kernel-selection equivalence.
     """
 
     @staticmethod

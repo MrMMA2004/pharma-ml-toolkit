@@ -33,7 +33,6 @@ import { cn } from "@/lib/utils";
 import { copyToClipboard, fmtBytes, fmtInt } from "@/lib/format";
 import type { FileContentResponse, TreeNode } from "@/lib/toolkit-types";
 import { SHIPPED_TOOLKIT_VERSION } from "@/lib/toolkit-version";
-import { SHIPPED_TEST_COUNT } from "@/lib/toolkit-stats";
 import { toast } from "sonner";
 import type { LucideIcon } from "lucide-react";
 
@@ -336,7 +335,7 @@ function collectDirSummary(
 ): Array<{ name: string; files: number; size: number; note: string }> {
   const notes: Record<string, string> = {
     src: "the pharmaml package (data, chem, ml, pharma, docking, viz, utils + CLI)",
-    tests: `${SHIPPED_TEST_COUNT} recorded pytest cases across all domains`,
+    tests: "Python pytest suite included; total not published until a clean full collection is verified",
     examples: "eight executed notebooks + seven no-output twins + runnable demos",
     ".github": "GitHub Actions CI matrix (Python 3.10–3.12)",
     docs: "module index — auto-generated API reference",
@@ -628,7 +627,7 @@ export function DownloadPanel() {
         </CardHeader>
         <CardContent className="grid grid-cols-2 gap-3 py-4 lg:grid-cols-4">
           <StatChip icon={FileCode2} value={treeStatus === "ready" && stats ? fmtInt(stats.files) : "…"} label="files" />
-          <StatChip icon={CircleCheck} value={String(SHIPPED_TEST_COUNT)} countTo={SHIPPED_TEST_COUNT} label="recorded cases" />
+          <StatChip icon={CircleCheck} value="included" label="pytest suite" hint="Total not shown until a clean full collection is verified" />
           <StatChip icon={Scale} value="MIT" label="license" />
           <StatChip
             icon={FileArchive}

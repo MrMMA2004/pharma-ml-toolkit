@@ -29,6 +29,23 @@ import type { MLTuneResponse, MLTuneTrial } from "@/lib/toolkit-types";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
+/**
+ * Web-console tuning contract. Random mode exhausts the browser's finite
+ * grid when the budget covers it, otherwise it samples unique grid indices.
+ * Hyperband-style mode uses the route's five model-specific resource grids,
+ * snaps rung budgets to allowed values, and derives its evaluation count
+ * from the grid and η (the request's maxTrials does not cap that branch).
+ * The web route uses seeded shuffled, non-stratified folds and fixed
+ * R²/accuracy scores. Python tuners use separate HyperParameters/HyperModel
+ * contracts and `make_cv_splitter` (stratified classification folds when
+ * feasible), with sklearn scorer objectives (default `r2`, configurable)
+ * and different estimators. Python RandomSearch samples its declared space
+ * per trial and can revisit a configuration; the web random mode samples
+ * unique finite-grid indices.
+ * Python refits the winner on all supplied rows; this route reports an
+ * additional held-out metric from a refit on its train split. Shared names
+ * denote similar workflows, not numeric parity.
+ */
 const bodySchema = z
   .object({
     task: z.enum(["regression", "classification"]),

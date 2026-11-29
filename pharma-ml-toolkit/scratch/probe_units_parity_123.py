@@ -1,10 +1,11 @@
-"""100x-123 — unit-converter parity guard, Python side.
+"""100x-123 — Python half of the bounded unit-converter probe.
 
-Emits /tmp/units_ref_123.json with the SAME matrix the TS twin emits:
-every same-dimension pair of every dimension at the sample value 7.5,
-the dimension_of answers, the sorted units-per-dimension lists, and
-the two error paths' messages. The suite's TestUnitConverterParity
-compares the twins field-by-field.
+Emits /tmp/units_ref_123.json for the tested cases: every ordered
+same-dimension pair at 7.5, dimension lookups for a fixed list of
+canonical spellings, sorted unit lists, and cross-dimension/unknown-unit
+errors. It does not test arbitrary values or whitespace handling of the
+direct dimension lookup API; see TestUnitConverterParity for the exact
+scope of the comparison.
 
 Run from the toolkit root: python scratch/probe_units_parity_123.py
 """
@@ -17,13 +18,13 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from pharmaml.exceptions import UnitConversionError  # noqa: E402
-from pharmaml.pharma.units import _SCALES, UnitConverter  # noqa: E402
+from pharmaml.exceptions import UnitConversionError
+from pharmaml.pharma.units import _SCALES, UnitConverter
 
 SAMPLE = 7.5
 
 conversions = []
-for dimension, scale in _SCALES.items():
+for scale in _SCALES.values():
     for source in scale:
         for target in scale:
             conversions.append(
@@ -41,7 +42,7 @@ for unit in ("kg", "mg", "\u00b5g", "mL", "uL", "mmol", "nM", "pM", "h", "day"):
 unit_lists = {dimension: sorted(scale) for dimension, scale in _SCALES.items()}
 
 
-def error_of(fn) -> str:  # noqa: ANN001, ANN202
+def error_of(fn) -> str:
     try:
         fn()
         return "NO_ERROR"

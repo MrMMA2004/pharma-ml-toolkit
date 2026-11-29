@@ -116,10 +116,10 @@ const DEFAULT_PARAMS: BatchParams = {
   receptorTypes: "",
 };
 
-/** Batch GPF/DPF for a campaign — the client-side mirror of
- *  pharmaml.docking.write_config_batch: pick the campaign root (one
- *  sub-folder per ligand), every sub-folder's reference ligand gets its
- *  own grid box and r.gpf / r.dpf pair, generated in the browser. */
+/** Browser-side batch GPF/DPF workflow related to
+ *  pharmaml.docking.write_config_batch. It uses locally selected files,
+ *  computes a per-subfolder grid/config preview and offers text downloads;
+ *  Python writes files to disk and has different discovery/status behavior. */
 export function BatchConfigs() {
   const [params, setParams] = useState<BatchParams>(DEFAULT_PARAMS);
   const [folders, setFolders] = useState<CampaignFolder[] | null>(null);
@@ -295,10 +295,8 @@ export function BatchConfigs() {
           <div>
             <CardTitle className="text-base">Batch GPF/DPF for a campaign</CardTitle>
             <CardDescription className="text-xs">
-              Every sub-folder&apos;s ligand PDBQT gets its own grid box and{" "}
-              <code className="font-mono">r.gpf</code>/<code className="font-mono">r.dpf</code>{" "}
-              pair — mirroring{" "}
-              <code className="font-mono">pharmaml.docking.write_config_batch</code>
+              Build a grid box and GPF/DPF text for selected ligand subfolders — a browser-side
+              workflow related to <code className="font-mono">pharmaml.docking.write_config_batch</code>
             </CardDescription>
           </div>
         </div>
@@ -636,14 +634,15 @@ export function BatchConfigs() {
         )}
 
         <p className="text-[11px] leading-relaxed text-muted-foreground">
-          Parity:{" "}
+          Related Python helper:{" "}
           <code className="rounded bg-muted px-1 py-0.5 font-mono text-[11px]">
             pharmaml.docking.write_config_batch(campaign_root, receptor_file=…,
             receptor_types=…)
-          </code>{" "}
-          — statuses ok / no ligand PDBQT / failed: …; the receptor file is excluded from the
-          ligand search. PDBQT files are read locally in your browser (≤ {MAX_PDBQT} files,
-          ~4 MB) and never uploaded.
+          </code>
+          . Both create per-subfolder grid/config outputs from ligand PDBQT files, but this
+          browser returns preview text, applies its own file filters/statuses and input cap; Python
+          writes files and supports <code className="font-mono">skip_existing</code>. Not full
+          workflow parity. Files stay local (≤ {MAX_PDBQT} PDBQT files, ~4 MB).
         </p>
       </CardContent>
     </Card>

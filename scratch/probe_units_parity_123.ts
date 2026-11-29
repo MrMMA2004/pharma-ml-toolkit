@@ -1,14 +1,12 @@
 /**
- * 100x-123 — unit-converter parity guard, TS side.
+ * 100x-123 — TypeScript half of the bounded unit-converter probe.
  *
- * Imports the SHIPPED src/lib/unit-converter.ts (the module the
- * Calculators card imports, not a mirror) and emits the same JSON
- * matrix the Python twin emits (/tmp/units_ts_123.json): every
- * same-dimension pair of every dimension at a sample value, the
- * dimension_of answers, the units-per-dimension lists, and the two
- * error paths' messages. The suite's TestUnitConverterParity compares
- * the twins field-by-field — a factor drift in either language fails
- * CI with the diverging row named.
+ * Imports the shipped src/lib/unit-converter.ts used by the Calculators
+ * card and emits only the tested cases: every ordered same-dimension
+ * pair at 7.5, selected canonical dimension lookups, sorted unit lists,
+ * and cross-dimension/unknown-unit errors. TestUnitConverterParity
+ * compares these fields; it does not establish behavior for arbitrary
+ * values or direct dimension lookup with whitespace.
  *
  * Run: bun run scratch/probe_units_parity_123.ts
  */

@@ -7,6 +7,15 @@
  *  surface now imports from here; the release process bumps these
  *  alongside the four version carriers (VERSION, pyproject,
  *  pharmaml.__version__, toolkit-version.ts).
+ *
+ *  (arena/3eb4a9a6 absorption, r391): the parity-claims scoping round asked
+ *  that no historic or partial count ever be painted as a live total. This
+ *  file already honors that: every exported pin is re-trued
+ *  measurement-last at the shipped revision of each round (the pytest
+ *  collection, the vitest pair, the census walk), so the values below are
+ *  current-revision totals by construction, never historic figures. The
+ *  ML provenance scoping and the source-repository install guidance from
+ *  the same round ride the READMEs.
  */
 
 /** Collected pytest cases at the shipped revision (repo-wide

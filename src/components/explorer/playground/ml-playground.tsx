@@ -286,7 +286,7 @@ const REG_MODELS: ModelSpec[] = [
   {
     id: "gradient_boosting",
     label: "Gradient boosting",
-    hint: "Depth-3 stumps fit the residuals, learning-rate scaled",
+    hint: "Browser depth-3 regression trees fit residuals; learning-rate scaled",
     group: "trees",
     kind: "importance",
     hp: [
@@ -297,7 +297,7 @@ const REG_MODELS: ModelSpec[] = [
   {
     id: "ada_boost",
     label: "AdaBoost (R2)",
-    hint: "Drucker's AdaBoost.R2 — weighted median of depth-2 stumps",
+    hint: "Browser AdaBoost.R2-style weighted bootstrap; α-weighted median of depth-2 trees. Python uses sklearn AdaBoostRegressor.",
     group: "trees",
     kind: "importance",
     hp: [
@@ -307,8 +307,8 @@ const REG_MODELS: ModelSpec[] = [
   },
   {
     id: "svm_rbf",
-    label: "SVR · RBF kernel",
-    hint: "Least-squares SVR: the (K+λI)⁻¹ dual in one closed form",
+    label: "RBF kernel ridge",
+    hint: "Browser closed-form kernel ridge; the Python toolkit's sklearn SVR is a different estimator",
     group: "kernel",
     kind: "params",
     hp: [
@@ -350,20 +350,20 @@ const REG_MODELS: ModelSpec[] = [
   },
   {
     id: "hsvr",
-    label: "Hierarchical SVR (HSVR)",
-    hint: "Seeded k-means clusters + per-cluster ridge, blended by trust radius",
+    label: "Hierarchical ridge (HSVR-style)",
+    hint: "Web model: ridge locals + global ridge; Python HierarchicalSVR uses sklearn SVR",
     group: "hierarchical",
     kind: "params",
     hp: [
       { key: "nClusters", label: "clusters", control: "slider", unit: "k", min: 2, max: 8, step: 1 },
       { key: "radiusFactor", label: "trust radius ×", control: "slider", unit: "×", min: 0.5, max: 4, step: 0.25 },
-      ALPHA_HP,
+      { key: "alpha", label: "ridge α", control: "input" },
     ],
   },
   {
     id: "voting",
     label: "Voting ensemble",
-    hint: "Weighted average of RF + RBF-SVM + kNN — the sklearn VotingRegressor mirror",
+    hint: "Equal-weight mean of browser RF + RBF kernel-ridge + kNN predictions (VotingRegressor-style, with web-specific fitters)",
     group: "ensemble",
     kind: "params",
     hp: [
@@ -377,7 +377,7 @@ const REG_MODELS: ModelSpec[] = [
   {
     id: "stacking",
     label: "Stacking ensemble",
-    hint: "RF + RBF-SVM + kNN level-0, 5-fold OOF features, ridge meta-learner level-1",
+    hint: "RF + RBF kernel-ridge + kNN; 5-fold OOF features feed the browser's ridge meta-learner",
     group: "ensemble",
     kind: "params",
     hp: [
@@ -409,8 +409,8 @@ const CLS_MODELS: ModelSpec[] = [
   },
   {
     id: "svm_rbf",
-    label: "SVM · RBF kernel",
-    hint: "LS-SVM: closed-form Gaussian kernel machine, λ = 1/(2C)",
+    label: "LS-SVM · RBF kernel",
+    hint: "Browser LS-SVM (λ = 1/(2C)); larger C weakens diagonal regularization. Python uses sklearn SVC.",
     group: "kernel",
     kind: "params",
     hp: [
@@ -501,7 +501,7 @@ const CLS_MODELS: ModelSpec[] = [
   {
     id: "voting",
     label: "Voting ensemble (soft)",
-    hint: "Averaged class-1 probabilities of RF + RBF-SVM + kNN — the sklearn soft VotingClassifier mirror",
+    hint: "Soft vote of browser RF + LS-SVM + kNN class-1 probabilities; the member fitters are web-specific",
     group: "ensemble",
     kind: "params",
     hp: [
@@ -515,7 +515,7 @@ const CLS_MODELS: ModelSpec[] = [
   {
     id: "stacking",
     label: "Stacking ensemble",
-    hint: "RF + RBF-SVM + kNN level-0, 5-fold OOF probabilities, logistic meta-learner level-1",
+    hint: "RF + LS-SVM + kNN; 5-fold OOF probabilities feed the browser's logistic meta-learner",
     group: "ensemble",
     kind: "params",
     hp: [
@@ -601,37 +601,38 @@ const MODEL_NOTES: Record<string, string> = {
   lasso: "Cyclic coordinate descent with soft-thresholding; α drives L1 sparsity (exact zeros).",
   elastic_net: "Coordinate descent blending the L1 (l1 mix) and L2 (1 − l1 mix) penalties.",
   logistic: "Batch gradient descent: lr = 0.1, 800 epochs, L2-penalized weights (bias exempt).",
-  svm_linear: "Batch gradient descent on the squared-hinge objective; C trades margin width against violations (liblinear-style regularized bias).",
+  svm_linear: "Browser custom batch gradient descent on the squared-hinge objective; C trades margin width against violations (liblinear-style regularized bias). This is not sklearn LinearSVC's solver or a numerical port.",
   knn: "No closed-form coefficients — predictions come from the stored train points; k is echoed instead.",
   decision_tree: "CART splits chosen by impurity reduction; the bars are each feature's share of the total reduction.",
   random_forest: "Seeded bootstrap aggregation of depth-capped CART trees; importances are per-tree means, renormalized.",
   extra_trees:
-    "Extremely randomized trees: every tree sees the full standardized sample (no bootstrap resamples — sklearn's bootstrap=False), and every split draws one random threshold per feature, keeping the best-gain candidate. The extra threshold randomness carves finer leaves than bagging alone; importances are per-tree means, renormalized.",
-  gradient_boosting: "Each round fits a depth-3 tree to the current residuals, shrunk by the learning rate.",
+    "Browser Extra Trees fit: every tree sees the full standardized sample (no bootstrap resamples), and each split draws one random threshold per feature before keeping the best-gain candidate. This is a separate TypeScript fitter, not a numerical mirror of sklearn ExtraTrees; importances are per-tree means, renormalized.",
+  gradient_boosting:
+    "Browser regression boosting fits depth-3 CART trees to current residuals and shrinks each update by the learning rate. It is a separate fitter from sklearn GradientBoostingRegressor, not a numerical port.",
   huber:
-    "Iteratively reweighted least squares: residuals within ε keep weight 1, the tails fade as ε/|r| — the final sweep's robust core / linear tail split is echoed in the parameters.",
+    "Browser Huber-loss fit by iteratively reweighted least squares: residuals within ε keep weight 1 and tails fade as ε/|r|. This custom solver differs from sklearn HuberRegressor's optimization; the final robust-core / linear-tail split is echoed in the parameters.",
   pls:
-    "Partial least squares (NIPALS deflation): each latent direction w ∝ Zᵀy maximizes descriptor–target covariance — not descriptor variance alone — so wide, collinear blocks compress into a few predictive components. Linear once the latent space is chosen; the component count actually extracted (rank-capped) is echoed in the parameters.",
+    "Browser PLS uses NIPALS deflation: each latent direction w ∝ Zᵀy maximizes descriptor–target covariance, not descriptor variance alone. It is a separate implementation from sklearn PLSRegression; the actually extracted (rank-capped) component count is echoed in the parameters.",
   ada_boost:
-    "Weighted bootstrap rounds of shallow stumps; the ensemble predicts with the α-weighted median (regression) or α-weighted vote (classification). Importances are α-weighted per-stump gains.",
+    "Browser weighted-bootstrap rounds of shallow stumps; it predicts with the α-weighted median (regression) or α-weighted vote (classification), with web-specific importances. Python uses sklearn AdaBoost estimators, so the shared family label does not imply matching fits or scores.",
   svm_rbf:
-    "Gaussian-kernel machine solved in one closed form: (K + λI)⁻¹ (regression) or the bias-augmented LS-SVM system (classification, λ = 1/(2C)).",
+    "Browser RBF models: regression uses a closed-form kernel-ridge solve (K + λI)⁻¹; binary classification uses a bias-augmented LS-SVM system (λ = 1/(2C), so larger C weakens diagonal regularization). These differ from the Python toolkit's sklearn SVR/SVC estimators and C behavior.",
   gaussian_process:
     "Kriging with an RBF + white kernel: with Learn kernel on, this browser demo uses a deterministic marginal-likelihood grid search to pick ℓ / σf / σn. The Python package uses sklearn's optimizer instead, so selected values and predictions need not match. The displayed σ is the prediction interval — latent posterior σ plus learned σn. Untick to pin the sliders' values.",
   gaussian_process_cls:
-    "Browser Laplace GP classification: a latent σf²·RBF(ℓ) GP squashed through the logistic likelihood; Newton iteration finds the posterior mode and the Williams–Barber 5-erf integral turns the latent mean/variance into a probability. Fixed-kernel inference is checked against sklearn; with Learn kernel on, this demo uses its own Laplace-LML grid search, so kernel selection can differ. Boundary-dot opacity tracks |p − 0.5| — the classifier's own uncertainty surface.",
+    "Browser Laplace GP classification: a latent σf²·RBF(ℓ) GP squashed through the logistic likelihood; Newton iteration finds the posterior mode and the Williams–Barber 5-erf integral turns the latent mean/variance into a probability. One seeded fixed-kernel fixture is compared with sklearn within probe tolerances; this does not establish arbitrary-input parity. Learn kernel uses the browser's own Laplace-LML grid search, so kernel selection can differ. Boundary-dot opacity tracks |p − 0.5| — the classifier's own uncertainty surface.",
   gaussian_nb: "Class-conditional Gaussians (μ, σ per feature) feed the log-posterior; no tunable hyperparameters.",
   mlp: "One tanh hidden layer, full-batch gradient descent, seeded init — a demo-scale network, not production deep learning.",
   hsvr:
-    "Seeded k-means splits the standardized train rows; each cluster keeps its own ridge fit, blended with the global ridge by a linear trust radius (full local weight at the centroid, zero at radius × the cluster's reach; farther queries fall back to the global model). Clusters too small for ridge predict their mean.",
+    "Browser HSVR-style hierarchy, not a numerical port of Python HierarchicalSVR: seeded k-means splits standardized rows, then local and global ridge fits blend by a linear trust radius. Web α is the ridge penalty and the local weight reaches 1 at the centroid; Python uses sklearn SVRs and α scales its local blend weight. Small web clusters predict their target mean.",
   voting:
-    "VotingRegressor's rule: the equal-weight mean of the three level-0 predictions (random forest · RBF kernel ridge · kNN), each member reading its own hyperparameter slots from the sliders above. The member table scores every base model on the same held-out rows as the blend — the honest “did the ensemble help” comparison.",
+    "VotingRegressor-style blend: equal-weight mean of the browser's random forest, RBF kernel-ridge and kNN predictions; each member reads its own slider values. These TypeScript members are not the Python toolkit's sklearn estimators. The table scores every member on the blend's held-out rows so you can see whether the web ensemble helped.",
   voting_cls:
-    "VotingClassifier with voting='soft' (the library's classification default): the class-1 probabilities of random forest · LS-SVM · kNN are averaged — RF by leaf fractions, SVM by the logistic read of the decision value, kNN by neighbour fractions — and the boundary fades by |p − 0.5|. ROC AUC / log-loss / Brier come from the blended probabilities on the held-out rows.",
+    "Browser soft vote: average the class-1 probabilities of its random forest, LS-SVM and kNN members (RF leaf fractions, logistic read of the SVM decision, and neighbour fractions). This uses web-specific estimators, not the Python toolkit's sklearn VotingClassifier members. Boundary opacity follows |p − 0.5|; ROC AUC, log-loss and Brier use the blend's held-out probabilities.",
   stacking:
-    "sklearn's StackingRegressor contract, mirrored: 5-fold out-of-fold predictions of the RF · SVM · kNN trio build the meta-learner's training matrix (cv = 5, the library's build_stacking pin), a ridge blend is fit on it, the members are refit on the full train rows, and prediction stacks fresh member outputs through the meta. The OOF table shows each member's cross-validated R² on exactly the matrix the blender trained on; the meta weights show which member it actually trusts.",
+    "Browser stacking, inspired by the sklearn StackingRegressor pattern but not a numerical port: shuffled 5-fold out-of-fold predictions from the web RF · RBF kernel-ridge · kNN members train a web ridge meta-fit; members are then refit on all train rows. The OOF table scores each member on the meta-training rows, and the meta weights show how the web blend uses them.",
   stacking_cls:
-    "sklearn's StackingClassifier contract, mirrored: 5-fold out-of-fold class-1 probabilities of the RF · LS-SVM · kNN trio train a multivariate logistic meta-learner (batch GD, L2 bias-exempt — the row-based sibling of the 2-feature logistic above), the members are refit on the full train rows, and prediction stacks their fresh probabilities through the meta. The OOF table shows each member's cross-validated accuracy on exactly the matrix the blender trained on; the meta weights show which member it actually trusts.",
+    "Browser binary stacking, inspired by the sklearn StackingClassifier pattern but not a numerical port: shuffled 5-fold out-of-fold class-1 probabilities from the web RF · LS-SVM · kNN members train a multivariate logistic meta-fit (batch GD, L2 with an unpenalized bias); members are then refit on all train rows. The OOF table scores those members on the meta-training rows; the meta weights describe this web blend.",
 };
 
 /** Pretty labels for echoed modelParams keys. */
@@ -1134,15 +1135,15 @@ function CorrelationCard({
   );
 }
 
-/** Tree families the SHAP twin explains (mirrors the route's TREE_TWINS —
- *  the pharmaml registry's always-available sklearn tree estimators). */
+/** Web tree-family IDs accepted by the Python SHAP refit route (kept in
+ *  sync with its registry check; not a claim that browser fits match). */
 const SHAP_TREE_MODELS = new Set(["decision_tree", "random_forest", "extra_trees", "gradient_boosting"]);
 
-/** Compact SHAP view in the Next.js console: mean-|SHAP| bars for the
- * run's held-out rows, computed by the Python tree explainer via the
- * bridge route and rendered in TypeScript. Non-tree runs receive an
- * explicit scope note; the Python package exposes permutation importance
- * as a model-agnostic alternative. */
+/** Compact SHAP view in the Next.js console: mean-|SHAP| bars over the
+ * request's held-out rows for a Python sklearn tree refit. It does not
+ * explain the browser's separate TypeScript fit. Non-tree runs receive
+ * an explicit scope note; the Python package exposes permutation
+ * importance as a model-agnostic alternative. */
 function ShapCard({
   model,
   task,
@@ -1170,8 +1171,8 @@ function ShapCard({
           SHAP feature attribution
         </CardTitle>
         <CardDescription className="text-xs">
-          mean |SHAP| over the run&rsquo;s held-out rows — a compact web-console view computed by
-          the Python tree explainer and rendered here
+          mean |SHAP| over the request&rsquo;s held-out rows — computed for a Python sklearn tree
+          refit, not the browser&rsquo;s separate TypeScript fit
         </CardDescription>
       </CardHeader>
       <CardContent className="pb-4">
@@ -1191,8 +1192,8 @@ function ShapCard({
               </Button>
               <span className="text-[11px] text-muted-foreground">
                 {status === "done" && result
-                  ? `${result.pythonTwin} · ${result.nSamples} held-out rows · shap ${result.shapVersion}`
-                  : "recomputes this run's rows and split through the Python bridge"}
+                  ? `${result.pythonModel} · ${result.nSamples} held-out rows · shap ${result.shapVersion}`
+                  : "recreates this request's data and split, then fits a Python tree model for SHAP"}
               </span>
             </div>
             {error ? (
@@ -3649,7 +3650,9 @@ export function MlPlayground() {
             <div>
               <CardTitle className="text-base">Experiment setup</CardTitle>
               <CardDescription className="text-xs">
-                Seeded generator or your own CSV — setup & results survive reloads
+                Seeded data or your CSV. Training, tuning and comparison use separate browser-side
+                TypeScript fitters; shared Python family names do not imply estimator or score
+                parity. Setup and results survive reloads.
               </CardDescription>
             </div>
           </div>
@@ -4201,9 +4204,8 @@ export function MlPlayground() {
             )}
           </div>
 
-          {/* Hyperparameter search — RandomSearch or Hyperband (successive
-              halving) over the selected model's discrete grid (the ml tune
-              mirror). Only for tunable models. */}
+          {/* Browser-only finite-grid hyperparameter search; the endpoint
+              uses separate fitters/search spaces from the Python tuner. */}
           {tuneable ? (
             <div className="space-y-1.5 rounded-lg border bg-muted/20 p-3">
               <div className="flex items-center justify-between gap-2">
@@ -4230,8 +4232,8 @@ export function MlPlayground() {
                       )}
                       title={
                         mode === "random"
-                          ? "Seeded sampling without replacement over the grid"
-                          : "Successive halving over the resource hyperparameter"
+                          ? "Seeded sampling without replacement over the browser's finite grid"
+                          : "Web-grid successive halving; rung budgets snap to allowed resource values"
                       }
                     >
                       {mode === "random" ? (
@@ -4305,13 +4307,11 @@ export function MlPlayground() {
               </div>
               <p className="text-[11px] leading-snug text-muted-foreground">
                 {searcher === "random"
-                  ? cv === "0"
-                    ? "CV is off — trials score with 5-fold CV anyway."
-                    : `Every trial scores ${cv}-fold CV ${
-                        task === "regression" ? "R²" : "accuracy"
-                      }; same seed → same leaderboard.`
+                  ? `Browser-only finite-grid search: ${cv === "0" ? "5" : cv}-fold CV ${
+                      task === "regression" ? "R²" : "accuracy"
+                    }, with seeded draws without replacement. Python RandomSearch samples its own HyperParameters space and may revisit a combination.`
                   : hyperbandable && resourceSpec
-                    ? `Successive halving over ${resourceSpec.label}: brackets start many configs at a low budget and promote only the top 1/η per rung. The schedule fixes the trial count; the budget knob is η.`
+                    ? `Web-grid Hyperband-style halving over ${resourceSpec.label}: rung budgets snap to allowed values, and the model grid plus η determine the schedule and trial count. Python Hyperband uses its own generic HyperModel/resource range.`
                     : `Hyperband needs a resource hyperparameter — ${hyperbandRoster()} qualify. Pick one or switch to Random.`}
               </p>
               {tuneError ? (
@@ -4391,10 +4391,11 @@ export function MlPlayground() {
                   Compare models
                 </p>
                 <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
-                  2–6 browser model families, default web hyperparameters, shared folds —
-                  a web-console comparison inspired by{" "}
-                  <code className="font-mono text-[10px]">compare_models</code>. Metrics and
-                  fitters are not numerically equivalent to the Python function.
+                  Web-only 2–6 model board on shared seeded, shuffled folds: R²/accuracy plus a
+                  held-out refit. Python <code className="font-mono text-[10px]">compare_models</code>
+                  defaults to negative-RMSE/ROC-AUC, with a board-wide balanced-accuracy fallback
+                  if a classifier lacks probabilities. Its CV split policy also differs, so scores
+                  are not numerically comparable.
                 </p>
               </div>
               <span
@@ -4470,7 +4471,7 @@ export function MlPlayground() {
                   Model comparison
                 </CardTitle>
                 <CardDescription className="text-xs">
-                  {compareResult.entries.length} families · default hyperparameters ·{" "}
+                  {compareResult.entries.length} browser families · default web hyperparameters ·{" "}
                   {compareResult.cvK}-fold CV {compareResult.objective} ·{" "}
                   {compareResult.datasetMeta.source
                     ? `${compareResult.datasetMeta.nTotal} rows from ${
@@ -4516,7 +4517,12 @@ export function MlPlayground() {
                       </TableHead>
                       <TableHead className="text-right">Held-out</TableHead>
                       <TableHead className="text-right">Δ vs #1</TableHead>
-                      <TableHead className="text-right">Fit</TableHead>
+                      <TableHead
+                        className="text-right"
+                        title="Wall-clock time for the held-out refit only; cross-validation fitting is excluded"
+                      >
+                        Holdout refit
+                      </TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -4569,10 +4575,10 @@ export function MlPlayground() {
                 </Table>
               </div>
               <p className="border-t px-3 py-2 text-[11px] leading-snug text-muted-foreground">
-                Same data and folds for every family — only the model varies, so the
-                ranking is a fair comparison. Every row is the default-configuration
-                run (tune a family first, then compare, to see its tuned form).
-                Deterministic: same seed → same leaderboard.
+                Same data and seeded web folds for every family; the ranking compares the
+                browser route's metrics only. Each row uses default web parameters (tune a
+                family first to inspect its tuned form). Holdout-refit time excludes CV fits;
+                a repeated seed reproduces the splits and scores, while timings can vary.
               </p>
             </CardContent>
           </Card>
