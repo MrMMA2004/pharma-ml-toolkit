@@ -43,6 +43,8 @@ import {
   type IvBolusResponse,
   type JobProgressPayload,
   type NcaResponse,
+  type OdeEventOptions,
+  type OdeResponse,
   type PbpkResponse,
   type PdResponse,
   type PkpdCatalogResponse,
@@ -134,6 +136,99 @@ type ModelKey =
 type ExportSource = "curve" | "pbpk-rows" | "pd-table" | "nca-metrics";
 
 type ExportFormat = "csv" | "tsv" | "xlsx" | "md" | "json" | "html";
+
+/**
+ * The PK-2 sample — the engine's own RxODE-style grammar: a two
+ * compartment oral model (depot -> centr) with a concentration output
+ * and a b.i.d. regimen one row carries (ii/addl).
+ */
+const SAMPLE_ODE_MODEL = [
+  "d/dt(depot) = -KA * depot",
+  "d/dt(centr) = KA * depot - KE * centr",
+  "C2 = centr / V",
+  "KA = 1.0; KE = 0.3; V = 10.0",
+].join("\n");
+
+const SAMPLE_ODE_EVENTS = [
+  "# one dosing record per line: time amt [rate= cmt= ii= addl=]",
+  "0 100 cmt=depot ii=12 addl=2",
+].join("\n");
+
+/**
+ * PK-2 — the event-list parser (the card's own honest pre-flight):
+ * one dosing record per line — `time amt` then `key=value` tokens
+ * from the route's own vocabulary (rate, cmt, ii, addl).  A malformed
+ * row is a labeled error HERE; the request never fires.
+ */
+function parseOdeEvents(text: string): OdeEventOptions[] {
+  const rows: {
+    time: number;
+    amt: number;
+    rate?: number;
+    cmt?: string | null;
+    ii?: number;
+    addl?: number;
+  }[] = [];
+  const lines = text
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line !== "" && !line.startsWith("#"));
+  for (const line of lines) {
+    const tokens = line.split(/\s+/);
+    const time = Number(tokens[0]);
+    const amt = Number(tokens[1]);
+    if (tokens.length < 2 || !Number.isFinite(time) || !Number.isFinite(amt)) {
+      throw new Error(
+        `the event line ${JSON.stringify(line)}: time and amt must be ` +
+          'two numbers ("time amt [key=value...]")',
+      );
+    }
+    const row: {
+      time: number;
+      amt: number;
+      rate?: number;
+      cmt?: string | null;
+      ii?: number;
+      addl?: number;
+    } = { time, amt };
+    for (const token of tokens.slice(2)) {
+      const eq = token.indexOf("=");
+      if (eq <= 0) {
+        throw new Error(
+          `the event token ${JSON.stringify(token)} is not a key=value pair ` +
+            "(rate=, cmt=, ii=, addl=)",
+        );
+      }
+      const key = token.slice(0, eq);
+      const value = token.slice(eq + 1);
+      if (key === "cmt") {
+        row.cmt = value;
+        continue;
+      }
+      const num = Number(value);
+      if (!Number.isFinite(num)) {
+        throw new Error(
+          `the event field ${key}=${value} is not a finite number`,
+        );
+      }
+      if (key === "rate" || key === "ii" || key === "addl") {
+        row[key] = num;
+      } else {
+        throw new Error(
+          `the event field ${JSON.stringify(key)} is not in the route's ` +
+            "own vocabulary (rate, cmt, ii, addl)",
+        );
+      }
+    }
+    rows.push(row);
+  }
+  if (rows.length === 0) {
+    throw new Error(
+      'the event list needs at least one row ("time amt [key=value...]")',
+    );
+  }
+  return rows;
+}
 
 /**
  * A realistic single-dose IV profile (eleven points, a distribution
@@ -557,6 +652,14 @@ export function PKPDPage() {
   const [gridStart, setGridStart] = useState("0");
   const [gridStop, setGridStop] = useState("24");
   const [gridStep, setGridStep] = useState("0.5");
+  // stage 5 — PK-2: the custom compartmental model card (the ODEModel
+  // source + the event-list paste lane + the NCA-on-top column)
+  const [odeModelText, setOdeModelText] = useState(SAMPLE_ODE_MODEL);
+  const [odeEventsText, setOdeEventsText] = useState(SAMPLE_ODE_EVENTS);
+  const [odeNcaColumn, setOdeNcaColumn] = useState("C2");
+  const [odeResult, setOdeResult] = useState<OdeResponse | null>(null);
+  const [odeError, setOdeError] = useState<string | null>(null);
+  const [odeBusy, setOdeBusy] = useState(false);
   const [batDose, setBatDose] = useState("5");
   const [batKa, setBatKa] = useState("1.5");
   const [batKe, setBatKe] = useState("0.25");
@@ -864,6 +967,37 @@ export function PKPDPage() {
     setExposureDigest(null);
     setResponseDigest(null);
   }, []);
+
+  // stage 5 — PK-2: the custom compartmental model simulation
+  const handleOdeSimulate = useCallback(async () => {
+    setOdeBusy(true);
+    setOdeError(null);
+    setOdeResult(null);
+    try {
+      if (odeModelText.trim() === "") {
+        throw new Error(
+          "the model source needs d/dt(...) lines (the engine's own grammar)",
+        );
+      }
+      const events = parseOdeEvents(odeEventsText);
+      if (grid === null) {
+        throw new Error(
+          "the ODE lane needs the configured time grid — start < stop and step > 0",
+        );
+      }
+      const response = await pkpdApi.ode({
+        model: odeModelText,
+        events,
+        times: grid,
+        ncaColumn: odeNcaColumn.trim() === "" ? null : odeNcaColumn.trim(),
+      });
+      setOdeResult(response);
+    } catch (error) {
+      setOdeError(describeError(error));
+    } finally {
+      setOdeBusy(false);
+    }
+  }, [odeModelText, odeEventsText, odeNcaColumn, grid]);
 
   const handleSimulate = useCallback(async () => {
     clearSimResults();
@@ -2058,6 +2192,116 @@ export function PKPDPage() {
                     />
                   </div>
                 </div>
+              </div>
+            ) : null}
+          </CardContent>
+        </Card>
+
+        {/* PK-2 — the custom compartmental model card (the roadmap's
+            row 28): the closed-form family above cannot express
+            multi-compartment models with arbitrary dosing events;
+            this card is the ODEModel + solve_ode event-table lane. */}
+        <Card className="mt-4">
+          <CardHeader>
+            <CardTitle className="text-base">
+              Custom compartmental model
+            </CardTitle>
+            <CardDescription>
+              POST /api/v1/pkpd/ode — the REAL `ODEModel` +
+              `solve_ode` engines over the engine&apos;s own model
+              grammar (`d/dt(...)` lines, parameter assignments,
+              declared outputs) and its event table (bolus, infusion,
+              `ii`/`addl` regimens, missed doses as zero-`amt` rows);
+              the NCA-on-top rides the column you name.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <label className="flex flex-col gap-1 text-xs">
+              the model source (the engine&apos;s own grammar)
+              <textarea
+                value={odeModelText}
+                onChange={(event) => setOdeModelText(event.target.value)}
+                rows={5}
+                spellCheck={false}
+                aria-label="the ODE model source"
+                className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 font-mono text-xs"
+              />
+            </label>
+            <label className="mt-2 flex flex-col gap-1 text-xs">
+              the dosing event list (one record per line: time amt
+              [rate= cmt= ii= addl=])
+              <textarea
+                value={odeEventsText}
+                onChange={(event) => setOdeEventsText(event.target.value)}
+                rows={4}
+                spellCheck={false}
+                aria-label="the ODE dosing event list"
+                className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 font-mono text-xs"
+              />
+            </label>
+            <div className="mt-2 flex flex-wrap items-end gap-3">
+              <label className="flex flex-col gap-1 text-xs">
+                NCA column (blank = none)
+                <input
+                  value={odeNcaColumn}
+                  onChange={(event) => setOdeNcaColumn(event.target.value)}
+                  placeholder="C2"
+                  aria-label="the ODE NCA column"
+                  className="w-32 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
+                />
+              </label>
+              <Button
+                onClick={() => void handleOdeSimulate()}
+                disabled={odeBusy}
+              >
+                {odeBusy ? "simulating…" : "Simulate ODE"}
+              </Button>
+              <span className="text-xs text-[var(--color-muted-foreground)]">
+                the grid rides the stage-4 time grid ({grid?.length ?? 0}{" "}
+                points) · RK4
+              </span>
+            </div>
+            {odeError !== null ? (
+              <div className="mt-2">
+                <ErrorBanner message={odeError} />
+              </div>
+            ) : null}
+            {odeResult !== null ? (
+              <div className="mt-3">
+                <p className="text-xs text-[var(--color-muted-foreground)]">
+                  states {odeResult.states.join(" · ")}
+                  {odeResult.outputs
+                    ? ` · outputs ${Object.keys(odeResult.outputs).join(" · ")}`
+                    : ""}{" "}
+                  · {odeResult.n_points} points · POST /api/v1/pkpd/ode
+                </p>
+                <CurveFigure
+                  points={odeResult.times.map((t, i) => ({
+                    x: t,
+                    y:
+                      odeResult.outputs?.[odeResult.nca?.column ?? ""]?.[i] ??
+                      odeResult.profiles[odeResult.states[0] ?? ""]?.[i] ??
+                      Number.NaN,
+                  }))}
+                  xLabel="time"
+                  yLabel={
+                    odeResult.nca !== null
+                      ? odeResult.nca.column
+                      : (odeResult.states[0] ?? "state")
+                  }
+                />
+                {odeResult.nca !== null ? (
+                  <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
+                    NCA over {odeResult.nca.column} —{" "}
+                    {Object.entries(odeResult.nca.summary)
+                      .filter(([, v]) => Number.isFinite(v))
+                      .map(
+                        ([k, v]) =>
+                          `${k} ${typeof v === "number" ? formatValue(v) : v}`,
+                      )
+                      .join(" · ")}
+                  </p>
+                ) : null}
               </div>
             ) : null}
           </CardContent>

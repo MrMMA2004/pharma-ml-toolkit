@@ -41,6 +41,11 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from pharmaml.exceptions import DataValidationError
+from pharmaml.pharma.odesim import (
+    EventSchedule,
+    ODEModel,
+    solve_ode,
+)
 from pharmaml.pharma.pd import effect_table
 from pharmaml.pharma.pk import auc_trapezoid, iv_bolus_concentration, nca_summary
 from pharmaml.pkpd.compartments import bateman, superposition
@@ -56,6 +61,7 @@ router = APIRouter(prefix="/pkpd", tags=["pkpd"])
 
 _MAX_POINTS = 10000
 _POP_BATCH = 50
+_MAX_EVENTS = 1000
 
 
 class TimesConcRequest(BaseModel):
@@ -160,8 +166,10 @@ def catalog(request: Request) -> dict:
             {"group": "nca", "routes": ["/nca", "/steady-state"],
              "backend": "pharmaml.pharma.pk + pharmaml.pkpd.nca_ext"},
             {"group": "models", "routes": ["/iv-bolus", "/bateman",
-                                           "/superposition", "/pbpk"],
-             "backend": "pharmaml.pharma.pk + pharmaml.pkpd.compartments + pbpk"},
+                                           "/superposition", "/pbpk",
+                                           "/ode"],
+             "backend": "pharmaml.pharma.pk + pharmaml.pkpd.compartments + pbpk "
+                        "+ pharmaml.pharma.odesim (the PK-2 event-table lane)"},
             {"group": "pd", "routes": ["/pd"],
              "backend": "pharmaml.pharma.pd"},
             {"group": "population", "routes": ["/population"],
@@ -278,6 +286,150 @@ def pbpk(req: PbpkRequest, request: Request) -> dict:
         "n_points": len(rows),
         "rows": json_safe(rows),
     }
+
+
+# ---------------------------------------------------------------------------
+# PK-2 — the generic compartmental ODE simulation lane (event tables)
+# ---------------------------------------------------------------------------
+
+class OdeEvent(BaseModel):
+    """One dosing record — the engine's own ``Event`` vocabulary.
+
+    ``rate > 0`` makes the record an infusion running for
+    ``amt / rate`` hours (the mrgsolve duration rule); ``rate == 0``
+    is a bolus.  ``ii`` + ``addl`` schedule identical extra doses
+    every ``ii`` hours after this one (the b.i.d./q.d. regimen
+    grammar); ``evid`` 3 is the RxODE reset record.  A zero-``amt``
+    event is a missed dose — the engine adds nothing, the profile
+    shows the honest decay.
+    """
+
+    time: float = Field(default=0.0, ge=0.0, le=100000.0)
+    amt: float = Field(default=0.0, ge=0.0, le=1e9)
+    rate: float = Field(default=0.0, ge=0.0, le=1e6)
+    cmt: str | int | None = Field(
+        default=None, max_length=32
+    )
+    ii: float = Field(default=0.0, ge=0.0, le=10000.0)
+    addl: int = Field(default=0, ge=0, le=1000)
+    evid: Literal[1, 3] = 1
+
+
+class OdeRequest(BaseModel):
+    """PK-2 — a compartment structure + an event list + a time grid.
+
+    The model is the engine's own RxODE-style source (``d/dt(...)``
+    lines, ``cmt(...)`` declarations, parameter assignments — the
+    ``ODEModel`` grammar); ``params`` overrides the source's own
+    values (the ETA lane).  The answer carries the per-state profile
+    arrays over the requested grid, the model's own outputs when
+    declared, and — when ``nca_column`` names one of them — the NCA
+    summary over that series (``nca_summary`` applied to the simulated
+    profile, the roadmap's NCA-on-top).
+    """
+
+    model: str = Field(min_length=1, max_length=20000)
+    params: dict[str, float] | None = Field(
+        default=None, max_length=64
+    )
+    events: list[OdeEvent] = Field(min_length=1, max_length=_MAX_EVENTS)
+    times: list[float] = Field(min_length=1, max_length=_MAX_POINTS)
+    nca_column: str | None = Field(default=None, max_length=32)
+    method: Literal["rk4", "euler"] = "rk4"
+    h: float = Field(default=0.02, gt=0.0, le=1.0)
+
+
+@router.post("/ode")
+def ode(req: OdeRequest, request: Request) -> dict:
+    """Simulate a custom compartmental model under a dosing event table.
+
+    PK-2 (the roadmap's row 28): the closed-form one-compartment
+    family this router has always served (iv-bolus, bateman,
+    superposition) cannot express multi-compartment models with
+    arbitrary dosing events — oral + infusion + missed doses,
+    lagged absorption, resets.  ``pharmaml.pharma.odesim`` implements
+    the whole semantics (``ODEModel`` + ``solve_ode`` + the
+    ``EventSchedule`` grammar); this route is the lane the engines
+    were always missing.
+    """
+    try:
+        model = ODEModel(req.model, name="api-ode")
+    except (ValueError, DataValidationError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    default_cmt = model.states[0] if model.states else 1
+    # the engine's own factory rides each row: it expands ii/addl
+    # regimens into explicit doses (the et() grammar's own semantics)
+    try:
+        schedule = EventSchedule()
+        for row in req.events:
+            schedule = schedule + EventSchedule.dose(
+                amt=row.amt,
+                time=row.time,
+                cmt=default_cmt if row.cmt is None else row.cmt,
+                rate=row.rate,
+                ii=row.ii,
+                addl=row.addl,
+                evid=row.evid,
+            )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    try:
+        result = solve_ode(
+            model,
+            schedule,
+            times=list(req.times),
+            params=dict(req.params or {}),
+            method=req.method,
+            h=req.h,
+        )
+    except (ValueError, DataValidationError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    payload: dict[str, Any] = {
+        "states": list(result.state_names),
+        "n_points": int(result.times.size),
+        "times": json_safe([float(t) for t in result.times]),
+        "profiles": {
+            name: json_safe([float(v) for v in result.states[:, j]])
+            for j, name in enumerate(result.state_names)
+        },
+    }
+    if result.output_names:
+        payload["outputs"] = {
+            name: json_safe([float(v) for v in result.outputs[:, j]])
+            for j, name in enumerate(result.output_names)
+        }
+    # the NCA-on-top: the roadmap's own clause — nca_summary applied
+    # to the simulated series (a state or a declared output; an
+    # output is where a concentration usually lives, C2 = centr / V2)
+    if req.nca_column is not None:
+        series = None
+        for j, name in enumerate(result.state_names):
+            if name == req.nca_column:
+                series = result.states[:, j]
+                break
+        if series is None:
+            for j, name in enumerate(result.output_names):
+                if name == req.nca_column:
+                    series = result.outputs[:, j]
+                    break
+        if series is None:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    f"nca_column {req.nca_column!r} is neither a declared "
+                    f"state ({', '.join(result.state_names)}) nor a "
+                    f"declared output ({', '.join(result.output_names)})"
+                ),
+            )
+        try:
+            summary = nca_summary(result.times, series)
+        except DataValidationError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        payload["nca"] = {
+            "column": req.nca_column,
+            "summary": summary.as_dict(),
+        }
+    return payload
 
 
 @router.post("/pd")

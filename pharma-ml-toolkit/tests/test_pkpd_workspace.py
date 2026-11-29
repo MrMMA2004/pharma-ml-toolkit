@@ -193,6 +193,9 @@ def test_pkpd_rest_surface_covered() -> None:
         "/api/v1/pkpd/bateman": {"POST"},
         "/api/v1/pkpd/superposition": {"POST"},
         "/api/v1/pkpd/pbpk": {"POST"},
+        # PK-2 (r389) — the generic compartmental ODE lane (the event
+        # tables the closed-form family could never express)
+        "/api/v1/pkpd/ode": {"POST"},
         "/api/v1/pkpd/pd": {"POST"},
         "/api/v1/pkpd/population": {"POST"},
     }, f"the pkpd route surface drifted: {sorted(pkpd_routes)}"

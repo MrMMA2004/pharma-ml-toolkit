@@ -148,14 +148,22 @@ def _snake(identifier: str) -> str:
 def _frontend_api_paths(source: str) -> set[str]:
     """Normalize the literals (query suffixes stripped, interpolations
     become ``{param}``) to the backend's route-path shapes."""
-    # the general rule (the r387 widening): every interpolated path
-    # parameter -- ``${encodeURIComponent(id)}`` in any casing -- maps to
-    # the backend's ``{snake_case_param}`` shape, so the DOCK-2 census
-    # literal ``campaignId`` meets the declared ``campaign_id``.
+    # the general rule (the r387 widening, extended r389): every
+    # interpolated path parameter -- ``${encodeURIComponent(id)}`` in
+    # any casing, or a plain ``${param}`` template (the DOCK-4 family
+    # literal rides a closed-set union, not user input) -- maps to the
+    # backend's ``{snake_case_param}`` shape, so the DOCK-2 census
+    # literal ``campaignId`` meets the declared ``campaign_id`` and
+    # the DOCK-4 ``${family}`` meets the declared ``{family}``.
     normalized = re.sub(
         r"\$\{encodeURIComponent\((\w+)\)\}",
         lambda m: "{" + _snake(m.group(1)) + "}",
         source,
+    )
+    normalized = re.sub(
+        r"\$\{(\w+)\}",
+        lambda m: "{" + _snake(m.group(1)) + "}",
+        normalized,
     )
     paths: set[str] = set()
     for match in re.finditer(r"[\"'`](/api/v[0-9]+/[^\"'`?]*)", normalized):

@@ -1,0 +1,229 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { DockingPage } from "@/features/docking/DockingPage";
+
+/**
+ * DOCK-4 (the roadmap's row 27) — the docking figure families as
+ * registered artifacts, as a component-level user flow over the real
+ * page mount:
+ *
+ *   the plot button — the Inspect Poses stage renders the
+ *                    energy-distribution plot button (disabled until a
+ *                    Vina log parses) + the page-level figure-format
+ *                    select;
+ *   the adapter    — the parsed poses ride the request as the scan
+ *                    vocabulary the engine pins (folder = "mode N",
+ *                    best_lowest_energy = the affinity the parser
+ *                    actually read), only the finite affinities;
+ *   the artifact   — the registered artifact card renders (the
+ *                    filename + size + sha256 the artifact-row download
+ *                    lane carries);
+ *   the contact    — the Analyze Interactions stage's plot buttons
+ *                    fire the contact-map family over the SAME parsed
+ *                    atom rows the contacts lane rides.
+ *
+ * Services are mocked at the network boundary only; the component,
+ * its state machine, the runtime CSV parsers (parseAtomRows — the REAL
+ * one), and the DOM are the real ones.
+ */
+
+const dockingMocks = vi.hoisted(() => ({
+  engines: vi.fn(),
+  dockstringTargets: vi.fn(),
+  parseVina: vi.fn(),
+  dockingFigure: vi.fn(),
+}));
+
+vi.mock("@/services/docking/client", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/services/docking/client")>();
+  return {
+    ...actual,
+    dockingApi: {
+      ...actual.dockingApi,
+      engines: dockingMocks.engines,
+      dockstringTargets: dockingMocks.dockstringTargets,
+      parseVina: dockingMocks.parseVina,
+      dockingFigure: dockingMocks.dockingFigure,
+    },
+  };
+});
+
+vi.mock("@/services/websocket/client", () => ({
+  getEventStream: () => ({
+    subscribe: () => () => undefined,
+  }),
+}));
+
+vi.mock("@/services/artifacts/client", () => ({
+  artifactsApi: { download: vi.fn() },
+}));
+
+const POSES = {
+  n_poses: 3,
+  poses: [
+    { mode: 1, affinity: -10.3, rmsd_ub: 0.0, rmsd_lb: 0.0 },
+    { mode: 2, affinity: -9.6, rmsd_ub: 1.842, rmsd_lb: 1.1 },
+    { mode: 3, affinity: -9.4, rmsd_ub: 2.105, rmsd_lb: 1.7 },
+  ],
+};
+
+const FIGURE_ARTIFACT = {
+  artifact_id: "art-fig-1",
+  kind: "figure",
+  filename: "docking-energy-distribution.png",
+  size_bytes: 28642,
+  sha256: "a".repeat(64),
+  content_type: "image/png",
+  created_at: "2026-11-29T00:00:00Z",
+  meta: { family: "energy-distribution", format: "PNG", dpi: 150 },
+};
+
+const VINA_LOG = [
+  "Estimated Free Energy of Binding   = -10.3 kcal/mol",
+  "Modes | Affinity | dist from best mode",
+  "      |          | rmsd l.b. | rmsd u.b.",
+  "------+----------+----------+----------",
+  "   1      -10.3          0          0",
+  "   2       -9.6      1.842      2.301",
+  "   3       -9.4      2.105      2.777",
+].join("\n");
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  dockingMocks.engines.mockResolvedValue({
+    engines: [
+      {
+        name: "vina",
+        bundled: true,
+        launchable: false,
+        boundary_note: "engine resolves and launches on this host",
+      },
+    ],
+    platform: "linux",
+    dockstring: { n_targets: 58, objectives: ["qed"] },
+  });
+  dockingMocks.dockstringTargets.mockResolvedValue({
+    total: 0,
+    targets: [],
+  });
+});
+
+describe("the DOCK-4 figure lane of the Docking workspace", () => {
+  it("renders the plot button disabled until a Vina log parses", async () => {
+    render(<DockingPage />);
+
+    const button = await screen.findByRole("button", {
+      name: /Plot energy distribution/,
+    });
+    expect(button).toBeDisabled();
+    expect(
+      screen.getByLabelText("docking figures format"),
+    ).toHaveValue("PNG");
+    expect(
+      screen.getByRole("button", { name: /Plot contact map/ }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: /Plot PLIF heatmap/ }),
+    ).toBeDisabled();
+  });
+
+  it("plots the energy distribution over the parsed poses (the scan adapter)", async () => {
+    render(<DockingPage />);
+
+    await screen.findByRole("button", { name: /Plot energy distribution/ });
+    dockingMocks.parseVina.mockResolvedValue(POSES);
+    dockingMocks.dockingFigure.mockResolvedValue(FIGURE_ARTIFACT);
+    await userEvent.type(
+      screen.getByPlaceholderText("mode | affinity | dist from best mode"),
+      VINA_LOG,
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: /Parse Vina log/ }),
+    );
+    await waitFor(() => {
+      // the parsed table renders (one pose's affinity visible) and the
+      // plot button arms on the parsed result
+      expect(screen.getAllByText(/-10\.3/).length).toBeGreaterThan(0);
+      expect(
+        screen.getByRole("button", { name: /Plot energy distribution/ }),
+      ).toBeEnabled();
+    });
+    await userEvent.click(
+      screen.getByRole("button", { name: /Plot energy distribution/ }),
+    );
+
+    await waitFor(() => {
+      expect(dockingMocks.dockingFigure).toHaveBeenCalledTimes(1);
+    });
+    const [family, options] = dockingMocks.dockingFigure.mock.calls[0] as [
+      string,
+      {
+        rows: Record<string, unknown>[];
+        format: "PNG" | "SVG" | "TIFF" | "JPEG";
+      },
+    ];
+    expect(family).toBe("energy-distribution");
+    // the scan vocabulary the engine pins: one row per pose, the
+    // finite affinities only
+    expect(options.rows).toEqual([
+      { folder: "mode 1", best_lowest_energy: -10.3 },
+      { folder: "mode 2", best_lowest_energy: -9.6 },
+      { folder: "mode 3", best_lowest_energy: -9.4 },
+    ]);
+    expect(options.format).toBe("PNG");
+    // the registered artifact card renders (the artifact-row lane)
+    await waitFor(() => {
+      expect(
+        screen.getByText(/docking-energy-distribution\.png/),
+      ).toBeInTheDocument();
+    });
+    expect(screen.getByText(/28642 B/)).toBeInTheDocument();
+  });
+
+  it("fires the contact-map family over the parsed atom rows", async () => {
+    render(<DockingPage />);
+
+    await screen.findByRole("button", { name: /Plot contact map/ });
+    // the sample CSVs ride the default state; parse both lists
+    await userEvent.click(
+      screen.getByRole("button", { name: /Parse ligand rows/ }),
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: /Parse receptor rows/ }),
+    );
+    dockingMocks.dockingFigure.mockResolvedValue({
+      ...FIGURE_ARTIFACT,
+      filename: "docking-contact-map.png",
+      meta: { family: "contact-map", format: "PNG", dpi: 150 },
+    });
+    await userEvent.click(
+      screen.getByRole("button", { name: /Plot contact map/ }),
+    );
+
+    await waitFor(() => {
+      expect(dockingMocks.dockingFigure).toHaveBeenCalledTimes(1);
+    });
+    const [family, options] = dockingMocks.dockingFigure.mock.calls[0] as [
+      string,
+      {
+        ligand: { serial: string }[];
+        receptor: { serial: string }[];
+        cutoff: number;
+        format: string;
+      },
+    ];
+    expect(family).toBe("contact-map");
+    expect(options.ligand).toHaveLength(2);
+    expect(options.receptor).toHaveLength(3);
+    expect(options.cutoff).toBe(5);
+    expect(options.format).toBe("PNG");
+    await waitFor(() => {
+      expect(
+        screen.getByText(/docking-contact-map\.png/),
+      ).toBeInTheDocument();
+    });
+  });
+});

@@ -607,6 +607,12 @@ export function DockingPage() {
   // stage 3 — the receptor preparation lane
   const [receptorText, setReceptorText] = useState<string>("");
   const [receptorFilename, setReceptorFilename] = useState<string>("receptor.pdbqt");
+  // DOCK-3 — the format toggle: "pdb" rides the engine's Meeko branch
+  // (the pasted PDB text is written as <stem>.pdb server-side, so the
+  // polymer pipeline runs — AD4 typing, Gasteiger charges, polar
+  // hydrogens; the report answers mode "meeko"), "pdbqt" the
+  // passthrough re-filter this stage has always served
+  const [receptorFormat, setReceptorFormat] = useState<"pdbqt" | "pdb">("pdbqt");
   const [removeWaters, setRemoveWaters] = useState(true);
   const [keepHetatm, setKeepHetatm] = useState(false);
   const [receptorChain, setReceptorChain] = useState<string>("");
@@ -678,6 +684,25 @@ export function DockingPage() {
   const [contactsResult, setContactsResult] = useState<ContactsResponse | null>(null);
   const [contactsError, setContactsError] = useState<string | null>(null);
   const [contactsBusy, setContactsBusy] = useState(false);
+
+  // stage 7/8a — DOCK-4: the six docking figure families
+  // (viz/docking_plots.py's own engines, served through one route); the
+  // export format is ONE page-level choice shared by both figure lanes
+  const [dockingFigureFormat, setDockingFigureFormat] = useState<
+    "PNG" | "SVG" | "TIFF" | "JPEG"
+  >("PNG");
+  const [posesFigure, setPosesFigure] = useState<ArtifactView | null>(null);
+  const [posesFigureError, setPosesFigureError] = useState<string | null>(null);
+  const [posesFigureBusy, setPosesFigureBusy] = useState(false);
+  const [posesFigureDigest, setPosesFigureDigest] = useState<string | null>(null);
+  const [contactsFigure, setContactsFigure] = useState<ArtifactView | null>(null);
+  const [contactsFigureError, setContactsFigureError] = useState<
+    string | null
+  >(null);
+  const [contactsFigureBusy, setContactsFigureBusy] = useState(false);
+  const [contactsFigureDigest, setContactsFigureDigest] = useState<
+    string | null
+  >(null);
 
   // stage 8b — the pose RMSD lane
   const [rmsdSmiles, setRmsdSmiles] = useState<string>("CCO");
@@ -854,6 +879,7 @@ export function DockingPage() {
     try {
       const response = await dockingApi.receptorPrepare({
         pdbqtText: receptorText,
+        format: receptorFormat,
         filename: receptorFilename.trim() === "" ? "receptor.pdbqt" : receptorFilename.trim(),
         removeWaters,
         keepHetatm,
@@ -866,7 +892,7 @@ export function DockingPage() {
     } finally {
       setReceptorBusy(false);
     }
-  }, [receptorText, receptorFilename, removeWaters, keepHetatm, receptorChain, stripHydrogens]);
+  }, [receptorText, receptorFormat, receptorFilename, removeWaters, keepHetatm, receptorChain, stripHydrogens]);
 
   // stage 4: the DOCKSTRING target picker (searchable, live)
   const filteredTargets = useMemo(() => {
@@ -1204,6 +1230,80 @@ export function DockingPage() {
     }
   }, [ligandAtoms, receptorAtoms, contactsCutoff]);
 
+  // stage 7 — DOCK-4: the energy-distribution figure over the parsed
+  // poses (the scan-vocabulary adapter: one row per pose, folder =
+  // "mode N", the affinity the parser actually read out of the log)
+  const handlePosesEnergyFigure = useCallback(async () => {
+    if (vinaResult === null) {
+      return;
+    }
+    const rows: Record<string, unknown>[] = [];
+    for (const pose of vinaResult.poses) {
+      if (typeof pose.affinity === "number" && Number.isFinite(pose.affinity)) {
+        rows.push({
+          folder: `mode ${pose.mode}`,
+          best_lowest_energy: pose.affinity,
+        });
+      }
+    }
+    if (rows.length === 0) {
+      setPosesFigure(null);
+      setPosesFigureError(
+        "the energy distribution needs at least one pose with a finite affinity",
+      );
+      return;
+    }
+    setPosesFigureBusy(true);
+    setPosesFigureError(null);
+    setPosesFigure(null);
+    setPosesFigureDigest(null);
+    try {
+      setPosesFigure(
+        await dockingApi.dockingFigure("energy-distribution", {
+          rows,
+          format: dockingFigureFormat,
+        }),
+      );
+    } catch (error) {
+      setPosesFigureError(describeError(error));
+    } finally {
+      setPosesFigureBusy(false);
+    }
+  }, [vinaResult, dockingFigureFormat]);
+
+  // stage 8a — DOCK-4: the contact-map / PLIF-heatmap figures over the
+  // SAME parsed atom rows the contacts lane rides (contacts recomputed
+  // server-side through the REAL compute_contacts — an empty contact
+  // set is the engine's own honest 422, never a blank figure)
+  const handleContactsFigure = useCallback(
+    async (family: "contact-map" | "plif-heatmap") => {
+      if (ligandAtoms.length === 0 || receptorAtoms.length === 0) {
+        setContactsFigure(null);
+        setContactsFigureError("the figure needs both parsed atom lists");
+        return;
+      }
+      setContactsFigureBusy(true);
+      setContactsFigureError(null);
+      setContactsFigure(null);
+      setContactsFigureDigest(null);
+      try {
+        setContactsFigure(
+          await dockingApi.dockingFigure(family, {
+            ligand: ligandAtoms,
+            receptor: receptorAtoms,
+            cutoff: contactsCutoff,
+            format: dockingFigureFormat,
+          }),
+        );
+      } catch (error) {
+        setContactsFigureError(describeError(error));
+      } finally {
+        setContactsFigureBusy(false);
+      }
+    },
+    [ligandAtoms, receptorAtoms, contactsCutoff, dockingFigureFormat],
+  );
+
   // stage 8b: the pose RMSD lane
   const handlePoseRmsd = useCallback(async () => {
     setRmsdBusy(true);
@@ -1344,6 +1444,22 @@ export function DockingPage() {
     },
     [],
   );
+
+  // DOCK-4 — the two figure-download lanes (after verifiedDownload's
+  // own definition, the dependency order the block scoping demands)
+  const handlePosesFigureDownload = useCallback(async () => {
+    if (posesFigure === null) {
+      return;
+    }
+    setPosesFigureDigest(await verifiedDownload(posesFigure));
+  }, [posesFigure, verifiedDownload]);
+
+  const handleContactsFigureDownload = useCallback(async () => {
+    if (contactsFigure === null) {
+      return;
+    }
+    setContactsFigureDigest(await verifiedDownload(contactsFigure));
+  }, [contactsFigure, verifiedDownload]);
 
   const handleLigandDownload = useCallback(async () => {
     if (ligandResult === null) {
@@ -1743,6 +1859,7 @@ export function DockingPage() {
                 onChange={(event) => setReceptorText(event.target.value)}
                 rows={8}
                 spellCheck={false}
+                aria-label="the pasted receptor text"
                 placeholder="REMARK  Name = receptor&#10;ATOM      1  CA  ALA A   1 ..."
                 className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 font-mono text-xs"
               />
@@ -1754,6 +1871,20 @@ export function DockingPage() {
                     onChange={(event) => setReceptorFilename(event.target.value)}
                     className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
                   />
+                </label>
+                <label className="flex flex-col gap-1">
+                  format
+                  <select
+                    aria-label="receptor format"
+                    value={receptorFormat}
+                    onChange={(event) =>
+                      setReceptorFormat(event.target.value as "pdbqt" | "pdb")
+                    }
+                    className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
+                  >
+                    <option value="pdbqt">pdbqt — passthrough re-filter</option>
+                    <option value="pdb">pdb — the Meeko lane</option>
+                  </select>
                 </label>
                 <label className="flex flex-col gap-1">
                   chain (blank = all)
@@ -1797,9 +1928,11 @@ export function DockingPage() {
                   {receptorBusy ? "preparing…" : "Prepare receptor"}
                 </Button>
                 <span className="text-xs text-[var(--color-muted-foreground)]">
-                  POST /api/v1/docking/receptor/prepare — the four
-                  preparation options are the route&apos;s own
-                  `ReceptorPrepareRequest` fields, verbatim
+                  POST /api/v1/docking/receptor/prepare — the five
+                  request fields are the route&apos;s own
+                  `ReceptorPrepareRequest` fields, verbatim; `format:
+                  pdb` writes the text as &lt;stem&gt;.pdb so the engine&apos;s
+                  Meeko pipeline runs (AD4 typing, Gasteiger charges)
                 </span>
               </div>
             </CardContent>
@@ -2752,6 +2885,67 @@ export function DockingPage() {
                   </div>
                 </div>
               ) : null}
+              <div className="mt-3 flex flex-wrap items-end gap-3 border-t border-[var(--color-border)] pt-3">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => void handlePosesEnergyFigure()}
+                  disabled={posesFigureBusy || vinaResult === null}
+                >
+                  {posesFigureBusy ? "rendering…" : "Plot energy distribution"}
+                </Button>
+                <label className="flex flex-col gap-1 text-xs">
+                  figure format
+                  <select
+                    aria-label="docking figures format"
+                    value={dockingFigureFormat}
+                    onChange={(event) =>
+                      setDockingFigureFormat(
+                        event.target.value as "PNG" | "SVG" | "TIFF" | "JPEG",
+                      )
+                    }
+                    className="w-28 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
+                  >
+                    {(["PNG", "SVG", "TIFF", "JPEG"] as const).map((f) => (
+                      <option key={f} value={f}>
+                        {f}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <span className="text-xs text-[var(--color-muted-foreground)]">
+                  POST /api/v1/docking/figures/energy-distribution — the
+                  REAL viz/docking_plots.py engine (DOCK-4); the format is
+                  the page-level choice for every docking figure
+                </span>
+              </div>
+              {posesFigureError !== null ? (
+                <div className="mt-2">
+                  <ErrorBanner message={posesFigureError} />
+                </div>
+              ) : null}
+              {posesFigure !== null ? (
+                <div className="mt-3 flex flex-wrap items-center gap-3">
+                  <p className="text-xs text-[var(--color-muted-foreground)]">
+                    {posesFigure.filename} · {posesFigure.size_bytes} B ·
+                    sha256 {posesFigure.sha256.slice(0, 16)}… · artifact{" "}
+                    {posesFigure.artifact_id}
+                  </p>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => void handlePosesFigureDownload()}
+                  >
+                    <ArrowDownToLine aria-hidden className="mr-1 h-3 w-3" />
+                    Download
+                  </Button>
+                  {posesFigureDigest !== null ? (
+                    <span className="text-[11px] text-[var(--color-muted-foreground)]">
+                      {posesFigureDigest}
+                    </span>
+                  ) : null}
+                </div>
+              ) : null}
             </CardContent>
           </Card>
           <Card>
@@ -3074,6 +3268,57 @@ export function DockingPage() {
                         </table>
                       </div>
                     </div>
+                  ) : null}
+                </div>
+              ) : null}
+              <div className="mt-3 flex flex-wrap items-end gap-3 border-t border-[var(--color-border)] pt-3">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => void handleContactsFigure("contact-map")}
+                  disabled={contactsFigureBusy || ligandAtoms.length === 0 || receptorAtoms.length === 0}
+                >
+                  {contactsFigureBusy ? "rendering…" : "Plot contact map"}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => void handleContactsFigure("plif-heatmap")}
+                  disabled={contactsFigureBusy || ligandAtoms.length === 0 || receptorAtoms.length === 0}
+                >
+                  {contactsFigureBusy ? "rendering…" : "Plot PLIF heatmap"}
+                </Button>
+                <span className="text-xs text-[var(--color-muted-foreground)]">
+                  POST /api/v1/docking/figures/contact-map + /plif-heatmap —
+                  the contacts recomputed server-side over the same atom
+                  rows (an empty contact set is the engine&apos;s own honest
+                  422); the format rides the Inspect Poses figure select
+                </span>
+              </div>
+              {contactsFigureError !== null ? (
+                <div className="mt-2">
+                  <ErrorBanner message={contactsFigureError} />
+                </div>
+              ) : null}
+              {contactsFigure !== null ? (
+                <div className="mt-3 flex flex-wrap items-center gap-3">
+                  <p className="text-xs text-[var(--color-muted-foreground)]">
+                    {contactsFigure.filename} · {contactsFigure.size_bytes} B ·
+                    sha256 {contactsFigure.sha256.slice(0, 16)}… · artifact{" "}
+                    {contactsFigure.artifact_id}
+                  </p>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => void handleContactsFigureDownload()}
+                  >
+                    <ArrowDownToLine aria-hidden className="mr-1 h-3 w-3" />
+                    Download
+                  </Button>
+                  {contactsFigureDigest !== null ? (
+                    <span className="text-[11px] text-[var(--color-muted-foreground)]">
+                      {contactsFigureDigest}
+                    </span>
                   ) : null}
                 </div>
               ) : null}

@@ -75,6 +75,7 @@ type PoseRmsdRequest = components["schemas"]["PoseRmsdRequest"];
 type DockRequest = components["schemas"]["DockRequest"];
 type ObjectiveRequest = components["schemas"]["ObjectiveRequest"];
 type FigureRequest = components["schemas"]["FigureRequest"];
+type DockFigureRequest = components["schemas"]["DockFigureRequest"];
 type VisualizationTableRequest =
   components["schemas"]["VisualizationTableRequest"];
 
@@ -354,6 +355,15 @@ export interface JobProgressPayload {
 
 export interface ReceptorPrepareOptions {
   readonly pdbqtText: string;
+  /**
+   * DOCK-3 — the receptor format toggle: `"pdb"` rides the engine's
+   * Meeko branch (the pasted PDB text typed + charged through the
+   * polymer pipeline; the report answers `mode: "meeko"`),
+   * `"pdbqt"` the passthrough re-filter (the lane this stage always
+   * served).  The backend derives the temp source's `.pdb` suffix
+   * from the filename's own stem.
+   */
+  readonly format: "pdbqt" | "pdb";
   readonly filename: string;
   readonly removeWaters: boolean;
   readonly keepHetatm: boolean;
@@ -403,6 +413,42 @@ export interface ContactsOptions {
   readonly ligand: readonly ContactAtomFields[];
   readonly receptor: readonly ContactAtomFields[];
   readonly cutoff: number;
+}
+
+/**
+ * DOCK-4 — the six docking figure families the route serves (one per
+ * `viz/docking_plots.py` engine; the family rides the path segment).
+ */
+export type DockFigureFamily =
+  | "energy-distribution"
+  | "top-ligands"
+  | "consensus-ranking"
+  | "contact-map"
+  | "plif-heatmap"
+  | "receptor-atom-types";
+
+/** `POST /docking/figures/{family}` — the family-specific payload. */
+export interface DockFigureOptions {
+  /** The scan-vocabulary rows (folder + the energy column) the
+   * summary-frame families take. */
+  readonly rows?: readonly Record<string, unknown>[] | null;
+  readonly energyColumn?: string | null;
+  readonly bins?: number;
+  readonly topN?: number | null;
+  readonly identityColumn?: string | null;
+  readonly consensusColumn?: string;
+  /** The contacts route's own atom-spec rows (the contact families
+   * recompute the contacts server-side through the REAL engine). */
+  readonly ligand?: readonly ContactAtomFields[] | null;
+  readonly receptor?: readonly ContactAtomFields[] | null;
+  readonly cutoff?: number;
+  readonly atomLevel?: boolean;
+  readonly bits?: boolean;
+  /** The `{type: count}` mapping the receptor/prepare report answers. */
+  readonly atomTypes?: Readonly<Record<string, number>> | null;
+  readonly title?: string | null;
+  readonly format: "PNG" | "SVG" | "TIFF" | "JPEG";
+  readonly dpi?: number;
 }
 
 export interface PoseRmsdOptions {
@@ -502,7 +548,9 @@ export const dockingApi = {
 
   /**
    * `POST /api/v1/docking/receptor/prepare` — the REAL
-   * `prepare_protein` over pasted PDBQT text; the cleaned receptor
+   * `prepare_protein` over pasted receptor text; `"pdb"` rides the
+   * engine's Meeko branch, `"pdbqt"` the passthrough re-filter (the
+   * report's own `mode` answers which one ran); the cleaned receptor
    * registers as a downloadable artifact (digest-verified at the
    * download lane).
    */
@@ -511,6 +559,7 @@ export const dockingApi = {
   ): Promise<ReceptorPrepareResponse> {
     const request: ReceptorPrepareRequest = {
       pdbqt_text: options.pdbqtText,
+      format: options.format,
       filename: options.filename,
       remove_waters: options.removeWaters,
       keep_hetatm: options.keepHetatm,
@@ -834,6 +883,58 @@ export const dockingApi = {
       throw new Error("the figure lane answered without an artifact");
     }
     return parseArtifactView(artifact, "pose affinity figure");
+  },
+
+  /**
+   * `POST /api/v1/docking/figures/{family}` — DOCK-4: the six
+   * `viz/docking_plots.py` figure engines (energy distribution, top
+   * ligands, consensus ranking, contact map, PLIF heatmap, receptor
+   * atom types) rendered through the REAL engine + the shared
+   * four-format export stack, registered as a downloadable artifact
+   * (the digest contract rides the artifact-row download lane).
+   */
+  async dockingFigure(
+    family: DockFigureFamily,
+    options: DockFigureOptions,
+  ): Promise<ArtifactView> {
+    const request: DockFigureRequest = {
+      rows: options.rows
+        ? (options.rows as DockFigureRequest["rows"])
+        : undefined,
+      energy_column: options.energyColumn ?? undefined,
+      bins: options.bins ?? 20,
+      top_n: options.topN ?? undefined,
+      identity_column: options.identityColumn ?? undefined,
+      consensus_column: options.consensusColumn ?? "consensus",
+      ligand: options.ligand
+        ? options.ligand.map((row, i) =>
+            parseContactAtom(row, `ligand atom ${i + 1}`),
+          )
+        : undefined,
+      receptor: options.receptor
+        ? options.receptor.map((row, i) =>
+            parseContactAtom(row, `receptor atom ${i + 1}`),
+          )
+        : undefined,
+      cutoff: options.cutoff ?? 5,
+      atom_level: options.atomLevel ?? false,
+      bits: options.bits ?? false,
+      atom_types: options.atomTypes
+        ? (options.atomTypes as DockFigureRequest["atom_types"])
+        : undefined,
+      title: options.title ?? undefined,
+      format: options.format,
+      dpi: options.dpi ?? 150,
+    };
+    const raw = (await api.post(
+      `/api/v1/docking/figures/${family}`,
+      request,
+    )) as Record<string, unknown>;
+    const artifact = raw["artifact"];
+    if (typeof artifact !== "object" || artifact === null) {
+      throw new Error(`the ${family} figure lane answered without an artifact`);
+    }
+    return parseArtifactView(artifact, `${family} figure`);
   },
 
   /**

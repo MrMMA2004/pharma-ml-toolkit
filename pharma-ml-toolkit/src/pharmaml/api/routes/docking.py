@@ -94,6 +94,15 @@ from pharmaml.exceptions import (
 from pharmaml.exceptions import (
     JobCancelled as BackendJobCancelled,
 )
+from pharmaml.viz.docking_plots import (
+    plot_consensus_ranking,
+    plot_contact_map,
+    plot_energy_distribution,
+    plot_plif_heatmap,
+    plot_receptor_atom_types,
+    plot_top_ligands,
+)
+from pharmaml.viz.export import export_figure
 
 from ..jobs import CancelledJob
 from ..stores import json_safe
@@ -138,6 +147,14 @@ def _engine_catalog() -> list[dict[str, Any]]:
 
 class ReceptorPrepareRequest(BaseModel):
     pdbqt_text: str = Field(min_length=1, max_length=_MAX_RECEPTOR_TEXT)
+    # DOCK-3 — the receptor format toggle: ``"pdb"`` runs the engine's
+    # Meeko branch (the pasted PDB text is written as ``<stem>.pdb`` in
+    # the temp workspace, so ``prepare_protein`` takes its Meeko polymer
+    # pipeline — AutoDock4 typing, Gasteiger charges, polar hydrogens;
+    # the report answers ``mode: "meeko"``); ``"pdbqt"`` (the default,
+    # the only lane before this row) is the passthrough re-filter the
+    # route has always served — byte-identical, the regression pin.
+    format: Literal["pdbqt", "pdb"] = "pdbqt"
     filename: str = "receptor.pdbqt"
     remove_waters: bool = True
     keep_hetatm: bool = False
@@ -282,9 +299,18 @@ def dockstring_objective(req: ObjectiveRequest, request: Request) -> dict:
 @router.post("/receptor/prepare")
 def receptor_prepare(req: ReceptorPrepareRequest, request: Request) -> dict:
     store = request.app.state.artifact_store
+    # DOCK-3 — the pdb lane's temp source must carry a ``.pdb`` suffix
+    # (the engine's own mode branch keys on it); the stem is the
+    # caller's filename's own stem (basename-only, never a path).  The
+    # pdbqt lane keeps the caller's filename exactly as before.
+    if req.format == "pdb":
+        stem = Path(req.filename).stem or "receptor"
+        source_name = f"{stem}.pdb"
+    else:
+        source_name = req.filename
     try:
         with tempfile.TemporaryDirectory(prefix="pharmaml-dock-") as tmp:
-            source = Path(tmp) / req.filename
+            source = Path(tmp) / source_name
             source.write_text(req.pdbqt_text)
             output = Path(tmp) / "receptor-clean.pdbqt"
             report = prepare_protein(
@@ -301,14 +327,22 @@ def receptor_prepare(req: ReceptorPrepareRequest, request: Request) -> dict:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     # the ephemeral tempdir paths are dead after the request: report
     # the caller's filename instead (no sandbox paths in payloads)
-    payload["source"] = req.filename
+    payload["source"] = source_name
     payload["output_pdbqt"] = "receptor-clean.pdbqt"
     record = store.register(
         kind="receptor-pdbqt",
         filename="receptor-clean.pdbqt",
         content_type="text/plain; charset=utf-8",
         data=data,
-        meta={"input_atoms": report.input_atoms, "output_atoms": report.output_atoms},
+        meta={
+            "input_atoms": report.input_atoms,
+            "output_atoms": report.output_atoms,
+            # DOCK-3 — the lane the request rode (the report's own mode
+            # is the authoritative answer: "meeko" for the pdb lane,
+            # "pdbqt" for the passthrough)
+            "format": req.format,
+            "mode": report.mode,
+        },
     )
     return {"report": json_safe(payload), "artifact": record.view()}
 
@@ -481,6 +515,174 @@ def pose_rmsd(req: PoseRmsdRequest, request: Request) -> dict:
         "n_poses": len(poses),
         "rmsd": [float(v) for v in values],
     }
+
+
+# ---------------------------------------------------------------------------
+# DOCK-4 — the docking figure families as registered artifacts
+# ---------------------------------------------------------------------------
+
+#: the six figure families ``viz/docking_plots.py`` ships (the roadmap's
+#: row 27: the engines were always Implemented, no route ever served
+#: them).  Each renders through the REAL engine then rides the shared
+#: ``export_figure`` four-format stack + the artifact store.
+DOCKING_FIGURE_FAMILIES: tuple[str, ...] = (
+    "energy-distribution",
+    "top-ligands",
+    "consensus-ranking",
+    "contact-map",
+    "plif-heatmap",
+    "receptor-atom-types",
+)
+_FIGURE_EXTENSIONS = {"PNG": ".png", "SVG": ".svg", "TIFF": ".tiff", "JPEG": ".jpg"}
+_FIGURE_CONTENT_TYPES = {
+    ".png": "image/png",
+    ".svg": "image/svg+xml",
+    ".tiff": "image/tiff",
+    ".jpg": "image/jpeg",
+}
+
+
+class DockFigureRequest(BaseModel):
+    """One figure render across the six docking families.
+
+    The family-specific fields ride one request model (the unused
+    fields are ignored per family); the summary-frame families take
+    the rows the dock/parse routes answer (``folder`` + the energy
+    column vocabulary :func:`plot_energy_distribution` pins), the
+    contact families take the SAME atom-spec rows the ``/contacts``
+    route takes (contacts are recomputed through the REAL
+    ``compute_contacts`` — the engine's own empty-map 422 surfaces
+    verbatim), and ``receptor-atom-types`` takes the ``atom_types``
+    mapping the receptor/prepare report answers.
+    """
+
+    # summary-frame families: energy-distribution / top-ligands /
+    # consensus-ranking (rows as the scan vocabulary: folder + the
+    # best_lowest_energy / top_lowest_energy columns, or the rescored
+    # consensus frame)
+    rows: list[dict[str, Any]] | None = Field(
+        default=None, min_length=1, max_length=_MAX_ROWS
+    )
+    energy_column: str | None = Field(default=None, max_length=64)
+    bins: int = Field(default=20, ge=1, le=1000)
+    top_n: int | None = Field(default=None, ge=1, le=100)
+    identity_column: str | None = Field(default=None, max_length=64)
+    consensus_column: str = Field(default="consensus", max_length=64)
+    # contact families: the contacts route's own atom-spec rows
+    ligand: list[ContactAtomSpec] | None = Field(
+        default=None, min_length=1, max_length=_MAX_CONTACT_ATOMS
+    )
+    receptor: list[ContactAtomSpec] | None = Field(
+        default=None, min_length=1, max_length=_MAX_CONTACT_ATOMS
+    )
+    cutoff: float = Field(default=5.0, gt=0.0, le=20.0)
+    atom_level: bool = False
+    bits: bool = False
+    # receptor-atom-types: the {type: count} mapping
+    atom_types: dict[str, int] | None = None
+    title: str | None = Field(default=None, max_length=120)
+    format: Literal["PNG", "SVG", "TIFF", "JPEG"] = "PNG"
+    dpi: int = Field(default=150, ge=72, le=300)
+
+
+def _render_docking_figure(family: str, req: DockFigureRequest) -> Any:
+    """Dispatch one family onto its REAL engine (matplotlib Figure)."""
+    if family in ("energy-distribution", "top-ligands", "consensus-ranking"):
+        if req.rows is None:
+            raise DataValidationError(
+                f"the {family} family needs the summary rows (the scan "
+                f"vocabulary: folder + the energy column)"
+            )
+        frame = pd.DataFrame(req.rows)
+        title_kwargs: dict[str, Any] = {} if req.title is None else {"title": req.title}
+        if family == "energy-distribution":
+            return plot_energy_distribution(
+                frame,
+                energy_column=req.energy_column,
+                bins=req.bins,
+                **title_kwargs,
+            )
+        if family == "top-ligands":
+            return plot_top_ligands(
+                frame,
+                top_n=req.top_n,
+                energy_column=req.energy_column,
+                **title_kwargs,
+            )
+        return plot_consensus_ranking(
+            frame,
+            identity_column=req.identity_column,
+            consensus_column=req.consensus_column,
+            top_n=req.top_n,
+            **title_kwargs,
+        )
+    if family in ("contact-map", "plif-heatmap"):
+        if req.ligand is None or req.receptor is None:
+            raise DataValidationError(
+                f"the {family} family needs the ligand + receptor atom "
+                f"rows (the contacts route's own vocabulary)"
+            )
+        ligand = [ContactAtom(**spec.model_dump()) for spec in req.ligand]
+        receptor = [ContactAtom(**spec.model_dump()) for spec in req.receptor]
+        records = compute_contacts(ligand, receptor, cutoff=req.cutoff)
+        if family == "contact-map":
+            return plot_contact_map(records, atom_level=req.atom_level,
+                                    **({} if req.title is None else {"title": req.title}))
+        return plot_plif_heatmap(records, bits=req.bits,
+                                 **({} if req.title is None else {"title": req.title}))
+    # receptor-atom-types
+    if req.atom_types is None:
+        raise DataValidationError(
+            "the receptor-atom-types family needs the atom_types mapping "
+            "(the receptor/prepare report answers it)"
+        )
+    return plot_receptor_atom_types(
+        req.atom_types,
+        **({} if req.title is None else {"title": req.title}),
+    )
+
+
+@router.post("/figures/{family}")
+def docking_figure(family: str, req: DockFigureRequest, request: Request) -> dict:
+    """Render one docking figure family as a registered artifact.
+
+    DOCK-4 (the roadmap's row 27): ``viz/docking_plots.py``'s six
+    figure engines, unreachable from any route until now, served
+    through the shared ``export_figure`` four-format stack; the
+    registered artifact rides the existing artifact-row download lane
+    (digest-verified).  Rendering is sub-second matplotlib — the sync
+    figure-lane pattern every ``routes/visualization.py`` figure rides.
+    """
+    if family not in DOCKING_FIGURE_FAMILIES:
+        raise DataValidationError(
+            f"unknown docking figure family {family!r}; the served "
+            f"families are: {', '.join(DOCKING_FIGURE_FAMILIES)}"
+        )
+    store = request.app.state.artifact_store
+    try:
+        figure = _render_docking_figure(family, req)
+        extension = _FIGURE_EXTENSIONS[req.format]
+        with tempfile.TemporaryDirectory(prefix="pharmaml-dock-fig-") as tmp:
+            target = Path(tmp) / f"figure{extension}"
+            result = export_figure(figure, target, dpi=float(req.dpi))
+            data = target.read_bytes()
+    except (DockingError, DependencyError, DataValidationError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    record = store.register(
+        kind="figure",
+        filename=f"docking-{family}{extension}",
+        content_type=_FIGURE_CONTENT_TYPES[extension],
+        data=data,
+        meta={
+            "family": family,
+            "format": result.format,
+            "width": result.width,
+            "height": result.height,
+            "dpi": req.dpi,
+            "export_warnings": list(result.warnings or []),
+        },
+    )
+    return {"family": family, "artifact": record.view()}
 
 
 def _dock_body(

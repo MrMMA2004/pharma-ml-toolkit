@@ -68,6 +68,8 @@ type SteadyStateRequest = components["schemas"]["SteadyStateRequest"];
 type IvBolusRequest = components["schemas"]["IvBolusRequest"];
 type BatemanRequest = components["schemas"]["BatemanRequest"];
 type SuperpositionRequest = components["schemas"]["SuperpositionRequest"];
+type OdeEvent = components["schemas"]["OdeEvent"];
+type OdeRequest = components["schemas"]["OdeRequest"];
 type PbpkRequest = components["schemas"]["PbpkRequest"];
 type PdRequest = components["schemas"]["PdRequest"];
 type PopulationRequest = components["schemas"]["PopulationRequest"];
@@ -166,6 +168,49 @@ export interface SuperpositionResponse {
   readonly n_doses: number;
   readonly n_points: number;
   readonly concentration: readonly number[];
+}
+
+/** One dosing record — the engine's own `Event` vocabulary. */
+export interface OdeEventOptions {
+  readonly time: number;
+  readonly amt: number;
+  readonly rate?: number;
+  /** The dosing compartment (the model's own state name; the model's
+   * first declared state when omitted). */
+  readonly cmt?: string | null;
+  /** The inter-dose interval + the extra-dose count (the regimen
+   * grammar: one row can carry a whole b.i.d. course). */
+  readonly ii?: number;
+  readonly addl?: number;
+  readonly evid?: 1 | 3;
+}
+
+/** `POST /api/v1/pkpd/ode` — PK-2, the custom compartmental model. */
+export interface OdeOptions {
+  /** The engine's own RxODE-style model source (``d/dt(...)`` lines,
+   * parameter assignments, declared outputs). */
+  readonly model: string;
+  readonly params?: Readonly<Record<string, number>> | null;
+  readonly events: readonly OdeEventOptions[];
+  readonly times: readonly number[];
+  /** The column (a state or a declared output) whose series feeds the
+   * NCA-on-top. */
+  readonly ncaColumn?: string | null;
+  readonly method?: "rk4" | "euler";
+  readonly h?: number;
+}
+
+/** The `POST /api/v1/pkpd/ode` answer — the profile arrays. */
+export interface OdeResponse {
+  readonly states: readonly string[];
+  readonly n_points: number;
+  readonly times: readonly number[];
+  readonly profiles: Readonly<Record<string, readonly number[]>>;
+  readonly outputs: Readonly<Record<string, readonly number[]>> | null;
+  readonly nca: {
+    readonly column: string;
+    readonly summary: Readonly<Record<string, number>>;
+  } | null;
 }
 
 /**
@@ -442,6 +487,41 @@ export const pkpdApi = {
       request,
     )) as Record<string, unknown>;
     return parseSuperpositionResponse(raw, "superposition");
+  },
+
+  /**
+   * `POST /api/v1/pkpd/ode` — PK-2: the generic compartmental ODE
+   * lane over the REAL `ODEModel` + `solve_ode` engines (the
+   * event-table grammar: bolus, infusion, `ii`/`addl` regimens,
+   * missed doses as zero-`amt` events), with the NCA-on-top over
+   * the requested column.
+   */
+  async ode(options: OdeOptions): Promise<OdeResponse> {
+    const events: OdeEvent[] = options.events.map((row) => ({
+      time: row.time,
+      amt: row.amt,
+      rate: row.rate ?? 0,
+      cmt: row.cmt ?? null,
+      ii: row.ii ?? 0,
+      addl: row.addl ?? 0,
+      evid: row.evid ?? 1,
+    }));
+    const request: OdeRequest = {
+      model: options.model,
+      params: options.params
+        ? (options.params as OdeRequest["params"])
+        : null,
+      events: events as OdeRequest["events"],
+      times: [...options.times],
+      nca_column: options.ncaColumn ?? null,
+      method: options.method ?? "rk4",
+      h: options.h ?? 0.02,
+    };
+    const raw = (await api.post(
+      "/api/v1/pkpd/ode",
+      request,
+    )) as Record<string, unknown>;
+    return parseOdeResponse(raw, "ode");
   },
 
   /**
@@ -901,6 +981,70 @@ export function parseIvBolusResponse(
     ke,
     n_points: n,
     concentration: numberArray(r["concentration"], `${what} concentration`, 1, 10000),
+  };
+}
+
+/** Narrow a named number-array record (the ODE profiles/outputs). */
+function numberArrayRecord(
+  raw: unknown,
+  what: string,
+): Readonly<Record<string, readonly number[]>> {
+  const r = expectObject(raw, what);
+  const out: Record<string, readonly number[]> = {};
+  for (const [key, value] of Object.entries(r)) {
+    out[key] = numberArray(
+      value,
+      `${what}[${key}]`,
+      1,
+      10000,
+    );
+  }
+  return out;
+}
+
+/** Narrow the `POST /ode` answer (PK-2 — the profile arrays + NCA). */
+export function parseOdeResponse(
+  raw: unknown,
+  what: string,
+): OdeResponse {
+  const r = expectObject(raw, what);
+  const states: string[] = [];
+  if (Array.isArray(r["states"])) {
+    for (const s of r["states"]) {
+      states.push(asString(s));
+    }
+  } else {
+    throw new Error(`${what}: states is not an array`);
+  }
+  const n = asNumber(r["n_points"]);
+  if (n === null) {
+    throw new Error(`${what}: n_points is not a finite number`);
+  }
+  const times = numberArray(r["times"], `${what} times`, 1, 10000);
+  let outputs: Readonly<Record<string, readonly number[]>> | null = null;
+  if (r["outputs"] !== null && r["outputs"] !== undefined) {
+    outputs = numberArrayRecord(r["outputs"], `${what} outputs`);
+  }
+  let nca: OdeResponse["nca"] = null;
+  if (r["nca"] !== null && r["nca"] !== undefined) {
+    const nr = expectObject(r["nca"], `${what} nca`);
+    const summary = expectObject(nr["summary"], `${what} nca summary`);
+    const numbers: Record<string, number> = {};
+    for (const [key, value] of Object.entries(summary)) {
+      const v = asNumberOrNull(value);
+      if (v !== null) {
+        numbers[key] = v;
+      }
+    }
+    nca = { column: asString(nr["column"]), summary: numbers };
+  }
+  return {
+    states,
+    n_points: n,
+    times,
+    profiles: numberArrayRecord(r["profiles"], `${what} profiles`),
+    outputs,
+    nca,
   };
 }
 

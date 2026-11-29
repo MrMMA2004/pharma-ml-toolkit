@@ -1030,6 +1030,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/docking/figures/{family}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Docking Figure
+         * @description Render one docking figure family as a registered artifact.
+         *
+         *     DOCK-4 (the roadmap's row 27): ``viz/docking_plots.py``'s six
+         *     figure engines, unreachable from any route until now, served
+         *     through the shared ``export_figure`` four-format stack; the
+         *     registered artifact rides the existing artifact-row download lane
+         *     (digest-verified).  Rendering is sub-second matplotlib — the sync
+         *     figure-lane pattern every ``routes/visualization.py`` figure rides.
+         */
+        post: operations["docking_figure_api_v1_docking_figures__family__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/docking/ligand/pdbqt": {
         parameters: {
             query?: never;
@@ -2112,6 +2139,35 @@ export interface paths {
         put?: never;
         /** Nca */
         post: operations["nca_api_v1_pkpd_nca_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pkpd/ode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ode
+         * @description Simulate a custom compartmental model under a dosing event table.
+         *
+         *     PK-2 (the roadmap's row 28): the closed-form one-compartment
+         *     family this router has always served (iv-bolus, bateman,
+         *     superposition) cannot express multi-compartment models with
+         *     arbitrary dosing events — oral + infusion + missed doses,
+         *     lagged absorption, resets.  ``pharmaml.pharma.odesim`` implements
+         *     the whole semantics (``ODEModel`` + ``solve_ode`` + the
+         *     ``EventSchedule`` grammar); this route is the lane the engines
+         *     were always missing.
+         */
+        post: operations["ode_api_v1_pkpd_ode_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3843,6 +3899,78 @@ export interface components {
              */
             weight_decay: number;
         };
+        /**
+         * DockFigureRequest
+         * @description One figure render across the six docking families.
+         *
+         *     The family-specific fields ride one request model (the unused
+         *     fields are ignored per family); the summary-frame families take
+         *     the rows the dock/parse routes answer (``folder`` + the energy
+         *     column vocabulary :func:`plot_energy_distribution` pins), the
+         *     contact families take the SAME atom-spec rows the ``/contacts``
+         *     route takes (contacts are recomputed through the REAL
+         *     ``compute_contacts`` — the engine's own empty-map 422 surfaces
+         *     verbatim), and ``receptor-atom-types`` takes the ``atom_types``
+         *     mapping the receptor/prepare report answers.
+         */
+        DockFigureRequest: {
+            /**
+             * Atom Level
+             * @default false
+             */
+            atom_level: boolean;
+            /** Atom Types */
+            atom_types?: {
+                [key: string]: number;
+            } | null;
+            /**
+             * Bins
+             * @default 20
+             */
+            bins: number;
+            /**
+             * Bits
+             * @default false
+             */
+            bits: boolean;
+            /**
+             * Consensus Column
+             * @default consensus
+             */
+            consensus_column: string;
+            /**
+             * Cutoff
+             * @default 5
+             */
+            cutoff: number;
+            /**
+             * Dpi
+             * @default 150
+             */
+            dpi: number;
+            /** Energy Column */
+            energy_column?: string | null;
+            /**
+             * Format
+             * @default PNG
+             * @enum {string}
+             */
+            format: "PNG" | "SVG" | "TIFF" | "JPEG";
+            /** Identity Column */
+            identity_column?: string | null;
+            /** Ligand */
+            ligand?: components["schemas"]["ContactAtomSpec"][] | null;
+            /** Receptor */
+            receptor?: components["schemas"]["ContactAtomSpec"][] | null;
+            /** Rows */
+            rows?: {
+                [key: string]: unknown;
+            }[] | null;
+            /** Title */
+            title?: string | null;
+            /** Top N */
+            top_n?: number | null;
+        };
         /** DockRequest */
         DockRequest: {
             /**
@@ -4956,6 +5084,91 @@ export interface components {
                 [key: string]: number;
             };
         };
+        /**
+         * OdeEvent
+         * @description One dosing record — the engine's own ``Event`` vocabulary.
+         *
+         *     ``rate > 0`` makes the record an infusion running for
+         *     ``amt / rate`` hours (the mrgsolve duration rule); ``rate == 0``
+         *     is a bolus.  ``ii`` + ``addl`` schedule identical extra doses
+         *     every ``ii`` hours after this one (the b.i.d./q.d. regimen
+         *     grammar); ``evid`` 3 is the RxODE reset record.  A zero-``amt``
+         *     event is a missed dose — the engine adds nothing, the profile
+         *     shows the honest decay.
+         */
+        OdeEvent: {
+            /**
+             * Addl
+             * @default 0
+             */
+            addl: number;
+            /**
+             * Amt
+             * @default 0
+             */
+            amt: number;
+            /** Cmt */
+            cmt?: (string | number) | null;
+            /**
+             * Evid
+             * @default 1
+             * @enum {integer}
+             */
+            evid: 1 | 3;
+            /**
+             * Ii
+             * @default 0
+             */
+            ii: number;
+            /**
+             * Rate
+             * @default 0
+             */
+            rate: number;
+            /**
+             * Time
+             * @default 0
+             */
+            time: number;
+        };
+        /**
+         * OdeRequest
+         * @description PK-2 — a compartment structure + an event list + a time grid.
+         *
+         *     The model is the engine's own RxODE-style source (``d/dt(...)``
+         *     lines, ``cmt(...)`` declarations, parameter assignments — the
+         *     ``ODEModel`` grammar); ``params`` overrides the source's own
+         *     values (the ETA lane).  The answer carries the per-state profile
+         *     arrays over the requested grid, the model's own outputs when
+         *     declared, and — when ``nca_column`` names one of them — the NCA
+         *     summary over that series (``nca_summary`` applied to the simulated
+         *     profile, the roadmap's NCA-on-top).
+         */
+        OdeRequest: {
+            /** Events */
+            events: components["schemas"]["OdeEvent"][];
+            /**
+             * H
+             * @default 0.02
+             */
+            h: number;
+            /**
+             * Method
+             * @default rk4
+             * @enum {string}
+             */
+            method: "rk4" | "euler";
+            /** Model */
+            model: string;
+            /** Nca Column */
+            nca_column?: string | null;
+            /** Params */
+            params?: {
+                [key: string]: number;
+            } | null;
+            /** Times */
+            times: number[];
+        };
         /** OptimizeRequest */
         OptimizeRequest: {
             /** Column */
@@ -5396,6 +5609,12 @@ export interface components {
              * @default receptor.pdbqt
              */
             filename: string;
+            /**
+             * Format
+             * @default pdbqt
+             * @enum {string}
+             */
+            format: "pdbqt" | "pdb";
             /**
              * Keep Hetatm
              * @default false
@@ -8338,6 +8557,43 @@ export interface operations {
             };
         };
     };
+    docking_figure_api_v1_docking_figures__family__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                family: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DockFigureRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     ligand_pdbqt_api_v1_docking_ligand_pdbqt_post: {
         parameters: {
             query?: never;
@@ -10251,6 +10507,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["NcaRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ode_api_v1_pkpd_ode_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OdeRequest"];
             };
         };
         responses: {

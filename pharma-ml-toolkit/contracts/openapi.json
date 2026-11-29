@@ -1928,6 +1928,173 @@
         "title": "DiffusionTrainRequest",
         "type": "object"
       },
+      "DockFigureRequest": {
+        "description": "One figure render across the six docking families.\n\nThe family-specific fields ride one request model (the unused\nfields are ignored per family); the summary-frame families take\nthe rows the dock/parse routes answer (``folder`` + the energy\ncolumn vocabulary :func:`plot_energy_distribution` pins), the\ncontact families take the SAME atom-spec rows the ``/contacts``\nroute takes (contacts are recomputed through the REAL\n``compute_contacts`` \u2014 the engine's own empty-map 422 surfaces\nverbatim), and ``receptor-atom-types`` takes the ``atom_types``\nmapping the receptor/prepare report answers.",
+        "properties": {
+          "atom_level": {
+            "default": false,
+            "title": "Atom Level",
+            "type": "boolean"
+          },
+          "atom_types": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Atom Types"
+          },
+          "bins": {
+            "default": 20,
+            "maximum": 1000.0,
+            "minimum": 1.0,
+            "title": "Bins",
+            "type": "integer"
+          },
+          "bits": {
+            "default": false,
+            "title": "Bits",
+            "type": "boolean"
+          },
+          "consensus_column": {
+            "default": "consensus",
+            "maxLength": 64,
+            "title": "Consensus Column",
+            "type": "string"
+          },
+          "cutoff": {
+            "default": 5.0,
+            "exclusiveMinimum": 0.0,
+            "maximum": 20.0,
+            "title": "Cutoff",
+            "type": "number"
+          },
+          "dpi": {
+            "default": 150,
+            "maximum": 300.0,
+            "minimum": 72.0,
+            "title": "Dpi",
+            "type": "integer"
+          },
+          "energy_column": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Energy Column"
+          },
+          "format": {
+            "default": "PNG",
+            "enum": [
+              "PNG",
+              "SVG",
+              "TIFF",
+              "JPEG"
+            ],
+            "title": "Format",
+            "type": "string"
+          },
+          "identity_column": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Identity Column"
+          },
+          "ligand": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ContactAtomSpec"
+                },
+                "maxItems": 400,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ligand"
+          },
+          "receptor": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ContactAtomSpec"
+                },
+                "maxItems": 400,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Receptor"
+          },
+          "rows": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "maxItems": 2000,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rows"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "top_n": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top N"
+          }
+        },
+        "title": "DockFigureRequest",
+        "type": "object"
+      },
       "DockRequest": {
         "properties": {
           "center": {
@@ -4227,6 +4394,155 @@
         "title": "ObjectiveRequest",
         "type": "object"
       },
+      "OdeEvent": {
+        "description": "One dosing record \u2014 the engine's own ``Event`` vocabulary.\n\n``rate > 0`` makes the record an infusion running for\n``amt / rate`` hours (the mrgsolve duration rule); ``rate == 0``\nis a bolus.  ``ii`` + ``addl`` schedule identical extra doses\nevery ``ii`` hours after this one (the b.i.d./q.d. regimen\ngrammar); ``evid`` 3 is the RxODE reset record.  A zero-``amt``\nevent is a missed dose \u2014 the engine adds nothing, the profile\nshows the honest decay.",
+        "properties": {
+          "addl": {
+            "default": 0,
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Addl",
+            "type": "integer"
+          },
+          "amt": {
+            "default": 0.0,
+            "maximum": 1000000000.0,
+            "minimum": 0.0,
+            "title": "Amt",
+            "type": "number"
+          },
+          "cmt": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "integer"
+                  }
+                ],
+                "maxLength": 32
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cmt"
+          },
+          "evid": {
+            "default": 1,
+            "enum": [
+              1,
+              3
+            ],
+            "title": "Evid",
+            "type": "integer"
+          },
+          "ii": {
+            "default": 0.0,
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Ii",
+            "type": "number"
+          },
+          "rate": {
+            "default": 0.0,
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Rate",
+            "type": "number"
+          },
+          "time": {
+            "default": 0.0,
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Time",
+            "type": "number"
+          }
+        },
+        "title": "OdeEvent",
+        "type": "object"
+      },
+      "OdeRequest": {
+        "description": "PK-2 \u2014 a compartment structure + an event list + a time grid.\n\nThe model is the engine's own RxODE-style source (``d/dt(...)``\nlines, ``cmt(...)`` declarations, parameter assignments \u2014 the\n``ODEModel`` grammar); ``params`` overrides the source's own\nvalues (the ETA lane).  The answer carries the per-state profile\narrays over the requested grid, the model's own outputs when\ndeclared, and \u2014 when ``nca_column`` names one of them \u2014 the NCA\nsummary over that series (``nca_summary`` applied to the simulated\nprofile, the roadmap's NCA-on-top).",
+        "properties": {
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/OdeEvent"
+            },
+            "maxItems": 1000,
+            "minItems": 1,
+            "title": "Events",
+            "type": "array"
+          },
+          "h": {
+            "default": 0.02,
+            "exclusiveMinimum": 0.0,
+            "maximum": 1.0,
+            "title": "H",
+            "type": "number"
+          },
+          "method": {
+            "default": "rk4",
+            "enum": [
+              "rk4",
+              "euler"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "model": {
+            "maxLength": 20000,
+            "minLength": 1,
+            "title": "Model",
+            "type": "string"
+          },
+          "nca_column": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nca Column"
+          },
+          "params": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "maxProperties": 64,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Params"
+          },
+          "times": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 10000,
+            "minItems": 1,
+            "title": "Times",
+            "type": "array"
+          }
+        },
+        "required": [
+          "model",
+          "events",
+          "times"
+        ],
+        "title": "OdeRequest",
+        "type": "object"
+      },
       "OptimizeRequest": {
         "properties": {
           "column": {
@@ -5120,6 +5436,15 @@
           "filename": {
             "default": "receptor.pdbqt",
             "title": "Filename",
+            "type": "string"
+          },
+          "format": {
+            "default": "pdbqt",
+            "enum": [
+              "pdbqt",
+              "pdb"
+            ],
+            "title": "Format",
             "type": "string"
           },
           "keep_hetatm": {
@@ -9453,6 +9778,61 @@
         ]
       }
     },
+    "/api/v1/docking/figures/{family}": {
+      "post": {
+        "description": "Render one docking figure family as a registered artifact.\n\nDOCK-4 (the roadmap's row 27): ``viz/docking_plots.py``'s six\nfigure engines, unreachable from any route until now, served\nthrough the shared ``export_figure`` four-format stack; the\nregistered artifact rides the existing artifact-row download lane\n(digest-verified).  Rendering is sub-second matplotlib \u2014 the sync\nfigure-lane pattern every ``routes/visualization.py`` figure rides.",
+        "operationId": "docking_figure_api_v1_docking_figures__family__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "family",
+            "required": true,
+            "schema": {
+              "title": "Family",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DockFigureRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Docking Figure Api V1 Docking Figures  Family  Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Docking Figure",
+        "tags": [
+          "docking"
+        ]
+      }
+    },
     "/api/v1/docking/ligand/pdbqt": {
       "post": {
         "operationId": "ligand_pdbqt_api_v1_docking_ligand_pdbqt_post",
@@ -11833,6 +12213,50 @@
           }
         },
         "summary": "Nca",
+        "tags": [
+          "pkpd"
+        ]
+      }
+    },
+    "/api/v1/pkpd/ode": {
+      "post": {
+        "description": "Simulate a custom compartmental model under a dosing event table.\n\nPK-2 (the roadmap's row 28): the closed-form one-compartment\nfamily this router has always served (iv-bolus, bateman,\nsuperposition) cannot express multi-compartment models with\narbitrary dosing events \u2014 oral + infusion + missed doses,\nlagged absorption, resets.  ``pharmaml.pharma.odesim`` implements\nthe whole semantics (``ODEModel`` + ``solve_ode`` + the\n``EventSchedule`` grammar); this route is the lane the engines\nwere always missing.",
+        "operationId": "ode_api_v1_pkpd_ode_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OdeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Ode Api V1 Pkpd Ode Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ode",
         "tags": [
           "pkpd"
         ]

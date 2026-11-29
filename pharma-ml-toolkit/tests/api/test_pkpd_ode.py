@@ -1,0 +1,229 @@
+"""PK-2 (the roadmap's row 28) — the generic compartmental ODE
+simulation lane over ``POST /api/v1/pkpd/ode``.
+
+``pharmaml.pharma.odesim`` implements ``ODEModel``/``solve_ode``/the
+``EventSchedule`` event grammar (bolus, infusion, ``ii``/``addl``
+regimens, resets), and ``eventtable.py`` adds the steady-state helpers
+— while ``routes/pkpd.py`` only ever served the closed-form
+one-compartment family (iv-bolus, bateman, superposition) and the fixed
+MinimalPBPK.  Multi-compartment models with arbitrary dosing events
+(oral + infusion + missed doses) were unreachable from the API.  This
+route is the lane the engines were always missing.
+
+The roadmap's own acceptance clauses:
+
+* an event-table b.i.d. regimen's steady-state trough matches the
+  engine's own ``find_steady_state`` within tolerance on a seeded
+  fixture;
+* a missed-dose event is honored (a zero-``amt`` event adds nothing —
+  the engine's own semantics, the profile shows the honest decay);
+* the NCA-on-top applies ``nca_summary`` to the simulated series.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+import pytest
+from fastapi.testclient import TestClient
+
+from pharmaml.api import create_app
+from pharmaml.pharma.eventtable import find_steady_state
+
+TEST_TOKEN = "test-session-token-0123456789"
+
+#: the seeded one-compartment IV fixture: kel = 0.15 /h
+ONE_CMT = "d/dt(centr) = -kel * centr; kel = 0.15"
+KEL = 0.15
+
+
+@pytest.fixture()
+def client():
+    app = create_app(token=TEST_TOKEN)
+    with TestClient(app, base_url="http://127.0.0.1") as tc:
+        yield tc
+
+
+def auth_headers():
+    return {"X-Session-Token": TEST_TOKEN}
+
+
+def _ode(client, **body):
+    return client.post(
+        "/api/v1/pkpd/ode", headers=auth_headers(), json=body
+    )
+
+
+class TestOdeLane:
+
+    def test_bid_regimen_trough_matches_find_steady_state(self, client):
+        """The roadmap's own clause: the simulated b.i.d. steady-state
+        trough equals the engine's own find_steady_state answer."""
+        ii = 12.0
+        dose = 100.0
+        # 60 doses every 12 h (0..708); t=720 is the full interval past
+        # the last dose — the pre-dose trough of the converged cycle
+        r = _ode(
+            client,
+            model=ONE_CMT,
+            events=[{"time": 0.0, "amt": dose, "ii": ii, "addl": 59}],
+            times=[720.0],
+        )
+        assert r.status_code == 200, r.text
+        simulated_trough = r.json()["profiles"]["centr"][0]
+
+        # the engine's own steady-state answer over the SAME numeric rhs
+        rhs = lambda t, y: -KEL * y
+        ss = find_steady_state(
+            rhs, np.array([0.0]), dose=dose, ii=ii
+        )
+        assert ss["doses"] > 3
+        assert simulated_trough == pytest.approx(ss["trough"], rel=0.001)
+
+    def test_missed_dose_event_is_honored(self, client):
+        """A zero-``amt`` event adds nothing (the engine's own
+        semantics): the profile decays through the missed interval
+        exactly like the single-dose continuation."""
+        t_eval = [11.9, 23.9]
+        # the missed regimen: dose at 0, a zero-amount event at 12
+        missed = _ode(
+            client,
+            model=ONE_CMT,
+            events=[
+                {"time": 0.0, "amt": 100.0},
+                {"time": 12.0, "amt": 0.0},
+            ],
+            times=t_eval,
+        )
+        assert missed.status_code == 200, missed.text
+        # the single-dose control: no event at 12 at all
+        control = _ode(
+            client,
+            model=ONE_CMT,
+            events=[{"time": 0.0, "amt": 100.0}],
+            times=t_eval,
+        )
+        assert control.status_code == 200, control.text
+        got = missed.json()["profiles"]["centr"]
+        want = control.json()["profiles"]["centr"]
+        # the zero-amount event changed nothing vs the pure decay
+        assert got[0] == pytest.approx(want[0])
+        assert got[1] == pytest.approx(want[1])
+        # and the 24 h value is the honest single-bolus decay
+        assert got[1] == pytest.approx(100.0 * np.exp(-KEL * 23.9), rel=1e-4)
+
+    def test_two_compartment_oral_model(self, client):
+        """The multi-compartment case the closed forms cannot express: a
+        depot -> centr oral model with a concentration output."""
+        model = (
+            "d/dt(depot) = -KA * depot; "
+            "d/dt(centr) = KA * depot - KE * centr; "
+            "C2 = centr / V; "
+            "KA = 1.0; KE = 0.3; V = 10.0"
+        )
+        grid = [round(0.25 * i, 2) for i in range(49)]  # 0..12 h
+        r = _ode(
+            client,
+            model=model,
+            events=[{"time": 0.0, "amt": 100.0, "cmt": "depot"}],
+            times=grid,
+        )
+        assert r.status_code == 200, r.text
+        payload = r.json()
+        assert payload["states"] == ["depot", "centr"]
+        assert set(payload["profiles"]) == {"depot", "centr"}
+        # the declared output rides the answer
+        assert "C2" in payload["outputs"]
+        depot = payload["profiles"]["depot"]
+        centr = payload["profiles"]["centr"]
+        # the depot only falls; the central compartment rises then falls
+        assert depot[0] == pytest.approx(100.0)
+        assert all(depot[i + 1] <= depot[i] + 1e-9 for i in range(len(depot) - 1))
+        assert max(centr) > 0.0 and centr.index(max(centr)) < len(centr) - 1
+        # the output is the engine's own arithmetic
+        assert payload["outputs"]["C2"][1] == pytest.approx(centr[1] / 10.0, rel=1e-6)
+
+    def test_infusion_event(self, client):
+        """rate > 0 rides the mrgsolve duration rule (amt / rate)."""
+        r = _ode(
+            client,
+            model=ONE_CMT,
+            events=[{"time": 0.0, "amt": 300.0, "rate": 30.0}],
+            times=[5.0, 10.0, 20.0],
+        )
+        assert r.status_code == 200, r.text
+        v = r.json()["profiles"]["centr"]
+        # rising through the 10 h infusion, decaying after the off
+        assert v[0] < v[1]
+        assert v[2] < v[1]
+
+    def test_nca_on_top_over_a_concentration_output(self, client):
+        """The NCA-on-top: nca_summary applied to the simulated series
+        (the output is where a concentration lives)."""
+        model = (
+            "d/dt(centr) = -kel * centr; C2 = centr / V; kel = 0.25; V = 2.0"
+        )
+        grid = [round(0.5 * i, 1) for i in range(49)]  # 0..24 h
+        r = _ode(
+            client,
+            model=model,
+            events=[{"time": 0.0, "amt": 100.0}],
+            times=grid,
+            nca_column="C2",
+        )
+        assert r.status_code == 200, r.text
+        payload = r.json()
+        nca = payload["nca"]
+        assert nca["column"] == "C2"
+        summary = nca["summary"]
+        c2 = payload["outputs"]["C2"]
+        # the NCA's own Cmax is the series' maximum (post-dose row 0)
+        assert summary["Cmax"] == pytest.approx(max(c2), rel=1e-9)
+        assert summary["Tmax"] == pytest.approx(grid[c2.index(max(c2))])
+        # a positive series: the AUC is finite and positive
+        assert summary["AUC"] > 0.0
+
+    def test_unknown_nca_column_422(self, client):
+        r = _ode(
+            client,
+            model=ONE_CMT,
+            events=[{"time": 0.0, "amt": 100.0}],
+            times=[1.0],
+            nca_column="bogus",
+        )
+        assert r.status_code == 422
+        detail = r.json()["detail"]
+        assert "bogus" in detail and "centr" in detail
+
+    def test_model_without_odes_422(self, client):
+        r = _ode(
+            client,
+            model="kel = 0.15",
+            events=[{"time": 0.0, "amt": 100.0}],
+            times=[1.0],
+        )
+        assert r.status_code == 422
+        assert "d/dt" in r.json()["detail"]
+
+    def test_euler_method_lane(self, client):
+        """The teaching comparison: euler integrates the same system
+        (a looser answer, still the honest physics)."""
+        r = _ode(
+            client,
+            model=ONE_CMT,
+            events=[{"time": 0.0, "amt": 100.0}],
+            times=[8.0],
+            method="euler",
+            h=0.01,
+        )
+        assert r.status_code == 200, r.text
+        got = r.json()["profiles"]["centr"][0]
+        want = 100.0 * np.exp(-KEL * 8.0)
+        assert got == pytest.approx(want, rel=0.05)
+
+    def test_catalog_names_the_ode_lane(self, client):
+        r = client.get("/api/v1/pkpd/catalog", headers=auth_headers())
+        assert r.status_code == 200
+        groups = r.json()["groups"]
+        models = next(g for g in groups if g["group"] == "models")
+        assert "/ode" in models["routes"]
+        assert "odesim" in models["backend"]

@@ -104,7 +104,7 @@ def test_the_contract_carries_the_seven_new_paths() -> None:
     # rl-optimize path); 152 -> 153 by the r385 GEN-4 mcts-optimize path
     # 153 -> 155 by the r385 sixth 3-item set (the DOCK-2 campaign pair: the
     # POST /api/v1/docking/campaign run path + the GET census read path)
-    assert len(paths) == 158, f"the contract drifted: {len(paths)} paths "  # trued r388: +1 the DS-5 endpoint path
+    assert len(paths) == 160, f"the contract drifted: {len(paths)} paths "  # trued r389: +2 the DOCK-4 figures path + the PK-2 ode path
     # 87 by the r365 part18 lanes; 87 -> 96 by the r367 part18 §5
     # DL architecture expansion (the four pairs' request DTOs)
     # 96 -> 97 by the r375 ML-3 train-lane split section (the
@@ -120,7 +120,7 @@ def test_the_contract_carries_the_seven_new_paths() -> None:
     # 107 -> 108 by the r385 GEN-4 MctsOptimizeRequest DTO
     # 108 -> 110 by the r385 sixth 3-item set (the DOCK-2 CampaignRequest +
     # PdbqtLigand DTOs; MctsOptimizeRequest rode the 107 -> 108 GEN-4 export)
-    assert len(schema["components"]["schemas"]) == 111  # trued r388: +1 the EndpointRequest DTO
+    assert len(schema["components"]["schemas"]) == 114  # trued r389: +3 the DockFigureRequest + OdeEvent + OdeRequest DTOs
     for path in (
         "/api/v1/rsm/registry",
         "/api/v1/rsm/design",

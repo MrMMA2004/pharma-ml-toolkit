@@ -38,12 +38,13 @@ SRC = Path(__file__).resolve().parent.parent / "src" / "pharmaml"
 #: The doctest-only library-surface modules (A-6, ground-truthed by
 #: the AST import scan on the round-304 tree; re-trued round 315:
 #: ml.admet gained its internal consumer pharmaml.api.routes.admet at
-#: r314 and left the doctest-only tier; the census documents the
-#: remaining set).
+#: r314 and left the doctest-only tier; re-trued round 389:
+#: pharmaml.pharma.odesim gained its internal consumer
+#: pharmaml.api.routes.pkpd at r389 (the PK-2 /pkpd/ode lane) and
+#: left the tier; the census documents the remaining set).
 LIBRARY_SURFACE_MODULES: tuple[str, ...] = (
     "pharmaml.pharma.fih",
     "pharmaml.pharma.pkstats",
-    "pharmaml.pharma.odesim",
     "pharmaml.biology.association",
     "pharmaml.ml.lime",
     "pharmaml.ml.dataset",
@@ -145,7 +146,9 @@ class TestLibrarySurfaceModules:
     named set is pinned, because those are the ones whose
     "doctest-only coverage" tier the census documents. Re-trued at
     r315: ml.admet gained its internal consumer routes/admet.py at
-    r314 and left the tier.)
+    r314 and left the tier. Re-trued at r389: pharmaml.pharma.odesim
+    gained its internal consumer routes/pkpd.py at r389 — the PK-2
+    /pkpd/ode lane — and left the tier.)
     """
 
     @pytest.mark.parametrize("module", LIBRARY_SURFACE_MODULES)

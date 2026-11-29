@@ -560,7 +560,7 @@ capabilities the route never forwards.
 | Field | Entry |
 | --- | --- |
 | ID / Feature | DOCK-3 — Accept a raw PDB (not only PDBQT) in `/docking/receptor/prepare` |
-| Current status | Partial (engine branch Implemented; route takes PDBQT text only) |
+| Current status | **Implemented (round 389, v1.2.260)** — the `format: Literal["pdbqt","pdb"]` toggle on `POST /docking/receptor/prepare`: the pdb lane writes the pasted text as `<stem>.pdb` in the temp workspace (basename-only, never a path) so the REAL `prepare_protein` takes its own suffix-keyed Meeko branch — the crambin fixture answers `mode: "meeko"` with the engine's own audit numbers (327 in / 394 out / 67 template polar H) — while the pdbqt lane stays byte-identical (the explicit toggle and the omitted field answer the same report and the same artifact sha, the regression pin); the artifact meta carries the lane (`format` + the report's own `mode`), the Prepare Receptor stage's format select (the passthrough default, the Meeko lane option) forwards the live value, and the report card's own `mode` line tells the UI which branch ran — pinned by `tests/api/test_docking_receptor_format.py` (5 API tests: the Meeko-lane crambin pin, the stem-rewrite + traversal guard, the byte-identical regression, the empty-text 422, the bogus-literal schema refusal), the component vitest pair (3 tests), and the drift guard `tests/test_frontend_docking_receptor_format.py` |
 | Problem | `docking/receptor.py`'s `prepare_protein` "imports a protein from a PDB file (or an already-prepared PDBQT)", typing and charging via Meeko (`source: "meeko"`) — but `routes/docking.py:132` `ReceptorPrepareRequest` has `pdbqt_text` + `filename: str = "receptor.pdbqt"` only; a user with a banked PDB must convert externally before the toolkit can touch it, and the engine's PDB branch is dead code from the API's perspective. |
 | Proposed solution | Add `format: Literal["pdbqt","pdb"]` to the request; for `pdb` the temp workspace writes the text as `.pdb` and the same `prepare_protein` call runs its Meeko branch (meeko is a pinned dependency, `pyproject.toml:49`); the response's `report.source` (`"meeko"`) tells the UI which path ran. The Prepare Receptor stage gains a format toggle. |
 | Scientific value | Receptors arrive as PDB files; the Meeko branch preserves AD4 typing/charges rather than asking the user to hand-prepare. |
@@ -576,7 +576,7 @@ capabilities the route never forwards.
 | Field | Entry |
 | --- | --- |
 | ID / Feature | DOCK-4 — Serve `viz/docking_plots.py` (energy distribution, top ligands, contact map, PLIF heatmap) |
-| Current status | Partial (figure engines Implemented; no route serves them; no UI) |
+| Current status | **Implemented (round 389, v1.2.260)** — the `POST /api/v1/docking/figures/{family}` route serves the six `viz/docking_plots.py` figure families through the REAL engines + the shared `export_figure` four-format stack, each render registered as a `figure` artifact riding the existing digest-verified download lane: the summary-frame families take the scan-vocabulary rows (`folder` + `best_lowest_energy`) the dock/parse routes answer, the contact families take the SAME atom-spec rows the `/contacts` route takes (contacts recomputed server-side through the REAL `compute_contacts` — an empty contact set is the engine's own honest `_check_contacts` 422, never a blank figure), `receptor-atom-types` takes the `atom_types` mapping the receptor/prepare report answers; the Inspect Poses stage gains the "Plot energy distribution" button (the pose→scan adapter: one row per finite-affinity pose) + the page-level figure-format select, the Analyze Interactions stage gains the "Plot contact map" + "Plot PLIF heatmap" buttons, both stages' results riding the artifact-row cards — pinned by `tests/api/test_docking_figures.py` (13 API tests: the 5-row energy-distribution digest contract — the downloaded bytes hash to the view's sha256 —, the SVG lane, the empty-contacts 422, the per-family registers, the unknown-family 422 naming the served vocabulary), the component vitest trio (the disabled-state, the scan adapter, the contact-map lane), and the drift guard `tests/test_frontend_docking_figures.py` |
 | Problem | `src/pharmaml/viz/docking_plots.py` implements seven families — `plot_receptor_atom_types`, `plot_energy_distribution`, `plot_top_ligands`, `plot_consensus_ranking`, `plot_contact_map`, `plot_plif_heatmap` (+ the input-checked `plot_*` contract) — while `routes/visualization.py` serves statplots/pharma/MD/table/report only and `routes/docking.py` serves no figure route: a docked campaign's result is a table in the UI, never a figure artifact. |
 | Proposed solution | Add `POST /api/v1/docking/figures/{family}` (job/sync) taking the rows the dock/contacts routes already return (or their artifact ids), rendering through the engines + the shared `export_figure` four-format stack, registering the artifact; the Inspect Poses / Analyze Interactions stages gain "plot" buttons whose results ride the existing artifact-row download lane. |
 | Scientific value | An energy-distribution / contact-map figure is the review artifact a docking report actually carries; today the user exports tables and plots externally. |
@@ -624,7 +624,7 @@ drawn through the house `PlotlyFigure`. The import stage is paste-only.
 | Field | Entry |
 | --- | --- |
 | ID / Feature | PK-2 — `POST /api/v1/pkpd/ode` over `pharma/odesim.py` + `eventtable.py` |
-| Current status | Partial (engines Implemented; routes expose analytic 1-compartment forms + MinimalPBPK only) |
+| Current status | **Implemented (round 389, v1.2.260)** — the `POST /api/v1/pkpd/ode` route over the REAL `ODEModel` + `solve_ode` engines: the request rides the engine's own RxODE-style model source (the `d/dt(...)` grammar, parameter assignments, declared outputs) + its event table through the `EventSchedule.dose` factory (bolus, infusion via `rate`, `ii`/`addl` regimens — one row carries a whole b.i.d. course, a zero-`amt` row is a missed dose the engine's own semantics honor, `evid` 3 resets) + the output grid; the answer carries the per-state profile arrays, the model's own declared outputs, and — when `nca_column` names a state or output — the NCA-on-top (`nca_summary` applied to the simulated series); the Fit/Simulate stage's custom-compartmental-model card rides the stage-4 time grid with the event-list paste lane (the labeled pre-flight parser) and renders the states line + the curve + the NCA readout — pinned by `tests/api/test_pkpd_ode.py` (9 API tests: the b.i.d. steady-state trough matching the engine's own `find_steady_state` within 0.1%, the missed-dose equality pin, the two-compartment oral model with the output arithmetic, the infusion lane, the NCA-on-top over a concentration output, the honest 422s), the component vitest trio (the card render, the pre-flight refusal, the parsed-event request), and the drift guard `tests/test_frontend_pkpd_ode.py` |
 | Problem | `src/pharmaml/pharma/odesim.py` implements `ODEModel`/`EventSchedule`/`solve_ode`/`et()` grid helpers/`lin_cmt_1`/`lin_cmt_2`/matrix-exponential steps, and `eventtable.py` adds `expand_events`, `simulate_events`, `find_steady_state`, `chiou_elimination_rate`, `dose_grid` — while `routes/pkpd.py`'s simulation endpoints are the closed-form one-compartment family (iv-bolus, bateman, superposition) and the fixed MinimalPBPK. Multi-compartment models with arbitrary dosing events (oral + infusion + missed doses) are unreachable from the GUI. |
 | Proposed solution | Add `/pkpd/ode` taking a compartment structure (ka/k descriptors or a matrix), an event list (dose, time, route, duration), and a time grid; the body runs `simulate_events`/`solve_ode` and returns the profile arrays + NCA-on-top (the existing `nca_summary` can be applied to the simulated series). The Fit/Simulate stage gains a "custom compartmental model" card. |
 | Scientific value | Real regimens (multiple doses, infusions, lagged absorption) are exactly what closed-form Bateman cannot express; the event-table engine already implements the semantics. |
@@ -914,9 +914,9 @@ bridge and no `PlotlyFigure` usage.
 | 23 | GEN-4 | P2 | MCTS engine tested; a fourth exploration budget unreachable. |
 | 24 | DOCK-1 | P2 | `spacing` exists in the engine; `DockRequest` omits it and the GridBoxViewer notes the omission honestly. |
 | 25 | DOCK-2 | P2 | Resumable campaigns: the engine checkpoints; the route throws the temp dir away on cancel. |
-| 26 | DOCK-3 | P2 | PDB receptor input: the Meeko branch of `prepare_protein` is dead code behind a PDBQT-only request model. |
-| 27 | DOCK-4 | P2 | Seven docking figure families in `viz/docking_plots.py`, zero served. |
-| 28 | PK-2 | P2 | Event-table ODE simulation engines exist; routes serve closed-form 1-compartment only. |
+| 26 | DOCK-3 | P2 | **Implemented** (round 389, v1.2.260) — the format toggle: the Meeko lane served, the pdbqt lane byte-identical. |
+| 27 | DOCK-4 | P2 | **Implemented** (round 389, v1.2.260) — the figures route serves all six families as registered artifacts. |
+| 28 | PK-2 | P2 | **Implemented** (round 389, v1.2.260) — the /pkpd/ode lane served: the event-table grammar + NCA-on-top. |
 | 29 | PK-3 | P2 | The DDI risk engine (Guest limits, AUC classification) has no route. |
 | 30 | PK-4 | P2 | The sensitivity/standard-PK-parameter engine has no route. |
 | 31 | MD-1 | P2 | H-bond/salt-bridge timelines — the engine ships, the metric bundle omits it. |
@@ -1589,3 +1589,75 @@ Datasets chapter (DS-1..DS-5) and the Integration chapter (INT-1..INT-4)
 are both fully implemented. The next row is DOCK-3 (the PDB-text
 receptor preparation, the Meeko lane — the ninth 3-item set opens with
 it).
+
+— execution log: **row 27 (DOCK-3) executed in round 389 at v1.2.260** —
+the PDB-text receptor preparation (the Meeko lane): the engine's own
+suffix-keyed branch (``mode = "pdbqt" if .pdbqt else "meeko"``) is at
+last reachable from the route — the ``format:
+Literal["pdbqt","pdb"]`` toggle writes the pasted text as
+``<stem>.pdb`` in the temp workspace (basename-only, never a path) so
+``prepare_protein`` runs its Meeko polymer pipeline (AD4 typing,
+Gasteiger partial charges, template polar hydrogens — the crambin
+fixture answers ``mode: "meeko"`` with the engine's own audit
+numbers: 327 in / 394 out / 67 template polar H), while the pdbqt
+lane stays byte-identical (the explicit toggle and the omitted field
+answer the same report and the same artifact sha — the regression
+pin); the artifact meta carries the lane (``format`` + the report's
+own ``mode``), the Prepare Receptor stage's format select forwards
+the live value, and the report card's own ``mode`` line tells the UI
+which branch ran — pinned by 5 API tests
+(``tests/api/test_docking_receptor_format.py``), the component
+vitest trio, and the drift guard
+``tests/test_frontend_docking_receptor_format.py``.
+
+— execution log: **row 28 (DOCK-4) executed in round 389 at v1.2.260** —
+the six docking figure families as registered artifacts: the
+``POST /api/v1/docking/figures/{family}`` route over the REAL
+``viz/docking_plots.py`` engines (energy distribution, top ligands,
+consensus ranking, contact map, PLIF heatmap, receptor atom types)
+renders each family through the shared ``export_figure`` four-format
+stack and registers the artifact through the existing
+digest-verified download lane — the summary-frame families take the
+scan-vocabulary rows (``folder`` + ``best_lowest_energy``) the
+dock/parse routes answer, the contact families take the SAME
+atom-spec rows the ``/contacts`` route takes (contacts recomputed
+server-side through the REAL ``compute_contacts`` — an empty contact
+set is the engine's own honest ``_check_contacts`` 422, never a
+blank figure), and ``receptor-atom-types`` takes the ``atom_types``
+mapping the receptor/prepare report answers; the Inspect Poses stage
+gains the "Plot energy distribution" button (the pose→scan adapter:
+one row per finite-affinity pose) + the page-level figure-format
+select, the Analyze Interactions stage gains the "Plot contact map"
++ "Plot PLIF heatmap" buttons — pinned by 13 API tests (the 5-row
+energy-distribution digest contract — the downloaded bytes hash to
+the view's sha256 —, the SVG lane, the empty-contacts 422, the
+per-family registers, the unknown-family 422 naming the served
+vocabulary), the component vitest trio, and the drift guard
+``tests/test_frontend_docking_figures.py``.
+
+— execution log: **row 29 (PK-2) executed in round 389 at v1.2.260** —
+the generic compartmental ODE simulation lane (event tables): the
+``POST /api/v1/pkpd/ode`` route over the REAL ``ODEModel`` +
+``solve_ode`` engines — the request rides the engine's own
+RxODE-style model source (the ``d/dt(...)`` grammar, parameter
+assignments, declared outputs) + its event table through the
+``EventSchedule.dose`` factory (bolus, infusion via ``rate``,
+``ii``/``addl`` regimens — one row carries a whole b.i.d. course; a
+zero-``amt`` row is a missed dose the engine's own semantics honor;
+``evid`` 3 resets) + the output grid, and the answer carries the
+per-state profile arrays, the model's own declared outputs, and —
+when ``nca_column`` names a state or output — the NCA-on-top
+(``nca_summary`` applied to the simulated series); the
+Fit/Simulate stage's custom-compartmental-model card rides the
+stage-4 time grid with the event-list paste lane (the labeled
+pre-flight parser) — pinned by 9 API tests (the b.i.d. steady-state
+trough matching the engine's own ``find_steady_state`` within 0.1%,
+the missed-dose equality pin, the two-compartment oral model with
+the output arithmetic, the infusion lane, the NCA-on-top over a
+concentration output, the honest 422s), the component vitest trio,
+and the drift guard ``tests/test_frontend_pkpd_ode.py``.
+
+The ninth 3-item set (DOCK-3 + DOCK-4 + PK-2) is now closed — the
+Docking chapter (DOCK-1..DOCK-4) is fully implemented. The next row
+is PK-3 (the DDI risk-assessment lane — the tenth 3-item set opens
+with it).

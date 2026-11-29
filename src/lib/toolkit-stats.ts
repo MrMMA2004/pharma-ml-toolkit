@@ -114,7 +114,17 @@
     at the FINAL fixed point after the round's roadmap + worklog
     ledger edits (the +31 over the r387 pin: 14 API + 17 drift-guard
     tests). */
-export const SHIPPED_TEST_COUNT = 8604;
+/*  r389 re-true (the v1.2.260 ninth-set ship, measurement-last): the
+    ninth 3-item set's lanes land -- DOCK-3 (the Meeko receptor lane:
+    5 API tests + the vitest trio + the drift guard), DOCK-4 (the
+    docking figure families: 13 API tests + the vitest trio + the
+    drift guard), PK-2 (the ODE event-table lane: 9 API tests + the
+    vitest trio + the drift guard) -- 8,645 collected / 0 errors
+    (7,716 over the 269 test files + 929 doctest items over the 216
+    source modules), re-measured at the FINAL fixed point after the
+    round's roadmap + changelog ledger edits (the +42 over the r388
+    pin: 27 API + 15 drift-guard tests). */
+export const SHIPPED_TEST_COUNT = 8645;
 
 /*  r366 (the part18 all-phases verification pass, the owner-directed
     firing): the collection re-measured LIVE at the r365 terminal
@@ -225,7 +235,12 @@ export const SHIPPED_TEST_COUNT = 8604;
     the census card pair 4 + the recovery-notice pair 3 + the two
     DS-5 endpoint page-pair clauses; tsc 0 across the whole
     frontend, the regenerated api.d.ts included). */
-export const SHIPPED_COMPONENT_TEST_COUNT = 564;
+/*  r389 re-true (measurement-last): vitest 573/573 over 81 files
+    (the +9 over the r388 pin 564/78: the DOCK-3 receptor-format
+    trio + the DOCK-4 figure-lane trio + the PK-2 ODE-card trio;
+    tsc 0 across the whole frontend, the regenerated api.d.ts
+    included). */
+export const SHIPPED_COMPONENT_TEST_COUNT = 573;
 
 /*  r366 re-true: the vitest suite re-measured live at the r365
     terminal -- 346/346 over 39 files (54.36s). The r361-era pin 337
@@ -422,7 +437,15 @@ export const SHIPPED_COMPONENT_TEST_COUNT = 564;
     259-zip homes; measured at the FINAL fixed point, AFTER the
     round's own ledger edits -- the same reading the live page
     render takes). */
-export const SHIPPED_FILE_COUNT = 2008;
+/*  r389 re-true (measurement-last): 2,020 files / 624,866 lines /
+    1,304,373,581 B per the replica walk (the +12 files over the
+    r388 pin 2,008: the six new pytest batteries -- the three API
+    files + the three drift guards -- the three new vitest trio
+    files -- and the two new in-tree 260-zip homes; the +57.4 MB of
+    bytes dominated by the two 260-zip homes; measured at the FINAL
+    fixed point, AFTER the round's own roadmap + changelog ledger
+    edits -- the same reading the live page render takes). */
+export const SHIPPED_FILE_COUNT = 2020;
 
 /*  r366 re-true (measurement-last): the offline census replica
     re-walked the toolkit tree at the r365 terminal AFTER this
@@ -687,7 +710,14 @@ export const SHIPPED_FILE_COUNT = 2008;
     notebooks' 1.2.259 re-execution + the regenerated api.d.ts;
     measured at the FINAL fixed point, AFTER the round's own ledger
     edits). */
-export const SHIPPED_SOURCE_LINES = 622657;
+/*  r389 re-true (measurement-last): 624,866 lines (the +2,209 over
+    the r388 pin 622,657: the ninth set's lanes -- the two touched
+    route modules + the pkpd client + the two pages + their tests +
+    the round's roadmap execution-log entries + the CHANGELOG lead +
+    the notebooks' 1.2.260 re-execution + the regenerated api.d.ts;
+    measured at the FINAL fixed point, AFTER the round's own ledger
+    edits). */
+export const SHIPPED_SOURCE_LINES = 624866;
 
 /*  r366-continuation re-true (measurement-last): the firing's
     close-out correction (the drift-guard figure 202 -> 130 and the
