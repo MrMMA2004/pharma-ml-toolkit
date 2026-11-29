@@ -29,6 +29,20 @@
  *   `time, venous, lung, liver, kidney, rest, C_plasma`).
  * * `POST /api/v1/pkpd/pd` — `PdRequest` (the sigmoid Emax
  *   `effect_table` over a concentration grid).
+ * * `POST /api/v1/pkpd/ddi` — `DdiRequest` (PK-3, the DDI
+ *   risk-assessment lane over the REAL DDI stack: the inhibition lane
+ *   answers the FDA-2020 basic-model AUC ratio `1 / (fm/R + 1 - fm)`
+ *   over the engine's own `R = 1 + I/Ki` — Ki direct or derived
+ *   through the engine's Cheng-Prusoff triple — with the FDA
+ *   classification and, against an optional `observed_ratio` anchor,
+ *   the Guest et al. window verdict; the qualification lane answers
+ *   the GMFE scorecard; `include_network` serves the real 34-record
+ *   digoxin P-gp network).
+ * * `POST /api/v1/pkpd/sensitivity` — `SensitivityRequest` (PK-4,
+ *   the OSP-Suite sensitivity workflow over the closed-form models:
+ *   the elasticity `d ln(PK) / d ln(p)` rows in the engine's own
+ *   `sa.csv` schema, the cumulative-0.9 tornado ranking, and the
+ *   31-entry standard-PK-parameter registry).
  * * `POST /api/v1/pkpd/population` — `PopulationRequest` →
  *   `{mode: "job", job: JobView}` (the default lane; the route batches
  *   the subjects 50 per batch, each batch a REAL seeded
@@ -73,6 +87,8 @@ type OdeRequest = components["schemas"]["OdeRequest"];
 type PbpkRequest = components["schemas"]["PbpkRequest"];
 type PdRequest = components["schemas"]["PdRequest"];
 type PopulationRequest = components["schemas"]["PopulationRequest"];
+type DdiRequest = components["schemas"]["DdiRequest"];
+type SensitivityRequest = components["schemas"]["SensitivityRequest"];
 type FigureRequest = components["schemas"]["FigureRequest"];
 type VisualizationTableRequest =
   components["schemas"]["VisualizationTableRequest"];
@@ -291,6 +307,139 @@ export interface JobProgressPayload {
   readonly stage: string;
 }
 
+// -- the DDI lane (PK-3): the response views ----------------------------
+
+/**
+ * The GMFE qualification scorecard — the engine's own
+ * `qualification_metrics` block (the same shape the observed-anchor
+ * verdict's one-pair qualification carries).
+ */
+export interface DdiQualificationView {
+  readonly n: number;
+  readonly gmfe: number;
+  readonly fraction_within_twofold: number;
+  readonly fraction_within_guest: number;
+}
+
+/**
+ * The observed-anchor verdict (present only when the inhibition lane
+ * was given `observed_ratio`): the Guest et al. acceptance cone over
+ * the anchor's own ratio, both within-verdicts, and the anchor's own
+ * FDA category.
+ */
+export interface DdiObservedView {
+  readonly ratio: number;
+  readonly guest_limits: { readonly lower: number; readonly upper: number };
+  readonly within_guest: boolean;
+  readonly within_twofold: boolean;
+  readonly classification: string;
+  readonly qualification: DdiQualificationView;
+}
+
+/**
+ * One perpetrator group of the real 34-record digoxin P-gp network —
+ * the engine's own `ddi_network_summary` aggregation. The median/min/
+ * max AUC ratios are absent when the group recorded no AUC ratios;
+ * `median_cmax_ratio` is absent per group when no Cmax ratio was
+ * recorded.
+ */
+export interface DdiNetworkGroup {
+  readonly perpetrator: string;
+  readonly route: string;
+  readonly n: number;
+  readonly median_auc_ratio: number | null;
+  readonly min_auc_ratio: number | null;
+  readonly max_auc_ratio: number | null;
+  readonly median_cmax_ratio: number | null;
+}
+
+/** The network block (`include_network=true` only). */
+export interface DdiNetworkView {
+  readonly victim: string;
+  readonly n_records: number;
+  readonly groups: readonly DdiNetworkGroup[];
+}
+
+/**
+ * The inhibition-mode `POST /api/v1/pkpd/ddi` answer — the FDA-2020
+ * basic-model verdict over the engine's own `R`.
+ */
+export interface DdiInhibitionResponse {
+  readonly mode: "inhibition";
+  readonly ki: number;
+  /** `"direct"` (the caller's Ki) or `"chen_prusoff"` (the derived Ki). */
+  readonly ki_source: "direct" | "chen_prusoff";
+  readonly inhibitor_conc: number;
+  readonly fm: number;
+  /** The engine's own `R = 1 + I/Ki`. */
+  readonly r_inhibition: number;
+  /** The engine's own `competitive_inhibition_factor` (1/R). */
+  readonly clint_multiplier: number;
+  /** The FDA-2020 basic model `1 / (fm/R + 1 - fm)`. */
+  readonly auc_ratio: number;
+  /** The FDA 2020 vocabulary verdict the engine's own classifier answers. */
+  readonly classification: string;
+  readonly observed: DdiObservedView | null;
+  readonly network: DdiNetworkView | null;
+}
+
+/**
+ * The qualification-mode `POST /api/v1/pkpd/ddi` answer — the GMFE
+ * scorecard over the observed/predicted ratio pairs.
+ */
+export interface DdiQualificationResponse {
+  readonly mode: "qualification";
+  readonly n_pairs: number;
+  readonly metrics: DdiQualificationView;
+  readonly network: DdiNetworkView | null;
+}
+
+/** The `POST /api/v1/pkpd/ddi` answer — either lane, by its `mode`. */
+export type DdiResponse = DdiInhibitionResponse | DdiQualificationResponse;
+
+// -- the sensitivity lane (PK-4): the response views --------------------
+
+/**
+ * One `sa.csv` row — the engine's own sensitivity schema, one row per
+ * varied parameter (`Value` is the elasticity `d ln(PK) / d ln(p)`;
+ * a legitimate 0.0 stays 0.0).
+ */
+export interface SensitivityRow {
+  readonly QuantityPath: string;
+  readonly Parameter: string;
+  readonly PKParameter: string;
+  readonly Value: number;
+}
+
+/**
+ * One row of the engine's own 31-entry standard-PK-parameter registry
+ * (`OSPSuite.PKParameters.xml`, served verbatim).
+ */
+export interface PkParameterRegistryRow {
+  readonly name: string;
+  readonly displayName: string;
+  /** `Always` | `Single` | `Multi` — the registry's own modes. */
+  readonly mode: string;
+  readonly dimension: string;
+}
+
+/**
+ * The `POST /api/v1/pkpd/sensitivity` answer — the elasticity rows,
+ * the engine's own cumulative-0.9 ranking, and the registry frame.
+ */
+export interface SensitivityResponse {
+  readonly model: "iv-bolus" | "bateman";
+  readonly pk_parameter: string;
+  readonly dose: number;
+  readonly params: Readonly<Record<string, number>>;
+  readonly number_of_steps: number;
+  readonly variation_range: number;
+  readonly output_path: string;
+  readonly rows: readonly SensitivityRow[];
+  readonly thresholded_rows: readonly SensitivityRow[];
+  readonly registry: readonly PkParameterRegistryRow[];
+}
+
 // -- the option payloads ----------------------------------------------
 
 export interface NcaOptions {
@@ -382,6 +531,50 @@ export interface TableExportOptions {
   /** The backend's own export enum (visualization.py's own literals). */
   readonly format: "csv" | "tsv" | "xlsx" | "md" | "json" | "html";
   readonly filename: string;
+}
+
+/**
+ * The `POST /api/v1/pkpd/ddi` request — either lane. The inhibition
+ * lane takes Ki directly OR the Cheng-Prusoff triple (the either/or
+ * conflict is the route's own honest 422, never a client-side guess);
+ * the qualification lane takes the observed/predicted ratio arrays.
+ */
+export interface DdiOptions {
+  /** The lane: the inhibition verdict or the qualification scorecard. */
+  readonly mode: "inhibition" | "qualification";
+  /** The direct inhibition constant (mutually exclusive with the triple). */
+  readonly ki?: number | null;
+  /** The Cheng-Prusoff triple — used only when `ki` is absent. */
+  readonly ic50?: number | null;
+  readonly substrateConc?: number | null;
+  readonly km?: number | null;
+  /** The inhibitor concentration `[I]`. */
+  readonly inhibitorConc?: number | null;
+  /** The fraction metabolized (the engine defaults to 1.0). */
+  readonly fm?: number | null;
+  /** The observed AUC-ratio anchor (the Guest window verdict). */
+  readonly observedRatio?: number | null;
+  /** The qualification lane's observed ratio array. */
+  readonly observed?: readonly number[] | null;
+  /** The qualification lane's predicted ratio array. */
+  readonly predicted?: readonly number[] | null;
+  /** Whether the digoxin P-gp network block rides the answer. */
+  readonly includeNetwork: boolean;
+}
+
+/**
+ * The `POST /api/v1/pkpd/sensitivity` request — the OSP defaults for
+ * the variation knobs (`variation_range` 0.1, `number_of_steps` 2).
+ */
+export interface SensitivityOptions {
+  readonly model: "iv-bolus" | "bateman";
+  /** The model's own reference values (its own parameter vocabulary). */
+  readonly params: Readonly<Record<string, number>>;
+  /** The standard PK parameter whose sensitivity is measured. */
+  readonly pkParameter: string;
+  readonly dose: number;
+  readonly variationRange: number;
+  readonly numberOfSteps: number;
 }
 
 // -- the api object ----------------------------------------------------
@@ -603,6 +796,64 @@ export const pkpdApi = {
       return { mode: "sync", ...parsePopulationBody(raw, "population(sync)") };
     }
     return { mode: "job", job: parseJobView(raw["job"], "population(job)") };
+  },
+
+  /**
+   * `POST /api/v1/pkpd/ddi` — PK-3: the DDI risk assessment over the
+   * REAL engine. The inhibition lane answers the FDA-2020 basic-model
+   * AUC ratio `1 / (fm/R + 1 - fm)` over the engine's own
+   * `R = 1 + I/Ki` (Ki direct, or derived through the engine's own
+   * Cheng-Prusoff triple), with the FDA classification and — against
+   * the optional `observedRatio` anchor — the Guest et al. window
+   * verdict; the qualification lane answers the GMFE scorecard. The
+   * either/or Ki conflict, the missing scalars and the mismatched
+   * arrays are the route's own honest 422s, surfaced verbatim.
+   */
+  async ddi(options: DdiOptions): Promise<DdiResponse> {
+    const request: DdiRequest = {
+      mode: options.mode,
+      ki: options.ki ?? null,
+      ic50: options.ic50 ?? null,
+      substrate_conc: options.substrateConc ?? null,
+      km: options.km ?? null,
+      inhibitor_conc: options.inhibitorConc ?? null,
+      fm: options.fm ?? null,
+      observed_ratio: options.observedRatio ?? null,
+      observed: options.observed ? [...options.observed] : null,
+      predicted: options.predicted ? [...options.predicted] : null,
+      include_network: options.includeNetwork,
+    };
+    const raw = (await api.post(
+      "/api/v1/pkpd/ddi",
+      request,
+    )) as Record<string, unknown>;
+    return parseDdiResponse(raw, "ddi");
+  },
+
+  /**
+   * `POST /api/v1/pkpd/sensitivity` — PK-4: the OSP-Suite parameter
+   * sensitivity workflow over the closed-form models — every parameter
+   * varied symmetrically at `ref * (1 ± variation_range · k/steps)`
+   * with the elasticity `d ln(PK) / d ln(p)` answered in the engine's
+   * own `sa.csv` schema, plus the cumulative-0.9 tornado ranking and
+   * the 31-entry standard-PK-parameter registry. An unknown or
+   * unsupported `pk_parameter` is the route's own honest 422 naming
+   * its own vocabulary.
+   */
+  async sensitivity(options: SensitivityOptions): Promise<SensitivityResponse> {
+    const request: SensitivityRequest = {
+      model: options.model,
+      params: { ...options.params },
+      pk_parameter: options.pkParameter,
+      dose: options.dose,
+      variation_range: options.variationRange,
+      number_of_steps: options.numberOfSteps,
+    };
+    const raw = (await api.post(
+      "/api/v1/pkpd/sensitivity",
+      request,
+    )) as Record<string, unknown>;
+    return parseSensitivityResponse(raw, "sensitivity");
   },
 
   /**
@@ -1224,6 +1475,306 @@ export function parseJobProgressPayload(
     throw new Error(`${what}: stage is not a string`);
   }
   return { progress, stage };
+}
+
+// -- the DDI lane (PK-3) parsers ----------------------------------------
+
+/** The FDA 2020 vocabulary the engine's own classifier answers. */
+const DDI_CLASSIFICATIONS: readonly string[] = [
+  "no DDI",
+  "weak inhibitor",
+  "moderate inhibitor",
+  "strong inhibitor",
+  "weak inducer",
+  "moderate inducer",
+  "strong inducer",
+];
+
+/** A required string field (empty answers are refused, not coerced). */
+function requiredString(raw: unknown, what: string): string {
+  if (typeof raw !== "string" || raw === "") {
+    throw new Error(`${what} is not a non-empty string`);
+  }
+  return raw;
+}
+
+/** A required FDA-2020 classification label. */
+function ddiClassification(raw: unknown, what: string): string {
+  const label = requiredString(raw, what);
+  if (!DDI_CLASSIFICATIONS.includes(label)) {
+    throw new Error(
+      `${what}: "${label}" is not in the engine's FDA 2020 vocabulary`,
+    );
+  }
+  return label;
+}
+
+/** Narrow the `qualification_metrics` block (either lane's shape). */
+function parseDdiQualification(
+  raw: unknown,
+  what: string,
+): DdiQualificationView {
+  const r = expectObject(raw, what);
+  const n = asNumber(r["n"]);
+  const gmfe = asNumber(r["gmfe"]);
+  const twoFold = asNumber(r["fraction_within_twofold"]);
+  const guest = asNumber(r["fraction_within_guest"]);
+  if (n === null || gmfe === null || twoFold === null || guest === null) {
+    throw new Error(`${what}: a qualification metric is not a finite number`);
+  }
+  return {
+    n,
+    gmfe,
+    fraction_within_twofold: twoFold,
+    fraction_within_guest: guest,
+  };
+}
+
+/** Narrow one network group (median_cmax_ratio may be absent per group). */
+function parseDdiNetworkGroup(
+  raw: unknown,
+  what: string,
+): DdiNetworkGroup {
+  const r = expectObject(raw, what);
+  const n = asNumber(r["n"]);
+  if (n === null) {
+    throw new Error(`${what}: n is not a finite number`);
+  }
+  return {
+    perpetrator: requiredString(r["perpetrator"], `${what} perpetrator`),
+    route: requiredString(r["route"], `${what} route`),
+    n,
+    median_auc_ratio: asNumberOrNull(r["median_auc_ratio"]),
+    min_auc_ratio: asNumberOrNull(r["min_auc_ratio"]),
+    max_auc_ratio: asNumberOrNull(r["max_auc_ratio"]),
+    median_cmax_ratio: asNumberOrNull(r["median_cmax_ratio"]),
+  };
+}
+
+/** Narrow the network block (the real digoxin P-gp groups). */
+function parseDdiNetwork(raw: unknown, what: string): DdiNetworkView {
+  const r = expectObject(raw, what);
+  const records = asNumber(r["n_records"]);
+  if (records === null) {
+    throw new Error(`${what}: n_records is not a finite number`);
+  }
+  const groupsRaw = r["groups"];
+  if (!Array.isArray(groupsRaw)) {
+    throw new Error(`${what}: groups is not an array`);
+  }
+  return {
+    victim: requiredString(r["victim"], `${what} victim`),
+    n_records: records,
+    groups: groupsRaw.map((group, i) =>
+      parseDdiNetworkGroup(group, `${what} groups[${i}]`),
+    ),
+  };
+}
+
+/** Narrow the observed-anchor verdict block. */
+function parseDdiObserved(raw: unknown, what: string): DdiObservedView {
+  const r = expectObject(raw, what);
+  const ratio = asNumber(r["ratio"]);
+  if (ratio === null) {
+    throw new Error(`${what}: ratio is not a finite number`);
+  }
+  const limits = expectObject(r["guest_limits"], `${what} guest_limits`);
+  const lower = asNumber(limits["lower"]);
+  const upper = asNumber(limits["upper"]);
+  if (lower === null || upper === null) {
+    throw new Error(
+      `${what}: a Guest limit is not a finite number`,
+    );
+  }
+  const withinGuest = r["within_guest"];
+  if (typeof withinGuest !== "boolean") {
+    throw new Error(`${what}: within_guest is not a boolean`);
+  }
+  const withinTwofold = r["within_twofold"];
+  if (typeof withinTwofold !== "boolean") {
+    throw new Error(`${what}: within_twofold is not a boolean`);
+  }
+  return {
+    ratio,
+    guest_limits: { lower, upper },
+    within_guest: withinGuest,
+    within_twofold: withinTwofold,
+    classification: ddiClassification(r["classification"], `${what} classification`),
+    qualification: parseDdiQualification(
+      r["qualification"],
+      `${what} qualification`,
+    ),
+  };
+}
+
+/**
+ * Narrow the `POST /ddi` answer (either lane, by its own `mode`).
+ */
+export function parseDdiResponse(
+  raw: unknown,
+  what: string,
+): DdiResponse {
+  const r = expectObject(raw, what);
+  const mode = r["mode"];
+  if (mode !== "inhibition" && mode !== "qualification") {
+    throw new Error(`${what}: mode is not "inhibition" or "qualification"`);
+  }
+  const network =
+    r["network"] === null || r["network"] === undefined
+      ? null
+      : parseDdiNetwork(r["network"], `${what} network`);
+  if (mode === "qualification") {
+    const nPairs = asNumber(r["n_pairs"]);
+    if (nPairs === null) {
+      throw new Error(`${what}: n_pairs is not a finite number`);
+    }
+    return {
+      mode: "qualification",
+      n_pairs: nPairs,
+      metrics: parseDdiQualification(r["metrics"], `${what} metrics`),
+      network,
+    };
+  }
+  const ki = asNumber(r["ki"]);
+  const inhibitorConc = asNumber(r["inhibitor_conc"]);
+  const fm = asNumber(r["fm"]);
+  const rInhibition = asNumber(r["r_inhibition"]);
+  const clintMultiplier = asNumber(r["clint_multiplier"]);
+  const aucRatio = asNumber(r["auc_ratio"]);
+  if (
+    ki === null || inhibitorConc === null || fm === null ||
+    rInhibition === null || clintMultiplier === null || aucRatio === null
+  ) {
+    throw new Error(`${what}: an inhibition scalar is not a finite number`);
+  }
+  const kiSource = r["ki_source"];
+  if (kiSource !== "direct" && kiSource !== "chen_prusoff") {
+    throw new Error(
+      `${what}: ki_source is not "direct" or "chen_prusoff"`,
+    );
+  }
+  return {
+    mode: "inhibition",
+    ki,
+    ki_source: kiSource,
+    inhibitor_conc: inhibitorConc,
+    fm,
+    r_inhibition: rInhibition,
+    clint_multiplier: clintMultiplier,
+    auc_ratio: aucRatio,
+    classification: ddiClassification(
+      r["classification"],
+      `${what} classification`,
+    ),
+    observed:
+      r["observed"] === null || r["observed"] === undefined
+        ? null
+        : parseDdiObserved(r["observed"], `${what} observed`),
+    network,
+  };
+}
+
+// -- the sensitivity lane (PK-4) parsers ---------------------------------
+
+/** Narrow one `sa.csv` row (the engine's own schema). */
+function parseSensitivityRow(
+  raw: unknown,
+  what: string,
+): SensitivityRow {
+  const r = expectObject(raw, what);
+  const value = asNumber(r["Value"]);
+  if (value === null) {
+    throw new Error(`${what}: Value is not a finite number`);
+  }
+  return {
+    QuantityPath: requiredString(r["QuantityPath"], `${what} QuantityPath`),
+    Parameter: requiredString(r["Parameter"], `${what} Parameter`),
+    PKParameter: requiredString(r["PKParameter"], `${what} PKParameter`),
+    Value: value,
+  };
+}
+
+/** Narrow the `rows` / `thresholded_rows` arrays (min rows per call). */
+function parseSensitivityRows(
+  raw: unknown,
+  what: string,
+  minLength: number,
+): readonly SensitivityRow[] {
+  if (!Array.isArray(raw)) {
+    throw new Error(`${what}: expected an array`);
+  }
+  if (raw.length < minLength) {
+    throw new Error(`${what}: ${raw.length} rows, at least ${minLength} required`);
+  }
+  return raw.map((row, i) => parseSensitivityRow(row, `${what}[${i}]`));
+}
+
+/** Narrow one 31-entry registry row. */
+function parseRegistryRow(
+  raw: unknown,
+  what: string,
+): PkParameterRegistryRow {
+  const r = expectObject(raw, what);
+  return {
+    name: requiredString(r["name"], `${what} name`),
+    displayName: requiredString(r["displayName"], `${what} displayName`),
+    mode: requiredString(r["mode"], `${what} mode`),
+    dimension: requiredString(r["dimension"], `${what} dimension`),
+  };
+}
+
+/** Narrow the `POST /sensitivity` answer. */
+export function parseSensitivityResponse(
+  raw: unknown,
+  what: string,
+): SensitivityResponse {
+  const r = expectObject(raw, what);
+  const model = r["model"];
+  if (model !== "iv-bolus" && model !== "bateman") {
+    throw new Error(`${what}: model is not "iv-bolus" or "bateman"`);
+  }
+  const dose = asNumber(r["dose"]);
+  const steps = asNumber(r["number_of_steps"]);
+  const variation = asNumber(r["variation_range"]);
+  if (dose === null || steps === null || variation === null) {
+    throw new Error(
+      `${what}: dose/number_of_steps/variation_range is not a finite number`,
+    );
+  }
+  const paramsRaw = expectObject(r["params"], `${what} params`);
+  const params: Record<string, number> = {};
+  for (const [key, value] of Object.entries(paramsRaw)) {
+    const v = asNumber(value);
+    if (v === null) {
+      throw new Error(`${what} params[${key}]: not a finite number`);
+    }
+    params[key] = v;
+  }
+  if (Object.keys(params).length === 0) {
+    throw new Error(`${what}: params carries no reference values`);
+  }
+  const registryRaw = r["registry"];
+  if (!Array.isArray(registryRaw) || registryRaw.length < 1) {
+    throw new Error(`${what}: registry is not a non-empty array`);
+  }
+  return {
+    model,
+    pk_parameter: requiredString(r["pk_parameter"], `${what} pk_parameter`),
+    dose,
+    params,
+    number_of_steps: steps,
+    variation_range: variation,
+    output_path: requiredString(r["output_path"], `${what} output_path`),
+    rows: parseSensitivityRows(r["rows"], `${what} rows`, 1),
+    thresholded_rows: parseSensitivityRows(
+      r["thresholded_rows"],
+      `${what} thresholded_rows`,
+      0,
+    ),
+    registry: registryRaw.map((row, i) =>
+      parseRegistryRow(row, `${what} registry[${i}]`),
+    ),
+  };
 }
 
 // -- the pre-flight bound helpers (the page calls these before the POST)

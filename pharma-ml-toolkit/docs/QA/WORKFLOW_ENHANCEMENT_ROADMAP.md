@@ -640,7 +640,7 @@ drawn through the house `PlotlyFigure`. The import stage is paste-only.
 | Field | Entry |
 | --- | --- |
 | ID / Feature | PK-3 — `POST /api/v1/pkpd/ddi` over `pkpd/ddi.py` |
-| Current status | Partial (engine Implemented; route Missing) |
+| Current status | **Implemented (round 390, v1.2.261)** — the `POST /api/v1/pkpd/ddi` route over the REAL DDI stack (`pkpd/ddi.py`): the inhibition lane answers the FDA-2020 basic-model AUC ratio `1/(fm/R + 1 - fm)` over the engine's own `R = 1 + I/Ki` (Ki direct, or derived through the engine's own Cheng-Prusoff triple — the either/or conflict is the route's own honest 422), the FDA 2020 classification, and — against an optional `observed_ratio` anchor — the Guest et al. window verdict (the limits + `within_guest`/`within_twofold` + the anchor's own category); the qualification lane answers the GMFE scorecard (`qualification_metrics` over the observed/predicted ratio arrays); `include_network` serves the real 34-record digoxin P-gp network grouped by the engine's own `ddi_network_summary`; the Diagnostics-stage verdict card renders it all (the mode select, the Ki/[I]/fm + Cheng-Prusoff inputs, the qualification ratio-list textareas with their own labeled pre-flight parser, the strong-inhibition sample loader, the color-coded FDA badge, the Guest window + the within verdicts, the GMFE line, the network table) — pinned by `tests/api/test_pkpd_ddi.py` (16 API tests: the strong-inhibition fixture landing inside the Guest window, the out-of-window pair, the fm basic-model math, the Cheng-Prusoff derivation, the induction side, the GMFE scorecard, the real network block, the honest 422s), the component vitest pairs (`ddi-client.test.ts` + `DdiVerdictCard.test.tsx`), and the drift guard `tests/test_frontend_pkpd_ddi.py` |
 | Problem | `src/pharmaml/pkpd/ddi.py` implements the DDI stack — P-gp/CYP substrate records, `competitive_inhibition_factor`, `chen_prusoff` Ki, AUC-ratio classification (`ddi_classification`), the Guest et al. limits (`guest_et_al_limits`, `within_guest`), the network summary and qualification metrics (`gmfe`) — none served by any route. |
 | Proposed solution | Add `/pkpd/ddi` taking perpetrator/substrate parameters (Ki, [I], fm) or an observed/predicted AUC-ratio pair; the answer carries the predicted ratio, its Guest-window verdict, and the qualification metrics. A Diagnostics-stage card renders the verdict. |
 | Scientific value | The AUC-ratio + Guest-limits verdict is the standard first-pass DDI risk call a pharmacist makes before any interaction study — with the engine's own validation metrics attached. |
@@ -656,7 +656,7 @@ drawn through the house `PlotlyFigure`. The import stage is paste-only.
 | Field | Entry |
 | --- | --- |
 | ID / Feature | PK-4 — `POST /api/v1/pkpd/sensitivity` over `pkpd/sensitivity.py` |
-| Current status | Partial (engine Implemented; route Missing) |
+| Current status | **Implemented (round 390, v1.2.261)** — the `POST /api/v1/pkpd/sensitivity` route over the REAL OSP-Suite sensitivity engine (`pkpd/sensitivity.py`): the request picks the closed-form model (iv-bolus: CL+V; bateman: CL+V+ka + the optional F) and one standard PK parameter — each model's own supported subset is an honest 422 naming its vocabulary, an unknown name a 422 naming the engine's own 31-entry registry — and the engine varies every parameter symmetrically at `ref * (1 ± variation_range · k/steps)`, answering the elasticity `d ln(PK) / d ln(p)` in its own `sa.csv` schema, the cumulative-0.9 `thresholded` ranking, and the `pk_parameter_frame` registry verbatim; the Configure-stage tornado card renders the ranking through the shared PlotlyFigure (one horizontal bar per parameter over the engine's own elasticities — the model select, the model's own parameter inputs, the pk_parameter select over its supported subset, the dose input, the elasticity table, the cumulative-0.9 note, the collapsible 31-entry registry table at the house long-list cap) — pinned by `tests/api/test_pkpd_sensitivity.py` (14 API tests: the monotone CL −1.0 / V 0.0 rows, the C_max lane, the thresholded tornado, the bateman elasticities, the registry enumerated verbatim, the honest 422s), the component vitest pairs (`sensitivity-client.test.ts` + `SensitivityTornadoCard.test.tsx`), and the drift guard `tests/test_frontend_pkpd_sensitivity.py` |
 | Problem | `src/pharmaml/pkpd/sensitivity.py` implements `sensitivity_analysis` (+ `StandardPKParameter` enum, `pk_parameter_frame`, `IndividualCharacteristics`, `match_paths`) — the OSP-style "vary covariates, watch PK parameters move" engine — with no route and no UI. |
 | Proposed solution | Add `/pkpd/sensitivity` taking a model + parameter/covariate ranges; the response is the sensitivity table + the standard-PK-parameter frame; a Configure-stage card renders the tornado-style ranking through the existing PlotlyFigure (bar traces from backend arrays). |
 | Scientific value | Which covariate (weight, age, CrCL) drives exposure in a population is the question every pop-PK discussion resolves; the engine computes it, the GUI never asks it. |
@@ -706,7 +706,7 @@ fraction (+ PCA, ENM); Kabsch superposition is already inside `rmsd_trajectory`
 | Field | Entry |
 | --- | --- |
 | ID / Feature | MD-1 — `POST /api/v1/md/hbond` over `md/hbond.py` |
-| Current status | Partial (engine Implemented and tested; route Missing) |
+| Current status | **Implemented (round 390, v1.2.261)** — the `POST /api/v1/md/hbond` route over the REAL gmx-hbond-criterion engines: the same inline/synthetic trajectory sources the analyze route takes, the per-frame H-bond count timeline (donor-acceptor distance + the angle at the hydrogen, the engine's own three cutoffs live inputs), the donor/acceptor selections validated by the engine's own rules (an out-of-range index, donor=hydrogen, a one-sided salt list — its honest 422s surfaced verbatim through the page's describeError), the residue-pair occupancy table sorted worst-first, and the charged-pair salt-bridge timeline (both lists or neither); the MD page's Select Analysis stage gains the two checkboxes (H-bond timeline + salt-bridge timeline) with the donor-pair paste lane (`donor:hydrogen` grammar, its labeled pre-flight parser), the acceptor / charged-atom index inputs, the roadmap's own fail-first demo fixture button riding the inline source, and the Inspect stage renders the per-frame timeline through PlotlyFigure (the H-bond + salt traces with legend names), the mean/min/max summary line, the pair-occupancy table (occupancy as percent), and the honest zero-state — a flat zero timeline renders as the engine's own verdict, never an error — pinned by `tests/api/test_md_hbond.py` (13 API tests: the fail-first fixture's [2,2,2,1,1,1] timeline + 1.0/0.5 occupancy pin, the salt decay, the cutoff lanes, the synthetic zero-verdict honesty, the selection 422s, the catalog entry), the vitest pair (`hbond-client.test.ts` + `HbondTimelineCard.test.tsx`), and the drift guard `tests/test_frontend_md_hbond.py` |
 | Problem | `src/pharmaml/md/hbond.py` implements `find_hbonds`, `hbond_timeline`, `salt_bridges`, `salt_bridge_timeline` (`tests/test_md_analysis.py`) — the interaction metrics the GROMACS user reaches for first — while `routes/md.py` serves only rmsd/rmsf/Rg/contacts/native-fraction, and the MD page's Select Analysis stage mirrors exactly that list. |
 | Proposed solution | Add `/md/hbond` (job/sync) taking the same inline/synthetic trajectory sources the analyze route already accepts plus donor/acceptor selections; the response is the per-frame H-bond count, the residue-pair table, and the salt-bridge timeline; the Select Analysis stage gains the two checkboxes and the Inspect stage renders the timeline through PlotlyFigure. |
 | Scientific value | H-bond occupancy is the stability readout for a protein–ligand complex; salt-bridge persistence is the folding/instability signal — both are trajectory analyses the workspace's name promises. |
@@ -917,9 +917,9 @@ bridge and no `PlotlyFigure` usage.
 | 26 | DOCK-3 | P2 | **Implemented** (round 389, v1.2.260) — the format toggle: the Meeko lane served, the pdbqt lane byte-identical. |
 | 27 | DOCK-4 | P2 | **Implemented** (round 389, v1.2.260) — the figures route serves all six families as registered artifacts. |
 | 28 | PK-2 | P2 | **Implemented** (round 389, v1.2.260) — the /pkpd/ode lane served: the event-table grammar + NCA-on-top. |
-| 29 | PK-3 | P2 | The DDI risk engine (Guest limits, AUC classification) has no route. |
-| 30 | PK-4 | P2 | The sensitivity/standard-PK-parameter engine has no route. |
-| 31 | MD-1 | P2 | H-bond/salt-bridge timelines — the engine ships, the metric bundle omits it. |
+| 29 | PK-3 | P2 | **Implemented** (round 390, v1.2.261) — the /pkpd/ddi lane: the basic model + the Guest window + the network. |
+| 30 | PK-4 | P2 | **Implemented** (round 390, v1.2.261) — the /pkpd/sensitivity lane: the OSP elasticities + the 31-entry registry. |
+| 31 | MD-1 | P2 | **Implemented** (round 390, v1.2.261) — the /md/hbond lane: the timelines + the pair-occupancy table. |
 | 32 | MD-2 | P2 | PLIF engine unused; trajectories have no interaction fingerprint lane. |
 | 33 | MD-3 | P2 | CV table + PLUMED parsing engine unused. |
 | 34 | MD-4 | P2 | g(r) and dihedral engines exported but outside the served bundle. |
@@ -1661,3 +1661,92 @@ The ninth 3-item set (DOCK-3 + DOCK-4 + PK-2) is now closed — the
 Docking chapter (DOCK-1..DOCK-4) is fully implemented. The next row
 is PK-3 (the DDI risk-assessment lane — the tenth 3-item set opens
 with it).
+
+— execution log: **row 30 (PK-3) executed in round 390 at v1.2.261** —
+the DDI risk-assessment lane: the ``POST /api/v1/pkpd/ddi`` route
+over the REAL DDI stack (``pkpd/ddi.py`` — the FDA 2020 thresholds,
+the Cheng-Prusoff derivation, the Guest cone, the GMFE scorecard,
+the real 34-record digoxin P-gp network, none of it served by any
+route until now): the *inhibition* lane takes the perpetrator/
+substrate parameters (``ki`` directly, or the Cheng-Prusoff
+``ic50``/``substrate_conc``/``km`` triple the engine derives Ki
+from — both at once is the route's own honest 422), ``[I]``, and
+``fm``, and answers the FDA-2020 basic-model AUC ratio
+``1/(fm/R + 1 - fm)`` over the engine's own ``R = 1 + I/Ki`` with
+the engine's own ``competitive_inhibition_factor`` CLint multiplier
+riding the answer, the FDA classification of the ratio, and —
+against an optional ``observed_ratio`` anchor — the Guest et al.
+window verdict (the limits + ``within_guest``/``within_twofold``
++ the anchor's own category + the single-pair qualification
+metrics); the *qualification* lane answers the GMFE scorecard over
+the observed/predicted ratio arrays; ``include_network`` serves the
+engine's own 34-record network grouped by ``ddi_network_summary``
+(the Rifampicin-PO median 0.844 pinned against the live engine);
+the Diagnostics stage's DDI verdict card renders the call — pinned
+by 16 API tests (``tests/api/test_pkpd_ddi.py``: the
+strong-inhibition fixture classifying "strong inhibitor" and landing
+inside the Guest window, the out-of-window pair flagging
+``within_guest=False``, the fm basic-model math, the Cheng-Prusoff
+derivation, the GMFE scorecard, the real network block, the honest
+422s, the catalog entry), the component vitest pairs, and the drift
+guard ``tests/test_frontend_pkpd_ddi.py``.
+
+— execution log: **row 31 (PK-4) executed in round 390 at v1.2.261** —
+the sensitivity / standard-PK-parameter lane: the
+``POST /api/v1/pkpd/sensitivity`` route over the REAL OSP-Suite
+sensitivity engine (``pkpd/sensitivity.py`` — the elasticity
+convention, the ``sa.csv`` schema, the cumulative-0.9 filter, the
+31-entry registry, no route and no UI until now): the request picks
+the closed-form model (iv-bolus: its own CL+V vocabulary; bateman:
+CL+V+ka with the optional F) and one standard PK parameter — each
+model's own supported subset is an honest 422 naming its vocabulary,
+an unknown name a 422 naming the engine's own 31-entry registry —
+and the engine varies every parameter symmetrically at
+``ref * (1 +/- variation_range * k/steps)`` (the OSP defaults: the
+90/95/105/110 % runs), answering the elasticity
+``d ln(PK) / d ln(p)`` in its own schema, its own cumulative-0.9
+ranking, and the ``pk_parameter_frame`` registry verbatim; the
+one-compartment IV fixture pins the engine's own doctest values
+exactly (the AUC_inf elasticity to CL exactly -1 and to V exactly 0;
+C_max to V exactly -1), the bateman lane riding the REAL
+``bateman`` engine (C_max at the curve's own analytic peak through
+the engine's own curve); the Configure stage's parameter-sensitivity
+card renders the tornado-style ranking through PlotlyFigure (one
+horizontal bar per parameter over the engine's own elasticities)
+with the elasticity table + the collapsible registry — pinned by
+14 API tests (``tests/api/test_pkpd_sensitivity.py``: the monotone
+rows, the thresholded tornado, the engine's own knobs echoed, the
+bateman elasticities, the registry enumerated verbatim against the
+live import, the honest 422s, the catalog entry), the component
+vitest pairs, and the drift guard
+``tests/test_frontend_pkpd_sensitivity.py``.
+
+— execution log: **row 32 (MD-1) executed in round 390 at v1.2.261** —
+the hydrogen-bond / salt-bridge timeline lane: the
+``POST /api/v1/md/hbond`` route over the REAL ``gmx hbond``-criterion
+engines (``md/hbond.py`` — the heavy-atom distance + the
+donor-H-acceptor angle, the charged-pair salt bridges, tested
+in-tree, served by no route until now): the request takes the same
+inline/synthetic trajectory sources the analyze route accepts plus
+the donor/acceptor selections — validated by the engine's own rules
+(an out-of-range index, donor=hydrogen, a one-sided salt list are
+its own honest 422s) — and the answer carries the per-frame H-bond
+count timeline, the donor-acceptor pair-occupancy table sorted
+worst-first, and the salt-bridge timeline when the charged-atom
+lists ride the request (both or neither); the Select Analysis
+stage gains the two checkboxes + the interaction-selection inputs
+(the ``donor:hydrogen`` grammar with its labeled pre-flight
+parser), the roadmap's own fail-first demo-fixture button riding
+the inline source, and the Inspect stage renders the timeline
+through PlotlyFigure (the H-bond + salt traces) + the occupancy
+table + the honest zero-state (a flat zero timeline is the engine's
+own verdict, never an error) — pinned by 13 API tests
+(``tests/api/test_md_hbond.py``: the fail-first fixture's
+[2,2,2,1,1,1] timeline with the 1.0/0.5 occupancy pair rows, the
+salt decay, the live cutoff lanes, the synthetic zero-verdict
+honesty, the selection 422s, the catalog entry), the component
+vitest pair, and the drift guard ``tests/test_frontend_md_hbond.py``.
+
+The tenth 3-item set (PK-3 + PK-4 + MD-1) is now closed. The next
+row is MD-2 (the protein-ligand interaction fingerprint lane — the
+eleventh 3-item set opens with it).

@@ -1694,6 +1694,149 @@
         "title": "DLTrainRequest",
         "type": "object"
       },
+      "DdiRequest": {
+        "description": "PK-3 \u2014 the DDI risk call a pharmacist makes first.\n\nTwo lanes over :mod:`pharmaml.pkpd.ddi`, the engine this router\nnever served: the *inhibition* lane takes the perpetrator/\nsubstrate parameters (``Ki`` directly, or the Cheng-Prusoff triple\n``ic50``/``substrate_conc``/``km`` the engine derives Ki from) plus\nthe inhibitor concentration ``[I]`` and the fraction metabolized\n``fm``, and answers the FDA-2020 basic-model AUC ratio\n``1 / (fm/R + 1 - fm)`` over the engine's own ``R = 1 + I/Ki``;\nthe *qualification* lane takes an observed/predicted AUC-ratio\npair set and answers the GMFE scorecard.  ``observed_ratio``\n(inhibition lane) anchors the Guest et al. window verdict.",
+        "properties": {
+          "fm": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fm"
+          },
+          "ic50": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1000000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ic50"
+          },
+          "include_network": {
+            "default": false,
+            "title": "Include Network",
+            "type": "boolean"
+          },
+          "inhibitor_conc": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1000000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inhibitor Conc"
+          },
+          "ki": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1000000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ki"
+          },
+          "km": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1000000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Km"
+          },
+          "mode": {
+            "default": "inhibition",
+            "enum": [
+              "inhibition",
+              "qualification"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "observed": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 1000,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed"
+          },
+          "observed_ratio": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed Ratio"
+          },
+          "predicted": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 1000,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Predicted"
+          },
+          "substrate_conc": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1000000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Substrate Conc"
+          }
+        },
+        "title": "DdiRequest",
+        "type": "object"
+      },
       "DescriptorsRequest": {
         "properties": {
           "descriptor_set": {
@@ -3631,6 +3774,192 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HbondDonor": {
+        "description": "One donor selection \u2014 the (heavy atom, hydrogen) index pair.",
+        "properties": {
+          "donor": {
+            "maximum": 299.0,
+            "minimum": 0.0,
+            "title": "Donor",
+            "type": "integer"
+          },
+          "hydrogen": {
+            "maximum": 299.0,
+            "minimum": 0.0,
+            "title": "Hydrogen",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "donor",
+          "hydrogen"
+        ],
+        "title": "HbondDonor",
+        "type": "object"
+      },
+      "HbondRequest": {
+        "description": "MD-1 \u2014 the H-bond / salt-bridge timeline lane.\n\n``source`` picks the trajectory the same way the analyze route\ndoes (the seeded synthetic demo or the inline coordinate stack);\n``donors`` are the (heavy atom, hydrogen) index pairs,\n``acceptors`` the acceptor indices \u2014 the engine's own ``gmx\nhbond`` criterion (distance + angle) runs per frame.  ``positive``\n+ ``negative`` (both or neither) add the salt-bridge timeline.",
+        "properties": {
+          "acceptors": {
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 300,
+            "minItems": 1,
+            "title": "Acceptors",
+            "type": "array"
+          },
+          "angle_cutoff": {
+            "default": 130.0,
+            "maximum": 180.0,
+            "minimum": 0.0,
+            "title": "Angle Cutoff",
+            "type": "number"
+          },
+          "coords": {
+            "anyOf": [
+              {
+                "items": {
+                  "items": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "type": "array"
+                  },
+                  "type": "array"
+                },
+                "maxItems": 2000,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coords"
+          },
+          "distance_cutoff": {
+            "default": 3.5,
+            "exclusiveMinimum": 0.0,
+            "maximum": 20.0,
+            "title": "Distance Cutoff",
+            "type": "number"
+          },
+          "donors": {
+            "items": {
+              "$ref": "#/components/schemas/HbondDonor"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Donors",
+            "type": "array"
+          },
+          "drift_radians": {
+            "default": 0.05,
+            "maximum": 3.0,
+            "minimum": 0.0,
+            "title": "Drift Radians",
+            "type": "number"
+          },
+          "flexible_residues": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "maxItems": 50,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flexible Residues"
+          },
+          "n_frames": {
+            "default": 80,
+            "maximum": 2000.0,
+            "minimum": 1.0,
+            "title": "N Frames",
+            "type": "integer"
+          },
+          "n_residues": {
+            "default": 10,
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "N Residues",
+            "type": "integer"
+          },
+          "negative": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "maxItems": 300,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Negative"
+          },
+          "noise": {
+            "default": 0.25,
+            "maximum": 10.0,
+            "minimum": 0.0,
+            "title": "Noise",
+            "type": "number"
+          },
+          "positive": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "maxItems": 300,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Positive"
+          },
+          "salt_bridge_cutoff": {
+            "default": 4.0,
+            "exclusiveMinimum": 0.0,
+            "maximum": 20.0,
+            "title": "Salt Bridge Cutoff",
+            "type": "number"
+          },
+          "seed": {
+            "default": 0,
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "source": {
+            "enum": [
+              "synthetic",
+              "inline"
+            ],
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "donors",
+          "acceptors"
+        ],
+        "title": "HbondRequest",
         "type": "object"
       },
       "IvBolusRequest": {
@@ -6215,6 +6544,62 @@
           "dataset_id"
         ],
         "title": "SemiSupervisedTrainRequest",
+        "type": "object"
+      },
+      "SensitivityRequest": {
+        "description": "PK-4 \u2014 the OSP-Suite sensitivity workflow over a real model.\n\n``model`` picks the closed-form structure (the router's own\niv-bolus / bateman family); ``params`` carries the model's own\nreference values (the vocabulary above); ``pk_parameter`` names the\nstandard PK parameter whose sensitivity is measured \u2014 one of the\nengine's own 31-entry registry.  The engine varies every parameter\nsymmetrically at ``ref * (1 +/- variation_range * k/steps)`` and\nreports the elasticity ``d ln(PK) / d ln(p)`` in the ``sa.csv``\nschema, plus the cumulative-0.9 ranking the OSP\n``allPKParameterSensitivitiesFor`` filter produces.",
+        "properties": {
+          "dose": {
+            "default": 100.0,
+            "exclusiveMinimum": 0.0,
+            "maximum": 1000000000.0,
+            "title": "Dose",
+            "type": "number"
+          },
+          "model": {
+            "enum": [
+              "iv-bolus",
+              "bateman"
+            ],
+            "title": "Model",
+            "type": "string"
+          },
+          "number_of_steps": {
+            "default": 2,
+            "maximum": 8.0,
+            "minimum": 1.0,
+            "title": "Number Of Steps",
+            "type": "integer"
+          },
+          "params": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "maxProperties": 8,
+            "minProperties": 1,
+            "title": "Params",
+            "type": "object"
+          },
+          "pk_parameter": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Pk Parameter",
+            "type": "string"
+          },
+          "variation_range": {
+            "default": 0.1,
+            "exclusiveMaximum": 1.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Variation Range",
+            "type": "number"
+          }
+        },
+        "required": [
+          "model",
+          "params",
+          "pk_parameter"
+        ],
+        "title": "SensitivityRequest",
         "type": "object"
       },
       "SpaceDimension": {
@@ -11128,6 +11513,50 @@
         ]
       }
     },
+    "/api/v1/md/hbond": {
+      "post": {
+        "description": "The hydrogen-bond / salt-bridge timeline lane (``gmx hbond``).\n\nMD-1 (the roadmap's row 31): the interaction metrics the GROMACS\nuser reaches for first \u2014 per-frame H-bond counts, the donor-acceptor\npair occupancy table, and the salt-bridge timeline \u2014 over the REAL\ngeometric engines (distance + angle criterion), on the same\ninline/synthetic trajectory sources the analyze route accepts.",
+        "operationId": "hbond_api_v1_md_hbond_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HbondRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Hbond Api V1 Md Hbond Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Hbond",
+        "tags": [
+          "md"
+        ]
+      }
+    },
     "/api/v1/md/pca": {
       "post": {
         "operationId": "pca_api_v1_md_pca_post",
@@ -12132,6 +12561,50 @@
         ]
       }
     },
+    "/api/v1/pkpd/ddi": {
+      "post": {
+        "description": "The DDI risk assessment \u2014 Guest limits, FDA classification, GMFE.\n\nPK-3 (the roadmap's row 29): the engine implements the whole DDI\nstack (the basic model, the Cheng-Prusoff Ki derivation, the FDA\n2020 categories, the Guest et al. acceptance cone, the GMFE\nqualification scorecard, the real P-gp digoxin network) and no\nroute served any of it.  This is the missing lane; every number\nbelow is the engine's own verdict.",
+        "operationId": "ddi_api_v1_pkpd_ddi_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DdiRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Ddi Api V1 Pkpd Ddi Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ddi",
+        "tags": [
+          "pkpd"
+        ]
+      }
+    },
     "/api/v1/pkpd/iv-bolus": {
       "post": {
         "operationId": "iv_bolus_api_v1_pkpd_iv_bolus_post",
@@ -12386,6 +12859,50 @@
           }
         },
         "summary": "Population",
+        "tags": [
+          "pkpd"
+        ]
+      }
+    },
+    "/api/v1/pkpd/sensitivity": {
+      "post": {
+        "description": "The parameter/covariate sensitivity ranking (the OSP workflow).\n\nPK-4 (the roadmap's row 30): the engine implements the OSP-Suite\nsensitivity workflow (the elasticity convention, the ``sa.csv``\nschema, the cumulative threshold filter, the 31-entry standard-PK\nregistry) and no route served it.  This lane measures how the\nclosed-form models' own PK parameters move when their own\nparameters vary \u2014 which covariate drives exposure is the question\nevery pop-PK discussion resolves.",
+        "operationId": "sensitivity_api_v1_pkpd_sensitivity_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SensitivityRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Sensitivity Api V1 Pkpd Sensitivity Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sensitivity",
         "tags": [
           "pkpd"
         ]

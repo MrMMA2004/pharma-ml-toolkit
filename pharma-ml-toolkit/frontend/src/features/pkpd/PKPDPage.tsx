@@ -40,6 +40,7 @@ import {
   parsePopulationBody,
   pkpdApi,
   type BatemanResponse,
+  type DdiResponse,
   type IvBolusResponse,
   type JobProgressPayload,
   type NcaResponse,
@@ -49,6 +50,7 @@ import {
   type PdResponse,
   type PkpdCatalogResponse,
   type PopulationBodyView,
+  type SensitivityResponse,
   type SteadyStateResponse,
   type SuperpositionResponse,
 } from "@/services/pkpd/client";
@@ -74,15 +76,27 @@ import {
  * row naming the backend functions it wraps — never a client-side
  * guess); the parameter stage edits the models' own parameters (the
  * bateman/superposition ka·ke pair, the MinimalPBPK physiology set,
- * the sigmoid Emax scalars, the population's theta/omega/seed);
+ * the sigmoid Emax scalars, the population's theta/omega/seed) and,
+ * since PK-4, the OSP-Suite parameter-sensitivity card (the tornado
+ * ranking through the shared PlotlyFigure — one horizontal bar per
+ * parameter over the engine's own elasticities, the cumulative-0.9
+ * note, and the collapsible 31-entry standard-PK-parameter registry
+ * the answer itself carries);
  * Fit/Simulate executes the selected model — the population lane
  * defaults to job mode (the COMPLETED job's REST result is
  * authoritative; the WS `job.progress` envelopes drive the per-batch
  * progress bar only, and cancelling is native — the job lands
  * CANCELLED, never FAILED); Diagnostics renders the terminal-phase
  * regression quality (r², the span verdict — `span_low` is the
- * backend's own warning, rendered verbatim) and the steady-state
- * interval metrics; the Exposure/Response Visualization stage draws
+ * backend's own warning, rendered verbatim), the steady-state
+ * interval metrics and, since PK-3, the DDI risk-assessment verdict
+ * card (the FDA-2020 basic-model AUC ratio over the engine's own
+ * R = 1 + I/Ki — Ki direct or the Cheng-Prusoff triple, the either/or
+ * conflict left to the route's own honest 422 — the color-coded FDA
+ * classification, the Guest et al. window verdict against the
+ * optional observed anchor, the GMFE qualification scorecard over the
+ * pasted ratio pairs, and the real 34-record digoxin P-gp network
+ * table when asked); the Exposure/Response Visualization stage draws
  * the inline curve ONLY from points that actually arrived and
  * registers a REAL figure artifact through the §17 four-format
  * export stack; the Export stage rides the rows-based table lane
@@ -229,6 +243,70 @@ function parseOdeEvents(text: string): OdeEventOptions[] {
   }
   return rows;
 }
+
+/**
+ * PK-3 — the AUC-ratio list parser (the qualification lane's own
+ * honest pre-flight): one strictly positive value per line, comma or
+ * whitespace separated. A malformed or non-positive token is a
+ * labeled error HERE; the request never fires (the equal-length
+ * verdict stays the backend's own 422).
+ */
+function parseRatioList(text: string, label: string): number[] {
+  const tokens = text
+    .split(/[\s,]+/)
+    .filter((token) => token !== "");
+  const values: number[] = [];
+  for (const token of tokens) {
+    const value = Number(token);
+    if (!Number.isFinite(value)) {
+      throw new Error(
+        `${label}: "${token}" is not a finite AUC ratio`,
+      );
+    }
+    if (value <= 0) {
+      throw new Error(
+        `${label}: "${token}" — the engine's GMFE needs strictly positive ratios`,
+      );
+    }
+    values.push(value);
+  }
+  if (values.length === 0) {
+    throw new Error(`${label}: at least one AUC ratio is required`);
+  }
+  return values;
+}
+
+/**
+ * PK-3 — the verdict badge's own color coding over the FDA 2020
+ * vocabulary (the engine's own `ddi_classification` labels, never a
+ * client-side re-classification): strong = destructive, moderate =
+ * primary, weak = foreground, no DDI = muted.
+ */
+function ddiVerdictClass(classification: string): string {
+  if (classification.startsWith("strong")) {
+    return "rounded-full bg-[var(--color-muted)] px-2 py-0.5 font-semibold text-[var(--color-destructive)]";
+  }
+  if (classification.startsWith("moderate")) {
+    return "rounded-full bg-[var(--color-muted)] px-2 py-0.5 font-semibold text-[var(--color-primary)]";
+  }
+  if (classification.startsWith("weak")) {
+    return "rounded-full bg-[var(--color-muted)] px-2 py-0.5 font-medium text-[var(--color-foreground)]";
+  }
+  return "rounded-full bg-[var(--color-muted)] px-2 py-0.5 text-[var(--color-muted-foreground)]";
+}
+
+/**
+ * PK-4 — the standard PK parameters each closed-form model's metric
+ * lane serves (the route's own `_IV_METRICS` / `_BATEMAN_METRICS`
+ * tuples; the full 31-entry registry rides the answer itself, not
+ * this select).
+ */
+const SENSITIVITY_METRICS: Readonly<
+  Record<"iv-bolus" | "bateman", readonly string[]>
+> = {
+  "iv-bolus": ["AUC_inf", "C_max", "Thalf", "MRT", "Vss", "Vd"],
+  bateman: ["AUC_inf", "C_max", "t_max", "Thalf"],
+};
 
 /**
  * A realistic single-dose IV profile (eleven points, a distribution
@@ -706,6 +784,35 @@ export function PKPDPage() {
   const [popProgress, setPopProgress] = useState<readonly JobProgressPayload[]>([]);
   const [popError, setPopError] = useState<string | null>(null);
 
+  // stage 4 — PK-4: the parameter-sensitivity card (the tornado lane)
+  const [sensModel, setSensModel] = useState<"iv-bolus" | "bateman">("iv-bolus");
+  const [sensPkParameter, setSensPkParameter] = useState("AUC_inf");
+  const [sensCl, setSensCl] = useState("5");
+  const [sensV, setSensV] = useState("20");
+  const [sensKa, setSensKa] = useState("1.5");
+  const [sensF, setSensF] = useState("");
+  const [sensDose, setSensDose] = useState("100");
+  const [sensResult, setSensResult] = useState<SensitivityResponse | null>(null);
+  const [sensError, setSensError] = useState<string | null>(null);
+  const [sensBusy, setSensBusy] = useState(false);
+  const [sensRegistryOpen, setSensRegistryOpen] = useState(false);
+
+  // stage 6 — PK-3: the DDI risk-assessment card (either lane)
+  const [ddiMode, setDdiMode] = useState<"inhibition" | "qualification">("inhibition");
+  const [ddiKi, setDdiKi] = useState("");
+  const [ddiInhibitorConc, setDdiInhibitorConc] = useState("");
+  const [ddiFm, setDdiFm] = useState("1");
+  const [ddiIc50, setDdiIc50] = useState("");
+  const [ddiSubstrateConc, setDdiSubstrateConc] = useState("");
+  const [ddiKm, setDdiKm] = useState("");
+  const [ddiObservedRatio, setDdiObservedRatio] = useState("");
+  const [ddiObservedText, setDdiObservedText] = useState("");
+  const [ddiPredictedText, setDdiPredictedText] = useState("");
+  const [ddiIncludeNetwork, setDdiIncludeNetwork] = useState(false);
+  const [ddiResult, setDdiResult] = useState<DdiResponse | null>(null);
+  const [ddiError, setDdiError] = useState<string | null>(null);
+  const [ddiBusy, setDdiBusy] = useState(false);
+
   // stage 7: the figure artifacts
   const [figureError, setFigureError] = useState<string | null>(null);
   const [exposureArtifact, setExposureArtifact] = useState<ArtifactView | null>(null);
@@ -998,6 +1105,172 @@ export function PKPDPage() {
       setOdeBusy(false);
     }
   }, [odeModelText, odeEventsText, odeNcaColumn, grid]);
+
+  // stage 4 — PK-4: the parameter-sensitivity run (the tornado lane).
+  // The value bounds stay the backend's own honest 422s; only the
+  // finite-number pre-flights run HERE (a NaN input is a transport
+  // error, never a scientific verdict).
+  const handleSensitivity = useCallback(async () => {
+    setSensBusy(true);
+    setSensError(null);
+    setSensResult(null);
+    try {
+      const cl = Number(sensCl);
+      const v = Number(sensV);
+      if (!Number.isFinite(cl) || !Number.isFinite(v)) {
+        throw new Error("CL and V must be finite numbers");
+      }
+      const params: Record<string, number> = { CL: cl, V: v };
+      if (sensModel === "bateman") {
+        const ka = Number(sensKa);
+        if (!Number.isFinite(ka)) {
+          throw new Error("ka must be a finite number");
+        }
+        params["ka"] = ka;
+        if (sensF.trim() !== "") {
+          const f = Number(sensF);
+          if (!Number.isFinite(f)) {
+            throw new Error("F is not a finite number");
+          }
+          params["F"] = f;
+        }
+      }
+      const dose = Number(sensDose);
+      if (!Number.isFinite(dose)) {
+        throw new Error("dose must be a finite number");
+      }
+      const result = await pkpdApi.sensitivity({
+        model: sensModel,
+        params,
+        pkParameter: sensPkParameter,
+        dose,
+        variationRange: 0.1,
+        numberOfSteps: 2,
+      });
+      setSensResult(result);
+    } catch (error) {
+      setSensError(describeError(error));
+    } finally {
+      setSensBusy(false);
+    }
+  }, [sensModel, sensCl, sensV, sensKa, sensF, sensDose, sensPkParameter]);
+
+  // PK-4: the ranking — the backend's own rows, sorted by |Value|
+  // descending client-side for the tornado + the elasticity table
+  const sensRankedRows = useMemo(() => {
+    if (sensResult === null) {
+      return [];
+    }
+    return [...sensResult.rows].sort(
+      (a, b) => Math.abs(b.Value) - Math.abs(a.Value),
+    );
+  }, [sensResult]);
+
+  // PK-4: the tornado traces — one horizontal bar per parameter over
+  // the elasticities the backend actually computed (biggest at the
+  // top of the chart; the zero-elasticity bar stays a real zero)
+  const sensTornadoTraces = useMemo<readonly PlotTrace[]>(() => {
+    return sensRankedRows
+      .slice()
+      .reverse()
+      .map((row) => ({
+        type: "bar",
+        orientation: "h",
+        name: row.Parameter,
+        x: [row.Value],
+        y: [row.Parameter],
+        marker: {
+          color: row.Value >= 0 ? "var(--chart-1)" : "var(--chart-3)",
+        },
+        hovertemplate: `${row.Parameter}: %{x:.4g}<extra></extra>`,
+      }));
+  }, [sensRankedRows]);
+
+  // stage 6 — PK-3: the strong-inhibition sample (ki = 1, [I] = 10,
+  // the observed anchor 11 — R = 1 + I/Ki = 11, the FDA-2020 basic
+  // model answering a strong inhibitor inside the Guest cone)
+  const loadDdiSample = useCallback(() => {
+    setDdiMode("inhibition");
+    setDdiKi("1");
+    setDdiInhibitorConc("10");
+    setDdiFm("1");
+    setDdiIc50("");
+    setDdiSubstrateConc("");
+    setDdiKm("");
+    setDdiObservedRatio("11");
+    setDdiResult(null);
+    setDdiError(null);
+  }, []);
+
+  // stage 6 — PK-3: the DDI risk assessment (either lane). The
+  // inhibition lane's missing scalars and the Ki/Cheng-Prusoff
+  // conflict are the route's own honest 422s (never guessed HERE);
+  // the qualification lane's malformed ratio lists are refused
+  // client-side before the request fires.
+  const handleDdi = useCallback(async () => {
+    setDdiBusy(true);
+    setDdiError(null);
+    setDdiResult(null);
+    try {
+      if (ddiMode === "qualification") {
+        const observed = parseRatioList(
+          ddiObservedText,
+          "the observed ratio list",
+        );
+        const predicted = parseRatioList(
+          ddiPredictedText,
+          "the predicted ratio list",
+        );
+        const result = await pkpdApi.ddi({
+          mode: "qualification",
+          observed,
+          predicted,
+          includeNetwork: ddiIncludeNetwork,
+        });
+        setDdiResult(result);
+      } else {
+        const scalar = (text: string, label: string): number | null => {
+          const trimmed = text.trim();
+          if (trimmed === "") {
+            return null;
+          }
+          const value = Number(trimmed);
+          if (!Number.isFinite(value)) {
+            throw new Error(`${label} is not a finite number`);
+          }
+          return value;
+        };
+        const result = await pkpdApi.ddi({
+          mode: "inhibition",
+          ki: scalar(ddiKi, "Ki"),
+          ic50: scalar(ddiIc50, "IC50"),
+          substrateConc: scalar(ddiSubstrateConc, "substrate conc"),
+          km: scalar(ddiKm, "Km"),
+          inhibitorConc: scalar(ddiInhibitorConc, "the inhibitor conc [I]"),
+          fm: scalar(ddiFm, "fm"),
+          observedRatio: scalar(ddiObservedRatio, "the observed AUC ratio"),
+          includeNetwork: ddiIncludeNetwork,
+        });
+        setDdiResult(result);
+      }
+    } catch (error) {
+      setDdiError(describeError(error));
+    } finally {
+      setDdiBusy(false);
+    }
+  }, [
+    ddiMode,
+    ddiKi,
+    ddiIc50,
+    ddiSubstrateConc,
+    ddiKm,
+    ddiInhibitorConc,
+    ddiFm,
+    ddiObservedRatio,
+    ddiObservedText,
+    ddiPredictedText,
+    ddiIncludeNetwork,
+  ]);
 
   const handleSimulate = useCallback(async () => {
     clearSimResults();
@@ -1980,6 +2253,183 @@ export function PKPDPage() {
             ) : null}
           </CardContent>
         </Card>
+
+        {/* PK-4 — the parameter-sensitivity card (the roadmap's row
+            30): the OSP-Suite tornado lane over the closed-form models'
+            own parameters — which covariate drives exposure is the
+            question this card answers with the engine's own
+            elasticities. */}
+        <Card className="mt-4">
+          <CardHeader>
+            <CardTitle className="text-base">Parameter sensitivity</CardTitle>
+            <CardDescription>
+              POST /api/v1/pkpd/sensitivity — the REAL OSP-Suite
+              sensitivity workflow: every parameter varies symmetrically
+              at ±10% (2 steps, the OSP defaults) and the engine answers
+              the elasticity d ln(PK)/d ln(p) per parameter in its own
+              sa.csv schema, the cumulative-0.9 tornado ranking, and
+              the 31-entry standard-PK-parameter registry. The value
+              bounds stay the backend&apos;s own honest 422s.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <label className="flex flex-col gap-1">
+                model
+                <select
+                  value={sensModel}
+                  aria-label="the sensitivity model"
+                  onChange={(event) => {
+                    const next =
+                      event.target.value === "bateman" ? "bateman" : "iv-bolus";
+                    setSensModel(next);
+                    if (!SENSITIVITY_METRICS[next].includes(sensPkParameter)) {
+                      setSensPkParameter("AUC_inf");
+                    }
+                    setSensResult(null);
+                    setSensError(null);
+                  }}
+                  className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
+                >
+                  <option value="iv-bolus">iv-bolus</option>
+                  <option value="bateman">bateman</option>
+                </select>
+              </label>
+              <label className="flex flex-col gap-1">
+                pk_parameter
+                <select
+                  value={sensPkParameter}
+                  aria-label="the sensitivity PK parameter"
+                  onChange={(event) => {
+                    setSensPkParameter(event.target.value);
+                    setSensResult(null);
+                    setSensError(null);
+                  }}
+                  className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
+                >
+                  {SENSITIVITY_METRICS[sensModel].map((name) => (
+                    <option key={name} value={name}>{name}</option>
+                  ))}
+                </select>
+              </label>
+              <ParamInput label="dose" value={sensDose} onChange={setSensDose} min={0.01} />
+            </div>
+            <div className="mt-3 grid gap-3 sm:grid-cols-4">
+              <ParamInput label="CL (L/h)" value={sensCl} onChange={setSensCl} min={0.001} />
+              <ParamInput label="V (L)" value={sensV} onChange={setSensV} min={0.001} />
+              {sensModel === "bateman" ? (
+                <>
+                  <ParamInput label="ka (1/h, bateman)" value={sensKa} onChange={setSensKa} min={0.001} />
+                  <ParamInput
+                    label="F (optional)"
+                    value={sensF}
+                    onChange={setSensF}
+                    min={0.01}
+                    max={1}
+                    hint="blank = the route's own 1.0 default"
+                  />
+                </>
+              ) : null}
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <Button onClick={() => void handleSensitivity()} disabled={sensBusy}>
+                {sensBusy ? "running…" : "Run sensitivity"}
+              </Button>
+              <span className="text-xs text-[var(--color-muted-foreground)]">
+                {SENSITIVITY_METRICS[sensModel].length} supported PK parameters
+                for {sensModel} · the registry rides the answer
+              </span>
+            </div>
+            {sensError !== null ? (
+              <div className="mt-3"><ErrorBanner message={sensError} /></div>
+            ) : null}
+            {sensResult !== null ? (
+              <div className="mt-3">
+                <p className="text-xs text-[var(--color-muted-foreground)]">
+                  {sensResult.model} · {sensResult.rows.length} parameters ·
+                  output {sensResult.output_path} · POST /api/v1/pkpd/sensitivity
+                </p>
+                <PlotlyFigure
+                  data={sensTornadoTraces}
+                  layout={{
+                    xaxis: {
+                      title: {
+                        text: `d ln(${sensResult.pk_parameter}) / d ln(p)`,
+                      },
+                    },
+                    yaxis: { title: { text: "parameter" } },
+                    margin: { l: 56, r: 12, t: 8, b: 40 },
+                  }}
+                  height={240}
+                  ariaLabel={`the ${sensResult.pk_parameter} sensitivity tornado over ${sensResult.rows.length} parameters`}
+                />
+                <div className="mt-2 max-h-64 overflow-auto rounded-md border border-[var(--color-border)]">
+                  <table className="w-full border-collapse text-[11px]">
+                    <thead className="sticky top-0 bg-[var(--color-muted)]">
+                      <tr>
+                        <th className="px-2 py-1 text-left font-medium">Parameter</th>
+                        <th className="px-2 py-1 text-left font-medium">PKParameter</th>
+                        <th className="px-2 py-1 text-right font-medium">Value (elasticity)</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {sensRankedRows.map((row) => (
+                        <tr key={row.Parameter} className="odd:bg-[var(--color-muted)]/40">
+                          <td className="px-2 py-0.5">{row.Parameter}</td>
+                          <td className="px-2 py-0.5">{row.PKParameter}</td>
+                          <td className="px-2 py-0.5 text-right">{formatValue(row.Value)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
+                  the cumulative-0.9 filter keeps{" "}
+                  {sensResult.thresholded_rows.length} of{" "}
+                  {sensResult.rows.length} rows:{" "}
+                  {sensResult.thresholded_rows
+                    .map((row) => row.Parameter)
+                    .join(" · ")}
+                </p>
+                <div className="mt-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setSensRegistryOpen(!sensRegistryOpen)}
+                  >
+                    {sensRegistryOpen
+                      ? "Hide the PK-parameter registry"
+                      : `Show the PK-parameter registry (${sensResult.registry.length} entries)`}
+                  </Button>
+                  {sensRegistryOpen ? (
+                    <div className="mt-2 max-h-96 overflow-y-auto rounded-md border border-[var(--color-border)]">
+                      <table className="w-full border-collapse text-[11px]">
+                        <thead className="sticky top-0 bg-[var(--color-muted)]">
+                          <tr>
+                            <th className="px-2 py-1 text-left font-medium">name</th>
+                            <th className="px-2 py-1 text-left font-medium">displayName</th>
+                            <th className="px-2 py-1 text-left font-medium">mode</th>
+                            <th className="px-2 py-1 text-left font-medium">dimension</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {sensResult.registry.map((row) => (
+                            <tr key={row.name} className="odd:bg-[var(--color-muted)]/40">
+                              <td className="px-2 py-0.5">{row.name}</td>
+                              <td className="px-2 py-0.5">{row.displayName}</td>
+                              <td className="px-2 py-0.5">{row.mode}</td>
+                              <td className="px-2 py-0.5">{row.dimension}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  ) : null}
+                </div>
+              </div>
+            ) : null}
+          </CardContent>
+        </Card>
       </StageHeader>
 
       {/* stage 5: Fit/Simulate */}
@@ -2410,6 +2860,295 @@ export function PKPDPage() {
                     simulation, never re-randomized client-side)
                   </li>
                 </ul>
+              </div>
+            ) : null}
+          </CardContent>
+        </Card>
+
+        {/* PK-3 — the DDI risk-assessment card (the roadmap's row 29):
+            the verdict card the Diagnostics stage renders — the
+            AUC-ratio + Guest-window verdict is the standard first-pass
+            DDI risk call a pharmacist makes. */}
+        <Card className="mt-4">
+          <CardHeader>
+            <CardTitle className="text-base">DDI risk assessment</CardTitle>
+            <CardDescription>
+              POST /api/v1/pkpd/ddi — the REAL DDI stack: the inhibition
+              lane answers the FDA-2020 basic-model AUC ratio
+              1/(fm/R + 1 - fm) over the engine&apos;s own R = 1 + I/Ki
+              (Ki direct, or derived through the Cheng-Prusoff triple)
+              with the FDA classification and — against an optional
+              observed ratio — the Guest et al. window verdict; the
+              qualification lane answers the GMFE scorecard over the
+              pasted ratio pairs; include-network serves the real
+              34-record digoxin P-gp group table. The either/or Ki
+              conflict and the missing scalars are the route&apos;s own
+              honest 422s.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="flex flex-col gap-1">
+                mode
+                <select
+                  value={ddiMode}
+                  aria-label="the DDI mode"
+                  onChange={(event) => {
+                    setDdiMode(
+                      event.target.value === "qualification"
+                        ? "qualification"
+                        : "inhibition",
+                    );
+                    setDdiResult(null);
+                    setDdiError(null);
+                  }}
+                  className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
+                >
+                  <option value="inhibition">inhibition</option>
+                  <option value="qualification">qualification</option>
+                </select>
+              </label>
+              <Button variant="outline" onClick={loadDdiSample}>
+                Load the strong-inhibition sample
+              </Button>
+              <span className="text-xs text-[var(--color-muted-foreground)]">
+                the sample: ki 1 · [I] 10 · the observed anchor 11 — a
+                strong inhibitor inside the Guest cone
+              </span>
+            </div>
+            {ddiMode === "inhibition" ? (
+              <div className="mt-3">
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <ParamInput
+                    label="Ki (direct)"
+                    value={ddiKi}
+                    onChange={setDdiKi}
+                    min={0.001}
+                    hint="either Ki or the Cheng-Prusoff triple below, never both"
+                  />
+                  <ParamInput
+                    label="[I] inhibitor conc"
+                    value={ddiInhibitorConc}
+                    onChange={setDdiInhibitorConc}
+                    min={0.001}
+                  />
+                  <ParamInput
+                    label="fm (fraction metabolized)"
+                    value={ddiFm}
+                    onChange={setDdiFm}
+                    min={0.01}
+                    max={1}
+                    hint="blank = the engine's own 1.0 default"
+                  />
+                </div>
+                <div className="mt-3 grid gap-3 sm:grid-cols-3">
+                  <ParamInput
+                    label="IC50 (Cheng-Prusoff)"
+                    value={ddiIc50}
+                    onChange={setDdiIc50}
+                    min={0.001}
+                    hint="the engine derives Ki when Ki is blank"
+                  />
+                  <ParamInput
+                    label="substrate conc [S]"
+                    value={ddiSubstrateConc}
+                    onChange={setDdiSubstrateConc}
+                    min={0.001}
+                  />
+                  <ParamInput label="Km" value={ddiKm} onChange={setDdiKm} min={0.001} />
+                </div>
+                <div className="mt-3 grid gap-3 sm:grid-cols-3">
+                  <ParamInput
+                    label="observed AUC ratio (optional)"
+                    value={ddiObservedRatio}
+                    onChange={setDdiObservedRatio}
+                    min={0.01}
+                    hint="the Guest et al. window anchor"
+                  />
+                  <label className="mt-1 flex cursor-pointer items-center gap-2 text-xs">
+                    <input
+                      type="checkbox"
+                      checked={ddiIncludeNetwork}
+                      onChange={(event) =>
+                        setDdiIncludeNetwork(event.target.checked)
+                      }
+                      aria-label="the DDI include-network toggle"
+                    />
+                    include the digoxin P-gp network block
+                  </label>
+                </div>
+              </div>
+            ) : (
+              <div className="mt-3">
+                <label className="flex flex-col gap-1 text-xs">
+                  the observed AUC-ratio list (one value per line)
+                  <textarea
+                    value={ddiObservedText}
+                    onChange={(event) => setDdiObservedText(event.target.value)}
+                    rows={4}
+                    spellCheck={false}
+                    aria-label="the DDI observed ratio list"
+                    placeholder={"1.34\n1.12\n1.05"}
+                    className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 font-mono text-xs"
+                  />
+                </label>
+                <label className="mt-2 flex flex-col gap-1 text-xs">
+                  the predicted AUC-ratio list (one value per line)
+                  <textarea
+                    value={ddiPredictedText}
+                    onChange={(event) => setDdiPredictedText(event.target.value)}
+                    rows={4}
+                    spellCheck={false}
+                    aria-label="the DDI predicted ratio list"
+                    placeholder={"1.29\n1.40\n0.98"}
+                    className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 font-mono text-xs"
+                  />
+                </label>
+                <label className="mt-2 flex cursor-pointer items-center gap-2 text-xs">
+                  <input
+                    type="checkbox"
+                    checked={ddiIncludeNetwork}
+                    onChange={(event) =>
+                      setDdiIncludeNetwork(event.target.checked)
+                    }
+                    aria-label="the DDI include-network toggle"
+                  />
+                  include the digoxin P-gp network block
+                </label>
+              </div>
+            )}
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <Button onClick={() => void handleDdi()} disabled={ddiBusy}>
+                {ddiBusy ? "assessing…" : "Assess DDI"}
+              </Button>
+              <span className="text-xs text-[var(--color-muted-foreground)]">
+                {ddiMode === "inhibition"
+                  ? "the FDA-2020 basic model over the engine's own R"
+                  : "the GMFE scorecard over the pasted ratio pairs"}
+              </span>
+            </div>
+            {ddiError !== null ? (
+              <div className="mt-3"><ErrorBanner message={ddiError} /></div>
+            ) : null}
+            {ddiResult !== null ? (
+              ddiResult.mode === "inhibition" ? (
+                <div className="mt-3 rounded-md border border-[var(--color-border)] p-3">
+                  <p className="text-xs font-semibold text-[var(--color-foreground)]">
+                    the predicted AUC ratio {formatValue(ddiResult.auc_ratio)} —{" "}
+                    <span className={ddiVerdictClass(ddiResult.classification)}>
+                      {ddiResult.classification}
+                    </span>
+                  </p>
+                  <ul className="mt-2 list-disc space-y-1 pl-4 text-xs text-[var(--color-muted-foreground)]">
+                    <li>
+                      R = 1 + I/Ki {formatValue(ddiResult.r_inhibition)} · CLint
+                      multiplier {formatValue(ddiResult.clint_multiplier)} · Ki{" "}
+                      {formatValue(ddiResult.ki)} (
+                      {ddiResult.ki_source === "chen_prusoff"
+                        ? "derived through the engine's Cheng-Prusoff lane"
+                        : "direct"}
+                      ) · [I] {formatValue(ddiResult.inhibitor_conc)} · fm{" "}
+                      {formatValue(ddiResult.fm)}
+                    </li>
+                    {ddiResult.observed !== null ? (
+                      <>
+                        <li>
+                          the Guest et al. window for the observed{" "}
+                          {formatValue(ddiResult.observed.ratio)}:{" "}
+                          {formatValue(ddiResult.observed.guest_limits.lower)}–
+                          {formatValue(ddiResult.observed.guest_limits.upper)} —{" "}
+                          {ddiResult.observed.within_guest
+                            ? "the prediction lands INSIDE the Guest window"
+                            : "the prediction lands OUTSIDE the Guest window"}{" "}
+                          ·{" "}
+                          {ddiResult.observed.within_twofold
+                            ? "within the 2-fold band"
+                            : "outside the 2-fold band"}
+                        </li>
+                        <li>
+                          the observed anchor&apos;s own category:{" "}
+                          <span
+                            className={ddiVerdictClass(
+                              ddiResult.observed.classification,
+                            )}
+                          >
+                            {ddiResult.observed.classification}
+                          </span>
+                        </li>
+                      </>
+                    ) : (
+                      <li>
+                        no observed ratio given — no Guest-window verdict
+                        (the observed input is optional)
+                      </li>
+                    )}
+                  </ul>
+                </div>
+              ) : (
+                <div className="mt-3 rounded-md border border-[var(--color-border)] p-3">
+                  <p className="text-xs font-semibold text-[var(--color-foreground)]">
+                    the qualification scorecard ({ddiResult.n_pairs} pairs)
+                  </p>
+                  <ul className="mt-2 list-disc space-y-1 pl-4 text-xs text-[var(--color-muted-foreground)]">
+                    <li>
+                      GMFE {formatValue(ddiResult.metrics.gmfe)} ·{" "}
+                      {formatValue(ddiResult.metrics.fraction_within_twofold)}{" "}
+                      within the 2-fold band ·{" "}
+                      {formatValue(ddiResult.metrics.fraction_within_guest)}{" "}
+                      within the Guest window — the engine&apos;s own
+                      `qualification_metrics` scorecard
+                    </li>
+                  </ul>
+                </div>
+              )
+            ) : null}
+            {ddiResult !== null && ddiResult.network !== null ? (
+              <div className="mt-3">
+                <p className="text-xs text-[var(--color-muted-foreground)]">
+                  the real {ddiResult.network.n_records}-record digoxin P-gp
+                  network (victim {ddiResult.network.victim},{" "}
+                  {ddiResult.network.groups.length} perpetrator groups —
+                  the engine&apos;s own `ddi_network_summary` aggregation)
+                </p>
+                <div className="mt-2 max-h-64 overflow-auto rounded-md border border-[var(--color-border)]">
+                  <table className="w-full border-collapse text-[11px]">
+                    <thead className="sticky top-0 bg-[var(--color-muted)]">
+                      <tr>
+                        <th className="px-2 py-1 text-left font-medium">perpetrator</th>
+                        <th className="px-2 py-1 text-left font-medium">route</th>
+                        <th className="px-2 py-1 text-right font-medium">n</th>
+                        <th className="px-2 py-1 text-right font-medium">median AUC ratio</th>
+                        <th className="px-2 py-1 text-right font-medium">min</th>
+                        <th className="px-2 py-1 text-right font-medium">max</th>
+                        <th className="px-2 py-1 text-right font-medium">median Cmax ratio</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {ddiResult.network.groups.map((group) => (
+                        <tr
+                          key={`${group.perpetrator}-${group.route}`}
+                          className="odd:bg-[var(--color-muted)]/40"
+                        >
+                          <td className="px-2 py-0.5">{group.perpetrator}</td>
+                          <td className="px-2 py-0.5">{group.route}</td>
+                          <td className="px-2 py-0.5 text-right">{group.n}</td>
+                          <td className="px-2 py-0.5 text-right">
+                            {formatValue(group.median_auc_ratio)}
+                          </td>
+                          <td className="px-2 py-0.5 text-right">
+                            {formatValue(group.min_auc_ratio)}
+                          </td>
+                          <td className="px-2 py-0.5 text-right">
+                            {formatValue(group.max_auc_ratio)}
+                          </td>
+                          <td className="px-2 py-0.5 text-right">
+                            {formatValue(group.median_cmax_ratio)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             ) : null}
           </CardContent>

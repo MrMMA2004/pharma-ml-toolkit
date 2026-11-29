@@ -196,6 +196,12 @@ def test_pkpd_rest_surface_covered() -> None:
         # PK-2 (r389) — the generic compartmental ODE lane (the event
         # tables the closed-form family could never express)
         "/api/v1/pkpd/ode": {"POST"},
+        # PK-3 (r390) — the DDI risk-assessment lane (the FDA-2020 basic
+        # model, the Guest window, the GMFE qualification)
+        "/api/v1/pkpd/ddi": {"POST"},
+        # PK-4 (r390) — the OSP-Suite sensitivity lane (the elasticity
+        # table + the 31-entry standard-PK registry)
+        "/api/v1/pkpd/sensitivity": {"POST"},
         "/api/v1/pkpd/pd": {"POST"},
         "/api/v1/pkpd/population": {"POST"},
     }, f"the pkpd route surface drifted: {sorted(pkpd_routes)}"

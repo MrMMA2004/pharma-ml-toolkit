@@ -22,6 +22,18 @@ All calculations are the toolkit's own pharmacometrics layer:
   (``build_params`` + ``solve_dataframe``; iv or oral).
 * ``POST /api/v1/pkpd/pd`` —
   :func:`pharmaml.pharma.pd.effect_table` (sigmoid Emax).
+* ``POST /api/v1/pkpd/ddi`` — the DDI risk-assessment lane (PK-3)
+  over :mod:`pharmaml.pkpd.ddi`: the FDA-2020 basic model
+  (``1/(fm/R + 1-fm)`` over the engine's own ``R = 1 + I/Ki``),
+  the Cheng-Prusoff Ki derivation, the AUC-ratio classification, the
+  Guest et al. window verdicts and the GMFE qualification metrics
+  over observed/predicted pairs.
+* ``POST /api/v1/pkpd/sensitivity`` — the sensitivity /
+  standard-PK-parameter lane (PK-4) over
+  :mod:`pharmaml.pkpd.sensitivity`: the OSP-Suite elasticity
+  analysis (``d ln(PK) / d ln(p)``) of the closed-form models'
+  own PK parameters to their own parameters, the 31-entry
+  standard-PK-parameter registry riding the answer.
 * ``POST /api/v1/pkpd/population`` —
   :func:`pharmaml.pkpd.population.simulate_population` as a managed
   job over a bateman model with IIV on ``ka``: the route batches the
@@ -49,9 +61,25 @@ from pharmaml.pharma.odesim import (
 from pharmaml.pharma.pd import effect_table
 from pharmaml.pharma.pk import auc_trapezoid, iv_bolus_concentration, nca_summary
 from pharmaml.pkpd.compartments import bateman, superposition
+from pharmaml.pkpd.ddi import (
+    P_GP_DDI_RECORDS,
+    chen_prusoff,
+    competitive_inhibition_factor,
+    ddi_classification,
+    ddi_network_summary,
+    guest_et_al_limits,
+    qualification_metrics,
+    within_guest,
+    within_twofold,
+)
 from pharmaml.pkpd.nca_ext import fit_terminal_phase, steady_state_metrics
 from pharmaml.pkpd.pbpk import MinimalPBPK
 from pharmaml.pkpd.population import simulate_population
+from pharmaml.pkpd.sensitivity import (
+    PK_PARAMETER_REGISTRY,
+    pk_parameter_frame,
+    sensitivity_analysis,
+)
 from pharmaml.utils.validation import validate_concentration_series
 
 from ..jobs import CancelledJob
@@ -170,6 +198,12 @@ def catalog(request: Request) -> dict:
                                            "/ode"],
              "backend": "pharmaml.pharma.pk + pharmaml.pkpd.compartments + pbpk "
                         "+ pharmaml.pharma.odesim (the PK-2 event-table lane)"},
+            {"group": "ddi", "routes": ["/ddi"],
+             "backend": "pharmaml.pkpd.ddi (Guest limits, FDA 2020 "
+                        "classification, GMFE, the P-gp network)"},
+            {"group": "sensitivity", "routes": ["/sensitivity"],
+             "backend": "pharmaml.pkpd.sensitivity (the OSP-Suite "
+                        "elasticity + the 31-entry PK registry)"},
             {"group": "pd", "routes": ["/pd"],
              "backend": "pharmaml.pharma.pd"},
             {"group": "population", "routes": ["/population"],
@@ -430,6 +464,423 @@ def ode(req: OdeRequest, request: Request) -> dict:
             "summary": summary.as_dict(),
         }
     return payload
+
+
+# ---------------------------------------------------------------------------
+# PK-3 — the DDI risk-assessment lane
+# ---------------------------------------------------------------------------
+
+class DdiRequest(BaseModel):
+    """PK-3 — the DDI risk call a pharmacist makes first.
+
+    Two lanes over :mod:`pharmaml.pkpd.ddi`, the engine this router
+    never served: the *inhibition* lane takes the perpetrator/
+    substrate parameters (``Ki`` directly, or the Cheng-Prusoff triple
+    ``ic50``/``substrate_conc``/``km`` the engine derives Ki from) plus
+    the inhibitor concentration ``[I]`` and the fraction metabolized
+    ``fm``, and answers the FDA-2020 basic-model AUC ratio
+    ``1 / (fm/R + 1 - fm)`` over the engine's own ``R = 1 + I/Ki``;
+    the *qualification* lane takes an observed/predicted AUC-ratio
+    pair set and answers the GMFE scorecard.  ``observed_ratio``
+    (inhibition lane) anchors the Guest et al. window verdict.
+    """
+
+    mode: Literal["inhibition", "qualification"] = "inhibition"
+    # the inhibition lane — the perpetrator/substrate parameters:
+    ki: float | None = Field(default=None, gt=0.0, le=1e9)
+    ic50: float | None = Field(default=None, gt=0.0, le=1e9)
+    substrate_conc: float | None = Field(default=None, gt=0.0, le=1e9)
+    km: float | None = Field(default=None, gt=0.0, le=1e9)
+    inhibitor_conc: float | None = Field(default=None, gt=0.0, le=1e9)
+    fm: float | None = Field(default=None, gt=0.0, le=1.0)
+    observed_ratio: float | None = Field(default=None, gt=0.0)
+    # the qualification lane — the observed/predicted ratio pairs:
+    observed: list[float] | None = Field(
+        default=None, min_length=1, max_length=1000
+    )
+    predicted: list[float] | None = Field(
+        default=None, min_length=1, max_length=1000
+    )
+    include_network: bool = False
+
+
+def _network_block() -> dict[str, Any]:
+    """The real 34-record digoxin P-gp network, grouped by the engine."""
+    rows = []
+    for (perpetrator, route), entry in sorted(
+        ddi_network_summary().items()
+    ):
+        row: dict[str, Any] = {
+            "perpetrator": perpetrator,
+            "route": route,
+            "n": int(entry["n"]),
+        }
+        for key in ("median_auc_ratio", "min_auc_ratio", "max_auc_ratio",
+                    "median_cmax_ratio"):
+            if key in entry:
+                row[key] = float(entry[key])
+        rows.append(row)
+    return {
+        "victim": "Digoxin",
+        "n_records": len(P_GP_DDI_RECORDS),
+        "groups": rows,
+    }
+
+
+@router.post("/ddi")
+def ddi(req: DdiRequest, request: Request) -> dict:
+    """The DDI risk assessment — Guest limits, FDA classification, GMFE.
+
+    PK-3 (the roadmap's row 29): the engine implements the whole DDI
+    stack (the basic model, the Cheng-Prusoff Ki derivation, the FDA
+    2020 categories, the Guest et al. acceptance cone, the GMFE
+    qualification scorecard, the real P-gp digoxin network) and no
+    route served any of it.  This is the missing lane; every number
+    below is the engine's own verdict.
+    """
+    if req.include_network:
+        network = _network_block()
+    else:
+        network = None
+    if req.mode == "qualification":
+        if req.observed is None or req.predicted is None:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    "qualification mode needs both the observed and the "
+                    "predicted AUC-ratio arrays (each value strictly "
+                    "positive)"
+                ),
+            )
+        try:
+            metrics = qualification_metrics(req.observed, req.predicted)
+        except DataValidationError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        return {
+            "mode": "qualification",
+            "n_pairs": int(metrics["n"]),
+            "metrics": {
+                "n": int(metrics["n"]),
+                "gmfe": float(metrics["gmfe"]),
+                "fraction_within_twofold": float(
+                    metrics["fraction_within_twofold"]
+                ),
+                "fraction_within_guest": float(
+                    metrics["fraction_within_guest"]
+                ),
+            },
+            "network": network,
+        }
+    # the inhibition lane — client errors up front (the DL-1 rule)
+    if req.inhibitor_conc is None:
+        raise HTTPException(
+            status_code=422,
+            detail="inhibition mode needs inhibitor_conc ([I]) > 0",
+        )
+    if req.ki is not None and req.ic50 is not None:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "give either ki directly or the Cheng-Prusoff triple "
+                "(ic50 + substrate_conc + km), not both"
+            ),
+        )
+    ki_source = "direct"
+    ki = req.ki
+    if ki is None:
+        if req.ic50 is None:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    "inhibition mode needs ki (or the Cheng-Prusoff "
+                    "ic50 + substrate_conc + km triple) for the perpetrator"
+                ),
+            )
+        if req.substrate_conc is None:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    "the Cheng-Prusoff derivation needs substrate_conc "
+                    "alongside ic50"
+                ),
+            )
+        if req.km is None:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    "the Cheng-Prusoff derivation needs km alongside ic50"
+                ),
+            )
+        try:
+            ki = chen_prusoff(
+                ic50=req.ic50,
+                substrate_conc=req.substrate_conc,
+                km=req.km,
+            )
+        except DataValidationError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        ki_source = "chen_prusoff"
+    fm = 1.0 if req.fm is None else req.fm
+    inhibitor_conc = float(req.inhibitor_conc)
+    try:
+        r_inhibition = 1.0 + inhibitor_conc / ki
+        clint_multiplier = competitive_inhibition_factor(
+            inhibitor_conc, ki
+        )
+    except DataValidationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    # the FDA 2020 basic model: AUCg/AUC = 1 / (fm/R + (1 - fm))
+    auc_ratio = 1.0 / (fm / r_inhibition + (1.0 - fm))
+    try:
+        classification = ddi_classification(auc_ratio)
+    except DataValidationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    observed_block: dict[str, Any] | None = None
+    if req.observed_ratio is not None:
+        low, high = guest_et_al_limits(req.observed_ratio)
+        try:
+            pair_metrics = qualification_metrics(
+                [req.observed_ratio], [auc_ratio]
+            )
+        except DataValidationError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        observed_block = {
+            "ratio": float(req.observed_ratio),
+            "guest_limits": {"lower": float(low), "upper": float(high)},
+            "within_guest": within_guest(auc_ratio, req.observed_ratio),
+            "within_twofold": within_twofold(auc_ratio, req.observed_ratio),
+            "classification": ddi_classification(req.observed_ratio),
+            "qualification": {
+                "n": int(pair_metrics["n"]),
+                "gmfe": float(pair_metrics["gmfe"]),
+                "fraction_within_twofold": float(
+                    pair_metrics["fraction_within_twofold"]
+                ),
+                "fraction_within_guest": float(
+                    pair_metrics["fraction_within_guest"]
+                ),
+            },
+        }
+    return {
+        "mode": "inhibition",
+        "ki": float(ki),
+        "ki_source": ki_source,
+        "inhibitor_conc": inhibitor_conc,
+        "fm": float(fm),
+        "r_inhibition": float(r_inhibition),
+        "clint_multiplier": float(clint_multiplier),
+        "auc_ratio": float(auc_ratio),
+        "classification": classification,
+        "observed": observed_block,
+        "network": network,
+    }
+
+
+# ---------------------------------------------------------------------------
+# PK-4 — the sensitivity / standard-PK-parameter lane
+# ---------------------------------------------------------------------------
+
+#: the closed-form one-compartment family's own parameter vocabulary
+_IV_PARAMS: tuple[str, ...] = ("CL", "V")
+_BATEMAN_PARAMS: tuple[str, ...] = ("CL", "V", "ka", "F")
+_BATEMAN_REQUIRED: tuple[str, ...] = ("CL", "V", "ka")
+
+#: the standard PK parameters each model's metric lane supports (every
+#: name is a registry entry; the registry's own frame rides the answer)
+_IV_METRICS: tuple[str, ...] = (
+    "AUC_inf", "C_max", "Thalf", "MRT", "Vss", "Vd",
+)
+_BATEMAN_METRICS: tuple[str, ...] = (
+    "AUC_inf", "C_max", "t_max", "Thalf",
+)
+_LN2 = float(np.log(2.0))
+
+
+class SensitivityRequest(BaseModel):
+    """PK-4 — the OSP-Suite sensitivity workflow over a real model.
+
+    ``model`` picks the closed-form structure (the router's own
+    iv-bolus / bateman family); ``params`` carries the model's own
+    reference values (the vocabulary above); ``pk_parameter`` names the
+    standard PK parameter whose sensitivity is measured — one of the
+    engine's own 31-entry registry.  The engine varies every parameter
+    symmetrically at ``ref * (1 +/- variation_range * k/steps)`` and
+    reports the elasticity ``d ln(PK) / d ln(p)`` in the ``sa.csv``
+    schema, plus the cumulative-0.9 ranking the OSP
+    ``allPKParameterSensitivitiesFor`` filter produces.
+    """
+
+    model: Literal["iv-bolus", "bateman"]
+    params: dict[str, float] = Field(min_length=1, max_length=8)
+    pk_parameter: str = Field(min_length=1, max_length=64)
+    dose: float = Field(default=100.0, gt=0.0, le=1e9)
+    variation_range: float = Field(default=0.1, gt=0.0, lt=1.0)
+    number_of_steps: int = Field(default=2, ge=1, le=8)
+
+
+def _iv_metric(pk_parameter: str, dose: float, cl: float, v: float) -> float:
+    """The one-compartment IV closed forms (the model's own algebra)."""
+    if pk_parameter == "AUC_inf":
+        return dose / cl
+    if pk_parameter == "C_max":
+        return dose / v
+    if pk_parameter == "Thalf":
+        return _LN2 * v / cl
+    if pk_parameter == "MRT":
+        return v / cl
+    if pk_parameter in ("Vss", "Vd"):
+        return v
+    raise AssertionError(pk_parameter)  # pragma: no cover - guarded above
+
+
+def _bateman_metric(
+    pk_parameter: str, dose: float, cl: float, v: float, ka: float, f: float
+) -> float:
+    """The oral one-compartment metrics over the REAL bateman engine.
+
+    ``AUC_inf = F*D/CL`` and ``Thalf = ln2*V/CL`` are the model's own
+    algebra; ``C_max`` / ``t_max`` are the curve's own analytic peak
+    (``ln(ka/ke)/(ka-ke)``) evaluated through the engine's own
+    :func:`bateman` curve.
+    """
+    ke = cl / v
+    if pk_parameter == "AUC_inf":
+        return f * dose / cl
+    if pk_parameter == "Thalf":
+        return _LN2 / ke
+    if pk_parameter in ("C_max", "t_max"):
+        if abs(ka - ke) < 1e-12:
+            # the ka == ke degenerate peak: the curve's own symmetry point
+            t_peak = 1.0 / ka
+        else:
+            t_peak = float(np.log(ka / ke) / (ka - ke))
+        if pk_parameter == "t_max":
+            return t_peak
+        return float(bateman(f * dose / v, ka, ke, t_peak))
+    raise AssertionError(pk_parameter)  # pragma: no cover - guarded above
+
+
+@router.post("/sensitivity")
+def sensitivity(req: SensitivityRequest, request: Request) -> dict:
+    """The parameter/covariate sensitivity ranking (the OSP workflow).
+
+    PK-4 (the roadmap's row 30): the engine implements the OSP-Suite
+    sensitivity workflow (the elasticity convention, the ``sa.csv``
+    schema, the cumulative threshold filter, the 31-entry standard-PK
+    registry) and no route served it.  This lane measures how the
+    closed-form models' own PK parameters move when their own
+    parameters vary — which covariate drives exposure is the question
+    every pop-PK discussion resolves.
+    """
+    if req.model == "iv-bolus":
+        allowed = _IV_PARAMS
+        supported = _IV_METRICS
+        missing = [name for name in _IV_PARAMS if name not in req.params]
+        if missing:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    "the iv-bolus model needs "
+                    + " and ".join(missing)
+                    + " in params (its own vocabulary: "
+                    + ", ".join(allowed)
+                    + ")"
+                ),
+            )
+    else:
+        allowed = _BATEMAN_PARAMS
+        required = _BATEMAN_REQUIRED
+        supported = _BATEMAN_METRICS
+        missing = [name for name in required if name not in req.params]
+        if missing:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    "the bateman model needs "
+                    + " and ".join(missing)
+                    + " in params (its own vocabulary: "
+                    + ", ".join(allowed)
+                    + ")"
+                ),
+            )
+    unknown = [name for name in req.params if name not in allowed]
+    if unknown:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"unknown parameter(s) {', '.join(unknown)} for model "
+                f"{req.model!r} — its own vocabulary: "
+                + ", ".join(allowed)
+            ),
+        )
+    if req.pk_parameter not in PK_PARAMETER_REGISTRY:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"unknown pk_parameter {req.pk_parameter!r} — the "
+                "registry's own vocabulary: "
+                + ", ".join(PK_PARAMETER_REGISTRY)
+            ),
+        )
+    if req.pk_parameter not in supported:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"model {req.model!r} does not serve pk_parameter "
+                f"{req.pk_parameter!r} — it serves: "
+                + ", ".join(supported)
+            ),
+        )
+    params = dict(req.params)
+    if req.model == "iv-bolus":
+
+        def simulation(p: dict[str, float]) -> float:
+            return _iv_metric(
+                req.pk_parameter, req.dose, p["CL"], p["V"]
+            )
+
+    else:
+        params.setdefault("F", 1.0)
+
+        def simulation(p: dict[str, float]) -> float:
+            return _bateman_metric(
+                req.pk_parameter,
+                req.dose,
+                p["CL"],
+                p["V"],
+                p["ka"],
+                p.get("F", 1.0),
+            )
+
+    try:
+        result = sensitivity_analysis(
+            simulation,
+            params,
+            req.pk_parameter,
+            number_of_steps=req.number_of_steps,
+            variation_range=req.variation_range,
+        )
+    except DataValidationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    rows = json_safe(result.frame.to_dict(orient="records"))
+    thresholded = json_safe(
+        result.thresholded().to_dict(orient="records")
+    )
+    registry = json_safe(
+        pk_parameter_frame().reset_index().to_dict(orient="records")
+    )
+    return {
+        "model": req.model,
+        "pk_parameter": req.pk_parameter,
+        "dose": req.dose,
+        "params": dict(req.params),
+        "number_of_steps": req.number_of_steps,
+        "variation_range": req.variation_range,
+        "output_path": result.output_path,
+        "rows": rows,
+        "thresholded_rows": thresholded,
+        "registry": registry,
+    }
 
 
 @router.post("/pd")

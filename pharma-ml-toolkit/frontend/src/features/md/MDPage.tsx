@@ -35,10 +35,15 @@ import {
   assertPcaBounds,
   assertSyntheticBounds,
   assertXvgBounds,
+  HBOND_ANGLE_CUTOFF,
+  HBOND_DISTANCE_CUTOFF,
   mdApi,
   parseJobProgressPayload,
   parseStudyBody,
+  SALT_BRIDGE_CUTOFF,
   type EnmResponse,
+  type HbondDonorOptions,
+  type HbondResponse,
   type JobProgressPayload,
   type MdCatalogResponse,
   type MdSeriesFigureResponse,
@@ -78,7 +83,7 @@ const MD_3D_BOND_NOTE =
  * (the route's own `parse_xvg`/validators remain the authority — a
  * malformed stack or series is its honest 422, surfaced verbatim);
  * the Select Analysis stage is the backend's own `GET /md/catalog`
- * inventory (five groups, each row naming the backend functions it
+ * inventory (six groups, each row naming the backend functions it
  * wraps — never a client-side guess); Execute runs the selected
  * analysis — the full study lane defaults to job mode (the COMPLETED
  * job's REST result is authoritative; the WS `job.progress`
@@ -121,6 +126,7 @@ type AnalysisKey =
   | "xvg-stats"
   | "enm"
   | "pca"
+  | "hbond"
   | "study";
 
 type ExportFormat = "csv" | "tsv" | "xlsx" | "md" | "json" | "html";
@@ -427,6 +433,102 @@ function parseAtomList(text: string, label: string): readonly Atom[] {
 }
 
 /**
+ * Parse the MD-1 donor paste lane — comma/space separated
+ * `donor:hydrogen` index pairs ("0:1, 3:4"). Every malformed cell is
+ * this parser's own labeled error, never a silent drop; the index
+ * ranges and the donor≠hydrogen rule stay the engine's own honest
+ * 422s (the parse here only refuses text that is not a pair of
+ * integers — the paste lane's own grammar).
+ */
+function parseDonorPairs(
+  text: string,
+  label: string,
+): HbondDonorOptions[] {
+  const cells = text.split(/[\s,]+/).filter((cell) => cell !== "");
+  if (cells.length === 0) {
+    throw new Error(
+      `${label}: no donor pairs parsed, at least one required ("0:1, 3:4")`,
+    );
+  }
+  return cells.map((cell, i) => {
+    const parts = cell.split(":");
+    if (parts.length !== 2) {
+      throw new Error(
+        `${label} entry ${i + 1}: "${cell}" is not a donor:hydrogen index pair`,
+      );
+    }
+    const donor = Number(parts[0]);
+    const hydrogen = Number(parts[1]);
+    if (!Number.isInteger(donor) || !Number.isInteger(hydrogen)) {
+      throw new Error(
+        `${label} entry ${i + 1}: "${cell}" is not a pair of integer indices`,
+      );
+    }
+    return { donor, hydrogen };
+  });
+}
+
+/**
+ * Parse a comma/space separated integer index list (the acceptors and
+ * the charged-atom lanes) — the same labeled pre-flight grammar the
+ * paste lanes carry.
+ */
+function parseIndexList(text: string, label: string): number[] {
+  const cells = text.split(/[\s,]+/).filter((cell) => cell !== "");
+  if (cells.length === 0) {
+    throw new Error(
+      `${label}: no indices parsed, at least one required`,
+    );
+  }
+  return cells.map((cell, i) => {
+    const v = Number(cell);
+    if (!Number.isInteger(v) || v < 0) {
+      throw new Error(
+        `${label} entry ${i + 1}: "${cell}" is not a non-negative integer index`,
+      );
+    }
+    return v;
+  });
+}
+
+/**
+ * The roadmap's own MD-1 fail-first fixture as the inline paste lane's
+ * grammar (six frames of the eight-atom interaction stage, one x/y/z
+ * triple per line, a blank line between frames): the persistent triple
+ * is atoms 0/1/2 laid out on the x axis — donor 0 at the origin,
+ * hydrogen 1 at 1 Å, acceptor 2 at 2 Å, so the H points straight at
+ * the acceptor (a 180° angle at the hydrogen); the decaying triple is
+ * atoms 3/4/5 (donor at 10 Å, hydrogen at 11 Å, acceptor at 12 Å for
+ * the first three frames / 17 Å for the last three — the bond decays
+ * to zero); the salt pair is atoms 6/7 at y = 10, 3 Å apart in every
+ * frame (under the 4 Å cutoff). The expected verdict — the same one
+ * `tests/api/test_md_hbond.py` pins: the H-bond timeline
+ * [2, 2, 2, 1, 1, 1], the pair occupancy 1.0 / 0.5, the salt
+ * timeline all 1.
+ */
+function hbondDemoFixtureText(): string {
+  const frame = (decayingX: number): string =>
+    [
+      "0.0   0.0   0.0", // atom 0 — the persistent donor
+      "1.0   0.0   0.0", // atom 1 — its hydrogen
+      "2.0   0.0   0.0", // atom 2 — the persistent acceptor
+      "10.0  0.0   0.0", // atom 3 — the decaying donor
+      "11.0  0.0   0.0", // atom 4 — its hydrogen
+      `${decayingX.toFixed(1)}  0.0   0.0`, // atom 5 — the acceptor (near/far)
+      "0.0   10.0  0.0", // atom 6 — the positive charge
+      "3.0   10.0  0.0", // atom 7 — the negative charge
+    ].join("\n");
+  return [
+    frame(12.0),
+    frame(12.0),
+    frame(12.0),
+    frame(17.0),
+    frame(17.0),
+    frame(17.0),
+  ].join("\n\n");
+}
+
+/**
  * The inline curve — a real Plotly line chart drawn ONLY from the
  * points that actually arrived (no interpolation the data does not
  * own, no fabricated axes: the domain/range labels state the real
@@ -563,6 +665,74 @@ function OverlayCurveFigure({
   );
 }
 
+/**
+ * The MD-1 timeline figure — the per-frame H-bond count (and the
+ * salt-bridge count when the charged lists rode the request) over the
+ * frame indices, drawn ONLY from the points the backend answered; the
+ * flat zero line renders too (the engine's own honest verdict, never
+ * an error).
+ */
+function HbondTimelineFigure({
+  hbond,
+  salt,
+}: {
+  hbond: readonly number[];
+  salt: readonly number[] | null;
+}) {
+  const traces = useMemo<readonly PlotTrace[]>(() => {
+    const frames = hbond.map((_, i) => i);
+    return [
+      {
+        type: "scatter",
+        mode: "lines+markers",
+        name: "H-bonds per frame",
+        x: frames,
+        y: [...hbond],
+        customdata: hbond.map((v, i) => [i, v]),
+        hovertemplate:
+          "frame: %{customdata[0]}<br>H-bonds: %{customdata[1]}<extra></extra>",
+        line: { color: "var(--chart-1)", width: 2 },
+        marker: { size: 4 },
+      },
+      ...(salt !== null
+        ? [
+            {
+              type: "scatter",
+              mode: "lines",
+              name: "Salt bridges per frame",
+              x: frames,
+              y: [...salt],
+              customdata: salt.map((v, i) => [i, v]),
+              hovertemplate:
+                "frame: %{customdata[0]}<br>salt bridges: %{customdata[1]}<extra></extra>",
+              line: { color: "var(--chart-3)", width: 1.5, dash: "dash" },
+            },
+          ]
+        : []),
+    ];
+  }, [hbond, salt]);
+  return (
+    <figure>
+      <PlotlyFigure
+        data={traces}
+        layout={{
+          xaxis: { title: { text: "frame" } },
+          yaxis: { title: { text: "interactions per frame" } },
+          margin: { l: 56, r: 12, t: 8, b: 40 },
+        }}
+        height={220}
+        ariaLabel="the H-bond and salt-bridge per-frame timeline"
+      />
+      <figcaption className="mt-1 text-[11px] text-[var(--color-muted-foreground)]">
+        {hbond.length} frames · solid = the H-bond timeline ·{" "}
+        {salt !== null
+          ? "dashed = the salt-bridge timeline"
+          : "the salt-bridge timeline was not requested"}
+      </figcaption>
+    </figure>
+  );
+}
+
 /** One registered figure artifact's row + digest-verified download. */
 function ArtifactRow({
   artifact,
@@ -675,6 +845,27 @@ export function MDPage() {
   const [xvgResult, setXvgResult] = useState<XvgResponse | null>(null);
   const [enmResult, setEnmResult] = useState<EnmResponse | null>(null);
   const [pcaResult, setPcaResult] = useState<PcaResponse | null>(null);
+
+  // stage 3 — MD-1: the H-bond / salt-bridge timeline lane's
+  // selections (the two timeline checkboxes, the donor-pair paste
+  // lane, the acceptor / charged-atom index lists, and the engine's
+  // own three cutoffs pre-filled at its defaults) + the answer
+  const [hbondChecked, setHbondChecked] = useState(true);
+  const [saltChecked, setSaltChecked] = useState(true);
+  const [hbondDonorsText, setHbondDonorsText] = useState("0:1, 3:4");
+  const [hbondAcceptorsText, setHbondAcceptorsText] = useState("2, 5");
+  const [saltPositiveText, setSaltPositiveText] = useState("6");
+  const [saltNegativeText, setSaltNegativeText] = useState("7");
+  const [hbondDistanceText, setHbondDistanceText] = useState(
+    String(HBOND_DISTANCE_CUTOFF),
+  );
+  const [hbondAngleText, setHbondAngleText] = useState(
+    String(HBOND_ANGLE_CUTOFF),
+  );
+  const [saltCutoffText, setSaltCutoffText] = useState(
+    String(SALT_BRIDGE_CUTOFF),
+  );
+  const [hbondResult, setHbondResult] = useState<HbondResponse | null>(null);
   const [enmCoordsText, setEnmCoordsText] = useState(SAMPLE_ENM_COORDS);
   const [enmCutoff, setEnmCutoff] = useState("13");
   const [enmGamma, setEnmGamma] = useState("1");
@@ -811,6 +1002,7 @@ export function MDPage() {
     setXvgResult(null);
     setEnmResult(null);
     setPcaResult(null);
+    setHbondResult(null);
     setStudyJobId(null);
     setStudyBody(null);
     setStudyProgress([]);
@@ -880,6 +1072,29 @@ export function MDPage() {
     },
     [],
   );
+
+  // stage 3 — MD-1: the demo fixture button fills the inline lane (the
+  // page's own stage-one source) with the roadmap's fail-first
+  // fixture and the lane's own selections in one click; any previously
+  // validated stack is cleared so the run reads THIS fixture's text
+  // (the execute lane parses the paste area itself, like the ENM lane)
+  const loadHbondDemoFixture = useCallback(() => {
+    setSourceKey("inline");
+    setCoordsText(hbondDemoFixtureText());
+    setCoordsStack(null);
+    setCoordsMassesValue(null);
+    setLoadedShape(null);
+    setAnalysisKey("hbond");
+    setHbondChecked(true);
+    setSaltChecked(true);
+    setHbondDonorsText("0:1, 3:4");
+    setHbondAcceptorsText("2, 5");
+    setSaltPositiveText("6");
+    setSaltNegativeText("7");
+    setHbondDistanceText(String(HBOND_DISTANCE_CUTOFF));
+    setHbondAngleText(String(HBOND_ANGLE_CUTOFF));
+    setSaltCutoffText(String(SALT_BRIDGE_CUTOFF));
+  }, []);
 
   // stage 4: the execute lane
   const handleExecute = useCallback(async () => {
@@ -959,6 +1174,98 @@ export function MDPage() {
             nComponents: components,
           }),
         );
+      } else if (analysisKey === "hbond") {
+        // the MD-1 interaction lane over the SAME source stage one
+        // loaded (the seeded knobs or the inline stack)
+        if (!hbondChecked && !saltChecked) {
+          throw new Error(
+            "the hbond lane needs at least one of the H-bond or salt-bridge timelines checked",
+          );
+        }
+        const donors = hbondChecked
+          ? parseDonorPairs(hbondDonorsText, "the donor pairs")
+          : [];
+        const acceptors = hbondChecked
+          ? parseIndexList(hbondAcceptorsText, "the acceptor indices")
+          : [];
+        const positive = saltChecked
+          ? parseIndexList(
+              saltPositiveText,
+              "the positive charged-atom indices",
+            )
+          : null;
+        const negative = saltChecked
+          ? parseIndexList(
+              saltNegativeText,
+              "the negative charged-atom indices",
+            )
+          : null;
+        const distanceCutoff = Number(hbondDistanceText);
+        const angleCutoff = Number(hbondAngleText);
+        const saltCutoff = Number(saltCutoffText);
+        if (
+          ![distanceCutoff, angleCutoff, saltCutoff].every((v) =>
+            Number.isFinite(v),
+          )
+        ) {
+          throw new Error("the hbond cutoffs must all be finite numbers");
+        }
+        let coords: readonly (readonly Atom[])[] | null = null;
+        let knobs: {
+          nFrames: number;
+          seed: number;
+          nResidues: number;
+          noise: number;
+          driftRadians: number;
+          flexibleResidues: readonly number[] | null;
+        } | null = null;
+        if (sourceKey === "inline") {
+          coords = coordsStack ?? parseCoordsStack(coordsText, "the inline stack");
+          assertCoordsBounds("hbond", coords, null);
+        } else {
+          const nFrames = Number(synFrames);
+          const seed = Number(synSeed);
+          const nResidues = Number(synResidues);
+          const noise = Number(synNoise);
+          const drift = Number(synDrift);
+          if (
+            ![nFrames, seed, nResidues, noise, drift].every((v) =>
+              Number.isFinite(v),
+            )
+          ) {
+            throw new Error("the synthetic parameters must all be finite numbers");
+          }
+          const flexible =
+            synFlexible.trim() === ""
+              ? null
+              : synFlexible
+                  .split(/[\s,]+/)
+                  .filter((cell) => cell !== "")
+                  .map(Number);
+          assertSyntheticBounds("synthetic", nFrames, nResidues, flexible);
+          knobs = {
+            nFrames,
+            seed,
+            nResidues,
+            noise,
+            driftRadians: drift,
+            flexibleResidues: flexible,
+          };
+        }
+        setHbondResult(
+          await mdApi.hbond({
+            source: sourceKey,
+            coords,
+            donors,
+            acceptors,
+            positive,
+            negative,
+            distanceCutoff,
+            angleCutoff,
+            saltBridgeCutoff: saltCutoff,
+            ...(knobs ?? {}),
+          }),
+        );
       } else {
         // the study lane (job default / sync)
         const nFrames = Number(synFrames);
@@ -1006,10 +1313,20 @@ export function MDPage() {
     clearRunResults,
     coordsMassesValue,
     coordsStack,
+    coordsText,
     enmCoordsText,
     enmCutoff,
     enmGamma,
+    hbondAcceptorsText,
+    hbondAngleText,
+    hbondChecked,
+    hbondDistanceText,
+    hbondDonorsText,
     pcaComponents,
+    saltCutoffText,
+    saltChecked,
+    saltNegativeText,
+    saltPositiveText,
     sourceKey,
     studyMode,
     studyTitle,
@@ -1109,8 +1426,15 @@ export function MDPage() {
         return record;
       });
     }
+    if (hbondResult !== null) {
+      return hbondResult.hbond.timeline.map((count, i) => ({
+        frame: i,
+        hbonds: count,
+        salt_bridges: hbondResult.salt_bridges?.timeline[i] ?? null,
+      }));
+    }
     return [];
-  }, [bundle, xvgResult, enmResult, pcaResult]);
+  }, [bundle, xvgResult, enmResult, pcaResult, hbondResult]);
 
   const handleExport = useCallback(async () => {
     setExportBusy(true);
@@ -1426,7 +1750,7 @@ export function MDPage() {
           <CardHeader>
             <CardTitle className="text-base">Analysis catalog</CardTitle>
             <CardDescription>
-              GET /api/v1/md/catalog — five groups, each row naming the
+              GET /api/v1/md/catalog — six groups, each row naming the
               backend functions it wraps; the selection below only picks
               which of THOSE routes the Execute stage calls.
             </CardDescription>
@@ -1468,6 +1792,7 @@ export function MDPage() {
                   ["xvg-stats", "`.xvg` series stats + moving average"],
                   ["enm", "Elastic-network ANM fluctuations"],
                   ["pca", "Standalone trajectory PCA"],
+                  ["hbond", "H-bond / salt-bridge timeline (interactions)"],
                   ["study", "Full study job (metrics + 2 figure artifacts)"],
                 ] as const
               ).map(([key, label]) => (
@@ -1550,6 +1875,161 @@ export function MDPage() {
             ) : null}
           </CardContent>
         </Card>
+
+        {/* MD-1 (the roadmap's row 31) — the H-bond / salt-bridge
+            timeline lane's selections: the two timeline checkboxes,
+            the interaction-selection inputs, and the engine's own
+            cutoffs, riding the SAME trajectory source stage one loaded */}
+        <Card className="mt-4">
+          <CardHeader>
+            <CardTitle className="text-base">
+              H-bond / salt-bridge timeline
+            </CardTitle>
+            <CardDescription>
+              POST /api/v1/md/hbond — the REAL `gmx hbond` criterion
+              (the donor–acceptor distance + the angle at the hydrogen)
+              per frame over the SAME trajectory source stage one
+              loaded: the donor pairs as `donor:hydrogen`, the acceptor
+              indices, the charged-atom lists for the salt lane (both
+              or neither), and the three cutoffs at the engine&apos;s own
+              defaults. The index ranges and the donor≠hydrogen rule
+              stay the engine&apos;s own honest 422s — surfaced verbatim.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="flex flex-wrap gap-4">
+              <label className="flex items-center gap-2 text-xs">
+                <input
+                  type="checkbox"
+                  checked={hbondChecked}
+                  onChange={(event) => setHbondChecked(event.target.checked)}
+                  aria-label="the H-bond timeline checkbox"
+                />
+                <span className="text-[var(--color-foreground)]">
+                  H-bond timeline
+                </span>
+              </label>
+              <label className="flex items-center gap-2 text-xs">
+                <input
+                  type="checkbox"
+                  checked={saltChecked}
+                  onChange={(event) => setSaltChecked(event.target.checked)}
+                  aria-label="the salt-bridge timeline checkbox"
+                />
+                <span className="text-[var(--color-foreground)]">
+                  Salt-bridge timeline
+                </span>
+              </label>
+            </div>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <label className="text-xs">
+                <span className="text-[var(--color-muted-foreground)]">
+                  donor pairs (donor:hydrogen, comma/space separated)
+                </span>
+                <input
+                  value={hbondDonorsText}
+                  onChange={(event) => setHbondDonorsText(event.target.value)}
+                  disabled={!hbondChecked}
+                  aria-label="the H-bond donor pairs"
+                  placeholder="e.g. 0:1, 3:4"
+                  className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1 font-mono text-xs"
+                />
+              </label>
+              <label className="text-xs">
+                <span className="text-[var(--color-muted-foreground)]">
+                  acceptors (indices, comma/space separated)
+                </span>
+                <input
+                  value={hbondAcceptorsText}
+                  onChange={(event) => setHbondAcceptorsText(event.target.value)}
+                  disabled={!hbondChecked}
+                  aria-label="the H-bond acceptor indices"
+                  placeholder="e.g. 2, 5"
+                  className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1 font-mono text-xs"
+                />
+              </label>
+              <label className="text-xs">
+                <span className="text-[var(--color-muted-foreground)]">
+                  positive charged atoms (the salt lane)
+                </span>
+                <input
+                  value={saltPositiveText}
+                  onChange={(event) => setSaltPositiveText(event.target.value)}
+                  disabled={!saltChecked}
+                  aria-label="the salt-bridge positive charged-atom indices"
+                  placeholder="e.g. 6"
+                  className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1 font-mono text-xs"
+                />
+              </label>
+              <label className="text-xs">
+                <span className="text-[var(--color-muted-foreground)]">
+                  negative charged atoms (the salt lane)
+                </span>
+                <input
+                  value={saltNegativeText}
+                  onChange={(event) => setSaltNegativeText(event.target.value)}
+                  disabled={!saltChecked}
+                  aria-label="the salt-bridge negative charged-atom indices"
+                  placeholder="e.g. 7"
+                  className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1 font-mono text-xs"
+                />
+              </label>
+              <label className="text-xs">
+                <span className="text-[var(--color-muted-foreground)]">
+                  distance cutoff Å (the gmx hbond criterion)
+                </span>
+                <input
+                  value={hbondDistanceText}
+                  onChange={(event) => setHbondDistanceText(event.target.value)}
+                  aria-label="the H-bond distance cutoff"
+                  className="mt-1 w-24 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1 font-mono text-xs"
+                />
+              </label>
+              <label className="text-xs">
+                <span className="text-[var(--color-muted-foreground)]">
+                  angle cutoff deg (at the hydrogen)
+                </span>
+                <input
+                  value={hbondAngleText}
+                  onChange={(event) => setHbondAngleText(event.target.value)}
+                  aria-label="the H-bond angle cutoff"
+                  className="mt-1 w-24 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1 font-mono text-xs"
+                />
+              </label>
+              <label className="text-xs">
+                <span className="text-[var(--color-muted-foreground)]">
+                  salt-bridge cutoff Å
+                </span>
+                <input
+                  value={saltCutoffText}
+                  onChange={(event) => setSaltCutoffText(event.target.value)}
+                  aria-label="the salt-bridge distance cutoff"
+                  className="mt-1 w-24 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1 font-mono text-xs"
+                />
+              </label>
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={loadHbondDemoFixture}
+              >
+                Load the MD-1 demo fixture
+              </Button>
+              <span className="text-xs text-[var(--color-muted-foreground)]">
+                the roadmap&apos;s fail-first fixture rides the inline source:
+                six frames of eight atoms — the persistent triple (0/1/2),
+                the decaying triple (3/4/5), the salt pair (6/7);
+                expected timeline [2, 2, 2, 1, 1, 1]
+              </span>
+            </div>
+            <p className="mt-2 text-[11px] text-[var(--color-muted-foreground)]">
+              an unchecked H-bond timeline sends an empty selection (the
+              engine&apos;s own honest zero verdict); the salt lists ride the
+              request only when the salt-bridge checkbox is on.
+            </p>
+          </CardContent>
+        </Card>
       </StageHeader>
 
       {/* stage 4: Execute */}
@@ -1585,7 +2065,9 @@ export function MDPage() {
                       ? "POST /api/v1/md/enm over the pasted coordinate set"
                       : analysisKey === "pca"
                         ? "POST /api/v1/md/pca over the validated inline stack"
-                        : "POST /api/v1/md/study — the full managed bundle"}
+                        : analysisKey === "hbond"
+                          ? "POST /api/v1/md/hbond over the trajectory source + the interaction selections"
+                          : "POST /api/v1/md/study — the full managed bundle"}
               </span>
             </div>
             {runError ? <div className="mt-3"><ErrorBanner message={runError} /></div> : null}
@@ -1823,6 +2305,92 @@ export function MDPage() {
                 </p>
               </div>
             ) : null}
+            {hbondResult !== null ? (
+              <div className="mt-3 rounded-md border border-[var(--color-border)] p-3">
+                <p className="text-xs font-semibold text-[var(--color-foreground)]">
+                  H-bond / salt-bridge timeline — {hbondResult.source} lane ·{" "}
+                  {hbondResult.n_frames} frames × {hbondResult.n_atoms}{" "}
+                  atoms · cutoffs {formatValue(hbondResult.distance_cutoff)}{" "}
+                  Å / {formatValue(hbondResult.angle_cutoff)} deg /{" "}
+                  {formatValue(hbondResult.salt_bridge_cutoff)} Å
+                </p>
+                <table className="mt-2 w-full text-[11px]">
+                  <tbody>
+                    <tr>
+                      <td className="py-0.5 pr-2 text-[var(--color-muted-foreground)]">
+                        hbond mean / min / max
+                      </td>
+                      <td className="py-0.5 text-right">
+                        {formatValue(hbondResult.hbond.mean)} /{" "}
+                        {formatValue(hbondResult.hbond.min)} /{" "}
+                        {formatValue(hbondResult.hbond.max)}
+                      </td>
+                    </tr>
+                    {hbondResult.salt_bridges !== null ? (
+                      <tr>
+                        <td className="py-0.5 pr-2 text-[var(--color-muted-foreground)]">
+                          salt-bridge mean
+                        </td>
+                        <td className="py-0.5 text-right">
+                          {formatValue(hbondResult.salt_bridges.mean)}
+                        </td>
+                      </tr>
+                    ) : null}
+                  </tbody>
+                </table>
+                <div className="mt-2">
+                  <HbondTimelineFigure
+                    hbond={hbondResult.hbond.timeline}
+                    salt={
+                      hbondResult.salt_bridges === null
+                        ? null
+                        : hbondResult.salt_bridges.timeline
+                    }
+                  />
+                </div>
+                {hbondResult.hbond.max === 0 ? (
+                  <p className="mt-1 text-[11px] text-[var(--color-muted-foreground)]">
+                    the engine honestly answers a zero timeline — no
+                    donor-acceptor pair satisfies the{" "}
+                    {formatValue(hbondResult.distance_cutoff)} Å /{" "}
+                    {formatValue(hbondResult.angle_cutoff)} deg criterion in
+                    any frame (the flat zero line is the verdict, never an
+                    error)
+                  </p>
+                ) : null}
+                {hbondResult.pairs.length > 0 ? (
+                  <div className="mt-2 max-h-48 overflow-auto rounded-md border border-[var(--color-border)]">
+                    <table className="w-full border-collapse text-[11px]">
+                      <thead className="sticky top-0 bg-[var(--color-muted)]">
+                        <tr>
+                          <th className="px-2 py-1 text-left font-medium">donor</th>
+                          <th className="px-2 py-1 text-left font-medium">acceptor</th>
+                          <th className="px-2 py-1 text-left font-medium">frames</th>
+                          <th className="px-2 py-1 text-left font-medium">occupancy</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {hbondResult.pairs.map((pair, i) => (
+                          <tr key={i} className="odd:bg-[var(--color-muted)]/40">
+                            <td className="px-2 py-0.5">{pair.donor}</td>
+                            <td className="px-2 py-0.5">{pair.acceptor}</td>
+                            <td className="px-2 py-0.5">{pair.frames}</td>
+                            <td className="px-2 py-0.5">
+                              {(pair.occupancy * 100).toFixed(1)}%
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <p className="mt-2 text-[11px] text-[var(--color-muted-foreground)]">
+                    no donor-acceptor pair held a bond under the cutoffs —
+                    the engine&apos;s own verdict
+                  </p>
+                )}
+              </div>
+            ) : null}
             {studyBody !== null ? (
               <div className="mt-3 rounded-md border border-[var(--color-border)] p-3">
                 <p className="text-xs font-semibold text-[var(--color-foreground)]">
@@ -1877,7 +2445,8 @@ export function MDPage() {
               </div>
             ) : null}
             {bundle === null && xvgResult === null && enmResult === null &&
-            pcaResult === null && studyBody === null ? (
+            pcaResult === null && hbondResult === null &&
+            studyBody === null ? (
               <p className="text-xs text-[var(--color-muted-foreground)]">
                 run an analysis first (stage four)
               </p>

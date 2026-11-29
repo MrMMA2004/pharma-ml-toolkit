@@ -14,6 +14,11 @@ only, no file dependencies for the demo path):
   summary and :func:`pharmaml.md.dimred.trajectory_pca`.
 * ``POST /api/v1/md/analyze`` — the same metric bundle over inline
   coordinates (``frames x atoms x 3``).
+* ``POST /api/v1/md/hbond`` — the hydrogen-bond / salt-bridge
+  timeline lane (MD-1) over :mod:`pharmaml.md.hbond` (the ``gmx
+  hbond`` criterion — donor-acceptor distance + the H angle — plus
+  the charged-pair salt bridges), over the same inline/synthetic
+  trajectory sources the analyze route accepts.
 * ``POST /api/v1/md/xvg`` — :func:`pharmaml.md.xvg.parse_xvg` over
   pasted GROMACS ``.xvg`` text with ``metric_stats`` +
   ``moving_average``.
@@ -41,6 +46,14 @@ from pydantic import BaseModel, Field
 from pharmaml.exceptions import MDAnalysisError
 from pharmaml.md.dimred import trajectory_pca
 from pharmaml.md.enm import anm_fluctuations
+from pharmaml.md.hbond import (
+    HBOND_ANGLE_CUTOFF,
+    HBOND_DISTANCE_CUTOFF,
+    SALT_BRIDGE_CUTOFF,
+    find_hbonds,
+    hbond_timeline,
+    salt_bridge_timeline,
+)
 from pharmaml.md.metrics import (
     contact_map,
     native_contact_fraction,
@@ -97,6 +110,58 @@ class PcaRequest(BaseModel):
     n_components: int = Field(default=2, ge=1, le=10)
 
 
+class HbondDonor(BaseModel):
+    """One donor selection — the (heavy atom, hydrogen) index pair."""
+
+    donor: int = Field(ge=0, le=_MAX_ATOMS - 1)
+    hydrogen: int = Field(ge=0, le=_MAX_ATOMS - 1)
+
+
+class HbondRequest(BaseModel):
+    """MD-1 — the H-bond / salt-bridge timeline lane.
+
+    ``source`` picks the trajectory the same way the analyze route
+    does (the seeded synthetic demo or the inline coordinate stack);
+    ``donors`` are the (heavy atom, hydrogen) index pairs,
+    ``acceptors`` the acceptor indices — the engine's own ``gmx
+    hbond`` criterion (distance + angle) runs per frame.  ``positive``
+    + ``negative`` (both or neither) add the salt-bridge timeline.
+    """
+
+    source: Literal["synthetic", "inline"]
+    # the synthetic knobs (source="synthetic"):
+    n_frames: int = Field(default=80, ge=1, le=_MAX_FRAMES)
+    seed: int = Field(default=0, ge=0, le=2**31 - 1)
+    n_residues: int = Field(default=10, ge=1, le=100)
+    noise: float = Field(default=0.25, ge=0.0, le=10.0)
+    drift_radians: float = Field(default=0.05, ge=0.0, le=3.0)
+    flexible_residues: list[int] | None = Field(
+        default=None, max_length=50
+    )
+    # the inline source (source="inline"):
+    coords: list[list[list[float]]] | None = Field(
+        default=None, min_length=1, max_length=_MAX_FRAMES
+    )
+    # the interaction selections:
+    donors: list[HbondDonor] = Field(min_length=1, max_length=200)
+    acceptors: list[int] = Field(min_length=1, max_length=_MAX_ATOMS)
+    positive: list[int] | None = Field(
+        default=None, min_length=1, max_length=_MAX_ATOMS
+    )
+    negative: list[int] | None = Field(
+        default=None, min_length=1, max_length=_MAX_ATOMS
+    )
+    distance_cutoff: float = Field(
+        default=HBOND_DISTANCE_CUTOFF, gt=0.0, le=20.0
+    )
+    angle_cutoff: float = Field(
+        default=HBOND_ANGLE_CUTOFF, ge=0.0, le=180.0
+    )
+    salt_bridge_cutoff: float = Field(
+        default=SALT_BRIDGE_CUTOFF, gt=0.0, le=20.0
+    )
+
+
 class StudyRequest(BaseModel):
     n_frames: int = Field(default=60, ge=2, le=_MAX_FRAMES)
     seed: int = Field(default=0, ge=0, le=2**31 - 1)
@@ -113,6 +178,9 @@ def catalog(request: Request) -> dict:
         "groups": [
             {"group": "trajectory", "routes": ["/synthetic", "/analyze"],
              "backend": "pharmaml.md.trajectory + pharmaml.md.metrics"},
+            {"group": "interactions", "routes": ["/hbond"],
+             "backend": "pharmaml.md.hbond (the gmx hbond criterion + "
+                        "salt bridges)"},
             {"group": "xvg", "routes": ["/xvg"], "backend": "pharmaml.md.xvg"},
             {"group": "enm", "routes": ["/enm"], "backend": "pharmaml.md.enm"},
             {"group": "dimred", "routes": ["/pca"], "backend": "pharmaml.md.dimred"},
@@ -222,6 +290,154 @@ def analyze(req: MDAnalyzeRequest, request: Request) -> dict:
         return {"source": "inline", **_metric_bundle(traj)}
     except MDAnalysisError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post("/hbond")
+def hbond(req: HbondRequest, request: Request) -> dict:
+    """The hydrogen-bond / salt-bridge timeline lane (``gmx hbond``).
+
+    MD-1 (the roadmap's row 31): the interaction metrics the GROMACS
+    user reaches for first — per-frame H-bond counts, the donor-acceptor
+    pair occupancy table, and the salt-bridge timeline — over the REAL
+    geometric engines (distance + angle criterion), on the same
+    inline/synthetic trajectory sources the analyze route accepts.
+    """
+    if req.source == "inline":
+        if req.coords is None:
+            raise HTTPException(
+                status_code=422,
+                detail="source 'inline' needs coords (frames x atoms x 3)",
+            )
+        try:
+            coords = np.asarray(req.coords, dtype=float)
+        except (TypeError, ValueError) as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        if coords.ndim != 3 or coords.shape[2] != 3:
+            raise HTTPException(
+                status_code=422,
+                detail="coords must be a frames x atoms x 3 array",
+            )
+        n_frames, n_atoms = coords.shape[0], coords.shape[1]
+        if n_atoms > _MAX_ATOMS or coords.size > _MAX_COORD_ELEMENTS:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    f"coords too large for the inline path ({n_frames} x "
+                    f"{n_atoms}); limits: atoms <= {_MAX_ATOMS}, elements "
+                    f"<= {_MAX_COORD_ELEMENTS}"
+                ),
+            )
+        traj = Trajectory(
+            coords=coords,
+            topology=Topology(atom_names=[f"A{i}" for i in range(n_atoms)]),
+        )
+    else:
+        if req.coords is not None:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    "source 'synthetic' builds its own trajectory — do not "
+                    "also send coords"
+                ),
+            )
+        if req.flexible_residues is not None and not req.flexible_residues:
+            raise HTTPException(
+                status_code=422,
+                detail="flexible_residues must be non-empty when given",
+            )
+        kwargs: dict[str, Any] = {
+            "n_frames": req.n_frames,
+            "seed": req.seed,
+            "n_residues": req.n_residues,
+            "noise": req.noise,
+            "drift_radians": req.drift_radians,
+        }
+        if req.flexible_residues is not None:
+            kwargs["flexible_residues"] = tuple(req.flexible_residues)
+        traj = synthetic_trajectory(**kwargs)
+    donor_pairs = [(row.donor, row.hydrogen) for row in req.donors]
+    acceptors = list(req.acceptors)
+    try:
+        timeline = hbond_timeline(
+            traj,
+            donor_pairs,
+            acceptors,
+            distance_cutoff=req.distance_cutoff,
+            angle_cutoff=req.angle_cutoff,
+        )
+    except MDAnalysisError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    # the residue-pair table: per (donor, acceptor) pair, the frames it
+    # held and the occupancy fraction (a persistent bond is 1.0)
+    pair_counts: dict[tuple[int, int], int] = {}
+    for frame in traj.coords:
+        for pair in find_hbonds(
+            frame,
+            donor_pairs,
+            acceptors,
+            distance_cutoff=req.distance_cutoff,
+            angle_cutoff=req.angle_cutoff,
+        ):
+            pair_counts[pair] = pair_counts.get(pair, 0) + 1
+    n_frames = int(traj.n_frames)
+    pair_rows = [
+        {
+            "donor": int(d),
+            "acceptor": int(a),
+            "frames": int(count),
+            "occupancy": float(count) / n_frames,
+        }
+        for (d, a), count in sorted(
+            pair_counts.items(), key=lambda kv: (-kv[1], kv[0])
+        )
+    ]
+    salt_block: dict[str, Any] | None = None
+    if req.positive is not None or req.negative is not None:
+        if req.positive is None or req.negative is None:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    "the salt-bridge lane needs both positive and negative "
+                    "charged-atom index lists (or neither)"
+                ),
+            )
+        if not req.positive or not req.negative:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    "the salt-bridge lane needs non-empty positive and "
+                    "negative index lists"
+                ),
+            )
+        try:
+            salt_series = salt_bridge_timeline(
+                traj,
+                req.positive,
+                req.negative,
+                cutoff=req.salt_bridge_cutoff,
+            )
+        except MDAnalysisError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        salt_block = {
+            "timeline": json_safe([float(v) for v in salt_series]),
+            "mean": float(np.mean(salt_series)) if n_frames else 0.0,
+        }
+    return {
+        "source": req.source,
+        "n_frames": n_frames,
+        "n_atoms": int(traj.n_atoms),
+        "distance_cutoff": req.distance_cutoff,
+        "angle_cutoff": req.angle_cutoff,
+        "salt_bridge_cutoff": req.salt_bridge_cutoff,
+        "hbond": {
+            "timeline": json_safe([float(v) for v in timeline]),
+            "mean": float(np.mean(timeline)) if n_frames else 0.0,
+            "min": float(np.min(timeline)) if n_frames else 0.0,
+            "max": float(np.max(timeline)) if n_frames else 0.0,
+        },
+        "pairs": pair_rows,
+        "salt_bridges": salt_block,
+    }
 
 
 @router.post("/xvg")

@@ -1653,6 +1653,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/md/hbond": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hbond
+         * @description The hydrogen-bond / salt-bridge timeline lane (``gmx hbond``).
+         *
+         *     MD-1 (the roadmap's row 31): the interaction metrics the GROMACS
+         *     user reaches for first — per-frame H-bond counts, the donor-acceptor
+         *     pair occupancy table, and the salt-bridge timeline — over the REAL
+         *     geometric engines (distance + angle criterion), on the same
+         *     inline/synthetic trajectory sources the analyze route accepts.
+         */
+        post: operations["hbond_api_v1_md_hbond_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/md/pca": {
         parameters: {
             query?: never;
@@ -2111,6 +2137,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/pkpd/ddi": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ddi
+         * @description The DDI risk assessment — Guest limits, FDA classification, GMFE.
+         *
+         *     PK-3 (the roadmap's row 29): the engine implements the whole DDI
+         *     stack (the basic model, the Cheng-Prusoff Ki derivation, the FDA
+         *     2020 categories, the Guest et al. acceptance cone, the GMFE
+         *     qualification scorecard, the real P-gp digoxin network) and no
+         *     route served any of it.  This is the missing lane; every number
+         *     below is the engine's own verdict.
+         */
+        post: operations["ddi_api_v1_pkpd_ddi_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/pkpd/iv-bolus": {
         parameters: {
             query?: never;
@@ -2219,6 +2272,34 @@ export interface paths {
         put?: never;
         /** Population */
         post: operations["population_api_v1_pkpd_population_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pkpd/sensitivity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sensitivity
+         * @description The parameter/covariate sensitivity ranking (the OSP workflow).
+         *
+         *     PK-4 (the roadmap's row 30): the engine implements the OSP-Suite
+         *     sensitivity workflow (the elasticity convention, the ``sa.csv``
+         *     schema, the cumulative threshold filter, the 31-entry standard-PK
+         *     registry) and no route served it.  This lane measures how the
+         *     closed-form models' own PK parameters move when their own
+         *     parameters vary — which covariate drives exposure is the question
+         *     every pop-PK discussion resolves.
+         */
+        post: operations["sensitivity_api_v1_pkpd_sensitivity_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3770,6 +3851,52 @@ export interface components {
              */
             tune: boolean;
         };
+        /**
+         * DdiRequest
+         * @description PK-3 — the DDI risk call a pharmacist makes first.
+         *
+         *     Two lanes over :mod:`pharmaml.pkpd.ddi`, the engine this router
+         *     never served: the *inhibition* lane takes the perpetrator/
+         *     substrate parameters (``Ki`` directly, or the Cheng-Prusoff triple
+         *     ``ic50``/``substrate_conc``/``km`` the engine derives Ki from) plus
+         *     the inhibitor concentration ``[I]`` and the fraction metabolized
+         *     ``fm``, and answers the FDA-2020 basic-model AUC ratio
+         *     ``1 / (fm/R + 1 - fm)`` over the engine's own ``R = 1 + I/Ki``;
+         *     the *qualification* lane takes an observed/predicted AUC-ratio
+         *     pair set and answers the GMFE scorecard.  ``observed_ratio``
+         *     (inhibition lane) anchors the Guest et al. window verdict.
+         */
+        DdiRequest: {
+            /** Fm */
+            fm?: number | null;
+            /** Ic50 */
+            ic50?: number | null;
+            /**
+             * Include Network
+             * @default false
+             */
+            include_network: boolean;
+            /** Inhibitor Conc */
+            inhibitor_conc?: number | null;
+            /** Ki */
+            ki?: number | null;
+            /** Km */
+            km?: number | null;
+            /**
+             * Mode
+             * @default inhibition
+             * @enum {string}
+             */
+            mode: "inhibition" | "qualification";
+            /** Observed */
+            observed?: number[] | null;
+            /** Observed Ratio */
+            observed_ratio?: number | null;
+            /** Predicted */
+            predicted?: number[] | null;
+            /** Substrate Conc */
+            substrate_conc?: number | null;
+        };
         /** DescriptorsRequest */
         DescriptorsRequest: {
             /**
@@ -4712,6 +4839,86 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /**
+         * HbondDonor
+         * @description One donor selection — the (heavy atom, hydrogen) index pair.
+         */
+        HbondDonor: {
+            /** Donor */
+            donor: number;
+            /** Hydrogen */
+            hydrogen: number;
+        };
+        /**
+         * HbondRequest
+         * @description MD-1 — the H-bond / salt-bridge timeline lane.
+         *
+         *     ``source`` picks the trajectory the same way the analyze route
+         *     does (the seeded synthetic demo or the inline coordinate stack);
+         *     ``donors`` are the (heavy atom, hydrogen) index pairs,
+         *     ``acceptors`` the acceptor indices — the engine's own ``gmx
+         *     hbond`` criterion (distance + angle) runs per frame.  ``positive``
+         *     + ``negative`` (both or neither) add the salt-bridge timeline.
+         */
+        HbondRequest: {
+            /** Acceptors */
+            acceptors: number[];
+            /**
+             * Angle Cutoff
+             * @default 130
+             */
+            angle_cutoff: number;
+            /** Coords */
+            coords?: number[][][] | null;
+            /**
+             * Distance Cutoff
+             * @default 3.5
+             */
+            distance_cutoff: number;
+            /** Donors */
+            donors: components["schemas"]["HbondDonor"][];
+            /**
+             * Drift Radians
+             * @default 0.05
+             */
+            drift_radians: number;
+            /** Flexible Residues */
+            flexible_residues?: number[] | null;
+            /**
+             * N Frames
+             * @default 80
+             */
+            n_frames: number;
+            /**
+             * N Residues
+             * @default 10
+             */
+            n_residues: number;
+            /** Negative */
+            negative?: number[] | null;
+            /**
+             * Noise
+             * @default 0.25
+             */
+            noise: number;
+            /** Positive */
+            positive?: number[] | null;
+            /**
+             * Salt Bridge Cutoff
+             * @default 4
+             */
+            salt_bridge_cutoff: number;
+            /**
+             * Seed
+             * @default 0
+             */
+            seed: number;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "synthetic" | "inline";
         };
         /** IvBolusRequest */
         IvBolusRequest: {
@@ -6082,6 +6289,48 @@ export interface components {
              * @default -1
              */
             unlabeled_marker: unknown;
+        };
+        /**
+         * SensitivityRequest
+         * @description PK-4 — the OSP-Suite sensitivity workflow over a real model.
+         *
+         *     ``model`` picks the closed-form structure (the router's own
+         *     iv-bolus / bateman family); ``params`` carries the model's own
+         *     reference values (the vocabulary above); ``pk_parameter`` names the
+         *     standard PK parameter whose sensitivity is measured — one of the
+         *     engine's own 31-entry registry.  The engine varies every parameter
+         *     symmetrically at ``ref * (1 +/- variation_range * k/steps)`` and
+         *     reports the elasticity ``d ln(PK) / d ln(p)`` in the ``sa.csv``
+         *     schema, plus the cumulative-0.9 ranking the OSP
+         *     ``allPKParameterSensitivitiesFor`` filter produces.
+         */
+        SensitivityRequest: {
+            /**
+             * Dose
+             * @default 100
+             */
+            dose: number;
+            /**
+             * Model
+             * @enum {string}
+             */
+            model: "iv-bolus" | "bateman";
+            /**
+             * Number Of Steps
+             * @default 2
+             */
+            number_of_steps: number;
+            /** Params */
+            params: {
+                [key: string]: number;
+            };
+            /** Pk Parameter */
+            pk_parameter: string;
+            /**
+             * Variation Range
+             * @default 0.1
+             */
+            variation_range: number;
         };
         /**
          * SpaceDimension
@@ -9648,6 +9897,41 @@ export interface operations {
             };
         };
     };
+    hbond_api_v1_md_hbond_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HbondRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     pca_api_v1_md_pca_post: {
         parameters: {
             query?: never;
@@ -10462,6 +10746,41 @@ export interface operations {
             };
         };
     };
+    ddi_api_v1_pkpd_ddi_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DdiRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     iv_bolus_api_v1_pkpd_iv_bolus_post: {
         parameters: {
             query?: never;
@@ -10647,6 +10966,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["PopulationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sensitivity_api_v1_pkpd_sensitivity_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SensitivityRequest"];
             };
         };
         responses: {

@@ -8,9 +8,9 @@
  * OpenAPI types — the same one-DTO-source rule the Python drift
  * guards in `tests/test_md_workspace.py` pin for this client):
  *
- * * `GET /api/v1/md/catalog` — the route inventory (five groups:
- *   trajectory / xvg / enm / dimred / study, each naming the backend
- *   functions the group wraps).
+ * * `GET /api/v1/md/catalog` — the route inventory (six groups:
+ *   trajectory / interactions / xvg / enm / dimred / study, each
+ *   naming the backend functions the group wraps).
  * * `POST /api/v1/md/synthetic` — `SyntheticRequest` (the seeded
  *   deterministic demo trajectory — alpha-helix + flexible loop —
  *   followed by the REAL metric bundle: `rmsd_trajectory`, `rmsf`,
@@ -26,6 +26,14 @@
  *   `anm_fluctuations` ANM over one `atoms x 3` coordinate set).
  * * `POST /api/v1/md/pca` — `PcaRequest` (standalone
  *   `trajectory_pca` with its projections).
+ * * `POST /api/v1/md/hbond` — `HbondRequest` (MD-1 — the
+ *   hydrogen-bond / salt-bridge timeline lane: per-frame H-bond
+ *   counts over the REAL `gmx hbond` criterion (donor-acceptor
+ *   distance + the angle at the hydrogen), the donor/acceptor
+ *   pair-occupancy table sorted worst-first, and the charged-pair
+ *   salt-bridge timeline — over the same inline/synthetic sources
+ *   the analyze route takes; the selection rules stay the engine's
+ *   own honest 422s).
  * * `POST /api/v1/md/study` — `StudyRequest` (the full bundle as a
  *   managed job: the synthetic trajectory, the metric suite, and
  *   two REAL figures rendered by `viz.md_plots.plot_md_series`,
@@ -60,6 +68,7 @@ type MDAnalyzeRequest = components["schemas"]["MDAnalyzeRequest"];
 type XvgRequest = components["schemas"]["XvgRequest"];
 type EnmRequest = components["schemas"]["EnmRequest"];
 type PcaRequest = components["schemas"]["PcaRequest"];
+type HbondRequest = components["schemas"]["HbondRequest"];
 type StudyRequest = components["schemas"]["StudyRequest"];
 type MdSeriesRequest = components["schemas"]["MdSeriesRequest"];
 type VisualizationTableRequest =
@@ -145,6 +154,52 @@ export interface PcaResponse {
   readonly projections: readonly (readonly number[])[];
 }
 
+/** The `hbond` block — the route's own keys. */
+export interface HbondTimelineView {
+  readonly timeline: readonly number[];
+  readonly mean: number;
+  readonly min: number;
+  readonly max: number;
+}
+
+/** One donor selection — the (heavy atom, hydrogen) index pair. */
+export interface HbondDonorOptions {
+  readonly donor: number;
+  readonly hydrogen: number;
+}
+
+/** One residue-pair occupancy row (the route sorts worst-first). */
+export interface HbondPairView {
+  readonly donor: number;
+  readonly acceptor: number;
+  readonly frames: number;
+  readonly occupancy: number;
+}
+
+/** The salt-bridge block (null when the charged lists were not given). */
+export interface SaltBridgeView {
+  readonly timeline: readonly number[];
+  readonly mean: number;
+}
+
+/**
+ * The `POST /api/v1/md/hbond` answer — the per-frame H-bond count
+ * timeline, the pair-occupancy table, and the charged-pair
+ * salt-bridge timeline (null when the positive/negative lists did
+ * not ride the request).
+ */
+export interface HbondResponse {
+  readonly source: "synthetic" | "inline";
+  readonly n_frames: number;
+  readonly n_atoms: number;
+  readonly distance_cutoff: number;
+  readonly angle_cutoff: number;
+  readonly salt_bridge_cutoff: number;
+  readonly hbond: HbondTimelineView;
+  readonly pairs: readonly HbondPairView[];
+  readonly salt_bridges: SaltBridgeView | null;
+}
+
 /** The study body's metric block — `_study_body`'s own keys. */
 export interface StudyMetricsView {
   readonly n_frames: number;
@@ -226,6 +281,33 @@ export interface EnmOptions {
 export interface PcaOptions {
   readonly coords: readonly (readonly (readonly number[])[])[];
   readonly nComponents: number;
+}
+
+export interface HbondOptions {
+  /** Which trajectory the lane reads (the analyze route's own rule). */
+  readonly source: "synthetic" | "inline";
+  /** The seeded-demo knobs (read when source="synthetic"; the route's own defaults). */
+  readonly nFrames?: number;
+  readonly seed?: number;
+  readonly nResidues?: number;
+  readonly noise?: number;
+  readonly driftRadians?: number;
+  readonly flexibleResidues?: readonly number[] | null;
+  /** The inline `frames x atoms x 3` stack (required when source="inline"). */
+  readonly coords: readonly (readonly (readonly number[])[])[] | null;
+  /** The (heavy atom, hydrogen) index pairs — the route's required vocabulary. */
+  readonly donors: readonly HbondDonorOptions[];
+  /** The acceptor indices. */
+  readonly acceptors: readonly number[];
+  /** The charged-atom lists (both or neither — the route's own 422). */
+  readonly positive?: readonly number[] | null;
+  readonly negative?: readonly number[] | null;
+  /** The `gmx hbond` distance criterion (A) — the engine's own default 3.5. */
+  readonly distanceCutoff?: number;
+  /** The `gmx hbond` angle criterion (deg) — the engine's own default 130. */
+  readonly angleCutoff?: number;
+  /** The salt-bridge distance criterion (A) — the engine's own default 4.0. */
+  readonly saltBridgeCutoff?: number;
 }
 
 export interface StudyOptions {
@@ -381,6 +463,55 @@ export const mdApi = {
       request,
     )) as Record<string, unknown>;
     return parsePcaResponse(raw, "pca");
+  },
+
+  /**
+   * `POST /api/v1/md/hbond` — MD-1's hydrogen-bond / salt-bridge
+   * timeline lane over the REAL `gmx hbond` criterion engines: the
+   * per-frame H-bond count timeline, the pair-occupancy table
+   * (worst-first), and the charged-pair salt-bridge timeline over the
+   * same inline/synthetic sources the analyze route takes. The
+   * selection rules (an index out of range, donor==hydrogen, one-sided
+   * salt lists) stay the engine's own honest 422s, surfaced verbatim.
+   */
+  async hbond(options: HbondOptions): Promise<HbondResponse> {
+    const request: HbondRequest = {
+      source: options.source,
+      n_frames: options.nFrames ?? 80,
+      seed: options.seed ?? 0,
+      n_residues: options.nResidues ?? 10,
+      noise: options.noise ?? 0.25,
+      drift_radians: options.driftRadians ?? 0.05,
+      ...(options.flexibleResidues === null || options.flexibleResidues === undefined
+        ? {}
+        : { flexible_residues: [...options.flexibleResidues] }),
+      ...(options.coords === null || options.coords === undefined
+        ? {}
+        : {
+            coords: options.coords.map((frame) =>
+              frame.map((atom) => [...atom]),
+            ),
+          }),
+      donors: options.donors.map((row) => ({
+        donor: row.donor,
+        hydrogen: row.hydrogen,
+      })),
+      acceptors: [...options.acceptors],
+      ...(options.positive === null || options.positive === undefined
+        ? {}
+        : { positive: [...options.positive] }),
+      ...(options.negative === null || options.negative === undefined
+        ? {}
+        : { negative: [...options.negative] }),
+      distance_cutoff: options.distanceCutoff ?? HBOND_DISTANCE_CUTOFF,
+      angle_cutoff: options.angleCutoff ?? HBOND_ANGLE_CUTOFF,
+      salt_bridge_cutoff: options.saltBridgeCutoff ?? SALT_BRIDGE_CUTOFF,
+    };
+    const raw = (await api.post(
+      "/api/v1/md/hbond",
+      request,
+    )) as Record<string, unknown>;
+    return parseHbondResponse(raw, "hbond");
   },
 
   /**
@@ -747,6 +878,114 @@ export function parsePcaResponse(
     explained_variance_ratio: variance, projections };
 }
 
+/**
+ * Narrow the `POST /hbond` answer — the per-frame H-bond count
+ * timeline, the pair-occupancy table (worst-first), and the
+ * salt-bridge block (null when the charged lists were not given).
+ */
+export function parseHbondResponse(
+  raw: unknown,
+  what: string,
+): HbondResponse {
+  const r = expectObject(raw, what);
+  const source = r["source"];
+  if (source !== "synthetic" && source !== "inline") {
+    throw new Error(`${what}: source is not "synthetic" or "inline"`);
+  }
+  const nFrames = asNumber(r["n_frames"]);
+  const nAtoms = asNumber(r["n_atoms"]);
+  const distanceCutoff = asNumber(r["distance_cutoff"]);
+  const angleCutoff = asNumber(r["angle_cutoff"]);
+  const saltCutoff = asNumber(r["salt_bridge_cutoff"]);
+  if (
+    nFrames === null || nAtoms === null || distanceCutoff === null ||
+    angleCutoff === null || saltCutoff === null
+  ) {
+    throw new Error(`${what}: a scalar field is not a finite number`);
+  }
+  const h = expectObject(r["hbond"], `${what} hbond`);
+  const timeline = numberArray(
+    h["timeline"], `${what} hbond.timeline`, 1, 2000,
+  );
+  const mean = asNumber(h["mean"]);
+  const min = asNumber(h["min"]);
+  const max = asNumber(h["max"]);
+  if (mean === null || min === null || max === null) {
+    throw new Error(`${what} hbond: a summary field is not a finite number`);
+  }
+  if (timeline.length !== nFrames) {
+    throw new Error(
+      `${what}: the hbond timeline carries ${timeline.length} points, the trajectory has ${nFrames} frames`,
+    );
+  }
+  const pairsRaw = r["pairs"];
+  if (!Array.isArray(pairsRaw)) {
+    throw new Error(`${what}: pairs is not an array`);
+  }
+  const pairs = pairsRaw.map((row, i) => {
+    const p = expectObject(row, `${what} pairs[${i}]`);
+    const donor = asNumber(p["donor"]);
+    const acceptor = asNumber(p["acceptor"]);
+    const frames = asNumber(p["frames"]);
+    const occupancy = asNumber(p["occupancy"]);
+    if (
+      donor === null || acceptor === null ||
+      frames === null || occupancy === null
+    ) {
+      throw new Error(
+        `${what} pairs[${i}]: a row field is not a finite number`,
+      );
+    }
+    if (frames > nFrames) {
+      throw new Error(
+        `${what} pairs[${i}]: ${frames} frames, the trajectory has ${nFrames}`,
+      );
+    }
+    if (occupancy < 0 || occupancy > 1) {
+      throw new Error(
+        `${what} pairs[${i}]: occupancy ${occupancy} is outside 0…1`,
+      );
+    }
+    return { donor, acceptor, frames, occupancy };
+  });
+  const saltRaw = r["salt_bridges"];
+  if (saltRaw === undefined) {
+    throw new Error(
+      `${what}: salt_bridges is missing (null when the charged lists were not given)`,
+    );
+  }
+  let saltBridges: SaltBridgeView | null = null;
+  if (saltRaw !== null) {
+    const s = expectObject(saltRaw, `${what} salt_bridges`);
+    const saltTimeline = numberArray(
+      s["timeline"], `${what} salt_bridges.timeline`, 1, 2000,
+    );
+    const saltMean = asNumber(s["mean"]);
+    if (saltMean === null) {
+      throw new Error(
+        `${what} salt_bridges: mean is not a finite number`,
+      );
+    }
+    if (saltTimeline.length !== nFrames) {
+      throw new Error(
+        `${what}: the salt timeline carries ${saltTimeline.length} points, the trajectory has ${nFrames} frames`,
+      );
+    }
+    saltBridges = { timeline: saltTimeline, mean: saltMean };
+  }
+  return {
+    source,
+    n_frames: nFrames,
+    n_atoms: nAtoms,
+    distance_cutoff: distanceCutoff,
+    angle_cutoff: angleCutoff,
+    salt_bridge_cutoff: saltCutoff,
+    hbond: { timeline, mean, min, max },
+    pairs,
+    salt_bridges: saltBridges,
+  };
+}
+
 /** Narrow the study body (the sync answer / the job REST result). */
 export function parseStudyBody(
   raw: unknown,
@@ -882,6 +1121,15 @@ export const MD_MAX_ATOMS = 300;
 export const MD_MAX_COORD_ELEMENTS = 240_000;
 /** The route's own xvg text cap (`XvgRequest.max_length`). */
 export const MD_MAX_XVG_CHARS = 2_000_000;
+
+/**
+ * The engine's own interaction criteria (`md/hbond.py`'s defaults —
+ * the `gmx hbond` distance/angle pair and the salt-bridge distance,
+ * mirrored so the page's inputs can pre-fill the route's defaults).
+ */
+export const HBOND_DISTANCE_CUTOFF = 3.5;
+export const HBOND_ANGLE_CUTOFF = 130.0;
+export const SALT_BRIDGE_CUTOFF = 4.0;
 
 /**
  * The synthetic lane's pre-flight (the route's own list bounds):

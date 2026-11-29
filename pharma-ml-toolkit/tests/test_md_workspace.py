@@ -167,6 +167,9 @@ def test_md_rest_surface_covered() -> None:
         "/api/v1/md/catalog": {"GET"},
         "/api/v1/md/synthetic": {"POST"},
         "/api/v1/md/analyze": {"POST"},
+        # MD-1 (r390) — the H-bond / salt-bridge timeline lane (the gmx
+        # hbond criterion over donor/acceptor selections)
+        "/api/v1/md/hbond": {"POST"},
         "/api/v1/md/xvg": {"POST"},
         "/api/v1/md/enm": {"POST"},
         "/api/v1/md/pca": {"POST"},

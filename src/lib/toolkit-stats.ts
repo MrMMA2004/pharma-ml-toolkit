@@ -124,7 +124,18 @@
     source modules), re-measured at the FINAL fixed point after the
     round's roadmap + changelog ledger edits (the +42 over the r388
     pin: 27 API + 15 drift-guard tests). */
-export const SHIPPED_TEST_COUNT = 8645;
+/*  r390 re-true (the v1.2.261 tenth-set ship, measurement-last): the
+    tenth 3-item set's lanes land -- PK-3 (the DDI risk-assessment
+    lane: 15 API tests + the vitest pairs + the drift guard), PK-4
+    (the sensitivity / standard-PK-parameter lane: 15 API tests +
+    the vitest pairs + the drift guard), MD-1 (the H-bond /
+    salt-bridge timeline lane: 13 API tests + the vitest pairs + the
+    drift guard) -- 8,703 collected / 0 errors (7,774 over the 275
+    test files + 929 doctest items over the 216 source modules),
+    re-measured at the FINAL fixed point after the round's roadmap +
+    changelog ledger edits (the +58 over the r389 pin: 43 API + 15
+    drift-guard tests). */
+export const SHIPPED_TEST_COUNT = 8703;
 
 /*  r366 (the part18 all-phases verification pass, the owner-directed
     firing): the collection re-measured LIVE at the r365 terminal
@@ -240,7 +251,13 @@ export const SHIPPED_TEST_COUNT = 8645;
     trio + the DOCK-4 figure-lane trio + the PK-2 ODE-card trio;
     tsc 0 across the whole frontend, the regenerated api.d.ts
     included). */
-export const SHIPPED_COMPONENT_TEST_COUNT = 573;
+/*  r390 re-true (measurement-last): vitest 616/616 over 85 files
+    (the +43 over the r389 pin 573/81: the PK-3 DdiVerdictCard pair
+    5 + the ddi-client pair 11, the PK-4 SensitivityTornadoCard
+    pair 5 + the sensitivity-client pair 9, the MD-1 HbondTimeline
+    card pair 5 + the hbond-client pair 8; tsc 0 across the whole
+    frontend, the regenerated api.d.ts included). */
+export const SHIPPED_COMPONENT_TEST_COUNT = 616;
 
 /*  r366 re-true: the vitest suite re-measured live at the r365
     terminal -- 346/346 over 39 files (54.36s). The r361-era pin 337
@@ -445,7 +462,18 @@ export const SHIPPED_COMPONENT_TEST_COUNT = 573;
     bytes dominated by the two 260-zip homes; measured at the FINAL
     fixed point, AFTER the round's own roadmap + changelog ledger
     edits -- the same reading the live page render takes). */
-export const SHIPPED_FILE_COUNT = 2020;
+/*  r390 re-true (measurement-last): 1,992 files / 627,440 lines /
+    557,397,109 B per the replica walk. The tenth set landed (+6
+    pytest batteries + 4 vitest pair files, +89 lines of roadmap
+    execution-log + changelog ledger) — and then the sandbox hit
+    the disk wall (a permission-locked 2.5 GB stale copy pinned
+    under /tmp): the recovery trimmed each in-tree zip home to its
+    8 newest zips (the OFFSITE keeps the full 34-zip archive — the
+    offsite IS the history), which removed 38 older zip files from
+    the walked tree; measured at the FINAL fixed point, AFTER the
+    round's own roadmap + changelog ledger edits -- the same reading
+    the live page render takes). */
+export const SHIPPED_FILE_COUNT = 1992;
 
 /*  r366 re-true (measurement-last): the offline census replica
     re-walked the toolkit tree at the r365 terminal AFTER this
@@ -717,7 +745,16 @@ export const SHIPPED_FILE_COUNT = 2020;
     the notebooks' 1.2.260 re-execution + the regenerated api.d.ts;
     measured at the FINAL fixed point, AFTER the round's own ledger
     edits). */
-export const SHIPPED_SOURCE_LINES = 624866;
+/*  r390 re-true (measurement-last): 627,440 lines (the +2,574 over
+    the r389 pin 624,866: the tenth set's lanes -- the two touched
+    route modules + the pkpd/md clients + the two pages + their
+    tests + the round's roadmap execution-log entries + the
+    CHANGELOG lead + the notebooks' 1.2.261 re-execution + the
+    regenerated api.d.ts; the census re-measured after the in-tree
+    zip-home trim the disk wall forced — zips are never line-counted,
+    so the trim moved no lines; measured at the FINAL fixed point,
+    AFTER the round's own ledger edits). */
+export const SHIPPED_SOURCE_LINES = 627440;
 
 /*  r366-continuation re-true (measurement-last): the firing's
     close-out correction (the drift-guard figure 202 -> 130 and the

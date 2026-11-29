@@ -1,3 +1,104 @@
+## [1.2.261] — 2026-11-29 — round 390 (the 183rd recorded run: the WORKFLOW_ENHANCEMENT_ROADMAP continues — the tenth 3-item set, three rows one after another: PK-3 + PK-4 + MD-1)
+
+- **PK-3 (the roadmap's row 29 — the DDI risk-assessment lane)**:
+  `pkpd/ddi.py` implements the whole DDI qualification stack — the
+  FDA 2020 classification thresholds, the Cheng-Prusoff Ki derivation,
+  the Guest et al. acceptance cone, the GMFE scorecard, and the real
+  34-record digoxin P-gp network — and no route served any of it. The
+  `POST /api/v1/pkpd/ddi` route opens both lanes: the *inhibition*
+  lane takes the perpetrator/substrate parameters (Ki directly, or the
+  Cheng-Prusoff `ic50`/`substrate_conc`/`km` triple the engine derives
+  Ki from — the ketoconazole fixture answers Ki 5.123), `[I]`, and the
+  fraction metabolized `fm`, and answers the FDA-2020 basic-model AUC
+  ratio `1/(fm/R + 1-fm)` over the engine's own `R = 1 + I/Ki` (with
+  the engine's own `competitive_inhibition_factor` CLint multiplier
+  riding the answer), the FDA classification of the ratio, and — when
+  an observed anchor is given — the Guest window verdict
+  (`within_guest`/`within_twofold` + the limits themselves); the
+  *qualification* lane takes observed/predicted AUC-ratio arrays and
+  answers the GMFE scorecard. `include_network: true` serves the
+  engine's own 34-record network summary (the Rifampicin-PO median
+  0.844 pinned against the engine). The Diagnostics stage's DDI
+  verdict card renders the call (the mode select, the either/or Ki
+  lane, the observed anchor, the verdict + the network table). Pinned
+  by `tests/api/test_pkpd_ddi.py` (16 API tests), the vitest pairs,
+  and the drift guard `tests/test_frontend_pkpd_ddi.py`.
+
+- **PK-4 (the roadmap's row 30 — the sensitivity / standard-PK-
+  parameter lane)**: `pkpd/sensitivity.py` implements the OSP-Suite
+  sensitivity workflow (the elasticity convention `d ln(PK)/d ln(p)`,
+  the `sa.csv` schema, the cumulative-0.9 ranking filter, the
+  31-entry `OSPSuite.PKParameters.xml` registry) with no route and no
+  UI. The `POST /api/v1/pkpd/sensitivity` route measures how the
+  closed-form models' own PK parameters move when their own
+  parameters vary: the request picks the model (`iv-bolus` with its
+  CL/V vocabulary or `bateman` with CL/V/ka + optional F), the
+  standard PK parameter from the engine's own registry, and the
+  engine's own variation knobs (steps 2, range 0.1 — the OSP
+  90/95/105/110 % runs); the answer carries the elasticity table in
+  the `sa.csv` schema, the engine's own cumulative-0.9 ranking, and
+  the 31-entry registry frame verbatim. The one-compartment IV
+  fixture pins the engine's own doctest values exactly (AUC_inf
+  elasticity to CL exactly -1, to V exactly 0; C_max to V exactly -1);
+  the bateman lane rides the REAL bateman engine (C_max at the
+  curve's own analytic peak through the engine's own curve). The
+  Configure stage's parameter-sensitivity card renders the
+  tornado-style ranking through PlotlyFigure (horizontal bar traces
+  from the backend arrays) + the elasticity table + the collapsible
+  registry. Pinned by `tests/api/test_pkpd_sensitivity.py` (14 API
+  tests), the vitest pairs, and the drift guard
+  `tests/test_frontend_pkpd_sensitivity.py`.
+
+- **MD-1 (the roadmap's row 31 — the hydrogen-bond / salt-bridge
+  timeline lane)**: `md/hbond.py` implements the `gmx hbond` geometric
+  criterion (heavy-atom distance <= 3.5 A AND the donor-H-acceptor
+  angle >= 130 degrees) plus the charged-pair salt bridges, tested
+  in-tree — while `routes/md.py` served only rmsd/rmsf/Rg/contacts/
+  native-fraction, and the MD page mirrored exactly that list. The
+  `POST /api/v1/md/hbond` route opens the lane over the same
+  inline/synthetic trajectory sources the analyze route accepts: the
+  donor/acceptor selections are validated by the engine's own rules
+  (out-of-range indices, donor == hydrogen — the engine's own honest
+  422s), and the answer carries the per-frame H-bond count timeline,
+  the donor-acceptor pair-occupancy table (a persistent bond answers
+  1.0, a broken one decays — the fail-first fixture pins [2,2,2,1,1,1]
+  with the 1.0/0.5 pair rows), and the salt-bridge timeline when the
+  charged-atom lists ride the request (both or neither — one-sided is
+  a 422). The Select Analysis stage gains the two checkboxes + the
+  interaction-selection inputs (the `0:1, 3:4` donor grammar with the
+  labeled pre-flight parser), the demo-fixture button loads the
+  roadmap's own fail-first fixture, and the Inspect stage renders the
+  timeline through PlotlyFigure (the H-bond trace + the dashed salt
+  trace) + the occupancy table. Pinned by `tests/api/test_md_hbond.py`
+  (13 API tests), the vitest pairs, and the drift guard
+  `tests/test_frontend_md_hbond.py`.
+
+- **The round's own gates**: vitest 616/616 over 85 files (the +43 =
+  the three lanes' pairs), tsc 0, ruff whole-tree green after the
+  86-file exec-bit sweep (the recycle class), mypy clean over 316
+  source files (the Cheng-Prusoff Optional-narrowing catch fixed at
+  source), the ten-chunk pytest gate green (the API suite's +43
+  exactly the tenth set's three suites; one environmental chunk-3
+  ERROR re-verified green alone — the disk-full window — and the
+  chunk-1 lockstep catch re-verified green after the carrier fix),
+  the contract re-exported 163 paths / 118 schemas (the ddi +
+  sensitivity + hbond paths, the DdiRequest/SensitivityRequest/
+  HbondRequest/HbondDonor DTOs), the regenerated `api.d.ts`, the
+  ledger guard, the collection 8,703 (7,774 over the 275 test files
+  + 929 doctests over 216 modules), the census 1,992 files /
+  627,440 lines / 557,397,109 B (re-measured after the disk wall —
+  a permission-locked 2.5 GB stale /tmp copy — forced trimming each
+  in-tree zip home to its 8 newest zips; the offsite keeps the full
+  34-zip archive), the notebook battery re-executed at 1.2.261
+  (319s, zero home-path survivors) + the 7 twins re-stripped, and
+  the browser self-verification flown live (the 1.2.261 banner +
+  the zip-size API exact 28,609,530). The gate's own catches,
+  honestly recorded: the version-carrier lockstep guard caught the
+  frontend diagnostics APP_VERSION left at 1.2.260 after the bump
+  (the zip rebuilt and re-shipped byte-identical across all six
+  homes), and the four path/schema count pins + the two
+  route-surface pins trued for the new lanes.
+
 ## [1.2.260] — 2026-11-29 — round 389 (the 182nd recorded run: the WORKFLOW_ENHANCEMENT_ROADMAP continues — the ninth 3-item set, three rows one after another: DOCK-3 + DOCK-4 + PK-2)
 
 - **DOCK-3 (the roadmap's row 26 — the PDB-text receptor preparation,
