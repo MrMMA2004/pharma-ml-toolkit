@@ -24,31 +24,33 @@ export const runtime = "nodejs";
 /* ------------------------------------------------------------------ */
 
 /**
- * Mean-|SHAP| attribution for the last training run represented by the
- * web console. The route re-derives the same seeded train/test split from
- * the frozen request and sends held-out rows to the Python tree explainer
- * (`scripts/shap_bridge.py`: build_model -> fit -> shap_summary). The
- * card renders the returned ranking in TypeScript. This interface is
- * separate from the React/Tauri Studio and does not imply feature parity.
+ * Mean-|SHAP| attribution for a Python refit associated with the last
+ * web-console tree run. The route re-derives that request's seeded data
+ * and split, then sends the training and held-out rows plus supported tree
+ * parameters to `scripts/shap_bridge.py` (`build_model` -> `fit` ->
+ * `shap_summary`). SHAP describes the corresponding Python sklearn model,
+ * not the browser's separate TypeScript fit; matching family IDs and rows
+ * do not establish matching predictions. This interface is separate from
+ * the React/Tauri Studio and does not imply feature parity.
  *
  * Supported tree families are decision_tree, random_forest, extra_trees,
  * and gradient_boosting. Non-tree models are refused with an explanatory
  * pointer rather than a silent fallback.
  */
 
-/** The tree families with a pharmaml MODEL_REGISTRY twin (all four ship
- *  as always-available sklearn estimators — no optional dependency). */
-const TREE_TWINS = new Set(["decision_tree", "random_forest", "extra_trees", "gradient_boosting"]);
+/** Web tree-family IDs accepted by the Python SHAP refit route; all four
+ *  have always-available sklearn estimators in the Python registry. */
+const PYTHON_SHAP_TREE_FAMILIES = new Set(["decision_tree", "random_forest", "extra_trees", "gradient_boosting"]);
 
 /** Number of ranked features returned for this compact web-console card. */
 const DEFAULT_TOP_N = 8;
 
 const hyperSchema = {
-  /* Only the tree-relevant hyperparameters are forwarded to the Python
-   * twin (mapped nEstimators/rounds -> n_estimators, maxDepth ->
-   * max_depth, learningRate -> learning_rate by the bridge). The rest of
-   * the train body's hyper schema is accepted-and-ignored so the client
-   * can forward the frozen request verbatim. */
+  /* Only tree-relevant hyperparameters are forwarded to the Python refit
+   * (mapped nEstimators/rounds -> n_estimators, maxDepth -> max_depth,
+   * learningRate -> learning_rate by the bridge). The rest of the train
+   * body's hyper schema is accepted-and-ignored so the client can forward
+   * the frozen request verbatim. */
   nEstimators: z.number().int().min(3).max(200).optional(),
   rounds: z.number().int().min(5).max(200).optional(),
   maxDepth: z.number().int().min(1).max(12).optional(),
@@ -91,13 +93,13 @@ const bodySchema = z
         message: `Classification model must be one of: ${CLASSIFICATION_MODELS.join(", ")}.`,
       });
     }
-    if (!TREE_TWINS.has(val.model)) {
+    if (!PYTHON_SHAP_TREE_FAMILIES.has(val.model)) {
       ctx.addIssue({
         code: "custom",
         message:
           "SHAP explains tree models — pick decision_tree, random_forest, extra_trees, or " +
-          "(regression) gradient_boosting. The model-agnostic read is the permutation-importance " +
-          "alternative in the Python package is pharmaml.ml.permutation_feature_importance.",
+          "(regression) gradient_boosting. For model-agnostic attribution, the Python package " +
+          "offers pharmaml.ml.permutation_feature_importance.",
       });
     }
   });
@@ -229,7 +231,7 @@ export async function POST(request: NextRequest) {
     const bridge = await runPythonBridge<{
       task: string;
       model: string;
-      pythonTwin: string;
+      pythonModel: string;
       top: ShapRankRow[];
       baseValue: number | null;
       nSamples: number;
@@ -254,7 +256,7 @@ export async function POST(request: NextRequest) {
     const response: MLShapResponse = {
       task: req.task,
       model: req.model,
-      pythonTwin: bridge.pythonTwin,
+      pythonModel: bridge.pythonModel,
       top: Array.isArray(bridge.top) ? bridge.top : [],
       baseValue: bridge.baseValue ?? null,
       nSamples: bridge.nSamples,
@@ -263,9 +265,9 @@ export async function POST(request: NextRequest) {
       featureNames,
       shapVersion: bridge.shapVersion,
       elapsedSeconds: bridge.elapsedSeconds,
-      splitNote: `computed over this run's own ${test.length} held-out rows (${sourceNote}, split seed ${
+      splitNote: `Computed over this request's ${test.length} held-out rows (${sourceNote}, split seed ${
         req.csv !== undefined ? "hashed from the file content" : req.seed
-      }) — the toolkit's Python ${bridge.pythonTwin} twin fitted on the same ${train.length} training rows`,
+      }). The toolkit refit Python ${bridge.pythonModel} on the same ${train.length} training rows; this attribution is for that Python fit, not a numerical comparison with the browser model.`,
     };
     return NextResponse.json(response);
   } catch (err) {

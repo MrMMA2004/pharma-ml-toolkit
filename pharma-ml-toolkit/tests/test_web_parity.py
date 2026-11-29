@@ -258,17 +258,16 @@ class TestApplicabilityDomainParity:
 
 
 class TestUnitConverterParity:
-    """unit-converter.ts vs pharmaml.pharma.units (the 100x-123 pair).
+    """Bounded unit-converter checks for the 100x-123 pair.
 
-    The web Calculators card's unit converter mirrors the desktop's
-    dimension-aware converter in TS; this guard runs BOTH sides on the
-    same matrix (every same-dimension unit pair of every dimension at
-    the sample value 7.5, the dimension_of answers, the sorted unit
-    lists, and both error paths) and asserts field-by-field agreement:
-    conversions compare as EXACT floats (both sides compute
-    ``value * from / to`` in the same IEEE order), the cross-dimension
-    message byte-identically, and the unknown-unit message modulo the
-    JSON-vs-repr quoting of the supported-units dictionary.
+    The probe compares every ordered same-dimension unit pair at the
+    single sample value 7.5, dimension lookups for a fixed list of
+    canonical spellings, sorted unit lists, and two errors (cross-
+    dimension conversion and unknown unit). Conversion floats are exact
+    for this matrix; the unknown-unit payload is normalized across JSON
+    and Python repr quoting. This does not cover arbitrary values, direct
+    whitespace handling in ``dimension_of``/``dimensionOf``, or every
+    helper/API behavior, so it is not a general parity guarantee.
     """
 
     UNITS_TS = REPO_ROOT / "src" / "lib" / "unit-converter.ts"

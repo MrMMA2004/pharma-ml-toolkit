@@ -923,10 +923,9 @@ function UnitConverterCard() {
         }
       />
       <p className="text-xs text-muted-foreground">
-        Units in this dimension: {units.join(", ")}. The conversion runs through
-        the same single front-door as{" "}
-        <code className="rounded bg-muted px-1 font-mono text-xs">pharmaml.pharma.UnitConverter</code>{" "}
-        — the same-dimension conversion matrix is exact-tested against the library in
+        Units in this dimension: {units.join(", ")}. This browser converter uses its own
+        dimension-checked entry point; the tested same-dimension conversion matrix is
+        exact-compared with Python by{" "}
         <code className="rounded bg-muted px-1 font-mono text-xs">TestUnitConverterParity</code>.
       </p>
     </CalcCard>
@@ -938,8 +937,11 @@ export function PharmaCalcs() {
     <div className="space-y-4">
       <div className="rounded-lg border border-amber-500/25 bg-amber-500/5 px-4 py-3 text-sm text-muted-foreground">
         <strong className="font-medium text-foreground">Research &amp; education only.</strong>{" "}
-        These calculators mirror <code className="rounded bg-muted px-1 font-mono text-xs">pharmaml.pharma</code>{" "}
-        and must not be used for clinical dosing decisions.
+        These browser calculators cover selected formulas also available in{" "}
+        <code className="rounded bg-muted px-1 font-mono text-xs">pharmaml.pharma</code>; they
+        are separate implementations, not a full Python port. The unit-conversion probe above
+        covers only its stated cases and does not establish parity for the other calculators.
+        Do not use these tools for clinical dosing decisions.
       </div>
       <div className="grid gap-4 xl:grid-cols-2">
         <CrclCard />

@@ -1,8 +1,11 @@
-#!/usr/bin/env python3
-"""105 verification, Python side: sklearn GPC on the EXACT dataset the
-TypeScript fitter saw (the deterministic mod-based grid from
-scratch/verify_gpc_parity.ts, replicated in numpy) — compares the
-probabilities / Newton iterations / Laplace lml against the TS output.
+"""Fixed-kernel GPC probe: compare sklearn with saved TypeScript output.
+
+Rebuilds the deterministic training/query grid from
+``scratch/verify_gpc_parity.ts`` and applies the web fitter's train-only
+standardization before fitting sklearn with a pinned ConstantKernel × RBF
+and ``optimizer=None``. Compares LML and probabilities to the JSON output
+written by the TS probe. The result is bounded to this fixture and does
+not cover web kernel selection or all inputs.
 
 Run:  python scratch/verify_gpc_parity_ts.py
 """
@@ -13,7 +16,7 @@ import json
 
 import numpy as np
 from sklearn.gaussian_process import GaussianProcessClassifier
-from sklearn.gaussian_process.kernels import ConstantKernel, RBF
+from sklearn.gaussian_process.kernels import RBF, ConstantKernel
 
 
 def build_dataset():

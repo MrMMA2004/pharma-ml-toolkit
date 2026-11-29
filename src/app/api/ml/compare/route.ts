@@ -25,15 +25,17 @@ export const runtime = "nodejs";
 
 /**
  * POST /api/ml/compare — the Next.js console's own 2–6-model comparison.
- * It borrows the shared-fold leaderboard idea from
- * `pharmaml.ml.training.compare_models` and the original archive's
- * comparison workflow, but uses the browser model fitters and its own
- * metric contract (R² for regression, accuracy for classification); it
- * is not a numerically equivalent port of the Python function. Each
- * model gets:
+ * Compared with `pharmaml.ml.training.compare_models`, this route accepts
+ * only web-registry IDs, uses fixed R²/accuracy metrics, and makes seeded,
+ * shuffled (non-stratified) folds for both tasks. Python defaults to
+ * negative RMSE for regression and ROC-AUC for classification (falling
+ * back to balanced accuracy board-wide when a classifier lacks
+ * probabilities) through sklearn `cross_validate`. This route also adds
+ * a separate held-out refit/metric; its fitters and scores are not a
+ * numerically equivalent port. Each model gets:
  * - mean ± population std over the same web-route CV folds,
  * - a held-out metric from a refit on the route's train split,
- * - the wall-clock fit time of that refit.
+ * - wall-clock time for that held-out refit (CV fitting time excluded).
  */
 const bodySchema = z
   .object({

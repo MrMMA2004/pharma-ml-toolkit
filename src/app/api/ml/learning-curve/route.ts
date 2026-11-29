@@ -361,9 +361,10 @@ function learningCurveClassification(
   const effSeed = splitSeed ?? req.seed;
   const hp = resolveHyper(req);
 
-  /* GP classification with (ℓ, σf) unset: same one-time resolution —
-   * the Laplace-lml grid search runs once on the full data, then every
-   * refit clones the learned kernel. */
+  /* GP classification with (ℓ, σf) unset: this web route runs the
+   * Laplace-LML grid search once on all request rows, then reuses those
+   * scalar kernel values for every refit. This is not sklearn's
+   * clone-and-fit behavior, and selection can include validation rows. */
   let gpClsKernel: MLLearningCurveResponse["gpClsKernel"];
   if (
     req.model === "gaussian_process" &&

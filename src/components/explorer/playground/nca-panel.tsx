@@ -62,11 +62,11 @@ interface ChartDatum {
 }
 
 /**
- * NCA (observed data) panel: an editable time/concentration table plus a
- * client-side non-compartmental analysis mirroring pharmaml.pharma —
- * trapezoid AUC, log-linear terminal fit (r² reported), extrapolated
- * AUC∞, and CL/Vz from a supplied dose. Cross-validated against the
- * Python package (see the pinned numbers in src/lib/pk-pd.ts).
+ * NCA (observed data) panel: an editable time/concentration table and
+ * browser-side calculations using formulas also available in
+ * pharmaml.pharma. The fixed profiles in src/lib/pk-pd.ts are spot-checked
+ * against Python; input sorting, duplicate handling and terminal-point
+ * selection differ, so this is not general behavior parity.
  */
 export function NcaPanel() {
   const rows = useToolkitStore((s) => s.ncaState.rows);
@@ -417,7 +417,8 @@ export function NcaPanel() {
             </Select>
             <p className="text-[11px] leading-snug text-muted-foreground">
               Positive samples after Tmax are regressed as ln C vs t; ke = −slope, t½ = ln2/ke.
-              N = 2 reproduces pharmaml&apos;s <span className="font-mono">nca_summary</span>.
+              For sorted profiles with ≥2 positive post-Tmax samples, N = 2 uses the same slope as{" "}
+              pharmaml&apos;s <span className="font-mono">nca_summary</span>; browser edge-case handling differs.
             </p>
           </div>
         </CardContent>

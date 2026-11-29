@@ -1339,14 +1339,15 @@ export interface ShapRankRow {
 }
 
 /** Compact response returned by the Next.js `/api/ml/shap` route.
- * The web card renders the ranking in TypeScript; the Python bridge
- * computes attribution over the run's re-derived held-out rows. */
+ * The Python bridge refits a Python estimator on the request's training
+ * rows and computes the ranking over its held-out rows; it does not
+ * explain the browser's separate TypeScript fit. */
 export interface MLShapResponse {
   task: "regression" | "classification";
   /** The web playground's model id (the run's own). */
   model: string;
   /** Python backend estimator class name, for result provenance. */
-  pythonTwin: string;
+  pythonModel: string;
   /** Mean-|SHAP| ranking over the run's held-out rows, descending. */
   top: ShapRankRow[];
   /** The explainer's expected model output when exposed (null otherwise). */

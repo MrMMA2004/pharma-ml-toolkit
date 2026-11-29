@@ -1,35 +1,34 @@
 /**
- * Browser-side docking helpers used by the separate Next.js web console.
- * Their file formats and algorithms correspond to functions in
- * `pharmaml.docking`:
+ * Browser-side docking helpers for the separate Next.js web console.
+ * They cover workflows with Python counterparts in `pharmaml.docking`:
  *
- * - `scan_vina_directory`  (parsing.py)  → {@link scanVinaLogs}
- * - `compute_grid_box`     (preparation.py) → {@link computeGridBox}
+ * - `scan_vina_directory` (parsing.py) → {@link scanVinaLogs}
+ * - `compute_grid_box` (preparation.py) → {@link computeGridBox}
  * - `extract_pdbqt_atom_types` (preparation.py) → {@link extractPdbqtAtomTypes}
  * - `write_gpf` / `write_dpf` (preparation.py) → {@link buildGpfText} / {@link buildDpfText}
- * - `write_config_batch`   (campaign.py) → {@link writeConfigBatch}
+ * - `write_config_batch` (campaign.py) → {@link writeConfigBatch}
  *
  * These helpers run in the browser on pasted or locally picked files,
- * without a server round-trip. Their output formatting follows the
- * Python writers (including Python-style float strings) for compatible
- * configuration text. This module does not define a desktop UI surface.
+ * without a server round-trip. Configuration-text formatting aims to
+ * follow the Python writers where the corresponding fields are shared;
+ * file discovery, limits, validation and other behavior can differ. This
+ * module does not define a desktop UI surface or claim full parity.
  */
 
 import { parseVinaOutput } from "@/lib/docking-parse";
 
 /* ------------------------------------------------------------------ */
-/* Vina results-folder scan — mirror of scan_vina_directory            */
+/* Browser Vina scan — related workflow to scan_vina_directory          */
 /* ------------------------------------------------------------------ */
 
-/** One log file collected from a folder / multi-file pick. */
+/** One selected .log or .txt file supplied by the browser picker. */
 export interface VinaScanFile {
   /** Path relative to the scanned root ("sub/lig01.log") or bare name. */
   path: string;
   content: string;
 }
 
-/** One ranked row of the scan table (DataFrame columns ligand/log/
- * best_affinity/n_poses). */
+/** One browser scan row with fields analogous to the Python DataFrame. */
 export interface VinaScanRow {
   ligand: string;
   log: string;
@@ -39,11 +38,13 @@ export interface VinaScanRow {
 }
 
 /**
- * Summarise a tree of Vina logs: every file is parsed with the same
- * pose-table parser the main card uses, the best (minimum) affinity and
- * pose count are reported per ligand, and rows sort best-binder-first
- * with crashed (unparseable) logs kept last — exactly the
- * `scan_vina_directory` contract, NaN rows included instead of dropped.
+ * Summarise the files supplied by the browser picker: parse each with
+ * the main card's Vina parser, report its minimum affinity and pose
+ * count, then sort scored rows ascending and unparseable rows last
+ * (`null`, rather than pandas `NaN`). The summary fields resemble
+ * `scan_vina_directory`, but this helper does not discover directories;
+ * the UI's extensions, file/size caps and parser behavior differ from
+ * Python's recursive `*.log` scan. This is not a general parity check.
  */
 export function scanVinaLogs(files: VinaScanFile[]): VinaScanRow[] {
   const rows: VinaScanRow[] = files.map((file) => {

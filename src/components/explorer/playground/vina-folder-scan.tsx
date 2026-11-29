@@ -125,10 +125,11 @@ interface VinaFolderScanProps {
   onOpenLog?: (name: string, content: string) => void;
 }
 
-/** Vina results-folder scan — the client-side mirror of
- *  pharmaml.docking.scan_vina_directory: pick a folder (or a set of
- *  logs), every .log is parsed in the browser, and the best affinity
- *  per ligand ranks strongest-binder-first with crashed logs kept. */
+/** Browser-side Vina results scan related to
+ *  pharmaml.docking.scan_vina_directory. It parses the picked .log/.txt
+ *  files locally, ranks each file's best affinity, and retains files with
+ *  no parseable pose table. Discovery, extensions, limits and error values
+ *  differ from Python's recursive .log scanner. */
 export function VinaFolderScan({ onOpenLog }: VinaFolderScanProps) {
   const [logs, setLogs] = useState<VinaScanFile[]>([]);
   const [reading, setReading] = useState(false);
@@ -236,8 +237,8 @@ export function VinaFolderScan({ onOpenLog }: VinaFolderScanProps) {
           <div>
             <CardTitle className="text-base">Vina results-folder scan</CardTitle>
             <CardDescription className="text-xs">
-              Every <code className="font-mono">.log</code> under a results tree — best affinity per
-              ligand, strongest binder first, mirroring{" "}
+              Selected <code className="font-mono">.log</code>/<code className="font-mono">.txt</code> files —
+              best affinity per file, strongest first; a browser-side workflow related to{" "}
               <code className="font-mono">pharmaml.docking.scan_vina_directory</code>
             </CardDescription>
           </div>
@@ -441,12 +442,15 @@ export function VinaFolderScan({ onOpenLog }: VinaFolderScanProps) {
         )}
 
         <p className="text-[11px] leading-relaxed text-muted-foreground">
-          Parity:{" "}
+          Related Python helper:{" "}
           <code className="rounded bg-muted px-1 py-0.5 font-mono text-[11px]">
             pharmaml.docking.scan_vina_directory(results_root)
-          </code>{" "}
-          — columns ligand / log / best_affinity / n_poses, NaN rows sorted last. Logs are read
-          locally in your browser (≤ {MAX_LOGS} files, ~2 MB) and never uploaded.
+          </code>
+          . Both summarize ligand/log/best_affinity/n_poses and rank unscored rows last. Python
+          recursively scans <code className="font-mono">*.log</code>; this browser accepts selected
+          <code className="font-mono">.log</code>/<code className="font-mono">.txt</code>, uses null
+          instead of NaN, and caps input. Parser/discovery edge cases are not parity-tested. Files
+          stay local (≤ {MAX_LOGS} files, ~2 MB).
         </p>
       </CardContent>
     </Card>

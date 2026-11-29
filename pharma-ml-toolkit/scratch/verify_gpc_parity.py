@@ -1,13 +1,12 @@
-#!/usr/bin/env python3
-"""Numerical gate: manual Laplace GP classification vs sklearn.
+"""NumPy reference probe for fixed-kernel GP classification against sklearn.
 
-The web mirror's fitGaussianProcessClassification (ml-math.ts) is a
-hand-rolled port of GPML Algorithm 3.1 + 3.2 exactly as sklearn
-implements them (Newton mode-finding with the B = I + W^(1/2) K W^(1/2)
-Cholesky; Williams-Barber 5-erf sigmoid integral for the predictive
-probability).  This script proves the formulas in numpy FIRST, against
-sklearn's GaussianProcessClassifier with a pinned kernel
-(optimizer=None), so the TypeScript port has a verified reference.
+On one seeded two-moons training set (120 rows) and 25 seeded query points,
+this compares a manual Laplace implementation with sklearn's
+GaussianProcessClassifier using a pinned ConstantKernel × RBF and
+``optimizer=None``. The gate checks LML and class-1 probabilities within
+its stated tolerances on this fixture; it does not establish arbitrary-input
+or kernel-selection parity. ``verify_gpc_parity_ts.py`` separately compares
+the shipped TypeScript fitter on a deterministic grid.
 
 Run:  python scratch/verify_gpc_parity.py
 """
@@ -19,7 +18,7 @@ from scipy.linalg import cho_solve, cholesky, solve
 from scipy.special import erf, expit
 from sklearn.datasets import make_moons
 from sklearn.gaussian_process import GaussianProcessClassifier
-from sklearn.gaussian_process.kernels import ConstantKernel, RBF
+from sklearn.gaussian_process.kernels import RBF, ConstantKernel
 
 # sklearn's exact sigmoid-integral constants (Williams & Barber 1998,
 # logistic CDF as a linear combination of 5 error functions).
@@ -30,12 +29,12 @@ COEFS = np.array(
 
 
 def manual_laplace_gpc(K, y, K_star, k_diag, max_iter=100):
-    """GPML Alg 3.1 (Newton mode) + Alg 3.2 (predictive), sklearn-exact.
+    """Manual GPML Alg 3.1 (Newton mode) + Alg 3.2 (predictive).
 
-    Mirrors sklearn's _posterior_mode loop structure INCLUDING the
-    off-by-one-iteration temporaries (the returned pi / W_sr / L come
-    from the top of the final executed iteration, exactly as sklearn
-    stores them) -- the price of bit-level parity with the reference.
+    The loop follows the reference implementation's iteration and
+    temporary-storage conventions for this fixed-kernel probe. The outer
+    gate measures agreement only on its seeded fixture; it is not a
+    general bit-level or arbitrary-input parity claim.
     """
     n = len(y)
     f = np.zeros(n)

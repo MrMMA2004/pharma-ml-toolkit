@@ -2028,7 +2028,9 @@ log = get_logger("my-analysis", level="INFO")   # console; add log_file="run.log
 ## Testing
 
 ```bash
-python -m pytest                 # full suite (2907 tests incl. doctests, skips RDKit-only tests if absent)
+python -m pytest                 # source-tree tests, including doctests; requires a provisioned
+                                 # environment. Optional packages and OS libraries affect
+                                 # collection/execution; see docs/TEST_PROFILES.md.
 python -m pytest tests/test_pk.py -v
 python -m pytest --cov=pharmaml  # with pytest-cov
 ```

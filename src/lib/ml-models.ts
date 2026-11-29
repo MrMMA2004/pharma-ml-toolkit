@@ -1,8 +1,9 @@
 /**
- * Shared ML model registry — the single source of truth for the
- * `/api/ml/train` and `/api/ml/tune` routes (and the UI's mirrored model
- * list). Fitting logic, hyperparameter resolution, and the RandomSearch
- * tuning grids all live here so the two routes can never drift apart.
+ * Web-console ML registry — shared source of truth for `/api/ml/train`
+ * and `/api/ml/tune`; the UI lists the corresponding request IDs. The
+ * Python package has separate estimators and search spaces: matching model
+ * family names indicate conceptual counterparts, not numerical parity.
+ * Any probe-based comparison is limited to its stated cases and tolerances.
  */
 
 import {
@@ -43,12 +44,11 @@ import {
 /* Registry                                                            */
 /* ------------------------------------------------------------------ */
 
-/** Regression models: 3 legacy (byte-compatible) + 14 (incl. hsvr, huber,
- *  ada_boost, svm_rbf, extra_trees, pls, gaussian_process — the web
- *  mirror of the library's adaboost / huber_regression / svm /
- *  extra_trees / pls / gaussian_process families) + the voting and
- *  stacking meta-ensembles (RF + SVM + KNN level-0 — the mirror of the
- *  library's `build_voting` / `build_stacking` registrations). */
+/** Web regression IDs: the original browser models plus TypeScript
+ *  implementations in family categories also present in the Python
+ *  registry (including Huber, AdaBoost, Extra Trees, PLS, GP and RBF
+ *  kernel methods). Voting/stacking use browser-specific fitters. These
+ *  names identify related model families, not numerical parity. */
 export const REGRESSION_MODELS = [
   "linear",
   "polynomial",
@@ -71,12 +71,10 @@ export const REGRESSION_MODELS = [
   "stacking",
 ] as const;
 
-/** Classification models: legacy logistic + 10 (incl. ada_boost,
- *  extra_trees, the RBF-kernel SVM and gaussian_process — the library's
- *  adaboost / extra_trees / svm / gaussian_process_classifier
- *  families; the web id is task-scoped like svm_rbf) + the voting and
- *  stacking meta-ensembles (soft voting / OOF stacking over the same
- *  RF + SVM + KNN trio). */
+/** Web classification IDs include TypeScript implementations in several
+ *  Python registry families plus browser-specific soft-voting and OOF
+ *  stacking ensembles. The binary web fitters, folds and scores are not
+ *  numerical ports of the Python estimators. */
 export const CLASSIFICATION_MODELS = [
   "logistic",
   "knn",
@@ -194,34 +192,34 @@ export function modelRng(effSeed: number, slot: number): () => number {
 /* Meta-ensembles (voting / stacking)                                  */
 /* ------------------------------------------------------------------ */
 
-/** The level-0 trio the library's `_ENSEMBLE_BASE_MODELS` registers —
- *  RF + SVM + KNN, the same members the rar's own Voting.py /
- *  Stacking.py stacked. Member hyperparameters are read from the flat
- *  `Hyper` slots each family already owns (nEstimators/maxDepth → RF,
- *  gamma/α-or-C → SVM, k → KNN). */
+/** Browser level-0 member IDs use the RF + RBF-SVM-family + KNN slots
+ *  also present in the Python toolkit's ensemble defaults. The web
+ *  fitters differ (kernel ridge/LS-SVM versus Python's sklearn SVR/SVC),
+ *  so the shared family labels do not imply matching estimators. Member
+ *  parameters come from the browser's flat `Hyper` slots (nEstimators /
+ *  maxDepth → RF, gamma / alpha-or-C → RBF member, k → KNN). */
 export const ENSEMBLE_MEMBERS = ["random_forest", "svm_rbf", "knn"] as const;
 
-/** Equal member weights — the library's VotingClassifier default
- *  (weights=None) and the (1, 1, 1) first grid entry. */
+/** Browser ensemble member weights are equal. The Python voting builder
+ *  also defaults to unweighted voting, but uses different estimators. */
 export const ENSEMBLE_WEIGHTS = [1, 1, 1] as const;
 
-/** Out-of-fold count for the stacking meta-learner's training matrix —
- *  the library's `build_stacking` pins cv=5. */
+/** Browser stacking OOF fold count. Python `build_stacking` also defaults
+ *  to cv=5, but its splitter and estimators differ. */
 export const ENSEMBLE_OOF_FOLDS = 5;
 
 /** Serializable ensemble readout — what the train route echoes so the
  *  UI can answer "did the ensemble actually help?" */
 export interface EnsembleReadout {
   kind: "voting" | "stacking";
-  /** How members combine: mean (regression both kinds) or averaged
-   *  probability (classification, sklearn's soft voting). */
+  /** Browser combination rule: mean for regression or averaged class
+   *  probability for classification (soft voting). */
   rule: "average" | "soft";
   /** Registry ids of the level-0 members, blend order. */
   members: string[];
   /** Blend weight per member (equal by default). */
   weights: number[];
-  /** Stacking only: the level-1 learner (ridge for regression,
-   *  logistic for classification — the library defaults). */
+  /** Stacking only: the web level-1 learner (ridge or logistic). */
   metaModel?: "ridge" | "logistic";
   /** Stacking only: folds that built the OOF matrix. */
   oofFolds?: number;
@@ -554,10 +552,10 @@ export function fitRegressionModel(
     }
     case "voting":
     case "stacking":
-      /* Meta-ensembles: RF + SVM + KNN level-0, blended by the weighted
-       * mean (voting) or a ridge meta-learner over the 5-fold OOF
-       * matrix (stacking) — the web mirror of the library's
-       * build_voting / build_stacking registrations. */
+      /* Browser meta-ensembles: RF + RBF kernel-ridge + KNN members,
+       * blended by a weighted mean (voting) or a web ridge meta-fit over
+       * the 5-fold OOF matrix (stacking). This parallels the Python
+       * workflow at a high level; the member fitters are different. */
       return fitRegressionEnsemble(model, XTrain, yTrain, hp, rand);
     default:
       throw new Error(`Unknown regression model "${model}".`);
@@ -569,11 +567,10 @@ export function fitRegressionModel(
 /* ------------------------------------------------------------------ */
 
 /**
- * Fit the level-0 trio over raw rows — RF (bagged, seeded), RBF kernel
- * ridge (the svm_rbf family), and kNN. Each member reads only its own
- * `Hyper` slots, so one flat hyperparameter request configures the whole
- * stack exactly like the library's `build_voting` / `build_stacking`
- * over their default member factories.
+ * Fit the browser's level-0 trio over raw rows — RF (bagged, seeded),
+ * RBF kernel ridge, and kNN. Each reads its own `Hyper` slots. The
+ * Python toolkit's similarly named ensemble uses separate sklearn
+ * estimators, so matching member labels do not imply matching fits.
  */
 function fitRegressionMembers(
   XTrain: number[][],
@@ -637,11 +634,10 @@ function fitRegressionEnsemble(
     };
   }
 
-  /* StackingRegressor: build the level-0 out-of-fold matrix (cv = 5,
-   * the library's build_stacking pin), fit the ridge meta-learner on
-   * it, then refit every member on the full train rows. Prediction =
-   * meta over the members' fresh predictions — sklearn's stack
-   * contract, mirrored. */
+  /* Browser stacking: build shuffled 5-fold level-0 OOF predictions,
+   * fit the web ridge meta-learner, then refit each web member on all
+   * train rows. This shares the broad OOF/refit design of sklearn's
+   * StackingRegressor, not its exact folds, estimators or scores. */
   const n = XTrain.length;
   const foldRand = ensembleFoldRand(rand);
   const folds = kFoldSplit(n, ENSEMBLE_OOF_FOLDS, foldRand);
@@ -879,10 +875,10 @@ export function fitClassificationModel(
     }
     case "voting":
     case "stacking":
-      /* Meta-ensembles: soft vote (voting) or the OOF-stacked logistic
-       * meta-learner (stacking) over the RF + SVM + KNN trio — the
-       * mirror of the library's build_voting(voting="soft") /
-       * build_stacking classification registrations. */
+      /* Browser meta-ensembles: soft vote or OOF-stacked logistic
+       * meta-fit over the web RF + LS-SVM + KNN trio. These follow the
+       * same broad ensemble patterns as the Python registrations but
+       * use different fitters and cross-validation folds. */
       return fitClassificationEnsemble(model, XTrain, labelsTrain, hp, rand);
     default:
       throw new Error(`Unknown classification model "${model}".`);
@@ -894,10 +890,10 @@ export function fitClassificationModel(
 /* ------------------------------------------------------------------ */
 
 /** A level-0 classification member: hard vote + class-1 probability
- *  over raw (x, y) feature pairs. Every member of the trio exposes a
+ *  over raw (x, y) feature pairs. Every web member exposes a class-1
  *  probability (RF leaf fractions, LS-SVM logistic decision read, kNN
- *  neighbour fractions), so sklearn's soft voting is available — the
- *  library's classification default. */
+ *  neighbour fractions), so this browser ensemble can average them. The
+ *  Python registry also defaults to soft voting, but with different fits. */
 interface ClsMember {
   name: string;
   proba(xRaw: number, yRaw: number): number;
@@ -947,10 +943,9 @@ function fitClassificationEnsemble(
 ): ClsFit {
   const weights = [...ENSEMBLE_WEIGHTS];
   if (kind === "voting") {
-    /* VotingClassifier with voting="soft": the weighted mean of the
-     * members' class-1 probabilities (the library's classification
-     * default). The averaged probability rides along as predictProba —
-     * the boundary fade and the honest probabilistic scores come free. */
+    /* Browser soft-vote rule: average the web members' class-1
+     * probabilities. This is also the Python registry's default voting
+     * convention, but these member fits and probability estimates differ. */
     const members = fitClassificationMembers(XTrain, labelsTrain, hp, rand);
     const wSum = weights.reduce((a, b) => a + b, 0) || 1;
     const proba = (x: number, y: number): number => {
@@ -974,10 +969,10 @@ function fitClassificationEnsemble(
     };
   }
 
-  /* StackingClassifier: the level-0 OOF probability matrix (cv = 5)
-   * trains the multivariate logistic meta-learner; members are then
-   * refit on the full train rows and the meta predicts from their
-   * fresh probabilities — sklearn's stack contract, mirrored. */
+  /* Browser binary stacking: shuffled 5-fold OOF probabilities train
+   * this TypeScript batch-GD logistic meta-fit; the web members are then
+   * refit on all train rows. The design resembles sklearn stacking, but
+   * its folds, members and meta-estimator are different. */
   const n = XTrain.length;
   const foldRand = ensembleFoldRand(rand);
   const folds = kFoldSplit(n, ENSEMBLE_OOF_FOLDS, foldRand);

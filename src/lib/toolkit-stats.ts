@@ -1,138 +1,8 @@
-/** Single source of truth for every shipped-census number the UI paints
- *  before (or instead of) the live ``/api/toolkit/tree`` census.
- *
- *  (r33 review C-3.7 / 4.12): the test count, file count and registry
- *  size used to be hardcoded in six places across three components —
- *  and disagreed with each other and with the shipped docs. Every
- *  surface now imports from here; the release process bumps these
- *  alongside the four version carriers (VERSION, pyproject,
- *  pharmaml.__version__, toolkit-version.ts).
+/** Release-pinned values used by overview and download surfaces. The
+ *  Python pytest total is intentionally not exported until a clean,
+ *  supported-environment ``pytest --collect-only`` run is recorded for
+ *  the current revision; partial or historic counts are not live totals.
  */
-
-/** Collected pytest cases at the shipped revision (repo-wide
- *  ``pytest --collect-only -q`` sum, re-verified on the part12 Phase-3
- *  session's venv, 2026-11-20: 8,362 collected / 0 errors — the r304
- *  re-true over the r303 pin (8,643): −753 the retired Tk playground's
- *  suite (test_playground.py left the tree with playground.py — the
- *  v1.2.141 declaration completed) + 472 the new architecture-hygiene
- *  guard (tests/test_architecture_hygiene.py: the duplicate-symbol map
- *  pins, the library-surface import-graph census, the mabel/noael
- *  parity grid, the SBOM artifact pins). */
-/*  r367 re-true (measurement-last, the part18 second increment): the
-    ui/-pages quarantine completion MOVED the 972-test legacy GUI
-    family out of the default gate (tests/ui -> legacy/tests_ui,
-    run explicitly when PySide6 is installed), and the DL
-    architecture expansion added 110 (83 backend + 27 API) -- the
-    default-suite collection re-measured live: 8,274 over 441
-    files, 0 errors (the legacy lane: 972 over 74 files, explicit).
-    Verified pin = live collection. */
-/*  r371 re-true (the v1.2.244 release ship, measurement-last): the
-    default-suite collection re-measured live on the shipped tree --
-    8,286 collected / 0 errors over 442 files (the +12 over the r367
-    pin 8,274/441: the r368 test_ml_catalog suite (6) + the D-9-era
-    chemistry-lane pins; the shipped zip now carries the working
-    tree, so the pin EQUALS the live collection). */
-/*  r373 re-true (the v1.2.245 part21 ship, measurement-last): the
-    collection re-measured live on the shipped tree -- 8,293
-    collected / 0 errors over 443 files (the +7/+1 over the r371
-    pin: tests/api/test_ml_predict_evaluation_curves.py, part21's
-    shared ML/DL evaluation-contract suite). */
-/*  r374 re-true (the v1.2.246 DS-1 ship, measurement-last): the
-    collection re-measured live on the shipped tree -- 8,313
-    collected / 0 errors over 444 files (the +20/+1 over the r373
-    pin: the DS-1 strategy lane -- 13 split-strategy API tests in
-    tests/api/test_datasets_ml_artifacts.py + the 7-test drift guard
-    tests/test_frontend_split_strategy.py). */
-/*  r375 re-true (the v1.2.247 ML-3 ship, measurement-last): the
-    collection re-measured live on the shipped tree -- 8,329
-    collected / 0 errors over 444 files (the +16 over the r374 pin:
-    the ML-3 train-lane split section -- 9 train-split API tests in
-    tests/api/test_datasets_ml_artifacts.py + the drift guard
-    extended from 7 to 14 tests). */
-/*  r376 re-true (the v1.2.248 ML-1 ship, measurement-last): the
-    collection re-measured live on the shipped tree -- 8,336
-    collected / 0 errors over 445 files (the +7/+1 over the r375
-    pin: the ML-1 model-evaluation consumer lane -- the new 7-test
-    drift guard tests/test_frontend_model_evaluation.py). */
-/*  r377 re-true (the v1.2.249 GEN-1 ship, measurement-last): the
-    collection re-measured live on the shipped tree -- 8,340
-    collected / 0 errors over 445 files (the +4 over the r376 pin:
-    the GEN-1 operator-mode route tests in
-    tests/api/test_dl_semi_generative.py). */
-/*  r378 re-true (the v1.2.250 GEN-2 ship, measurement-last): the
-    collection re-measured live on the shipped tree -- 8,347
-    collected / 0 errors over 445 files (the +7 over the r377 pin:
-    the six GEN-2 metrics route tests in
-    tests/api/test_dl_semi_generative.py + the metrics mirror guard). */
-/*  r380 re-true (the v1.2.252 DS-3 ship, measurement-last): the
-    collection re-measured live on the shipped tree -- 8,388
-    collected / 0 errors over 447 files (the +41 over the r378 pin:
-    the r379 DS-2 lane (9 API tests + 10 drift-guard tests + the
-    vitest pair) + the r380 DS-3 lane (10 API tests + 13 drift-guard
-    tests + the 3 vitests) + the notebook/contract churn; the r379
-    entry's claimed 8,366 re-true never rode its commit -- this pin
-    carries the LIVE measurement, caught and recorded honestly at
-    r380). */
-/*  r381 re-true (the v1.2.253 PK-1 ship, measurement-last): the
-    collection re-measured live on the shipped tree -- 8,398
-    collected / 0 errors over 449 files (the +10 over the r380
-    pin: the PK-1 drift-guard's ten tests). */
-/*  r382 re-true (the v1.2.254 ML-4 ship, measurement-last): the
-    collection re-measured live on the shipped tree -- 8,438
-    collected / 0 errors over 451 files (the +40 over the r381
-    pin: the three roadmap rows' guards and API lane -- the 11
-    VIZ-1 drift-guard tests + the 9 ML-2 drift-guard tests + the
-    9 ML-4 drift-guard tests + the 11 ML-4 API tests in
-    tests/api/test_unsupervised_reinforce.py). */
-/*  r383 re-true (the v1.2.255 fourth-set ship, measurement-last): the
-    collection re-measured live on the shipped tree -- 8,474
-    collected / 0 errors over 457 files (the +36 over the r382
-    pin: the fourth set's rows -- the 6 ML-5 API tests + the 7
-    ML-5 drift-guard tests + the 6 DL-1 API tests + the 6 DL-1
-    drift-guard tests + the 5 DL-2 API tests + the 7 DL-2
-    drift-guard tests + the r383-borne consumption pin edits). */
-/*  r384 re-true (the v1.2.256 fifth-set ship, measurement-last): the
-    collection re-measured live on the shipped tree -- 8,509
-    collected / 0 errors over 463 files (the +35/+6 over the r383
-    pin: the fifth set's rows -- the 7 DL-3 API tests + the 5 DL-4
-    API tests + the 4 GEN-3 API tests + the 6 DL-3 + 6 DL-4 + 7
-    GEN-3 drift-guard tests). */
-/*  r387 re-true (the v1.2.258 seventh-set ship, measurement-last): the
-    seventh 3-item set's lanes land -- INT-3 (the glossary tooltips:
-    5 API + 11 vitest + the drift guard), INT-4 (the execution
-    presets: 6 API + 10 vitest + the drift guard), DS-4 (the
-    molecule-file ingestion: 7 API + the page-pair clause + the drift
-    guard) -- 8,573 collected / 0 errors / 260 files, re-measured at
-    the FINAL fixed point after the round's roadmap + worklog ledger
-    edits (the +33 over the r385 pin: 18 API + 15 drift-guard tests). */
-/*  r388 re-true (the v1.2.259 eighth-set ship, measurement-last): the
-    eighth 3-item set's lanes land -- DS-5 (the endpoint-preparation
-    lane: 14 API tests + the two page-pair clauses + the drift guard),
-    INT-1 (the capability census: 6 + 4 vitest pairs + the drift
-    guard), INT-2 (the startup-recovery notice: 3 vitests + the drift
-    guard) -- 8,604 collected / 0 errors over 264 files, re-measured
-    at the FINAL fixed point after the round's roadmap + worklog
-    ledger edits (the +31 over the r387 pin: 14 API + 17 drift-guard
-    tests). */
-export const SHIPPED_TEST_COUNT = 8604;
-
-/*  r366 (the part18 all-phases verification pass, the owner-directed
-    firing): the collection re-measured LIVE at the r365 terminal
-    762f60a5 -- 9,123 / 0 errors / 503 files, double-measured
-    identical (the +1 over the r365 narrative's 9,122 decoded: the
-    3237c983 regression guard post-dates that census tree a92b51b6
-    -- the claim was honest for that tree, this is the current
-    truth). The r361-era pin 9,017 had drifted 106 tests behind the
-    part18 lanes (the clustering families + Isolation Forest + the
-    RL lane + the retirement guards) and the v1.2.242 release never
-    re-trued the carriers -- the same silent-drift class this file's
-    own history warns about. Measurement-last: re-taken after this
-    round's ledger edits. */
-
-/** r315 note: the canonical collection re-verified at 8,428 / 0
- *  errors / 461 files (+10 the DTA route family, − 1 re-trued A-6
- *  param: ml.admet left the doctest-only tier when its route consumer
- *  landed at r314). */
 
 /** Collected Vitest component tests at the shipped revision — the
  *  part13 Phase-3 lane + the Phase-5 GNN lane (2026-11-21, `npm
@@ -577,9 +447,9 @@ export const SHIPPED_FILE_COUNT = 2008;
     entry + the QA r364 section + the cascade renumber + the
     PROJECT_STATUS clause 14 + the RELEASE_READINESS addendum + the
     FEATURES freeze stamp) + the eight-notebook re-execution
-    movement + the psutil importorskip comment (+4) + the zap-automation tuning comment (+7) + the close-out verdict truing (+21: the QA verdict rows split + the RR/PS bullet trues), re-measured at the close-out walk. The
-    collection + vitest + registry pins re-measured reproducing:
-    9,017 / 337 / 33. Verified pin = live walk = page render. */
+    movement + the psutil importorskip comment (+4) + the zap-automation tuning comment (+7) + the close-out verdict truing (+21: the QA verdict rows split + the RR/PS bullet trues), re-measured at the close-out walk.
+    Historical pytest-count pins elsewhere in this file are not a live
+    source-tree census and are intentionally not published as current totals. */
 /*  r367 re-true (measurement-last): the walk re-measured after the
     DL expansion + the quarantine doc/tool re-aims + the eight
     notebooks re-executed at 1.2.243 + this round's own ledger edits

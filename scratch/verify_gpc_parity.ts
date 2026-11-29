@@ -1,13 +1,13 @@
-/* 105 verification: the web GP-classifier fitter vs sklearn's
- * GaussianProcessClassifier (Laplace).
+/* Fixed-kernel GP-classifier probe for a seeded TypeScript fixture.
  *
- * Fits fitGaussianProcessClassification on a fixed binary dataset with
- * FIXED kernel hyperparameters (no grid search — kernelTuned must be
- * false so both implementations solve the same algebra), predicts
- * probabilities on a fixed grid, and dumps them as JSON for the Python
- * side (scratch/verify_gpc_parity.py --check-ts) to compare against
- * sklearn. The only approximation between the two is erf itself
- * (A&S 7.1.26, |ε| ≤ 1.5e-7 → proba parity ≲ 5e-7).
+ * Fits the web Laplace implementation on a deterministic binary dataset
+ * with explicit length scale and signal standard deviation, predicts on
+ * a deterministic 25-row grid, and writes JSON for
+ * pharma-ml-toolkit/scratch/verify_gpc_parity_ts.py. That script compares
+ * the result with sklearn using the same standardized data, pinned
+ * kernel and optimizer=None. The check is fixture-bounded: it does not
+ * test the web kernel-selection grid or establish parity for arbitrary
+ * datasets. Its proba tolerance allows for the web erf approximation.
  *
  * Run: bun run scratch/verify_gpc_parity.ts (from the web root)
  */
