@@ -166,9 +166,10 @@ before any fix, then both confirmed defects fixed end to end:
 | Phase 2 (backend source audit) | **PARTIALLY INHERITED** — the part20 §6 full-read and the part15 §13 matrix stand as the layer records; part22's function-by-function pass rides the next rounds |
 | Phase 3 (traceability) | **PARTIALLY INHERITED** — BACKEND_FRONTEND_TRACEABILITY.md (the corrected 149-operation census) + CAPABILITY_INTEGRATION_MATRIX.md; the part22 re-derivation rides the next rounds |
 | Phase 4 (defect discovery/remediation) | **Stage B DONE for the named targets** (D-11/D-12/D-13, §5.2); the full Python/React/Rust/security sweep rides the next rounds |
-| Phase 5 (repository organization) | **OPENED** — `docs/ARCHITECTURE/REPOSITORY_STRUCTURE.md` created this round; the full per-file inventory (`REPOSITORY_FILE_INVENTORY.md`) is the next round's deliverable |
+| Phase 5 (repository organization) | **THE INVENTORY DELIVERED (r396)** — `docs/ARCHITECTURE/REPOSITORY_FILE_INVENTORY.md` (§8.1: all 3,674 tracked files classified, §8.5 content-hash duplicate census = 15 intentional + 179 reviewable groups with named dispositions, §8.7 gate checklist; generator `scratch/build_file_inventory_r396.py`, reproducible). `REPOSITORY_STRUCTURE.md` (r395) is the navigation layer. Move/consolidation batches ride future rounds under the §8.4 rules — none performed yet (no-move round by design) |
 | Phase 6 (documentation reconciliation) | **STARTED** — PROJECT_AUDIT_PROGRESS.md labeled historical with current-doc pointers; the CAPABILITY_INTEGRATION_MATRIX r395 addendum; DEFECT_REGISTER r395 rows; full metric recomputation rides the ship ritual each round |
-| Phases 7-12 | PENDING (feature-gap report, references, test strategy, Windows verification, workflow maintenance, remaining stages) |
+| Phase 7 (feature-gap report) | **DONE (r396)** — `docs/QA/FEATURE_GAP_AND_IMPROVEMENT_REPORT.md`: the covered-ground table (evidence-pointed) + the nine-gap register (G-1..G-9, P0–P3, blocked items named as such; no open P0 code defects) |
+| Phases 8-12 | PENDING in part (references ride per-adoption; the test strategy + Windows verification + workflow-maintenance layers continue riding the standing gates/rituals; Stage C/D move batches + the reorganization/final reports ride future rounds) |
 
 ### 5.4 Environmental blockers (recorded honestly, part22 §Final)
 
@@ -176,5 +177,21 @@ No cargo/rustc in this sandbox (the Rust fixes are source-verified
 only — compile rides the windows-release runner); no Windows machine
 (clean-machine acceptance stays owner-side, the standing blocker);
 installer signing stays certificate-gated; the ZAP deep scan stays on
-its Monday slot. No release fired this round (part22 §Stage F: "Do
-not create a new release unless separately authorized").
+its Monday slot. No release fired in r395 or r396 (part22 §Stage F:
+"Do not create a new release unless separately authorized").
+
+### 5.5 Round 396 record (the 189th run — Phase 5 inventory + Phase 7 report)
+
+Opened on the standing rollback recovery (the local store at the
+r186-era tip again, 683 behind; the PAT re-recovered + validated, the
+remote re-added, the fetch clean, the lossless mixed reset — the
+worktree measured ZERO tracked modifications vs the r395 terminal
+`43d0a716` — the 23 resurrection ghosts swept, the offsite rebuilt at
+13, the venv repaired foreground, the dev daemon standing). Delivered:
+the §8.1 inventory + the §8.5 duplicate census + the §8.7 checklist
+(`REPOSITORY_FILE_INVENTORY.md` — 3,674 files, generated, reproducible
+via `scratch/build_file_inventory_r396.py`) and the Phase-7 gap report
+(`FEATURE_GAP_AND_IMPROVEMENT_REPORT.md` — the covered-ground table +
+the nine-gap register G-1..G-9). No file moves performed (the §8.4
+ordering: classification precedes batches). The full round narrative
+lives in the worklog R396 entry.

@@ -538,7 +538,15 @@ export const SHIPPED_COMPONENT_TEST_COUNT = 674;
     count through the upload/ home, so the reading is only final
     once the ship is; verified three times across independent fresh
     walks). */
-export const SHIPPED_FILE_COUNT = 2035;
+/*  r396 re-true (measurement-last, the part22 inventory round's
+    final-set ship): 2,027 files / 560,543,347 B per the live fresh
+    walk at the FINAL fixed point (v1.2.267 in the homes; the -8 vs
+    the r395 pin 2,035 = the 13 pre-trim resurrection-ghost zips
+    swept from the counted homes + the two new part22 docs (the
+    REPOSITORY_FILE_INVENTORY + the FEATURE_GAP report) + the
+    266->267 zip churn net 0; the r395 end-state's own residual mix
+    is not reconstructable -- the live reading is the authority). */
+export const SHIPPED_FILE_COUNT = 2027;
 
 /*  r366 re-true (measurement-last): the offline census replica
     re-walked the toolkit tree at the r365 terminal AFTER this
@@ -834,7 +842,14 @@ export const SHIPPED_FILE_COUNT = 2035;
     FINAL fixed point (the VIZ-5 lane's route/client/page/test
     additions + the re-executed notebooks + the ledger edits; the
     reading verified three times across independent fresh walks). */
-export const SHIPPED_SOURCE_LINES = 636915;
+/*  r396 re-true (measurement-last, the part22 inventory round's
+    final-set ship): 641,131 lines per the live fresh walk at the
+    FINAL fixed point (v1.2.267 in the homes; the +4,216 over the
+    r395 pin 636,915 = the 9,600-line REPOSITORY_FILE_INVENTORY +
+    the FEATURE_GAP report + the ledger/CHANGELOG/FEATURES edits -
+    the notebooks' re-executed output churn; the reading verified
+    across independent fresh walks). */
+export const SHIPPED_SOURCE_LINES = 641131;
 
 /*  r366-continuation re-true (measurement-last): the firing's
     close-out correction (the drift-guard figure 202 -> 130 and the

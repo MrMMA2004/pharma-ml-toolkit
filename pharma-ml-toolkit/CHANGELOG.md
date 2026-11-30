@@ -1,3 +1,32 @@
+## [1.2.267] — 2026-11-30 — round 396 (MASTER_PROMPT part22: the Phase-5 file inventory + the Phase-7 gap report)
+
+- **The part22 §8.1 per-file inventory**:
+  `docs/ARCHITECTURE/REPOSITORY_FILE_INVENTORY.md` — every one of the
+  3,674 tracked files classified (owning surface, class, runtime
+  requirement, move verdict, content-derived purpose), with the §8.5
+  content-hash duplicate census (194 exact-dup groups: 15 intentional
+  — the six-home release zips, the engine-binary copies — and 179
+  reviewable, led by the 104-group owner-research mirror between
+  `extracted/` and the dev-time `scratch/ml-codes-extract/` extraction,
+  each class named with its disposition) and the §8.7 acceptance-gate
+  checklist. Generated + reproducible via
+  `scratch/build_file_inventory_r396.py`; no file moves performed this
+  round (the §8.4 ordering: the classification layer precedes any move
+  batch).
+- **The part22 Phase-7 gap report**:
+  `docs/QA/FEATURE_GAP_AND_IMPROVEMENT_REPORT.md` — the covered-ground
+  table (sixteen §10.1 areas, each evidenced by source + tests, never a
+  roadmap claim alone) + the nine-gap register G-1..G-9 (P0–P3 with
+  references, complexity, and honest BLOCKED_ENVIRONMENT naming: the
+  Cargo.lock MSRV recurrence, clean-machine acceptance, signing; the
+  top implementable item = the CI component-lane timeout true). No open
+  P0 code defects.
+- **The part22 execution ledger** (COMPREHENSIVE_REPOSITORY_AUDIT §5):
+  the resume map trued (Phase 5 inventory DONE, Phase 7 DONE) + the
+  §5.5 round record.
+- The standing ship ritual rides this round (gates + zip + pins);
+  no release fired (part22 Stage F — not authorized).
+
 ## [1.2.266] — 2026-11-30 — round 395 (MASTER_PROMPT part22 opens: the D-11/D-12 backend-lifecycle fixes)
 
 - **D-11 (the orphaned-sidecar safety net)**: the pharmaml-backend
