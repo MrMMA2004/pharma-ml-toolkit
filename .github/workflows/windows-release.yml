@@ -52,10 +52,12 @@ permissions:
 env:
   PYTHON_VERSION: "3.12"
   NODE_VERSION: "22"
-  # tauri 2.12.x's MSRV is rustc 1.90 (crates.io metadata, r294):
-  # the 1.85.0 pin predates the tauri 2.12 era and the host compile
-  # would die on "package requires rustc 1.90"
-  RUST_TOOLCHAIN: "1.90.0"
+  # tauri 2.13.x's MSRV is rustc 1.92 (crates.io metadata, r394):
+  # the 2.12-era 1.90.0 pin (r294) predates the 2.13 resolution --
+  # without a committed Cargo.lock every build resolves fresh, and
+  # the Nov-30 resolution pulled tauri 2.13.0 / tao 0.38 / muda 0.22
+  # (all MSRV 1.92), refusing the 1.90 toolchain
+  RUST_TOOLCHAIN: "1.92.0"
   # the toolkit subtree — the checkout's workspace root is the REPO
   # root (Next.js wrapper + toolkit), so every workspace-root-relative
   # reference below must carry this prefix (the registration note)
@@ -145,9 +147,9 @@ jobs:
           python-version: "3.12"
 
       # ---- 6. the Rust/MSVC toolchain ----------------------------
-      # (r294: 1.90.0 — tauri 2.12.x's MSRV per crates.io metadata)
+      # (r394: 1.92.0 -- tauri 2.13's MSRV per crates.io metadata)
       - name: "6. Set up the Rust toolchain (MSVC target)"
-        uses: dtolnay/rust-toolchain@1.90.0
+        uses: dtolnay/rust-toolchain@1.92.0
         with:
           targets: x86_64-pc-windows-msvc
 
