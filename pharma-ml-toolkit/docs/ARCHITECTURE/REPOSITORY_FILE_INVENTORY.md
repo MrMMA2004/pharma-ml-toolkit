@@ -1,12 +1,13 @@
 # REPOSITORY_FILE_INVENTORY — part22 §8.1 (Phase 5's per-file census)
 
-Generated round 399 (the 192nd recorded run — MASTER_PROMPT part22
-continuation, the Stage D batch-2 round) from the live tracked
-tree at `ed6b3bbdc3f5` (post-batch: the 95-file scratch/r315-wip
-superseded WIP snapshot removed this round; the r396 pre-batch and
-r398 post-batch-1 censuses remain in git history as baselines),
-2026-11-30 16:21 UTC. Generator:
-`scratch/build_file_inventory_r399.py` (rerun to regenerate). Method:
+Generated round 400 (the 193rd recorded run — MASTER_PROMPT part22
+continuation, the Stage D batch-3 round) from the live tracked
+tree at `62bd61367afb` (post-batch: the 8-group evidence-screenshot
+duplicate class consolidated — 10 byte-identical round-artifact
+twins retired, one canonical copy kept per group; the r396/r398/
+r399 censuses remain in git history as baselines),
+2026-11-30 19:49 UTC. Generator:
+`scratch/build_file_inventory_r400.py` (rerun to regenerate). Method:
 `git ls-files -z` (every tracked file, unicode paths verbatim) +
 content-sha256 duplicate detection (§8.5). The per-file `purpose`
 column is derived from the file's own content (first module
@@ -18,18 +19,18 @@ for the path-critical carriers.
 
 ## 1. Summary
 
-- **Tracked files: 3481** (1,136,600,826 B total)
+- **Tracked files: 3459** (252,206,818 B total)
 - The three application surfaces (part22 §2): the Python toolkit + FastAPI backend, the React/Tauri desktop app, the root Next.js Web Console — plus the ship homes, the owner's uploaded research material, and the sandbox environment layer.
 
 ### 1.1 By owning surface
 
 | Owning surface | Files | Section reference note (import/build/CI) |
 | --- | ---: | --- |
-| sandbox-env | 1318 | The working-environment layer (scratch/ round tooling, scripts/, skills/, .zscripts/, agent-ctx/, repo-clones/, screenshots/, mini-services/, root tests/ + examples/): dev-only, excluded from the release zips by the builder's composition rules; scratch/100runs-counter.json is pinned by the ledger-agreement guard. |
-| ship-homes | 455 | The zip ship homes of the six-home ritual (repo download/ + dist-archive/, toolkit download/ + dist-archive/, upload/, offsite). Byte-identical per version, sha256-recorded in the worklog; retention-trimmed to the newest set. The durable record for older versions = GitHub tags/releases. |
+| sandbox-env | 1331 | The working-environment layer (scratch/ round tooling, scripts/, skills/, .zscripts/, agent-ctx/, repo-clones/, screenshots/, mini-services/, root tests/ + examples/): dev-only, excluded from the release zips by the builder's composition rules; scratch/100runs-counter.json is pinned by the ledger-agreement guard. |
+| ship-homes | 423 | The zip ship homes of the six-home ritual (repo download/ + dist-archive/, toolkit download/ + dist-archive/, upload/, offsite). Byte-identical per version, sha256-recorded in the worklog; retention-trimmed to the newest set. The durable record for older versions = GitHub tags/releases. |
 | toolkit-backend | 318 | Imported as the `pharmaml` package (pyproject entry). Build: the PyInstaller sidecar spec (`packaging/`). CI: ci.yml backend gates + the release runner's unit/API gates + the freeze verification. Tests: `tests/` discovers via testpaths; doctests collected from these modules (931 items at r395). |
 | toolkit-tests | 300 | Discovered by pytest testpaths (`tests/`); the ten-chunk gate runs them in legs; CI: ci.yml backend gate + the release runner. Never shipped in the zip. |
-| toolkit-docs | 231 | Referenced by docs/INDEX.md (generated module index), README links, and `tests/test_documentation_consistency.py` (the deliverable-set + ledger guards). Historical layers labeled HISTORICAL in place (part22 Phase 6 rule). |
+| toolkit-docs | 228 | Referenced by docs/INDEX.md (generated module index), README links, and `tests/test_documentation_consistency.py` (the deliverable-set + ledger guards). Historical layers labeled HISTORICAL in place (part22 Phase 6 rule). |
 | toolkit-frontend | 200 | Built by Vite (`frontend/package.json` scripts); typed by tsc; tested by the vitest component lane + the Python drift guards `tests/test_frontend_*.py`. CI: ci.yml component lane + the release runner's frontend gates. |
 | web-console | 162 | The root Next.js app: built by `bun run dev`/next build; linted by eslint.config.mjs; prisma/schema.prisma + db/custom.db are its data layer; public/ its static assets; Caddyfile the sandbox gateway. CI: the web lane. |
 | owner-uploads | 161 | The owner's uploaded research material (upload/, extracted/ -- Persian-named ML research code, reference PDFs, engine copies). USER DATA: never modified, never deleted, never shipped in release zips; tracked for provenance. |
@@ -47,12 +48,12 @@ for the path-critical carriers.
 
 | Class | Files |
 | --- | ---: |
-| tooling/env | 793 |
+| tooling/env | 806 |
 | source | 579 |
 | tooling (toolkit-internal scratch) | 518 |
-| archive (release zip) | 455 |
+| archive (release zip) | 423 |
 | test | 398 |
-| doc | 248 |
+| doc | 245 |
 | user material (research code/data/references) | 161 |
 | legacy (quarantined) | 154 |
 | data | 45 |
@@ -74,8 +75,8 @@ for the path-critical carriers.
 
 | Ext | Files |
 | --- | ---: |
-| py | 1586 |
-| png | 659 |
+| py | 1599 |
+| png | 652 |
 | md | 254 |
 | tsx | 200 |
 | ts | 184 |
@@ -83,7 +84,6 @@ for the path-critical carriers.
 | json | 101 |
 | xml | 45 |
 | sh | 41 |
-| zip | 36 |
 | ipynb | 20 |
 | html | 18 |
 | csv | 16 |
@@ -93,12 +93,13 @@ for the path-critical carriers.
 | ps1 | 12 |
 | exe | 11 |
 | yml | 8 |
+| zip | 8 |
 | rs | 6 |
 
 ## 2. Duplicate detection (§8.5, content-hash exact)
 
-Exact content duplicates (identical sha256): **63
-groups** covering 175
+Exact content duplicates (identical sha256): **47
+groups** covering 126
 file entries. Each group is dispositioned: intentional (the ship
 ritual's zip homes keep byte-identical copies per version; the
 executed notebooks and their `*_no_output` twins share cells by
@@ -106,25 +107,17 @@ design; engine binaries are copied between the toolkit bundle and
 the owner's upload material) or reviewable (any other identical
 content).
 
-### 2.1 Intentional duplicate classes (13 groups)
+### 2.1 Intentional duplicate classes (5 groups)
 
 | sha256 (16) | Copies | Class |
 | --- | ---: | --- |
-| `dac04ea4521e67b0…` | 4 | release zip × ship homes |
-| `93823d632a28b779…` | 4 | release zip × ship homes |
-| `89a4b6bb5b7671ea…` | 4 | release zip × ship homes |
-| `bfc83eee6f1241ed…` | 4 | release zip × ship homes |
-| `bbb28d3a382a80f9…` | 4 | release zip × ship homes |
-| `67c3ae0c0da7f6f2…` | 4 | release zip × ship homes |
-| `1607b51b2be5dc24…` | 4 | release zip × ship homes |
-| `1d92ea21a1b815cc…` | 3 | release zip × ship homes |
 | `e0c4b2715e0c1a74…` | 3 | engine binary copies |
 | `36c0b16c04d7df8e…` | 2 | engine binary copies |
 | `797efce687d1ae82…` | 2 | engine binary copies |
 | `ec7a0d40cad1a103…` | 2 | engine binary copies |
 | `62947a93075e394f…` | 2 | engine binary copies |
 
-### 2.2 Reviewable duplicates (50 groups)
+### 2.2 Reviewable duplicates (42 groups)
 
 The reviewable groups fall into these named classes:
 
@@ -132,7 +125,6 @@ The reviewable groups fall into these named classes:
 | --- | ---: | --- |
 | other | 19 | case-by-case review in a future batch |
 | the owner-research mirror (extracted/ ↔ scratch/ml-codes-extract/ ↔ upload/ extraction copies) | 16 | RESOLVED (round 398, batch 1): the scratch/ml-codes-extract mirror was removed by the G-5 consolidation batch after the §8.4 reference sweep + the content-safety preflight (every mirror file sha256-identical to a canonical copy; evidence in REPOSITORY_REORGANIZATION_REPORT.md). The owner's material stays canonical under upload/ + extracted/ (user data never deleted). A group appearing under this class again means the batch was reverted -- investigate before any re-removal |
-| round evidence screenshots copied between evidence homes/docs assets | 8 | review in a future batch (keep the docs/assets copy referenced by docs; the download/ evidence copies are round artifacts) |
 | shared license texts (self-contained skills/toolkit copies) | 3 | intentional (each distribution carries its license) — no action |
 | owner reference PDFs copied between upload/ and the repo root | 2 | review in a future batch (the root copies serve the README/registry links; the upload/ copies are the owner's originals — never delete) |
 | empty markers (__init__.py package pins, .gitkeep, empty owner notes) | 1 | intentional (package/keep markers) — no action |
@@ -143,7 +135,6 @@ The reviewable groups fall into these named classes:
 | `03513ad6a08181d1…` | 21 | pharma-ml-toolkit/examples/data/docking_campaign/01_aspirin/r.glg; pharma-ml-toolkit/examples/data/docking_campaign/02_ibuprofen/r.glg; pharma-ml-toolkit/examples/data/docking_campaign/03_naproxen/r.glg; pharma-ml-toolkit/examples/data/docking_campaign/04_paracetamol/r.glg … |
 | `e3b0c44298fc1c14…` | 0 | extracted/کدهای ماشین لرنینگ/others/Docking/New Text Document.txt; extracted/کدهای ماشین لرنینگ/others/Ml/New Text Document.txt; mini-services/.gitkeep; pharma-ml-toolkit/legacy/ui/pages/__init__.py … |
 | `1b98e51cad503b3b…` | 1080 | skills/ASR/LICENSE.txt; skills/LLM/LICENSE.txt; skills/TTS/LICENSE.txt; skills/VLM/LICENSE.txt … |
-| `7f9d07623162f126…` | 12060 | pharma-ml-toolkit/docs/gui/screenshots/r314-pins-mobile.png; pharma-ml-toolkit/docs/gui/screenshots/r316-pins-mobile.png; pharma-ml-toolkit/docs/gui/screenshots/r317-pins-mobile.png; pharma-ml-toolkit/docs/gui/screenshots/r318-pins-mobile.png |
 | `0e576d5fcab4050e…` | 745 | skills/charts/LICENSE.txt; skills/docx/LICENSE.txt; skills/pdf/LICENSE.txt; skills/xlsx/LICENSE.txt |
 | `10ea6975502a45ec…` | 831 | extracted/کدهای ماشین لرنینگ/others/Docking/Prettier_extracted_dlgs.py; extracted/کدهای ماشین لرنینگ/others/General/Prettier_extracted_dlgs.py; extracted/کدهای ماشین لرنینگ/others/Prettier_extracted_dlgs.py |
 | `91835c30f92b947a…` | 2736 | extracted/کدهای ماشین لرنینگ/others/Docking/ligand generation/niggamatch.py; upload/extracted_ali_code/کد علی/mismatchcheck.py; upload/extracted_newfolder/ligand generation/niggamatch.py |
@@ -153,12 +144,6 @@ The reviewable groups fall into these named classes:
 | `7202eeaa40a5cf8f…` | 1078 | LICENSE; pharma-ml-toolkit/LICENSE |
 | `f974234ac6e58bc8…` | 178582 | Prompt_Registry.pdf; upload/Prompt_Registry.pdf |
 | `6855b7c544e33fce…` | 138250 | database-audit-r103.png; download/database-audit-r103.png |
-| `dcac2c1900148493…` | 208657 | download/home-r249.png; pharma-ml-toolkit/docs/assets/web-console-v1.2.161.png |
-| `5794808110cdc04f…` | 120422 | download/home-r76-download.png; download/home-r76.png |
-| `54700eb23fa3b419…` | 61332 | download/home-r83-download.png; download/home-r84-verify-download.png |
-| `c4359ae7564b7c4f…` | 44948 | download/home-r83-mobile.png; download/home-r84-verify-mobile.png |
-| `0bec8c8f35aa1179…` | 109820 | download/pg121-web-ml.png; pharma-ml-toolkit/download/pg121-web-ml.png |
-| `19f0eb1d279ecc14…` | 57299 | download/playground-r84-final-mobile.png; download/playground-r84-rescore-mobile.png |
 | `2b967c26158037a0…` | 13312 | extracted/کدهای ماشین لرنینگ/Classification/Descriptor/Descriptor reuse.py; extracted/کدهای ماشین لرنینگ/Regression/Descriptor/Descriptor reuse.py |
 | `8b8c06aba83cf909…` | 1615 | extracted/کدهای ماشین لرنینگ/Convert SMI to CSV.py; extracted/کدهای ماشین لرنینگ/others/General/Convert SMI to CSV.py |
 | `ac7ad58709a2c24e…` | 3287 | extracted/کدهای ماشین لرنینگ/Tanimoto-edited.py; extracted/کدهای ماشین لرنینگ/others/Ml/Tanimotoedited.py |
@@ -174,7 +159,6 @@ The reviewable groups fall into these named classes:
 | `b3e1c22de27669d9…` | 135106 | pharma-ml-toolkit/docs/gui/screenshots/r322-phase6-mobile.png; scratch/p13r322-phase6-mobile.png |
 | `ee7c96343e69f0e3…` | 193894 | pharma-ml-toolkit/docs/gui/screenshots/r322-recovery-desktop.png; scratch/p13r322-recovery-desktop.png |
 | `208f391f3c9dc193…` | 135061 | pharma-ml-toolkit/docs/gui/screenshots/r322-recovery-mobile.png; scratch/p13r322-recovery-mobile.png |
-| `560cf805fe31170e…` | 104343 | pharma-ml-toolkit/download/pg131-web-session-report-toggles-all-on.png; pharma-ml-toolkit/download/pg131-web-session-report-toggles.png |
 | `d6a6b33828711bd9…` | 205 | pharma-ml-toolkit/download/pg137-shared-order.json; pharma-ml-toolkit/download/pg138-shared-order.json |
 | `4fe2558cdfabedc9…` | 24370 | pharma-ml-toolkit/download/pg145-chem-ecfp3.png; pharma-ml-toolkit/scratch/pg145-chem-ecfp3.png |
 | `cc88661a993832ed…` | 48980 | pharma-ml-toolkit/download/pg145-ml-permutation.png; pharma-ml-toolkit/scratch/pg145-ml-permutation.png |
@@ -1035,7 +1019,7 @@ worklog R399 entry; every future move batch must do the same:
 | `pharma-ml-toolkit/tests/test_release_portability.py` | py | 4,027 | test | no (test lane) | keep | Exercise the shipped files without scratch, Git, or the companion web tree.""" |
 | `pharma-ml-toolkit/tests/test_release_recovery_status.py` | py | 2,802 | test | no (test lane) | keep | Interrupted-publication inventory is read-only and fails closed.""" |
 | `pharma-ml-toolkit/tests/test_report_figures.py` | py | 3,281 | test | no (test lane) | keep | R27 — §17D figure embedding (HTMLReport.add_image + run reports). |
-| `pharma-ml-toolkit/tests/test_repository_hygiene.py` | py | 6,203 | test | no (test lane) | keep | part22 Phase 5 / Stage D — the repository-hygiene drift guards. |
+| `pharma-ml-toolkit/tests/test_repository_hygiene.py` | py | 9,966 | test | no (test lane) | keep | part22 Phase 5 / Stage D — the repository-hygiene drift guards. |
 | `pharma-ml-toolkit/tests/test_reproducibility_manifest.py` | py | 7,702 | test | no (test lane) | keep | (part8 §14.2 Proposal B, round 7) Reproducibility manifests. |
 | `pharma-ml-toolkit/tests/test_requirements.py` | py | 7,967 | test | no (test lane) | keep | The pinned-stack requirements.txt can never drift from pyproject.toml. |
 | `pharma-ml-toolkit/tests/test_research_audit.py` | py | 2,377 | test | no (test lane) | keep | Dataset audit describes exact findings without claiming independence.""" |
@@ -1140,15 +1124,15 @@ worklog R399 entry; every future move batch must do the same:
 | `pharma-ml-toolkit/examples/complete_cellline_workflow_no_output.ipynb` | ipynb | 26,598 | generated+source (notebook, outputs re-executed per ship) | demo/notebook runtime | keep | notebook |
 | `pharma-ml-toolkit/examples/complete_deep_learning_workflow.ipynb` | ipynb | 390,323 | generated+source (notebook, outputs re-executed per ship) | demo/notebook runtime | keep | notebook |
 | `pharma-ml-toolkit/examples/complete_deep_learning_workflow_no_output.ipynb` | ipynb | 23,590 | generated+source (notebook, outputs re-executed per ship) | demo/notebook runtime | keep | notebook |
-| `pharma-ml-toolkit/examples/complete_docking_workflow.ipynb` | ipynb | 454,995 | generated+source (notebook, outputs re-executed per ship) | demo/notebook runtime | keep | notebook |
+| `pharma-ml-toolkit/examples/complete_docking_workflow.ipynb` | ipynb | 454,811 | generated+source (notebook, outputs re-executed per ship) | demo/notebook runtime | keep | notebook |
 | `pharma-ml-toolkit/examples/complete_docking_workflow_no_output.ipynb` | ipynb | 75,295 | generated+source (notebook, outputs re-executed per ship) | demo/notebook runtime | keep | notebook |
-| `pharma-ml-toolkit/examples/complete_generative_workflow.ipynb` | ipynb | 998,843 | generated+source (notebook, outputs re-executed per ship) | demo/notebook runtime | keep | notebook |
+| `pharma-ml-toolkit/examples/complete_generative_workflow.ipynb` | ipynb | 998,060 | generated+source (notebook, outputs re-executed per ship) | demo/notebook runtime | keep | notebook |
 | `pharma-ml-toolkit/examples/complete_generative_workflow_no_output.ipynb` | ipynb | 86,891 | generated+source (notebook, outputs re-executed per ship) | demo/notebook runtime | keep | notebook |
-| `pharma-ml-toolkit/examples/complete_ml_workflow.ipynb` | ipynb | 1,279,790 | generated+source (notebook, outputs re-executed per ship) | demo/notebook runtime | keep | notebook |
+| `pharma-ml-toolkit/examples/complete_ml_workflow.ipynb` | ipynb | 1,279,688 | generated+source (notebook, outputs re-executed per ship) | demo/notebook runtime | keep | notebook |
 | `pharma-ml-toolkit/examples/complete_ml_workflow_no_output.ipynb` | ipynb | 62,247 | generated+source (notebook, outputs re-executed per ship) | demo/notebook runtime | keep | notebook |
 | `pharma-ml-toolkit/examples/complete_pk_workflow.ipynb` | ipynb | 307,506 | generated+source (notebook, outputs re-executed per ship) | demo/notebook runtime | keep | notebook |
 | `pharma-ml-toolkit/examples/complete_pk_workflow_no_output.ipynb` | ipynb | 42,331 | generated+source (notebook, outputs re-executed per ship) | demo/notebook runtime | keep | notebook |
-| `pharma-ml-toolkit/examples/complete_tuning_workflow.ipynb` | ipynb | 353,819 | generated+source (notebook, outputs re-executed per ship) | demo/notebook runtime | keep | notebook |
+| `pharma-ml-toolkit/examples/complete_tuning_workflow.ipynb` | ipynb | 354,751 | generated+source (notebook, outputs re-executed per ship) | demo/notebook runtime | keep | notebook |
 | `pharma-ml-toolkit/examples/complete_tuning_workflow_no_output.ipynb` | ipynb | 29,050 | generated+source (notebook, outputs re-executed per ship) | demo/notebook runtime | keep | notebook |
 | `pharma-ml-toolkit/examples/data/cellline_expression.csv` | csv | 64,180 | data | demo/notebook runtime | keep (provenance-mapped demo data) | tabular data |
 | `pharma-ml-toolkit/examples/data/cellline_screen.csv` | csv | 6,127 | data | demo/notebook runtime | keep (provenance-mapped demo data) | tabular data |
@@ -1236,14 +1220,14 @@ worklog R399 entry; every future move batch must do the same:
 | `pharma-ml-toolkit/tools/zap_gate.py` | py | 5,104 | tooling | dev/CI | keep | The ZAP severity gate (part17 §4.4, Round 356 P1). |
 | `pharma-ml-toolkit/tools/zap_target.py` | py | 6,615 | tooling | dev/CI | keep | The disposable penetration-test target (part17 §4.4, Round 356 P1). |
 
-### 4.14 toolkit-docs (231 files)
+### 4.14 toolkit-docs (228 files)
 
 *References:* Referenced by docs/INDEX.md (generated module index), README links, and `tests/test_documentation_consistency.py` (the deliverable-set + ledger guards). Historical layers labeled HISTORICAL in place (part22 Phase 6 rule).
 
 | Path | Ext | Bytes | Class | Runtime | Verdict | Purpose (derived) |
 | --- | --- | ---: | --- | --- | --- | --- |
 | `pharma-ml-toolkit/docs/ACCEPTANCE_SWEEP.md` | md | 21,782 | doc | no | keep (historical layers labeled in place) | ACCEPTANCE_SWEEP — part11_1 §46 (historical Phase Thirty-Nine gate) |
-| `pharma-ml-toolkit/docs/ARCHITECTURE/REPOSITORY_FILE_INVENTORY.md` | md | 567,652 | doc | no | keep (historical layers labeled in place) | REPOSITORY_FILE_INVENTORY — part22 §8.1 (Phase 5's per-file census) |
+| `pharma-ml-toolkit/docs/ARCHITECTURE/REPOSITORY_FILE_INVENTORY.md` | md | 558,961 | doc | no | keep (historical layers labeled in place) | REPOSITORY_FILE_INVENTORY — part22 §8.1 (Phase 5's per-file census) |
 | `pharma-ml-toolkit/docs/ARCHITECTURE/REPOSITORY_STRUCTURE.md` | md | 6,691 | doc | no | keep (historical layers labeled in place) | REPOSITORY_STRUCTURE — part22 §8.6 (Phase 5's navigation deliverable) |
 | `pharma-ml-toolkit/docs/ARCHITECTURE_REVIEW.md` | md | 9,969 | doc | no | keep (historical layers labeled in place) | ARCHITECTURE REVIEW — the §8 Scientific Workflow Engine evaluation |
 | `pharma-ml-toolkit/docs/CAPABILITY_INTEGRATION_MATRIX.md` | md | 44,466 | doc | no | keep (historical layers labeled in place) | CAPABILITY_INTEGRATION_MATRIX — part11_1 §21 (Phase Sixteen) |
@@ -1261,7 +1245,7 @@ worklog R399 entry; every future move batch must do the same:
 | `pharma-ml-toolkit/docs/DESIGN_SYSTEM_IMPLEMENTATION_AUDIT.md` | md | 3,317 | doc | no | keep (historical layers labeled in place) | Design System Implementation Audit — PharmaML Studio |
 | `pharma-ml-toolkit/docs/DESIGN_SYSTEM_IMPLEMENTATION_REPORT.md` | md | 2,522 | doc | no | keep (historical layers labeled in place) | Design System Implementation Report — v1.2.202 |
 | `pharma-ml-toolkit/docs/DESIGN_SYSTEM_MIGRATION.md` | md | 3,697 | doc | no | keep (historical layers labeled in place) | Design System Migration — part7 → Mineral |
-| `pharma-ml-toolkit/docs/FEATURES.md` | md | 35,710 | doc | no | keep (historical layers labeled in place) | Feature inventory — the truthful traceability matrix |
+| `pharma-ml-toolkit/docs/FEATURES.md` | md | 35,926 | doc | no | keep (historical layers labeled in place) | Feature inventory — the truthful traceability matrix |
 | `pharma-ml-toolkit/docs/FINAL_REPORT.md` | md | 21,090 | doc | no | keep (historical layers labeled in place) | PharmaML Studio — part8 Final Report (v1.2.212) |
 | `pharma-ml-toolkit/docs/GENERATIVE_SA.md` | md | 3,549 | doc | no | keep (historical layers labeled in place) | Synthesizability-aware generation |
 | `pharma-ml-toolkit/docs/GITHUB_CATALOG_LINKCHECK.md` | md | 9,458 | doc | no | keep (historical layers labeled in place) | GitHub Research Repository Catalog — link check (round 199) |
@@ -1286,9 +1270,9 @@ worklog R399 entry; every future move batch must do the same:
 | `pharma-ml-toolkit/docs/QA/BACKEND_FRONTEND_TRACEABILITY.md` | md | 7,796 | doc | no | keep (historical layers labeled in place) | BACKEND–FRONTEND TRACEABILITY — MASTER_PROMPT part20 deliverable B (round 370) |
 | `pharma-ml-toolkit/docs/QA/BLOCKED_TESTS_AND_SOLUTIONS.md` | md | 9,829 | doc | no | keep (historical layers labeled in place) | BLOCKED TESTS AND SOLUTIONS — part14 §13 deliverable #7 |
 | `pharma-ml-toolkit/docs/QA/COMPREHENSIVE_CURRENT_STATE_AUDIT.md` | md | 20,242 | doc | no | keep (historical layers labeled in place) | COMPREHENSIVE CURRENT STATE AUDIT — part16 §3 (Phase 0) deliverable |
-| `pharma-ml-toolkit/docs/QA/COMPREHENSIVE_REPOSITORY_AUDIT.md` | md | 23,118 | doc | no | keep (historical layers labeled in place) | COMPREHENSIVE REPOSITORY AUDIT — part15 §13 deliverable #1 |
+| `pharma-ml-toolkit/docs/QA/COMPREHENSIVE_REPOSITORY_AUDIT.md` | md | 28,227 | doc | no | keep (historical layers labeled in place) | COMPREHENSIVE REPOSITORY AUDIT — part15 §13 deliverable #1 |
 | `pharma-ml-toolkit/docs/QA/DEFECT_REGISTER.md` | md | 18,335 | doc | no | keep (historical layers labeled in place) | DEFECT REGISTER — part14 §13.2 |
-| `pharma-ml-toolkit/docs/QA/FEATURE_GAP_AND_IMPROVEMENT_REPORT.md` | md | 12,217 | doc | no | keep (historical layers labeled in place) | FEATURE_GAP_AND_IMPROVEMENT_REPORT — part22 Phase 7 (§10) |
+| `pharma-ml-toolkit/docs/QA/FEATURE_GAP_AND_IMPROVEMENT_REPORT.md` | md | 12,921 | doc | no | keep (historical layers labeled in place) | FEATURE_GAP_AND_IMPROVEMENT_REPORT — part22 Phase 7 (§10) |
 | `pharma-ml-toolkit/docs/QA/FRONTEND_AUDIT.md` | md | 6,529 | doc | no | keep (historical layers labeled in place) | FRONTEND AUDIT — part15 §13 deliverable #3 |
 | `pharma-ml-toolkit/docs/QA/FULL_REPOSITORY_AUDIT.md` | md | 13,961 | doc | no | keep (historical layers labeled in place) | FULL REPOSITORY AUDIT — MASTER_PROMPT part20 (round 370) |
 | `pharma-ml-toolkit/docs/QA/IMPROVEMENT_ROADMAP.md` | md | 17,956 | doc | no | keep (historical layers labeled in place) | IMPROVEMENT ROADMAP — part15 §13 deliverable #9 (the part16 era rides it forward) |
@@ -1302,7 +1286,7 @@ worklog R399 entry; every future move batch must do the same:
 | `pharma-ml-toolkit/docs/QA/PERFORMANCE_BASELINES.md` | md | 4,202 | doc | no | keep (historical layers labeled in place) | PERFORMANCE BASELINES — part15 §13 deliverable (refreshed round 342) |
 | `pharma-ml-toolkit/docs/QA/RELEASE_ACCEPTANCE_REPORT.md` | md | 6,957 | doc | no | keep (historical layers labeled in place) | RELEASE ACCEPTANCE REPORT — part14 §13 deliverable #8 |
 | `pharma-ml-toolkit/docs/QA/RELEASE_BLOCKERS.md` | md | 2,791 | doc | no | keep (historical layers labeled in place) | RELEASE BLOCKERS — part15 §13 deliverable #8 |
-| `pharma-ml-toolkit/docs/QA/REPOSITORY_REORGANIZATION_REPORT.md` | md | 7,577 | doc | no | keep (historical layers labeled in place) | REPOSITORY_REORGANIZATION_REPORT — part22 Phase 5 / Stage D (§8) |
+| `pharma-ml-toolkit/docs/QA/REPOSITORY_REORGANIZATION_REPORT.md` | md | 17,754 | doc | no | keep (historical layers labeled in place) | REPOSITORY_REORGANIZATION_REPORT — part22 Phase 5 / Stage D (§8) |
 | `pharma-ml-toolkit/docs/QA/ROUND356_COMPREHENSIVE_AUDIT.md` | md | 21,281 | doc | no | keep (historical layers labeled in place) | ROUND356_COMPREHENSIVE_AUDIT — part17 §2 (the opening-round re-inspection) |
 | `pharma-ml-toolkit/docs/QA/ROUND368_API_TRACEABILITY_MATRIX.md` | md | 34,609 | doc | no | keep (historical layers labeled in place) | ROUND 368 API TRACEABILITY MATRIX (part19, Phase 3) |
 | `pharma-ml-toolkit/docs/QA/ROUND368_BASELINE_REPORT.md` | md | 7,550 | doc | no | keep (historical layers labeled in place) | ROUND 368 BASELINE REPORT (part19, Phase 0) |
@@ -1383,19 +1367,16 @@ worklog R399 entry; every future move batch must do the same:
 | `pharma-ml-toolkit/docs/gui/screenshots/r314-admet-card-desktop.png` | png | 127,161 | doc | no | keep (historical layers labeled in place) | image asset/evidence |
 | `pharma-ml-toolkit/docs/gui/screenshots/r314-admet-invalid-desktop.png` | png | 126,028 | doc | no | keep (historical layers labeled in place) | image asset/evidence |
 | `pharma-ml-toolkit/docs/gui/screenshots/r314-pins-desktop.png` | png | 221,716 | doc | no | keep (historical layers labeled in place) | image asset/evidence |
-| `pharma-ml-toolkit/docs/gui/screenshots/r314-pins-mobile.png` | png | 12,060 | doc | no | keep (historical layers labeled in place) | image asset/evidence |
 | `pharma-ml-toolkit/docs/gui/screenshots/r315-dta-card-desktop.png` | png | 129,186 | doc | no | keep (historical layers labeled in place) | image asset/evidence |
 | `pharma-ml-toolkit/docs/gui/screenshots/r315-dta-invalid-desktop.png` | png | 128,212 | doc | no | keep (historical layers labeled in place) | image asset/evidence |
 | `pharma-ml-toolkit/docs/gui/screenshots/r315-pins-desktop.png` | png | 221,228 | doc | no | keep (historical layers labeled in place) | image asset/evidence |
 | `pharma-ml-toolkit/docs/gui/screenshots/r315-pins-mobile.png` | png | 131,919 | doc | no | keep (historical layers labeled in place) | image asset/evidence |
 | `pharma-ml-toolkit/docs/gui/screenshots/r316-pins-desktop.png` | png | 218,102 | doc | no | keep (historical layers labeled in place) | image asset/evidence |
-| `pharma-ml-toolkit/docs/gui/screenshots/r316-pins-mobile.png` | png | 12,060 | doc | no | keep (historical layers labeled in place) | image asset/evidence |
 | `pharma-ml-toolkit/docs/gui/screenshots/r316-repurposing-card-desktop.png` | png | 131,839 | doc | no | keep (historical layers labeled in place) | image asset/evidence |
 | `pharma-ml-toolkit/docs/gui/screenshots/r316-repurposing-gate-desktop.png` | png | 133,066 | doc | no | keep (historical layers labeled in place) | image asset/evidence |
 | `pharma-ml-toolkit/docs/gui/screenshots/r317-drugresponse-card-desktop.png` | png | 137,632 | doc | no | keep (historical layers labeled in place) | image asset/evidence |
 | `pharma-ml-toolkit/docs/gui/screenshots/r317-drugresponse-gate-desktop.png` | png | 129,582 | doc | no | keep (historical layers labeled in place) | image asset/evidence |
 | `pharma-ml-toolkit/docs/gui/screenshots/r317-pins-desktop.png` | png | 221,041 | doc | no | keep (historical layers labeled in place) | image asset/evidence |
-| `pharma-ml-toolkit/docs/gui/screenshots/r317-pins-mobile.png` | png | 12,060 | doc | no | keep (historical layers labeled in place) | image asset/evidence |
 | `pharma-ml-toolkit/docs/gui/screenshots/r318-pharmacogenomics-card-desktop.png` | png | 142,922 | doc | no | keep (historical layers labeled in place) | image asset/evidence |
 | `pharma-ml-toolkit/docs/gui/screenshots/r318-pharmacogenomics-gate-desktop.png` | png | 111,612 | doc | no | keep (historical layers labeled in place) | image asset/evidence |
 | `pharma-ml-toolkit/docs/gui/screenshots/r318-pins-desktop.png` | png | 221,269 | doc | no | keep (historical layers labeled in place) | image asset/evidence |
@@ -1642,7 +1623,7 @@ worklog R399 entry; every future move batch must do the same:
 | Path | Ext | Bytes | Class | Runtime | Verdict | Purpose (derived) |
 | --- | --- | ---: | --- | --- | --- | --- |
 | `pharma-ml-toolkit/.gitignore` | gitignore | 586 | config/doc | no | keep | - |
-| `pharma-ml-toolkit/CHANGELOG.md` | md | 1,018,452 | carrier/config | build | never-move (lockstep carrier) | - |
+| `pharma-ml-toolkit/CHANGELOG.md` | md | 1,024,147 | carrier/config | build | never-move (lockstep carrier) | - |
 | `pharma-ml-toolkit/Dockerfile` | - | 923 | config/doc | no | keep | - |
 | `pharma-ml-toolkit/LICENSE` | - | 1,078 | config/doc | no | keep | - |
 | `pharma-ml-toolkit/README.md` | md | 124,490 | carrier/config | build | never-move (lockstep carrier) | PharmaML Toolkit |
@@ -1831,7 +1812,7 @@ worklog R399 entry; every future move batch must do the same:
 | `src/lib/store.ts` | ts | 45,011 | source | shipped (web) | keep | - |
 | `src/lib/tab-routing.ts` | ts | 3,120 | source | shipped (web) | keep | - |
 | `src/lib/toolkit-fs.ts` | ts | 22,148 | source | shipped (web) | keep | - |
-| `src/lib/toolkit-stats.ts` | ts | 58,963 | source | shipped (web) | keep | - |
+| `src/lib/toolkit-stats.ts` | ts | 62,233 | source | shipped (web) | keep | - |
 | `src/lib/toolkit-types.ts` | ts | 52,104 | source | shipped (web) | keep | - |
 | `src/lib/toolkit-version.ts` | ts | 372 | source | shipped (web) | keep | - |
 | `src/lib/unit-converter.ts` | ts | 3,466 | source | shipped (web) | keep | - |
@@ -1870,9 +1851,9 @@ worklog R399 entry; every future move batch must do the same:
 | `README.md` | md | 13,092 | doc | no | keep | PharmaML Toolkit |
 | `SECURITY.md` | md | 1,795 | doc | no | keep | Security Policy |
 | `database-audit-r103.png` | png | 138,250 | doc/config | no | keep | image asset/evidence |
-| `worklog.md` | md | 3,256,774 | doc | no | keep | Worklog — PharmaML Toolkit Upgrade & Codebase Explorer |
+| `worklog.md` | md | 3,270,326 | doc | no | keep | Worklog — PharmaML Toolkit Upgrade & Codebase Explorer |
 
-### 4.19 ship-homes (455 files)
+### 4.19 ship-homes (423 files)
 
 *References:* The zip ship homes of the six-home ritual (repo download/ + dist-archive/, toolkit download/ + dist-archive/, upload/, offsite). Byte-identical per version, sha256-recorded in the worklog; retention-trimmed to the newest set. The durable record for older versions = GitHub tags/releases.
 
@@ -1922,7 +1903,6 @@ worklog R399 entry; every future move batch must do the same:
 | `download/home-r111-mobile.png` | png | 54,237 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
 | `download/home-r111.png` | png | 62,806 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
 | `download/home-r116.png` | png | 225,316 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
-| `download/home-r249.png` | png | 208,657 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
 | `download/home-r250.png` | png | 734,895 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
 | `download/home-r255.png` | png | 259,973 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
 | `download/home-r280.png` | png | 61,593 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
@@ -1939,7 +1919,6 @@ worklog R399 entry; every future move batch must do the same:
 | `download/home-r75-download.png` | png | 119,871 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
 | `download/home-r75-mobile.png` | png | 120,603 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
 | `download/home-r75.png` | png | 222,919 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
-| `download/home-r76-download.png` | png | 120,422 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
 | `download/home-r76-mobile.png` | png | 120,837 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
 | `download/home-r76.png` | png | 120,422 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
 | `download/home-r77-mobile.png` | png | 120,352 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
@@ -1955,8 +1934,6 @@ worklog R399 entry; every future move batch must do the same:
 | `download/home-r82-mobile.png` | png | 44,344 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
 | `download/home-r83-download.png` | png | 61,332 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
 | `download/home-r83-mobile.png` | png | 44,948 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
-| `download/home-r84-verify-download.png` | png | 61,332 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
-| `download/home-r84-verify-mobile.png` | png | 44,948 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
 | `download/home-r85-final-mobile.png` | png | 58,153 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
 | `download/home-r85-final.png` | png | 194,351 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
 | `download/home-r86-mobile.png` | png | 40,328 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
@@ -2031,7 +2008,6 @@ worklog R399 entry; every future move batch must do the same:
 | `download/pg120-web-home.png` | png | 224,576 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
 | `download/pg120-web-mobile.png` | png | 132,314 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
 | `download/pg121-web-home.png` | png | 153,893 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
-| `download/pg121-web-ml.png` | png | 109,820 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
 | `download/pg122-breed.png` | png | 23,208 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
 | `download/pg122-ring-moves.png` | png | 21,856 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
 | `download/pg122-session-report.pdf` | pdf | 43,312 | archive (release zip) | no (ship home) | keep (retention-trimmed) | - |
@@ -2071,14 +2047,7 @@ worklog R399 entry; every future move batch must do the same:
 | `download/pg134-web-preview-mobile.png` | png | 57,568 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
 | `download/pg157-web-home.png` | png | 194,082 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
 | `download/pg159-web-home.png` | png | 706,982 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
-| `download/pharma-ml-toolkit-v1.2.248.zip` | zip | 28,262,278 | archive (release zip) | no (ship home) | keep (retention-trimmed) | release zip (ship home) |
-| `download/pharma-ml-toolkit-v1.2.254.zip` | zip | 28,270,799 | archive (release zip) | no (ship home) | keep (retention-trimmed) | release zip (ship home) |
-| `download/pharma-ml-toolkit-v1.2.255.zip` | zip | 28,332,801 | archive (release zip) | no (ship home) | keep (retention-trimmed) | release zip (ship home) |
-| `download/pharma-ml-toolkit-v1.2.257.zip` | zip | 28,537,161 | archive (release zip) | no (ship home) | keep (retention-trimmed) | release zip (ship home) |
-| `download/pharma-ml-toolkit-v1.2.258.zip` | zip | 28,570,426 | archive (release zip) | no (ship home) | keep (retention-trimmed) | release zip (ship home) |
-| `download/pharma-ml-toolkit-v1.2.261.zip` | zip | 28,609,530 | archive (release zip) | no (ship home) | keep (retention-trimmed) | release zip (ship home) |
-| `download/pharma-ml-toolkit-v1.2.265.zip` | zip | 28,774,940 | archive (release zip) | no (ship home) | keep (retention-trimmed) | release zip (ship home) |
-| `download/pharma-ml-toolkit-v1.2.269.zip` | zip | 28,889,194 | archive (release zip) | no (ship home) | keep (retention-trimmed) | release zip (ship home) |
+| `download/pharma-ml-toolkit-v1.2.271.zip` | zip | 28,971,199 | archive (release zip) | no (ship home) | keep (retention-trimmed) | release zip (ship home) |
 | `download/pinstack-r93-mobile.png` | png | 44,423 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
 | `download/pinstack-r93.png` | png | 95,912 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
 | `download/pk-simulator-r5.png` | png | 74,080 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
@@ -2099,7 +2068,6 @@ worklog R399 entry; every future move batch must do the same:
 | `download/playground-ml-r111.png` | png | 117,178 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
 | `download/playground-r84-final-mobile.png` | png | 57,299 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
 | `download/playground-r84-final.png` | png | 288,766 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
-| `download/playground-r84-rescore-mobile.png` | png | 57,299 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
 | `download/playground-r84-rescore.png` | png | 288,917 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
 | `download/pls-train-r100-mobile.png` | png | 39,272 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
 | `download/pls-train-r100.png` | png | 103,240 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
@@ -2170,18 +2138,14 @@ worklog R399 entry; every future move batch must do the same:
 | `download/web-r398-verify-desktop.png` | png | 221,971 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
 | `download/web-r398-verify-explorer.png` | png | 38,862 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
 | `download/web-r398-verify-mobile.png` | png | 132,628 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
+| `download/web-r399-verify-desktop.png` | png | 221,796 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
+| `download/web-r399-verify-explorer.png` | png | 60,435 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
+| `download/web-r399-verify-mobile.png` | png | 131,825 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
 | `download/web-vinascan-mobile-r112.png` | png | 63,988 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
 | `download/web-vinascan-r112.png` | png | 104,450 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
 | `download_archive/pharma-ml-toolkit-v1.2.227.zip` | zip | 11,712,528 | archive (release zip) | no (ship home) | keep (retention-trimmed) | release zip (ship home) |
 | `download_archive/pharma-ml-toolkit-v1.2.85.zip` | zip | 11,256,098 | archive (release zip) | no (ship home) | keep (retention-trimmed) | release zip (ship home) |
-| `pharma-ml-toolkit/dist-archive/pharma-ml-toolkit-v1.2.248.zip` | zip | 28,262,278 | archive (release zip) | no (ship home) | keep (retention-trimmed) | release zip (ship home) |
-| `pharma-ml-toolkit/dist-archive/pharma-ml-toolkit-v1.2.254.zip` | zip | 28,270,799 | archive (release zip) | no (ship home) | keep (retention-trimmed) | release zip (ship home) |
-| `pharma-ml-toolkit/dist-archive/pharma-ml-toolkit-v1.2.255.zip` | zip | 28,332,801 | archive (release zip) | no (ship home) | keep (retention-trimmed) | release zip (ship home) |
-| `pharma-ml-toolkit/dist-archive/pharma-ml-toolkit-v1.2.257.zip` | zip | 28,537,161 | archive (release zip) | no (ship home) | keep (retention-trimmed) | release zip (ship home) |
-| `pharma-ml-toolkit/dist-archive/pharma-ml-toolkit-v1.2.258.zip` | zip | 28,570,426 | archive (release zip) | no (ship home) | keep (retention-trimmed) | release zip (ship home) |
-| `pharma-ml-toolkit/dist-archive/pharma-ml-toolkit-v1.2.261.zip` | zip | 28,609,530 | archive (release zip) | no (ship home) | keep (retention-trimmed) | release zip (ship home) |
-| `pharma-ml-toolkit/dist-archive/pharma-ml-toolkit-v1.2.265.zip` | zip | 28,774,940 | archive (release zip) | no (ship home) | keep (retention-trimmed) | release zip (ship home) |
-| `pharma-ml-toolkit/dist-archive/pharma-ml-toolkit-v1.2.269.zip` | zip | 28,889,194 | archive (release zip) | no (ship home) | keep (retention-trimmed) | release zip (ship home) |
+| `pharma-ml-toolkit/dist-archive/pharma-ml-toolkit-v1.2.270.zip` | zip | -1 | archive (release zip) | no (ship home) | keep (retention-trimmed) | release zip (ship home) |
 | `pharma-ml-toolkit/download/CHANGELOG-1.2.186.md` | md | 600,213 | archive (release zip) | no (ship home) | keep (retention-trimmed) | - |
 | `pharma-ml-toolkit/download/CHANGELOG-1.2.187.md` | md | 601,838 | archive (release zip) | no (ship home) | keep (retention-trimmed) | - |
 | `pharma-ml-toolkit/download/CHANGELOG-1.2.188.md` | md | 603,837 | archive (release zip) | no (ship home) | keep (retention-trimmed) | - |
@@ -2207,7 +2171,6 @@ worklog R399 entry; every future move batch must do the same:
 | `pharma-ml-toolkit/download/pg131-surgery-report.html` | html | 68,309 | archive (release zip) | no (ship home) | keep (retention-trimmed) | - |
 | `pharma-ml-toolkit/download/pg131-web-home.png` | png | 88,416 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
 | `pharma-ml-toolkit/download/pg131-web-report-pkpd-skipped.png` | png | 86,757 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
-| `pharma-ml-toolkit/download/pg131-web-session-report-toggles-all-on.png` | png | 104,343 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
 | `pharma-ml-toolkit/download/pg131-web-session-report-toggles.png` | png | 104,343 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
 | `pharma-ml-toolkit/download/pg131-web-surgery-report-census.png` | png | 178,600 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
 | `pharma-ml-toolkit/download/pg132-filtered-report.html` | html | 33,095 | archive (release zip) | no (ship home) | keep (retention-trimmed) | - |
@@ -2313,26 +2276,12 @@ worklog R399 entry; every future move batch must do the same:
 | `pharma-ml-toolkit/download/pg162-gen-mcts-params.png` | png | 24,096 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
 | `pharma-ml-toolkit/download/pg162-gen-mcts-results.png` | png | 26,287 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
 | `pharma-ml-toolkit/download/pg162-web-download-v1297.png` | png | 61,866 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
-| `pharma-ml-toolkit/download/pharma-ml-toolkit-v1.2.248.zip` | zip | 28,262,278 | archive (release zip) | no (ship home) | keep (retention-trimmed) | release zip (ship home) |
-| `pharma-ml-toolkit/download/pharma-ml-toolkit-v1.2.254.zip` | zip | 28,270,799 | archive (release zip) | no (ship home) | keep (retention-trimmed) | release zip (ship home) |
-| `pharma-ml-toolkit/download/pharma-ml-toolkit-v1.2.255.zip` | zip | 28,332,801 | archive (release zip) | no (ship home) | keep (retention-trimmed) | release zip (ship home) |
-| `pharma-ml-toolkit/download/pharma-ml-toolkit-v1.2.257.zip` | zip | 28,537,161 | archive (release zip) | no (ship home) | keep (retention-trimmed) | release zip (ship home) |
-| `pharma-ml-toolkit/download/pharma-ml-toolkit-v1.2.258.zip` | zip | 28,570,426 | archive (release zip) | no (ship home) | keep (retention-trimmed) | release zip (ship home) |
-| `pharma-ml-toolkit/download/pharma-ml-toolkit-v1.2.261.zip` | zip | 28,609,530 | archive (release zip) | no (ship home) | keep (retention-trimmed) | release zip (ship home) |
-| `pharma-ml-toolkit/download/pharma-ml-toolkit-v1.2.265.zip` | zip | 28,774,940 | archive (release zip) | no (ship home) | keep (retention-trimmed) | release zip (ship home) |
-| `pharma-ml-toolkit/download/pharma-ml-toolkit-v1.2.269.zip` | zip | 28,889,194 | archive (release zip) | no (ship home) | keep (retention-trimmed) | release zip (ship home) |
+| `pharma-ml-toolkit/download/pharma-ml-toolkit-v1.2.270.zip` | zip | -1 | archive (release zip) | no (ship home) | keep (retention-trimmed) | release zip (ship home) |
 | `pharma-ml-toolkit/download/v1.2.185-audit-SUMMARY.md` | md | 1,072 | archive (release zip) | no (ship home) | keep (retention-trimmed) | - |
 | `pharma-ml-toolkit/download/v1.2.186-audit-SUMMARY.md` | md | 1,072 | archive (release zip) | no (ship home) | keep (retention-trimmed) | - |
 | `pharma-ml-toolkit/download/v1.2.187-audit-SUMMARY.md` | md | 1,072 | archive (release zip) | no (ship home) | keep (retention-trimmed) | - |
 | `pharma-ml-toolkit/download/v1.2.188-audit-SUMMARY.md` | md | 1,072 | archive (release zip) | no (ship home) | keep (retention-trimmed) | - |
-| `upload/pharma-ml-toolkit-v1.2.254.zip` | zip | 28,270,799 | archive (release zip) | no (ship home) | keep (retention-trimmed) | release zip (ship home) |
-| `upload/pharma-ml-toolkit-v1.2.255.zip` | zip | 28,332,801 | archive (release zip) | no (ship home) | keep (retention-trimmed) | release zip (ship home) |
-| `upload/pharma-ml-toolkit-v1.2.256.zip` | zip | 28,486,621 | archive (release zip) | no (ship home) | keep (retention-trimmed) | release zip (ship home) |
-| `upload/pharma-ml-toolkit-v1.2.257.zip` | zip | 28,537,161 | archive (release zip) | no (ship home) | keep (retention-trimmed) | release zip (ship home) |
-| `upload/pharma-ml-toolkit-v1.2.258.zip` | zip | 28,570,426 | archive (release zip) | no (ship home) | keep (retention-trimmed) | release zip (ship home) |
-| `upload/pharma-ml-toolkit-v1.2.261.zip` | zip | 28,609,530 | archive (release zip) | no (ship home) | keep (retention-trimmed) | release zip (ship home) |
-| `upload/pharma-ml-toolkit-v1.2.265.zip` | zip | 28,774,940 | archive (release zip) | no (ship home) | keep (retention-trimmed) | release zip (ship home) |
-| `upload/pharma-ml-toolkit-v1.2.269.zip` | zip | 28,889,194 | archive (release zip) | no (ship home) | keep (retention-trimmed) | release zip (ship home) |
+| `upload/pharma-ml-toolkit-v1.2.270.zip` | zip | -1 | archive (release zip) | no (ship home) | keep (retention-trimmed) | release zip (ship home) |
 
 ### 4.20 owner-uploads (161 files)
 
@@ -2502,7 +2451,7 @@ worklog R399 entry; every future move batch must do the same:
 | `upload/xxx.ipynb` | ipynb | 125,294 | user material (research code/data/references) | no (provenance) | never-delete (user data) | notebook |
 | `upload/کدهای ماشین لرنینگ.rar` | rar | 662,780 | user material (research code/data/references) | no (provenance) | never-delete (user data) | - |
 
-### 4.21 sandbox-env (1318 files)
+### 4.21 sandbox-env (1331 files)
 
 *References:* The working-environment layer (scratch/ round tooling, scripts/, skills/, .zscripts/, agent-ctx/, repo-clones/, screenshots/, mini-services/, root tests/ + examples/): dev-only, excluded from the release zips by the builder's composition rules; scratch/100runs-counter.json is pinned by the ledger-agreement guard.
 
@@ -3046,7 +2995,7 @@ worklog R399 entry; every future move batch must do the same:
 | `pharma-ml-toolkit/scratch/xvfb_daemon_158.py` | py | 1,525 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
 | `repo-clones/pymol.tgz` | tgz | 14 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `repo-clones/pymol2.tgz` | tgz | 14 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/100runs-counter.json` | json | 4,371 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/100runs-counter.json` | json | 4,972 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/blocker_register/body.pdf` | pdf | 105,628 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/blocker_register/build_body.py` | py | 49,957 | tooling/env | dev-only | keep (dev-only, never shipped) | part11 Blocker Register — body PDF (ReportLab, Report brief). |
 | `scratch/blocker_register/cover.html` | html | 4,023 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
@@ -3058,6 +3007,8 @@ worklog R399 entry; every future move batch must do the same:
 | `scratch/build_docs_index.py` | py | 3,723 | tooling/env | dev-only | keep (dev-only, never shipped) | Generate docs/INDEX.md from the package's public API (module __all__ exports).""" |
 | `scratch/build_file_inventory_r396.py` | py | 30,584 | tooling/env | dev-only | keep (dev-only, never shipped) | build_file_inventory_r396.py -- part22 §8.1 (Phase 5) per-file inventory generator. |
 | `scratch/build_file_inventory_r398.py` | py | 31,753 | tooling/env | dev-only | keep (dev-only, never shipped) | build_file_inventory_r398.py -- part22 §8.1 (Phase 5) per-file inventory generator. |
+| `scratch/build_file_inventory_r399.py` | py | 32,413 | tooling/env | dev-only | keep (dev-only, never shipped) | build_file_inventory_r399.py -- part22 §8.1 (Phase 5) per-file inventory generator. |
+| `scratch/build_file_inventory_r400.py` | py | 33,307 | tooling/env | dev-only | keep (dev-only, never shipped) | build_file_inventory_r399.py -- part22 §8.1 (Phase 5) per-file inventory generator. |
 | `scratch/build_ml_notebook.py` | py | 27,222 | tooling/env | dev-only | keep (dev-only, never shipped) | Build + execute examples/complete_ml_workflow.ipynb with nbclient. |
 | `scratch/build_notebook.py` | py | 10,057 | tooling/env | dev-only | keep (dev-only, never shipped) | Build + execute examples/pharmaml_walkthrough.ipynb with nbclient.""" |
 | `scratch/build_sbom_304.py` | py | 4,036 | tooling/env | dev-only | keep (dev-only, never shipped) | round-304 (part12 Phase-3) -- the SBOM builder (FEATURE_GAP item #8). |
@@ -3123,6 +3074,8 @@ worklog R399 entry; every future move batch must do the same:
 | `scratch/build_zip_388.py` | py | 22,762 | tooling/env | dev-only | keep (dev-only, never shipped) | round-388 (the 181st recorded run, the WORKFLOW_ENHANCEMENT_ROADMAP |
 | `scratch/build_zip_391.py` | py | 24,357 | tooling/env | dev-only | keep (dev-only, never shipped) | round-391 (the 184th recorded run, the WORKFLOW_ENHANCEMENT_ROADMAP |
 | `scratch/build_zip_395.py` | py | 24,354 | tooling/env | dev-only | keep (dev-only, never shipped) | round-395 (the 184th recorded run, the WORKFLOW_ENHANCEMENT_ROADMAP |
+| `scratch/build_zip_399.py` | py | 24,547 | tooling/env | dev-only | keep (dev-only, never shipped) | round-399 (the 192nd recorded run, the MASTER_PROMPT part22 continuation) |
+| `scratch/build_zip_r400.py` | py | 24,761 | tooling/env | dev-only | keep (dev-only, never shipped) | round-400 (the 193rd recorded run, the MASTER_PROMPT part22 continuation) |
 | `scratch/bump_counter_r365.py` | py | 3,798 | tooling/env | dev-only | keep (dev-only, never shipped) | Bump the 100-runs counter 156 -> 157 (round 365, the part18 release |
 | `scratch/census.py` | py | 2,514 | tooling/env | dev-only | keep (dev-only, never shipped) | scratch/census.py -- replicate toolkit-fs.ts's census walk exactly. |
 | `scratch/census_r340.py` | py | 3,462 | tooling/env | dev-only | keep (dev-only, never shipped) | r340 offline census — an exact replica of src/lib/toolkit-fs.ts's walk() |
@@ -3197,6 +3150,7 @@ worklog R399 entry; every future move batch must do the same:
 | `scratch/notebook_battery_r395.py` | py | 1,670 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 392 notebook battery (the r391 pattern): the 8 notebooks |
 | `scratch/notebook_battery_r396.py` | py | 1,670 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 396 notebook battery (the r395 pattern): the 8 notebooks |
 | `scratch/notebook_battery_r397.py` | py | 1,670 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 397 notebook battery (the r395 pattern): the 8 notebooks |
+| `scratch/notebook_battery_r399.py` | py | 1,670 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 399 notebook battery (the r395 pattern): the 8 notebooks |
 | `scratch/notebook_cells_verification.py` | py | 4,461 | tooling/env | dev-only | keep (dev-only, never shipped) | Verification script — mirrors examples/pharmaml_walkthrough.ipynb code cells exactly.""" |
 | `scratch/o-MLPage.tsx` | tsx | 161,683 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/o-arch.py` | py | 15,404 | tooling/env | dev-only | keep (dev-only, never shipped) | Round-304 (part12 Phase-3) — the architecture-hygiene guard. |
@@ -3502,6 +3456,8 @@ worklog R399 entry; every future move batch must do the same:
 | `scratch/r389_ledger.py` | py | 11,719 | tooling/env | dev-only | keep (dev-only, never shipped) | R389 ledger: append the worklog entry + bump the 100-runs counter. |
 | `scratch/r390_ledger.py` | py | 14,885 | tooling/env | dev-only | keep (dev-only, never shipped) | R390 ledger: append the worklog entry + bump the 100-runs counter. |
 | `scratch/r391_ledger.py` | py | 15,123 | tooling/env | dev-only | keep (dev-only, never shipped) | R391 ledger: append the worklog entry + bump the 100-runs counter. |
+| `scratch/r399_preflight_batch2.py` | py | 6,484 | tooling/env | dev-only | keep (dev-only, never shipped) | r399 G-5 batch-2 pre-flight: the scratch/r315-wip WIP snapshot removal. |
+| `scratch/r400_preflight_batch3.py` | py | 3,101 | tooling/env | dev-only | keep (dev-only, never shipped) | round-400 part22 Stage D batch-3 preflight -- the evidence screenshot |
 | `scratch/reconcile_r273.py` | py | 2,633 | tooling/env | dev-only | keep (dev-only, never shipped) | r273 untracked/modified reconcile vs origin/main (rollback recovery). |
 | `scratch/reexec_daemon_371.py` | py | 1,006 | tooling/env | dev-only | keep (dev-only, never shipped) | Double-fork launcher for the r371 notebook re-execution. |
 | `scratch/reexec_daemon_373.py` | py | 1,006 | tooling/env | dev-only | keep (dev-only, never shipped) | Double-fork launcher for the r373 notebook re-execution. |
@@ -3563,6 +3519,11 @@ worklog R399 entry; every future move batch must do the same:
 | `scratch/suite_runner_r396.py` | py | 3,205 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 396 gate runner (the m-p glob CORRECTED: r394 ran the empty-glob accident — pytest collect |
 | `scratch/suite_runner_r397.py` | py | 3,220 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 397 gate runner (the m-p glob CORRECTED: r394 ran the empty-glob accident — pytest collect |
 | `scratch/suite_runner_r398.py` | py | 3,220 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 398 gate runner (the m-p glob CORRECTED: r394 ran the empty-glob accident — pytest collect |
+| `scratch/suite_runner_r399.py` | py | 3,144 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 399 gate runner (the r398 leg set unchanged: the ten-chunk gate |
+| `scratch/suite_runner_r400.py` | py | 3,144 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 400 gate runner (the r399 leg set unchanged: the ten-chunk gate |
+| `scratch/suite_runner_r400_retry.py` | py | 2,590 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 400 gate RETRY runner -- re-runs exactly the three legs that |
+| `scratch/suite_runner_r400_retry2.py` | py | 2,534 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 400 gate RETRY runner -- re-runs exactly the three legs that |
+| `scratch/suite_rz_final_r400.py` | py | 1,226 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 400 FINAL r-z leg (the web-parity recycle class re-ride: the |
 | `scratch/supervisor_daemon.py` | py | 2,157 | tooling/env | dev-only | keep (dev-only, never shipped) | Launch scratch/console-supervisor.sh with the dev_daemon double-fork |
 | `scratch/venv_repair.sh` | sh | 6,377 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/verify_acquisition_parity_114.ts` | ts | 2,766 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
@@ -3571,6 +3532,7 @@ worklog R399 entry; every future move batch must do the same:
 | `scratch/verify_gp_parity.ts` | ts | 1,510 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/verify_gpc_parity.ts` | ts | 1,873 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/verify_r320.py` | py | 4,801 | tooling/env | dev-only | keep (dev-only, never shipped) | R320 verify -- the 04:30 2h-sync housekeeping firing's evidence pass |
+| `scratch/walk_replica_r399.py` | py | 3,417 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 399: a Python replica of the web walk (src/lib/toolkit-fs.ts |
 | `scratch/web_hero_109.png` | png | 222,530 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
 | `scratch/web_stacking_109.png` | png | 106,482 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
 | `scratch/web_voting_109.png` | png | 108,727 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |

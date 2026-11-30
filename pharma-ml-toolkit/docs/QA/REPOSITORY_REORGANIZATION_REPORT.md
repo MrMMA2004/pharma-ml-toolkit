@@ -215,12 +215,103 @@ collection count, ruff, mypy, the carrier guards, the vitest/tsc
 frontend lanes, the notebook battery, the root web lint — all green
 post-batch at the final fixed point.
 
+## Batch 3 (round 400) — the evidence-screenshot consolidation
+
+The queued batch executed exactly as the r398/r399 map classed it:
+the 8-group `round evidence screenshots copied between evidence
+homes/docs assets` duplicate class (the r399 census; enumerated live
+this round by re-running the class rule over the tracked tree — 16
+files), resolved by keeping exactly ONE canonical copy per group and
+retiring the byte-identical round-artifact twin.
+
+### The 8 groups and their dispositions (§8.5 evidence)
+
+| # | sha256 (16) | Retired (round artifact) | Kept (canonical) | Keep-side rationale |
+| --- | --- | --- | --- | --- |
+| 1 | `0bec8c8f…` | `download/pg121-web-ml.png` | `pharma-ml-toolkit/download/pg121-web-ml.png` | the sibling pg-evidence home (pg131/137/138/145 all live in the toolkit download/; both copies added in the same commit `bdc74ce8`; the r129 tree snapshot records the toolkit path) |
+| 2 | `19f0eb1d…` | `download/playground-r84-rescore-mobile.png` | `download/playground-r84-final-mobile.png` | the round's terminal-state shot over the intermediate rescore evidence (identical bytes) |
+| 3 | `54700eb2…` | `download/home-r84-verify-download.png` | `download/home-r83-download.png` | the r84 "verify" shot re-captured the identical r83 state; the r83 original carries the worklog reference |
+| 4 | `560cf805…` | `pharma-ml-toolkit/download/pg131-web-session-report-toggles-all-on.png` | `pharma-ml-toolkit/download/pg131-web-session-report-toggles.png` | base name over the variant label (identical bytes, no references to either) |
+| 5 | `57948081…` | `download/home-r76-download.png` | `download/home-r76.png` | base name (both worklog-referenced historically; identical bytes) |
+| 6 | `7f9d0762…` | `docs/gui/screenshots/r314-pins-mobile.png` + `r316-…` + `r317-…` (3 files) | `docs/gui/screenshots/r318-pins-mobile.png` | four byte-identical docs copies of one pins state; the terminal round's shot kept — each retired copy remains inside its round's shipped zip (v1.2.238-240) and pinned by its round's build_zip must-carry manifest |
+| 7 | `c4359ae7…` | `download/home-r84-verify-mobile.png` | `download/home-r83-mobile.png` | same class as group 3 (the mobile shot) |
+| 8 | `dcac2c19…` | `download/home-r249.png` | `pharma-ml-toolkit/docs/assets/web-console-v1.2.161.png` | the textbook case: the docs asset is the canonical copy (referenced by `docs/PART5_BASELINE_V1.2.172.json`; rides the release zips) — the download/ shot is the round artifact it was promoted from |
+
+### §8.4 reference sweep (pre-removal, all 16 candidate names)
+
+* Current zip builders (r399/r395/r387/r385): **zero** must-carry
+  references to any candidate.
+* `pharma-ml-toolkit/tests/` + root `tests/` + `.github/` workflows:
+  **zero** references.
+* Docs markdown: **zero** references (the only doc hits are the
+  census itself and the historical `PART5_BASELINE` json, which
+  references the KEPT docs asset).
+* Historical mentions (the round worklog prose, the r316/r317/r318
+  build scripts' must-carry manifests, the r129 tree snapshot, the
+  v1.2.238-240 zips' contents) are historical evidence of past
+  states, not live dependencies — every retired file remains a
+  tracked blob in git history.
+* Owner material untouched: the `upload/` screenshot pair
+  (`Screenshot 2026-10-20 190358.png` ↔ `pasted_image_…png`, group
+  `75c10631…`) is OWNER user data in the upload/ home — explicitly
+  out of scope for any retirement (part22 §8.3).
+
+### Preflight + regression pins
+
+* `scratch/r400_preflight_batch3.py` — every one of the 10 retired
+  files verified (a) sha256-identical to its keep-side twin, (b)
+  tracked, (c) a tracked blob at the pre-removal commit
+  `62bd6136` (the r399-addendum terminal) — byte-for-byte
+  restorable via `git checkout 62bd6136 -- <path>`.
+* `tests/test_repository_hygiene.py` extended to 6 guards: the
+  batch-3 pair pins BOTH directions (the retired twins stay removed
+  — the sandbox-recycle resurrection class; the canonical copies
+  stay tracked — the batch must never over-reach into the surviving
+  evidence).
+
+### Census regenerated (measurement-last)
+
+`scratch/build_file_inventory_r400.py` → `REPOSITORY_FILE_INVENTORY.md`
+(re-run at the r400 terminal): **3,459 tracked files, 47 duplicate
+groups = 5 intentional + 42 reviewable** — the screenshot class at
+**0 groups** (resolved; 8 groups retired). The r399 census figures
+reconciled in the same measurement: the true r399-terminal tree was
+3,462 tracked files (the close-out's "3,481" was a mid-round index
+reading carrying 19 transient entries — the same class the r399
+addendum's CORRECTION 1 trued for the shipped-file count). The
+terminal arithmetic: 3,462 − 10 retired twins + 2 new batch-3 pins
++ 5 round-tooling scripts staged after the first census run = 3,459
+exactly. The intentional-group count 13 → 6 → 5 has the
+same root: the r399 mid-round reading included the ship-in-flight
+zip homes; the terminal tree carries 5 (3 notebook-twin + 2
+engine-binary — the release-zip group became a tracked singleton
+under the one-zip-per-home retention).
+
+### Shipped-surface neutrality (proof)
+
+* Release zips: the retired files — 6 root-download shots + the 1
+  toolkit-download `pg131 … all-on` twin (all excluded by the
+  builder's `download/*` + `*/download/*` exclusions) and the 3
+  docs-tree shots (`r314/r316/r317-pins-mobile.png`, which DO ride
+  the zip) — the 3 docs-tree removals change the zip composition
+  (36,180 B fewer); the ship ritual carries it
+  with the v1.2.271 version bump per the standing tree-changed
+  policy.
+* Web console: the tree walk covers `pharma-ml-toolkit/` only (the
+  walk excludes caches/artifacts — NOT the toolkit's `download/`); of
+  the 10 retirees, 6 live under root `download/` (never walked) and 4
+  inside the toolkit subtree (the 3 docs screenshots + the 1
+  toolkit-download `pg131 … all-on` twin) — the walk-visible delta is
+  **−4 files** (the file-count pin trues measurement-last with the
+  ship; `git ls-files pharma-ml-toolkit` = 2,011 at the batch-3
+  terminal, git-reconcilable).
+
 ## Queued batches (the standing candidates, census-classed)
 
-* **Batch 3 candidates — evidence screenshots** (8 groups, duplicate
-  PNGs between `download/` round artifacts and `docs/` assets): keep
-  the docs-referenced copies, retire the round-artifact duplicates
-  — each retirement documented per §8.5.
+* ~~**Batch 3 — evidence screenshots**~~ **RESOLVED (round 400)**:
+  the 8-group class consolidated (10 byte-identical round-artifact
+  twins retired, one canonical copy per group; the batch record
+  above).
 * **Batch 4 candidates — owner reference PDFs** (2 groups, root
   copies vs `upload/` originals): the root copies serve README /
   registry links — only retire if the links are re-pointed in the
@@ -233,7 +324,7 @@ post-batch at the final fixed point.
 * The "other" 19-group class: case-by-case, each with its own
   evidence row before any action.
 
-— rounds 398-399 (batches 1-2); maintained alongside the part22
+— rounds 398-400 (batches 1-3); maintained alongside the part22
 execution ledger (`docs/QA/COMPREHENSIVE_REPOSITORY_AUDIT.md` §5) and
 the gap register (`docs/QA/FEATURE_GAP_AND_IMPROVEMENT_REPORT.md`
 G-5).

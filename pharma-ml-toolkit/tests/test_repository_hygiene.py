@@ -5,8 +5,12 @@ Round 398 (the G-5 consolidation batch 1) removed the 118-file
 material; round 399 (batch 2) removed the 95-file ``scratch/r315-wip/``
 superseded WIP snapshot (the r315 pre-reset backup, kept verbatim in
 git history at the pre-removal commit; the evidence:
-``docs/QA/REPOSITORY_REORGANIZATION_REPORT.md`` batches 1-2). These
-pins keep both batches honest in BOTH directions:
+``docs/QA/REPOSITORY_REORGANIZATION_REPORT.md`` batches 1-2); round 400
+(batch 3) consolidated the 8-group evidence-screenshot duplicate class
+(one canonical copy kept per group, the round-artifact twins retired --
+preflight ``scratch/r400_preflight_batch3.py``; every retired file a
+tracked blob at the pre-removal commit ``62bd6136``). These pins keep
+all three batches honest in BOTH directions:
 
 * the removed trees stay removed — the sandbox-recycle ghost class is
   real (r397 recorded 26 untracked resurrection ghosts after a rollback
@@ -137,4 +141,80 @@ def test_wip_snapshot_subject_tree_intact():
         "the live VERSION carrier must stay present and non-empty — "
         "the snapshot's retired copy must never be confused with the "
         "live version carrier"
+    )
+
+
+# --- batch 3 (round 400): the evidence-screenshot consolidation pins -----
+
+BATCH3_RETIRED = [
+    # the round-artifact twins retired by the r400 batch (each
+    # sha256-identical to its kept canonical copy; every one a tracked
+    # blob at the pre-removal commit 62bd6136 -- restorable verbatim)
+    "download/pg121-web-ml.png",
+    "download/playground-r84-rescore-mobile.png",
+    "download/home-r84-verify-download.png",
+    "pharma-ml-toolkit/download/pg131-web-session-report-toggles-all-on.png",
+    "download/home-r76-download.png",
+    "pharma-ml-toolkit/docs/gui/screenshots/r314-pins-mobile.png",
+    "pharma-ml-toolkit/docs/gui/screenshots/r316-pins-mobile.png",
+    "pharma-ml-toolkit/docs/gui/screenshots/r317-pins-mobile.png",
+    "download/home-r84-verify-mobile.png",
+    "download/home-r249.png",
+]
+
+BATCH3_KEPT = [
+    # the canonical copy each group keeps (the docs/assets copy where
+    # one exists; else the sibling-consistent evidence home, the base
+    # name, or the terminal round of a same-home sequence)
+    "pharma-ml-toolkit/download/pg121-web-ml.png",
+    "download/playground-r84-final-mobile.png",
+    "download/home-r83-download.png",
+    "pharma-ml-toolkit/download/pg131-web-session-report-toggles.png",
+    "download/home-r76.png",
+    "pharma-ml-toolkit/docs/gui/screenshots/r318-pins-mobile.png",
+    "download/home-r83-mobile.png",
+    "pharma-ml-toolkit/docs/assets/web-console-v1.2.161.png",
+]
+
+
+@pytest.mark.checkout_only
+def test_evidence_screenshot_twins_stay_removed():
+    """Stage D batch 3: the retired screenshot twins must stay gone.
+
+    The 8-group ``round evidence screenshots`` duplicate class (the
+    r399 census) was consolidated r400: one canonical copy per group,
+    the byte-identical round-artifact twin retired. Every retired file
+    is a tracked blob at the pre-removal commit ``62bd6136`` (the
+    r400 preflight), so a re-appearance is always a resurrection
+    artifact or a reverted batch, never lost content.
+    """
+    resurrected = [p for p in BATCH3_RETIRED if _tracked(p)]
+    assert not resurrected, (
+        f"retired evidence-screenshot twins re-appeared as tracked "
+        f"files ({resurrected}) -- the r400 batch-3 consolidation "
+        "(REPOSITORY_REORGANIZATION_REPORT.md batch 3) retired these "
+        "byte-identical round artifacts after the §8.4 sweep + the "
+        "git-history recoverability preflight; a re-appearance means "
+        "the batch was reverted or a restore over-reached -- every "
+        "file remains restorable from the recorded pre-removal commit"
+    )
+
+
+@pytest.mark.checkout_only
+def test_evidence_screenshot_canonical_copies_intact():
+    """The canonical evidence copies each group keeps stay tracked.
+
+    The consolidation keeps exactly one copy per group (the docs asset
+    where one exists -- e.g. ``web-console-v1.2.161.png`` referenced
+    by the PART5 baseline -- else the sibling-consistent home or the
+    terminal round of a same-home sequence). A missing kept copy means
+    the batch over-reached into the surviving evidence.
+    """
+    missing = [p for p in BATCH3_KEPT if not _tracked(p)]
+    assert not missing, (
+        f"canonical evidence copies went missing ({missing}) -- the "
+        "r400 batch-3 consolidation retired only the byte-identical "
+        "twins; the keep-side copy of every group must stay tracked "
+        "(the docs asset, the sibling-consistent evidence home, or "
+        "the terminal-round shot)"
     )

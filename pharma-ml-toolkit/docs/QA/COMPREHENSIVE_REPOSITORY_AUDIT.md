@@ -166,7 +166,7 @@ before any fix, then both confirmed defects fixed end to end:
 | Phase 2 (backend source audit) | **PARTIALLY INHERITED** — the part20 §6 full-read and the part15 §13 matrix stand as the layer records; part22's function-by-function pass rides the next rounds |
 | Phase 3 (traceability) | **PARTIALLY INHERITED** — BACKEND_FRONTEND_TRACEABILITY.md (the corrected 149-operation census) + CAPABILITY_INTEGRATION_MATRIX.md; the part22 re-derivation rides the next rounds |
 | Phase 4 (defect discovery/remediation) | **Stage B DONE for the named targets** (D-11/D-12/D-13, §5.2); the full Python/React/Rust/security sweep rides the next rounds |
-| Phase 5 (repository organization) | **THE INVENTORY DELIVERED (r396) + STAGE D BATCHES 1-2 LANDED (r398-r399)** — `docs/ARCHITECTURE/REPOSITORY_FILE_INVENTORY.md` (§8.1 per-file census, regenerated per batch; r399 post-batch: 3,481 tracked files, §8.5 census = 13 intentional + 50 reviewable groups with named dispositions, §8.7 gate checklist; generator `scratch/build_file_inventory_r399.py`, reproducible). `REPOSITORY_STRUCTURE.md` (r395) is the navigation layer. **Batch 1 (r398): the G-5 mirror removal** — the 118-file `scratch/ml-codes-extract/` dev-time mirror (batch record + pins in place). **Batch 2 (r399): the WIP-snapshot removal** — the 95-file `scratch/r315-wip/` superseded r315 pre-reset backup removed after the §8.4 sweep + the git-history recoverability preflight (every file a tracked blob at the pre-removal commit `ed6b3bbd`, byte-for-byte restorable; batch record in `docs/QA/REPOSITORY_REORGANIZATION_REPORT.md`; the hygiene pins extended to 4 guards). The remaining batches (evidence screenshots, reference PDFs, residual scratch content) ride future rounds |
+| Phase 5 (repository organization) | **THE INVENTORY DELIVERED (r396) + STAGE D BATCHES 1-2 LANDED (r398-r399)** — `docs/ARCHITECTURE/REPOSITORY_FILE_INVENTORY.md` (§8.1 per-file census, regenerated per batch; r399 post-batch: 3,481 tracked files, §8.5 census = 13 intentional + 50 reviewable groups with named dispositions, §8.7 gate checklist; generator `scratch/build_file_inventory_r399.py`, reproducible). `REPOSITORY_STRUCTURE.md` (r395) is the navigation layer. **Batch 1 (r398): the G-5 mirror removal** — the 118-file `scratch/ml-codes-extract/` dev-time mirror (batch record + pins in place). **Batch 2 (r399): the WIP-snapshot removal** — the 95-file `scratch/r315-wip/` superseded r315 pre-reset backup removed after the §8.4 sweep + the git-history recoverability preflight (every file a tracked blob at the pre-removal commit `ed6b3bbd`, byte-for-byte restorable; batch record in `docs/QA/REPOSITORY_REORGANIZATION_REPORT.md`; the hygiene pins extended to 4 guards). **Batch 3 (r400): the evidence-screenshot consolidation** — the 8-group class resolved (10 byte-identical round-artifact twins retired, one canonical copy per group; census 3,459 tracked / 42 reviewable, the class at 0 groups; batch record + pins in place). The remaining batches (reference PDFs, residual scratch content) ride future rounds |
 | Phase 6 (documentation reconciliation) | **STARTED** — PROJECT_AUDIT_PROGRESS.md labeled historical with current-doc pointers; the CAPABILITY_INTEGRATION_MATRIX r395 addendum; DEFECT_REGISTER r395 rows; full metric recomputation rides the ship ritual each round |
 | Phase 7 (feature-gap report) | **DONE (r396)** — `docs/QA/FEATURE_GAP_AND_IMPROVEMENT_REPORT.md`: the covered-ground table (evidence-pointed) + the nine-gap register (G-1..G-9, P0–P3, blocked items named as such; no open P0 code defects). **G-4 (the top implementable item) IMPLEMENTED r397** — see §5.6 |
 | Phases 8-12 | PENDING in part (references ride per-adoption; the test strategy + Windows verification + workflow-maintenance layers continue riding the standing gates/rituals; **Phase 11's CI-reliability layer: the G-4 fix landed r397 AND the hosted proof landed** — the r397-addendum push `ecf6df5d` verified live r398: CI run 46442980081 success, all 19 check-runs green including the Studio frontend lane under the new headroom + the GitHub page job post carrier-fix; Stage D's remaining move batches + the reorganization/final reports ride future rounds) |
@@ -298,3 +298,48 @@ the subject tree intact — 4 guards total). The gap report's G-5 row
 Shipped-surface-neutral by proof: the release zips and the web tree
 walk never included the snapshot. The full round narrative lives in
 the worklog R399 entry.
+
+
+### 5.9 Round 400 record (the 193rd run — the Stage D batch-3 evidence-screenshot consolidation)
+
+Opened on the standing rollback recovery: the local store at the
+r186-era tip `2eb0ede` again (682 commits behind), the PAT
+re-recovered from `upload/MASTER_PROMPT.pdf` (the 93-char two-line
+splice, 600-mode credential file, never printed), the remote
+re-added, the fetch clean, the lossless mixed reset (the worktree
+measured ZERO tracked modifications vs the r399-addendum terminal
+`62bd6136`), no arena/* refs to absorb, the venv repaired foreground
+(full pinned stack verified: numpy 1.26.4 / rdkit 2026.9.1 / torch
+2.14.1+cpu / pharmaml 1.2.270 / the FastAPI + Studio GUI stacks),
+the dev daemon standing (GET / 200 twice in the one-call
+install+start+probe window — the node_modules reaper re-ridden at
+sub-minute cadence, the r398/r399 class), the zip homes restored
+(root `dist-archive/` re-created with the tracked v1.2.270; the
+offsite rebuilt at **24 zips** — a superset of the pre-recycle 17:
+the union of the surviving homes plus the git-restorable
+85/209/210/227). CI at round open: the r399-addendum push green
+(run 46479769728 success); the Monday penetration-test workflow
+(46456735469) still in_progress — the standing Monday slot,
+recorded honestly, not blocking.
+
+The main work — **Stage D batch 3, exactly as the queued map
+classed it**: the 8-group evidence-screenshot duplicate class (the
+r399 census) resolved. 16 files enumerated live by re-running the
+class rule; the §8.4 reference sweep (current builders, tests, CI,
+docs markdown — zero live references; the historical mentions
+named); the §8.5 preflight (`scratch/r400_preflight_batch3.py`:
+each of the 10 retired files sha-identical to its keep-side twin +
+tracked + a tracked blob at the pre-removal commit `62bd6136`);
+the removal (10 `git rm`s across 8 groups — the docs-asset
+keep-side where one exists, the sibling-consistent home / base
+name / terminal round otherwise; the owner's `upload/` screenshot
+pair explicitly out of scope); the census regenerated
+measurement-last (`build_file_inventory_r400.py`, re-run at the r400
+terminal: 3,459 tracked files, 47 groups = 5 intentional + 42
+reviewable, the class at 0
+— and the r399 terminal honestly reconciled: the true count was
+3,462, the close-out's "3,481" a mid-round index reading); the
+batch record in REPOSITORY_REORGANIZATION_REPORT.md; the hygiene
+pins extended to 6 guards (both directions). The v1.2.271 ship +
+the pins truing ride this round's close (the worklog R400 entry
+carries the full gate evidence).

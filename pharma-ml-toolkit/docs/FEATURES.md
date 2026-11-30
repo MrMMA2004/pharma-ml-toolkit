@@ -14,7 +14,7 @@ state current Studio capabilities or feature parity. See
 [frontend development notes](../frontend/README.md), [Part 5 audit](PART5_PHASE0_AUDIT.md),
 and [test profiles](TEST_PROFILES.md) for current scope and bounded evidence.
 Matrix inputs were frozen at v1.2.167 (`9130c6b`); the inventory itself ships
-with v1.2.270 (the
+with v1.2.271 (the
 r315 Phase-4 search/job-center/workspace rows and the Phase-5 glossary/
 presets/doctor rows are registry-level additions, not matrix changes;
 r312 added the `/api/v1/model-evaluation` conformal + coverage family and
@@ -63,7 +63,10 @@ the r304 architecture-hygiene guard (`tests/test_architecture_hygiene.py`,
 472 tests: the duplicate-symbol map, the library-surface import graph,
 the mabel/noael parity grid, the SBOM artifact pins) re-trued the
 collection to 8,362 — no matrix row changed: the retired surfaces were
-never matrix rows). The §5
+never matrix rows; the r400 round consolidated the eight-group
+round-evidence-screenshots duplicate class — 10 byte-identical
+round-artifact twins retired with one canonical copy kept per group,
+a docs-tree change, not a matrix row). The §5
 nine-card mapping (§10 below) was
 derived live at v1.2.169.
 

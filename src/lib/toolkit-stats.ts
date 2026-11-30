@@ -182,8 +182,14 @@
     batch-2 hygiene pins (tests/test_repository_hygiene.py, 4 guards
     total: the snapshot-stays-removed guard + the subject-tree-intact
     guard join the r398 pair); collection measured live 7,974 tests
-    tree + 931 doctests. */
-export const SHIPPED_TEST_COUNT = 8905;
+    tree + 931 doctests.
+
+    r400 re-true (measurement-last): 8,905 -> 8,907 -- +2 exactly the
+    batch-3 hygiene pins (tests/test_repository_hygiene.py, 6 guards
+    total: the evidence-screenshot twins-stay-removed guard + the
+    canonical-copies-intact guard join the batch-1/batch-2 quartet);
+    collection re-measured live at the r400 terminal. */
+export const SHIPPED_TEST_COUNT = 8907;
 
 /*  r366 (the part18 all-phases verification pass, the owner-directed
     firing): the collection re-measured LIVE at the r365 terminal
@@ -576,7 +582,7 @@ export const SHIPPED_COMPONENT_TEST_COUNT = 674;
     walk-excluded scratch/, the 267->268 zip churn net 0; the +20,345
     bytes = the round's content growth incl. the shipped 268 zip
     over the removed 267). */
-export const SHIPPED_FILE_COUNT = 2015;
+export const SHIPPED_FILE_COUNT = 2011;
 
 /*  r399 re-true (measurement-last, the batch-2 round's final
     measurement, twice-verified): 2,029 -> 2,015 -- the walk now
@@ -592,6 +598,24 @@ export const SHIPPED_FILE_COUNT = 2015;
     the 269->270 zip churn across the two in-walk homes is net 0;
     the round adds no toolkit-subtree file. The pin is now
     git-reconcilable: the number equals the tracked file set. */
+
+/*  r400 FINAL re-true (the interactive close-out, post-ship): the
+    walk replica re-measured at the batch-3 terminal AFTER the final
+    doc edits (the reorg report's walk-arithmetic corrections + the
+    ledger round-record + the CHANGELOG carrier list) -- 641,760 ->
+    641,960 (+200: the concurrent's 18:57 reading predates the final
+    doc truing); files 2,011 verified (git ls-files reconcilable);
+    tests 8,907 verified (7,976 + 931, the +2 = the batch-3 pins). */
+
+/*  r400 re-true (measurement-last, the batch-3 round's final
+    measurement): 2,015 -> 2,011 -- exactly the four retired
+    evidence-screenshot twins inside the toolkit subtree (the 3
+    docs/gui/screenshots pins-mobile rounds r314/316/317 keep r318
+    + the 1 toolkit download/ pg131 all-on twin keeps the toggles
+    base); the other six retirees live under root download/ (never
+    walked). The pin stays git-reconcilable: git ls-files
+    pharma-ml-toolkit = 2,011 at the batch-3 terminal; the six
+    root-home retirees do not touch this number. */
 
 /*  r366 re-true (measurement-last): the offline census replica
     re-walked the toolkit tree at the r365 terminal AFTER this
@@ -921,7 +945,7 @@ export const SHIPPED_FILE_COUNT = 2015;
     which EQUALS the tracked toolkit tree exactly (git ls-files
     pharma-ml-toolkit = 2,015 -- the r398 pin's 2,029 included the
     same transient class). The pin is now git-reconcilable. */
-export const SHIPPED_SOURCE_LINES = 641760;
+export const SHIPPED_SOURCE_LINES = 641960;
 
 /*  r366-continuation re-true (measurement-last): the firing's
     close-out correction (the drift-guard figure 202 -> 130 and the

@@ -1,3 +1,61 @@
+## [1.2.271] — 2026-11-30 — round 400 (MASTER_PROMPT part22: the Stage D batch-3 evidence-screenshot consolidation)
+
+- **G-5 batch 3 — the evidence-screenshot consolidation (part22 Phase 5 /
+  Stage D batch 3)**: the 8-group `round evidence screenshots` duplicate
+  class (the r399 content-hash census; 16 files) resolved — exactly the
+  batch the r398/r399 queued map classed. One canonical copy kept per
+  group, the 10 byte-identical round-artifact twins retired: the
+  docs-asset keep-side where one exists
+  (`docs/assets/web-console-v1.2.161.png` over `download/home-r249.png`
+  — the PART5-baseline-referenced asset), else the sibling-consistent
+  evidence home (the toolkit `download/` pg-evidence convention), the
+  base name, or the terminal round of a same-home sequence (the
+  r314/r316/r317/r318 pins-mobile quadruplet keeps r318; each retired
+  copy remains inside its round's shipped zip v1.2.238-240 and pinned
+  by its round's build_zip must-carry manifest).
+- **The §8.4 reference sweep + the §8.5 preflight** (kept, reproducible
+  — `scratch/r400_preflight_batch3.py`): current zip builders, tests,
+  CI workflows, and docs markdown carry ZERO live references to any of
+  the 16 candidates; every one of the 10 retired files is
+  sha256-identical to its keep-side twin and a tracked blob at the
+  pre-removal commit `62bd6136` (the r399-addendum terminal) —
+  byte-for-byte restorable. The owner's `upload/` screenshot pair is
+  explicitly out of scope (user data, part22 §8.3).
+- **Regression pins extended — `tests/test_repository_hygiene.py`**
+  (two new `checkout_only` guards, 6 total): the retired twins stay
+  removed and the canonical copies stay tracked — both directions
+  pinned before the batch rides a push.
+- **Census regenerated measurement-last**
+  (`scratch/build_file_inventory_r400.py`, re-run at the r400
+  terminal): **3,459 tracked files, 47 duplicate groups = 5
+  intentional + 42 reviewable, the screenshot class at 0 groups
+  (resolved)**. The r399 terminal honestly reconciled in the same
+  measurement: the true tree was 3,462 tracked files (the close-out's
+  "3,481" was a mid-round index reading carrying 19 transient entries
+  — the same class the r399 addendum's CORRECTION 1 trued for the
+  shipped-file count). The terminal arithmetic: 3,462 − 10 retired
+  twins + 2 new batch-3 pins + 5 round-tooling scripts staged after
+  the first census run (the suite runner, the ship builder, the two
+  gate retry runners, the writer's final r-z runner) = 3,459 exactly.
+  The intentional groups 6 → 5: the one-zip-per-home retention turns
+  the release-zip ship-home group into a tracked singleton.
+- **Version-carrier lockstep** swept 1.2.270 → 1.2.271 across every
+  carrier (VERSION, pyproject, `__init__`, Cargo.toml, tauri.conf.json,
+  version_info.txt — the numeric filevers/prodvers quadruple initially
+  missed by the sweep and caught live by the test_windows_pipeline
+  lockstep guard, the SBOM, the frontend version.ts, the frontend
+  package.json — the ninth carrier, caught live by the
+  test_frontend_settings lockstep guard mid-gate and realigned before
+  the re-run — the root web `toolkit-version.ts` carrier, bumped
+  mid-leg by the concurrent writer session and caught by the
+  test_documentation_consistency guard on the next a-l pass, and the
+  FEATURES.md freeze stamp, caught by the feature-inventory guard) —
+  three of the nine fixes landed mid-gate because the round ran as two
+  concurrent sessions on one worktree (the r304/r399 dual-agent class,
+  honestly recorded in the worklog); the docs-tree composition delta
+  (3 retired pins-mobile shots, 36,180 B) rides the zip per the
+  standing tree-changed ship policy.
+
 ## [1.2.270] — 2026-11-30 — round 399 (MASTER_PROMPT part22: the Stage D batch-2 WIP-snapshot removal)
 
 - **G-5 batch 2 — the superseded WIP snapshot removal (part22 Phase 5 /
