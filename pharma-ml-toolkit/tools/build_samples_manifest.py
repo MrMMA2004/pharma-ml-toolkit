@@ -33,7 +33,7 @@ from pathlib import Path
 TOOLKIT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOOLKIT / "src"))
 
-from pharmaml.api.routes.samples import _CATALOG, _samples_root  # noqa: E402
+from pharmaml.api.routes.samples import _CATALOG, _samples_root
 
 
 def build() -> dict:

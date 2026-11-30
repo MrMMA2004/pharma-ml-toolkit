@@ -127,7 +127,7 @@ def _gpu_via_pynvml() -> list[dict] | None:
     verbatim. ``None`` when the interface is absent (the caller falls
     back, never fabricates)."""
     try:
-        import pynvml  # noqa: PLC0415 — optionality is the designed state
+        import pynvml
 
         pynvml.nvmlInit()
     except Exception:  # noqa: BLE001 — absent interface is an answer
@@ -182,7 +182,7 @@ def _gpu_via_nvidia_smi() -> list[dict] | None:
     fails, or answers nothing parseable (§1.3: handle missing drivers
     and unsupported hardware without crashing the monitor)."""
     try:
-        proc = subprocess.run(  # noqa: S603 — fixed argv, no shell
+        proc = subprocess.run(
             [
                 "nvidia-smi",
                 f"--query-gpu={','.join(_SMI_FIELDS)}",

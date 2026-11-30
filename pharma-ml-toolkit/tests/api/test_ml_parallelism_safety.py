@@ -84,7 +84,11 @@ class TestFactoryDefaultsAreSequential:
                 continue
             try:
                 estimator = build_model(key, task)
-            except Exception:  # noqa: BLE001 — registry says available
+            except Exception as exc:  # noqa: BLE001 — registry says available
+                # S112 honesty: the skip is RECORDED, never a silent
+                # continue — a registry that lies about availability
+                # surfaces in the audit output
+                print(f"factory audit skipped {key}/{task}: {exc}")
                 continue
             param = _INTERNAL_PARAM.get(key)
             if param is None:
@@ -237,8 +241,6 @@ class TestRealNestedParallelism:
             "random_forest", "classification", X, y,
             tune=False, n_jobs=-1,
         )
-        import os
-
         block = result.parallelism
         assert block["requested"] == -1
         assert block["executed"] >= 1

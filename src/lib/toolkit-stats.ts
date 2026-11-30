@@ -189,7 +189,13 @@
     total: the evidence-screenshot twins-stay-removed guard + the
     canonical-copies-intact guard join the batch-1/batch-2 quartet);
     collection re-measured live at the r400 terminal. */
-export const SHIPPED_TEST_COUNT = 8907;
+/*  r402 re-true (measurement-last, part23 Stage A): 8,907 -> 8,956 --
+    +49 exactly the four part23 Stage-A regression suites
+    (test_artifact_cors_exposure 5, test_ml_parallelism_safety 22,
+    test_samples_packaging 13, test_system_telemetry 9) over +4
+    files (513 -> 517); collection re-measured live at the r402
+    terminal, twice-stable. */
+export const SHIPPED_TEST_COUNT = 8956;
 
 /*  r366 (the part18 all-phases verification pass, the owner-directed
     firing): the collection re-measured LIVE at the r365 terminal
@@ -582,7 +588,13 @@ export const SHIPPED_COMPONENT_TEST_COUNT = 674;
     walk-excluded scratch/, the 267->268 zip churn net 0; the +20,345
     bytes = the round's content growth incl. the shipped 268 zip
     over the removed 267). */
-export const SHIPPED_FILE_COUNT = 2011;
+/*  r402 re-true (measurement-last): 2,011 -> 2,019 -- +8 exactly the
+    part23 Stage-A additions (src/pharmaml/ml/parallelism.py, the four
+    Stage-A test files, tools/build_samples_manifest.py,
+    examples/samples_manifest.json, docs/QA/
+    PART23_BASELINE_AND_REPRODUCTION.md); the walk and git ls-files
+    agree at 2,019. */
+export const SHIPPED_FILE_COUNT = 2019;
 
 /*  r399 re-true (measurement-last, the batch-2 round's final
     measurement, twice-verified): 2,029 -> 2,015 -- the walk now
@@ -945,7 +957,12 @@ export const SHIPPED_FILE_COUNT = 2011;
     which EQUALS the tracked toolkit tree exactly (git ls-files
     pharma-ml-toolkit = 2,015 -- the r398 pin's 2,029 included the
     same transient class). The pin is now git-reconcilable. */
-export const SHIPPED_SOURCE_LINES = 641960;
+/*  r402 re-true (measurement-last): 641,960 -> 644,055 (+2,095 = the
+    part23 Stage-A content: the parallelism policy module + the four
+    regression suites + the samples manifest + the GPU telemetry lane
+    + the baseline/reproduction document); the replica walk
+    re-measured live at the r402 terminal. */
+export const SHIPPED_SOURCE_LINES = 644055;
 
 /*  r366-continuation re-true (measurement-last): the firing's
     close-out correction (the drift-guard figure 202 -> 130 and the

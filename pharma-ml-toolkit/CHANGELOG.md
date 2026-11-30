@@ -1,3 +1,63 @@
+## [1.2.272] — 2026-12-01 — round 402 (MASTER_PROMPT part23: Stage A — the P0 runtime recovery)
+
+- **Phase 0 (the read-only baseline, recorded before any modification)**:
+  `docs/QA/PART23_BASELINE_AND_REPRODUCTION.md` — HEAD 2f008e83 /
+  v1.2.271 / release v1.2.265, the six deployment layers distinguished,
+  and ALL FOUR Stage-A root causes confirmed with file:line evidence:
+  RC-1 the sidecar spec's datas never shipped `examples/data` and the
+  `parents[4]` resolver is meaningless in a onedir tree; RC-2 the
+  model factories hardcoded `n_jobs=-1` against the API's `n_jobs=1`
+  default (CatBoost's own `thread_count` default is every core) with
+  no native-thread control; RC-3 psutil absent from the installer
+  dependency set so the installed monitor ran the disk-only stdlib
+  fallback; RC-4 the CORS middleware lacked `expose_headers` so the
+  Tauri WebView could not read the digest contract.
+- **RC-4 (digest mismatch)**: `expose_headers` added to the API's
+  CORS middleware (ETag / X-Artifact-SHA256 / X-Artifact-Kind /
+  X-Zip-Version) — the cross-origin digest contract is readable from
+  the `tauri.localhost` origin; 5 regression tests including the
+  preflight lane, the foreign-origin refusal, and the exact-bytes
+  independent recompute.
+- **RC-3 (resource monitor)**: `psutil==7.2.2` in
+  `packaging/windows/installer-requirements.txt` + the spec
+  hiddenimports (the disk-only installed app closed); the GPU
+  telemetry lane added (part23 §1.3): optional pynvml with ONE
+  bounded `nvidia-smi` fallback probe, the honest unavailable state
+  carrying the telemetry-vs-compute distinction, `[Not Supported]`
+  power stays null — never fabricated; the frontend `GpuBlock`
+  contract extended (devices/source/reason) with the panel device
+  rows; 9 API tests + 4 vitest pairs.
+- **RC-1 (demo datasets)**: the frozen-aware `_samples_root()`
+  resolver (`sys._MEIPASS` first, the source walk fallback, PEP-562
+  `SAMPLES_DIR` compatibility); `examples/data` +
+  `examples/samples_manifest.json` shipped in the spec datas; the
+  manifest built by `tools/build_samples_manifest.py` (17 entries,
+  per-file size + sha256 + type + workflows) and validated at first
+  catalog access — one corrupted or missing file is a per-file
+  diagnostic, never a hidden entry; 13 packaging tests including the
+  frozen-lane simulation.
+- **RC-2 (ML worker termination)**: the ONE parallelism policy
+  (`src/pharmaml/ml/parallelism.py`): the memory-aware
+  `resolve_training_parallelism` (the route's private resolver
+  absorbed — the library and the API can never drift), the
+  `INTERNAL_PARALLELISM_PARAM` audit table (n_jobs for
+  RF/ET/XGB/LightGBM, thread_count for CatBoost), and the
+  threadpoolctl native-thread budget; the seven `n_jobs=-1` factory
+  sites and CatBoost's default made safe-sequential; `train_model`
+  default `-1` -> `1` with the estimator-internal parameter riding
+  the SAME resolved count (explicit user pins win); `compare_models`
+  under the same policy; `TrainingResult.parallelism` reports
+  requested/effective/internal/native; the provenance `cv_n_jobs`
+  hardcode `-1` replaced by the ACTUAL count; 22 real-estimator
+  regression tests (LR/RF/ET/XGB/LGBM/CatBoost + multi-fold
+  GridSearchCV + repeated runs + low-memory clamps + the route
+  advisory).
+- **The n_jobs UI explanation** (MLPage): the safe-default and the
+  guard's promise stated at the control.
+- **Honest BLOCKED labeling**: every Windows-only and GPU-hardware
+  acceptance leg (frozen sidecar, EXE/MSI, clean-machine install,
+  GPU execution) is BLOCKED in this Linux sandbox — never claimed.
+
 ## [1.2.271] — 2026-11-30 — round 400 (MASTER_PROMPT part22: the Stage D batch-3 evidence-screenshot consolidation)
 
 - **G-5 batch 3 — the evidence-screenshot consolidation (part22 Phase 5 /
