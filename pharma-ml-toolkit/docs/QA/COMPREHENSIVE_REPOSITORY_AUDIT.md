@@ -166,10 +166,10 @@ before any fix, then both confirmed defects fixed end to end:
 | Phase 2 (backend source audit) | **PARTIALLY INHERITED** — the part20 §6 full-read and the part15 §13 matrix stand as the layer records; part22's function-by-function pass rides the next rounds |
 | Phase 3 (traceability) | **PARTIALLY INHERITED** — BACKEND_FRONTEND_TRACEABILITY.md (the corrected 149-operation census) + CAPABILITY_INTEGRATION_MATRIX.md; the part22 re-derivation rides the next rounds |
 | Phase 4 (defect discovery/remediation) | **Stage B DONE for the named targets** (D-11/D-12/D-13, §5.2); the full Python/React/Rust/security sweep rides the next rounds |
-| Phase 5 (repository organization) | **THE INVENTORY DELIVERED (r396)** — `docs/ARCHITECTURE/REPOSITORY_FILE_INVENTORY.md` (§8.1: all 3,674 tracked files classified, §8.5 content-hash duplicate census = 15 intentional + 179 reviewable groups with named dispositions, §8.7 gate checklist; generator `scratch/build_file_inventory_r396.py`, reproducible). `REPOSITORY_STRUCTURE.md` (r395) is the navigation layer. Move/consolidation batches ride future rounds under the §8.4 rules — none performed yet (no-move round by design) |
+| Phase 5 (repository organization) | **THE INVENTORY DELIVERED (r396) + STAGE D BATCH 1 LANDED (r398)** — `docs/ARCHITECTURE/REPOSITORY_FILE_INVENTORY.md` (§8.1 per-file census, regenerated per batch; r398 post-batch: 3,567 tracked files, §8.5 census = 13 intentional + 91 reviewable groups with named dispositions, §8.7 gate checklist; generator `scratch/build_file_inventory_r398.py`, reproducible). `REPOSITORY_STRUCTURE.md` (r395) is the navigation layer. **Batch 1 (r398): the G-5 mirror removal** — the 118-file `scratch/ml-codes-extract/` dev-time mirror removed after the §8.4 sweep + §8.5 content-safety preflight (zero unique content; batch record in `docs/QA/REPOSITORY_REORGANIZATION_REPORT.md`; regression pins in `tests/test_repository_hygiene.py`). The remaining batches (WIP snapshot, evidence screenshots, reference PDFs) ride future rounds |
 | Phase 6 (documentation reconciliation) | **STARTED** — PROJECT_AUDIT_PROGRESS.md labeled historical with current-doc pointers; the CAPABILITY_INTEGRATION_MATRIX r395 addendum; DEFECT_REGISTER r395 rows; full metric recomputation rides the ship ritual each round |
 | Phase 7 (feature-gap report) | **DONE (r396)** — `docs/QA/FEATURE_GAP_AND_IMPROVEMENT_REPORT.md`: the covered-ground table (evidence-pointed) + the nine-gap register (G-1..G-9, P0–P3, blocked items named as such; no open P0 code defects). **G-4 (the top implementable item) IMPLEMENTED r397** — see §5.6 |
-| Phases 8-12 | PENDING in part (references ride per-adoption; the test strategy + Windows verification + workflow-maintenance layers continue riding the standing gates/rituals; **Phase 11's CI-reliability layer: the G-4 component-lane timeout fix + the studio-frontend job bound landed r397**, the hosted-runner proof rides the live CI runs; Stage C/D move batches + the reorganization/final reports ride future rounds) |
+| Phases 8-12 | PENDING in part (references ride per-adoption; the test strategy + Windows verification + workflow-maintenance layers continue riding the standing gates/rituals; **Phase 11's CI-reliability layer: the G-4 fix landed r397 AND the hosted proof landed** — the r397-addendum push `ecf6df5d` verified live r398: CI run 46442980081 success, all 19 check-runs green including the Studio frontend lane under the new headroom + the GitHub page job post carrier-fix; Stage D's remaining move batches + the reorganization/final reports ride future rounds) |
 
 ### 5.4 Environmental blockers (recorded honestly, part22 §Final)
 
@@ -177,7 +177,7 @@ No cargo/rustc in this sandbox (the Rust fixes are source-verified
 only — compile rides the windows-release runner); no Windows machine
 (clean-machine acceptance stays owner-side, the standing blocker);
 installer signing stays certificate-gated; the ZAP deep scan stays on
-its Monday slot. No release fired in r395 or r396 (part22 §Stage F:
+its Monday slot. No release fired in r395 through r398 (part22 §Stage F:
 "Do not create a new release unless separately authorized").
 
 ### 5.5 Round 396 record (the 189th run — Phase 5 inventory + Phase 7 report)
@@ -233,3 +233,32 @@ proof rides the next live CI runs on `main`; nothing weakened, no
 test skipped, no local behavior changed. The gap report's G-4 row and
 P0 assessment trued to IMPLEMENTED. The full round narrative lives in
 the worklog R397 entry.
+
+### 5.7 Round 398 record (the 191st run — the G-5 consolidation, Stage D batch 1)
+
+Opened CLEAN (no rollback recovery this round: local main == the
+durable origin/main `ecf6df5d`, the worktree zero-modification). The
+G-4 hosted proof verified live first (via the API, the token in
+headers only): the r397-addendum push's CI run 46442980081 —
+**conclusion success, all 19 check-runs green** including the Studio
+frontend lane under the new timeout headroom and the GitHub page job
+(the README carrier fix verified by the live workflow). Then the
+round's main work — **the G-5 batch**: the §8.4 reference sweep
+(zero imports/tests/CI/build references to the mirror; scratch/ is
+zip-excluded and web-walk-excluded by design) + the §8.5
+content-safety preflight (`scratch/g5_preflight_r398.py`: every one
+of the 118 mirror files sha256-identical to a canonical copy under
+extracted/ or upload/ — zero unique content) → the removal
+(`git rm -r -- scratch/ml-codes-extract`, pre-removal commit
+`ecf6df5d` recorded as the lossless restore point) → the census
+regenerated measurement-last (`build_file_inventory_r398.py`: 3,567
+post-batch / 3,573 final-tree tracked files; reviewable groups
+179 → 91; the mirror class row now
+RESOLVED with the revert-warning disposition) → the batch record
+(`docs/QA/REPOSITORY_REORGANIZATION_REPORT.md`, the part22 §16
+deliverable, with the queued-batches map) → the regression pins
+(`tests/test_repository_hygiene.py`: the mirror stays removed + the
+canonical owner homes stay intact). The gap report's G-5 row and P0
+assessment trued. Shipped-surface-neutral by proof: the release zips
+and the web tree walk never included the mirror. The full round
+narrative lives in the worklog R398 entry.

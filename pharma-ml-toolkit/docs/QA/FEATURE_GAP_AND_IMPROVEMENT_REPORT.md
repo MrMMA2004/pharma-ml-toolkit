@@ -106,15 +106,36 @@ this report is the Phase-7 standing layer.
   next real CI runs on `main`; no assertion was weakened, no test
   skipped, and the headroom changes no local behavior.
 
-### G-5 (P2, hygiene) — The owner-research mirror duplicates (104 content groups)
+### G-5 (P2, hygiene) — The owner-research mirror duplicates (104 content groups) — MIRROR REMOVED (r398)
 
-* **Problem**: the §8.1 inventory (this round) surfaced 104 exact-dup
+* **Problem**: the §8.1 inventory (r396) surfaced 104 exact-dup
   groups mirroring the owner's research material between `extracted/`
   and the dev-time `scratch/ml-codes-extract/` extraction (+1 toolkit
   WIP snapshot group).
 * **Disposition**: consolidation candidate under the §8.4 rules (user
   data itself is never deleted; only the dev-mirror copies would go).
 * **Complexity**: low but reference-sweep-gated (future batch).
+* **Implemented fix (round 398, part22 Phase 5 / Stage D batch 1)**:
+  the 118-file `scratch/ml-codes-extract/` mirror removed after the
+  full §8.4 reference sweep (zero imports/tests/CI/build references —
+  `scratch/` is zip-excluded and web-walk-excluded by design) and the
+  §8.5 content-safety preflight (`scratch/g5_preflight_r398.py`:
+  every mirror file sha256-identical to a canonical copy under
+  `extracted/` or `upload/` — zero unique content lost). The census
+  regenerated measurement-last (`scratch/build_file_inventory_r398.py`):
+  tracked files 3,685 → 3,567 post-batch (the final commit tree
+  measures 3,573 with the round's companion files); reviewable dup
+  groups 179 → 91 (−88 dissolved; the 16 residual groups are
+  canonical owner-material internal dups between `extracted/` and
+  `upload/` — user data, kept and documented). Batch evidence:
+  `docs/QA/REPOSITORY_REORGANIZATION_REPORT.md` batch 1. Regression
+  pins: `tests/test_repository_hygiene.py` (the mirror stays removed
+  + the canonical homes stay intact).
+* **Status**: **PARTIALLY IMPLEMENTED** — the mirror (the named G-5
+  scope) is done; the companion WIP snapshot group
+  (`scratch/r315-wip/`, 95 files, census-classed "review") is queued
+  as batch 2 with its own preflight (git-history recoverability, not
+  content duplication, is its safety argument).
 
 ### G-6 (P2, product) — D-13: four typed frontend service methods remain consumer-less
 
@@ -157,12 +178,15 @@ ride the next authorized release fire + the owner's Windows checklist),
 D-13 is DOCUMENTED-kept, and the security surface is OWASP-mapped
 (`tests/api/test_penetration_security.py`, 67 legs) with the ZAP deep
 scan on its standing Monday cadence. The remaining P1s are all
-environment-gated (G-1..G-3); the former top implementable item G-4
-(the CI timeout true) is **IMPLEMENTED (r397)** — the next
-implementable items are G-4-adjacent CI hardening as evidence
-accumulates from live runs, then G-5 (the mirror consolidation, §8.4-
-gated) and the P3s.
+environment-gated (G-1..G-3); G-4 (the CI timeout true) is
+**IMPLEMENTED (r397) with the hosted proof landed** (the r397-addendum
+push ecf6df5d: all 19 check-runs green including the Studio frontend
+lane under the new headroom + the GitHub page job post carrier-fix);
+G-5's named scope (the mirror) is **DONE (r398, Stage D batch 1)** with
+the WIP snapshot queued as batch 2 — the next implementable items are
+the remaining census batches (evidence screenshots, the WIP snapshot)
+and the P3s (G-7..G-9).
 
-— round 396 (G-4 closed round 397); maintain alongside the part22
-execution ledger
+— round 396 (G-4 closed round 397; G-5's mirror closed round 398);
+maintain alongside the part22 execution ledger
 (`docs/QA/COMPREHENSIVE_REPOSITORY_AUDIT.md` §5) and the defect register.

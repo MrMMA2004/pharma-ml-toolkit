@@ -1,3 +1,44 @@
+## [1.2.269] — 2026-11-30 — round 398 (MASTER_PROMPT part22: the G-5 consolidation, Stage D batch 1)
+
+- **G-5 — the owner-research mirror removal (part22 Phase 5 / Stage D
+  batch 1, the first reorganization batch)**: the 118-file
+  `scratch/ml-codes-extract/` dev-time extraction mirror removed
+  (16,012 lines) after the full §8.4 reference sweep (zero
+  imports/tests/CI/build references — `scratch/` is zip-excluded and
+  web-walk-excluded by design) and the §8.5 content-safety preflight
+  (`scratch/g5_preflight_r398.py`: every mirror file sha256-identical
+  to a canonical copy under `extracted/` or `upload/` — zero unique
+  content lost; user data never deleted). Pre-removal commit
+  `ecf6df5d` recorded as the lossless restore point. The §8.1 census
+  regenerated measurement-last (`scratch/build_file_inventory_r398.py`):
+  3,567 tracked files; reviewable duplicate groups 179 → 91 (−88
+  dissolved; the 16 residual groups are canonical owner-material
+  internal dups — kept and documented).
+- **New deliverable — `docs/QA/REPOSITORY_REORGANIZATION_REPORT.md`**
+  (part22 §16): the running batch record — batch 1's §8.4 sweep, §8.5
+  safety proof, census delta, shipped-surface neutrality proof, and
+  the queued-batches map (the WIP snapshot, evidence screenshots,
+  reference PDFs).
+- **Regression pins — `tests/test_repository_hygiene.py`** (two
+  `checkout_only` guards): the mirror stays removed (a resurrection —
+  the sandbox-recycle ghost class — turns the suite red before it
+  rides a push) and the owner's canonical homes stay intact
+  (`extracted/` ≥ 100 tracked, `upload/extracted_*` ≥ 20 tracked).
+- **G-4 hosted proof landed, verified live this round**: the
+  r397-addendum push `ecf6df5d`'s CI run 46442980081 — conclusion
+  success, **all 19 check-runs green** including the Studio frontend
+  lane under the new `--testTimeout=30000 --hookTimeout=30000`
+  headroom and the GitHub page job (the README carrier fix verified
+  by the live workflow). The gap report's G-4/G-5 rows and P0
+  assessment trued; the part22 execution ledger's §5.3/§5.7 records
+  appended.
+- **Version-carrier lockstep** swept 1.2.268 → 1.2.269 across every
+  carrier (VERSION, pyproject, the dunder, frontend package.json +
+  lockfile + version.ts, src-tauri Cargo.toml + tauri.conf.json, the
+  web SHIPPED_TOOLKIT_VERSION, the README badge + checkout line, the
+  sbom, version_info's quadruple + strings, the FEATURES freeze-stamp,
+  this CHANGELOG lead).
+
 ## [1.2.268] — 2026-11-30 — round 397 (MASTER_PROMPT part22: the G-4 CI-reliability fix)
 
 - **G-4 — the CI component-lane timeout headroom (the queued reviewed

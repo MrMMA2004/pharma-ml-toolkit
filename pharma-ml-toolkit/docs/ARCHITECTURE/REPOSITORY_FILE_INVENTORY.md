@@ -1,9 +1,12 @@
 # REPOSITORY_FILE_INVENTORY — part22 §8.1 (Phase 5's per-file census)
 
-Generated round 396 (the 189th recorded run — MASTER_PROMPT part22
-continuation) from the live tracked tree at `43d0a71633bb`,
-2026-11-30 11:40 UTC. Generator:
-`scratch/build_file_inventory_r396.py` (rerun to regenerate). Method:
+Generated round 398 (the 191st recorded run — MASTER_PROMPT part22
+continuation, the G-5 consolidation round) from the live tracked
+tree at `ecf6df5d84f0` (post-batch: the 118-file scratch/ml-codes-extract
+dev-time mirror removed this round; the r396 pre-batch census remains
+in git history as the baseline),
+2026-11-30 15:50 UTC. Generator:
+`scratch/build_file_inventory_r398.py` (rerun to regenerate). Method:
 `git ls-files -z` (every tracked file, unicode paths verbatim) +
 content-sha256 duplicate detection (§8.5). The per-file `purpose`
 column is derived from the file's own content (first module
@@ -15,18 +18,18 @@ for the path-critical carriers.
 
 ## 1. Summary
 
-- **Tracked files: 3674** (1,147,144,657 B total)
+- **Tracked files: 3573** (1,145,644,498 B total)
 - The three application surfaces (part22 §2): the Python toolkit + FastAPI backend, the React/Tauri desktop app, the root Next.js Web Console — plus the ship homes, the owner's uploaded research material, and the sandbox environment layer.
 
 ### 1.1 By owning surface
 
 | Owning surface | Files | Section reference note (import/build/CI) |
 | --- | ---: | --- |
-| sandbox-env | 1522 | The working-environment layer (scratch/ round tooling, scripts/, skills/, .zscripts/, agent-ctx/, repo-clones/, screenshots/, mini-services/, root tests/ + examples/): dev-only, excluded from the release zips by the builder's composition rules; scratch/100runs-counter.json is pinned by the ledger-agreement guard. |
-| ship-homes | 448 | The zip ship homes of the six-home ritual (repo download/ + dist-archive/, toolkit download/ + dist-archive/, upload/, offsite). Byte-identical per version, sha256-recorded in the worklog; retention-trimmed to the newest set. The durable record for older versions = GitHub tags/releases. |
+| sandbox-env | 1413 | The working-environment layer (scratch/ round tooling, scripts/, skills/, .zscripts/, agent-ctx/, repo-clones/, screenshots/, mini-services/, root tests/ + examples/): dev-only, excluded from the release zips by the builder's composition rules; scratch/100runs-counter.json is pinned by the ledger-agreement guard. |
+| ship-homes | 452 | The zip ship homes of the six-home ritual (repo download/ + dist-archive/, toolkit download/ + dist-archive/, upload/, offsite). Byte-identical per version, sha256-recorded in the worklog; retention-trimmed to the newest set. The durable record for older versions = GitHub tags/releases. |
 | toolkit-backend | 318 | Imported as the `pharmaml` package (pyproject entry). Build: the PyInstaller sidecar spec (`packaging/`). CI: ci.yml backend gates + the release runner's unit/API gates + the freeze verification. Tests: `tests/` discovers via testpaths; doctests collected from these modules (931 items at r395). |
-| toolkit-tests | 299 | Discovered by pytest testpaths (`tests/`); the ten-chunk gate runs them in legs; CI: ci.yml backend gate + the release runner. Never shipped in the zip. |
-| toolkit-docs | 228 | Referenced by docs/INDEX.md (generated module index), README links, and `tests/test_documentation_consistency.py` (the deliverable-set + ledger guards). Historical layers labeled HISTORICAL in place (part22 Phase 6 rule). |
+| toolkit-tests | 300 | Discovered by pytest testpaths (`tests/`); the ten-chunk gate runs them in legs; CI: ci.yml backend gate + the release runner. Never shipped in the zip. |
+| toolkit-docs | 231 | Referenced by docs/INDEX.md (generated module index), README links, and `tests/test_documentation_consistency.py` (the deliverable-set + ledger guards). Historical layers labeled HISTORICAL in place (part22 Phase 6 rule). |
 | toolkit-frontend | 200 | Built by Vite (`frontend/package.json` scripts); typed by tsc; tested by the vitest component lane + the Python drift guards `tests/test_frontend_*.py`. CI: ci.yml component lane + the release runner's frontend gates. |
 | web-console | 162 | The root Next.js app: built by `bun run dev`/next build; linted by eslint.config.mjs; prisma/schema.prisma + db/custom.db are its data layer; public/ its static assets; Caddyfile the sandbox gateway. CI: the web lane. |
 | owner-uploads | 161 | The owner's uploaded research material (upload/, extracted/ -- Persian-named ML research code, reference PDFs, engine copies). USER DATA: never modified, never deleted, never shipped in release zips; tracked for provenance. |
@@ -44,12 +47,12 @@ for the path-critical carriers.
 
 | Class | Files |
 | --- | ---: |
-| tooling/env | 997 |
+| tooling/env | 888 |
 | source | 579 |
 | tooling (toolkit-internal scratch) | 518 |
-| archive (release zip) | 448 |
-| test | 397 |
-| doc | 245 |
+| archive (release zip) | 452 |
+| test | 398 |
+| doc | 248 |
 | user material (research code/data/references) | 161 |
 | legacy (quarantined) | 154 |
 | data | 45 |
@@ -71,17 +74,17 @@ for the path-critical carriers.
 
 | Ext | Files |
 | --- | ---: |
-| py | 1703 |
-| png | 652 |
-| md | 257 |
+| py | 1601 |
+| png | 656 |
+| md | 260 |
 | tsx | 204 |
 | ts | 187 |
-| txt | 187 |
+| txt | 184 |
 | json | 108 |
 | xml | 45 |
 | sh | 41 |
-| ipynb | 37 |
 | zip | 36 |
+| ipynb | 35 |
 | csv | 30 |
 | dlg | 26 |
 | glg | 26 |
@@ -94,8 +97,8 @@ for the path-critical carriers.
 
 ## 2. Duplicate detection (§8.5, content-hash exact)
 
-Exact content duplicates (identical sha256): **194
-groups** covering 478
+Exact content duplicates (identical sha256): **104
+groups** covering 270
 file entries. Each group is dispositioned: intentional (the ship
 ritual's zip homes keep byte-identical copies per version; the
 executed notebooks and their `*_no_output` twins share cells by
@@ -103,7 +106,7 @@ design; engine binaries are copied between the toolkit bundle and
 the owner's upload material) or reviewable (any other identical
 content).
 
-### 2.1 Intentional duplicate classes (15 groups)
+### 2.1 Intentional duplicate classes (13 groups)
 
 | sha256 (16) | Copies | Class |
 | --- | ---: | --- |
@@ -113,24 +116,22 @@ content).
 | `bfc83eee6f1241ed…` | 4 | release zip × ship homes |
 | `bbb28d3a382a80f9…` | 4 | release zip × ship homes |
 | `67c3ae0c0da7f6f2…` | 4 | release zip × ship homes |
-| `5383f6781dac386e…` | 4 | release zip × ship homes |
+| `1607b51b2be5dc24…` | 4 | release zip × ship homes |
 | `1d92ea21a1b815cc…` | 3 | release zip × ship homes |
 | `e0c4b2715e0c1a74…` | 3 | engine binary copies |
-| `d6e499206b7d87a9…` | 2 | notebook twin pair |
-| `99d2be91136f4157…` | 2 | notebook twin pair |
 | `36c0b16c04d7df8e…` | 2 | engine binary copies |
 | `797efce687d1ae82…` | 2 | engine binary copies |
 | `ec7a0d40cad1a103…` | 2 | engine binary copies |
 | `62947a93075e394f…` | 2 | engine binary copies |
 
-### 2.2 Reviewable duplicates (179 groups)
+### 2.2 Reviewable duplicates (91 groups)
 
 The reviewable groups fall into these named classes:
 
 | Class | Groups | Disposition |
 | --- | ---: | --- |
-| the owner-research mirror (extracted/ ↔ scratch/ml-codes-extract/ ↔ upload/ extraction copies) | 104 | future consolidation batch candidate: the owner's material stays canonical under upload/ + extracted/; the scratch/ml-codes-extract mirror is a dev-time extraction duplicate — removal only with the §8.4 reference sweep (user data never deleted) |
 | other | 60 | case-by-case review in a future batch |
+| the owner-research mirror (extracted/ ↔ scratch/ml-codes-extract/ ↔ upload/ extraction copies) | 16 | RESOLVED (round 398): the scratch/ml-codes-extract mirror was removed by the G-5 consolidation batch after the §8.4 reference sweep + the content-safety preflight (every mirror file sha256-identical to a canonical copy; evidence in REPOSITORY_REORGANIZATION_REPORT.md). The owner's material stays canonical under upload/ + extracted/ (user data never deleted). A group appearing under this class again means the batch was reverted -- investigate before any re-removal |
 | round evidence screenshots copied between evidence homes/docs assets | 8 | review in a future batch (keep the docs/assets copy referenced by docs; the download/ evidence copies are round artifacts) |
 | shared license texts (self-contained skills/toolkit copies) | 3 | intentional (each distribution carries its license) — no action |
 | owner reference PDFs copied between upload/ and the repo root | 2 | review in a future batch (the root copies serve the README/registry links; the upload/ copies are the owner's originals — never delete) |
@@ -142,22 +143,12 @@ The reviewable groups fall into these named classes:
 | `03513ad6a08181d1…` | 21 | pharma-ml-toolkit/examples/data/docking_campaign/01_aspirin/r.glg; pharma-ml-toolkit/examples/data/docking_campaign/02_ibuprofen/r.glg; pharma-ml-toolkit/examples/data/docking_campaign/03_naproxen/r.glg; pharma-ml-toolkit/examples/data/docking_campaign/04_paracetamol/r.glg … |
 | `e3b0c44298fc1c14…` | 0 | extracted/کدهای ماشین لرنینگ/others/Docking/New Text Document.txt; extracted/کدهای ماشین لرنینگ/others/Ml/New Text Document.txt; mini-services/.gitkeep; pharma-ml-toolkit/legacy/ui/pages/__init__.py … |
 | `1b98e51cad503b3b…` | 1080 | skills/ASR/LICENSE.txt; skills/LLM/LICENSE.txt; skills/TTS/LICENSE.txt; skills/VLM/LICENSE.txt … |
-| `10ea6975502a45ec…` | 831 | extracted/کدهای ماشین لرنینگ/others/Docking/Prettier_extracted_dlgs.py; extracted/کدهای ماشین لرنینگ/others/General/Prettier_extracted_dlgs.py; extracted/کدهای ماشین لرنینگ/others/Prettier_extracted_dlgs.py; scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/Docking/Prettier_extracted_dlgs.py … |
-| `c3c19b45fd8819e8…` | 2943 | extracted/کدهای ماشین لرنینگ/others/Docking/reader_at_same_folder.py; extracted/کدهای ماشین لرنینگ/others/General/reader_at_same_folder.py; extracted/کدهای ماشین لرنینگ/others/reader_at_same_folder.py; scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/Docking/reader_at_same_folder.py … |
-| `2b967c26158037a0…` | 13312 | extracted/کدهای ماشین لرنینگ/Classification/Descriptor/Descriptor reuse.py; extracted/کدهای ماشین لرنینگ/Regression/Descriptor/Descriptor reuse.py; scratch/ml-codes-extract/کدهای ماشین لرنینگ/Classification/Descriptor/Descriptor reuse.py; scratch/ml-codes-extract/کدهای ماشین لرنینگ/Regression/Descriptor/Descriptor reuse.py |
-| `8b8c06aba83cf909…` | 1615 | extracted/کدهای ماشین لرنینگ/Convert SMI to CSV.py; extracted/کدهای ماشین لرنینگ/others/General/Convert SMI to CSV.py; scratch/ml-codes-extract/کدهای ماشین لرنینگ/Convert SMI to CSV.py; scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/General/Convert SMI to CSV.py |
-| `ac7ad58709a2c24e…` | 3287 | extracted/کدهای ماشین لرنینگ/Tanimoto-edited.py; extracted/کدهای ماشین لرنینگ/others/Ml/Tanimotoedited.py; scratch/ml-codes-extract/کدهای ماشین لرنینگ/Tanimoto-edited.py; scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/Ml/Tanimotoedited.py |
-| `02e95134750b7246…` | 3561 | extracted/کدهای ماشین لرنینگ/others/Docking/dpfer.py; extracted/کدهای ماشین لرنینگ/others/dpfer.py; scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/Docking/dpfer.py; scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/dpfer.py |
-| `17e835ca70fe29f6…` | 2635 | extracted/کدهای ماشین لرنینگ/others/Docking/gpfer.py; extracted/کدهای ماشین لرنینگ/others/gpfer.py; scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/Docking/gpfer.py; scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/gpfer.py |
-| `91835c30f92b947a…` | 2736 | extracted/کدهای ماشین لرنینگ/others/Docking/ligand generation/niggamatch.py; scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/Docking/ligand generation/niggamatch.py; upload/extracted_ali_code/کد علی/mismatchcheck.py; upload/extracted_newfolder/ligand generation/niggamatch.py |
-| `93bfdcc0cbb536c4…` | 3485 | extracted/کدهای ماشین لرنینگ/others/Docking/ligand generation/niggaqt.py; scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/Docking/ligand generation/niggaqt.py; upload/extracted_ali_code/کد علی/pdbqtgeneration.py; upload/extracted_newfolder/ligand generation/niggaqt.py |
-| `55e1d2601e28ad15…` | 1419 | extracted/کدهای ماشین لرنینگ/others/Docking/main.py; extracted/کدهای ماشین لرنینگ/others/main.py; scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/Docking/main.py; scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/main.py |
-| `efa112cc14ac1ea8…` | 1000 | extracted/کدهای ماشین لرنینگ/others/General/adder.py; extracted/کدهای ماشین لرنینگ/others/adder.py; scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/General/adder.py; scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/adder.py |
-| `019e501a6b10df51…` | 1250 | extracted/کدهای ماشین لرنینگ/others/General/extaacter.py; extracted/کدهای ماشین لرنینگ/others/dlg_extracter.py; scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/General/extaacter.py; scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/dlg_extracter.py |
 | `7f9d07623162f126…` | 12060 | pharma-ml-toolkit/docs/gui/screenshots/r314-pins-mobile.png; pharma-ml-toolkit/docs/gui/screenshots/r316-pins-mobile.png; pharma-ml-toolkit/docs/gui/screenshots/r317-pins-mobile.png; pharma-ml-toolkit/docs/gui/screenshots/r318-pins-mobile.png |
 | `0e576d5fcab4050e…` | 745 | skills/charts/LICENSE.txt; skills/docx/LICENSE.txt; skills/pdf/LICENSE.txt; skills/xlsx/LICENSE.txt |
-| `19e7c5b322878177…` | 2587 | extracted/کدهای ماشین لرنینگ/others/Docking/ligand generation/mismatch2.py; scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/Docking/ligand generation/mismatch2.py; upload/extracted_newfolder/ligand generation/mismatch2.py |
-| `9df09cfd589207fd…` | 2032 | extracted/کدهای ماشین لرنینگ/others/Vina/vinar.py; scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/Vina/vinar.py; upload/extracted_newfolder/Vina_contol/vinar.py |
+| `10ea6975502a45ec…` | 831 | extracted/کدهای ماشین لرنینگ/others/Docking/Prettier_extracted_dlgs.py; extracted/کدهای ماشین لرنینگ/others/General/Prettier_extracted_dlgs.py; extracted/کدهای ماشین لرنینگ/others/Prettier_extracted_dlgs.py |
+| `91835c30f92b947a…` | 2736 | extracted/کدهای ماشین لرنینگ/others/Docking/ligand generation/niggamatch.py; upload/extracted_ali_code/کد علی/mismatchcheck.py; upload/extracted_newfolder/ligand generation/niggamatch.py |
+| `93bfdcc0cbb536c4…` | 3485 | extracted/کدهای ماشین لرنینگ/others/Docking/ligand generation/niggaqt.py; upload/extracted_ali_code/کد علی/pdbqtgeneration.py; upload/extracted_newfolder/ligand generation/niggaqt.py |
+| `c3c19b45fd8819e8…` | 2943 | extracted/کدهای ماشین لرنینگ/others/Docking/reader_at_same_folder.py; extracted/کدهای ماشین لرنینگ/others/General/reader_at_same_folder.py; extracted/کدهای ماشین لرنینگ/others/reader_at_same_folder.py |
 | `58e34b75834b77ae…` | 203880 | GitHub_Links_Registry.pdf; upload/GitHub_Links_Registry.pdf |
 | `7202eeaa40a5cf8f…` | 1078 | LICENSE; pharma-ml-toolkit/LICENSE |
 | `f974234ac6e58bc8…` | 178582 | Prompt_Registry.pdf; upload/Prompt_Registry.pdf |
@@ -168,38 +159,48 @@ The reviewable groups fall into these named classes:
 | `c4359ae7564b7c4f…` | 44948 | download/home-r83-mobile.png; download/home-r84-verify-mobile.png |
 | `0bec8c8f35aa1179…` | 109820 | download/pg121-web-ml.png; pharma-ml-toolkit/download/pg121-web-ml.png |
 | `19f0eb1d279ecc14…` | 57299 | download/playground-r84-final-mobile.png; download/playground-r84-rescore-mobile.png |
-| `02f3fa7f3cbb2f9b…` | 4970 | extracted/کدهای ماشین لرنینگ/Classification/ADAboost.py; scratch/ml-codes-extract/کدهای ماشین لرنینگ/Classification/ADAboost.py |
-| `00ace659dc566c42…` | 4880 | extracted/کدهای ماشین لرنینگ/Classification/ANN.py; scratch/ml-codes-extract/کدهای ماشین لرنینگ/Classification/ANN.py |
-| `dbfcae436b0585ab…` | 9820 | extracted/کدهای ماشین لرنینگ/Classification/ANN/ANN class.py; scratch/ml-codes-extract/کدهای ماشین لرنینگ/Classification/ANN/ANN class.py |
-| `e8851992d2543327…` | 3506 | extracted/کدهای ماشین لرنینگ/Classification/ANN/reuse.py; scratch/ml-codes-extract/کدهای ماشین لرنینگ/Classification/ANN/reuse.py |
-| `a6aa4b1376a82c08…` | 1948873 | extracted/کدهای ماشین لرنینگ/Classification/BBB/tuned_random_forest_bbb_prediction_model.pkl; scratch/ml-codes-extract/کدهای ماشین لرنینگ/Classification/BBB/tuned_random_forest_bbb_prediction_model.pkl |
-| `61b905279bc84390…` | 5209 | extracted/کدهای ماشین لرنینگ/Classification/CATboost.py; scratch/ml-codes-extract/کدهای ماشین لرنینگ/Classification/CATboost.py |
-| `48f41409adda9847…` | 4991 | extracted/کدهای ماشین لرنینگ/Classification/Decision tree.py; scratch/ml-codes-extract/کدهای ماشین لرنینگ/Classification/Decision tree.py |
-| `76790ba57e7cf5e6…` | 16307 | extracted/کدهای ماشین لرنینگ/Classification/Descriptor/Descriptor classification.py; scratch/ml-codes-extract/کدهای ماشین لرنینگ/Classification/Descriptor/Descriptor classification.py |
-| `03fbdc487bdb6669…` | 12790 | extracted/کدهای ماشین لرنینگ/Classification/Descriptor/Descriptor reuse(اگه اونیکی کار نکرد).py; scratch/ml-codes-extract/کدهای ماشین لرنینگ/Classification/Descriptor/Descriptor reuse(اگه اونیکی کار نکرد).py |
-| `0d5bb6eb5e168d64…` | 4957 | extracted/کدهای ماشین لرنینگ/Classification/Elastic net.py; scratch/ml-codes-extract/کدهای ماشین لرنینگ/Classification/Elastic net.py |
-| `430b3132cf435f8a…` | 4811 | extracted/کدهای ماشین لرنینگ/Classification/KNN.py; scratch/ml-codes-extract/کدهای ماشین لرنینگ/Classification/KNN.py |
-| `30c2a9cf460d5ed0…` | 4784 | extracted/کدهای ماشین لرنینگ/Classification/Lasso.py; scratch/ml-codes-extract/کدهای ماشین لرنینگ/Classification/Lasso.py |
-| `bdd657cca66498d2…` | 5299 | extracted/کدهای ماشین لرنینگ/Classification/LightGBM.py; scratch/ml-codes-extract/کدهای ماشین لرنینگ/Classification/LightGBM.py |
-| `4e46df72ebc178fe…` | 13438 | extracted/کدهای ماشین لرنینگ/Classification/Logestic Regression/Logistic regression class done.py; scratch/ml-codes-extract/کدهای ماشین لرنینگ/Classification/Logestic Regression/Logistic regression class done.py |
-| `d03e38f6eb22dbe7…` | 3509 | extracted/کدهای ماشین لرنینگ/Classification/Logestic Regression/reuse.py; scratch/ml-codes-extract/کدهای ماشین لرنینگ/Classification/Logestic Regression/reuse.py |
-| `d2afd0044745b7d5…` | 4793 | extracted/کدهای ماشین لرنینگ/Classification/Logistic regression.py; scratch/ml-codes-extract/کدهای ماشین لرنینگ/Classification/Logistic regression.py |
-| `1efe27aead88e990…` | 5301 | extracted/کدهای ماشین لرنینگ/Classification/RF.py; scratch/ml-codes-extract/کدهای ماشین لرنینگ/Classification/RF.py |
-| `2c9f3449ad4ca5f1…` | 4217 | extracted/کدهای ماشین لرنینگ/Classification/Ridge.py; scratch/ml-codes-extract/کدهای ماشین لرنینگ/Classification/Ridge.py |
-| `d110b0f449198e6f…` | 5016 | extracted/کدهای ماشین لرنینگ/Classification/SVM.py; scratch/ml-codes-extract/کدهای ماشین لرنینگ/Classification/SVM.py |
-| `e073d887e186173e…` | 4686 | extracted/کدهای ماشین لرنینگ/Classification/Stacking.py; scratch/ml-codes-extract/کدهای ماشین لرنینگ/Classification/Stacking.py |
-| `23d0eadce87cafd0…` | 3511 | extracted/کدهای ماشین لرنینگ/Classification/Stacking/reuse.py; scratch/ml-codes-extract/کدهای ماشین لرنینگ/Classification/Stacking/reuse.py |
-| `9f1321f6469b87f5…` | 17515 | extracted/کدهای ماشین لرنینگ/Classification/Stacking/stacking class.py; scratch/ml-codes-extract/کدهای ماشین لرنینگ/Classification/Stacking/stacking class.py |
-| `69d557c7010d9554…` | 4900 | extracted/کدهای ماشین لرنینگ/Classification/Voting.py; scratch/ml-codes-extract/کدهای ماشین لرنینگ/Classification/Voting.py |
-| `448c75b978f4df45…` | 5044 | extracted/کدهای ماشین لرنینگ/Classification/XGboost.py; scratch/ml-codes-extract/کدهای ماشین لرنینگ/Classification/XGboost.py |
-| `1a3502b9c9196f38…` | 979 | extracted/کدهای ماشین لرنینگ/Convert CSV to SDF.py; scratch/ml-codes-extract/کدهای ماشین لرنینگ/Convert CSV to SDF.py |
-| `23e73c4271b07a0e…` | 1018 | extracted/کدهای ماشین لرنینگ/Convert IC50(nM) to pIC50.py; scratch/ml-codes-extract/کدهای ماشین لرنینگ/Convert IC50(nM) to pIC50.py |
-| `9baf727f71fc92ef…` | 15247 | extracted/کدهای ماشین لرنینگ/Descriptor classification.py; scratch/ml-codes-extract/کدهای ماشین لرنینگ/Descriptor classification.py |
-| `b250e04a6e202a13…` | 15263 | extracted/کدهای ماشین لرنینگ/Descriptor regression.py; scratch/ml-codes-extract/کدهای ماشین لرنینگ/Descriptor regression.py |
-| `7ae9c3c3063cbe9e…` | 860 | extracted/کدهای ماشین لرنینگ/Non-numerical data remover.py; scratch/ml-codes-extract/کدهای ماشین لرنینگ/Non-numerical data remover.py |
-| `3efe8d91e39f1fe4…` | 3782 | extracted/کدهای ماشین لرنینگ/Regression/ADAboost.py; scratch/ml-codes-extract/کدهای ماشین لرنینگ/Regression/ADAboost.py |
-| `09c54deb861aa85e…` | 3883 | extracted/کدهای ماشین لرنینگ/Regression/ANN.py; scratch/ml-codes-extract/کدهای ماشین لرنینگ/Regression/ANN.py |
-| … | | (119 more groups) |
+| `2b967c26158037a0…` | 13312 | extracted/کدهای ماشین لرنینگ/Classification/Descriptor/Descriptor reuse.py; extracted/کدهای ماشین لرنینگ/Regression/Descriptor/Descriptor reuse.py |
+| `8b8c06aba83cf909…` | 1615 | extracted/کدهای ماشین لرنینگ/Convert SMI to CSV.py; extracted/کدهای ماشین لرنینگ/others/General/Convert SMI to CSV.py |
+| `ac7ad58709a2c24e…` | 3287 | extracted/کدهای ماشین لرنینگ/Tanimoto-edited.py; extracted/کدهای ماشین لرنینگ/others/Ml/Tanimotoedited.py |
+| `02e95134750b7246…` | 3561 | extracted/کدهای ماشین لرنینگ/others/Docking/dpfer.py; extracted/کدهای ماشین لرنینگ/others/dpfer.py |
+| `17e835ca70fe29f6…` | 2635 | extracted/کدهای ماشین لرنینگ/others/Docking/gpfer.py; extracted/کدهای ماشین لرنینگ/others/gpfer.py |
+| `19e7c5b322878177…` | 2587 | extracted/کدهای ماشین لرنینگ/others/Docking/ligand generation/mismatch2.py; upload/extracted_newfolder/ligand generation/mismatch2.py |
+| `55e1d2601e28ad15…` | 1419 | extracted/کدهای ماشین لرنینگ/others/Docking/main.py; extracted/کدهای ماشین لرنینگ/others/main.py |
+| `efa112cc14ac1ea8…` | 1000 | extracted/کدهای ماشین لرنینگ/others/General/adder.py; extracted/کدهای ماشین لرنینگ/others/adder.py |
+| `019e501a6b10df51…` | 1250 | extracted/کدهای ماشین لرنینگ/others/General/extaacter.py; extracted/کدهای ماشین لرنینگ/others/dlg_extracter.py |
+| `9df09cfd589207fd…` | 2032 | extracted/کدهای ماشین لرنینگ/others/Vina/vinar.py; upload/extracted_newfolder/Vina_contol/vinar.py |
+| `4e809cb4e24b6cf0…` | 227349 | pharma-ml-toolkit/docs/assets/web-console-v1.2.160.png; pharma-ml-toolkit/scratch/r248_web_verify.png |
+| `568110c8a6fae4d5…` | 134273 | pharma-ml-toolkit/docs/gui/screenshots/r322-phase6-desktop.png; scratch/p13r322-phase6-desktop.png |
+| `b3e1c22de27669d9…` | 135106 | pharma-ml-toolkit/docs/gui/screenshots/r322-phase6-mobile.png; scratch/p13r322-phase6-mobile.png |
+| `ee7c96343e69f0e3…` | 193894 | pharma-ml-toolkit/docs/gui/screenshots/r322-recovery-desktop.png; scratch/p13r322-recovery-desktop.png |
+| `208f391f3c9dc193…` | 135061 | pharma-ml-toolkit/docs/gui/screenshots/r322-recovery-mobile.png; scratch/p13r322-recovery-mobile.png |
+| `560cf805fe31170e…` | 104343 | pharma-ml-toolkit/download/pg131-web-session-report-toggles-all-on.png; pharma-ml-toolkit/download/pg131-web-session-report-toggles.png |
+| `d6a6b33828711bd9…` | 205 | pharma-ml-toolkit/download/pg137-shared-order.json; pharma-ml-toolkit/download/pg138-shared-order.json |
+| `4fe2558cdfabedc9…` | 24370 | pharma-ml-toolkit/download/pg145-chem-ecfp3.png; pharma-ml-toolkit/scratch/pg145-chem-ecfp3.png |
+| `cc88661a993832ed…` | 48980 | pharma-ml-toolkit/download/pg145-ml-permutation.png; pharma-ml-toolkit/scratch/pg145-ml-permutation.png |
+| `e8e748b51cf96af0…` | 24950 | pharma-ml-toolkit/download/pg145-ml-prep.png; pharma-ml-toolkit/scratch/pg145-ml-prep.png |
+| `929878475d58ac89…` | 2190 | pharma-ml-toolkit/examples/chart_readability.py; scratch/r315-wip/pharma-ml-toolkit/examples/chart_readability.py |
+| `35c7f6d0119b11ea…` | 64180 | pharma-ml-toolkit/examples/data/cellline_expression.csv; scratch/r315-wip/pharma-ml-toolkit/examples/data/cellline_expression.csv |
+| `a7c84b656cb1186e…` | 6127 | pharma-ml-toolkit/examples/data/cellline_screen.csv; scratch/r315-wip/pharma-ml-toolkit/examples/data/cellline_screen.csv |
+| `b2c5fb30250500f4…` | 1303 | pharma-ml-toolkit/examples/data/contacts_demo_ligand.pdbqt; scratch/r315-wip/pharma-ml-toolkit/examples/data/contacts_demo_ligand.pdbqt |
+| `8b8b32e0a2c6d20d…` | 682 | pharma-ml-toolkit/examples/data/docking_campaign/01_aspirin/r.dlg; scratch/r315-wip/pharma-ml-toolkit/examples/data/docking_campaign/01_aspirin/r.dlg |
+| `9cd1ad015021b7bd…` | 682 | pharma-ml-toolkit/examples/data/docking_campaign/02_ibuprofen/r.dlg; scratch/r315-wip/pharma-ml-toolkit/examples/data/docking_campaign/02_ibuprofen/r.dlg |
+| `67d1bd07953241c2…` | 682 | pharma-ml-toolkit/examples/data/docking_campaign/03_naproxen/r.dlg; scratch/r315-wip/pharma-ml-toolkit/examples/data/docking_campaign/03_naproxen/r.dlg |
+| `6e18a73e6def6510…` | 682 | pharma-ml-toolkit/examples/data/docking_campaign/04_paracetamol/r.dlg; scratch/r315-wip/pharma-ml-toolkit/examples/data/docking_campaign/04_paracetamol/r.dlg |
+| `8b6a388d2b7839df…` | 682 | pharma-ml-toolkit/examples/data/docking_campaign/05_caffeine/r.dlg; scratch/r315-wip/pharma-ml-toolkit/examples/data/docking_campaign/05_caffeine/r.dlg |
+| `05055f77f7253162…` | 682 | pharma-ml-toolkit/examples/data/docking_campaign/06_theophylline/r.dlg; scratch/r315-wip/pharma-ml-toolkit/examples/data/docking_campaign/06_theophylline/r.dlg |
+| `f11428eccc35f74e…` | 682 | pharma-ml-toolkit/examples/data/docking_campaign/07_metformin/r.dlg; scratch/r315-wip/pharma-ml-toolkit/examples/data/docking_campaign/07_metformin/r.dlg |
+| `9543120c0d936c5a…` | 294 | pharma-ml-toolkit/examples/data/docking_campaign/08_benzocaine/README.md; scratch/r315-wip/pharma-ml-toolkit/examples/data/docking_campaign/08_benzocaine/README.md |
+| `9632d5502b569f44…` | 682 | pharma-ml-toolkit/examples/data/docking_campaign/09_propranolol/r.dlg; scratch/r315-wip/pharma-ml-toolkit/examples/data/docking_campaign/09_propranolol/r.dlg |
+| `899ed56ac5605fd1…` | 65 | pharma-ml-toolkit/examples/data/docking_campaign/10_nicotine/r.dlg; scratch/r315-wip/pharma-ml-toolkit/examples/data/docking_campaign/10_nicotine/r.dlg |
+| `bfb12163e3d58b26…` | 682 | pharma-ml-toolkit/examples/data/docking_campaign/11_atenolol/r.dlg; scratch/r315-wip/pharma-ml-toolkit/examples/data/docking_campaign/11_atenolol/r.dlg |
+| `e2ff2e2844f26960…` | 682 | pharma-ml-toolkit/examples/data/docking_campaign/12_lidocaine/r.dlg; scratch/r315-wip/pharma-ml-toolkit/examples/data/docking_campaign/12_lidocaine/r.dlg |
+| `1c6006c05f7fd42e…` | 682 | pharma-ml-toolkit/examples/data/docking_campaign/13_coumarin/r.dlg; scratch/r315-wip/pharma-ml-toolkit/examples/data/docking_campaign/13_coumarin/r.dlg |
+| `5d75d4805b0336d6…` | 682 | pharma-ml-toolkit/examples/data/docking_campaign/14_vanillin/r.dlg; scratch/r315-wip/pharma-ml-toolkit/examples/data/docking_campaign/14_vanillin/r.dlg |
+| `409ba64cc3324f67…` | 348 | pharma-ml-toolkit/examples/data/docking_campaign/README.md; scratch/r315-wip/pharma-ml-toolkit/examples/data/docking_campaign/README.md |
+| `fa288266816847c0…` | 479 | pharma-ml-toolkit/examples/data/docking_campaign/ligands.csv; scratch/r315-wip/pharma-ml-toolkit/examples/data/docking_campaign/ligands.csv |
+| `efe8ddfe2920ef47…` | 4406 | pharma-ml-toolkit/examples/data/library_with_descriptors.csv; scratch/r315-wip/pharma-ml-toolkit/examples/data/library_with_descriptors.csv |
+| … | | (31 more groups) |
 
 Disposition rule (part22 §8.5): no file is deleted on filename
 similarity or duplication alone; every removal must document why
@@ -209,17 +210,20 @@ batches, each gated by the §8.4 dependency-aware move rules.
 
 ## 3. Reorganization acceptance gates (§8.7)
 
-This round performed **no file moves** (the inventory + duplicate
-census is the classification layer that precedes any move batch,
-per part22 §8.4/Stage D ordering). The gates below are the standing
-verification the ritual re-runs every round on the unchanged tree;
-every future move batch must re-run the affected legs and record
-the results against this checklist:
+Round 398 performed the FIRST reorganization batch (G-5): the removal
+of the 118-file scratch/ml-codes-extract/ dev-time mirror — a pure
+removal (no moves, no renames), shipped-surface-neutral by design
+(scratch/ is excluded from both the release zips and the web tree
+walk), with the batch evidence recorded in
+REPOSITORY_REORGANIZATION_REPORT.md. The gates below are the standing
+verification the ritual re-runs every round; this round re-ran them
+against the post-batch tree and the results ride the worklog R398
+entry; every future move batch must do the same:
 
-| §8.7 gate | Standing verification (this round's result in the worklog R396 entry) |
+| §8.7 gate | Standing verification (this round's result in the worklog R398 entry) |
 | --- | --- |
 | All tracked files inventoried | this document — every tracked file carries a row below |
-| Python imports work | the pytest collection gate (8,899+ items, 0 errors) + the editable install |
+| Python imports work | the pytest collection gate (8,901+ items, 0 errors) + the editable install |
 | TypeScript imports work | tsc 0 errors + the vitest component lane |
 | Rust modules compile | BLOCKED in the dev sandbox (no cargo) — the windows-release runner is the compile lane (the standing honest blocker) |
 | PyInstaller resource paths valid | packaging_validation --static (27 legs) + the release freeze step |
@@ -763,7 +767,7 @@ the results against this checklist:
 | `pharma-ml-toolkit/frontend/src/vite-env.d.ts` | ts | 413 | source | shipped | keep | - |
 | `pharma-ml-toolkit/frontend/tsconfig.json` | json | 684 | source | shipped | keep | - |
 | `pharma-ml-toolkit/frontend/vite.config.ts` | ts | 2,426 | source | shipped | keep | - |
-| `pharma-ml-toolkit/frontend/vitest.config.ts` | ts | 1,135 | source | shipped | keep | - |
+| `pharma-ml-toolkit/frontend/vitest.config.ts` | ts | 1,640 | source | shipped | keep | - |
 
 ### 4.7 toolkit-host (9 files)
 
@@ -781,7 +785,7 @@ the results against this checklist:
 | `pharma-ml-toolkit/src-tauri/src/security.rs` | rs | 2,658 | source | shipped (host) | keep | - |
 | `pharma-ml-toolkit/src-tauri/tauri.conf.json` | json | 1,479 | source | shipped (host) | keep | - |
 
-### 4.8 toolkit-tests (299 files)
+### 4.8 toolkit-tests (300 files)
 
 *References:* Discovered by pytest testpaths (`tests/`); the ten-chunk gate runs them in legs; CI: ci.yml backend gate + the release runner. Never shipped in the zip.
 
@@ -941,7 +945,7 @@ the results against this checklist:
 | `pharma-ml-toolkit/tests/test_frontend_docking_figures.py` | py | 5,240 | test | no (test lane) | keep | The DOCK-4 docking-figures-lane drift guard (the roadmap's row 27). |
 | `pharma-ml-toolkit/tests/test_frontend_docking_receptor_format.py` | py | 4,093 | test | no (test lane) | keep | The DOCK-3 receptor-format-lane drift guard (the roadmap's row 26). |
 | `pharma-ml-toolkit/tests/test_frontend_docking_spacing.py` | py | 4,636 | test | no (test lane) | keep | The DOCK-1 spacing-lane drift guard (the roadmap's row 19). |
-| `pharma-ml-toolkit/tests/test_frontend_foundation.py` | py | 5,301 | test | no (test lane) | keep | part11 Phase Three — the frontend foundation drift guards. |
+| `pharma-ml-toolkit/tests/test_frontend_foundation.py` | py | 8,872 | test | no (test lane) | keep | part11 Phase Three — the frontend foundation drift guards. |
 | `pharma-ml-toolkit/tests/test_frontend_frames_register.py` | py | 9,926 | test | no (test lane) | keep | The frames-register drift guard (DS-3, the roadmap's row 7). |
 | `pharma-ml-toolkit/tests/test_frontend_generative_mcts.py` | py | 6,997 | test | no (test lane) | keep | The GEN-4 MCTS-lane drift guard (the roadmap's row 18). |
 | `pharma-ml-toolkit/tests/test_frontend_generative_rl.py` | py | 6,150 | test | no (test lane) | keep | The GEN-3 REINVENT-style RL-lane drift guard (the roadmap's row 17). |
@@ -1041,6 +1045,7 @@ the results against this checklist:
 | `pharma-ml-toolkit/tests/test_release_portability.py` | py | 4,027 | test | no (test lane) | keep | Exercise the shipped files without scratch, Git, or the companion web tree.""" |
 | `pharma-ml-toolkit/tests/test_release_recovery_status.py` | py | 2,802 | test | no (test lane) | keep | Interrupted-publication inventory is read-only and fails closed.""" |
 | `pharma-ml-toolkit/tests/test_report_figures.py` | py | 3,281 | test | no (test lane) | keep | R27 — §17D figure embedding (HTMLReport.add_image + run reports). |
+| `pharma-ml-toolkit/tests/test_repository_hygiene.py` | py | 3,304 | test | no (test lane) | keep | part22 Phase 5 / Stage D — the repository-hygiene drift guards. |
 | `pharma-ml-toolkit/tests/test_reproducibility_manifest.py` | py | 7,702 | test | no (test lane) | keep | (part8 §14.2 Proposal B, round 7) Reproducibility manifests. |
 | `pharma-ml-toolkit/tests/test_requirements.py` | py | 7,967 | test | no (test lane) | keep | The pinned-stack requirements.txt can never drift from pyproject.toml. |
 | `pharma-ml-toolkit/tests/test_research_audit.py` | py | 2,377 | test | no (test lane) | keep | Dataset audit describes exact findings without claiming independence.""" |
@@ -1145,15 +1150,15 @@ the results against this checklist:
 | `pharma-ml-toolkit/examples/complete_cellline_workflow_no_output.ipynb` | ipynb | 26,598 | generated+source (notebook, outputs re-executed per ship) | demo/notebook runtime | keep | notebook |
 | `pharma-ml-toolkit/examples/complete_deep_learning_workflow.ipynb` | ipynb | 390,323 | generated+source (notebook, outputs re-executed per ship) | demo/notebook runtime | keep | notebook |
 | `pharma-ml-toolkit/examples/complete_deep_learning_workflow_no_output.ipynb` | ipynb | 23,590 | generated+source (notebook, outputs re-executed per ship) | demo/notebook runtime | keep | notebook |
-| `pharma-ml-toolkit/examples/complete_docking_workflow.ipynb` | ipynb | 454,811 | generated+source (notebook, outputs re-executed per ship) | demo/notebook runtime | keep | notebook |
+| `pharma-ml-toolkit/examples/complete_docking_workflow.ipynb` | ipynb | 454,995 | generated+source (notebook, outputs re-executed per ship) | demo/notebook runtime | keep | notebook |
 | `pharma-ml-toolkit/examples/complete_docking_workflow_no_output.ipynb` | ipynb | 75,295 | generated+source (notebook, outputs re-executed per ship) | demo/notebook runtime | keep | notebook |
-| `pharma-ml-toolkit/examples/complete_generative_workflow.ipynb` | ipynb | 998,147 | generated+source (notebook, outputs re-executed per ship) | demo/notebook runtime | keep | notebook |
+| `pharma-ml-toolkit/examples/complete_generative_workflow.ipynb` | ipynb | 998,843 | generated+source (notebook, outputs re-executed per ship) | demo/notebook runtime | keep | notebook |
 | `pharma-ml-toolkit/examples/complete_generative_workflow_no_output.ipynb` | ipynb | 86,891 | generated+source (notebook, outputs re-executed per ship) | demo/notebook runtime | keep | notebook |
-| `pharma-ml-toolkit/examples/complete_ml_workflow.ipynb` | ipynb | 1,279,688 | generated+source (notebook, outputs re-executed per ship) | demo/notebook runtime | keep | notebook |
+| `pharma-ml-toolkit/examples/complete_ml_workflow.ipynb` | ipynb | 1,279,790 | generated+source (notebook, outputs re-executed per ship) | demo/notebook runtime | keep | notebook |
 | `pharma-ml-toolkit/examples/complete_ml_workflow_no_output.ipynb` | ipynb | 62,247 | generated+source (notebook, outputs re-executed per ship) | demo/notebook runtime | keep | notebook |
 | `pharma-ml-toolkit/examples/complete_pk_workflow.ipynb` | ipynb | 307,506 | generated+source (notebook, outputs re-executed per ship) | demo/notebook runtime | keep | notebook |
 | `pharma-ml-toolkit/examples/complete_pk_workflow_no_output.ipynb` | ipynb | 42,331 | generated+source (notebook, outputs re-executed per ship) | demo/notebook runtime | keep | notebook |
-| `pharma-ml-toolkit/examples/complete_tuning_workflow.ipynb` | ipynb | 354,125 | generated+source (notebook, outputs re-executed per ship) | demo/notebook runtime | keep | notebook |
+| `pharma-ml-toolkit/examples/complete_tuning_workflow.ipynb` | ipynb | 353,819 | generated+source (notebook, outputs re-executed per ship) | demo/notebook runtime | keep | notebook |
 | `pharma-ml-toolkit/examples/complete_tuning_workflow_no_output.ipynb` | ipynb | 29,050 | generated+source (notebook, outputs re-executed per ship) | demo/notebook runtime | keep | notebook |
 | `pharma-ml-toolkit/examples/data/cellline_expression.csv` | csv | 64,180 | data | demo/notebook runtime | keep (provenance-mapped demo data) | tabular data |
 | `pharma-ml-toolkit/examples/data/cellline_screen.csv` | csv | 6,127 | data | demo/notebook runtime | keep (provenance-mapped demo data) | tabular data |
@@ -1202,7 +1207,7 @@ the results against this checklist:
 | `pharma-ml-toolkit/examples/data/walkthrough_multiclass.csv` | csv | 23,313 | data | demo/notebook runtime | keep (provenance-mapped demo data) | tabular data |
 | `pharma-ml-toolkit/examples/make_synthetic_cellline_data.py` | py | 9,324 | doc | demo/notebook runtime | keep | - |
 | `pharma-ml-toolkit/examples/make_synthetic_qsar_data.py` | py | 5,918 | doc | demo/notebook runtime | keep | - |
-| `pharma-ml-toolkit/examples/pharmaml_walkthrough.ipynb` | ipynb | 118,620 | generated+source (notebook, outputs re-executed per ship) | demo/notebook runtime | keep | notebook |
+| `pharma-ml-toolkit/examples/pharmaml_walkthrough.ipynb` | ipynb | 118,881 | generated+source (notebook, outputs re-executed per ship) | demo/notebook runtime | keep | notebook |
 | `pharma-ml-toolkit/examples/run_cellline_analysis.py` | py | 10,518 | doc | demo/notebook runtime | keep | - |
 | `pharma-ml-toolkit/examples/run_classification.py` | py | 6,442 | doc | demo/notebook runtime | keep | - |
 | `pharma-ml-toolkit/examples/run_docking_batch.py` | py | 5,261 | doc | demo/notebook runtime | keep | - |
@@ -1241,13 +1246,14 @@ the results against this checklist:
 | `pharma-ml-toolkit/tools/zap_gate.py` | py | 5,104 | tooling | dev/CI | keep | The ZAP severity gate (part17 §4.4, Round 356 P1). |
 | `pharma-ml-toolkit/tools/zap_target.py` | py | 6,615 | tooling | dev/CI | keep | The disposable penetration-test target (part17 §4.4, Round 356 P1). |
 
-### 4.14 toolkit-docs (228 files)
+### 4.14 toolkit-docs (231 files)
 
 *References:* Referenced by docs/INDEX.md (generated module index), README links, and `tests/test_documentation_consistency.py` (the deliverable-set + ledger guards). Historical layers labeled HISTORICAL in place (part22 Phase 6 rule).
 
 | Path | Ext | Bytes | Class | Runtime | Verdict | Purpose (derived) |
 | --- | --- | ---: | --- | --- | --- | --- |
 | `pharma-ml-toolkit/docs/ACCEPTANCE_SWEEP.md` | md | 21,782 | doc | no | keep (historical layers labeled in place) | ACCEPTANCE_SWEEP — part11_1 §46 (historical Phase Thirty-Nine gate) |
+| `pharma-ml-toolkit/docs/ARCHITECTURE/REPOSITORY_FILE_INVENTORY.md` | md | 566,415 | doc | no | keep (historical layers labeled in place) | REPOSITORY_FILE_INVENTORY — part22 §8.1 (Phase 5's per-file census) |
 | `pharma-ml-toolkit/docs/ARCHITECTURE/REPOSITORY_STRUCTURE.md` | md | 6,691 | doc | no | keep (historical layers labeled in place) | REPOSITORY_STRUCTURE — part22 §8.6 (Phase 5's navigation deliverable) |
 | `pharma-ml-toolkit/docs/ARCHITECTURE_REVIEW.md` | md | 9,969 | doc | no | keep (historical layers labeled in place) | ARCHITECTURE REVIEW — the §8 Scientific Workflow Engine evaluation |
 | `pharma-ml-toolkit/docs/CAPABILITY_INTEGRATION_MATRIX.md` | md | 44,466 | doc | no | keep (historical layers labeled in place) | CAPABILITY_INTEGRATION_MATRIX — part11_1 §21 (Phase Sixteen) |
@@ -1290,8 +1296,9 @@ the results against this checklist:
 | `pharma-ml-toolkit/docs/QA/BACKEND_FRONTEND_TRACEABILITY.md` | md | 7,796 | doc | no | keep (historical layers labeled in place) | BACKEND–FRONTEND TRACEABILITY — MASTER_PROMPT part20 deliverable B (round 370) |
 | `pharma-ml-toolkit/docs/QA/BLOCKED_TESTS_AND_SOLUTIONS.md` | md | 9,829 | doc | no | keep (historical layers labeled in place) | BLOCKED TESTS AND SOLUTIONS — part14 §13 deliverable #7 |
 | `pharma-ml-toolkit/docs/QA/COMPREHENSIVE_CURRENT_STATE_AUDIT.md` | md | 20,242 | doc | no | keep (historical layers labeled in place) | COMPREHENSIVE CURRENT STATE AUDIT — part16 §3 (Phase 0) deliverable |
-| `pharma-ml-toolkit/docs/QA/COMPREHENSIVE_REPOSITORY_AUDIT.md` | md | 18,346 | doc | no | keep (historical layers labeled in place) | COMPREHENSIVE REPOSITORY AUDIT — part15 §13 deliverable #1 |
+| `pharma-ml-toolkit/docs/QA/COMPREHENSIVE_REPOSITORY_AUDIT.md` | md | 23,088 | doc | no | keep (historical layers labeled in place) | COMPREHENSIVE REPOSITORY AUDIT — part15 §13 deliverable #1 |
 | `pharma-ml-toolkit/docs/QA/DEFECT_REGISTER.md` | md | 18,335 | doc | no | keep (historical layers labeled in place) | DEFECT REGISTER — part14 §13.2 |
+| `pharma-ml-toolkit/docs/QA/FEATURE_GAP_AND_IMPROVEMENT_REPORT.md` | md | 12,132 | doc | no | keep (historical layers labeled in place) | FEATURE_GAP_AND_IMPROVEMENT_REPORT — part22 Phase 7 (§10) |
 | `pharma-ml-toolkit/docs/QA/FRONTEND_AUDIT.md` | md | 6,529 | doc | no | keep (historical layers labeled in place) | FRONTEND AUDIT — part15 §13 deliverable #3 |
 | `pharma-ml-toolkit/docs/QA/FULL_REPOSITORY_AUDIT.md` | md | 13,961 | doc | no | keep (historical layers labeled in place) | FULL REPOSITORY AUDIT — MASTER_PROMPT part20 (round 370) |
 | `pharma-ml-toolkit/docs/QA/IMPROVEMENT_ROADMAP.md` | md | 17,956 | doc | no | keep (historical layers labeled in place) | IMPROVEMENT ROADMAP — part15 §13 deliverable #9 (the part16 era rides it forward) |
@@ -1305,6 +1312,7 @@ the results against this checklist:
 | `pharma-ml-toolkit/docs/QA/PERFORMANCE_BASELINES.md` | md | 4,202 | doc | no | keep (historical layers labeled in place) | PERFORMANCE BASELINES — part15 §13 deliverable (refreshed round 342) |
 | `pharma-ml-toolkit/docs/QA/RELEASE_ACCEPTANCE_REPORT.md` | md | 6,957 | doc | no | keep (historical layers labeled in place) | RELEASE ACCEPTANCE REPORT — part14 §13 deliverable #8 |
 | `pharma-ml-toolkit/docs/QA/RELEASE_BLOCKERS.md` | md | 2,791 | doc | no | keep (historical layers labeled in place) | RELEASE BLOCKERS — part15 §13 deliverable #8 |
+| `pharma-ml-toolkit/docs/QA/REPOSITORY_REORGANIZATION_REPORT.md` | md | 7,310 | doc | no | keep (historical layers labeled in place) | REPOSITORY_REORGANIZATION_REPORT — part22 Phase 5 / Stage D (§8) |
 | `pharma-ml-toolkit/docs/QA/ROUND356_COMPREHENSIVE_AUDIT.md` | md | 21,281 | doc | no | keep (historical layers labeled in place) | ROUND356_COMPREHENSIVE_AUDIT — part17 §2 (the opening-round re-inspection) |
 | `pharma-ml-toolkit/docs/QA/ROUND368_API_TRACEABILITY_MATRIX.md` | md | 34,609 | doc | no | keep (historical layers labeled in place) | ROUND 368 API TRACEABILITY MATRIX (part19, Phase 3) |
 | `pharma-ml-toolkit/docs/QA/ROUND368_BASELINE_REPORT.md` | md | 7,550 | doc | no | keep (historical layers labeled in place) | ROUND 368 BASELINE REPORT (part19, Phase 0) |
@@ -1644,7 +1652,7 @@ the results against this checklist:
 | Path | Ext | Bytes | Class | Runtime | Verdict | Purpose (derived) |
 | --- | --- | ---: | --- | --- | --- | --- |
 | `pharma-ml-toolkit/.gitignore` | gitignore | 586 | config/doc | no | keep | - |
-| `pharma-ml-toolkit/CHANGELOG.md` | md | 1,013,838 | carrier/config | build | never-move (lockstep carrier) | - |
+| `pharma-ml-toolkit/CHANGELOG.md` | md | 1,018,452 | carrier/config | build | never-move (lockstep carrier) | - |
 | `pharma-ml-toolkit/Dockerfile` | - | 923 | config/doc | no | keep | - |
 | `pharma-ml-toolkit/LICENSE` | - | 1,078 | config/doc | no | keep | - |
 | `pharma-ml-toolkit/README.md` | md | 124,490 | carrier/config | build | never-move (lockstep carrier) | PharmaML Toolkit |
@@ -1833,7 +1841,7 @@ the results against this checklist:
 | `src/lib/store.ts` | ts | 45,011 | source | shipped (web) | keep | - |
 | `src/lib/tab-routing.ts` | ts | 3,120 | source | shipped (web) | keep | - |
 | `src/lib/toolkit-fs.ts` | ts | 22,148 | source | shipped (web) | keep | - |
-| `src/lib/toolkit-stats.ts` | ts | 56,152 | source | shipped (web) | keep | - |
+| `src/lib/toolkit-stats.ts` | ts | 58,963 | source | shipped (web) | keep | - |
 | `src/lib/toolkit-types.ts` | ts | 52,104 | source | shipped (web) | keep | - |
 | `src/lib/toolkit-version.ts` | ts | 372 | source | shipped (web) | keep | - |
 | `src/lib/unit-converter.ts` | ts | 3,466 | source | shipped (web) | keep | - |
@@ -1853,7 +1861,7 @@ the results against this checklist:
 | `.github/ISSUE_TEMPLATE/config.yml` | yml | 439 | config (CI) | CI | never-move (workflow paths) | - |
 | `.github/ISSUE_TEMPLATE/feature_request.yml` | yml | 1,936 | config (CI) | CI | never-move (workflow paths) | - |
 | `.github/pull_request_template.md` | md | 808 | config (CI) | CI | never-move (workflow paths) | - |
-| `.github/workflows/ci.yml` | yml | 14,179 | config (CI) | CI | never-move (workflow paths) | - |
+| `.github/workflows/ci.yml` | yml | 14,863 | config (CI) | CI | never-move (workflow paths) | - |
 | `.github/workflows/penetration-test.yml` | yml | 8,086 | config (CI) | CI | never-move (workflow paths) | - |
 | `.github/workflows/security-scan.yml` | yml | 2,607 | config (CI) | CI | never-move (workflow paths) | - |
 | `.github/workflows/windows-install-smoke.yml` | yml | 50,923 | config (CI) | CI | never-move (workflow paths) | - |
@@ -1872,9 +1880,9 @@ the results against this checklist:
 | `README.md` | md | 13,092 | doc | no | keep | PharmaML Toolkit |
 | `SECURITY.md` | md | 1,795 | doc | no | keep | Security Policy |
 | `database-audit-r103.png` | png | 138,250 | doc/config | no | keep | image asset/evidence |
-| `worklog.md` | md | 3,227,644 | doc | no | keep | Worklog — PharmaML Toolkit Upgrade & Codebase Explorer |
+| `worklog.md` | md | 3,247,194 | doc | no | keep | Worklog — PharmaML Toolkit Upgrade & Codebase Explorer |
 
-### 4.19 ship-homes (448 files)
+### 4.19 ship-homes (452 files)
 
 *References:* The zip ship homes of the six-home ritual (repo download/ + dist-archive/, toolkit download/ + dist-archive/, upload/, offsite). Byte-identical per version, sha256-recorded in the worklog; retention-trimmed to the newest set. The durable record for older versions = GitHub tags/releases.
 
@@ -2080,7 +2088,7 @@ the results against this checklist:
 | `download/pharma-ml-toolkit-v1.2.258.zip` | zip | 28,570,426 | archive (release zip) | no (ship home) | keep (retention-trimmed) | release zip (ship home) |
 | `download/pharma-ml-toolkit-v1.2.261.zip` | zip | 28,609,530 | archive (release zip) | no (ship home) | keep (retention-trimmed) | release zip (ship home) |
 | `download/pharma-ml-toolkit-v1.2.265.zip` | zip | 28,774,940 | archive (release zip) | no (ship home) | keep (retention-trimmed) | release zip (ship home) |
-| `download/pharma-ml-toolkit-v1.2.266.zip` | zip | 28,890,889 | archive (release zip) | no (ship home) | keep (retention-trimmed) | release zip (ship home) |
+| `download/pharma-ml-toolkit-v1.2.269.zip` | zip | 28,889,194 | archive (release zip) | no (ship home) | keep (retention-trimmed) | release zip (ship home) |
 | `download/pinstack-r93-mobile.png` | png | 44,423 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
 | `download/pinstack-r93.png` | png | 95,912 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
 | `download/pk-simulator-r5.png` | png | 74,080 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
@@ -2165,6 +2173,10 @@ the results against this checklist:
 | `download/web-r394-verify-mobile.png` | png | 133,569 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
 | `download/web-r395-verify-desktop.png` | png | 195,514 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
 | `download/web-r395-verify-mobile.png` | png | 132,344 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
+| `download/web-r396-verify-desktop.png` | png | 209,908 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
+| `download/web-r396-verify-mobile.png` | png | 133,247 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
+| `download/web-r397-verify-desktop.png` | png | 206,162 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
+| `download/web-r397-verify-mobile.png` | png | 50,929 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
 | `download/web-vinascan-mobile-r112.png` | png | 63,988 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
 | `download/web-vinascan-r112.png` | png | 104,450 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
 | `download_archive/pharma-ml-toolkit-v1.2.227.zip` | zip | 11,712,528 | archive (release zip) | no (ship home) | keep (retention-trimmed) | release zip (ship home) |
@@ -2176,7 +2188,7 @@ the results against this checklist:
 | `pharma-ml-toolkit/dist-archive/pharma-ml-toolkit-v1.2.258.zip` | zip | 28,570,426 | archive (release zip) | no (ship home) | keep (retention-trimmed) | release zip (ship home) |
 | `pharma-ml-toolkit/dist-archive/pharma-ml-toolkit-v1.2.261.zip` | zip | 28,609,530 | archive (release zip) | no (ship home) | keep (retention-trimmed) | release zip (ship home) |
 | `pharma-ml-toolkit/dist-archive/pharma-ml-toolkit-v1.2.265.zip` | zip | 28,774,940 | archive (release zip) | no (ship home) | keep (retention-trimmed) | release zip (ship home) |
-| `pharma-ml-toolkit/dist-archive/pharma-ml-toolkit-v1.2.266.zip` | zip | 28,890,889 | archive (release zip) | no (ship home) | keep (retention-trimmed) | release zip (ship home) |
+| `pharma-ml-toolkit/dist-archive/pharma-ml-toolkit-v1.2.269.zip` | zip | 28,889,194 | archive (release zip) | no (ship home) | keep (retention-trimmed) | release zip (ship home) |
 | `pharma-ml-toolkit/download/CHANGELOG-1.2.186.md` | md | 600,213 | archive (release zip) | no (ship home) | keep (retention-trimmed) | - |
 | `pharma-ml-toolkit/download/CHANGELOG-1.2.187.md` | md | 601,838 | archive (release zip) | no (ship home) | keep (retention-trimmed) | - |
 | `pharma-ml-toolkit/download/CHANGELOG-1.2.188.md` | md | 603,837 | archive (release zip) | no (ship home) | keep (retention-trimmed) | - |
@@ -2315,7 +2327,7 @@ the results against this checklist:
 | `pharma-ml-toolkit/download/pharma-ml-toolkit-v1.2.258.zip` | zip | 28,570,426 | archive (release zip) | no (ship home) | keep (retention-trimmed) | release zip (ship home) |
 | `pharma-ml-toolkit/download/pharma-ml-toolkit-v1.2.261.zip` | zip | 28,609,530 | archive (release zip) | no (ship home) | keep (retention-trimmed) | release zip (ship home) |
 | `pharma-ml-toolkit/download/pharma-ml-toolkit-v1.2.265.zip` | zip | 28,774,940 | archive (release zip) | no (ship home) | keep (retention-trimmed) | release zip (ship home) |
-| `pharma-ml-toolkit/download/pharma-ml-toolkit-v1.2.266.zip` | zip | 28,890,889 | archive (release zip) | no (ship home) | keep (retention-trimmed) | release zip (ship home) |
+| `pharma-ml-toolkit/download/pharma-ml-toolkit-v1.2.269.zip` | zip | 28,889,194 | archive (release zip) | no (ship home) | keep (retention-trimmed) | release zip (ship home) |
 | `pharma-ml-toolkit/download/v1.2.185-audit-SUMMARY.md` | md | 1,072 | archive (release zip) | no (ship home) | keep (retention-trimmed) | - |
 | `pharma-ml-toolkit/download/v1.2.186-audit-SUMMARY.md` | md | 1,072 | archive (release zip) | no (ship home) | keep (retention-trimmed) | - |
 | `pharma-ml-toolkit/download/v1.2.187-audit-SUMMARY.md` | md | 1,072 | archive (release zip) | no (ship home) | keep (retention-trimmed) | - |
@@ -2327,7 +2339,7 @@ the results against this checklist:
 | `upload/pharma-ml-toolkit-v1.2.258.zip` | zip | 28,570,426 | archive (release zip) | no (ship home) | keep (retention-trimmed) | release zip (ship home) |
 | `upload/pharma-ml-toolkit-v1.2.261.zip` | zip | 28,609,530 | archive (release zip) | no (ship home) | keep (retention-trimmed) | release zip (ship home) |
 | `upload/pharma-ml-toolkit-v1.2.265.zip` | zip | 28,774,940 | archive (release zip) | no (ship home) | keep (retention-trimmed) | release zip (ship home) |
-| `upload/pharma-ml-toolkit-v1.2.266.zip` | zip | 28,890,889 | archive (release zip) | no (ship home) | keep (retention-trimmed) | release zip (ship home) |
+| `upload/pharma-ml-toolkit-v1.2.269.zip` | zip | 28,889,194 | archive (release zip) | no (ship home) | keep (retention-trimmed) | release zip (ship home) |
 
 ### 4.20 owner-uploads (161 files)
 
@@ -2497,7 +2509,7 @@ the results against this checklist:
 | `upload/xxx.ipynb` | ipynb | 125,294 | user material (research code/data/references) | no (provenance) | never-delete (user data) | notebook |
 | `upload/کدهای ماشین لرنینگ.rar` | rar | 662,780 | user material (research code/data/references) | no (provenance) | never-delete (user data) | - |
 
-### 4.21 sandbox-env (1522 files)
+### 4.21 sandbox-env (1413 files)
 
 *References:* The working-environment layer (scratch/ round tooling, scripts/, skills/, .zscripts/, agent-ctx/, repo-clones/, screenshots/, mini-services/, root tests/ + examples/): dev-only, excluded from the release zips by the builder's composition rules; scratch/100runs-counter.json is pinned by the ledger-agreement guard.
 
@@ -3041,7 +3053,7 @@ the results against this checklist:
 | `pharma-ml-toolkit/scratch/xvfb_daemon_158.py` | py | 1,525 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
 | `repo-clones/pymol.tgz` | tgz | 14 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `repo-clones/pymol2.tgz` | tgz | 14 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/100runs-counter.json` | json | 4,563 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/100runs-counter.json` | json | 3,881 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/blocker_register/body.pdf` | pdf | 105,628 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/blocker_register/build_body.py` | py | 49,957 | tooling/env | dev-only | keep (dev-only, never shipped) | part11 Blocker Register — body PDF (ReportLab, Report brief). |
 | `scratch/blocker_register/cover.html` | html | 4,023 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
@@ -3051,6 +3063,8 @@ the results against this checklist:
 | `scratch/bridge_r30a.py` | py | 2,829 | tooling/env | dev-only | keep (dev-only, never shipped) | R30-a end-to-end: the report bridge renders the ligands group. |
 | `scratch/build_docking_notebook.py` | py | 20,773 | tooling/env | dev-only | keep (dev-only, never shipped) | Build + execute examples/complete_docking_workflow.ipynb with nbclient. |
 | `scratch/build_docs_index.py` | py | 3,723 | tooling/env | dev-only | keep (dev-only, never shipped) | Generate docs/INDEX.md from the package's public API (module __all__ exports).""" |
+| `scratch/build_file_inventory_r396.py` | py | 30,584 | tooling/env | dev-only | keep (dev-only, never shipped) | build_file_inventory_r396.py -- part22 §8.1 (Phase 5) per-file inventory generator. |
+| `scratch/build_file_inventory_r398.py` | py | 31,753 | tooling/env | dev-only | keep (dev-only, never shipped) | build_file_inventory_r398.py -- part22 §8.1 (Phase 5) per-file inventory generator. |
 | `scratch/build_ml_notebook.py` | py | 27,222 | tooling/env | dev-only | keep (dev-only, never shipped) | Build + execute examples/complete_ml_workflow.ipynb with nbclient. |
 | `scratch/build_notebook.py` | py | 10,057 | tooling/env | dev-only | keep (dev-only, never shipped) | Build + execute examples/pharmaml_walkthrough.ipynb with nbclient.""" |
 | `scratch/build_sbom_304.py` | py | 4,036 | tooling/env | dev-only | keep (dev-only, never shipped) | round-304 (part12 Phase-3) -- the SBOM builder (FEATURE_GAP item #8). |
@@ -3123,6 +3137,7 @@ the results against this checklist:
 | `scratch/census_walk_303.py` | py | 2,452 | tooling/env | dev-only | keep (dev-only, never shipped) | Faithful Python replica of src/lib/toolkit-fs.ts walk() census with |
 | `scratch/census_walk_309.py` | py | 3,028 | tooling/env | dev-only | keep (dev-only, never shipped) | Faithful Python replica of src/lib/toolkit-fs.ts walk() census with |
 | `scratch/changelog_228_draft.md` | md | 3,120 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/ci_verdict_r398.py` | py | 1,561 | tooling/env | dev-only | keep (dev-only, never shipped) | r398: report the live CI verdict for the r397-addendum push (ecf6df5d) |
 | `scratch/collision_audit_part12.py` | py | 1,781 | tooling/env | dev-only | keep (dev-only, never shipped) | Collision audit before ff-only sync: compare every file in the working tree |
 | `scratch/collision_audit_r301.py` | py | 3,957 | tooling/env | dev-only | keep (dev-only, never shipped) | Round-301 pre-ff-sync collision audit (the round-300 procedure). |
 | `scratch/console-supervisor.sh` | sh | 292 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
@@ -3166,6 +3181,7 @@ the results against this checklist:
 | `scratch/exit-shim.c` | c | 1,652 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/fix_file_modes_r354.py` | py | 1,853 | tooling/env | dev-only | keep (dev-only, never shipped) | R354 file-mode realignment drill (the 108-flag EXE001/EXE002 class). |
 | `scratch/fix_logging_leak_249.py` | py | 2,479 | tooling/env | dev-only | keep (dev-only, never shipped) | round-249 -- convert the eight module-level ``logging.disable(CRITICAL)`` |
+| `scratch/g5_preflight_r398.py` | py | 2,102 | tooling/env | dev-only | keep (dev-only, never shipped) | r398 G-5 pre-flight: verify every tracked file under scratch/ml-codes-extract |
 | `scratch/github_links_registry/build_body.py` | py | 33,265 | tooling/env | dev-only | keep (dev-only, never shipped) | Build the body PDF for 'The GitHub Link Registry' (Report route, ReportLab). |
 | `scratch/github_links_registry/cover.html` | html | 3,759 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/github_links_registry/merge.py` | py | 1,029 | tooling/env | dev-only | keep (dev-only, never shipped) | Merge cover + body into the final registry PDF (normalize to A4).""" |
@@ -3179,124 +3195,6 @@ the results against this checklist:
 | `scratch/master_prompt_part11_1.txt` | txt | 110,607 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/master_prompt_part11_2.txt` | txt | 12,019 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/master_prompt_part13.txt` | txt | 31,374 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/Classification/ADAboost.py` | py | 4,970 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/Classification/ANN.py` | py | 4,880 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/Classification/ANN/ANN class.py` | py | 9,820 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/Classification/ANN/reuse.py` | py | 3,506 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/Classification/BBB/BBB_Prediction_model.ipynb` | ipynb | 263,725 | tooling/env | dev-only | keep (dev-only, never shipped) | notebook |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/Classification/BBB/tuned_random_forest_bbb_prediction_model.pkl` | pkl | 1,948,873 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/Classification/CATboost.py` | py | 5,209 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/Classification/Decision tree.py` | py | 4,991 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/Classification/Descriptor/Descriptor classification.py` | py | 16,307 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/Classification/Descriptor/Descriptor reuse(اگه اونیکی کار نکرد).py` | py | 12,790 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/Classification/Descriptor/Descriptor reuse.py` | py | 13,312 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/Classification/Elastic net.py` | py | 4,957 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/Classification/KNN.py` | py | 4,811 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/Classification/Lasso.py` | py | 4,784 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/Classification/LightGBM.py` | py | 5,299 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/Classification/Logestic Regression/Logistic regression class done.py` | py | 13,438 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/Classification/Logestic Regression/reuse.py` | py | 3,509 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/Classification/Logistic regression.py` | py | 4,793 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/Classification/RF.py` | py | 5,301 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/Classification/Ridge.py` | py | 4,217 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/Classification/SVM.py` | py | 5,016 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/Classification/Stacking.py` | py | 4,686 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/Classification/Stacking/reuse.py` | py | 3,511 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/Classification/Stacking/stacking class.py` | py | 17,515 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/Classification/Voting.py` | py | 4,900 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/Classification/XGboost.py` | py | 5,044 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/Convert CSV to SDF.py` | py | 979 | tooling/env | dev-only | keep (dev-only, never shipped) | Created on Fri Sep 12 16:49:43 2025 |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/Convert IC50(nM) to pIC50.py` | py | 1,018 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/Convert SMI to CSV.py` | py | 1,615 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/Descriptor classification.py` | py | 15,247 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/Descriptor regression.py` | py | 15,263 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/Non-numerical data remover.py` | py | 860 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/Regression/ADAboost.py` | py | 3,782 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/Regression/ANN.py` | py | 3,883 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/Regression/ANN2.py` | py | 4,442 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/Regression/CATboost.py` | py | 3,808 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/Regression/Decision tree.py` | py | 3,623 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/Regression/Descriptor/Descriptor regression.py` | py | 16,319 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/Regression/Descriptor/Descriptor reuse.py` | py | 13,312 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/Regression/Elastic net.py` | py | 3,568 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/Regression/Huber.py` | py | 3,961 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/Regression/KNN.py` | py | 3,767 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/Regression/Lasso.py` | py | 3,406 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/Regression/LightGBM.py` | py | 3,918 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/Regression/Linear regression.py` | py | 3,084 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/Regression/RF.py` | py | 3,941 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/Regression/Ridge.py` | py | 3,583 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/Regression/SVM.py` | py | 7,972 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/Regression/SVM/SVM reg.py` | py | 19,280 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/Regression/SVM/reuse.py` | py | 6,110 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/Regression/Stacking.py` | py | 3,778 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/Regression/Stacking/Stacking reg.py` | py | 8,935 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/Regression/Stacking/reuse.py` | py | 6,115 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/Regression/Voting.py` | py | 3,488 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/Regression/Voting/Voting reg.py` | py | 15,323 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/Regression/Voting/reuse.py` | py | 6,113 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/Regression/XGboost.py` | py | 3,869 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/Split CSV file.py` | py | 520 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/Tanimoto calculator.py` | py | 5,154 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/Tanimoto-edited.py` | py | 3,287 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/Docking/New Text Document.txt` | txt | 0 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/Docking/Prettier_extracted_dlgs.py` | py | 831 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/Docking/checker.py` | py | 1,286 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/Docking/dpfer.py` | py | 3,561 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/Docking/gpfer.py` | py | 2,635 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/Docking/gpferreceptorni.py` | py | 2,672 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/Docking/gpfreader.py` | py | 894 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/Docking/ligand generation/mismatch2.py` | py | 2,587 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/Docking/ligand generation/nigga.py` | py | 6,872 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/Docking/ligand generation/nigga2.py` | py | 6,995 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/Docking/ligand generation/niggamatch.py` | py | 2,736 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/Docking/ligand generation/niggaqt.py` | py | 3,485 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/Docking/ligand_pdbqt_extracter.py` | py | 1,382 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/Docking/ligand_preparation_autodock4.py` | py | 7,581 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/Docking/main.py` | py | 1,419 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/Docking/reader.py` | py | 2,711 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/Docking/reader_at_same_folder.py` | py | 2,943 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/Docking/readerwithdetails.py` | py | 3,509 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/Docking/smilestopdbqt.py` | py | 3,134 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/Docking/smiqt.py` | py | 1,600 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/General/CSV_merger.py` | py | 1,087 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/General/Convert SMI to CSV.py` | py | 1,615 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/General/Nameextracter.py` | py | 784 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/General/Prettier_extracted_dlgs.py` | py | 831 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/General/Split CSV file.py` | py | 556 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/General/adder.py` | py | 1,000 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/General/approved.py` | py | 1,726 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/General/common_between_two_excel.py` | py | 970 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/General/delete.py` | py | 1,320 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/General/deleter.py` | py | 832 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/General/extaacter.py` | py | 1,250 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/General/filemerger.py` | py | 1,448 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/General/reader_at_same_folder.py` | py | 2,943 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/Ml/Descriptor calculator.py` | py | 2,191 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/Ml/Descriptoredited.py` | py | 3,198 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/Ml/ECFP_calculation.py` | py | 2,906 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/Ml/Mordred_calculation.py` | py | 2,494 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/Ml/Morgan_calculator.py` | py | 2,577 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/Ml/New Text Document.txt` | txt | 0 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/Ml/Sdf reading.ipynb` | ipynb | 80,392 | tooling/env | dev-only | keep (dev-only, never shipped) | notebook |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/Ml/Tanimoto calculator.py` | py | 5,111 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/Ml/Tanimotoedited.py` | py | 3,287 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/Prettier_extracted_dlgs.py` | py | 831 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/Reader for alphabetic folders/dlg_extracter_not_numeral.py` | py | 3,514 | tooling/env | dev-only | keep (dev-only, never shipped) | extract_rdlg.py |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/Reader for alphabetic folders/readerwithdetails.py` | py | 4,192 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/Readme.txt` | txt | 2,162 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/Vina/vina_reader.py` | py | 1,244 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/Vina/vinar.py` | py | 2,032 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/Vina/vinar_multiple.py` | py | 1,961 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/adder.py` | py | 1,000 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/compare/notcommon.py` | py | 1,653 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/compare/smilesgetter.py` | py | 1,185 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/dlg_extracter.py` | py | 1,250 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/dpfer.py` | py | 3,561 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/gpfer.py` | py | 2,635 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/ligand_preparation_autodock4.py` | py | 6,083 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/main.py` | py | 1,419 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/ml-codes-extract/کدهای ماشین لرنینگ/others/reader_at_same_folder.py` | py | 2,943 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/nbreview/fak_ml_cells.txt` | txt | 28,824 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/nbreview/xxx_cells.txt` | txt | 80,559 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/nm_reader.py` | py | 2,664 | tooling/env | dev-only | keep (dev-only, never shipped) | round-277 -- the node_modules READER. The box's diskguard spares |
@@ -3304,6 +3202,8 @@ the results against this checklist:
 | `scratch/notebook_battery_r392.py` | py | 1,670 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 392 notebook battery (the r391 pattern): the 8 notebooks |
 | `scratch/notebook_battery_r393.py` | py | 1,670 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 392 notebook battery (the r391 pattern): the 8 notebooks |
 | `scratch/notebook_battery_r395.py` | py | 1,670 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 392 notebook battery (the r391 pattern): the 8 notebooks |
+| `scratch/notebook_battery_r396.py` | py | 1,670 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 396 notebook battery (the r395 pattern): the 8 notebooks |
+| `scratch/notebook_battery_r397.py` | py | 1,670 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 397 notebook battery (the r395 pattern): the 8 notebooks |
 | `scratch/notebook_cells_verification.py` | py | 4,461 | tooling/env | dev-only | keep (dev-only, never shipped) | Verification script — mirrors examples/pharmaml_walkthrough.ipynb code cells exactly.""" |
 | `scratch/o-MLPage.tsx` | tsx | 161,683 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/o-arch.py` | py | 15,404 | tooling/env | dev-only | keep (dev-only, never shipped) | Round-304 (part12 Phase-3) — the architecture-hygiene guard. |
@@ -3762,6 +3662,9 @@ the results against this checklist:
 | `scratch/suite_runner_r393.py` | py | 3,072 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 391 gate runner (the r289 double-fork pattern). |
 | `scratch/suite_runner_r394.py` | py | 3,072 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 391 gate runner (the r289 double-fork pattern). |
 | `scratch/suite_runner_r395.py` | py | 3,265 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 395 gate runner (the m-p glob CORRECTED: r394 ran the empty-glob accident — pytest collect |
+| `scratch/suite_runner_r396.py` | py | 3,205 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 396 gate runner (the m-p glob CORRECTED: r394 ran the empty-glob accident — pytest collect |
+| `scratch/suite_runner_r397.py` | py | 3,220 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 397 gate runner (the m-p glob CORRECTED: r394 ran the empty-glob accident — pytest collect |
+| `scratch/suite_runner_r398.py` | py | 3,220 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 398 gate runner (the m-p glob CORRECTED: r394 ran the empty-glob accident — pytest collect |
 | `scratch/supervisor_daemon.py` | py | 2,157 | tooling/env | dev-only | keep (dev-only, never shipped) | Launch scratch/console-supervisor.sh with the dev_daemon double-fork |
 | `scratch/venv_repair.sh` | sh | 6,377 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/verify_acquisition_parity_114.ts` | ts | 2,766 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
@@ -4026,7 +3929,9 @@ the results against this checklist:
 | `tests/python-runtime-container.sh` | sh | 837 | test/demo (web-console lane) | dev-only | keep | - |
 | `tests/test_github_page.py` | py | 13,481 | test/demo (web-console lane) | dev-only | keep | Regression tests for the offline GitHub landing-page validator.""" |
 
-— generated by `scratch/build_file_inventory_r396.py`, round 396;
-the navigation layer is `REPOSITORY_STRUCTURE.md` (r395); the
-part22 execution ledger + resume map live in
-`docs/QA/COMPREHENSIVE_REPOSITORY_AUDIT.md` §5.
+— generated by `scratch/build_file_inventory_r398.py`, round 398
+(post the G-5 mirror-removal batch); the navigation layer is
+`REPOSITORY_STRUCTURE.md` (r395); the part22 execution ledger +
+resume map live in
+`docs/QA/COMPREHENSIVE_REPOSITORY_AUDIT.md` §5; the reorganization
+batch records live in `docs/QA/REPOSITORY_REORGANIZATION_REPORT.md`.
