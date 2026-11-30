@@ -176,8 +176,14 @@
     doctests; the +2 over the r396 pin: exactly the two G-4
     checkout_only pins in tests/test_frontend_foundation.py -- the
     component-lane timeout-headroom guard + the studio-frontend job
-    bound guard). */
-export const SHIPPED_TEST_COUNT = 8903;
+    bound guard).
+
+    r399 re-true (measurement-last): 8,903 -> 8,905 -- +2 exactly the
+    batch-2 hygiene pins (tests/test_repository_hygiene.py, 4 guards
+    total: the snapshot-stays-removed guard + the subject-tree-intact
+    guard join the r398 pair); collection measured live 7,974 tests
+    tree + 931 doctests. */
+export const SHIPPED_TEST_COUNT = 8905;
 
 /*  r366 (the part18 all-phases verification pass, the owner-directed
     firing): the collection re-measured LIVE at the r365 terminal
@@ -879,8 +885,20 @@ export const SHIPPED_FILE_COUNT = 2029;
     two G-4 pins + the ci.yml/vitest.config.ts timeout-policy
     comments + the CHANGELOG/gap-report/ledger truing - the
     notebooks' re-executed output churn; 2,027 files UNCHANGED -- a
-    modification-only round, the 267->268 zip churn net 0). */
-export const SHIPPED_SOURCE_LINES = 641626;
+    modification-only round, the 267->268 zip churn net 0).
+
+    r399 re-true (measurement-last, the scratch/walk_replica_r399.py
+    exact replica of the toolkit-fs.ts walk -- the root node_modules
+    reaper kept killing the dev server mid-walk this round, the
+    replica mirrors EXCLUDED_DIRS/EXCLUDED_REL_DIRS/the data-ext
+    no-LOC rule/the viewable-ext allowlist verbatim): 641,626 ->
+    641,760 (+134 = the batch-2 CHANGELOG/ledger §5.8/gap-report
+    G-5/reorg-report batch record truing + the notebooks'
+    re-executed output churn); 2,029 files UNCHANGED -- the 95-file
+    scratch/r315-wip removal is walk-invisible by design (root
+    scratch/ was never walked) and the round adds no toolkit-subtree
+    file). */
+export const SHIPPED_SOURCE_LINES = 641760;
 
 /*  r366-continuation re-true (measurement-last): the firing's
     close-out correction (the drift-guard figure 202 -> 130 and the

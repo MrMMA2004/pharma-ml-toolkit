@@ -1,3 +1,49 @@
+## [1.2.270] — 2026-11-30 — round 399 (MASTER_PROMPT part22: the Stage D batch-2 WIP-snapshot removal)
+
+- **G-5 batch 2 — the superseded WIP snapshot removal (part22 Phase 5 /
+  Stage D batch 2)**: the 95-file `scratch/r315-wip/` snapshot removed
+  (94,546 lines) — the r315 pre-reset WIP backup (created by
+  `scratch/prereset_315.py` before the r315 rollback recovery),
+  superseded by 84 subsequent rounds of the live tree. The §8.4
+  reference sweep: zero imports/tests/CI/build references (the only
+  mentions are the six historical/documentary homes, preserved
+  verbatim); `scratch/` stays zip-excluded and web-walk-excluded by
+  design. The §8.5 safety argument is GIT-HISTORY RECOVERABILITY (the
+  snapshot is a point-in-time copy — 54 of its files still
+  byte-identical to live counterparts, 41 carrying r315-era content —
+  so the batch-1 content-duplication proof does not apply):
+  `scratch/r399_preflight_batch2.py` (kept, reproducible) proves every
+  one of the 95 files is a tracked blob at the pre-removal commit
+  `ed6b3bbd` — `git checkout ed6b3bbd -- scratch/r315-wip` restores
+  the snapshot byte-for-byte. The live tree it snapshotted is intact
+  (318 pharmaml sources, 69 examples, the VERSION carrier).
+- **Regression pins extended — `tests/test_repository_hygiene.py`**
+  (two new `checkout_only` guards, 4 total): the snapshot stays
+  removed (a resurrection or a reverted batch turns the suite red
+  before it rides a push) and the snapshot's subject tree stays
+  intact (the live package/examples/VERSION baselines — the snapshot
+  retirement must never be confused with touching the live toolkit).
+- **Census regenerated measurement-last**
+  (`scratch/build_file_inventory_r399.py`): 3,481 tracked files
+  post-batch (the r398 terminal tree measured 3,576 — the r398
+  narrative's "3,573" omitted its three verify screenshots from the
+  companion math, corrected here honestly); reviewable duplicate
+  groups 91 → 50 (−41 dissolved by the snapshot removal; "other" 60 →
+  19; the residual 1 group under the snapshot class is an internal
+  live-tree duplication, dispositioned case-by-case).
+- **The r398 push's hosted CI proof, verified live this round**: the
+  `ed6b3bbd` push's CI run 46456423403 — conclusion success, **all 14
+  workflow jobs green** including the Studio frontend lane (the third
+  consecutive hosted green under the G-4 timeout headroom) and the
+  GitHub page job (the README carrier discipline held); the
+  penetration-test workflow verified at round close.
+- **Version-carrier lockstep** swept 1.2.269 → 1.2.270 across every
+  carrier (VERSION, pyproject, the dunder, frontend package.json +
+  lockfile + version.ts, src-tauri Cargo.toml + tauri.conf.json, the
+  web SHIPPED_TOOLKIT_VERSION, the README badge + checkout line, the
+  sbom, version_info's quadruple + strings, the FEATURES freeze-stamp,
+  this CHANGELOG lead).
+
 ## [1.2.269] — 2026-11-30 — round 398 (MASTER_PROMPT part22: the G-5 consolidation, Stage D batch 1)
 
 - **G-5 — the owner-research mirror removal (part22 Phase 5 / Stage D

@@ -123,16 +123,100 @@ collection count, ruff, mypy, the carrier guards, the vitest/tsc
 frontend lanes, the notebook battery, the root web lint — all green
 post-batch at the final fixed point.
 
+## Batch 2 (round 399) — the superseded WIP snapshot removal
+
+**Scope**: the tracked `scratch/r315-wip/` WIP snapshot — **95 files,
+94,546 lines** removed (`git rm -r -- scratch/r315-wip`), a pure
+removal (no moves, no renames). The snapshot was the r315 pre-reset
+backup (created by `scratch/prereset_315.py` to cover every
+differing + new WIP file before that round's rollback recovery);
+the live tree has since evolved through 84 rounds and is the
+canonical state.
+
+**Pre-removal commit** (lossless restore point):
+`ed6b3bbdc3f52a148b54f39aabfbbb1915532b7a` —
+`git checkout ed6b3bbd -- scratch/r315-wip` restores the entire
+snapshot byte-for-byte if ever needed.
+
+### §8.4 reference sweep (the dependency-aware preflight)
+
+* **Imports**: zero Python/TS/Rust imports reference the snapshot
+  (it is a point-in-time copy of toolkit source, never a package
+  path; the live toolkit imports from `src/pharmaml/` only).
+* **Tests / CI / build inputs**: zero references (root-wide sweep;
+  `.github/workflows/*` clean; the release zip builder's
+  `EXCLUDE_DIRS` excludes `scratch/` at any depth — the snapshot
+  never shipped in any release zip).
+* **Web tree walk**: `src/lib/toolkit-fs.ts` walks only
+  `pharma-ml-toolkit/` and excludes `scratch/*` + `*/scratch/*` —
+  the snapshot never appeared in the explorer or the shipped-file
+  pins.
+* **The six homes that DO mention it are historical/documentary and
+  preserved verbatim**: `worklog.md`,
+  `scratch/prereset_315.py` (the snapshot's creator),
+  `pharma-ml-toolkit/CHANGELOG.md`, and the three QA docs trued in
+  this round (this report, the gap report, the census).
+
+### §8.5 safety preflight (the git-history recoverability proof)
+
+`scratch/r399_preflight_batch2.py` (kept, reproducible) — the
+batch-1 content-duplication argument does NOT apply here (the
+snapshot is a point-in-time copy: 54 of its 95 files are still
+byte-identical to live counterparts, 41 carry r315-era content with
+no live copy). The safety argument is **git-history
+recoverability**: every one of the 95 files is a tracked blob at the
+pre-removal commit (index blob == HEAD blob == working tree, 0
+mismatches on all three) — the removal loses zero bytes that are not
+one `git checkout` away. The live tree it snapshotted is intact and
+guarded (the subject-tree pin below).
+
+### Census delta (measurement-last, via `scratch/build_file_inventory_r399.py`)
+
+* Tracked files: 3,576 (the r398 terminal tree; its narrative's
+  "3,573" omitted the round's three verify screenshots from the
+  companion math — corrected here) → **3,481 post-batch** (−95). The
+  round's final commit tree measures 3,481 + the round's companion
+  files (the preflight + census-generator scripts, the three web
+  verify screenshots).
+* Reviewable duplicate groups: 91 → **50** (−41 dissolved by the
+  snapshot removal; the "other" class 60 → 19; the snapshot class's
+  residual 1 group is an internal live-tree duplication,
+  dispositioned case-by-case).
+
+### Shipped-surface neutrality (proof)
+
+* Release zips: `scratch/` is builder-excluded — the v1.2.270 zip's
+  composition is unchanged by the removal itself (this round's other
+  content — the report, the pins, the carriers — does ride the zip,
+  per the standing tree-changed ship ritual).
+* Web console: the tree walk excludes root `scratch/` entirely
+  (it walks only `pharma-ml-toolkit/`), so the explorer, the
+  file-count pin, and the zip-size API are untouched by the removal.
+
+### Regression pin (this round)
+
+`tests/test_repository_hygiene.py` — two new `checkout_only` guards
+(this round; 4 total with batch 1's):
+
+3. `test_wip_snapshot_stays_removed` —
+   `git ls-files scratch/r315-wip` must stay empty (a resurrection
+   — the sandbox-recycle ghost class — or a reverted batch turns the
+   suite red before it rides a push).
+4. `test_wip_snapshot_subject_tree_intact` — the live toolkit the
+   snapshot copied must keep its material (`src/pharmaml` ≥ 310
+   tracked sources, `examples/` ≥ 60 files, the `VERSION` carrier
+   present and non-empty): the snapshot retirement must never be
+   confused with touching the live tree.
+
+### Gate re-runs (the batch's own verification, this round)
+
+Recorded in the worklog R399 entry: the ten-chunk pytest gate, the
+collection count, ruff, mypy, the carrier guards, the vitest/tsc
+frontend lanes, the notebook battery, the root web lint — all green
+post-batch at the final fixed point.
+
 ## Queued batches (the standing candidates, census-classed)
 
-* **Batch 2 candidate — the WIP snapshot class**: the 95-file
-  `scratch/r315-wip/` superseded WIP snapshot ("toolkit source
-  duplicated into a scratch snapshot", 1 group + the per-file
-  "review" verdicts). Not in batch 1 by scope discipline: the G-5
-  named scope is the mirror; the snapshot gets its own preflight
-  (its content is a point-in-time copy, so the safety argument is
-  git-history recoverability, not content duplication) in a future
-  round.
 * **Batch 3 candidates — evidence screenshots** (8 groups, duplicate
   PNGs between `download/` round artifacts and `docs/` assets): keep
   the docs-referenced copies, retire the round-artifact duplicates
@@ -141,9 +225,15 @@ post-batch at the final fixed point.
   copies vs `upload/` originals): the root copies serve README /
   registry links — only retire if the links are re-pointed in the
   same batch.
-* The "other" 60-group class: case-by-case, each with its own
+* **Residual scratch content** (post batch 2): the remaining tracked
+  `scratch/` material (the round runner scripts, the registry
+  artifacts, the `r337-wip` pair, the pg51 evidence set) is
+  classed "review — future batch candidates" in the census; each
+  gets its own evidence row before any action.
+* The "other" 19-group class: case-by-case, each with its own
   evidence row before any action.
 
-— round 398 (batch 1); maintained alongside the part22 execution
-ledger (`docs/QA/COMPREHENSIVE_REPOSITORY_AUDIT.md` §5) and the gap
-register (`docs/QA/FEATURE_GAP_AND_IMPROVEMENT_REPORT.md` G-5).
+— rounds 398-399 (batches 1-2); maintained alongside the part22
+execution ledger (`docs/QA/COMPREHENSIVE_REPOSITORY_AUDIT.md` §5) and
+the gap register (`docs/QA/FEATURE_GAP_AND_IMPROVEMENT_REPORT.md`
+G-5).

@@ -1,12 +1,12 @@
 # REPOSITORY_FILE_INVENTORY — part22 §8.1 (Phase 5's per-file census)
 
-Generated round 398 (the 191st recorded run — MASTER_PROMPT part22
-continuation, the G-5 consolidation round) from the live tracked
-tree at `ecf6df5d84f0` (post-batch: the 118-file scratch/ml-codes-extract
-dev-time mirror removed this round; the r396 pre-batch census remains
-in git history as the baseline),
-2026-11-30 15:50 UTC. Generator:
-`scratch/build_file_inventory_r398.py` (rerun to regenerate). Method:
+Generated round 399 (the 192nd recorded run — MASTER_PROMPT part22
+continuation, the Stage D batch-2 round) from the live tracked
+tree at `ed6b3bbdc3f5` (post-batch: the 95-file scratch/r315-wip
+superseded WIP snapshot removed this round; the r396 pre-batch and
+r398 post-batch-1 censuses remain in git history as baselines),
+2026-11-30 16:21 UTC. Generator:
+`scratch/build_file_inventory_r399.py` (rerun to regenerate). Method:
 `git ls-files -z` (every tracked file, unicode paths verbatim) +
 content-sha256 duplicate detection (§8.5). The per-file `purpose`
 column is derived from the file's own content (first module
@@ -18,15 +18,15 @@ for the path-critical carriers.
 
 ## 1. Summary
 
-- **Tracked files: 3573** (1,145,644,498 B total)
+- **Tracked files: 3481** (1,136,600,826 B total)
 - The three application surfaces (part22 §2): the Python toolkit + FastAPI backend, the React/Tauri desktop app, the root Next.js Web Console — plus the ship homes, the owner's uploaded research material, and the sandbox environment layer.
 
 ### 1.1 By owning surface
 
 | Owning surface | Files | Section reference note (import/build/CI) |
 | --- | ---: | --- |
-| sandbox-env | 1413 | The working-environment layer (scratch/ round tooling, scripts/, skills/, .zscripts/, agent-ctx/, repo-clones/, screenshots/, mini-services/, root tests/ + examples/): dev-only, excluded from the release zips by the builder's composition rules; scratch/100runs-counter.json is pinned by the ledger-agreement guard. |
-| ship-homes | 452 | The zip ship homes of the six-home ritual (repo download/ + dist-archive/, toolkit download/ + dist-archive/, upload/, offsite). Byte-identical per version, sha256-recorded in the worklog; retention-trimmed to the newest set. The durable record for older versions = GitHub tags/releases. |
+| sandbox-env | 1318 | The working-environment layer (scratch/ round tooling, scripts/, skills/, .zscripts/, agent-ctx/, repo-clones/, screenshots/, mini-services/, root tests/ + examples/): dev-only, excluded from the release zips by the builder's composition rules; scratch/100runs-counter.json is pinned by the ledger-agreement guard. |
+| ship-homes | 455 | The zip ship homes of the six-home ritual (repo download/ + dist-archive/, toolkit download/ + dist-archive/, upload/, offsite). Byte-identical per version, sha256-recorded in the worklog; retention-trimmed to the newest set. The durable record for older versions = GitHub tags/releases. |
 | toolkit-backend | 318 | Imported as the `pharmaml` package (pyproject entry). Build: the PyInstaller sidecar spec (`packaging/`). CI: ci.yml backend gates + the release runner's unit/API gates + the freeze verification. Tests: `tests/` discovers via testpaths; doctests collected from these modules (931 items at r395). |
 | toolkit-tests | 300 | Discovered by pytest testpaths (`tests/`); the ten-chunk gate runs them in legs; CI: ci.yml backend gate + the release runner. Never shipped in the zip. |
 | toolkit-docs | 231 | Referenced by docs/INDEX.md (generated module index), README links, and `tests/test_documentation_consistency.py` (the deliverable-set + ledger guards). Historical layers labeled HISTORICAL in place (part22 Phase 6 rule). |
@@ -47,10 +47,10 @@ for the path-critical carriers.
 
 | Class | Files |
 | --- | ---: |
-| tooling/env | 888 |
+| tooling/env | 793 |
 | source | 579 |
 | tooling (toolkit-internal scratch) | 518 |
-| archive (release zip) | 452 |
+| archive (release zip) | 455 |
 | test | 398 |
 | doc | 248 |
 | user material (research code/data/references) | 161 |
@@ -74,31 +74,31 @@ for the path-critical carriers.
 
 | Ext | Files |
 | --- | ---: |
-| py | 1601 |
-| png | 656 |
-| md | 260 |
-| tsx | 204 |
-| ts | 187 |
-| txt | 184 |
-| json | 108 |
+| py | 1586 |
+| png | 659 |
+| md | 254 |
+| tsx | 200 |
+| ts | 184 |
+| txt | 183 |
+| json | 101 |
 | xml | 45 |
 | sh | 41 |
 | zip | 36 |
-| ipynb | 35 |
-| csv | 30 |
-| dlg | 26 |
-| glg | 26 |
+| ipynb | 20 |
 | html | 18 |
+| csv | 16 |
 | pdf | 15 |
+| dlg | 13 |
+| glg | 13 |
 | ps1 | 12 |
 | exe | 11 |
 | yml | 8 |
-| (none) | 6 |
+| rs | 6 |
 
 ## 2. Duplicate detection (§8.5, content-hash exact)
 
-Exact content duplicates (identical sha256): **104
-groups** covering 270
+Exact content duplicates (identical sha256): **63
+groups** covering 175
 file entries. Each group is dispositioned: intentional (the ship
 ritual's zip homes keep byte-identical copies per version; the
 executed notebooks and their `*_no_output` twins share cells by
@@ -124,19 +124,19 @@ content).
 | `ec7a0d40cad1a103…` | 2 | engine binary copies |
 | `62947a93075e394f…` | 2 | engine binary copies |
 
-### 2.2 Reviewable duplicates (91 groups)
+### 2.2 Reviewable duplicates (50 groups)
 
 The reviewable groups fall into these named classes:
 
 | Class | Groups | Disposition |
 | --- | ---: | --- |
-| other | 60 | case-by-case review in a future batch |
-| the owner-research mirror (extracted/ ↔ scratch/ml-codes-extract/ ↔ upload/ extraction copies) | 16 | RESOLVED (round 398): the scratch/ml-codes-extract mirror was removed by the G-5 consolidation batch after the §8.4 reference sweep + the content-safety preflight (every mirror file sha256-identical to a canonical copy; evidence in REPOSITORY_REORGANIZATION_REPORT.md). The owner's material stays canonical under upload/ + extracted/ (user data never deleted). A group appearing under this class again means the batch was reverted -- investigate before any re-removal |
+| other | 19 | case-by-case review in a future batch |
+| the owner-research mirror (extracted/ ↔ scratch/ml-codes-extract/ ↔ upload/ extraction copies) | 16 | RESOLVED (round 398, batch 1): the scratch/ml-codes-extract mirror was removed by the G-5 consolidation batch after the §8.4 reference sweep + the content-safety preflight (every mirror file sha256-identical to a canonical copy; evidence in REPOSITORY_REORGANIZATION_REPORT.md). The owner's material stays canonical under upload/ + extracted/ (user data never deleted). A group appearing under this class again means the batch was reverted -- investigate before any re-removal |
 | round evidence screenshots copied between evidence homes/docs assets | 8 | review in a future batch (keep the docs/assets copy referenced by docs; the download/ evidence copies are round artifacts) |
 | shared license texts (self-contained skills/toolkit copies) | 3 | intentional (each distribution carries its license) — no action |
 | owner reference PDFs copied between upload/ and the repo root | 2 | review in a future batch (the root copies serve the README/registry links; the upload/ copies are the owner's originals — never delete) |
 | empty markers (__init__.py package pins, .gitkeep, empty owner notes) | 1 | intentional (package/keep markers) — no action |
-| toolkit source duplicated into a scratch snapshot | 1 | the scratch/ snapshots are superseded WIP copies — future consolidation batch candidate (dev-only, never shipped) |
+| toolkit source duplicated into a scratch snapshot | 1 | RESOLVED (round 399, batch 2): the 95-file scratch/r315-wip WIP snapshot was removed after the §8.4 reference sweep + the git-history recoverability preflight (every file a tracked blob at the pre-removal commit — byte-for-byte restorable; evidence in REPOSITORY_REORGANIZATION_REPORT.md batch 2). A residual group under this class is an internal live-tree duplication — investigate case-by-case before any action |
 
 | sha256 (16) | Size (B) | Files |
 | --- | ---: | --- |
@@ -179,28 +179,17 @@ The reviewable groups fall into these named classes:
 | `4fe2558cdfabedc9…` | 24370 | pharma-ml-toolkit/download/pg145-chem-ecfp3.png; pharma-ml-toolkit/scratch/pg145-chem-ecfp3.png |
 | `cc88661a993832ed…` | 48980 | pharma-ml-toolkit/download/pg145-ml-permutation.png; pharma-ml-toolkit/scratch/pg145-ml-permutation.png |
 | `e8e748b51cf96af0…` | 24950 | pharma-ml-toolkit/download/pg145-ml-prep.png; pharma-ml-toolkit/scratch/pg145-ml-prep.png |
-| `929878475d58ac89…` | 2190 | pharma-ml-toolkit/examples/chart_readability.py; scratch/r315-wip/pharma-ml-toolkit/examples/chart_readability.py |
-| `35c7f6d0119b11ea…` | 64180 | pharma-ml-toolkit/examples/data/cellline_expression.csv; scratch/r315-wip/pharma-ml-toolkit/examples/data/cellline_expression.csv |
-| `a7c84b656cb1186e…` | 6127 | pharma-ml-toolkit/examples/data/cellline_screen.csv; scratch/r315-wip/pharma-ml-toolkit/examples/data/cellline_screen.csv |
-| `b2c5fb30250500f4…` | 1303 | pharma-ml-toolkit/examples/data/contacts_demo_ligand.pdbqt; scratch/r315-wip/pharma-ml-toolkit/examples/data/contacts_demo_ligand.pdbqt |
-| `8b8b32e0a2c6d20d…` | 682 | pharma-ml-toolkit/examples/data/docking_campaign/01_aspirin/r.dlg; scratch/r315-wip/pharma-ml-toolkit/examples/data/docking_campaign/01_aspirin/r.dlg |
-| `9cd1ad015021b7bd…` | 682 | pharma-ml-toolkit/examples/data/docking_campaign/02_ibuprofen/r.dlg; scratch/r315-wip/pharma-ml-toolkit/examples/data/docking_campaign/02_ibuprofen/r.dlg |
-| `67d1bd07953241c2…` | 682 | pharma-ml-toolkit/examples/data/docking_campaign/03_naproxen/r.dlg; scratch/r315-wip/pharma-ml-toolkit/examples/data/docking_campaign/03_naproxen/r.dlg |
-| `6e18a73e6def6510…` | 682 | pharma-ml-toolkit/examples/data/docking_campaign/04_paracetamol/r.dlg; scratch/r315-wip/pharma-ml-toolkit/examples/data/docking_campaign/04_paracetamol/r.dlg |
-| `8b6a388d2b7839df…` | 682 | pharma-ml-toolkit/examples/data/docking_campaign/05_caffeine/r.dlg; scratch/r315-wip/pharma-ml-toolkit/examples/data/docking_campaign/05_caffeine/r.dlg |
-| `05055f77f7253162…` | 682 | pharma-ml-toolkit/examples/data/docking_campaign/06_theophylline/r.dlg; scratch/r315-wip/pharma-ml-toolkit/examples/data/docking_campaign/06_theophylline/r.dlg |
-| `f11428eccc35f74e…` | 682 | pharma-ml-toolkit/examples/data/docking_campaign/07_metformin/r.dlg; scratch/r315-wip/pharma-ml-toolkit/examples/data/docking_campaign/07_metformin/r.dlg |
-| `9543120c0d936c5a…` | 294 | pharma-ml-toolkit/examples/data/docking_campaign/08_benzocaine/README.md; scratch/r315-wip/pharma-ml-toolkit/examples/data/docking_campaign/08_benzocaine/README.md |
-| `9632d5502b569f44…` | 682 | pharma-ml-toolkit/examples/data/docking_campaign/09_propranolol/r.dlg; scratch/r315-wip/pharma-ml-toolkit/examples/data/docking_campaign/09_propranolol/r.dlg |
-| `899ed56ac5605fd1…` | 65 | pharma-ml-toolkit/examples/data/docking_campaign/10_nicotine/r.dlg; scratch/r315-wip/pharma-ml-toolkit/examples/data/docking_campaign/10_nicotine/r.dlg |
-| `bfb12163e3d58b26…` | 682 | pharma-ml-toolkit/examples/data/docking_campaign/11_atenolol/r.dlg; scratch/r315-wip/pharma-ml-toolkit/examples/data/docking_campaign/11_atenolol/r.dlg |
-| `e2ff2e2844f26960…` | 682 | pharma-ml-toolkit/examples/data/docking_campaign/12_lidocaine/r.dlg; scratch/r315-wip/pharma-ml-toolkit/examples/data/docking_campaign/12_lidocaine/r.dlg |
-| `1c6006c05f7fd42e…` | 682 | pharma-ml-toolkit/examples/data/docking_campaign/13_coumarin/r.dlg; scratch/r315-wip/pharma-ml-toolkit/examples/data/docking_campaign/13_coumarin/r.dlg |
-| `5d75d4805b0336d6…` | 682 | pharma-ml-toolkit/examples/data/docking_campaign/14_vanillin/r.dlg; scratch/r315-wip/pharma-ml-toolkit/examples/data/docking_campaign/14_vanillin/r.dlg |
-| `409ba64cc3324f67…` | 348 | pharma-ml-toolkit/examples/data/docking_campaign/README.md; scratch/r315-wip/pharma-ml-toolkit/examples/data/docking_campaign/README.md |
-| `fa288266816847c0…` | 479 | pharma-ml-toolkit/examples/data/docking_campaign/ligands.csv; scratch/r315-wip/pharma-ml-toolkit/examples/data/docking_campaign/ligands.csv |
-| `efe8ddfe2920ef47…` | 4406 | pharma-ml-toolkit/examples/data/library_with_descriptors.csv; scratch/r315-wip/pharma-ml-toolkit/examples/data/library_with_descriptors.csv |
-| … | | (31 more groups) |
+| `ba22a6fb9f001121…` | 5614 | pharma-ml-toolkit/scratch/scrub_home_paths_137.py; pharma-ml-toolkit/tools/scrub_home_paths.py |
+| `d5558cd419c8d46b…` | 14 | repo-clones/pymol.tgz; repo-clones/pymol2.tgz |
+| `82b3e6a6c090a576…` | 19 | scratch/p14_r328_ruff_run.txt; scratch/p15_r342_ruff3.txt |
+| `ee0df463bdd1c8d9…` | 1705 | scratch/p14_r329_push_attempt.txt; scratch/p14_r329_token_analysis.txt |
+| `1e96f5ec2cb861f4…` | 16 | scratch/p14_r329_root_bun_install4.txt; scratch/p14_r329_root_bun_install7.txt |
+| `8ee5d01b9c54d43c…` | 11 | scratch/p14_r330_frontend_tsc_run.txt; scratch/p14_r331_frontend_tsc_run.txt |
+| `050c69da23536758…` | 11 | scratch/p15_r342_root_lint.txt; scratch/p15_r343_root_lint.txt |
+| `bd1c2dfcfced1749…` | 87 | scratch/p15_r343_consistency.txt; scratch/p15_r343_consistency_pre.txt |
+| `4f52f720cc8a6107…` | 3035 | scripts/scrub_twins_221.py; scripts/scrub_twins_225.py |
+| `75c1063170890ded…` | 30932 | upload/Screenshot 2026-10-20 190358.png; upload/pasted_image_1792510425142.png |
+| `ef42437b5cf7b55b…` | 8163 | upload/extracted_newfolder/Vina/vina_license.rtf; upload/extracted_newfolder/Vina_contol/vina_license.rtf |
 
 Disposition rule (part22 §8.5): no file is deleted on filename
 similarity or duplication alone; every removal must document why
@@ -210,20 +199,21 @@ batches, each gated by the §8.4 dependency-aware move rules.
 
 ## 3. Reorganization acceptance gates (§8.7)
 
-Round 398 performed the FIRST reorganization batch (G-5): the removal
-of the 118-file scratch/ml-codes-extract/ dev-time mirror — a pure
-removal (no moves, no renames), shipped-surface-neutral by design
-(scratch/ is excluded from both the release zips and the web tree
-walk), with the batch evidence recorded in
-REPOSITORY_REORGANIZATION_REPORT.md. The gates below are the standing
-verification the ritual re-runs every round; this round re-ran them
-against the post-batch tree and the results ride the worklog R398
-entry; every future move batch must do the same:
+Rounds 398 and 399 performed the first two reorganization batches:
+batch 1 (G-5, r398) removed the 118-file scratch/ml-codes-extract
+dev-time mirror; batch 2 (r399) removed the 95-file scratch/r315-wip
+superseded WIP snapshot — both pure removals (no moves, no renames),
+shipped-surface-neutral by design (scratch/ is excluded from both
+the release zips and the web tree walk), with the batch evidence
+recorded in REPOSITORY_REORGANIZATION_REPORT.md. The gates below are
+the standing verification the ritual re-runs every round; this round
+re-ran them against the post-batch tree and the results ride the
+worklog R399 entry; every future move batch must do the same:
 
-| §8.7 gate | Standing verification (this round's result in the worklog R398 entry) |
+| §8.7 gate | Standing verification (this round's result in the worklog R399 entry) |
 | --- | --- |
 | All tracked files inventoried | this document — every tracked file carries a row below |
-| Python imports work | the pytest collection gate (8,901+ items, 0 errors) + the editable install |
+| Python imports work | the pytest collection gate (8,903+ items, 0 errors) + the editable install |
 | TypeScript imports work | tsc 0 errors + the vitest component lane |
 | Rust modules compile | BLOCKED in the dev sandbox (no cargo) — the windows-release runner is the compile lane (the standing honest blocker) |
 | PyInstaller resource paths valid | packaging_validation --static (27 legs) + the release freeze step |
@@ -1045,7 +1035,7 @@ entry; every future move batch must do the same:
 | `pharma-ml-toolkit/tests/test_release_portability.py` | py | 4,027 | test | no (test lane) | keep | Exercise the shipped files without scratch, Git, or the companion web tree.""" |
 | `pharma-ml-toolkit/tests/test_release_recovery_status.py` | py | 2,802 | test | no (test lane) | keep | Interrupted-publication inventory is read-only and fails closed.""" |
 | `pharma-ml-toolkit/tests/test_report_figures.py` | py | 3,281 | test | no (test lane) | keep | R27 — §17D figure embedding (HTMLReport.add_image + run reports). |
-| `pharma-ml-toolkit/tests/test_repository_hygiene.py` | py | 3,304 | test | no (test lane) | keep | part22 Phase 5 / Stage D — the repository-hygiene drift guards. |
+| `pharma-ml-toolkit/tests/test_repository_hygiene.py` | py | 6,203 | test | no (test lane) | keep | part22 Phase 5 / Stage D — the repository-hygiene drift guards. |
 | `pharma-ml-toolkit/tests/test_reproducibility_manifest.py` | py | 7,702 | test | no (test lane) | keep | (part8 §14.2 Proposal B, round 7) Reproducibility manifests. |
 | `pharma-ml-toolkit/tests/test_requirements.py` | py | 7,967 | test | no (test lane) | keep | The pinned-stack requirements.txt can never drift from pyproject.toml. |
 | `pharma-ml-toolkit/tests/test_research_audit.py` | py | 2,377 | test | no (test lane) | keep | Dataset audit describes exact findings without claiming independence.""" |
@@ -1253,7 +1243,7 @@ entry; every future move batch must do the same:
 | Path | Ext | Bytes | Class | Runtime | Verdict | Purpose (derived) |
 | --- | --- | ---: | --- | --- | --- | --- |
 | `pharma-ml-toolkit/docs/ACCEPTANCE_SWEEP.md` | md | 21,782 | doc | no | keep (historical layers labeled in place) | ACCEPTANCE_SWEEP — part11_1 §46 (historical Phase Thirty-Nine gate) |
-| `pharma-ml-toolkit/docs/ARCHITECTURE/REPOSITORY_FILE_INVENTORY.md` | md | 566,415 | doc | no | keep (historical layers labeled in place) | REPOSITORY_FILE_INVENTORY — part22 §8.1 (Phase 5's per-file census) |
+| `pharma-ml-toolkit/docs/ARCHITECTURE/REPOSITORY_FILE_INVENTORY.md` | md | 567,652 | doc | no | keep (historical layers labeled in place) | REPOSITORY_FILE_INVENTORY — part22 §8.1 (Phase 5's per-file census) |
 | `pharma-ml-toolkit/docs/ARCHITECTURE/REPOSITORY_STRUCTURE.md` | md | 6,691 | doc | no | keep (historical layers labeled in place) | REPOSITORY_STRUCTURE — part22 §8.6 (Phase 5's navigation deliverable) |
 | `pharma-ml-toolkit/docs/ARCHITECTURE_REVIEW.md` | md | 9,969 | doc | no | keep (historical layers labeled in place) | ARCHITECTURE REVIEW — the §8 Scientific Workflow Engine evaluation |
 | `pharma-ml-toolkit/docs/CAPABILITY_INTEGRATION_MATRIX.md` | md | 44,466 | doc | no | keep (historical layers labeled in place) | CAPABILITY_INTEGRATION_MATRIX — part11_1 §21 (Phase Sixteen) |
@@ -1296,9 +1286,9 @@ entry; every future move batch must do the same:
 | `pharma-ml-toolkit/docs/QA/BACKEND_FRONTEND_TRACEABILITY.md` | md | 7,796 | doc | no | keep (historical layers labeled in place) | BACKEND–FRONTEND TRACEABILITY — MASTER_PROMPT part20 deliverable B (round 370) |
 | `pharma-ml-toolkit/docs/QA/BLOCKED_TESTS_AND_SOLUTIONS.md` | md | 9,829 | doc | no | keep (historical layers labeled in place) | BLOCKED TESTS AND SOLUTIONS — part14 §13 deliverable #7 |
 | `pharma-ml-toolkit/docs/QA/COMPREHENSIVE_CURRENT_STATE_AUDIT.md` | md | 20,242 | doc | no | keep (historical layers labeled in place) | COMPREHENSIVE CURRENT STATE AUDIT — part16 §3 (Phase 0) deliverable |
-| `pharma-ml-toolkit/docs/QA/COMPREHENSIVE_REPOSITORY_AUDIT.md` | md | 23,088 | doc | no | keep (historical layers labeled in place) | COMPREHENSIVE REPOSITORY AUDIT — part15 §13 deliverable #1 |
+| `pharma-ml-toolkit/docs/QA/COMPREHENSIVE_REPOSITORY_AUDIT.md` | md | 23,118 | doc | no | keep (historical layers labeled in place) | COMPREHENSIVE REPOSITORY AUDIT — part15 §13 deliverable #1 |
 | `pharma-ml-toolkit/docs/QA/DEFECT_REGISTER.md` | md | 18,335 | doc | no | keep (historical layers labeled in place) | DEFECT REGISTER — part14 §13.2 |
-| `pharma-ml-toolkit/docs/QA/FEATURE_GAP_AND_IMPROVEMENT_REPORT.md` | md | 12,132 | doc | no | keep (historical layers labeled in place) | FEATURE_GAP_AND_IMPROVEMENT_REPORT — part22 Phase 7 (§10) |
+| `pharma-ml-toolkit/docs/QA/FEATURE_GAP_AND_IMPROVEMENT_REPORT.md` | md | 12,217 | doc | no | keep (historical layers labeled in place) | FEATURE_GAP_AND_IMPROVEMENT_REPORT — part22 Phase 7 (§10) |
 | `pharma-ml-toolkit/docs/QA/FRONTEND_AUDIT.md` | md | 6,529 | doc | no | keep (historical layers labeled in place) | FRONTEND AUDIT — part15 §13 deliverable #3 |
 | `pharma-ml-toolkit/docs/QA/FULL_REPOSITORY_AUDIT.md` | md | 13,961 | doc | no | keep (historical layers labeled in place) | FULL REPOSITORY AUDIT — MASTER_PROMPT part20 (round 370) |
 | `pharma-ml-toolkit/docs/QA/IMPROVEMENT_ROADMAP.md` | md | 17,956 | doc | no | keep (historical layers labeled in place) | IMPROVEMENT ROADMAP — part15 §13 deliverable #9 (the part16 era rides it forward) |
@@ -1312,7 +1302,7 @@ entry; every future move batch must do the same:
 | `pharma-ml-toolkit/docs/QA/PERFORMANCE_BASELINES.md` | md | 4,202 | doc | no | keep (historical layers labeled in place) | PERFORMANCE BASELINES — part15 §13 deliverable (refreshed round 342) |
 | `pharma-ml-toolkit/docs/QA/RELEASE_ACCEPTANCE_REPORT.md` | md | 6,957 | doc | no | keep (historical layers labeled in place) | RELEASE ACCEPTANCE REPORT — part14 §13 deliverable #8 |
 | `pharma-ml-toolkit/docs/QA/RELEASE_BLOCKERS.md` | md | 2,791 | doc | no | keep (historical layers labeled in place) | RELEASE BLOCKERS — part15 §13 deliverable #8 |
-| `pharma-ml-toolkit/docs/QA/REPOSITORY_REORGANIZATION_REPORT.md` | md | 7,310 | doc | no | keep (historical layers labeled in place) | REPOSITORY_REORGANIZATION_REPORT — part22 Phase 5 / Stage D (§8) |
+| `pharma-ml-toolkit/docs/QA/REPOSITORY_REORGANIZATION_REPORT.md` | md | 7,577 | doc | no | keep (historical layers labeled in place) | REPOSITORY_REORGANIZATION_REPORT — part22 Phase 5 / Stage D (§8) |
 | `pharma-ml-toolkit/docs/QA/ROUND356_COMPREHENSIVE_AUDIT.md` | md | 21,281 | doc | no | keep (historical layers labeled in place) | ROUND356_COMPREHENSIVE_AUDIT — part17 §2 (the opening-round re-inspection) |
 | `pharma-ml-toolkit/docs/QA/ROUND368_API_TRACEABILITY_MATRIX.md` | md | 34,609 | doc | no | keep (historical layers labeled in place) | ROUND 368 API TRACEABILITY MATRIX (part19, Phase 3) |
 | `pharma-ml-toolkit/docs/QA/ROUND368_BASELINE_REPORT.md` | md | 7,550 | doc | no | keep (historical layers labeled in place) | ROUND 368 BASELINE REPORT (part19, Phase 0) |
@@ -1880,9 +1870,9 @@ entry; every future move batch must do the same:
 | `README.md` | md | 13,092 | doc | no | keep | PharmaML Toolkit |
 | `SECURITY.md` | md | 1,795 | doc | no | keep | Security Policy |
 | `database-audit-r103.png` | png | 138,250 | doc/config | no | keep | image asset/evidence |
-| `worklog.md` | md | 3,247,194 | doc | no | keep | Worklog — PharmaML Toolkit Upgrade & Codebase Explorer |
+| `worklog.md` | md | 3,256,774 | doc | no | keep | Worklog — PharmaML Toolkit Upgrade & Codebase Explorer |
 
-### 4.19 ship-homes (452 files)
+### 4.19 ship-homes (455 files)
 
 *References:* The zip ship homes of the six-home ritual (repo download/ + dist-archive/, toolkit download/ + dist-archive/, upload/, offsite). Byte-identical per version, sha256-recorded in the worklog; retention-trimmed to the newest set. The durable record for older versions = GitHub tags/releases.
 
@@ -2177,6 +2167,9 @@ entry; every future move batch must do the same:
 | `download/web-r396-verify-mobile.png` | png | 133,247 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
 | `download/web-r397-verify-desktop.png` | png | 206,162 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
 | `download/web-r397-verify-mobile.png` | png | 50,929 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
+| `download/web-r398-verify-desktop.png` | png | 221,971 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
+| `download/web-r398-verify-explorer.png` | png | 38,862 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
+| `download/web-r398-verify-mobile.png` | png | 132,628 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
 | `download/web-vinascan-mobile-r112.png` | png | 63,988 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
 | `download/web-vinascan-r112.png` | png | 104,450 | archive (release zip) | no (ship home) | keep (retention-trimmed) | image asset/evidence |
 | `download_archive/pharma-ml-toolkit-v1.2.227.zip` | zip | 11,712,528 | archive (release zip) | no (ship home) | keep (retention-trimmed) | release zip (ship home) |
@@ -2509,7 +2502,7 @@ entry; every future move batch must do the same:
 | `upload/xxx.ipynb` | ipynb | 125,294 | user material (research code/data/references) | no (provenance) | never-delete (user data) | notebook |
 | `upload/کدهای ماشین لرنینگ.rar` | rar | 662,780 | user material (research code/data/references) | no (provenance) | never-delete (user data) | - |
 
-### 4.21 sandbox-env (1413 files)
+### 4.21 sandbox-env (1318 files)
 
 *References:* The working-environment layer (scratch/ round tooling, scripts/, skills/, .zscripts/, agent-ctx/, repo-clones/, screenshots/, mini-services/, root tests/ + examples/): dev-only, excluded from the release zips by the builder's composition rules; scratch/100runs-counter.json is pinned by the ledger-agreement guard.
 
@@ -2533,527 +2526,527 @@ entry; every future move batch must do the same:
 | `agent-ctx/pending-ledger-fix-r384.md` | md | 1,916 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `examples/websocket/frontend.tsx` | tsx | 6,310 | test/demo (web-console lane) | dev-only | keep | - |
 | `examples/websocket/server.ts` | ts | 3,536 | test/demo (web-console lane) | dev-only | keep | - |
-| `pharma-ml-toolkit/scratch/audit225/SUMMARY.md` | md | 1,073 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/audit225/report.json` | json | 147,466 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/audit284/SUMMARY.md` | md | 1,073 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/audit284/report.json` | json | 148,858 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/audit287/SUMMARY.md` | md | 1,074 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/audit287/report.json` | json | 151,108 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/audit288/SUMMARY.md` | md | 1,074 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/audit288/report.json` | json | 151,108 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/audit289/SUMMARY.md` | md | 1,074 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/audit289/report.json` | json | 152,989 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/audit_150.txt` | txt | 19,272 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/audit_151.txt` | txt | 28,685 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/audit_152.txt` | txt | 24,090 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/audit_153.txt` | txt | 8,255 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/audit_154.txt` | txt | 5,961 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/audit_156.txt` | txt | 5,100 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/audit_database_103.py` | py | 18,238 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/audit_round7_122.py` | py | 1,301 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/browser_verify_3d.sh` | sh | 7,541 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/browser_verify_md_viz.sh` | sh | 10,705 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/browser_verify_pkpd.sh` | sh | 7,162 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/browser_verify_startup_r289.sh` | sh | 5,699 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/build_cellline_notebook.py` | py | 17,523 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/build_deep_learning_notebook_63.py` | py | 16,681 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/build_docking_notebook.py` | py | 17,507 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/build_docs_index.py` | py | 260 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/build_example_data.py` | py | 262 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/build_generative_notebook.py` | py | 27,988 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/build_pk_notebook.py` | py | 30,862 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/build_tuning_notebook_89.py` | py | 19,580 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/build_zip_154.py` | py | 5,752 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/build_zip_157.py` | py | 5,728 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/build_zip_160.py` | py | 5,728 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/build_zip_179.py` | py | 5,799 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/build_zip_210.py` | py | 618 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/build_zip_218.py` | py | 6,616 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/build_zip_219.py` | py | 6,616 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/build_zip_220.py` | py | 6,475 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/build_zip_221.py` | py | 6,436 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/build_zip_232.py` | py | 3,569 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/build_zip_233.py` | py | 3,559 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/build_zip_235.py` | py | 3,559 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/build_zip_236.py` | py | 3,559 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/build_zip_240.py` | py | 3,567 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/build_zip_241.py` | py | 3,567 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/build_zip_242.py` | py | 3,567 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/build_zip_243.py` | py | 3,567 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/build_zip_244.py` | py | 3,567 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/build_zip_245.py` | py | 3,567 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/build_zip_246.py` | py | 3,567 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/build_zip_247.py` | py | 3,567 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/build_zip_248.py` | py | 3,567 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/build_zip_250.py` | py | 3,567 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/build_zip_252.py` | py | 3,567 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/build_zip_318.py` | py | 12,192 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/build_zip_389.py` | py | 9,129 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/census_210.py` | py | 2,533 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/collect_27.txt` | txt | 1,007 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/collect_default_371.txt` | txt | 14,854 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/dev_daemon_150.py` | py | 965 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/drive_string_classes_169.py` | py | 3,633 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/drive_unsup_tab.py` | py | 4,143 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/drive_unsup_tab2.py` | py | 3,147 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/e2e280/driver.ts` | ts | 7,011 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/e2e281/driver.ts` | ts | 9,044 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/e2e282/driver.ts` | ts | 13,524 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/e2e283/driver.ts` | ts | 12,812 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/e2e283/run.sh` | sh | 1,836 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/e2e284/driver.ts` | ts | 20,104 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/e2e284/run.sh` | sh | 1,809 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/e2e291-toy.csv` | csv | 1,160 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | tabular data |
-| `pharma-ml-toolkit/scratch/e2e291_daemons.py` | py | 4,858 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/e2e_docking_r285.py` | py | 13,490 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/e2e_pharmacogenomics_318.py` | py | 5,676 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/e2e_pkpd_r286.py` | py | 14,785 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/e2e_r216_foundations_pins.png` | png | 194,363 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | image asset/evidence |
-| `pharma-ml-toolkit/scratch/gate_count_371.txt` | txt | 640 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/gen_structure_fixture_168.py` | py | 4,384 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/gh187_review.md` | md | 12,395 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/helix_168.pdb` | pdb | 2,756 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | molecular structure data |
-| `pharma-ml-toolkit/scratch/junit129.xml` | xml | 1,397 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/junit133.xml` | xml | 310,777 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/junit134.xml` | xml | 312,290 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/junit135.xml` | xml | 314,595 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/junit136.xml` | xml | 317,020 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/junit137.xml` | xml | 319,742 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/junit138.xml` | xml | 322,278 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/junit139.xml` | xml | 323,350 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/junit140.xml` | xml | 324,810 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/junit144.xml` | xml | 340,456 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/junit145.xml` | xml | 346,050 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/junit146.xml` | xml | 351,004 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/junit148.xml` | xml | 364,337 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/junit149.xml` | xml | 368,373 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/junit150.xml` | xml | 370,484 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/junit151.xml` | xml | 380,654 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/junit152.xml` | xml | 394,178 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/junit154.xml` | xml | 399,006 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/junit155.xml` | xml | 399,006 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/junit156.xml` | xml | 399,006 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/junit157.xml` | xml | 410,467 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/junit158.xml` | xml | 417,873 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/junit159.xml` | xml | 414,494 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/junit160.xml` | xml | 435,731 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/junit162.xml` | xml | 439,294 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/junit185_A1.xml` | xml | 104,919 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/junit185_A2.xml` | xml | 156,775 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/junit185_A3.xml` | xml | 105,378 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/junit185_B1.xml` | xml | 32,282 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/junit185_B2.xml` | xml | 49,103 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/junit185_B3.xml` | xml | 14,842 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/junit185_C.xml` | xml | 35,509 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/junit_cf.xml` | xml | 509 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/junit_final_129.xml` | xml | 308,917 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/junit_final_129b.xml` | xml | 302,953 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/junit_fix_129.xml` | xml | 20,727 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/junit_gui_130.xml` | xml | 48,328 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/junit_nongui_130.xml` | xml | 257,751 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/junit_rep.xml` | xml | 258 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/junit_viz.xml` | xml | 18,258 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/patch_adaptive_operators_39.py` | py | 15,409 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/patch_bioisostere_37.py` | py | 14,409 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/patch_docking_notebook.py` | py | 2,948 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/patch_docking_notebook2.py` | py | 7,958 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/patch_docking_notebook3.py` | py | 12,432 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/patch_docking_notebook4.py` | py | 2,876 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/patch_docking_notebook_141.py` | py | 13,635 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/patch_docking_notebook_143.py` | py | 9,234 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/patch_docking_notebook_83.py` | py | 18,384 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/patch_dpg2_159.py` | py | 27,547 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/patch_fused_rings_30.py` | py | 12,818 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/patch_headtohead_32.py` | py | 15,929 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/patch_huber_corruption_103.py` | py | 3,294 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/patch_ml_ensembles_113.py` | py | 4,737 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/patch_ml_notebook.py` | py | 5,418 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/patch_ml_notebook_205.py` | py | 4,176 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/patch_ml_notebook_78.py` | py | 13,725 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/patch_ml_notebook_ad_118.py` | py | 7,961 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/patch_ml_notebook_classes.py` | py | 8,947 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/patch_ml_notebook_registry_tour_101.py` | py | 8,226 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/patch_notebooks_file_data.py` | py | 29,060 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/patch_operator_trajectory_43.py` | py | 15,685 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/patch_pareto_notebook_59.py` | py | 15,510 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/patch_pareto_prune_70.py` | py | 17,188 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/patch_path_transplants_29.py` | py | 11,144 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/patch_replicate_cv_72.py` | py | 12,792 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/patch_ring_cuts_28.py` | py | 11,954 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/patch_ring_inserts_31.py` | py | 12,516 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/patch_segment_swaps_35.py` | py | 13,048 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/patch_topology_ab_37.py` | py | 16,495 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/patch_topology_mutations_33.py` | py | 11,560 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/patch_tour_budget_row_102.py` | py | 4,069 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/patch_walkthrough_generative_27.py` | py | 11,118 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/patch_walkthrough_heatmap_114.py` | py | 2,305 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/patch_walkthrough_utilities_113.py` | py | 9,825 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/pdsh_extract.py` | py | 8,838 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/pdsh_gmm_sel.png` | png | 76,165 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | image asset/evidence |
-| `pharma-ml-toolkit/scratch/pdsh_hexbin.png` | png | 76,157 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | image asset/evidence |
-| `pharma-ml-toolkit/scratch/pdsh_iso_cls.png` | png | 74,506 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | image asset/evidence |
-| `pharma-ml-toolkit/scratch/pdsh_iso_cont.png` | png | 89,380 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | image asset/evidence |
-| `pharma-ml-toolkit/scratch/pdsh_kde.png` | png | 80,551 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | image asset/evidence |
-| `pharma-ml-toolkit/scratch/pdsh_kmeans_diag.png` | png | 77,864 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | image asset/evidence |
-| `pharma-ml-toolkit/scratch/pdsh_pca_var.png` | png | 42,314 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | image asset/evidence |
-| `pharma-ml-toolkit/scratch/pdsh_review.md` | md | 23,885 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/pg141-new-cards.png` | png | 18,922 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | image asset/evidence |
-| `pharma-ml-toolkit/scratch/pg141-resume.png` | png | 24,045 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | image asset/evidence |
-| `pharma-ml-toolkit/scratch/pg142-bridge-landing.png` | png | 18,059 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | image asset/evidence |
-| `pharma-ml-toolkit/scratch/pg142-gen-bridge.png` | png | 19,379 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | image asset/evidence |
-| `pharma-ml-toolkit/scratch/pg142-vbatch-count.png` | png | 24,251 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | image asset/evidence |
-| `pharma-ml-toolkit/scratch/pg143-maccs-mixed.png` | png | 18,871 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | image asset/evidence |
-| `pharma-ml-toolkit/scratch/pg143-ml-load-done.png` | png | 22,296 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | image asset/evidence |
-| `pharma-ml-toolkit/scratch/pg143-ml-load-job.png` | png | 19,744 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | image asset/evidence |
-| `pharma-ml-toolkit/scratch/pg143-util-labels.png` | png | 23,785 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | image asset/evidence |
-| `pharma-ml-toolkit/scratch/pg143-web-home-mobile.png` | png | 131,871 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | image asset/evidence |
-| `pharma-ml-toolkit/scratch/pg144-ml-determinate.png` | png | 19,983 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | image asset/evidence |
-| `pharma-ml-toolkit/scratch/pg144-util-approvals.png` | png | 22,480 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | image asset/evidence |
-| `pharma-ml-toolkit/scratch/pg144-util-merge.png` | png | 23,792 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | image asset/evidence |
-| `pharma-ml-toolkit/scratch/pg144-web-home-mobile.png` | png | 131,367 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | image asset/evidence |
-| `pharma-ml-toolkit/scratch/pg145-chem-ecfp3.png` | png | 24,370 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | image asset/evidence |
-| `pharma-ml-toolkit/scratch/pg145-ml-permutation.png` | png | 48,980 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | image asset/evidence |
-| `pharma-ml-toolkit/scratch/pg145-ml-prep.png` | png | 24,950 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | image asset/evidence |
-| `pharma-ml-toolkit/scratch/pg159-zoom-chevron.png` | png | 118,482 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | image asset/evidence |
-| `pharma-ml-toolkit/scratch/pg159-zoom-palette-title.png` | png | 232,420 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | image asset/evidence |
-| `pharma-ml-toolkit/scratch/pg159-zoom-palette-title2.png` | png | 121,581 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | image asset/evidence |
-| `pharma-ml-toolkit/scratch/pg165-foundations-final.png` | png | 25,841 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | image asset/evidence |
-| `pharma-ml-toolkit/scratch/pg165-foundations-final2.png` | png | 75,431 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | image asset/evidence |
-| `pharma-ml-toolkit/scratch/pg165-foundations-seq.png` | png | 117,078 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | image asset/evidence |
-| `pharma-ml-toolkit/scratch/pg165-foundations-top.png` | png | 45,559 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | image asset/evidence |
-| `pharma-ml-toolkit/scratch/pg165-utilities-git.png` | png | 30,085 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | image asset/evidence |
-| `pharma-ml-toolkit/scratch/pg166-bestof-tab-cards.png` | png | 47,798 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | image asset/evidence |
-| `pharma-ml-toolkit/scratch/pg166-bestof-tab-loaded.png` | png | 53,115 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | image asset/evidence |
-| `pharma-ml-toolkit/scratch/pg166-bestof-tab-top.png` | png | 43,091 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | image asset/evidence |
-| `pharma-ml-toolkit/scratch/pg167-responseai-cards.png` | png | 41,925 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | image asset/evidence |
-| `pharma-ml-toolkit/scratch/pg167-responseai-top.png` | png | 42,283 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | image asset/evidence |
-| `pharma-ml-toolkit/scratch/pg228-web-mobile.png` | png | 131,905 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | image asset/evidence |
-| `pharma-ml-toolkit/scratch/pins_318.py` | py | 3,267 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_ad_e2e_118.py` | py | 5,674 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_ad_parity_118.py` | py | 1,660 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_audit_143_a.py` | py | 4,387 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_audit_143_b.py` | py | 2,078 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_audit_144_a.py` | py | 4,880 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_audit_144_b.py` | py | 6,437 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_audit_144_b3.py` | py | 4,748 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_audit_144_b4.py` | py | 5,018 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_audit_144_c.py` | py | 6,239 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_audit_144_d.py` | py | 4,475 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_audit_146_a.py` | py | 7,557 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_audit_146_b.py` | py | 15,058 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_audit_150.py` | py | 2,128 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_audit_151.py` | py | 7,129 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_audit_152.py` | py | 4,481 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_audit_153_a.py` | py | 6,594 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_audit_153_c.py` | py | 6,402 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_audit_153_d.py` | py | 4,224 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_audit_153_e.py` | py | 5,311 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_audit_153_f.py` | py | 8,150 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_audit_153_g2.py` | py | 4,036 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_audit_154_a.py` | py | 6,085 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_audit_154_b.py` | py | 5,934 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_audit_154_c.py` | py | 3,167 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_audit_156_a.py` | py | 8,297 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_audit_156_b.py` | py | 6,591 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_batch_parity_112.py` | py | 2,704 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_bestof_166.py` | py | 3,249 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_bestofml_217.py` | py | 7,523 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_biology_defects.py` | py | 2,765 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_biology_edges.py` | py | 3,832 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_biology_edges2.py` | py | 2,842 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_biology_edges3.py` | py | 2,178 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_biology_edges4.py` | py | 1,300 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_card_finder_129.sh` | sh | 5,110 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_cellline_generator.py` | py | 1,163 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_chem_desc_sim_1.py` | py | 4,290 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_corpus_list.py` | py | 6,122 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_coverage_110.py` | py | 17,333 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_coverage_111.py` | py | 8,063 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_coverage_111_perfile.py` | py | 15,793 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_coverage_113_notebooks.py` | py | 5,082 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_dnn_cellline.py` | py | 1,309 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_docking_211.py` | py | 4,593 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_element_audit.py` | py | 1,562 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_foundations_165.py` | py | 7,816 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_foundations_215.py` | py | 3,190 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_fused_ring_30.py` | py | 5,063 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_gen_review_10_ownhunt.py` | py | 3,789 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_gen_review_11_rl_negseed.py` | py | 2,657 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_gen_review_12_cli_edges.py` | py | 3,781 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_gen_review_13_rl_nonfinite.py` | py | 3,341 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_gen_review_1_ga_hang.py` | py | 3,554 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_gen_review_2_duck.py` | py | 4,353 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_gen_review_3_rl_rnn.py` | py | 4,527 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_gen_review_4_result_seed.py` | py | 3,856 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_gen_review_5_cli.py` | py | 4,950 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_gen_review_6_chem_det.py` | py | 3,760 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_gen_review_7_corpus_mw.py` | py | 3,863 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_gen_review_8_true_structures.py` | py | 3,047 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_gen_review_8b_true_structures.py` | py | 2,046 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_gen_review_9_determinism.py` | py | 1,193 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_gen_v2_1_roundtrip.py` | py | 5,633 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_gen_v2_2_offspring.py` | py | 4,572 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_gen_v2_2b_bridge.py` | py | 2,175 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_gen_v2_3_bondorder.py` | py | 3,296 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_gen_v2_4_stderr.py` | py | 1,204 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_gen_v2_5_leakhunt.py` | py | 1,700 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_gen_v2_6_backcompat.py` | py | 3,573 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_gen_v2_7_novelty.py` | py | 3,637 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_gen_v2_8_preservation.py` | py | 2,528 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_generative_corpus.py` | py | 10,057 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_generative_corpus2.py` | py | 3,310 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_generative_corpus3.py` | py | 1,413 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_generative_corpus4.py` | py | 10,754 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_generative_determinism.py` | py | 2,212 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_generative_ga.py` | py | 3,030 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_generative_rl.py` | py | 4,986 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_generative_rnn.py` | py | 5,890 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_generative_tmp.py` | py | 1,801 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_gpc_flake_114.py` | py | 2,608 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_gui_e2e.py` | py | 55,813 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_image_1to1_246.py` | py | 5,728 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_image_hover_240.py` | py | 4,790 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_image_scale_245.py` | py | 3,026 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_imagelab_221.py` | py | 7,329 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_interpret_152.py` | py | 5,341 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_lc_parity_125.py` | py | 4,371 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_mad_parity_124.py` | py | 3,157 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_neural_1_earlystop.py` | py | 5,269 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_neural_2_split.py` | py | 4,156 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_neural_3_errors.py` | py | 6,010 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_neural_4_registry.py` | py | 4,083 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_neural_5_smoke.py` | py | 2,034 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_new_features.py` | py | 7,720 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_path_transplants_29.py` | py | 16,116 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_pharma_pkpd_1.py` | py | 11,675 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_pharma_pkpd_2.py` | py | 4,717 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_pharma_pkpd_3.py` | py | 2,370 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_playground_models_24b.py` | py | 11,605 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_playground_models_26.py` | py | 17,512 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_provenance_roundtrip_115.py` | py | 9,947 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_response_218.py` | py | 8,108 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_responseai_167.py` | py | 2,348 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_ring_cuts_28.py` | py | 9,128 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_ring_insert_31.py` | py | 2,940 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_rl_introspection_66.py` | py | 2,874 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_roc_auc_34.py` | py | 2,225 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_round144_quick.py` | py | 8,049 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_round164.py` | py | 7,600 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_statplots_170.py` | py | 1,994 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_topology_33.py` | py | 5,437 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/probe_units_parity_123.py` | py | 2,071 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/r233_mobile.png` | png | 52,916 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | image asset/evidence |
-| `pharma-ml-toolkit/scratch/r240_web_verify.png` | png | 91,559 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | image asset/evidence |
-| `pharma-ml-toolkit/scratch/r241_web_verify.png` | png | 727,900 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | image asset/evidence |
-| `pharma-ml-toolkit/scratch/r242_web_verify.png` | png | 717,971 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | image asset/evidence |
-| `pharma-ml-toolkit/scratch/r243_web_verify.png` | png | 218,833 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | image asset/evidence |
-| `pharma-ml-toolkit/scratch/r244_web_mobile.png` | png | 61,769 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | image asset/evidence |
-| `pharma-ml-toolkit/scratch/r244_web_verify.png` | png | 89,030 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | image asset/evidence |
-| `pharma-ml-toolkit/scratch/r245_web_mobile.png` | png | 54,688 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | image asset/evidence |
-| `pharma-ml-toolkit/scratch/r245_web_verify.png` | png | 112,794 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | image asset/evidence |
-| `pharma-ml-toolkit/scratch/r246_web_mobile.png` | png | 132,018 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | image asset/evidence |
-| `pharma-ml-toolkit/scratch/r246_web_verify.png` | png | 113,046 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | image asset/evidence |
-| `pharma-ml-toolkit/scratch/r247_web_verify.png` | png | 90,871 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | image asset/evidence |
-| `pharma-ml-toolkit/scratch/r248_web_verify.png` | png | 227,349 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | image asset/evidence |
-| `pharma-ml-toolkit/scratch/r260-desktop-dark.png` | png | 122,416 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | image asset/evidence |
-| `pharma-ml-toolkit/scratch/r260-desktop.png` | png | 132,032 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | image asset/evidence |
-| `pharma-ml-toolkit/scratch/reexec_all_detached_166.py` | py | 1,179 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/reexec_ml_detached_164.py` | py | 793 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/reexec_nb_detached_164.py` | py | 836 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/reexec_notebooks_209.py` | py | 564 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/reexec_one_110.py` | py | 3,229 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/reexecute_all_notebooks_64.py` | py | 4,513 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/reexecute_cellline_notebook.py` | py | 1,515 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/reexecute_nb_162.py` | py | 2,768 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/reexecute_nb_164.py` | py | 876 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/reexecute_nb_166.py` | py | 6,489 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/reexecute_nb_client_164.py` | py | 7,017 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/reexecute_notebooks_26.py` | py | 36,764 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/repair_stream_chunks_102.py` | py | 2,601 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/repro_bugs_169.py` | py | 3,194 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/repro_bugs_169b.py` | py | 2,362 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/repro_bugs_169c.py` | py | 1,300 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/rerun_ui_232.py` | py | 2,322 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/rerun_ui_232c.py` | py | 2,322 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/run_chunked_suite_185.py` | py | 4,783 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/run_chunked_suite_185b.py` | py | 2,453 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/run_final_suite_130.sh` | sh | 174 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/run_full_suite_148.py` | py | 980 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/run_full_suite_149.py` | py | 955 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/run_full_suite_150.py` | py | 955 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/run_full_suite_151.py` | py | 955 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/run_full_suite_152.py` | py | 955 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/run_full_suite_154.py` | py | 955 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/run_full_suite_155.py` | py | 955 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/run_full_suite_156.py` | py | 955 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/run_full_suite_157.py` | py | 955 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/run_full_suite_158.py` | py | 955 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/run_full_suite_159.py` | py | 955 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/run_full_suite_160.py` | py | 955 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/run_full_suite_162.py` | py | 955 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/run_full_suite_164.py` | py | 996 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/run_nbexec_160.py` | py | 747 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/run_nbexec_185.py` | py | 928 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/run_pg_suite_164.py` | py | 934 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/run_ship_185.py` | py | 2,056 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/run_suite_chunks_185.py` | py | 5,446 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/run_suite_chunks_186.py` | py | 5,536 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/run_suite_chunks_222.py` | py | 4,200 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/run_suite_chunks_225.py` | py | 542 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/run_suite_chunks_232.py` | py | 5,208 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/run_suite_chunks_233.py` | py | 5,475 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/run_suite_chunks_235.py` | py | 5,482 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/run_suite_chunks_236.py` | py | 5,482 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/run_suite_chunks_237.py` | py | 5,665 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/run_suite_chunks_238.py` | py | 5,682 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/run_suite_chunks_239.py` | py | 5,720 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/run_suite_chunks_240.py` | py | 5,797 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/run_suite_chunks_241.py` | py | 5,853 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/run_suite_chunks_242.py` | py | 5,918 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/run_suite_chunks_243.py` | py | 5,987 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/run_suite_chunks_244.py` | py | 5,987 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/run_suite_chunks_245.py` | py | 6,046 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/run_suite_chunks_246.py` | py | 6,512 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/run_suite_chunks_247.py` | py | 6,611 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/run_suite_chunks_250.py` | py | 579 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/run_suite_chunks_280.py` | py | 4,843 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/run_suite_chunks_284.py` | py | 4,930 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/run_suite_chunks_287.py` | py | 5,111 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/run_suite_chunks_288.py` | py | 5,214 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/run_suite_chunks_289.py` | py | 5,211 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/scrub_home_paths_137.py` | py | 5,614 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/shap_optuna_review.md` | md | 21,899 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/shoot120.py` | py | 2,290 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/shoot122.py` | py | 3,252 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/shoot123.py` | py | 4,226 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/shoot124.py` | py | 3,917 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/shoot125.py` | py | 2,518 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/shoot126.py` | py | 4,435 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/shoot127.py` | py | 4,974 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/shoot128.py` | py | 4,225 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/shoot129.py` | py | 3,082 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/shoot130.py` | py | 3,547 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/shoot131.py` | py | 5,813 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/shoot132.py` | py | 4,002 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/shoot133.py` | py | 5,632 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/shoot134.py` | py | 7,488 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/shoot135.py` | py | 8,768 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/shoot136.py` | py | 8,587 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/shoot137.py` | py | 11,204 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/shoot138.py` | py | 10,919 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/shoot139.py` | py | 7,391 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/shoot140.py` | py | 8,419 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/shoot141.py` | py | 3,033 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/shoot142.py` | py | 3,920 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/shoot143.py` | py | 7,747 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/shoot144.py` | py | 7,085 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/shoot145.py` | py | 5,979 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/shoot146.py` | py | 7,874 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/shoot148.py` | py | 7,069 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/shoot149.py` | py | 4,993 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/shoot150.py` | py | 4,774 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/shoot151.py` | py | 4,319 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/shoot152.py` | py | 4,811 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/shoot153.py` | py | 4,538 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/shoot154.py` | py | 4,834 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/shoot157.py` | py | 2,000 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/shoot159.py` | py | 1,903 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/shoot162.py` | py | 4,369 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/shoot_ad_card_118.py` | py | 1,392 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/shoot_playground.py` | py | 746 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/shot_bestof_166.py` | py | 1,923 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/shot_responseai_167.py` | py | 1,559 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/smoke123.py` | py | 3,285 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/smoke124.py` | py | 4,690 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/smoke125.py` | py | 4,960 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/smoke126.py` | py | 5,347 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/smoke127.py` | py | 6,779 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/smoke128.py` | py | 6,639 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/smoke129.py` | py | 5,763 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/smoke130.py` | py | 5,697 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/smoke131.py` | py | 6,652 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/smoke132.py` | py | 7,876 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/smoke133.py` | py | 9,592 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/smoke134.py` | py | 10,700 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/smoke135.py` | py | 8,802 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/smoke136.py` | py | 9,810 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/smoke137.py` | py | 9,425 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/smoke138.py` | py | 11,564 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/smoke139.py` | py | 6,509 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/smoke140.py` | py | 6,625 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/smoke148.py` | py | 6,102 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/smoke149.py` | py | 6,806 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/smoke151.py` | py | 7,205 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/smoke_biology_cli.py` | py | 1,636 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/string_classes_169.csv` | csv | 9,440 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | tabular data |
-| `pharma-ml-toolkit/scratch/strip_notebook_outputs.py` | py | 266 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/tree_129.json` | json | 46,937 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/vc_371.txt` | txt | 80 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/venv_repair.sh` | sh | 508 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/venv_repair_9.sh` | sh | 984 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/verify_acquisition_parity_114.py` | py | 5,312 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/verify_corr_parity_153.py` | py | 7,407 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/verify_corr_parity_154.py` | py | 11,859 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/verify_example_data_provenance.py` | py | 11,298 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/verify_gp_parity.py` | py | 3,087 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/verify_gpc_parity.py` | py | 4,953 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/verify_gpc_parity_ts.py` | py | 2,628 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/verify_manual_progress_106.py` | py | 3,934 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/vlm142a.json` | json | 1,001 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/vlm142b.json` | json | 1,104 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/vlm142c.json` | json | 1,128 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/vlm143a.json` | json | 909 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/vlm143b.json` | json | 920 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/vlm143c.json` | json | 1,031 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/vlm143d.json` | json | 591 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/vlm143e.json` | json | 861 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/vlm143f.json` | json | 792 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/vlm144a.json` | json | 602 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/vlm144b.json` | json | 602 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/vlm144c.json` | json | 602 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/vlm145a.json` | json | 1,002 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/vlm145b.json` | json | 1,014 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/vlm145c.json` | json | 946 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/vlm146a.json` | json | 602 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/vlm146b.json` | json | 602 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/vlm146c.json` | json | 602 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/vlm148.ts` | ts | 3,770 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/vlm148_families.json` | json | 1,114 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/vlm148_ml-benchmark.json` | json | 1,264 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/vlm148_ml-pr.json` | json | 1,142 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/vlm148_ml-triage.json` | json | 1,023 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/vlm150a.json` | json | 1,314 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/vlm151.json` | json | 1,239 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/vlm151b.json` | json | 1,349 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/vlm151c.json` | json | 1,316 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/vlm152.ts` | ts | 1,992 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/vlm152_ml-correlations.json` | json | 1,254 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/vlm153_swap.json` | json | 1,080 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/vlm154.ts` | ts | 2,811 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/vlm154_shap_beeswarm.json` | json | 1,344 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/vlm154_shap_top20.json` | json | 1,142 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/vlm157_gmm-selection.json` | json | 1,172 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/vlm157_hexbin.json` | json | 1,093 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/vlm157_isomap-embedding.json` | json | 1,143 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/vlm157_kde-density.json` | json | 1,273 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/vlm157_kmeans-diagnostics.json` | json | 1,304 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/vlm157_pca.json` | json | 1,307 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/vlm157_web_home.json` | json | 1,069 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/vlm159_finder.json` | json | 1,908 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/vlm159_folded.json` | json | 1,144 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/vlm159_metrics.json` | json | 616 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/vlm159_metrics_dark.json` | json | 616 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/vlm159_title.json` | json | 987 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/vlm159_title2.json` | json | 586 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/vlm159_web_home.json` | json | 1,112 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/vlm159_zoom.json` | json | 858 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/vlm162_chem.json` | json | 3,224 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/vlm162_gen.json` | json | 2,284 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/vlm162_web.json` | json | 960 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
-| `pharma-ml-toolkit/scratch/xvfb_daemon_158.py` | py | 1,525 | tooling (toolkit-internal scratch) | no | review (superseded WIP snapshots) | - |
+| `pharma-ml-toolkit/scratch/audit225/SUMMARY.md` | md | 1,073 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/audit225/report.json` | json | 147,466 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/audit284/SUMMARY.md` | md | 1,073 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/audit284/report.json` | json | 148,858 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/audit287/SUMMARY.md` | md | 1,074 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/audit287/report.json` | json | 151,108 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/audit288/SUMMARY.md` | md | 1,074 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/audit288/report.json` | json | 151,108 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/audit289/SUMMARY.md` | md | 1,074 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/audit289/report.json` | json | 152,989 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/audit_150.txt` | txt | 19,272 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/audit_151.txt` | txt | 28,685 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/audit_152.txt` | txt | 24,090 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/audit_153.txt` | txt | 8,255 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/audit_154.txt` | txt | 5,961 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/audit_156.txt` | txt | 5,100 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/audit_database_103.py` | py | 18,238 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/audit_round7_122.py` | py | 1,301 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/browser_verify_3d.sh` | sh | 7,541 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/browser_verify_md_viz.sh` | sh | 10,705 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/browser_verify_pkpd.sh` | sh | 7,162 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/browser_verify_startup_r289.sh` | sh | 5,699 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/build_cellline_notebook.py` | py | 17,523 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/build_deep_learning_notebook_63.py` | py | 16,681 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/build_docking_notebook.py` | py | 17,507 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/build_docs_index.py` | py | 260 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/build_example_data.py` | py | 262 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/build_generative_notebook.py` | py | 27,988 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/build_pk_notebook.py` | py | 30,862 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/build_tuning_notebook_89.py` | py | 19,580 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/build_zip_154.py` | py | 5,752 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/build_zip_157.py` | py | 5,728 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/build_zip_160.py` | py | 5,728 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/build_zip_179.py` | py | 5,799 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/build_zip_210.py` | py | 618 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/build_zip_218.py` | py | 6,616 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/build_zip_219.py` | py | 6,616 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/build_zip_220.py` | py | 6,475 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/build_zip_221.py` | py | 6,436 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/build_zip_232.py` | py | 3,569 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/build_zip_233.py` | py | 3,559 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/build_zip_235.py` | py | 3,559 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/build_zip_236.py` | py | 3,559 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/build_zip_240.py` | py | 3,567 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/build_zip_241.py` | py | 3,567 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/build_zip_242.py` | py | 3,567 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/build_zip_243.py` | py | 3,567 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/build_zip_244.py` | py | 3,567 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/build_zip_245.py` | py | 3,567 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/build_zip_246.py` | py | 3,567 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/build_zip_247.py` | py | 3,567 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/build_zip_248.py` | py | 3,567 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/build_zip_250.py` | py | 3,567 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/build_zip_252.py` | py | 3,567 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/build_zip_318.py` | py | 12,192 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/build_zip_389.py` | py | 9,129 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/census_210.py` | py | 2,533 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/collect_27.txt` | txt | 1,007 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/collect_default_371.txt` | txt | 14,854 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/dev_daemon_150.py` | py | 965 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/drive_string_classes_169.py` | py | 3,633 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/drive_unsup_tab.py` | py | 4,143 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/drive_unsup_tab2.py` | py | 3,147 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/e2e280/driver.ts` | ts | 7,011 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/e2e281/driver.ts` | ts | 9,044 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/e2e282/driver.ts` | ts | 13,524 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/e2e283/driver.ts` | ts | 12,812 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/e2e283/run.sh` | sh | 1,836 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/e2e284/driver.ts` | ts | 20,104 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/e2e284/run.sh` | sh | 1,809 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/e2e291-toy.csv` | csv | 1,160 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | tabular data |
+| `pharma-ml-toolkit/scratch/e2e291_daemons.py` | py | 4,858 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/e2e_docking_r285.py` | py | 13,490 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/e2e_pharmacogenomics_318.py` | py | 5,676 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/e2e_pkpd_r286.py` | py | 14,785 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/e2e_r216_foundations_pins.png` | png | 194,363 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | image asset/evidence |
+| `pharma-ml-toolkit/scratch/gate_count_371.txt` | txt | 640 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/gen_structure_fixture_168.py` | py | 4,384 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/gh187_review.md` | md | 12,395 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/helix_168.pdb` | pdb | 2,756 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | molecular structure data |
+| `pharma-ml-toolkit/scratch/junit129.xml` | xml | 1,397 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/junit133.xml` | xml | 310,777 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/junit134.xml` | xml | 312,290 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/junit135.xml` | xml | 314,595 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/junit136.xml` | xml | 317,020 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/junit137.xml` | xml | 319,742 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/junit138.xml` | xml | 322,278 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/junit139.xml` | xml | 323,350 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/junit140.xml` | xml | 324,810 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/junit144.xml` | xml | 340,456 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/junit145.xml` | xml | 346,050 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/junit146.xml` | xml | 351,004 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/junit148.xml` | xml | 364,337 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/junit149.xml` | xml | 368,373 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/junit150.xml` | xml | 370,484 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/junit151.xml` | xml | 380,654 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/junit152.xml` | xml | 394,178 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/junit154.xml` | xml | 399,006 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/junit155.xml` | xml | 399,006 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/junit156.xml` | xml | 399,006 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/junit157.xml` | xml | 410,467 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/junit158.xml` | xml | 417,873 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/junit159.xml` | xml | 414,494 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/junit160.xml` | xml | 435,731 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/junit162.xml` | xml | 439,294 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/junit185_A1.xml` | xml | 104,919 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/junit185_A2.xml` | xml | 156,775 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/junit185_A3.xml` | xml | 105,378 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/junit185_B1.xml` | xml | 32,282 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/junit185_B2.xml` | xml | 49,103 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/junit185_B3.xml` | xml | 14,842 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/junit185_C.xml` | xml | 35,509 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/junit_cf.xml` | xml | 509 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/junit_final_129.xml` | xml | 308,917 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/junit_final_129b.xml` | xml | 302,953 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/junit_fix_129.xml` | xml | 20,727 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/junit_gui_130.xml` | xml | 48,328 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/junit_nongui_130.xml` | xml | 257,751 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/junit_rep.xml` | xml | 258 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/junit_viz.xml` | xml | 18,258 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/patch_adaptive_operators_39.py` | py | 15,409 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/patch_bioisostere_37.py` | py | 14,409 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/patch_docking_notebook.py` | py | 2,948 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/patch_docking_notebook2.py` | py | 7,958 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/patch_docking_notebook3.py` | py | 12,432 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/patch_docking_notebook4.py` | py | 2,876 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/patch_docking_notebook_141.py` | py | 13,635 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/patch_docking_notebook_143.py` | py | 9,234 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/patch_docking_notebook_83.py` | py | 18,384 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/patch_dpg2_159.py` | py | 27,547 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/patch_fused_rings_30.py` | py | 12,818 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/patch_headtohead_32.py` | py | 15,929 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/patch_huber_corruption_103.py` | py | 3,294 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/patch_ml_ensembles_113.py` | py | 4,737 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/patch_ml_notebook.py` | py | 5,418 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/patch_ml_notebook_205.py` | py | 4,176 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/patch_ml_notebook_78.py` | py | 13,725 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/patch_ml_notebook_ad_118.py` | py | 7,961 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/patch_ml_notebook_classes.py` | py | 8,947 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/patch_ml_notebook_registry_tour_101.py` | py | 8,226 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/patch_notebooks_file_data.py` | py | 29,060 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/patch_operator_trajectory_43.py` | py | 15,685 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/patch_pareto_notebook_59.py` | py | 15,510 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/patch_pareto_prune_70.py` | py | 17,188 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/patch_path_transplants_29.py` | py | 11,144 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/patch_replicate_cv_72.py` | py | 12,792 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/patch_ring_cuts_28.py` | py | 11,954 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/patch_ring_inserts_31.py` | py | 12,516 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/patch_segment_swaps_35.py` | py | 13,048 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/patch_topology_ab_37.py` | py | 16,495 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/patch_topology_mutations_33.py` | py | 11,560 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/patch_tour_budget_row_102.py` | py | 4,069 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/patch_walkthrough_generative_27.py` | py | 11,118 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/patch_walkthrough_heatmap_114.py` | py | 2,305 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/patch_walkthrough_utilities_113.py` | py | 9,825 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/pdsh_extract.py` | py | 8,838 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/pdsh_gmm_sel.png` | png | 76,165 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | image asset/evidence |
+| `pharma-ml-toolkit/scratch/pdsh_hexbin.png` | png | 76,157 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | image asset/evidence |
+| `pharma-ml-toolkit/scratch/pdsh_iso_cls.png` | png | 74,506 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | image asset/evidence |
+| `pharma-ml-toolkit/scratch/pdsh_iso_cont.png` | png | 89,380 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | image asset/evidence |
+| `pharma-ml-toolkit/scratch/pdsh_kde.png` | png | 80,551 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | image asset/evidence |
+| `pharma-ml-toolkit/scratch/pdsh_kmeans_diag.png` | png | 77,864 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | image asset/evidence |
+| `pharma-ml-toolkit/scratch/pdsh_pca_var.png` | png | 42,314 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | image asset/evidence |
+| `pharma-ml-toolkit/scratch/pdsh_review.md` | md | 23,885 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/pg141-new-cards.png` | png | 18,922 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | image asset/evidence |
+| `pharma-ml-toolkit/scratch/pg141-resume.png` | png | 24,045 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | image asset/evidence |
+| `pharma-ml-toolkit/scratch/pg142-bridge-landing.png` | png | 18,059 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | image asset/evidence |
+| `pharma-ml-toolkit/scratch/pg142-gen-bridge.png` | png | 19,379 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | image asset/evidence |
+| `pharma-ml-toolkit/scratch/pg142-vbatch-count.png` | png | 24,251 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | image asset/evidence |
+| `pharma-ml-toolkit/scratch/pg143-maccs-mixed.png` | png | 18,871 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | image asset/evidence |
+| `pharma-ml-toolkit/scratch/pg143-ml-load-done.png` | png | 22,296 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | image asset/evidence |
+| `pharma-ml-toolkit/scratch/pg143-ml-load-job.png` | png | 19,744 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | image asset/evidence |
+| `pharma-ml-toolkit/scratch/pg143-util-labels.png` | png | 23,785 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | image asset/evidence |
+| `pharma-ml-toolkit/scratch/pg143-web-home-mobile.png` | png | 131,871 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | image asset/evidence |
+| `pharma-ml-toolkit/scratch/pg144-ml-determinate.png` | png | 19,983 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | image asset/evidence |
+| `pharma-ml-toolkit/scratch/pg144-util-approvals.png` | png | 22,480 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | image asset/evidence |
+| `pharma-ml-toolkit/scratch/pg144-util-merge.png` | png | 23,792 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | image asset/evidence |
+| `pharma-ml-toolkit/scratch/pg144-web-home-mobile.png` | png | 131,367 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | image asset/evidence |
+| `pharma-ml-toolkit/scratch/pg145-chem-ecfp3.png` | png | 24,370 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | image asset/evidence |
+| `pharma-ml-toolkit/scratch/pg145-ml-permutation.png` | png | 48,980 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | image asset/evidence |
+| `pharma-ml-toolkit/scratch/pg145-ml-prep.png` | png | 24,950 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | image asset/evidence |
+| `pharma-ml-toolkit/scratch/pg159-zoom-chevron.png` | png | 118,482 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | image asset/evidence |
+| `pharma-ml-toolkit/scratch/pg159-zoom-palette-title.png` | png | 232,420 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | image asset/evidence |
+| `pharma-ml-toolkit/scratch/pg159-zoom-palette-title2.png` | png | 121,581 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | image asset/evidence |
+| `pharma-ml-toolkit/scratch/pg165-foundations-final.png` | png | 25,841 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | image asset/evidence |
+| `pharma-ml-toolkit/scratch/pg165-foundations-final2.png` | png | 75,431 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | image asset/evidence |
+| `pharma-ml-toolkit/scratch/pg165-foundations-seq.png` | png | 117,078 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | image asset/evidence |
+| `pharma-ml-toolkit/scratch/pg165-foundations-top.png` | png | 45,559 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | image asset/evidence |
+| `pharma-ml-toolkit/scratch/pg165-utilities-git.png` | png | 30,085 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | image asset/evidence |
+| `pharma-ml-toolkit/scratch/pg166-bestof-tab-cards.png` | png | 47,798 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | image asset/evidence |
+| `pharma-ml-toolkit/scratch/pg166-bestof-tab-loaded.png` | png | 53,115 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | image asset/evidence |
+| `pharma-ml-toolkit/scratch/pg166-bestof-tab-top.png` | png | 43,091 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | image asset/evidence |
+| `pharma-ml-toolkit/scratch/pg167-responseai-cards.png` | png | 41,925 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | image asset/evidence |
+| `pharma-ml-toolkit/scratch/pg167-responseai-top.png` | png | 42,283 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | image asset/evidence |
+| `pharma-ml-toolkit/scratch/pg228-web-mobile.png` | png | 131,905 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | image asset/evidence |
+| `pharma-ml-toolkit/scratch/pins_318.py` | py | 3,267 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_ad_e2e_118.py` | py | 5,674 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_ad_parity_118.py` | py | 1,660 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_audit_143_a.py` | py | 4,387 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_audit_143_b.py` | py | 2,078 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_audit_144_a.py` | py | 4,880 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_audit_144_b.py` | py | 6,437 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_audit_144_b3.py` | py | 4,748 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_audit_144_b4.py` | py | 5,018 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_audit_144_c.py` | py | 6,239 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_audit_144_d.py` | py | 4,475 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_audit_146_a.py` | py | 7,557 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_audit_146_b.py` | py | 15,058 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_audit_150.py` | py | 2,128 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_audit_151.py` | py | 7,129 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_audit_152.py` | py | 4,481 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_audit_153_a.py` | py | 6,594 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_audit_153_c.py` | py | 6,402 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_audit_153_d.py` | py | 4,224 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_audit_153_e.py` | py | 5,311 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_audit_153_f.py` | py | 8,150 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_audit_153_g2.py` | py | 4,036 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_audit_154_a.py` | py | 6,085 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_audit_154_b.py` | py | 5,934 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_audit_154_c.py` | py | 3,167 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_audit_156_a.py` | py | 8,297 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_audit_156_b.py` | py | 6,591 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_batch_parity_112.py` | py | 2,704 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_bestof_166.py` | py | 3,249 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_bestofml_217.py` | py | 7,523 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_biology_defects.py` | py | 2,765 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_biology_edges.py` | py | 3,832 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_biology_edges2.py` | py | 2,842 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_biology_edges3.py` | py | 2,178 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_biology_edges4.py` | py | 1,300 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_card_finder_129.sh` | sh | 5,110 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_cellline_generator.py` | py | 1,163 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_chem_desc_sim_1.py` | py | 4,290 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_corpus_list.py` | py | 6,122 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_coverage_110.py` | py | 17,333 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_coverage_111.py` | py | 8,063 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_coverage_111_perfile.py` | py | 15,793 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_coverage_113_notebooks.py` | py | 5,082 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_dnn_cellline.py` | py | 1,309 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_docking_211.py` | py | 4,593 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_element_audit.py` | py | 1,562 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_foundations_165.py` | py | 7,816 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_foundations_215.py` | py | 3,190 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_fused_ring_30.py` | py | 5,063 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_gen_review_10_ownhunt.py` | py | 3,789 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_gen_review_11_rl_negseed.py` | py | 2,657 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_gen_review_12_cli_edges.py` | py | 3,781 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_gen_review_13_rl_nonfinite.py` | py | 3,341 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_gen_review_1_ga_hang.py` | py | 3,554 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_gen_review_2_duck.py` | py | 4,353 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_gen_review_3_rl_rnn.py` | py | 4,527 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_gen_review_4_result_seed.py` | py | 3,856 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_gen_review_5_cli.py` | py | 4,950 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_gen_review_6_chem_det.py` | py | 3,760 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_gen_review_7_corpus_mw.py` | py | 3,863 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_gen_review_8_true_structures.py` | py | 3,047 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_gen_review_8b_true_structures.py` | py | 2,046 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_gen_review_9_determinism.py` | py | 1,193 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_gen_v2_1_roundtrip.py` | py | 5,633 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_gen_v2_2_offspring.py` | py | 4,572 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_gen_v2_2b_bridge.py` | py | 2,175 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_gen_v2_3_bondorder.py` | py | 3,296 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_gen_v2_4_stderr.py` | py | 1,204 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_gen_v2_5_leakhunt.py` | py | 1,700 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_gen_v2_6_backcompat.py` | py | 3,573 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_gen_v2_7_novelty.py` | py | 3,637 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_gen_v2_8_preservation.py` | py | 2,528 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_generative_corpus.py` | py | 10,057 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_generative_corpus2.py` | py | 3,310 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_generative_corpus3.py` | py | 1,413 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_generative_corpus4.py` | py | 10,754 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_generative_determinism.py` | py | 2,212 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_generative_ga.py` | py | 3,030 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_generative_rl.py` | py | 4,986 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_generative_rnn.py` | py | 5,890 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_generative_tmp.py` | py | 1,801 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_gpc_flake_114.py` | py | 2,608 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_gui_e2e.py` | py | 55,813 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_image_1to1_246.py` | py | 5,728 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_image_hover_240.py` | py | 4,790 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_image_scale_245.py` | py | 3,026 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_imagelab_221.py` | py | 7,329 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_interpret_152.py` | py | 5,341 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_lc_parity_125.py` | py | 4,371 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_mad_parity_124.py` | py | 3,157 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_neural_1_earlystop.py` | py | 5,269 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_neural_2_split.py` | py | 4,156 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_neural_3_errors.py` | py | 6,010 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_neural_4_registry.py` | py | 4,083 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_neural_5_smoke.py` | py | 2,034 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_new_features.py` | py | 7,720 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_path_transplants_29.py` | py | 16,116 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_pharma_pkpd_1.py` | py | 11,675 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_pharma_pkpd_2.py` | py | 4,717 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_pharma_pkpd_3.py` | py | 2,370 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_playground_models_24b.py` | py | 11,605 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_playground_models_26.py` | py | 17,512 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_provenance_roundtrip_115.py` | py | 9,947 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_response_218.py` | py | 8,108 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_responseai_167.py` | py | 2,348 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_ring_cuts_28.py` | py | 9,128 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_ring_insert_31.py` | py | 2,940 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_rl_introspection_66.py` | py | 2,874 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_roc_auc_34.py` | py | 2,225 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_round144_quick.py` | py | 8,049 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_round164.py` | py | 7,600 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_statplots_170.py` | py | 1,994 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_topology_33.py` | py | 5,437 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/probe_units_parity_123.py` | py | 2,071 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/r233_mobile.png` | png | 52,916 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | image asset/evidence |
+| `pharma-ml-toolkit/scratch/r240_web_verify.png` | png | 91,559 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | image asset/evidence |
+| `pharma-ml-toolkit/scratch/r241_web_verify.png` | png | 727,900 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | image asset/evidence |
+| `pharma-ml-toolkit/scratch/r242_web_verify.png` | png | 717,971 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | image asset/evidence |
+| `pharma-ml-toolkit/scratch/r243_web_verify.png` | png | 218,833 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | image asset/evidence |
+| `pharma-ml-toolkit/scratch/r244_web_mobile.png` | png | 61,769 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | image asset/evidence |
+| `pharma-ml-toolkit/scratch/r244_web_verify.png` | png | 89,030 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | image asset/evidence |
+| `pharma-ml-toolkit/scratch/r245_web_mobile.png` | png | 54,688 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | image asset/evidence |
+| `pharma-ml-toolkit/scratch/r245_web_verify.png` | png | 112,794 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | image asset/evidence |
+| `pharma-ml-toolkit/scratch/r246_web_mobile.png` | png | 132,018 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | image asset/evidence |
+| `pharma-ml-toolkit/scratch/r246_web_verify.png` | png | 113,046 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | image asset/evidence |
+| `pharma-ml-toolkit/scratch/r247_web_verify.png` | png | 90,871 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | image asset/evidence |
+| `pharma-ml-toolkit/scratch/r248_web_verify.png` | png | 227,349 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | image asset/evidence |
+| `pharma-ml-toolkit/scratch/r260-desktop-dark.png` | png | 122,416 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | image asset/evidence |
+| `pharma-ml-toolkit/scratch/r260-desktop.png` | png | 132,032 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | image asset/evidence |
+| `pharma-ml-toolkit/scratch/reexec_all_detached_166.py` | py | 1,179 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/reexec_ml_detached_164.py` | py | 793 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/reexec_nb_detached_164.py` | py | 836 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/reexec_notebooks_209.py` | py | 564 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/reexec_one_110.py` | py | 3,229 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/reexecute_all_notebooks_64.py` | py | 4,513 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/reexecute_cellline_notebook.py` | py | 1,515 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/reexecute_nb_162.py` | py | 2,768 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/reexecute_nb_164.py` | py | 876 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/reexecute_nb_166.py` | py | 6,489 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/reexecute_nb_client_164.py` | py | 7,017 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/reexecute_notebooks_26.py` | py | 36,764 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/repair_stream_chunks_102.py` | py | 2,601 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/repro_bugs_169.py` | py | 3,194 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/repro_bugs_169b.py` | py | 2,362 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/repro_bugs_169c.py` | py | 1,300 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/rerun_ui_232.py` | py | 2,322 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/rerun_ui_232c.py` | py | 2,322 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/run_chunked_suite_185.py` | py | 4,783 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/run_chunked_suite_185b.py` | py | 2,453 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/run_final_suite_130.sh` | sh | 174 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/run_full_suite_148.py` | py | 980 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/run_full_suite_149.py` | py | 955 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/run_full_suite_150.py` | py | 955 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/run_full_suite_151.py` | py | 955 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/run_full_suite_152.py` | py | 955 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/run_full_suite_154.py` | py | 955 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/run_full_suite_155.py` | py | 955 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/run_full_suite_156.py` | py | 955 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/run_full_suite_157.py` | py | 955 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/run_full_suite_158.py` | py | 955 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/run_full_suite_159.py` | py | 955 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/run_full_suite_160.py` | py | 955 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/run_full_suite_162.py` | py | 955 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/run_full_suite_164.py` | py | 996 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/run_nbexec_160.py` | py | 747 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/run_nbexec_185.py` | py | 928 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/run_pg_suite_164.py` | py | 934 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/run_ship_185.py` | py | 2,056 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/run_suite_chunks_185.py` | py | 5,446 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/run_suite_chunks_186.py` | py | 5,536 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/run_suite_chunks_222.py` | py | 4,200 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/run_suite_chunks_225.py` | py | 542 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/run_suite_chunks_232.py` | py | 5,208 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/run_suite_chunks_233.py` | py | 5,475 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/run_suite_chunks_235.py` | py | 5,482 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/run_suite_chunks_236.py` | py | 5,482 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/run_suite_chunks_237.py` | py | 5,665 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/run_suite_chunks_238.py` | py | 5,682 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/run_suite_chunks_239.py` | py | 5,720 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/run_suite_chunks_240.py` | py | 5,797 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/run_suite_chunks_241.py` | py | 5,853 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/run_suite_chunks_242.py` | py | 5,918 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/run_suite_chunks_243.py` | py | 5,987 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/run_suite_chunks_244.py` | py | 5,987 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/run_suite_chunks_245.py` | py | 6,046 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/run_suite_chunks_246.py` | py | 6,512 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/run_suite_chunks_247.py` | py | 6,611 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/run_suite_chunks_250.py` | py | 579 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/run_suite_chunks_280.py` | py | 4,843 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/run_suite_chunks_284.py` | py | 4,930 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/run_suite_chunks_287.py` | py | 5,111 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/run_suite_chunks_288.py` | py | 5,214 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/run_suite_chunks_289.py` | py | 5,211 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/scrub_home_paths_137.py` | py | 5,614 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/shap_optuna_review.md` | md | 21,899 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/shoot120.py` | py | 2,290 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/shoot122.py` | py | 3,252 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/shoot123.py` | py | 4,226 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/shoot124.py` | py | 3,917 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/shoot125.py` | py | 2,518 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/shoot126.py` | py | 4,435 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/shoot127.py` | py | 4,974 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/shoot128.py` | py | 4,225 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/shoot129.py` | py | 3,082 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/shoot130.py` | py | 3,547 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/shoot131.py` | py | 5,813 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/shoot132.py` | py | 4,002 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/shoot133.py` | py | 5,632 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/shoot134.py` | py | 7,488 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/shoot135.py` | py | 8,768 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/shoot136.py` | py | 8,587 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/shoot137.py` | py | 11,204 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/shoot138.py` | py | 10,919 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/shoot139.py` | py | 7,391 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/shoot140.py` | py | 8,419 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/shoot141.py` | py | 3,033 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/shoot142.py` | py | 3,920 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/shoot143.py` | py | 7,747 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/shoot144.py` | py | 7,085 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/shoot145.py` | py | 5,979 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/shoot146.py` | py | 7,874 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/shoot148.py` | py | 7,069 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/shoot149.py` | py | 4,993 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/shoot150.py` | py | 4,774 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/shoot151.py` | py | 4,319 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/shoot152.py` | py | 4,811 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/shoot153.py` | py | 4,538 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/shoot154.py` | py | 4,834 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/shoot157.py` | py | 2,000 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/shoot159.py` | py | 1,903 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/shoot162.py` | py | 4,369 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/shoot_ad_card_118.py` | py | 1,392 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/shoot_playground.py` | py | 746 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/shot_bestof_166.py` | py | 1,923 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/shot_responseai_167.py` | py | 1,559 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/smoke123.py` | py | 3,285 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/smoke124.py` | py | 4,690 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/smoke125.py` | py | 4,960 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/smoke126.py` | py | 5,347 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/smoke127.py` | py | 6,779 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/smoke128.py` | py | 6,639 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/smoke129.py` | py | 5,763 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/smoke130.py` | py | 5,697 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/smoke131.py` | py | 6,652 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/smoke132.py` | py | 7,876 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/smoke133.py` | py | 9,592 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/smoke134.py` | py | 10,700 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/smoke135.py` | py | 8,802 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/smoke136.py` | py | 9,810 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/smoke137.py` | py | 9,425 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/smoke138.py` | py | 11,564 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/smoke139.py` | py | 6,509 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/smoke140.py` | py | 6,625 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/smoke148.py` | py | 6,102 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/smoke149.py` | py | 6,806 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/smoke151.py` | py | 7,205 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/smoke_biology_cli.py` | py | 1,636 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/string_classes_169.csv` | csv | 9,440 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | tabular data |
+| `pharma-ml-toolkit/scratch/strip_notebook_outputs.py` | py | 266 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/tree_129.json` | json | 46,937 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/vc_371.txt` | txt | 80 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/venv_repair.sh` | sh | 508 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/venv_repair_9.sh` | sh | 984 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/verify_acquisition_parity_114.py` | py | 5,312 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/verify_corr_parity_153.py` | py | 7,407 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/verify_corr_parity_154.py` | py | 11,859 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/verify_example_data_provenance.py` | py | 11,298 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/verify_gp_parity.py` | py | 3,087 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/verify_gpc_parity.py` | py | 4,953 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/verify_gpc_parity_ts.py` | py | 2,628 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/verify_manual_progress_106.py` | py | 3,934 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/vlm142a.json` | json | 1,001 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/vlm142b.json` | json | 1,104 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/vlm142c.json` | json | 1,128 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/vlm143a.json` | json | 909 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/vlm143b.json` | json | 920 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/vlm143c.json` | json | 1,031 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/vlm143d.json` | json | 591 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/vlm143e.json` | json | 861 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/vlm143f.json` | json | 792 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/vlm144a.json` | json | 602 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/vlm144b.json` | json | 602 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/vlm144c.json` | json | 602 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/vlm145a.json` | json | 1,002 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/vlm145b.json` | json | 1,014 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/vlm145c.json` | json | 946 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/vlm146a.json` | json | 602 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/vlm146b.json` | json | 602 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/vlm146c.json` | json | 602 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/vlm148.ts` | ts | 3,770 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/vlm148_families.json` | json | 1,114 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/vlm148_ml-benchmark.json` | json | 1,264 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/vlm148_ml-pr.json` | json | 1,142 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/vlm148_ml-triage.json` | json | 1,023 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/vlm150a.json` | json | 1,314 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/vlm151.json` | json | 1,239 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/vlm151b.json` | json | 1,349 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/vlm151c.json` | json | 1,316 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/vlm152.ts` | ts | 1,992 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/vlm152_ml-correlations.json` | json | 1,254 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/vlm153_swap.json` | json | 1,080 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/vlm154.ts` | ts | 2,811 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/vlm154_shap_beeswarm.json` | json | 1,344 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/vlm154_shap_top20.json` | json | 1,142 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/vlm157_gmm-selection.json` | json | 1,172 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/vlm157_hexbin.json` | json | 1,093 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/vlm157_isomap-embedding.json` | json | 1,143 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/vlm157_kde-density.json` | json | 1,273 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/vlm157_kmeans-diagnostics.json` | json | 1,304 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/vlm157_pca.json` | json | 1,307 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/vlm157_web_home.json` | json | 1,069 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/vlm159_finder.json` | json | 1,908 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/vlm159_folded.json` | json | 1,144 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/vlm159_metrics.json` | json | 616 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/vlm159_metrics_dark.json` | json | 616 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/vlm159_title.json` | json | 987 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/vlm159_title2.json` | json | 586 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/vlm159_web_home.json` | json | 1,112 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/vlm159_zoom.json` | json | 858 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/vlm162_chem.json` | json | 3,224 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/vlm162_gen.json` | json | 2,284 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/vlm162_web.json` | json | 960 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
+| `pharma-ml-toolkit/scratch/xvfb_daemon_158.py` | py | 1,525 | tooling (toolkit-internal scratch) | no | review (residual dev-time scratch — future batch candidates) | - |
 | `repo-clones/pymol.tgz` | tgz | 14 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `repo-clones/pymol2.tgz` | tgz | 14 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/100runs-counter.json` | json | 3,881 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
+| `scratch/100runs-counter.json` | json | 4,371 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/blocker_register/body.pdf` | pdf | 105,628 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/blocker_register/build_body.py` | py | 49,957 | tooling/env | dev-only | keep (dev-only, never shipped) | part11 Blocker Register — body PDF (ReportLab, Report brief). |
 | `scratch/blocker_register/cover.html` | html | 4,023 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
@@ -3446,101 +3439,6 @@ entry; every future move batch must do the same:
 | `scratch/r301-web-final-verify.png` | png | 115,729 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
 | `scratch/r307_chunk2_decode.py` | py | 3,101 | tooling/env | dev-only | keep (dev-only, never shipped) | round-307 -- the chunk-2 OOM decode (the r275/r304 drill). |
 | `scratch/r307_chunks12.py` | py | 2,999 | tooling/env | dev-only | keep (dev-only, never shipped) | round-307 -- the fresh chunk-1/chunk-2 legs of the ten-chunk gate. |
-| `scratch/r315-wip/pharma-ml-toolkit/CHANGELOG.md` | md | 828,170 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/r315-wip/pharma-ml-toolkit/VERSION` | - | 7 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/r315-wip/pharma-ml-toolkit/contracts/openapi.json` | json | 197,067 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/r315-wip/pharma-ml-toolkit/docs/FEATURES.md` | md | 33,254 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/r315-wip/pharma-ml-toolkit/docs/PROJECT_STATUS.md` | md | 16,514 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/chart_readability.py` | py | 2,190 | tooling/env | dev-only | keep (dev-only, never shipped) | Generate a readable PK chart in all three supported export formats. |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/complete_cellline_workflow.ipynb` | ipynb | 393,379 | tooling/env | dev-only | keep (dev-only, never shipped) | notebook |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/complete_cellline_workflow_no_output.ipynb` | ipynb | 26,527 | tooling/env | dev-only | keep (dev-only, never shipped) | notebook |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/complete_deep_learning_workflow.ipynb` | ipynb | 390,146 | tooling/env | dev-only | keep (dev-only, never shipped) | notebook |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/complete_deep_learning_workflow_no_output.ipynb` | ipynb | 23,413 | tooling/env | dev-only | keep (dev-only, never shipped) | notebook |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/complete_docking_workflow.ipynb` | ipynb | 455,001 | tooling/env | dev-only | keep (dev-only, never shipped) | notebook |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/complete_docking_workflow_no_output.ipynb` | ipynb | 75,398 | tooling/env | dev-only | keep (dev-only, never shipped) | notebook |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/complete_generative_workflow.ipynb` | ipynb | 998,103 | tooling/env | dev-only | keep (dev-only, never shipped) | notebook |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/complete_generative_workflow_no_output.ipynb` | ipynb | 86,837 | tooling/env | dev-only | keep (dev-only, never shipped) | notebook |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/complete_ml_workflow.ipynb` | ipynb | 1,279,527 | tooling/env | dev-only | keep (dev-only, never shipped) | notebook |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/complete_ml_workflow_no_output.ipynb` | ipynb | 62,086 | tooling/env | dev-only | keep (dev-only, never shipped) | notebook |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/complete_pk_workflow.ipynb` | ipynb | 307,457 | tooling/env | dev-only | keep (dev-only, never shipped) | notebook |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/complete_pk_workflow_no_output.ipynb` | ipynb | 42,282 | tooling/env | dev-only | keep (dev-only, never shipped) | notebook |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/complete_tuning_workflow.ipynb` | ipynb | 354,120 | tooling/env | dev-only | keep (dev-only, never shipped) | notebook |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/complete_tuning_workflow_no_output.ipynb` | ipynb | 29,045 | tooling/env | dev-only | keep (dev-only, never shipped) | notebook |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/data/cellline_expression.csv` | csv | 64,180 | tooling/env | dev-only | keep (dev-only, never shipped) | tabular data |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/data/cellline_screen.csv` | csv | 6,127 | tooling/env | dev-only | keep (dev-only, never shipped) | tabular data |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/data/contacts_demo_ligand.pdbqt` | pdbqt | 1,303 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/data/docking_campaign/01_aspirin/r.dlg` | dlg | 682 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/data/docking_campaign/01_aspirin/r.glg` | glg | 21 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/data/docking_campaign/02_ibuprofen/r.dlg` | dlg | 682 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/data/docking_campaign/02_ibuprofen/r.glg` | glg | 21 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/data/docking_campaign/03_naproxen/r.dlg` | dlg | 682 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/data/docking_campaign/03_naproxen/r.glg` | glg | 21 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/data/docking_campaign/04_paracetamol/r.dlg` | dlg | 682 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/data/docking_campaign/04_paracetamol/r.glg` | glg | 21 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/data/docking_campaign/05_caffeine/r.dlg` | dlg | 682 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/data/docking_campaign/05_caffeine/r.glg` | glg | 21 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/data/docking_campaign/06_theophylline/r.dlg` | dlg | 682 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/data/docking_campaign/06_theophylline/r.glg` | glg | 21 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/data/docking_campaign/07_metformin/r.dlg` | dlg | 682 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/data/docking_campaign/07_metformin/r.glg` | glg | 21 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/data/docking_campaign/08_benzocaine/README.md` | md | 294 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/data/docking_campaign/09_propranolol/r.dlg` | dlg | 682 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/data/docking_campaign/09_propranolol/r.glg` | glg | 21 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/data/docking_campaign/10_nicotine/r.dlg` | dlg | 65 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/data/docking_campaign/10_nicotine/r.glg` | glg | 21 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/data/docking_campaign/11_atenolol/r.dlg` | dlg | 682 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/data/docking_campaign/11_atenolol/r.glg` | glg | 21 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/data/docking_campaign/12_lidocaine/r.dlg` | dlg | 682 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/data/docking_campaign/12_lidocaine/r.glg` | glg | 21 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/data/docking_campaign/13_coumarin/r.dlg` | dlg | 682 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/data/docking_campaign/13_coumarin/r.glg` | glg | 21 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/data/docking_campaign/14_vanillin/r.dlg` | dlg | 682 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/data/docking_campaign/14_vanillin/r.glg` | glg | 21 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/data/docking_campaign/README.md` | md | 348 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/data/docking_campaign/ligands.csv` | csv | 479 | tooling/env | dev-only | keep (dev-only, never shipped) | tabular data |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/data/library_with_descriptors.csv` | csv | 4,406 | tooling/env | dev-only | keep (dev-only, never shipped) | tabular data |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/data/ligand_library.csv` | csv | 303 | tooling/env | dev-only | keep (dev-only, never shipped) | tabular data |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/data/lysozyme_1aki.pdb` | pdb | 116,397 | tooling/env | dev-only | keep (dev-only, never shipped) | molecular structure data |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/data/pk_profile.csv` | csv | 676 | tooling/env | dev-only | keep (dev-only, never shipped) | tabular data |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/data/qsar_classification.csv` | csv | 43,883 | tooling/env | dev-only | keep (dev-only, never shipped) | tabular data |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/data/qsar_multiclass.csv` | csv | 70,692 | tooling/env | dev-only | keep (dev-only, never shipped) | tabular data |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/data/qsar_regression.csv` | csv | 50,945 | tooling/env | dev-only | keep (dev-only, never shipped) | tabular data |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/data/screening_library.csv` | csv | 2,185 | tooling/env | dev-only | keep (dev-only, never shipped) | tabular data |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/data/seed_molecules.csv` | csv | 443 | tooling/env | dev-only | keep (dev-only, never shipped) | tabular data |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/data/selection_metadata.json` | json | 1,785 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/data/walkthrough_classification.csv` | csv | 23,079 | tooling/env | dev-only | keep (dev-only, never shipped) | tabular data |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/data/walkthrough_compounds.csv` | csv | 16,108 | tooling/env | dev-only | keep (dev-only, never shipped) | tabular data |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/data/walkthrough_multiclass.csv` | csv | 23,313 | tooling/env | dev-only | keep (dev-only, never shipped) | tabular data |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/make_synthetic_cellline_data.py` | py | 9,324 | tooling/env | dev-only | keep (dev-only, never shipped) | Generate synthetic GDSC/CCLE-style cell line datasets for demos. |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/make_synthetic_qsar_data.py` | py | 5,918 | tooling/env | dev-only | keep (dev-only, never shipped) | Generate synthetic QSAR datasets for demos and smoke tests. |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/pharmaml_walkthrough.ipynb` | ipynb | 118,521 | tooling/env | dev-only | keep (dev-only, never shipped) | notebook |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/run_cellline_analysis.py` | py | 10,441 | tooling/env | dev-only | keep (dev-only, never shipped) | End-to-end cell line analysis example (the biology domain demo). |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/run_classification.py` | py | 6,442 | tooling/env | dev-only | keep (dev-only, never shipped) | End-to-end classification pipeline example (upgraded RF.py workflow). |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/run_docking_batch.py` | py | 5,261 | tooling/env | dev-only | keep (dev-only, never shipped) | Docking-workflow example (dry-run parsing demo included). |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/run_generative_design.py` | py | 7,387 | tooling/env | dev-only | keep (dev-only, never shipped) | Molecule generation from 0 to 100: objectives, GA and RL optimisers. |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/run_pk_analysis.py` | py | 4,099 | tooling/env | dev-only | keep (dev-only, never shipped) | Pharmaceutical-calculation example: full NCA + dosing design. |
-| `scratch/r315-wip/pharma-ml-toolkit/examples/run_regression.py` | py | 2,150 | tooling/env | dev-only | keep (dev-only, never shipped) | End-to-end regression pipeline example (upgrades Regression/RF.py et al.). |
-| `scratch/r315-wip/pharma-ml-toolkit/frontend/package-lock.json` | json | 145,751 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/r315-wip/pharma-ml-toolkit/frontend/package.json` | json | 1,569 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/r315-wip/pharma-ml-toolkit/frontend/src/app/__tests__/App.test.tsx` | tsx | 4,681 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/r315-wip/pharma-ml-toolkit/frontend/src/app/__tests__/StartupGate.test.tsx` | tsx | 6,495 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/r315-wip/pharma-ml-toolkit/frontend/src/features/ml/MLPage.tsx` | tsx | 173,075 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/r315-wip/pharma-ml-toolkit/frontend/src/features/ml/__tests__/DtaLane.test.tsx` | tsx | 14,439 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/r315-wip/pharma-ml-toolkit/frontend/src/services/ml/client.ts` | ts | 61,603 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/r315-wip/pharma-ml-toolkit/frontend/src/types/api.d.ts` | ts | 174,877 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/r315-wip/pharma-ml-toolkit/packaging/sbom/sbom.cdx.json` | json | 22,759 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/r315-wip/pharma-ml-toolkit/packaging/windows/version_info.txt` | txt | 1,339 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/r315-wip/pharma-ml-toolkit/pyproject.toml` | toml | 5,808 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/r315-wip/pharma-ml-toolkit/src-tauri/tauri.conf.json` | json | 1,479 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/r315-wip/pharma-ml-toolkit/src/pharmaml/__init__.py` | py | 2,293 | tooling/env | dev-only | keep (dev-only, never shipped) | PharmaML — a production-ready toolkit for computational pharmacy. |
-| `scratch/r315-wip/pharma-ml-toolkit/src/pharmaml/api/routes/__init__.py` | py | 1,746 | tooling/env | dev-only | keep (dev-only, never shipped) | Route aggregation — organised by domain (part10 §9.1). |
-| `scratch/r315-wip/pharma-ml-toolkit/src/pharmaml/api/routes/dta.py` | py | 11,465 | tooling/env | dev-only | keep (dev-only, never shipped) | ``/api/v1/dta`` — the DeepDTA encoding/paired-feature boundary over |
-| `scratch/r315-wip/pharma-ml-toolkit/tests/api/test_dta.py` | py | 10,576 | tooling/env | dev-only | keep (dev-only, never shipped) | part13 Phase 5's next remainder item — the DTA API lane over the |
-| `scratch/r315-wip/pharma-ml-toolkit/tests/test_architecture_hygiene.py` | py | 15,653 | tooling/env | dev-only | keep (dev-only, never shipped) | Round-304 (part12 Phase-3) — the architecture-hygiene guard. |
-| `scratch/r315-wip/pharma-ml-toolkit/tests/test_ml_workspace.py` | py | 12,985 | tooling/env | dev-only | keep (dev-only, never shipped) | part11 §11.2, the ML workspace row — the drift guards. |
-| `scratch/r315-wip/scratch/100runs-counter.json` | json | 4,922 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/r315-wip/src/lib/toolkit-version.ts` | ts | 372 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scratch/r315-wip/worklog.md` | md | 2,572,300 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/r320-pins-desktop.png` | png | 221,542 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
 | `scratch/r320-pins-mobile.png` | png | 131,446 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
 | `scratch/r337-web-verify.png` | png | 84,636 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
@@ -3929,8 +3827,9 @@ entry; every future move batch must do the same:
 | `tests/python-runtime-container.sh` | sh | 837 | test/demo (web-console lane) | dev-only | keep | - |
 | `tests/test_github_page.py` | py | 13,481 | test/demo (web-console lane) | dev-only | keep | Regression tests for the offline GitHub landing-page validator.""" |
 
-— generated by `scratch/build_file_inventory_r398.py`, round 398
-(post the G-5 mirror-removal batch); the navigation layer is
+— generated by `scratch/build_file_inventory_r399.py`, round 399
+(post the batch-2 WIP-snapshot removal; batch 1 = the r398 mirror
+removal); the navigation layer is
 `REPOSITORY_STRUCTURE.md` (r395); the part22 execution ledger +
 resume map live in
 `docs/QA/COMPREHENSIVE_REPOSITORY_AUDIT.md` §5; the reorganization

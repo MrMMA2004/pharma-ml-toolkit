@@ -106,7 +106,7 @@ this report is the Phase-7 standing layer.
   next real CI runs on `main`; no assertion was weakened, no test
   skipped, and the headroom changes no local behavior.
 
-### G-5 (P2, hygiene) — The owner-research mirror duplicates (104 content groups) — MIRROR REMOVED (r398)
+### G-5 (P2, hygiene) — The owner-research mirror duplicates (104 content groups) — IMPLEMENTED (r398 + r399, batches 1-2)
 
 * **Problem**: the §8.1 inventory (r396) surfaced 104 exact-dup
   groups mirroring the owner's research material between `extracted/`
@@ -131,11 +131,19 @@ this report is the Phase-7 standing layer.
   `docs/QA/REPOSITORY_REORGANIZATION_REPORT.md` batch 1. Regression
   pins: `tests/test_repository_hygiene.py` (the mirror stays removed
   + the canonical homes stay intact).
-* **Status**: **PARTIALLY IMPLEMENTED** — the mirror (the named G-5
-  scope) is done; the companion WIP snapshot group
-  (`scratch/r315-wip/`, 95 files, census-classed "review") is queued
-  as batch 2 with its own preflight (git-history recoverability, not
-  content duplication, is its safety argument).
+* **Status**: **IMPLEMENTED** — batch 1 (r398) removed the mirror
+  (the named G-5 scope); batch 2 (r399) removed the companion WIP
+  snapshot group (`scratch/r315-wip/`, 95 files, 94,546 lines) with
+  its own preflight class (git-history recoverability, not content
+  duplication, is its safety argument — every file a tracked blob at
+  the pre-removal commit `ed6b3bbd`, byte-for-byte restorable;
+  `scratch/r399_preflight_batch2.py` kept reproducible). The census
+  delta: reviewable duplicate groups 179 → 91 (batch 1) → 50 (batch
+  2); the hygiene pins now guard both directions of both batches
+  (4 `checkout_only` guards). The remaining reorganization surface
+  (evidence screenshots, reference PDFs, the residual scratch
+  content, the 19-group "other" class) is queued as future batches
+  in REPOSITORY_REORGANIZATION_REPORT.md — beyond G-5's named scope.
 
 ### G-6 (P2, product) — D-13: four typed frontend service methods remain consumer-less
 
@@ -179,14 +187,16 @@ D-13 is DOCUMENTED-kept, and the security surface is OWASP-mapped
 (`tests/api/test_penetration_security.py`, 67 legs) with the ZAP deep
 scan on its standing Monday cadence. The remaining P1s are all
 environment-gated (G-1..G-3); G-4 (the CI timeout true) is
-**IMPLEMENTED (r397) with the hosted proof landed** (the r397-addendum
-push ecf6df5d: all 19 check-runs green including the Studio frontend
-lane under the new headroom + the GitHub page job post carrier-fix);
-G-5's named scope (the mirror) is **DONE (r398, Stage D batch 1)** with
-the WIP snapshot queued as batch 2 — the next implementable items are
-the remaining census batches (evidence screenshots, the WIP snapshot)
+**IMPLEMENTED (r397) with the hosted proof landed and holding** (the
+r397-addendum push `ecf6df5d` and the r398 push `ed6b3bbd`: all
+workflow jobs green across both pushes, the Studio frontend lane on
+its third consecutive hosted green under the new headroom); G-5 is
+**IMPLEMENTED (r398 batch 1 + r399 batch 2 — the mirror and the WIP
+snapshot both removed, the census regenerated, the pins guarding)**
+— the next implementable items are the remaining census batches
+(evidence screenshots, reference PDFs, the residual scratch content)
 and the P3s (G-7..G-9).
 
-— round 396 (G-4 closed round 397; G-5's mirror closed round 398);
+— rounds 396-399 (G-4 closed round 397; G-5 closed rounds 398-399);
 maintain alongside the part22 execution ledger
 (`docs/QA/COMPREHENSIVE_REPOSITORY_AUDIT.md` §5) and the defect register.
