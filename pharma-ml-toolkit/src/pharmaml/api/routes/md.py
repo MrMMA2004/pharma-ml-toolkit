@@ -1400,22 +1400,12 @@ async def load_trajectory_route(
     bundle the analyze route serves; the hbond / plif / cv lanes
     re-analyze the stored trajectory via ``source: "session"`` +
     ``trajectory_id``.  The upload rides the datasets lane's own
-    64 MiB cap and extension whitelist; the decode bounds (frames /
-    atoms / elements) live in :mod:`pharmaml.md.readers` and fail the
+    64 MiB cap and extension whitelist — those transport rules are
+    wheel-independent and answer FIRST; the dependency gate rides
+    the decode boundary, and the decode bounds (frames / atoms /
+    elements) live in :mod:`pharmaml.md.readers` and fail the
     request BEFORE the coordinates are materialised.
     """
-    if not mdanalysis_available():
-        raise HTTPException(
-            status_code=422,
-            detail=(
-                "MDAnalysis is required to read real trajectory files "
-                "(.xtc / .dcd / multi-model .pdb) but is not installed "
-                "— install the optional wheel with "
-                "`pip install MDAnalysis` (the toolkit's `mdanalysis` "
-                "extra pins the compatible range); the probe rides "
-                "/api/v1/system/diagnostics's optional tier"
-            ),
-        )
     top_bytes = await _read_upload(topology, "topology")
     traj_bytes = await _read_upload(trajectory, "trajectory")
     top_name = (topology.filename if topology else "") or ""
@@ -1441,6 +1431,24 @@ async def load_trajectory_route(
         )
     if top_bytes is None and traj_bytes is None:
         raise HTTPException(status_code=422, detail="Empty upload.")
+
+    # the honest dependency gate rides AT THE DECODE BOUNDARY — the
+    # transport rules above (the byte cap, the extension whitelist,
+    # the file-pair grammar) are wheel-independent by design and
+    # answer first, so a mis-formed upload is refused identically on
+    # every host, wheel or no wheel
+    if not mdanalysis_available():
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "MDAnalysis is required to read real trajectory files "
+                "(.xtc / .dcd / multi-model .pdb) but is not installed "
+                "— install the optional wheel with "
+                "`pip install MDAnalysis` (the toolkit's `mdanalysis` "
+                "extra pins the compatible range); the probe rides "
+                "/api/v1/system/diagnostics's optional tier"
+            ),
+        )
 
     import tempfile
 

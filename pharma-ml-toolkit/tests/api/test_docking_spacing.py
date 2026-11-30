@@ -65,17 +65,30 @@ def _dock(client, **overrides) -> object:
 
 
 def test_the_request_model_accepts_the_spacing_field(client):
-    # a well-formed spacing parses: the request REACHES the engine
-    # pre-flight, whose honest environmental boundary (the Windows PE
-    # engines are not launchable on this Linux host) answers 422 —
-    # the engines catalog's own boundary note, never a schema refusal
+    # a well-formed spacing parses: the request REACHES the engine.
+    # The honest answer is the host's own boundary: on hosts where the
+    # bundled Windows engines cannot launch (the Linux gates), the
+    # engines catalog's own environmental 422 -- never a schema
+    # refusal; where they CAN launch (the Windows release runner),
+    # the request runs the real engine over this route test's
+    # placeholder receptor -- a row-level engine failure, the
+    # placeholder has no atom records for a real docking
     r = _dock(client, spacing=0.75)
-    assert r.status_code == 422, r.text
-    assert "docking engine unavailable" in r.json()["detail"]
+    assert r.status_code in (200, 422), r.text
+    if r.status_code == 422:
+        assert "docking engine unavailable" in r.json()["detail"]
+    else:
+        body = r.json()
+        assert body["n_ligands"] == 1
+        assert body["rows"][0]["ok"] is False
+        assert body["rows"][0]["error"]
     # the default lane is unchanged (0.375 = AutoDock's own default)
     r = _dock(client)
-    assert r.status_code == 422
-    assert "docking engine unavailable" in r.json()["detail"]
+    assert r.status_code in (200, 422)
+    if r.status_code == 422:
+        assert "docking engine unavailable" in r.json()["detail"]
+    else:
+        assert r.json()["n_ligands"] == 1
 
 
 def test_the_bounds_mirror_the_engine_own_validation(client):

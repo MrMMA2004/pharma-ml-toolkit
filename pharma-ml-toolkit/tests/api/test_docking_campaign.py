@@ -46,6 +46,30 @@ TEST_TOKEN = "test-session-token-0123456789"
 
 #: the stand-in vina: a PATH-shimmed shell script answering the
 #: engine's own invocation surface (--out gets a non-empty pose)
+#: The Windows twin of the stand-in (the release runner's API gate):
+#: ``shutil.which('vina')`` resolves ``vina.bat`` through PATHEXT and
+#: CreateProcess executes batch files, so the same PATH-shim trick
+#: works -- delayed expansion carries the ``--out`` argument across
+#: the loop, and ``%%~A`` strips the argument quotes before the
+#: redirect re-quotes the path.
+FAKE_VINA_BAT = """@echo off
+setlocal enabledelayedexpansion
+set "OUT="
+set "PREV="
+for %%A in (%*) do (
+  if "!PREV!"=="--out" set "OUT=%%~A"
+  set "PREV=%%~A"
+)
+if not "!OUT!"=="" (
+  > "!OUT!" echo MODEL
+  >> "!OUT!" echo REMARK VINA RESULT: -7.5 0 0
+  >> "!OUT!" echo ENDROOT
+  >> "!OUT!" echo TER
+  >> "!OUT!" echo ENDMDL
+)
+exit /b 0
+"""
+
 FAKE_VINA = """#!/usr/bin/env bash
 out=""
 prev=""
@@ -81,12 +105,18 @@ def _wait_job(client: TestClient, job_id: str, headers: dict) -> str:
 
 @pytest.fixture()
 def durable_client(tmp_path: Path):
-    """A durable app with a PATH-shimmed stand-in vina."""
+    """A durable app with a PATH-shimmed stand-in vina (the bash
+    script on POSIX, the batch twin on Windows -- the campaign
+    lifecycle is the test's subject, never the engine itself)."""
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
-    vina = bin_dir / "vina"
-    vina.write_text(FAKE_VINA, encoding="utf-8")
-    vina.chmod(vina.stat().st_mode | stat.S_IEXEC)
+    if os.name == "nt":
+        vina = bin_dir / "vina.bat"
+        vina.write_text(FAKE_VINA_BAT, encoding="ascii", newline="")
+    else:
+        vina = bin_dir / "vina"
+        vina.write_text(FAKE_VINA, encoding="utf-8")
+        vina.chmod(vina.stat().st_mode | stat.S_IEXEC)
     old_path = os.environ["PATH"]
     os.environ["PATH"] = f"{bin_dir}{os.pathsep}{old_path}"
     app = create_app(token=TEST_TOKEN, data_dir=tmp_path / "data")
