@@ -167,7 +167,7 @@
     exactly the VIZ-5 pair -- 24 API tests in
     tests/api/test_visualization_interactive.py + the 6-clause drift
     guard tests/test_frontend_viz_interactive.py). */
-export const SHIPPED_TEST_COUNT = 8898;
+export const SHIPPED_TEST_COUNT = 8899;
 
 /*  r366 (the part18 all-phases verification pass, the owner-directed
     firing): the collection re-measured LIVE at the r365 terminal
@@ -300,7 +300,7 @@ export const SHIPPED_TEST_COUNT = 8898;
     InteractiveFigureLane pair; the suite also caught the
     handleGenerate stale-closure -- the dependency entries now pinned
     by the drift guard). */
-export const SHIPPED_COMPONENT_TEST_COUNT = 669;
+export const SHIPPED_COMPONENT_TEST_COUNT = 674;
 
 /*  r366 re-true: the vitest suite re-measured live at the r365
     terminal -- 346/346 over 39 files (54.36s). The r361-era pin 337
@@ -538,7 +538,7 @@ export const SHIPPED_COMPONENT_TEST_COUNT = 669;
     count through the upload/ home, so the reading is only final
     once the ship is; verified three times across independent fresh
     walks). */
-export const SHIPPED_FILE_COUNT = 2022;
+export const SHIPPED_FILE_COUNT = 2035;
 
 /*  r366 re-true (measurement-last): the offline census replica
     re-walked the toolkit tree at the r365 terminal AFTER this
@@ -834,7 +834,7 @@ export const SHIPPED_FILE_COUNT = 2022;
     FINAL fixed point (the VIZ-5 lane's route/client/page/test
     additions + the re-executed notebooks + the ledger edits; the
     reading verified three times across independent fresh walks). */
-export const SHIPPED_SOURCE_LINES = 636575;
+export const SHIPPED_SOURCE_LINES = 636915;
 
 /*  r366-continuation re-true (measurement-last): the firing's
     close-out correction (the drift-guard figure 202 -> 130 and the

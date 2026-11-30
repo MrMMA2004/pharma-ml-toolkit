@@ -33,7 +33,6 @@ import { getEventStream } from "@/services/websocket/client";
 
 /** Which startup channel delivered the handshake (displayed by the shell). */
 export type StartupSource = "tauri-ipc" | "dev-same-origin";
-
 /** The §14.1 boot outcome the shell consumes. */
 export interface StartupInfo {
   readonly source: StartupSource;
@@ -162,7 +161,56 @@ export async function initializeBackend(): Promise<StartupInfo> {
         "host (the dev fallback exists only in dev builds)",
     );
   }
+  return wireAndVerify(endpoint, source);
+}
 
+/**
+ * D-12 (part22 §7.3): the respawn-aware restart lane the gate's
+ * Retry button runs.  In the Tauri runtime the old endpoint died
+ * with the old child — re-acquiring it can never succeed — so the
+ * restart asks the Rust host to terminate any stale child and
+ * respawn the sidecar (`backend_restart`, under the supervisor
+ * lock), then re-runs steps 10–12 against the FRESH handshake.
+ * In the dev channel the backend is externally managed, so the
+ * restart is the plain re-acquire (`initializeBackend`).
+ */
+export async function restartBackend(): Promise<StartupInfo> {
+  if (isTauriRuntime()) {
+    let endpoint: HandshakeEndpoint;
+    try {
+      // the Rust `BackendEndpoint` serializes snake_case
+      const raw = await invoke<{
+        base_url: string;
+        token: string;
+        version: string;
+      }>("backend_restart");
+      endpoint = {
+        baseUrl: raw.base_url,
+        token: raw.token,
+        version: raw.version,
+      };
+    } catch (err) {
+      throw new StartupError(
+        "acquire",
+        "the Tauri host's backend_restart bridge failed: " +
+          (err instanceof Error ? err.message : String(err)),
+      );
+    }
+    return wireAndVerify(endpoint, "tauri-ipc");
+  }
+  return initializeBackend();
+}
+
+/**
+ * §14.1 steps 10–12 — the shared tail of both acquire lanes: wire
+ * the typed REST client with the handshake endpoint, verify backend
+ * health BEFORE opening the event stream, then connect the stream
+ * and report the boot outcome.
+ */
+async function wireAndVerify(
+  endpoint: HandshakeEndpoint,
+  source: StartupSource,
+): Promise<StartupInfo> {
   // step 10 — wire the typed REST client with the handshake endpoint
   configureBackend({ baseUrl: endpoint.baseUrl, token: endpoint.token });
 

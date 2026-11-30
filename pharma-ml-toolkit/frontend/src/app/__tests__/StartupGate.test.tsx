@@ -1,6 +1,6 @@
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { StartupGate } from "@/app/StartupGate";
 import type { StartupInfo } from "@/services/api/startup";
@@ -24,7 +24,11 @@ import type { StartupInfo } from "@/services/api/startup";
 
 vi.mock("@/services/api/startup", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/services/api/startup")>();
-  return { ...actual, initializeBackend: vi.fn() };
+  return {
+    ...actual,
+    initializeBackend: vi.fn(),
+    restartBackend: vi.fn(),
+  };
 });
 
 // The Tauri host wires the backend before the workspaces mount; tests
@@ -46,8 +50,18 @@ vi.mock("@/services/websocket/client", () => ({
   getEventStream: () => fakeStream,
 }));
 
-const { initializeBackend, StartupError } = await import("@/services/api/startup");
+const { initializeBackend, restartBackend, StartupError } = await import(
+  "@/services/api/startup"
+);
 const mockBoot = vi.mocked(initializeBackend);
+const mockRestart = vi.mocked(restartBackend);
+
+beforeEach(() => {
+  // call-count assertions stay per-test deterministic (the D-12
+  // lanes below count boot-vs-restart calls separately)
+  mockBoot.mockClear();
+  mockRestart.mockClear();
+});
 
 const READY_INFO: StartupInfo = {
   source: "dev-same-origin",
@@ -127,7 +141,7 @@ describe("StartupGate — the §14.1 handshake states", () => {
     expect(screen.getByText(/the sidecar exited before the handshake/)).toBeInTheDocument();
   });
 
-  it("re-arms the handshake from the Retry click — the §14.2 controlled restart", async () => {
+  it("re-arms from the Retry click through the respawn lane — the §14.2 controlled restart", async () => {
     mockBoot.mockRejectedValueOnce(new StartupError("acquire", "first attempt failed"));
     render(
       <StartupGate>
@@ -136,11 +150,64 @@ describe("StartupGate — the §14.1 handshake states", () => {
     );
 
     await screen.findByText("The backend did not start");
-    mockBoot.mockResolvedValueOnce(READY_INFO);
+    mockRestart.mockResolvedValueOnce(READY_INFO);
     await userEvent.click(screen.getByRole("button", { name: "Retry the startup handshake" }));
 
     expect(await screen.findByText("workspace-shell")).toBeInTheDocument();
-    expect(mockBoot).toHaveBeenCalledTimes(2);
+    expect(mockBoot).toHaveBeenCalledTimes(1);
+    expect(mockRestart).toHaveBeenCalledTimes(1);
+  });
+
+  it("never re-runs the first-boot acquire on Retry — D-12: the dead endpoint is re-established, not re-probed", async () => {
+    // the D-12 regression pin (part22 §7.3): a post-startup crash
+    // means the old endpoint is dead; the Retry must run the
+    // respawn-aware restartBackend lane, never the stale
+    // initializeBackend re-acquire (the network-cause failure is the
+    // post-crash class the gate actually sees)
+    mockBoot.mockRejectedValueOnce(
+      new StartupError(
+        "health",
+        "the health probe could not reach the backend (Failed to fetch)",
+        "network",
+      ),
+    );
+    render(
+      <StartupGate>
+        <div>workspace-shell</div>
+      </StartupGate>,
+    );
+
+    await screen.findByText("The backend could not be reached");
+    mockRestart.mockResolvedValueOnce(READY_INFO);
+    await userEvent.click(screen.getByRole("button", { name: "Retry the startup handshake" }));
+
+    expect(await screen.findByText("workspace-shell")).toBeInTheDocument();
+    expect(mockRestart).toHaveBeenCalledTimes(1);
+    expect(mockBoot).toHaveBeenCalledTimes(1);
+  });
+
+  it("surfaces a failed restart honestly — the failure card re-renders, never a silent fake", async () => {
+    mockBoot.mockRejectedValueOnce(new StartupError("health", "probe refused"));
+    render(
+      <StartupGate>
+        <div>workspace-shell</div>
+      </StartupGate>,
+    );
+    await screen.findByText("The backend did not start");
+
+    mockRestart.mockRejectedValueOnce(
+      new StartupError("acquire", "the respawn failed: the sidecar exited before the handshake"),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Retry the startup handshake" }));
+
+    expect(await screen.findByText(/stage: acquire/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/the respawn failed: the sidecar exited before the handshake/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("workspace-shell")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Retry the startup handshake" }),
+    ).toBeInTheDocument();
   });
 });
 

@@ -1,5 +1,20 @@
 # PROJECT_AUDIT_PROGRESS.md
 
+> **STATUS (2026-11-30, MASTER_PROMPT part22 Phase-6 reconciliation):
+> this file is HISTORICAL.** It records the 2026-11-05 audit session
+> (the "Comprehensive Project Audit, Database Reconciliation,
+> Playground Integration, and GitHub Backup" prompt) and stops there.
+> The project has moved far past it: the workflow-enhancement roadmap
+> completed all 42 rows (round 394), the v1.2.265 Windows release
+> (NSIS EXE + WiX MSI) is published, and the part22 audit round is
+> open. The CURRENT canonical state lives in:
+> `worklog.md` (the round-by-round ledger — newest entry first line of
+> truth), `pharma-ml-toolkit/docs/QA/COMPREHENSIVE_REPOSITORY_AUDIT.md`
+> (the audit document part22 extends), `pharma-ml-toolkit/docs/PROJECT_STATUS.md`
+> (the project status), and `pharma-ml-toolkit/CHANGELOG.md` (the
+> release history, newest first). Everything below this banner is the
+> preserved 2026-11-05 record, kept verbatim as historical evidence.
+
 Persistent execution checkpoint for the MASTER_PROMPT audit
 (*Comprehensive Project Audit, Database Reconciliation, Playground Integration,
 and GitHub Backup*). This file is the session-handoff source of truth — read it

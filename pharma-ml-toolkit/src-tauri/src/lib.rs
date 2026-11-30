@@ -9,8 +9,10 @@
 //! * the Python backend sidecar lifecycle (`backend_manager.rs`:
 //!   spawn -> PHARMAML-READY handshake -> supervision -> graceful
 //!   termination);
-//! * the one protected IPC bridge (`commands::backend_endpoint`)
-//!   that hands the WebView the loopback endpoint + session token;
+//! * the two protected IPC bridges (`commands::backend_endpoint` +
+//!   the user-initiated `commands::backend_restart` — part22's
+//!   D-12 lane) that hand the WebView the loopback endpoint +
+//!   session token;
 //! * no scientific domain logic (§3: Python stays the science; Rust
 //!   stays the host).
 
@@ -18,7 +20,7 @@ mod backend_manager;
 mod commands;
 mod security;
 
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use tauri::{RunEvent, Manager};
 
@@ -40,18 +42,29 @@ pub fn run() {
             // backend_endpoint invoke -> configureBackend).
             security::assert_loopback(&backend.endpoint())?;
 
-            app.manage(Arc::new(backend) as backend_manager::SharedBackend);
+            app.manage(Arc::new(Mutex::new(Some(backend)))
+                as backend_manager::SharedBackend);
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![commands::backend_endpoint])
+        .invoke_handler(tauri::generate_handler![
+            commands::backend_endpoint,
+            commands::backend_restart
+        ])
         .build(tauri::generate_context!())
         .expect("the Tauri context builds (tauri.conf.json is validated by the workflow's schema step)")
         .run(|app, event| {
             // §14.3: on app exit the sidecar terminates through the
             // graceful window + forced fallback — never orphaned.
+            // (And on a host CRASH the D-11 kill-on-close job owns
+            // the kill: the kernel reaps the dying host's handles,
+            // and the job close terminates the sidecar.)
             if let RunEvent::Exit = event {
-                if let Some(backend) = app.try_state::<backend_manager::SharedBackend>() {
-                    backend_manager::terminate(&*backend);
+                if let Some(shared) = app.try_state::<backend_manager::SharedBackend>() {
+                    if let Ok(mut guard) = shared.lock() {
+                        if let Some(backend) = guard.take() {
+                            backend_manager::terminate(&backend);
+                        }
+                    }
                 }
             }
         });

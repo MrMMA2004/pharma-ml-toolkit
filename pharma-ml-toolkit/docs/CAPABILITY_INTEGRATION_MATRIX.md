@@ -63,6 +63,18 @@ legacy studio suite = 873) plus the scratch browser drivers (e2e280–289).
 Nothing was copied from prose or a capability registry alone — §21's own
 rule: "Do not assume that a feature is connected merely because it appears
 in a capability registry."
+· **r395 addendum (part22 Stage B):** the application-lifecycle row —
+the startup gate's Retry lane re-established through the NEW
+`backend_restart` IPC bridge (`src-tauri/src/commands.rs`) over the
+terminate-then-spawn supervisor restart (`backend_manager.rs`), with
+the frontend `restartBackend` acquire lane re-running the §14.1
+steps 10-12 tail against the fresh handshake (no new REST surface —
+the API contract stays 170 paths / 129 schemas; the lane is the
+desktop host's own IPC, drift-guarded by
+`tests/test_frontend_startup.py::test_the_d12_restart_lane_is_wired`
++ the 5 new vitest legs; vitest 674/674). The D-11 kill-on-close job
+supervision rides the same supervisor module (the orphan-prevention
+net — `KILL_ON_JOB_CLOSE`, no API surface at all).
 
 Status labels: **PASS** (implemented and verified) · **PARTIAL**
 (connected but incomplete/unverified in some §21 dimension) · **FAIL**

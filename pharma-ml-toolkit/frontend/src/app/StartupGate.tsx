@@ -20,6 +20,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { useEventStreamState } from "@/hooks/useJobTracking";
 import {
   initializeBackend,
+  restartBackend,
   StartupError,
   type StartupInfo,
   type StartupFailureCause,
@@ -59,14 +60,17 @@ export function StartupGate({ children }: { children: ReactNode }) {
   const [failure, setFailure] = useState<Failure | null>(null);
   const booted = useRef(false);
 
-  // The boot coroutine: every state transition inside it happens
-  // after an await (the handshake is genuinely async), so nothing
-  // synchronous-in-effect ever touches setState — the effect below
-  // only kicks it, and the Retry button re-arms the `connecting`
-  // state from the click handler (an event, the sanctioned site).
-  const run = useCallback(async () => {
+  // The attempt runner — shared by the boot and the retry so both
+  // lanes surface failures through the same honest state machine.
+  // The boot runs `initializeBackend` (the §14.1 first-boot
+  // sequence); the Retry button runs `restartBackend` (part22's D-12
+  // fix: a post-startup backend crash means the old endpoint is
+  // DEAD — the retry asks the host to respawn the sidecar and
+  // re-establishes the endpoint, instead of re-probing the dead
+  // port forever).
+  const run = useCallback(async (init: () => Promise<StartupInfo>) => {
     try {
-      const started = await initializeBackend();
+      const started = await init();
       setInfo(started);
       setPhase("ready");
     } catch (err) {
@@ -86,7 +90,7 @@ export function StartupGate({ children }: { children: ReactNode }) {
   const retry = useCallback(() => {
     setPhase("connecting");
     setFailure(null);
-    void run();
+    void run(restartBackend);
   }, [run]);
 
   useEffect(() => {
@@ -104,7 +108,7 @@ export function StartupGate({ children }: { children: ReactNode }) {
     // so this one-time external-sync call is suppressed, not
     // restructured into a fake.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    void run();
+    void run(initializeBackend);
   }, [run]);
 
   if (phase === "connecting") {

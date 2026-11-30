@@ -1,3 +1,40 @@
+## [1.2.266] — 2026-11-30 — round 395 (MASTER_PROMPT part22 opens: the D-11/D-12 backend-lifecycle fixes)
+
+- **D-11 (the orphaned-sidecar safety net)**: the pharmaml-backend
+  sidecar is now assigned to a Windows Job Object carrying
+  `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` immediately after spawn
+  (`src-tauri/src/backend_manager.rs`, the new `job_object` module) —
+  the kernel, not the host, owns the kill order, so a host crash or
+  force-kill can no longer orphan the sidecar (the OS reaps the dying
+  host's handles and the job close terminates the child). Declared
+  with local, ABI-stable kernel32 FFI (no new dependency — the
+  part11 §5.2 minimal-host rule); an assignment failure is a loud
+  stderr diagnostic, never a startup refusal.
+- **D-12 (the respawn-aware Retry)**: a new `backend_restart` IPC
+  command (terminate-then-spawn under the supervisor lock — no
+  duplicate processes, no auto-restart loops, every restart traces to
+  a user click) + the frontend `restartBackend` bridge
+  (`services/api/startup.ts`) + the StartupGate Retry running it: a
+  post-startup backend crash now recovers through Retry instead of
+  re-probing the dead endpoint forever. The §14.1 steps 10-12 tail is
+  shared by both lanes (`wireAndVerify`).
+- The gate evidence: vitest 674/674 over 98 files (the 5 new D-12
+  tests: the respawn lane pin, the never-stale-reacquire pin, the
+  honest failed-restart card, the bridge-success/bridge-failure/
+  dead-respawned-backend trio), tsc 0 errors, the drift guards
+  (`test_frontend_startup.py` D-12 lane + `test_windows_pipeline.py`
+  two-bridge surface) green. The Rust changes are source-verified
+  only in this sandbox (no cargo) — compile verification rides the
+  next windows-release fire; behavioral acceptance rides the owner's
+  Windows checklist (recorded OPEN-pending-evidence in
+  docs/QA/DEFECT_REGISTER.md, never marked FIXED without evidence).
+- The part22 Phase-1 state verification: HEAD fb429a70, the v1.2.265
+  release assets re-verified live (EXE 559,156,848 B / MSI
+  711,724,534 B / manifest / SBOM / checksums), the five-fire release
+  sequence analysis confirmed against the worklog record, D-13
+  re-verified (the four typed service methods remain uncalled — the
+  DOCUMENTED-kept classification holds).
+
 ## [1.2.265] — 2026-11-30 — round 394 (the WORKFLOW_ENHANCEMENT_ROADMAP closes — the fourteenth and final set: VIZ-5, all 42 rows Implemented)
 
 - **VIZ-5 (the roadmap's row 42 — the figure-as-data / offline

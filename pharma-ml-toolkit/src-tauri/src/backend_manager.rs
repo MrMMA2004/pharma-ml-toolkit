@@ -22,12 +22,20 @@
 //!   documented fallback (§14.3's last step).
 //!
 //! Startup timeout, crash detection and a clear-termination policy
-//! are the §14.2 requirements.  The restart policy is deliberately
-//! single-attempt-per-session: the frontend's WS liveness + REST
-//! tracker reconcile a dead backend (the tested r280 client
-//! contract), and a silently respawning backend would hide real
-//! failures — §14.2's "clear startup error messages" wins over
-//! silent retry.
+//! are the §14.2 requirements.  The AUTOMATIC restart policy stays
+//! deliberately none — a silently respawning backend would hide real
+//! failures, and §14.2's "clear startup error messages" wins over
+//! silent retry.  part22 §7.3 (D-12) adds the one sanctioned restart
+//! lane: USER-initiated only (the StartupGate Retry button → the
+//! `backend_restart` IPC command), terminate-then-spawn under the
+//! supervisor lock — at no instant do two sidecars live, and a
+//! failed respawn leaves the slot empty for the next retry, never a
+//! duplicate process.
+//!
+//! part22 §7.3 (D-11): on Windows the child is additionally assigned
+//! to a kill-on-close Job Object — if the HOST itself crashes or is
+//! force-terminated, the kernel takes the sidecar down when it reaps
+//! the dying host's handles (see `mod job_object` below).
 //!
 //! part14 §3.3 hardening (the D-4/D-5 fixes):
 //!
@@ -74,6 +82,12 @@ pub struct BackendEndpoint {
 pub struct BackendHandle {
     endpoint: BackendEndpoint,
     child: Mutex<Child>,
+    /// D-11: the kill-on-close job owning the child (Windows only).
+    /// The handle lives exactly as long as the child — dropped by
+    /// `terminate` after the forced kill, or by the OS itself when
+    /// the host dies (which IS the orphan-prevention signal).
+    #[cfg(windows)]
+    _job: Option<job_object::JobHandle>,
 }
 
 impl BackendHandle {
@@ -169,6 +183,144 @@ const GRACEFUL_WINDOW: Duration = Duration::from_secs(10);
 #[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
+/// D-11 (part22 §7.3) — the orphaned-sidecar safety net.
+///
+/// The graceful-terminate path in `terminate` only runs on
+/// `RunEvent::Exit` — a host CRASH or a force-kill of the host
+/// process never reaches it, and before this module the sidecar
+/// (plus its loopback port) survived the dead host as an orphan.
+/// The Windows-prescribed fix is process supervision through a Job
+/// Object carrying `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`: the kernel,
+/// not the host, owns the kill order.  When the host dies for any
+/// reason the OS closes every handle it held — including the job
+/// handle — and that close IS the kill signal for every process in
+/// the job (Microsoft Learn, "Job Objects": processes in a job with
+/// this limit are terminated when the LAST job handle closes).
+///
+/// The host stays dependency-minimal (Cargo.toml's part11 §5.2 rule
+/// — only the core crate): the four kernel32 entry points are
+/// declared locally with their documented, ABI-stable signatures
+/// instead of adding windows-sys as a new direct dependency.  The
+/// struct below mirrors `JOBOBJECT_EXTENDED_LIMIT_INFORMATION`
+/// field-for-field (`repr(C)`, fixed-width fields — the identical
+/// layout MSVC produces; only `limit_flags` is ever set).
+#[cfg(windows)]
+mod job_object {
+    use std::os::windows::io::{AsRawHandle, RawHandle};
+    use std::process::Child;
+
+    /// `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` (winnt.h).
+    const KILL_ON_JOB_CLOSE: u32 = 0x0000_2000;
+    /// `JobObjectExtendedLimitInformation` (JOBOBJECTINFOCLASS).
+    const EXTENDED_LIMIT_INFORMATION: i32 = 9;
+
+    #[repr(C)]
+    #[derive(Default)]
+    struct IoCounters {
+        read_operation_count: u64,
+        write_operation_count: u64,
+        other_operation_count: u64,
+        read_transfer_count: u64,
+        write_transfer_count: u64,
+        other_transfer_count: u64,
+    }
+
+    #[repr(C)]
+    #[derive(Default)]
+    struct BasicLimitInformation {
+        per_process_user_time_limit: i64,
+        per_job_user_time_limit: i64,
+        limit_flags: u32,
+        minimum_working_set_size: usize,
+        maximum_working_set_size: usize,
+        active_process_limit: u32,
+        affinity: usize,
+        priority_class: u32,
+        scheduling_class: u32,
+    }
+
+    /// `IO_COUNTERS`-tail + the four SIZE_T memory fields — every
+    /// field zeroed except `limit_flags` means "no limit" for each.
+    #[repr(C)]
+    #[derive(Default)]
+    struct ExtendedLimitInformation {
+        basic: BasicLimitInformation,
+        io: IoCounters,
+        process_memory_limit: usize,
+        job_memory_limit: usize,
+        peak_process_memory_used: usize,
+        peak_job_memory_used: usize,
+    }
+
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn CreateJobObjectW(
+            attributes: *const core::ffi::c_void,
+            name: *const u16,
+        ) -> RawHandle;
+        fn SetInformationJobObject(
+            job: RawHandle,
+            class: i32,
+            info: *const core::ffi::c_void,
+            len: u32,
+        ) -> i32;
+        fn AssignProcessToJobObject(job: RawHandle, process: RawHandle) -> i32;
+        fn CloseHandle(handle: RawHandle) -> i32;
+    }
+
+    /// The owned job handle.  Dropping it closes the job — SAFE at
+    /// every lifecycle point: while the child lives, the close is the
+    /// kernel's kill order (the safety net firing); after the child
+    /// died, the close is bookkeeping.
+    pub(super) struct JobHandle(RawHandle);
+
+    /// Assign `child` to a fresh kill-on-close job.  Runs immediately
+    /// after spawn, BEFORE the handshake wait — even a host crash
+    /// during the 180s startup window cannot strand the sidecar.
+    pub(super) fn supervise(child: &Child) -> Result<JobHandle, String> {
+        unsafe {
+            let job = CreateJobObjectW(std::ptr::null(), std::ptr::null());
+            if job.is_null() {
+                return Err(format!(
+                    "the kill-on-close job object did not create (kernel32: {})",
+                    std::io::Error::last_os_error()
+                ));
+            }
+            let mut info = ExtendedLimitInformation::default();
+            info.basic.limit_flags = KILL_ON_JOB_CLOSE;
+            if SetInformationJobObject(
+                job,
+                EXTENDED_LIMIT_INFORMATION,
+                &info as *const ExtendedLimitInformation
+                    as *const core::ffi::c_void,
+                std::mem::size_of::<ExtendedLimitInformation>() as u32,
+            ) == 0 {
+                let error = std::io::Error::last_os_error();
+                CloseHandle(job);
+                return Err(format!(
+                    "the job object rejected KILL_ON_JOB_CLOSE ({error})"
+                ));
+            }
+            if AssignProcessToJobObject(job, child.as_raw_handle()) == 0 {
+                let error = std::io::Error::last_os_error();
+                CloseHandle(job);
+                return Err(format!(
+                    "the sidecar did not join the kill-on-close job ({error})"
+                ));
+            }
+            Ok(JobHandle(job))
+        }
+    }
+
+    impl Drop for JobHandle {
+        fn drop(&mut self) {
+            if !self.0.is_null() {
+                unsafe { CloseHandle(self.0) };
+            }
+        }
+    }
+}
+
 /// Locate the frozen backend sidecar inside the packaged resources.
 ///
 /// PyInstaller's onedir layout (pharmaml_backend.spec's `COLLECT`)
@@ -218,6 +370,23 @@ fn spawn_and_handshake(exe: &std::path::Path) -> SpawnOutcome {
             return SpawnOutcome::Failed {
                 reason: format!("the backend sidecar did not spawn: {error}"),
             };
+        }
+    };
+
+    // D-11: supervise the child from its first breath — the
+    // kill-on-close job is assigned BEFORE the handshake wait so a
+    // host crash during startup cannot strand the sidecar either.
+    // An assignment failure is exotic (resource exhaustion; the
+    // nested-job Windows 8+ path always succeeds) and the backend
+    // itself works fine unsupervised, so the failure is a LOUD
+    // stderr diagnostic — never a startup refusal (availability of
+    // the scientific app wins; the warning is recorded honestly).
+    #[cfg(windows)]
+    let job = match job_object::supervise(&child) {
+        Ok(job) => Some(job),
+        Err(warning) => {
+            eprintln!("[backend:supervisor] {warning}");
+            None
         }
     };
 
@@ -307,6 +476,8 @@ fn spawn_and_handshake(exe: &std::path::Path) -> SpawnOutcome {
             version: parsed.version,
         },
         child: Mutex::new(child),
+        #[cfg(windows)]
+        _job: job,
     }))
 }
 
@@ -332,7 +503,8 @@ pub fn spawn_backend(app: &AppHandle) -> Result<BackendHandle, String> {
 /// handling publishes the shutdown envelope to WebSocket clients
 /// before exit (the tested backend contract); the host gives that
 /// path the bounded `GRACEFUL_WINDOW` via a wait-with-timeout, then
-/// forces termination as the documented fallback.
+/// forces termination as the documented fallback.  On Windows the
+/// dropped job handle is the second, kernel-level net (D-11).
 pub fn terminate(handle: &BackendHandle) {
     if let Ok(mut child) = handle.child.lock() {
         // A bounded wait for a self-exiting child: poll try_wait for
@@ -349,8 +521,38 @@ pub fn terminate(handle: &BackendHandle) {
     }
 }
 
-/// The shared-state type managed on the Tauri app (lib.rs).
-pub type SharedBackend = Arc<BackendHandle>;
+/// The shared supervisor state (lib.rs): `Some(handle)` from setup
+/// until exit, swapped in place by the user-initiated restart.  The
+/// `Option` is the honest lifecycle — a failed respawn leaves the
+/// slot empty (surfaced by `backend_endpoint` as a clear error), and
+/// the next retry spawns into it (never a duplicate).
+pub type SharedBackend = Arc<Mutex<Option<BackendHandle>>>;
+
+/// D-12 (part22 §7.3): the user-initiated controlled restart — the
+/// StartupGate Retry button's respawn lane (`backend_restart` IPC).
+///
+/// Terminate-then-spawn UNDER the supervisor lock: at no instant do
+/// two sidecars live, and a concurrent `backend_endpoint` call sees
+/// either the old handle, a transient empty slot (a clear error), or
+/// the fresh one — never a torn state.  Single attempt per call:
+/// this function never loops and never auto-restarts (§14.2's
+/// policy — a silently respawning backend hides real failures);
+/// every restart traces to a user click.
+pub fn restart(app: &AppHandle, shared: &SharedBackend) -> Result<BackendEndpoint, String> {
+    let mut guard = shared.lock().map_err(|_| {
+        String::from(
+            "the backend supervisor lock is poisoned — the host state is \
+             inconsistent; relaunch the application",
+        )
+    })?;
+    if let Some(previous) = guard.take() {
+        terminate(&previous);
+    }
+    let fresh = spawn_backend(app)?;
+    let endpoint = fresh.endpoint();
+    *guard = Some(fresh);
+    Ok(endpoint)
+}
 
 #[cfg(test)]
 mod tests {

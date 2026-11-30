@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { initializeBackend, StartupError } from "@/services/api/startup";
+import { initializeBackend, restartBackend, StartupError } from "@/services/api/startup";
 import { ApiError } from "@/services/api/client";
 
 /**
@@ -149,5 +149,69 @@ describe("initializeBackend — the D-3 honest health-failure classification", (
     expect(info.source).toBe("tauri-ipc");
     expect(info.version).toBe("1.2.240");
     expect(info.scientificCore).toBe(true);
+  });
+});
+
+describe("restartBackend — the D-12 respawn lane (part22 §7.3)", () => {
+  it("re-establishes the endpoint through backend_restart and re-verifies health", async () => {
+    // the fresh handshake the respawned sidecar publishes (a NEW
+    // port + a NEW token — the old endpoint died with the old child)
+    mockedInvoke.mockResolvedValueOnce({
+      base_url: "http://127.0.0.1:54199",
+      token: "fresh-session-token-9876543210",
+      version: "1.2.240",
+    });
+    mockedGet.mockResolvedValueOnce({
+      status: "ok",
+      version: "1.2.240",
+      scientific_core: true,
+    });
+
+    const info = await restartBackend();
+
+    expect(mockedInvoke).toHaveBeenCalledWith("backend_restart");
+    expect(info.source).toBe("tauri-ipc");
+    expect(info.version).toBe("1.2.240");
+    expect(info.scientificCore).toBe(true);
+  });
+
+  it("classifies a backend_restart bridge failure as an acquire-stage failure", async () => {
+    mockedInvoke.mockRejectedValueOnce(new Error("the respawn failed"));
+
+    let err: unknown;
+    try {
+      await restartBackend();
+      throw new Error("restartBackend unexpectedly resolved");
+    } catch (caught) {
+      err = caught;
+    }
+    expect(err).toBeInstanceOf(StartupError);
+    const startupErr = err as StartupError;
+    expect(startupErr.stage).toBe("acquire");
+    expect(startupErr.cause).toBe("handshake");
+    expect(startupErr.message).toContain("backend_restart bridge failed");
+    expect(startupErr.message).toContain("the respawn failed");
+  });
+
+  it("still verifies health after the respawn — a dead respawned backend fails honestly", async () => {
+    mockedInvoke.mockResolvedValueOnce({
+      base_url: "http://127.0.0.1:54199",
+      token: "fresh-session-token-9876543210",
+      version: "1.2.240",
+    });
+    // the respawned child died between the handshake and the probe
+    mockedGet.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+
+    let err: unknown;
+    try {
+      await restartBackend();
+      throw new Error("restartBackend unexpectedly resolved");
+    } catch (caught) {
+      err = caught;
+    }
+    expect(err).toBeInstanceOf(StartupError);
+    const startupErr = err as StartupError;
+    expect(startupErr.stage).toBe("health");
+    expect(startupErr.cause).toBe("network");
   });
 });

@@ -183,3 +183,51 @@ def test_commands_contract_still_matches_the_bridge() -> None:
     assert "pub base_url" in manager and "pub token" in manager, (
         "the Rust BackendEndpoint must keep the snake_case fields the bridge maps"
     )
+
+
+def test_the_d12_restart_lane_is_wired() -> None:
+    """part22 §7.3 (D-12): Retry respawns the backend, never a stale re-acquire.
+
+    The part20 finding: after a post-startup backend crash the gate's
+    Retry only re-acquired the dead child's endpoint over IPC (no
+    restart path existed), so every retry re-probed a dead port and
+    the only recovery was an app relaunch.  The fix wires the
+    respawn-aware lane end to end: the Rust ``backend_restart`` IPC
+    command (terminate-then-spawn under the supervisor lock), the
+    frontend ``restartBackend`` bridge, and the gate's Retry running
+    it.
+    """
+    startup = _read(SRC / "services" / "api" / "startup.ts")
+    assert '"backend_restart"' in startup, (
+        "the restart bridge must invoke the Tauri backend_restart IPC "
+        "command (the respawn lane), never just re-acquire the stale "
+        "endpoint"
+    )
+    # the restart re-runs the steps 10-12 tail against the fresh
+    # handshake (the shared wireAndVerify)
+    assert "wireAndVerify" in startup and "restartBackend" in startup, (
+        "restartBackend must re-wire the typed client, re-verify health, "
+        "and re-open the event stream against the fresh endpoint"
+    )
+
+    gate = _read(SRC / "app" / "StartupGate.tsx")
+    assert "restartBackend" in gate and "initializeBackend" in gate, (
+        "the gate's Retry must run the respawn-aware lane (restartBackend) "
+        "while the first boot keeps the §14.1 sequence (initializeBackend)"
+    )
+
+    commands = _read(ROOT / "src-tauri" / "src" / "commands.rs")
+    assert "backend_endpoint" in commands and "backend_restart" in commands, (
+        "the Rust host must expose both protected IPC bridges: the "
+        "endpoint handoff + the user-initiated controlled restart"
+    )
+
+    manager = _read(ROOT / "src-tauri" / "src" / "backend_manager.rs")
+    assert "pub fn restart(" in manager, (
+        "the supervisor must implement the terminate-then-spawn restart "
+        "(under the supervisor lock — no duplicate processes)"
+    )
+    assert "KILL_ON_JOB_CLOSE" in manager, (
+        "D-11: the sidecar must be assigned to a kill-on-close Job "
+        "Object so a host crash cannot orphan it"
+    )

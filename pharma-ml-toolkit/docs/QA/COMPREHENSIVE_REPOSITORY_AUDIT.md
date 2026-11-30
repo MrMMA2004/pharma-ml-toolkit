@@ -109,3 +109,72 @@ TEST_EXECUTION_REPORT (the r344 executed table), MANUAL_TEST_CHECKLIST (part15 e
 WINDOWS_VALIDATION_GUIDE, RELEASE_BLOCKERS, IMPROVEMENT_ROADMAP
 (the part16 campaign queue), PERFORMANCE_BASELINES (the r342 refresh),
 COMPREHENSIVE_CURRENT_STATE_AUDIT (the part16 Phase-0 layer, r344).
+
+---
+
+## 5. The part22 continuation — round 395 (the persistent execution ledger)
+
+**MASTER_PROMPT part22** (uploaded `upload/MASTER_PROMPT part22.txt`,
+2026-11-30): the comprehensive audit + backend-frontend traceability +
+defect remediation + repository reorganization directive. The part15
+§13 record above stands as history; this section is part22's execution
+ledger, maintained per part22's Final Instruction ("a persistent
+execution ledger so work can resume without repeating completed
+phases"). Round 395 = the 188th recorded run.
+
+### 5.1 Phase 1 verified state (Stage A — read-only, revalidated live)
+
+| Item | Value | Evidence |
+| --- | --- | --- |
+| HEAD at round open | `fb429a70` == origin/main (the r394 release close-out; matches part22 §2's "previously observed HEAD") | fetch + rev-parse via the askpass credential lane |
+| Rollback recovered | the local store sat at the r186-era tip `2eb0ede` (682 commits behind), origin refs + remote config wiped — the standing reset-to-durable-tip recovery (worklog R395) | git log / fetch |
+| Latest release | `v1.2.265` published 2026-11-30T03:42:49Z, all five assets live: EXE 559,156,848 B (sha256 687364a4…), MSI 711,724,534 B (sha256 f482a743…), RELEASE_MANIFEST.json, sbom.cdx.json, SHA256SUMS.txt | live GitHub API poll, authenticated |
+| Roadmap | WORKFLOW_ENHANCEMENT_ROADMAP complete — 42/42 rows Implemented (r394) | roadmap doc + worklog R394 |
+| The five-fire release sequence (part22 Phase 11 target) | verified against the worklog record: (1) r392-era guard staleness, (2) the engines' first Windows exercise (the bash-shim vina + the Linux-only 422), (3) the contract-description drift, (4) the tauri 2.13 MSRV wall, (5) the 25-step green | worklog R394 close-out; CI runs 46331307144 / 46334951780 / 46338787831 / 46343121941 |
+| Recurrence analysis (part22 §14: "can the same failures recur?") | fires 1-3 were caught BY the pipeline (the gates did their job — root causes fixed: the cross-platform shim pair, the host-aware boundary, the contract re-export discipline); fire 4 CAN recur: **no Cargo.lock is committed, so every release resolves fresh — a new tauri/tao/muda release with a higher MSRV breaks the pinned rustc again** (r394 trued RUST_TOOLCHAIN to 1.92.0; the durable fix is a committed Cargo.lock or an exact tauri version pin — recorded as the standing recommendation, not implemented this round: generating a trustworthy lockfile needs a cargo environment this sandbox lacks) | Cargo.toml + the release workflow's resolution step |
+| CI at HEAD | the component-test lane flakiness stands as the recorded honest remainer (rotating timeouts on loaded shared runners, full suite green locally 669→674 this round); the release workflow runs its own frontend gates and is unaffected | worklog R394 + this round's local gates |
+
+### 5.2 Stage B executed this round (the D-11/D-12 remediation)
+
+The part22 §2 investigation targets re-verified against the live tree
+before any fix, then both confirmed defects fixed end to end:
+
+* **D-11 (orphaned sidecar on host crash)** — FIXED at source: the
+  `job_object` module in `src-tauri/src/backend_manager.rs`
+  (`JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` assigned immediately after
+  spawn, local ABI-stable kernel32 FFI, no new dependency). Rust
+  compile verification rides the next windows-release fire (no cargo
+  in this sandbox — the D-4/D-5 precedent, honestly recorded);
+  behavioral acceptance rides the owner's Windows checklist.
+* **D-12 (Retry cannot recover a dead backend)** — FIXED end to end:
+  the `backend_restart` IPC command (terminate-then-spawn under the
+  supervisor lock — never a duplicate, never an auto-restart loop) +
+  the `restartBackend` frontend bridge + the StartupGate Retry
+  running it. Frontend regression green: **vitest 674/674 over 98
+  files** (5 new D-12 legs), **tsc 0 errors**; the Python drift
+  guards green (`test_frontend_startup.py` 9/9 with the new lane pin,
+  `test_windows_pipeline.py` with the two-bridge surface).
+* **D-13 (dead frontend service methods)** — re-verified UNCHANGED
+  (the four methods remain uncalled outside their definition files);
+  the DOCUMENTED (kept) classification holds.
+
+### 5.3 Phases completed vs pending (the resume map)
+
+| Phase | Status |
+| --- | --- |
+| Phase 1 (state + historical verification) | **DONE this round** (§5.1; the v1.2.265 release + roadmap + five-fire sequence verified live) |
+| Phase 2 (backend source audit) | **PARTIALLY INHERITED** — the part20 §6 full-read and the part15 §13 matrix stand as the layer records; part22's function-by-function pass rides the next rounds |
+| Phase 3 (traceability) | **PARTIALLY INHERITED** — BACKEND_FRONTEND_TRACEABILITY.md (the corrected 149-operation census) + CAPABILITY_INTEGRATION_MATRIX.md; the part22 re-derivation rides the next rounds |
+| Phase 4 (defect discovery/remediation) | **Stage B DONE for the named targets** (D-11/D-12/D-13, §5.2); the full Python/React/Rust/security sweep rides the next rounds |
+| Phase 5 (repository organization) | **OPENED** — `docs/ARCHITECTURE/REPOSITORY_STRUCTURE.md` created this round; the full per-file inventory (`REPOSITORY_FILE_INVENTORY.md`) is the next round's deliverable |
+| Phase 6 (documentation reconciliation) | **STARTED** — PROJECT_AUDIT_PROGRESS.md labeled historical with current-doc pointers; the CAPABILITY_INTEGRATION_MATRIX r395 addendum; DEFECT_REGISTER r395 rows; full metric recomputation rides the ship ritual each round |
+| Phases 7-12 | PENDING (feature-gap report, references, test strategy, Windows verification, workflow maintenance, remaining stages) |
+
+### 5.4 Environmental blockers (recorded honestly, part22 §Final)
+
+No cargo/rustc in this sandbox (the Rust fixes are source-verified
+only — compile rides the windows-release runner); no Windows machine
+(clean-machine acceptance stays owner-side, the standing blocker);
+installer signing stays certificate-gated; the ZAP deep scan stays on
+its Monday slot. No release fired this round (part22 §Stage F: "Do
+not create a new release unless separately authorized").

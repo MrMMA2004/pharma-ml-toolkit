@@ -226,13 +226,18 @@ def test_the_rust_host_implements_the_tested_handshake_contract() -> None:
     # the loopback-only assertion (§15) lives in security.rs
     security = _read(SRC_TAURI / "src" / "security.rs")
     assert "assert_loopback" in security and "127.0.0.1" in security
-    # §9.1: the ONE IPC command
+    # §9.1 + part22 §7.3 (D-12): the two protected IPC bridges — the
+    # endpoint handoff + the user-initiated controlled restart
     commands = _read(SRC_TAURI / "src" / "commands.rs")
     assert "backend_endpoint" in commands
+    assert "backend_restart" in commands
     assert "tauri::command" in commands
-    # the entry wires the supervisor + the single command
+    # the entry wires the supervisor + both protected commands
     lib = _read(SRC_TAURI / "src" / "lib.rs")
     assert "spawn_backend" in lib and "backend_endpoint" in lib
+    assert "backend_restart" in lib, (
+        "the invoke handler must register the D-12 restart bridge"
+    )
     main = _read(SRC_TAURI / "src" / "main.rs")
     assert "pharmaml_studio_lib::run()" in main
     # the lib name matches Cargo.toml (main.rs must link)
