@@ -141,7 +141,7 @@ def _frontend_api_paths(source: str) -> set[str]:
 
 def test_visualization_rest_surface_covered() -> None:
     """Every path the visualization client carries is a route the
-    backend defines; all seven visualization routes are covered
+    backend defines; all nine visualization routes are covered
     method-for-method (the registry lane is the artifacts client's
     own — never re-declared here)."""
     client = _read(SERVICES / "visualization" / "client.ts")
@@ -158,9 +158,15 @@ def test_visualization_rest_surface_covered() -> None:
     assert viz_routes == {
         "/api/v1/visualization/catalog": {"GET"},
         "/api/v1/visualization/stat": {"POST"},
+        # VIZ-3 (r392) — the chem figure families over a registered
+        # dataset (descriptors / similarity / comparison / SELFIES)
+        "/api/v1/visualization/chem": {"POST"},
         "/api/v1/visualization/concentration-profile": {"POST"},
         "/api/v1/visualization/dose-accumulation": {"POST"},
         "/api/v1/visualization/md-series": {"POST"},
+        # VIZ-5 (r394) — the figure-as-data lane (the traces + express
+        # sources, the deterministic offline HTML export)
+        "/api/v1/visualization/interactive": {"POST"},
         "/api/v1/visualization/table": {"POST"},
         "/api/v1/visualization/report": {"POST"},
     }, f"the visualization route surface drifted: {sorted(viz_routes)}"
@@ -197,6 +203,10 @@ def test_request_bodies_mirror_the_backend() -> None:
         ("ConcentrationProfileRequest", "ConcentrationProfileRequest"),
         ("DoseAccumulationRequest", "DoseAccumulationRequest"),
         ("MdSeriesRequest", "MdSeriesRequest"),
+        # VIZ-5 (r394) — the figure-as-data request (either source lane;
+        # the VIZ-3 chem lane builds its record inline, so it rides no
+        # generated request type here)
+        ("InteractiveFigureRequest", "InteractiveFigureRequest"),
         ("VisualizationTableRequest", "VisualizationTableRequest"),
         ("ReportRequest", "ReportRequest"),
     ]
@@ -209,11 +219,14 @@ def test_request_bodies_mirror_the_backend() -> None:
         assert f'components["schemas"]["{request_type}"]' in client, (
             f"the client stopped using the generated {request_type} type"
         )
-    # the stat DTO's own vocabulary (the statplots kinds)
+    # the stat DTO's own vocabulary (the statplots kinds + the VIZ-2
+    # matrix kinds' column-set fields)
     stat_fields = _pydantic_fields(route, "StatRequest")
     assert stat_fields == {
         "kind", "values", "x", "y", "bins", "whis", "n_boot", "seed",
         "color", "with_artifact", "format",
+        # VIZ-2 (r392) — the DataFrame-wide matrix kinds
+        "matrix", "row_labels", "col_labels",
     }, f"the stat DTO drifted: {sorted(stat_fields)}"
     # the report DTO's own vocabulary
     report_fields = _pydantic_fields(route, "ReportRequest")
@@ -240,7 +253,7 @@ def test_response_view_keys_mirror_the_backend() -> None:
     stat_keys = set(
         re.findall(r'^\s{8}"(\w+)":', stat_block.group(1), re.MULTILINE)
     )
-    assert stat_keys == {"kind", "n_points", "stats", "artifact"}, (
+    assert stat_keys == {"kind", "n_points", "stats", "artifact", "data"}, (
         f"the stat answer keys drifted: {sorted(stat_keys)}"
     )
     assert _interface_keys(client, "StatResponse") == stat_keys, (
@@ -248,25 +261,30 @@ def test_response_view_keys_mirror_the_backend() -> None:
     )
 
     # the concentration-profile answer vs the route's own answer
-    # (a flat single-line return)
+    # (the VIZ-4 data echo nests a dict — the span runs to the return's
+    # own closing brace, never the echo's)
     cp_block = re.search(
-        r'@router\.post\("/concentration-profile"\).*?return \{(.*?)\}',
+        r'@router\.post\("/concentration-profile"\).*?return \{(.*?)\n    \}',
         route, re.DOTALL,
     )
     assert cp_block is not None, "the concentration-profile answer vanished"
-    cp_keys = set(re.findall(r'"(\w+)":', cp_block.group(1)))
+    cp_keys = set(
+        re.findall(r'^\s{8}"(\w+)":', cp_block.group(1), re.MULTILINE)
+    )
     assert _interface_keys(client, "ConcentrationProfileResponse") == cp_keys, (
         "the concentration-profile view drifted from the route's own answer"
     )
 
     # the dose-accumulation answer vs the route's own answer
-    # (a flat single-line return)
+    # (the VIZ-4 data echo nests a dict — same span rule as cp)
     da_block = re.search(
-        r'@router\.post\("/dose-accumulation"\).*?return \{(.*?)\}',
+        r'@router\.post\("/dose-accumulation"\).*?return \{(.*?)\n    \}',
         route, re.DOTALL,
     )
     assert da_block is not None, "the dose-accumulation answer vanished"
-    da_keys = set(re.findall(r'"(\w+)":', da_block.group(1)))
+    da_keys = set(
+        re.findall(r'^\s{8}"(\w+)":', da_block.group(1), re.MULTILINE)
+    )
     assert _interface_keys(client, "DoseAccumulationResponse") == da_keys, (
         "the dose-accumulation view drifted from the route's own answer"
     )
