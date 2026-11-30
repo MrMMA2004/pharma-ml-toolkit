@@ -576,7 +576,22 @@ export const SHIPPED_COMPONENT_TEST_COUNT = 674;
     walk-excluded scratch/, the 267->268 zip churn net 0; the +20,345
     bytes = the round's content growth incl. the shipped 268 zip
     over the removed 267). */
-export const SHIPPED_FILE_COUNT = 2029;
+export const SHIPPED_FILE_COUNT = 2015;
+
+/*  r399 re-true (measurement-last, the batch-2 round's final
+    measurement, twice-verified): 2,029 -> 2,015 -- the walk now
+    measures EXACTLY the tracked toolkit tree (git ls-files
+    pharma-ml-toolkit = 2,015; the live fresh walk at 17:52 and the
+    scratch/walk_replica_r399.py re-run agree byte-for-byte). The
+    r398 pin's 2,029 and the mid-round 17:36 replica reading both
+    carried 14 transient untracked probe/test outputs from the
+    concurrent gate runs (the web-parity probes + the suite legs
+    leave short-lived files under the walked tree); those cleared by
+    the round's close. The 95-file scratch/r315-wip batch-2 removal
+    is walk-invisible by design (root scratch/ was never walked);
+    the 269->270 zip churn across the two in-walk homes is net 0;
+    the round adds no toolkit-subtree file. The pin is now
+    git-reconcilable: the number equals the tracked file set. */
 
 /*  r366 re-true (measurement-last): the offline census replica
     re-walked the toolkit tree at the r365 terminal AFTER this
@@ -894,10 +909,18 @@ export const SHIPPED_FILE_COUNT = 2029;
     no-LOC rule/the viewable-ext allowlist verbatim): 641,626 ->
     641,760 (+134 = the batch-2 CHANGELOG/ledger §5.8/gap-report
     G-5/reorg-report batch record truing + the notebooks'
-    re-executed output churn); 2,029 files UNCHANGED -- the 95-file
-    scratch/r315-wip removal is walk-invisible by design (root
-    scratch/ was never walked) and the round adds no toolkit-subtree
-    file). */
+    re-executed output churn); the 95-file scratch/r315-wip removal
+    is walk-invisible by design (root scratch/ was never walked) and
+    the round adds no toolkit-subtree file.
+
+    r399 FILE-COUNT correction (the round's final measurement,
+    twice-verified at close): 2,029 -> 2,015 -- the mid-round replica
+    reading (17:36, "2,029 unchanged") carried 14 transient untracked
+    probe/test outputs from the concurrent gate runs; the final live
+    fresh walk (17:52) AND the replica re-run both measure 2,015,
+    which EQUALS the tracked toolkit tree exactly (git ls-files
+    pharma-ml-toolkit = 2,015 -- the r398 pin's 2,029 included the
+    same transient class). The pin is now git-reconcilable. */
 export const SHIPPED_SOURCE_LINES = 641760;
 
 /*  r366-continuation re-true (measurement-last): the firing's
