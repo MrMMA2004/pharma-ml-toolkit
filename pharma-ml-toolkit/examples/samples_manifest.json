@@ -1,0 +1,211 @@
+{
+  "schema": "pharmaml-samples-manifest/1",
+  "entries": [
+    {
+      "sample_id": "aspirin-docking-log",
+      "relative_path": "docking_campaign/01_aspirin/r.dlg",
+      "file_type": "dlg",
+      "kind": "text_file",
+      "size_bytes": 682,
+      "sha256": "8b8b32e0a2c6d20d90ef30bc43d44dce3d9399c41bd45a1beca72e9b2ccdbbdd",
+      "workflows": [
+        "molecular-docking"
+      ]
+    },
+    {
+      "sample_id": "campaign-ligands",
+      "relative_path": "docking_campaign/ligands.csv",
+      "file_type": "csv",
+      "kind": "library",
+      "size_bytes": 479,
+      "sha256": "fa288266816847c0fd97e5ed2d5299c142ee3571c2c982de3ace6c0819bda26d",
+      "workflows": [
+        "molecular-docking"
+      ]
+    },
+    {
+      "sample_id": "cellline-expression",
+      "relative_path": "cellline_expression.csv",
+      "file_type": "csv",
+      "kind": "tabular",
+      "size_bytes": 64180,
+      "sha256": "35c7f6d0119b11ea902ba73b381244ee73e19a6adcabe1d84c06554e8639d8c8",
+      "workflows": [
+        "datasets",
+        "deep-learning",
+        "drugresponse"
+      ]
+    },
+    {
+      "sample_id": "cellline-screen",
+      "relative_path": "cellline_screen.csv",
+      "file_type": "csv",
+      "kind": "tabular",
+      "size_bytes": 6127,
+      "sha256": "a7c84b656cb1186e3688d149a2e4be7270ac69d88174ddf065e004990bf29dc0",
+      "workflows": [
+        "datasets",
+        "deep-learning",
+        "drugresponse"
+      ]
+    },
+    {
+      "sample_id": "demo-ligand-pdbqt",
+      "relative_path": "contacts_demo_ligand.pdbqt",
+      "file_type": "pdbqt",
+      "kind": "text_file",
+      "size_bytes": 1303,
+      "sha256": "b2c5fb30250500f4968ff13b8a187b8375382aff0f1e97ac0ffeeb320766d91f",
+      "workflows": [
+        "molecular-docking",
+        "visualization"
+      ]
+    },
+    {
+      "sample_id": "descriptor-library",
+      "relative_path": "library_with_descriptors.csv",
+      "file_type": "csv",
+      "kind": "tabular",
+      "size_bytes": 4406,
+      "sha256": "efe8ddfe2920ef47bdc1df397c913253d11482a324f9ec2d550c24b66b50a93e",
+      "workflows": [
+        "datasets",
+        "machine-learning",
+        "chemistry"
+      ]
+    },
+    {
+      "sample_id": "docking-ligand-library",
+      "relative_path": "ligand_library.csv",
+      "file_type": "csv",
+      "kind": "library",
+      "size_bytes": 303,
+      "sha256": "d3c58b75b7ce72b3be7540c16a7e0342d000329b20153907a3f365dbb69da40c",
+      "workflows": [
+        "molecular-docking"
+      ]
+    },
+    {
+      "sample_id": "lysozyme-receptor",
+      "relative_path": "lysozyme_1aki.pdb",
+      "file_type": "pdb",
+      "kind": "text_file",
+      "size_bytes": 116397,
+      "sha256": "c75d7a689617248cdd92dc6633531d2506fb9bef1e6e21e26c8f579ae6955abb",
+      "workflows": [
+        "molecular-docking",
+        "molecular-dynamics",
+        "visualization"
+      ]
+    },
+    {
+      "sample_id": "pk-profile",
+      "relative_path": "pk_profile.csv",
+      "file_type": "csv",
+      "kind": "series",
+      "size_bytes": 676,
+      "sha256": "664e237fe6ec71d4ee3a1f8907c136c6785ab70e8051c7d4049b23c37e348b58",
+      "workflows": [
+        "pkpd"
+      ]
+    },
+    {
+      "sample_id": "qsar-classification",
+      "relative_path": "qsar_classification.csv",
+      "file_type": "csv",
+      "kind": "tabular",
+      "size_bytes": 43883,
+      "sha256": "e2e10f5e76a35e3b4fb60f18557e31909e6f86fdb1382cbb5855bf85152789b0",
+      "workflows": [
+        "datasets",
+        "machine-learning"
+      ]
+    },
+    {
+      "sample_id": "qsar-multiclass",
+      "relative_path": "qsar_multiclass.csv",
+      "file_type": "csv",
+      "kind": "tabular",
+      "size_bytes": 70692,
+      "sha256": "7a48982413307ca3e7734597a605d59c979ea327a808215172cc0b4f44cd6846",
+      "workflows": [
+        "datasets",
+        "machine-learning"
+      ]
+    },
+    {
+      "sample_id": "qsar-regression",
+      "relative_path": "qsar_regression.csv",
+      "file_type": "csv",
+      "kind": "tabular",
+      "size_bytes": 50945,
+      "sha256": "3fdc5dd45a86ff229966ffe5f20ff9f1916f0027a60d52d38cef5d3b9e455a41",
+      "workflows": [
+        "datasets",
+        "machine-learning"
+      ]
+    },
+    {
+      "sample_id": "screening-library",
+      "relative_path": "screening_library.csv",
+      "file_type": "csv",
+      "kind": "library",
+      "size_bytes": 2185,
+      "sha256": "e756dcc65570cced1575417fcc94b7e86251308aacf382d5e662f9716cea7cf3",
+      "workflows": [
+        "chemistry",
+        "generative-ai",
+        "molecular-docking"
+      ]
+    },
+    {
+      "sample_id": "seed-molecules",
+      "relative_path": "seed_molecules.csv",
+      "file_type": "csv",
+      "kind": "library",
+      "size_bytes": 443,
+      "sha256": "ddf39a6e71ad2890d769c6da909a8ea293e35b98dc4cbccc35c13c647115ba8d",
+      "workflows": [
+        "generative-ai"
+      ]
+    },
+    {
+      "sample_id": "walkthrough-classification",
+      "relative_path": "walkthrough_classification.csv",
+      "file_type": "csv",
+      "kind": "tabular",
+      "size_bytes": 23079,
+      "sha256": "d36585fd920d4d5c56af4730c01429ffd4e46753c5f479fd1c58ae8b8c1b93a1",
+      "workflows": [
+        "datasets",
+        "machine-learning"
+      ]
+    },
+    {
+      "sample_id": "walkthrough-compounds",
+      "relative_path": "walkthrough_compounds.csv",
+      "file_type": "csv",
+      "kind": "tabular",
+      "size_bytes": 16108,
+      "sha256": "a5fe6e4afe626be2ef0d98dafc1692a636eeb36bc837dc1ec04a2f1ff6828e90",
+      "workflows": [
+        "datasets",
+        "machine-learning",
+        "chemistry"
+      ]
+    },
+    {
+      "sample_id": "walkthrough-multiclass",
+      "relative_path": "walkthrough_multiclass.csv",
+      "file_type": "csv",
+      "kind": "tabular",
+      "size_bytes": 23313,
+      "sha256": "08d80bc0907d9ab19840e824d16e0bd32e4677385f08ac0ec792c6511da5b064",
+      "workflows": [
+        "datasets",
+        "machine-learning"
+      ]
+    }
+  ],
+  "note": "Built by tools/build_samples_manifest.py from the samples route's curated catalog over examples/data. The catalog route validates every installed file against this manifest at first access (part23 \u00a71.1)."
+}

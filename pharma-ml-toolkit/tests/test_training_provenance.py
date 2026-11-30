@@ -63,7 +63,10 @@ def test_tuned_run_records_cv_and_selected_actual_parameters(tmp_path, monkeypat
     assert training["cv_scorer"] == "neg_root_mean_squared_error"
     assert len(training["cv_scores"]) == 2 and "alpha" in training["selected_parameters"]
     assert training["selected_parameters"]["alpha"] in training["registry_grid"]["alpha"]
-    assert training["cv_n_jobs"] == -1
+    # part23 §1.2: the CLI rides the library's safe-sequential
+    # default (1) and the record reports the ACTUAL count (the old
+    # hardcoded -1 was a fake value)
+    assert training["cv_n_jobs"] == 1
 
 
 def test_existing_record_refused_before_model_training(tmp_path, monkeypatch):

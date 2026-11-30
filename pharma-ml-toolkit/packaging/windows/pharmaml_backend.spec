@@ -49,6 +49,13 @@ ICON_FILE = str(SPEC_DIR / "assets" / "pharmaml.ico")
 # freeze (run 44512065289, the spec's authored-era latent bug: the file
 # had never executed anywhere before the Windows runner unblocked).
 hiddenimports = [
+    # part23 §1.3 / RC-3: the resource monitor's rich source. The route
+    # imports psutil lazily inside functions — collected explicitly so
+    # the onedir tree always resolves it (the installer dependency set
+    # pins it since the same fix; this entry is the belt to that
+    # braces: a lazy import the static scan misses would silently
+    # reproduce the disk-only installed app).
+    "psutil",
     # mordred's descriptor registry is discovered dynamically.
     *collect_submodules("mordred"),
     # matplotlib figure-export backends the backend figure routes
@@ -84,6 +91,14 @@ datas = [
     # through Path(__file__).parents[1] / "engines" — the datas
     # target keeps that math aligned in the frozen tree).
     (str(TOOLKIT / "engines"), "pharmaml/engines"),
+    # part23 §1.1 / RC-1a: the demo-data catalog's REAL files — the
+    # frozen sidecar resolves examples/data under sys._MEIPASS
+    # (routes/samples._samples_root), so the catalog answers
+    # available:true in the installed app instead of the all-
+    # unavailable state the users reported (the manifest rides next
+    # to the data dir exactly as the source tree ships it).
+    (str(TOOLKIT / "examples" / "data"), "examples/data"),
+    (str(TOOLKIT / "examples" / "samples_manifest.json"), "examples"),
     (str(TOOLKIT / "LICENSE"), "."),
     (str(TOOLKIT / "VERSION"), "."),
     # meeko's forcefield/verification data (docking preparation).

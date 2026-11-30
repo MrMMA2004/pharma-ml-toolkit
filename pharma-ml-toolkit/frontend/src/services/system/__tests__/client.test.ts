@@ -196,3 +196,72 @@ describe("systemApi.resources (§8)", () => {
     expect(snap.jobs.by_state).toStrictEqual(BY_STATE);
   });
 });
+
+describe("systemApi.resources — the part23 §1.3 GPU telemetry contract", () => {
+  it("passes the driver's own device readings through verbatim", () => {
+    const payload = psutilPayload();
+    payload["gpu"] = {
+      available: true,
+      source: "nvidia-smi",
+      devices: [
+        {
+          name: "NVIDIA GeForce RTX 4070",
+          utilization_percent: 37,
+          memory_used_mb: 8123,
+          memory_total_mb: 12282,
+          temperature_c: 61,
+          driver_version: "566.36",
+          power_draw_w: null,
+        },
+      ],
+      note: "Optional NVIDIA telemetry (part23 §1.3).",
+    };
+    const snap = parseResourceSnapshot(payload, "test");
+    expect(snap.gpu.available).toBe(true);
+    expect(snap.gpu.source).toBe("nvidia-smi");
+    expect(snap.gpu.devices).toBeDefined();
+    const first = snap.gpu.devices?.[0];
+    expect(first?.name).toBe("NVIDIA GeForce RTX 4070");
+    expect(first?.power_draw_w).toBeNull();
+  });
+
+  it("keeps the honest unavailable state with the compute distinction", () => {
+    const payload = psutilPayload();
+    payload["gpu"] = {
+      available: false,
+      source: "none",
+      devices: [],
+      reason: "no NVIDIA driver interface answered",
+      note:
+        "Telemetry UNAVAILABLE is a different statement from GPU COMPUTE " +
+        "unsupported; CPU-only operation is fully supported either way.",
+    };
+    const snap = parseResourceSnapshot(payload, "test");
+    expect(snap.gpu.available).toBe(false);
+    expect(snap.gpu.source).toBe("none");
+    expect(snap.gpu.devices).toBeUndefined();
+    expect(snap.gpu.reason).toContain("no NVIDIA driver interface");
+  });
+
+  it("rejects a malformed devices entry instead of guessing", () => {
+    const payload = psutilPayload();
+    payload["gpu"] = {
+      available: true,
+      source: "nvidia-smi",
+      devices: ["not-an-object"],
+      note: "x",
+    };
+    expect(() => parseResourceSnapshot(payload, "test")).toThrow(ApiSchemaError);
+  });
+
+  it("rejects a non-string source instead of guessing", () => {
+    const payload = psutilPayload();
+    payload["gpu"] = {
+      available: true,
+      source: 7,
+      devices: [],
+      note: "x",
+    };
+    expect(() => parseResourceSnapshot(payload, "test")).toThrow(ApiSchemaError);
+  });
+});

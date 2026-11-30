@@ -97,7 +97,15 @@ def make_training_record(
                                      if dataset.task == "classification" else "sklearn k-fold (no shuffle)")
                      if tuned else None,
                      "cv_scorer": _select_scorer(model, dataset.task) if tuned else None,
-                     "cv_n_jobs": -1 if tuned else None,
+                     "cv_n_jobs": (
+                         # part23 §1.2/§3: the ACTUAL worker count from
+                         # the run's own parallelism report — the old
+                         # hardcoded -1 was a fake value (the CLI rode
+                         # the library's -1 default without ever
+                         # recording what really ran)
+                         ((result.parallelism or {}).get("executed"))
+                         if tuned else None
+                     ),
                      "registry_grid": _json_value(MODEL_REGISTRY[result.name].param_grid) if tuned else None,
                      "selected_parameters": _json_value(result.best_params),
                      "fitted_pipeline": _json_value(model),

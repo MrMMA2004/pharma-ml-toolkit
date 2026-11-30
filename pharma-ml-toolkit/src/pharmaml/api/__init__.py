@@ -163,6 +163,17 @@ def create_app(
     # origins with any port — nothing else.  ``allow_credentials``
     # stays false: the session token is a custom header, never a
     # cookie lane.
+    #
+    # part23 §1.4/§10.2 (RC-4) — ``expose_headers``: the artifact
+    # digest contract (``ETag`` / ``X-Artifact-SHA256`` /
+    # ``X-Artifact-Kind``, plus the release-zip lane's
+    # ``X-Zip-Version``) is carried on response headers the browser
+    # hides from cross-origin fetches unless the middleware lists
+    # them.  Without this the Tauri WebView (origin
+    # ``https://tauri.localhost``) reads ``null`` for the server
+    # digest and every download reports a digest failure on
+    # byte-intact payloads — the exact user-reported symptom.  Same-
+    # origin TestClient lanes never saw it.
     app.add_middleware(
         CORSMiddleware,
         allow_origin_regex=(
@@ -171,6 +182,12 @@ def create_app(
         ),
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["content-type", "x-session-token", "authorization"],
+        expose_headers=[
+            "ETag",
+            "X-Artifact-SHA256",
+            "X-Artifact-Kind",
+            "X-Zip-Version",
+        ],
         allow_credentials=False,
         max_age=86400,
     )

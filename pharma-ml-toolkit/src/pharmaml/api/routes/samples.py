@@ -48,6 +48,8 @@ stack — no external API access anywhere in the lane.
 from __future__ import annotations
 
 import hashlib
+import json
+import sys
 import threading
 from pathlib import Path
 from typing import Any
@@ -63,11 +65,47 @@ from ..stores import DatasetStore, frame_payload
 
 router = APIRouter(prefix="/samples", tags=["samples"])
 
-#: The shipped sample-data root — resolved relative to the editable
-#: source tree (``src/pharmaml/api/routes/samples.py`` ->
-#: ``<repo>/examples/data``), exactly the files the example scripts
-#: and walkthrough notebooks consume.
-SAMPLES_DIR = Path(__file__).resolve().parents[4] / "examples" / "data"
+
+def _samples_root() -> Path:
+    """The shipped sample-data root — the part23 §1.1 resource-path
+    resolver, working in BOTH deployment trees:
+
+    * the **frozen lane** first: a PyInstaller onedir sidecar places
+      every ``datas`` entry under ``sys._MEIPASS`` (the ``_internal``
+      directory); the spec ships ``examples/data`` there, so the
+      frozen resolver is a plain join — never the process working
+      directory, never a developer absolute path, and never the
+      assumption that ``Path(__file__)`` walks to the same place in
+      both trees (the RC-1b defect: ``parents[4]`` meant "toolkit
+      root" only in a source checkout);
+    * the **source lane** fallback: the editable-tree walk
+      (``src/pharmaml/api/routes/samples.py`` -> ``<repo>/examples/``
+      ``data``) — exactly the files the example scripts and walkthrough
+      notebooks consume.
+
+    A ``_MEIPASS`` that does NOT hold ``examples/data`` (some other
+    frozen layout) falls through to the source walk; when neither
+    lane exists the returned path is simply absent and every catalog
+    entry answers ``available: false`` with its per-file diagnostic —
+    the honest empty state, never a crash and never a fabricated
+    directory.
+    """
+    meipass = getattr(sys, "_MEIPASS", None)
+    if meipass:
+        frozen = Path(meipass) / "examples" / "data"
+        if frozen.is_dir():
+            return frozen
+    return Path(__file__).resolve().parents[4] / "examples" / "data"
+
+
+def __getattr__(name: str):
+    # PEP 562: SAMPLES_DIR stays importable/attribute-accessible for
+    # the existing consumers (the §8 test suite's reality probes)
+    # while resolving DYNAMICALLY per access — the frozen lane can
+    # patch sys._MEIPASS after import and the resolver honors it.
+    if name == "SAMPLES_DIR":
+        return _samples_root()
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 #: Preview rows served for the raw-head dialog (bounded, §17.3-style).
 MAX_PREVIEW_ROWS = 20
@@ -471,7 +509,97 @@ def clear_stats_cache() -> int:
 
 
 def _resolve(entry: dict[str, Any]) -> Path:
-    return SAMPLES_DIR / str(entry["filename"])
+    return _samples_root() / str(entry["filename"])
+
+
+#: The part23 §1.1 manifest: ``examples/samples_manifest.json``, built
+#: by ``tools/build_samples_manifest.py`` from this catalog and shipped
+#: in the frozen bundle's datas. Loaded once per process; ``None`` when
+#: absent (the source checkout before the first build, or a stripped
+#: tree) — the catalog then states the manifest's absence honestly
+#: instead of guessing.
+_MANIFEST: dict[str, Any] | None = None
+_MANIFEST_LOADED = False
+_MANIFEST_LOCK = threading.Lock()
+
+
+def _load_manifest() -> dict[str, Any] | None:
+    global _MANIFEST, _MANIFEST_LOADED
+    with _MANIFEST_LOCK:
+        if not _MANIFEST_LOADED:
+            _MANIFEST_LOADED = True
+            path = _samples_root().parent / "samples_manifest.json"
+            try:
+                _MANIFEST = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                _MANIFEST = None
+        return _MANIFEST
+
+
+def reset_manifest_cache() -> None:
+    """Drop the cached manifest (the test lane's scratch-root probe —
+    the same role ``clear_stats_cache`` plays for the stats cache)."""
+    global _MANIFEST, _MANIFEST_LOADED
+    with _MANIFEST_LOCK:
+        _MANIFEST = None
+        _MANIFEST_LOADED = False
+
+
+def _manifest_validation(views: list[dict[str, Any]]) -> dict[str, Any]:
+    """Validate every manifest entry against the installed files
+    (part23 §1.1: at first catalog access). Per-file diagnostics — a
+    missing or corrupted file is NAMED, never a reason to hide the
+    other entries."""
+    manifest = _load_manifest()
+    if manifest is None:
+        return {
+            "present": False,
+            "validated": False,
+            "entries": 0,
+            "mismatches": [],
+            "missing": [],
+            "note": (
+                "samples_manifest.json is not shipped next to "
+                "examples/data — install-integrity validation is off "
+                "(the catalog's per-entry availability guard still runs)"
+            ),
+        }
+    by_id = {str(e.get("sample_id")): e for e in manifest.get("entries", [])}
+    mismatches: list[dict[str, Any]] = []
+    missing: list[str] = []
+    for view in views:
+        sid = str(view["sample_id"])
+        record = by_id.get(sid)
+        if record is None:
+            mismatches.append({
+                "sample_id": sid,
+                "issue": "not in the shipped manifest",
+            })
+            continue
+        if not view["available"]:
+            missing.append(sid)
+            continue
+        expected = record.get("sha256")
+        actual = view.get("sha256")
+        if expected and actual and expected != actual:
+            mismatches.append({
+                "sample_id": sid,
+                "issue": "sha256 mismatch — the file changed on disk",
+                "expected_sha256": expected,
+                "actual_sha256": actual,
+            })
+    return {
+        "present": True,
+        "validated": True,
+        "entries": len(by_id),
+        "mismatches": mismatches,
+        "missing": missing,
+        "note": (
+            "Every installed sample file validated against the shipped "
+            "manifest (size + sha256 per entry); a mismatch is a "
+            "per-file diagnostic, never a hidden entry"
+        ),
+    }
 
 
 def _entry_view(entry: dict[str, Any]) -> dict[str, Any]:
@@ -551,6 +679,7 @@ def list_samples(workflow: str | None = Query(default=None)) -> dict:
         "count": len(entries),
         "workflow": workflow,
         "samples": entries,
+        "manifest": _manifest_validation(entries),
     }
 
 

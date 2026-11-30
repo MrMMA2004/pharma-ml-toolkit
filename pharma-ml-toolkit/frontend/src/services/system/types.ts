@@ -60,10 +60,27 @@ export interface JobsBlock {
   readonly by_state: Readonly<Record<string, number>>;
 }
 
-/** The optional-GPU contract: absent stays absent, stated honestly. */
+/** One GPU device's telemetry — every value is the driver's own
+ * answer or an honest null (part23 §1.3: never fabricated, and
+ * "[Not Supported]" power stays absent, not zero). */
+export interface GpuDevice {
+  readonly name: string | null;
+  readonly utilization_percent: number | null;
+  readonly memory_used_mb: number | null;
+  readonly memory_total_mb: number | null;
+  readonly temperature_c: number | null;
+  readonly driver_version: string | null;
+  readonly power_draw_w: number | null;
+}
+
+/** The optional-GPU contract: absent stays absent, stated honestly —
+ * telemetry availability is distinct from GPU compute support. */
 export interface GpuBlock {
   readonly available: boolean;
   readonly note: string;
+  readonly source?: "pynvml" | "nvidia-smi" | "none";
+  readonly reason?: string;
+  readonly devices?: readonly GpuDevice[];
 }
 
 /** `GET /api/v1/system/resources` — the whole §15 snapshot. */
@@ -90,6 +107,10 @@ function isObject(value: unknown): value is Record<string, unknown> {
 
 function numberOrNull(value: unknown): number | null {
   return typeof value === "number" ? value : null;
+}
+
+function stringOrNull(value: unknown): string | null {
+  return typeof value === "string" && value.length > 0 ? value : null;
 }
 
 function parseNumberBlock(
@@ -225,6 +246,32 @@ export function parseResourceSnapshot(
   if (typeof gpuRaw["note"] !== "string") {
     throw new ApiSchemaError(`${what}: gpu.note is not a string`);
   }
+  const gpuSourceRaw = gpuRaw["source"];
+  const gpuReasonRaw = gpuRaw["reason"];
+  const devicesRaw = gpuRaw["devices"];
+  const gpuDevices: GpuDevice[] = [];
+  if (Array.isArray(devicesRaw)) {
+    for (const dev of devicesRaw) {
+      if (!isObject(dev)) {
+        throw new ApiSchemaError(`${what}: gpu.devices entry is not an object`);
+      }
+      gpuDevices.push({
+        name: stringOrNull(dev["name"]),
+        utilization_percent: numberOrNull(dev["utilization_percent"]),
+        memory_used_mb: numberOrNull(dev["memory_used_mb"]),
+        memory_total_mb: numberOrNull(dev["memory_total_mb"]),
+        temperature_c: numberOrNull(dev["temperature_c"]),
+        driver_version: stringOrNull(dev["driver_version"]),
+        power_draw_w: numberOrNull(dev["power_draw_w"]),
+      });
+    }
+  }
+  if (gpuSourceRaw !== undefined && typeof gpuSourceRaw !== "string") {
+    throw new ApiSchemaError(`${what}: gpu.source is not a string`);
+  }
+  if (gpuReasonRaw !== undefined && typeof gpuReasonRaw !== "string") {
+    throw new ApiSchemaError(`${what}: gpu.reason is not a string`);
+  }
 
   return {
     source,
@@ -272,6 +319,9 @@ export function parseResourceSnapshot(
     gpu: {
       available: gpuRaw["available"] as boolean,
       note: gpuRaw["note"] as string,
+      source: gpuSourceRaw as GpuBlock["source"],
+      reason: gpuReasonRaw === undefined ? undefined : (gpuReasonRaw as string),
+      devices: gpuDevices.length > 0 ? gpuDevices : undefined,
     },
   };
 }

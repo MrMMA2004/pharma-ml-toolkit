@@ -9,13 +9,16 @@ semaphore), progress reporting and cooperative cancellation are untouched;
 this lane only makes the resource picture the audit named as the gap
 visible to the GUI/API consumer.
 
-psutil (§15's own reference) is used when importable and NEVER required:
-without it the lane degrades to the standard library's honest subset
-(cpu_count, POSIX loadavg, shutil disk usage, resource rusage) and the
-answer's ``source`` flag states ``stdlib-fallback`` with the absent
-numbers explicitly nulled and noted. GPU monitoring is deliberately
-absent (§15: "GPU support must be optional" — CPU-only operation must
-remain supported): no pynvml dependency enters the tree.
+psutil (§15's own reference, and — since part23 §1.3 — a packaged
+installer dependency, so the installed app runs the rich lane too) is
+used when importable and NEVER required: without it the lane degrades
+to the standard library's honest subset (cpu_count, POSIX loadavg,
+shutil disk usage, resource rusage) and the answer's ``source`` flag
+states ``stdlib-fallback`` with the absent numbers explicitly nulled
+and noted. GPU telemetry (part23 §1.3) is optional and honest: the
+driver's own readings via pynvml or ONE bounded nvidia-smi probe, or
+the explicit unavailable state — never fabricated, never a fake
+value, and never confused with GPU compute support.
 
 The scope block rides every answer so the not-implemented set is a
 machine-readable contract, not prose: job priorities, checkpointing,
@@ -31,6 +34,7 @@ import logging
 import logging.handlers
 import os
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -53,17 +57,24 @@ _ACTIVE_STATES = ("QUEUED", "RUNNING", "CANCELLATION_REQUESTED")
 _SCOPE = {
     "implemented": [
         ("host CPU/memory/swap/disk snapshot (psutil when importable, "
-         "else the honest stdlib subset with nulled absent numbers)"),
+         "else the honest stdlib subset with nulled absent numbers; "
+         "psutil ships in the installer dependency set since part23 "
+         "§1.3 — the installed app no longer runs disk-only)"),
         "this backend process's own RSS/threads/CPU snapshot",
         "the JobManager queue depth by state (read-only)",
+        ("optional NVIDIA GPU telemetry (part23 §1.3): pynvml when "
+         "importable, else ONE bounded nvidia-smi probe; the honest "
+         "unavailable state when neither answers — telemetry and "
+         "compute support are distinct statements"),
     ],
     "not_implemented": [
         "job priorities",
         "checkpointing",
         "recovery after interruption",
         "per-job memory estimates",
-        ("GPU monitoring (deliberately absent — §15's optional-GPU rule; "
-         "no pynvml dependency)"),
+        ("GPU COMPUTE capability classification + device selection "
+         "(the part23 §2.2 lane — telemetry above is the monitor "
+         "contract; compute classification is Stage B scope)"),
     ],
     "note": (
         "Read-only snapshot lane: the JobManager itself is unchanged — "
@@ -76,11 +87,158 @@ _SCOPE = {
 }
 
 _GPU_NOTE = (
-    "GPU monitoring is deliberately absent: §15 keeps GPU support "
-    "optional and CPU-only operation fully supported, so no pynvml "
-    "dependency enters the tree. A future lane may add it behind the "
-    "same optional-import pattern this route uses for psutil."
+    "Optional NVIDIA telemetry (part23 §1.3): the driver's own answers "
+    "via pynvml when importable, else ONE bounded nvidia-smi probe — "
+    "never simulated. Telemetry UNAVAILABLE (no NVIDIA interface) is a "
+    "different statement from GPU COMPUTE unsupported: this block is "
+    "the monitor's telemetry contract; the compute-capability "
+    "classification is the §2.2 lane. CPU-only operation is fully "
+    "supported either way."
 )
+
+#: the nvidia-smi query vocabulary (part23 §1.3's field list: model,
+#: utilization, memory used/total, temperature, driver, power only
+#: when genuinely available).
+_SMI_FIELDS = (
+    "name",
+    "utilization.gpu",
+    "memory.used",
+    "memory.total",
+    "temperature.gpu",
+    "driver_version",
+    "power.draw",
+)
+
+
+def _smi_number(raw: str) -> float | None:
+    """A nvidia-smi numeric cell or ``None`` — ``[Not Supported]`` and
+    ``[N/A]`` are the driver's own honest statements and become honest
+    nulls, never parsed-into-garbage numbers (§1.3: power only when
+    genuinely available)."""
+    try:
+        return float(raw.strip())
+    except (TypeError, ValueError):
+        return None
+
+
+def _gpu_via_pynvml() -> list[dict] | None:
+    """The NVML lane: ``nvidia-ml-py`` (import name ``pynvml``) when
+    the environment provides it — the driver's own readings, projected
+    verbatim. ``None`` when the interface is absent (the caller falls
+    back, never fabricates)."""
+    try:
+        import pynvml  # noqa: PLC0415 — optionality is the designed state
+
+        pynvml.nvmlInit()
+    except Exception:  # noqa: BLE001 — absent interface is an answer
+        return None
+    devices: list[dict] = []
+    try:
+        count = int(pynvml.nvmlDeviceGetCount())
+        for index in range(count):
+            handle = pynvml.nvmlDeviceGetHandleByIndex(index)
+            name = pynvml.nvmlDeviceGetName(handle)
+            if isinstance(name, bytes):  # old pynvml returned bytes
+                name = name.decode("utf-8", "replace")
+            util = memory = temp = power = None
+            with contextlib.suppress(Exception):
+                rates = pynvml.nvmlDeviceGetUtilizationRates(handle)
+                util = float(rates.gpu)
+            with contextlib.suppress(Exception):
+                mem = pynvml.nvmlDeviceGetMemoryInfo(handle)
+                memory = (float(mem.used), float(mem.total))
+            with contextlib.suppress(Exception):
+                temp = float(
+                    pynvml.nvmlDeviceGetTemperature(
+                        handle, pynvml.NVML_TEMPERATURE_GPU
+                    )
+                )
+            with contextlib.suppress(Exception):
+                power = float(pynvml.nvmlDeviceGetPowerUsage(handle)) / 1000.0
+            driver = pynvml.nvmlSystemGetDriverVersion()
+            if isinstance(driver, bytes):
+                driver = driver.decode("utf-8", "replace")
+            devices.append({
+                "name": str(name),
+                "utilization_percent": util,
+                "memory_used_mb": memory[0] / (1024 * 1024)
+                if memory else None,
+                "memory_total_mb": memory[1] / (1024 * 1024)
+                if memory else None,
+                "temperature_c": temp,
+                "driver_version": str(driver) if driver else None,
+                "power_draw_w": power,
+            })
+    finally:
+        with contextlib.suppress(Exception):
+            pynvml.nvmlShutdown()
+    return devices or None
+
+
+def _gpu_via_nvidia_smi() -> list[dict] | None:
+    """The bounded fallback: ONE ``nvidia-smi`` probe, 2-second
+    timeout, no retries, no polling loop — the driver's CSV answers
+    parsed verbatim. ``None`` when the binary is absent, times out,
+    fails, or answers nothing parseable (§1.3: handle missing drivers
+    and unsupported hardware without crashing the monitor)."""
+    try:
+        proc = subprocess.run(  # noqa: S603 — fixed argv, no shell
+            [
+                "nvidia-smi",
+                f"--query-gpu={','.join(_SMI_FIELDS)}",
+                "--format=csv,noheader,nounits",
+            ],
+            capture_output=True,
+            text=True,
+            timeout=2,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if proc.returncode != 0 or not proc.stdout.strip():
+        return None
+    devices: list[dict] = []
+    for line in proc.stdout.strip().splitlines():
+        cells = [cell.strip() for cell in line.split(",")]
+        if len(cells) != len(_SMI_FIELDS):
+            continue  # a malformed row is skipped, never guessed at
+        devices.append({
+            "name": cells[0] or None,
+            "utilization_percent": _smi_number(cells[1]),
+            "memory_used_mb": _smi_number(cells[2]),
+            "memory_total_mb": _smi_number(cells[3]),
+            "temperature_c": _smi_number(cells[4]),
+            "driver_version": cells[5] or None,
+            "power_draw_w": _smi_number(cells[6]),
+        })
+    return devices or None
+
+
+def _gpu_block() -> dict:
+    """The part23 §1.3 GPU telemetry answer: real readings or the
+    honest unavailable state — the two statements are never confused."""
+    devices = _gpu_via_pynvml()
+    source = "pynvml"
+    if devices is None:
+        devices = _gpu_via_nvidia_smi()
+        source = "nvidia-smi"
+    if devices is None:
+        return {
+            "available": False,
+            "source": "none",
+            "devices": [],
+            "reason": (
+                "no NVIDIA driver interface answered (neither pynvml "
+                "nor a bounded nvidia-smi probe)"
+            ),
+            "note": _GPU_NOTE,
+        }
+    return {
+        "available": True,
+        "source": source,
+        "devices": devices,
+        "note": _GPU_NOTE,
+    }
 
 
 def _loadavg_or_none() -> list[float] | None:
@@ -201,7 +359,7 @@ def resources(request: Request) -> dict:
                 "persistence contract is unchanged)."
             ),
         },
-        "gpu": {"available": False, "note": _GPU_NOTE},
+        "gpu": _gpu_block(),
         "scope": _SCOPE,
     }
 

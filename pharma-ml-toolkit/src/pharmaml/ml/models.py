@@ -137,19 +137,23 @@ _ENSEMBLE_BASE_MODELS: tuple[str, ...] = ("random_forest", "svm", "knn")
 
 
 def _rf_cls() -> RandomForestClassifier:
-    return RandomForestClassifier(random_state=42, n_jobs=-1)
+    # part23 §1.2: safe-sequential default — the factory never again
+    # spawns an all-core pool under a sequential outer search (the
+    # TerminatedWorkerError mechanism); the resolved policy sets the
+    # real count via apply_internal_parallelism.
+    return RandomForestClassifier(random_state=42, n_jobs=1)
 
 
 def _rf_reg() -> RandomForestRegressor:
-    return RandomForestRegressor(random_state=42, n_jobs=-1)
+    return RandomForestRegressor(random_state=42, n_jobs=1)
 
 
 def _et_cls() -> ExtraTreesClassifier:
-    return ExtraTreesClassifier(random_state=42, n_jobs=-1)
+    return ExtraTreesClassifier(random_state=42, n_jobs=1)
 
 
 def _et_reg() -> ExtraTreesRegressor:
-    return ExtraTreesRegressor(random_state=42, n_jobs=-1)
+    return ExtraTreesRegressor(random_state=42, n_jobs=1)
 
 
 def _gb_cls() -> GradientBoostingClassifier:
@@ -199,7 +203,7 @@ def _xgb_cls():
     # ClassifierMixin marks the pipeline as a classifier so the ROC-AUC
     # scorer and predict_proba routing recognise it.
     return _IntegerLabelClassifier(
-        XGBClassifier(random_state=42, eval_metric="logloss", n_jobs=-1)
+        XGBClassifier(random_state=42, eval_metric="logloss", n_jobs=1)
     )
 
 
@@ -272,31 +276,34 @@ class _IntegerLabelClassifier(ClassifierMixin):
 def _xgb_reg():
     from xgboost import XGBRegressor
 
-    return XGBRegressor(random_state=42, n_jobs=-1)
+    return XGBRegressor(random_state=42, n_jobs=1)
 
 
 def _lgbm_cls():
     from lightgbm import LGBMClassifier
 
-    return LGBMClassifier(random_state=42, n_jobs=-1, verbose=-1)
+    return LGBMClassifier(random_state=42, n_jobs=1, verbose=-1)
 
 
 def _lgbm_reg():
     from lightgbm import LGBMRegressor
 
-    return LGBMRegressor(random_state=42, n_jobs=-1, verbose=-1)
+    return LGBMRegressor(random_state=42, n_jobs=1, verbose=-1)
 
 
 def _cat_cls():
     from catboost import CatBoostClassifier
 
-    return CatBoostClassifier(random_state=42, verbose=False)
+    # part23 §1.2: CatBoost's own default thread_count is every core —
+    # safe-sequential at the factory; the resolved policy sets the
+    # real count (thread_count is CatBoost's parameter name).
+    return CatBoostClassifier(random_state=42, verbose=False, thread_count=1)
 
 
 def _cat_reg():
     from catboost import CatBoostRegressor
 
-    return CatBoostRegressor(random_state=42, verbose=False)
+    return CatBoostRegressor(random_state=42, verbose=False, thread_count=1)
 
 
 def _dnn_cls():

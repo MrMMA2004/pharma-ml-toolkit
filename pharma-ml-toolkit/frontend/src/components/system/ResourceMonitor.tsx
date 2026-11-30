@@ -399,9 +399,36 @@ export function ResourceMonitorPanel() {
                     </div>
                   ))}
                 </div>
-                <div className="mt-1 text-[11px] text-[var(--color-muted-foreground)]">
-                  GPU — not available (CPU-only operation supported)
-                </div>
+                {snapshot.gpu.available && snapshot.gpu.devices ? (
+                  <div className="mt-1" data-testid="gpu-telemetry">
+                    <div className="text-[10px] font-semibold uppercase tracking-wide text-[var(--color-muted-foreground)]">
+                      GPU — {snapshot.gpu.source === "pynvml" ? "NVML" : "nvidia-smi"} telemetry
+                    </div>
+                    {snapshot.gpu.devices.map((dev, index) => (
+                      <div key={`${dev.name ?? "gpu"}-${index}`} className="mt-1">
+                        <Row label={dev.name ?? "GPU"} value={dev.utilization_percent === null ? "—" : `${dev.utilization_percent.toFixed(0)}%`} />
+                        <Row
+                          label="GPU memory"
+                          value={
+                            dev.memory_used_mb === null || dev.memory_total_mb === null
+                              ? "—"
+                              : `${(dev.memory_used_mb / 1024).toFixed(1)} / ${(dev.memory_total_mb / 1024).toFixed(1)} GB`
+                          }
+                        />
+                        <Row label="GPU temp" value={dev.temperature_c === null ? "—" : `${dev.temperature_c.toFixed(0)} °C`} />
+                        <Row label="Driver" value={dev.driver_version ?? "—"} />
+                        <Row
+                          label="Power"
+                          value={dev.power_draw_w === null ? "not supported" : `${dev.power_draw_w.toFixed(1)} W`}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="mt-1 text-[11px] text-[var(--color-muted-foreground)]" data-testid="gpu-unavailable">
+                    GPU — telemetry unavailable (CPU-only operation supported; distinct from GPU compute support)
+                  </div>
+                )}
               </section>
               <div className="mt-2 border-t border-[var(--color-border)] pt-2 text-[10px] leading-snug text-[var(--color-muted-foreground)]">
                 {system ? (system.notes ?? []).map((note) => (

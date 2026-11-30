@@ -3927,6 +3927,14 @@ export function MLPage() {
                   className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
                 />
               </label>
+              <span className="basis-full text-[10px] leading-snug text-[var(--color-muted-foreground)]">
+                n_jobs: parallel workers for training. 1 (safe default) trains
+                sequentially — each model also runs its own internal workers at
+                the same count, and BLAS threads are budgeted so layers never
+                oversubscribe the machine. -1 requests all cores; a memory-aware
+                guard may reduce it (reported in the result), never your data,
+                folds, or search space.
+              </span>
               <label className="text-xs text-[var(--color-muted-foreground)]">
                 random state
                 <input

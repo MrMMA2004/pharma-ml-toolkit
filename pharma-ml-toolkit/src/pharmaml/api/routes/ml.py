@@ -255,80 +255,20 @@ def _resolve_parallelism(
 ) -> tuple[int, dict]:
     """part16 §5.3 -- the resource-aware parallelism lane.
 
-    Estimates the training working set BEFORE the fit spawns workers
-    and reduces concurrency -- never the scientific workflow -- when
-    the estimate does not fit available memory, reporting the clamp
-    in the returned advisory (``requested``/``executed``/``reason``/
-    ``estimated_bytes``/``available_bytes`` -- never silent).
-
-    The estimate is deliberately conservative and documented: the raw
-    feature matrix is pickled once per worker (``n_workers + 1``
-    copies), each fold fits a full pipeline (imputer + scaler + the
-    estimator's own buffers), so a 4x safety factor over the raw
-    matrix bytes per worker lane is the honest floor, not hype.  When
-    ``psutil`` is unavailable the lane degrades to the requested
-    parallelism with a best-effort advisory (``reason`` names the
-    missing instrument) -- the clause is "where practical", never a
-    hard dependency.
+    part23 §1.2: the lane now delegates to the ONE shared policy
+    (``pharmaml.ml.parallelism.resolve_training_parallelism``) so the
+    API route and the library's ``train_model`` can never drift apart
+    -- the same memory-aware estimate, the same clamp discipline
+    (concurrency reduced, never rows/folds/search space), and the same
+    advisory shape (``requested``/``executed``/``reason``/
+    ``estimated_bytes``/``available_bytes``) the existing suite pins.
+    The estimator-internal worker parameter rides the SAME resolved
+    count inside ``train_model`` (the factories are safe-sequential
+    since the same fix).
     """
-    if n_jobs == 0:
-        workers = 1
-    else:
-        workers = n_jobs
-    # the ESTIMATE worker count: -1 (all cores) resolves to the real
-    # core count for the memory math only -- the passthrough value is
-    # never silently rewritten (the no-clamp path returns it verbatim).
-    if n_jobs == -1:
-        import os
+    from pharmaml.ml.parallelism import resolve_training_parallelism
 
-        est_workers = os.cpu_count() or 1
-    else:
-        est_workers = max(workers, 1)
-    advisory: dict[str, Any] = {
-        "requested": n_jobs,
-        "executed": est_workers,
-        "reason": None,
-        "estimated_bytes": None,
-        "available_bytes": None,
-    }
-    try:
-        import psutil
-    except ImportError:
-        advisory["reason"] = (
-            "psutil unavailable -- parallelism unclamped (best-effort)"
-        )
-        return (n_jobs if n_jobs != 0 else 1), advisory
-    available = int(psutil.virtual_memory().available)
-    advisory["available_bytes"] = available
-    matrix_bytes = int(
-        X.memory_usage(deep=True).sum()
-        if isinstance(X, pd.DataFrame) else int(getattr(X, "nbytes", 0))
-    )
-    # the per-worker working set: the pickled frame + the fitted
-    # pipeline buffers (the documented 4x floor).
-    per_worker = matrix_bytes * 4
-    estimated = per_worker * (est_workers + 1)
-    advisory["estimated_bytes"] = estimated
-    if estimated <= int(available * 0.75):
-        # no clamp: the requested value passes through VERBATIM (the
-        # Phase-Eight passthrough clause, preserved) -- only the
-        # reported executed count tells the user what -1 means.
-        return (n_jobs if n_jobs != 0 else 1), advisory
-    # reduce concurrency (never the science): drop workers until the
-    # estimate fits, floor at 1 -- sequential execution always fits if
-    # the matrix itself does.
-    clamped = est_workers
-    while clamped > 1 and per_worker * (clamped + 1) > int(available * 0.75):
-        clamped -= 1
-    advisory["executed"] = clamped
-    advisory["reason"] = (
-        f"memory guard: the estimated working set ({estimated} bytes over "
-        f"{est_workers} workers) exceeded the safe fraction of "
-        f"available memory ({available} bytes); concurrency reduced to "
-        f"{clamped} worker(s) -- the training itself is unchanged, only "
-        "the wall-clock is longer"
-    )
-    return clamped, advisory
+    return resolve_training_parallelism(n_jobs, X)
 
 
 def _train_split_slice(

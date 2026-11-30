@@ -179,9 +179,13 @@ describe("the floating Resource Monitor (§8)", () => {
     // the jobs-by-state rows ride the application section
     expect(application.textContent).toContain("QUEUED1");
     expect(application.textContent).toContain("RUNNING1");
-    // GPU degrades gracefully to the honest line
+    // GPU degrades gracefully to the honest line (part23 §1.3: the
+    // telemetry-unavailable statement, distinct from compute support)
     expect(
-      screen.getByText("GPU — not available (CPU-only operation supported)"),
+      screen.getByText(
+        "GPU — telemetry unavailable (CPU-only operation supported; " +
+          "distinct from GPU compute support)",
+      ),
     ).toBeInTheDocument();
     // collapse again — the sections fold away
     await userEvent.click(screen.getByRole("button", { name: "Toggle detail" }));

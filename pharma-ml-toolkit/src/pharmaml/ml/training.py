@@ -49,6 +49,7 @@ True
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -69,6 +70,11 @@ from pharmaml.ml.models import (
     build_model,
     resolve_model_name,
 )
+from pharmaml.ml.parallelism import (
+    apply_internal_parallelism,
+    native_thread_limit,
+    resolve_training_parallelism,
+)
 from pharmaml.ml.preprocessing import build_preprocessor, has_categorical_columns
 
 _LOG = get_logger(__name__)
@@ -76,6 +82,23 @@ _LOG = get_logger(__name__)
 # ---------------------------------------------------------------------
 # part16 §5.2 -- the worker-death translation clause.
 #
+def _threadpool_limits(limit: int):
+    """The part23 §1.2 native-thread wrap: threadpoolctl when
+    importable (the anti-oversubscription budget for BLAS/OpenMP
+    pools), else a transparent no-op context — the fit always runs."""
+    import contextlib
+
+    import pharmaml.ml.parallelism as _par
+
+    _par._LAST_NATIVE_LIMIT = limit
+    try:
+        from threadpoolctl import threadpool_limits
+
+        return threadpool_limits(limits=limit)
+    except ImportError:
+        return contextlib.nullcontext()
+
+
 # GridSearchCV/cross_validate with n_jobs > 1 run the folds through
 # joblib's loky process pool; when the OS kills a worker (excessive
 # memory or a native-library crash -- the packaged-app TerminatedWorkerError
@@ -151,6 +174,12 @@ class TrainingResult:
         ``cv_scores``; the run is kept, not failed).
     fit_seconds:
         Wall-clock training time.
+    parallelism:
+        The part23 §1.2 resource report: the requested and effective
+        worker counts, the estimator-internal parameter the policy
+        set (``n_jobs`` / ``thread_count``), the native-thread budget
+        applied during the fit, and the memory advisory — the clamp
+        is never silent.
     """
 
     model: Any
@@ -161,6 +190,7 @@ class TrainingResult:
     cv_mean: float | None = None
     cv_std: float | None = None
     fit_seconds: float = 0.0
+    parallelism: dict[str, Any] | None = None
 
 
 _PRIMARY_METRIC = {
@@ -236,7 +266,7 @@ def train_model(
     tune: bool = True,
     param_grid: dict[str, list[Any]] | None = None,
     cv: int = 5,
-    n_jobs: int = -1,
+    n_jobs: int = 1,
     preprocess: bool = True,
     random_state: int = 42,
     model_params: dict[str, Any] | None = None,
@@ -261,7 +291,17 @@ def train_model(
     cv:
         Number of CV folds for tuning/scoring.
     n_jobs:
-        Parallel workers for the search.
+        Parallel workers for the search.  The part23 §1.2 default is
+        the SAFE SEQUENTIAL 1 (the historical ``-1`` default fed the
+        TerminatedWorkerError mechanism: the factories used to spawn
+        all-core pools under it).  ``-1`` (all cores) remains a
+        legitimate explicit choice — resolved against available
+        memory and reported as the count actually used; the
+        estimator-internal worker parameter rides the SAME resolved
+        count through
+        :func:`~pharmaml.ml.parallelism.apply_internal_parallelism`.
+        An explicit ``n_jobs``/``thread_count`` pin inside
+        ``model_params`` always wins.
     preprocess:
         Wrap the estimator with the standard impute+scale pipeline.
     random_state:
@@ -318,6 +358,36 @@ def train_model(
     if isinstance(cv, int) and cv < 2:
         raise ModelError(f"cv must be >= 2 folds, got {cv}")
 
+    # part23 §1.2 — the ONE resource-control policy: the memory-aware
+    # worker count, the estimator-internal worker parameter riding
+    # the same count, and the native-thread budget (threadpoolctl) so
+    # one training task cannot stack unbounded BLAS/OpenMP pools.
+    effective_n_jobs, parallelism_advisory = resolve_training_parallelism(
+        n_jobs, X_train, cv=cv if tune else 1,
+    )
+    key = resolve_model_name(name)
+    merged_params, internal_param = apply_internal_parallelism(
+        key, model_params, effective_n_jobs,
+    )
+    if internal_param and merged_params != (model_params or {}):
+        parallelism_advisory = {
+            **parallelism_advisory,
+            "internal_param": internal_param,
+            "internal_value": merged_params[internal_param],
+        }
+    else:
+        parallelism_advisory = {
+            **parallelism_advisory,
+            "internal_param": internal_param,
+            "internal_value": (
+                merged_params.get(internal_param)
+                if internal_param else None
+            ),
+        }
+    native_limit = native_thread_limit(effective_n_jobs)
+    parallelism_advisory["native_thread_limit"] = native_limit
+    model_params = merged_params or None
+
     estimator = build_model(name, task)
     if model_params:
         valid = set(estimator.get_params())
@@ -335,7 +405,6 @@ def train_model(
         # (100x-157) the count contract, enforced up front -- a raw
         # sklearn crash mid-fit is not an actionable message.
         _guard_non_negative_features(key, X_train)
-
     encode = has_categorical_columns(X_train)
     if encode:
         _LOG.info(
@@ -381,16 +450,17 @@ def train_model(
             param_grid=prefixed,
             cv=cv,
             scoring=scorer,
-            n_jobs=n_jobs,
+            n_jobs=effective_n_jobs,
             refit=True,
         )
         try:
-            search.fit(X_train, y_train)
+            with _threadpool_limits(native_limit):
+                search.fit(X_train, y_train)
         except _WORKER_DEATH as exc:
             # part16 §5.2 -- translate the OS worker kill into the
             # typed, actionable ModelError (original chained, never
             # swallowed).
-            raise _translate_worker_death(exc, n_jobs) from exc
+            raise _translate_worker_death(exc, effective_n_jobs) from exc
         fitted = search.best_estimator_
         best_params = {k.removeprefix(f"{step_name}__"): v for k, v in search.best_params_.items()}
         if model_params:
@@ -404,12 +474,13 @@ def train_model(
         )
     else:
         try:
-            pipeline.fit(X_train, y_train)
+            with _threadpool_limits(native_limit):
+                pipeline.fit(X_train, y_train)
         except _WORKER_DEATH as exc:
             # the no-tune path dies the same way when the estimator
             # itself parallelizes internally (xgboost/lightgbm native
             # pools die as BrokenProcessPool through joblib wrappers)
-            raise _translate_worker_death(exc, n_jobs) from exc
+            raise _translate_worker_death(exc, effective_n_jobs) from exc
         fitted = pipeline
         best_params = dict(model_params) if model_params else {}
         cv_scores = None
@@ -444,6 +515,7 @@ def train_model(
         cv_mean=cv_mean,
         cv_std=cv_std,
         fit_seconds=elapsed,
+        parallelism=parallelism_advisory,
     )
 
 
@@ -612,13 +684,35 @@ def compare_models(
             "scoring all models with %s", metric
         )
 
+    # part23 §1.2 — the same ONE policy on the leaderboard lane: the
+    # memory-aware worker count + the native-thread budget (the
+    # estimator factories are already safe-sequential; the internal
+    # parameter rides the resolved count per family inside each
+    # pipeline's estimator).
+    effective_n_jobs, _cm_advisory = resolve_training_parallelism(
+        n_jobs, X, cv=cv,
+    )
+    _cm_native_limit = native_thread_limit(effective_n_jobs)
     rows: list[dict[str, Any]] = []
     for position, name in enumerate(models, start=1):
         pipeline = pipelines[name]
+        # the family's internal worker parameter rides the resolved
+        # count (a user cannot pin per-model here — the leaderboard is
+        # a bulk lane; the factory default + this injection keep it
+        # bounded)
+        _cm_key = resolve_model_name(name)
+        _cm_params, _cm_applied = apply_internal_parallelism(
+            _cm_key, None, effective_n_jobs,
+        )
+        if _cm_applied and _cm_params:
+            with contextlib.suppress(Exception):
+                pipeline.steps[-1][1].set_params(**_cm_params)
         try:
-            result = cross_validate(
-                pipeline, X, y, cv=cv, scoring=metric, n_jobs=n_jobs
-            )
+            with _threadpool_limits(_cm_native_limit):
+                result = cross_validate(
+                    pipeline, X, y, cv=cv, scoring=metric,
+                    n_jobs=effective_n_jobs,
+                )
             scores = result["test_score"]
             if np.isnan(scores).any():
                 # cross_validate can return NaN folds without raising
