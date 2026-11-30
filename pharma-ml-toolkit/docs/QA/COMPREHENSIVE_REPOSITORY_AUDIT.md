@@ -168,8 +168,8 @@ before any fix, then both confirmed defects fixed end to end:
 | Phase 4 (defect discovery/remediation) | **Stage B DONE for the named targets** (D-11/D-12/D-13, §5.2); the full Python/React/Rust/security sweep rides the next rounds |
 | Phase 5 (repository organization) | **THE INVENTORY DELIVERED (r396)** — `docs/ARCHITECTURE/REPOSITORY_FILE_INVENTORY.md` (§8.1: all 3,674 tracked files classified, §8.5 content-hash duplicate census = 15 intentional + 179 reviewable groups with named dispositions, §8.7 gate checklist; generator `scratch/build_file_inventory_r396.py`, reproducible). `REPOSITORY_STRUCTURE.md` (r395) is the navigation layer. Move/consolidation batches ride future rounds under the §8.4 rules — none performed yet (no-move round by design) |
 | Phase 6 (documentation reconciliation) | **STARTED** — PROJECT_AUDIT_PROGRESS.md labeled historical with current-doc pointers; the CAPABILITY_INTEGRATION_MATRIX r395 addendum; DEFECT_REGISTER r395 rows; full metric recomputation rides the ship ritual each round |
-| Phase 7 (feature-gap report) | **DONE (r396)** — `docs/QA/FEATURE_GAP_AND_IMPROVEMENT_REPORT.md`: the covered-ground table (evidence-pointed) + the nine-gap register (G-1..G-9, P0–P3, blocked items named as such; no open P0 code defects) |
-| Phases 8-12 | PENDING in part (references ride per-adoption; the test strategy + Windows verification + workflow-maintenance layers continue riding the standing gates/rituals; Stage C/D move batches + the reorganization/final reports ride future rounds) |
+| Phase 7 (feature-gap report) | **DONE (r396)** — `docs/QA/FEATURE_GAP_AND_IMPROVEMENT_REPORT.md`: the covered-ground table (evidence-pointed) + the nine-gap register (G-1..G-9, P0–P3, blocked items named as such; no open P0 code defects). **G-4 (the top implementable item) IMPLEMENTED r397** — see §5.6 |
+| Phases 8-12 | PENDING in part (references ride per-adoption; the test strategy + Windows verification + workflow-maintenance layers continue riding the standing gates/rituals; **Phase 11's CI-reliability layer: the G-4 component-lane timeout fix + the studio-frontend job bound landed r397**, the hosted-runner proof rides the live CI runs; Stage C/D move batches + the reorganization/final reports ride future rounds) |
 
 ### 5.4 Environmental blockers (recorded honestly, part22 §Final)
 
@@ -195,3 +195,41 @@ via `scratch/build_file_inventory_r396.py`) and the Phase-7 gap report
 the nine-gap register G-1..G-9). No file moves performed (the §8.4
 ordering: classification precedes batches). The full round narrative
 lives in the worklog R396 entry.
+
+### 5.6 Round 397 record (the 190th run — the G-4 CI-reliability fix, Phase 11)
+
+Opened on the standing rollback recovery again (the local store at the
+r186-era tip `2eb0ede`, 683 behind the durable `origin/main` = the r396
+terminal `1acf9aff`; the PAT re-recovered + validated via
+`scratch/pat_recover_r365.py` — never printed, 600-mode; the token-free
+remote re-added; the fetch clean; the lossless mixed reset — the
+worktree ZERO tracked modifications; the 26 resurrection ghosts swept
+— the straggler zips across the homes + the corrupted nested
+`.github/workflows/ci.yml` husk + the round-304-retired playground
+pair; one mid-sweep slip — an over-broad glob caught five TRACKED
+zips in `download/`, restored losslessly from the index in the same
+call, zero data loss; the offsite rebuilt at 14 zips — the union of
+the tracked set + the untracked v1.2.266 preserved into its
+offsite-backup role, sha `5383f678` matching the r395 ship record;
+the venv repaired foreground, pharmaml 1.2.267 editable; the frontend
+`npm ci` re-run). Delivered: **the G-4 fix** — the queued reviewed
+change the r396 report named. (1) The CI component-lane invocation
+carries the hosted-runner headroom
+(`npm --prefix frontend test -- --testTimeout=30000
+--hookTimeout=30000`) — only the hosted environment gets the slower
+bound; the local lane keeps vitest's 5 s fast-fail default (the
+policy documented in `frontend/vitest.config.ts`). (2) The
+studio-frontend job gained its missing `timeout-minutes: 20` bound
+(part22 Phase 11's timeouts checklist — the other jobs carried
+bounds). (3) The static pins:
+two new `checkout_only` guards in `tests/test_frontend_foundation.py`
+— the lane-invocation flags with a 20,000 ms floor and the job's
+10-30-minute honest band. Verification: the exact CI invocation
+rehearsed locally — **674/674 green in 128 s** with the flags (the
+r395/r396 baseline); the two pins green (the foundation suite 8/8);
+tsc --noEmit clean; the guard suites green. **Honest limit**: the
+false-red class can only be proven absent on the hosted runners — the
+proof rides the next live CI runs on `main`; nothing weakened, no
+test skipped, no local behavior changed. The gap report's G-4 row and
+P0 assessment trued to IMPLEMENTED. The full round narrative lives in
+the worklog R397 entry.

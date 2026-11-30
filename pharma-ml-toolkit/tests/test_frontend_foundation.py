@@ -24,7 +24,10 @@ run vite, but it CAN — and must — keep the foundation honest:
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 FRONTEND = ROOT / "frontend"
@@ -138,4 +141,84 @@ def test_production_frontend_is_offline_only():
     assert '"dist"' in vite_config or "outDir" in vite_config
     assert "https://" not in vite_config, (
         "vite.config.ts must not point the production build at a remote URL"
+    )
+
+
+# ---------------------------------------------------------------------------
+# G-4 (part22 Phase 7, round 397) — the CI component-lane timeout pins.
+#
+# The hosted ubuntu runners rotate timing-sensitive vitest legs over the
+# 5 s default (3/2/3/7 never-the-same-set false reds across the v1.2.265
+# release fires; the same suite green locally and green on re-run). The
+# fix rides the CI invocation — vitest.config.ts keeps the local lane at
+# the fast-fail default BY DESIGN — so these pins guard the workflow
+# file: a careless edit (or a rollback) that drops the headroom flags or
+# the job bound turns this suite red before the next false-red push.
+# ---------------------------------------------------------------------------
+
+# the headroom floor: 4x vitest's 5 s default — the multiple the five
+# fires proved sufficient (no leg ever needed more; the floor leaves
+# room to raise, none to silently drop below the flaky band)
+CI_COMPONENT_LANE_HEADROOM_FLOOR_MS = 20000
+
+
+@pytest.mark.checkout_only
+def test_ci_component_lane_carries_hosted_runner_timeout_headroom():
+    ci_workflow = (
+        ROOT.parent / ".github" / "workflows" / "ci.yml"
+    ).read_text(encoding="utf-8")
+    # the lane invocation: exactly one component-test step, carrying the
+    # npm-arg passthrough (npm forwards everything after `--` to the
+    # `vitest run` script)
+    invocations = re.findall(
+        r"npm --prefix frontend test( .*)?", ci_workflow
+    )
+    assert invocations, (
+        "the CI component-test lane invocation (`npm --prefix frontend "
+        "test`) is missing from .github/workflows/ci.yml"
+    )
+    for invocation in invocations:
+        args = invocation or ""
+        for flag in ("--testTimeout=", "--hookTimeout="):
+            m = re.search(re.escape(flag) + r"(\d+)", args)
+            assert m, (
+                f"the CI component-test lane must carry {flag}<ms> "
+                "(G-4: the hosted runners rotate timing-sensitive legs "
+                "over vitest's 5 s default — the false-red class of the "
+                "v1.2.265 fires)"
+            )
+            value = int(m.group(1))
+            assert value >= CI_COMPONENT_LANE_HEADROOM_FLOOR_MS, (
+                f"{flag}{value} is below the G-4 headroom floor "
+                f"({CI_COMPONENT_LANE_HEADROOM_FLOOR_MS} ms = 4x the 5 s "
+                "default the hosted runners rotate over)"
+            )
+
+
+@pytest.mark.checkout_only
+def test_ci_studio_frontend_job_is_time_bounded():
+    ci_workflow = (
+        ROOT.parent / ".github" / "workflows" / "ci.yml"
+    ).read_text(encoding="utf-8")
+    # isolate the studio-frontend job block (job header to the next
+    # top-level job key or EOF)
+    m = re.search(
+        r"^  studio-frontend:\n(.*?)(?=^  \S|\Z)",
+        ci_workflow,
+        re.MULTILINE | re.DOTALL,
+    )
+    assert m, "the studio-frontend job is missing from the CI workflow"
+    job_block = m.group(1)
+    t = re.search(r"timeout-minutes:\s*(\d+)", job_block)
+    assert t, (
+        "the studio-frontend job must carry a timeout-minutes bound "
+        "(G-4/part22 Phase 11: a hung lane fails loudly at the bound "
+        "instead of riding GitHub's 360-minute default)"
+    )
+    minutes = int(t.group(1))
+    assert 10 <= minutes <= 30, (
+        f"timeout-minutes: {minutes} is outside the honest band (10-30): "
+        "low enough to bound a hang fast, high enough that the real "
+        "lane (npm ci + build + 674 legs + the pip install + the guard "
+        "suite) never false-reds at the bound"
     )

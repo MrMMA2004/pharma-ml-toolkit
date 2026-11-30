@@ -71,21 +71,40 @@ this report is the Phase-7 standing layer.
 * **Status**: **BLOCKED_ENVIRONMENT** (certificate acquisition is an
   owner decision + purchase; recorded since the part11 register).
 
-### G-4 (P2, CI reliability) — The component-test lane's rotating timeouts on hosted runners
+### G-4 (P2, CI reliability) — The component-test lane's rotating timeouts on hosted runners — IMPLEMENTED (r397)
 
 * **Problem**: a rotating subset of timing-sensitive vitest legs times
   out at 5 s per CI run (3/2/3/7 across the v1.2.265 fires — never the
   same set twice; the full suite is green locally and green remotely
   when re-run). The release workflow is unaffected (it runs its own
-  frontend gates).
+  frontend gates: `tsc --noEmit` + the Python drift guards, no vitest).
 * **Affected users**: maintainers (false-red pushes), not end users.
 * **Fix options** (either, small): raise the lane's vitest
   `testTimeout`/`hookTimeout` in the CI invocation, or split the lane.
 * **References**: https://vitest.dev/config/#testtimeout
-* **Complexity**: low. **Implementable in-sandbox.** Queued as the top
-  implementable improvement (this round's scope carried the §8.1
-  inventory + this report; the timeout true rides the next round so the
-  static pipeline pins update in their own reviewed change).
+* **Complexity**: low. **Implementable in-sandbox.**
+* **Implemented fix (round 397, the queued reviewed change)**: the
+  CI invocation now carries the headroom —
+  `npm --prefix frontend test -- --testTimeout=30000 --hookTimeout=30000`
+  (`.github/workflows/ci.yml`, studio-frontend job) — so ONLY the
+  hosted environment gets the slower bound; the local lane keeps
+  vitest's 5 s fast-fail default (`frontend/vitest.config.ts` sets no
+  timeouts BY DESIGN, with the policy documented in-file). The job
+  also gained its missing `timeout-minutes: 20` bound (part22 Phase
+  11's timeouts checklist: the other jobs carried bounds; a hung lane
+  now fails loudly at 20 min instead of riding GitHub's 360-minute
+  default). The static pins:
+  `tests/test_frontend_foundation.py` grew two `checkout_only` guards —
+  the lane-invocation flags with a 20,000 ms floor (4x the 5 s default
+  the runners rotate over) and the job's 10-30-minute honest band.
+* **Verification**: the exact CI invocation rehearsed locally —
+  **674/674 green in 128 s** with the flags (same 674/674 baseline as
+  r395/r396); the two new pins green; the frontend `tsc --noEmit`
+  clean; the guard suites (foundation/legacy-retirement/windows-
+  pipeline) green. **Honest limit**: the false-red class itself can
+  only be proven absent on the hosted runners — the proof rides the
+  next real CI runs on `main`; no assertion was weakened, no test
+  skipped, and the headroom changes no local behavior.
 
 ### G-5 (P2, hygiene) — The owner-research mirror duplicates (104 content groups)
 
@@ -138,8 +157,12 @@ ride the next authorized release fire + the owner's Windows checklist),
 D-13 is DOCUMENTED-kept, and the security surface is OWASP-mapped
 (`tests/api/test_penetration_security.py`, 67 legs) with the ZAP deep
 scan on its standing Monday cadence. The remaining P1s are all
-environment-gated (G-1..G-3); the top implementable item is G-4 (CI
-timeout true).
+environment-gated (G-1..G-3); the former top implementable item G-4
+(the CI timeout true) is **IMPLEMENTED (r397)** — the next
+implementable items are G-4-adjacent CI hardening as evidence
+accumulates from live runs, then G-5 (the mirror consolidation, §8.4-
+gated) and the P3s.
 
-— round 396; maintain alongside the part22 execution ledger
+— round 396 (G-4 closed round 397); maintain alongside the part22
+execution ledger
 (`docs/QA/COMPREHENSIVE_REPOSITORY_AUDIT.md` §5) and the defect register.

@@ -167,7 +167,17 @@
     exactly the VIZ-5 pair -- 24 API tests in
     tests/api/test_visualization_interactive.py + the 6-clause drift
     guard tests/test_frontend_viz_interactive.py). */
-export const SHIPPED_TEST_COUNT = 8899;
+/*  r396 re-true (measurement-last, the part22 inventory round's
+    final-set ship): 8,899 collected (7,968 over the 295 test files
+    + 931 doctest items; the +1 over the r395 pin: the D-12 drift
+    guard). */
+/*  r397 re-true (measurement-last, the G-4 CI-reliability round's
+    final-set ship): 8,901 collected (7,970 tests-tree + 931
+    doctests; the +2 over the r396 pin: exactly the two G-4
+    checkout_only pins in tests/test_frontend_foundation.py -- the
+    component-lane timeout-headroom guard + the studio-frontend job
+    bound guard). */
+export const SHIPPED_TEST_COUNT = 8901;
 
 /*  r366 (the part18 all-phases verification pass, the owner-directed
     firing): the collection re-measured LIVE at the r365 terminal
@@ -300,6 +310,12 @@ export const SHIPPED_TEST_COUNT = 8899;
     InteractiveFigureLane pair; the suite also caught the
     handleGenerate stale-closure -- the dependency entries now pinned
     by the drift guard). */
+/*  r397 re-true (the G-4 round): the vitest suite re-measured live
+    via the EXACT CI invocation (npm --prefix frontend test --
+    --testTimeout=30000 --hookTimeout=30000) -- 674/674 over 98
+    files in 128 s, the r395/r396 baseline unchanged (a workflow/
+    docs round: no new component legs; the flags change no
+    assertion). */
 export const SHIPPED_COMPONENT_TEST_COUNT = 674;
 
 /*  r366 re-true: the vitest suite re-measured live at the r365
@@ -546,6 +562,14 @@ export const SHIPPED_COMPONENT_TEST_COUNT = 674;
     REPOSITORY_FILE_INVENTORY + the FEATURE_GAP report) + the
     266->267 zip churn net 0; the r395 end-state's own residual mix
     is not reconstructable -- the live reading is the authority). */
+/*  r397 re-true (measurement-last, the G-4 round's final-set ship):
+    2,027 files / 560,563,692 B per the live fresh walk at the FINAL
+    fixed point (v1.2.268 in the homes; UNCHANGED count -- a
+    modification-only round: the ci.yml/vitest.config.ts/pins edits
+    touch existing files, the r397 runner scripts ride the
+    walk-excluded scratch/, the 267->268 zip churn net 0; the +20,345
+    bytes = the round's content growth incl. the shipped 268 zip
+    over the removed 267). */
 export const SHIPPED_FILE_COUNT = 2027;
 
 /*  r366 re-true (measurement-last): the offline census replica
@@ -849,7 +873,14 @@ export const SHIPPED_FILE_COUNT = 2027;
     the FEATURE_GAP report + the ledger/CHANGELOG/FEATURES edits -
     the notebooks' re-executed output churn; the reading verified
     across independent fresh walks). */
-export const SHIPPED_SOURCE_LINES = 641131;
+/*  r397 re-true (measurement-last, the G-4 round's final-set ship):
+    641,371 lines per the live fresh walk at the FINAL fixed point
+    (v1.2.268 in the homes; the +240 over the r396 pin 641,131 = the
+    two G-4 pins + the ci.yml/vitest.config.ts timeout-policy
+    comments + the CHANGELOG/gap-report/ledger truing - the
+    notebooks' re-executed output churn; 2,027 files UNCHANGED -- a
+    modification-only round, the 267->268 zip churn net 0). */
+export const SHIPPED_SOURCE_LINES = 641371;
 
 /*  r366-continuation re-true (measurement-last): the firing's
     close-out correction (the drift-guard figure 202 -> 130 and the

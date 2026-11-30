@@ -1,3 +1,39 @@
+## [1.2.268] — 2026-11-30 — round 397 (MASTER_PROMPT part22: the G-4 CI-reliability fix)
+
+- **G-4 — the CI component-lane timeout headroom (the queued reviewed
+  change the r396 gap report named as its top implementable item)**:
+  the studio-frontend job's component-test invocation now carries
+  `--testTimeout=30000 --hookTimeout=30000`
+  (`.github/workflows/ci.yml`) — the hosted ubuntu runners rotate
+  timing-sensitive vitest legs over the 5 s default (3/2/3/7
+  never-the-same-set false reds across the v1.2.265 release fires;
+  green locally and green on re-run every time), so only the hosted
+  environment gets the slower bound. The local lane keeps vitest's
+  5 s fast-fail default — `frontend/vitest.config.ts` sets no timeouts
+  BY DESIGN, with the policy documented in-file. No assertion
+  weakened, no test skipped, no local behavior changed.
+- **The studio-frontend job bound**: `timeout-minutes: 20` added (the
+  part22 Phase-11 timeouts checklist — every other job carried a
+  bound; a hung lane now fails loudly at 20 min instead of riding
+  GitHub's 360-minute default).
+- **The static pins**: two new `checkout_only` guards in
+  `tests/test_frontend_foundation.py` — the lane-invocation flags
+  (with a 20,000 ms floor = 4x the 5 s default) and the job's
+  10-30-minute honest band — so a careless edit or rollback that
+  drops the headroom turns the suite red before the next false-red
+  push.
+- **Verification**: the exact CI invocation rehearsed locally —
+  674/674 green in 128 s with the flags (the r395/r396 baseline); the
+  foundation suite 8/8 with the two new pins; `tsc --noEmit` clean;
+  the guard suites (foundation / legacy-retirement /
+  windows-pipeline) green. Honest limit: the false-red class itself
+  can only be proven absent on the hosted runners — the proof rides
+  the next live CI runs on `main`.
+- The gap report (G-4 → IMPLEMENTED) and the part22 execution ledger
+  (§5.3 Phase-11 row + the §5.6 round record) trued.
+- The standing ship ritual rides this round (gates + zip + pins);
+  no release fired (part22 Stage F — not authorized).
+
 ## [1.2.267] — 2026-11-30 — round 396 (MASTER_PROMPT part22: the Phase-5 file inventory + the Phase-7 gap report)
 
 - **The part22 §8.1 per-file inventory**:

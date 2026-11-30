@@ -34,6 +34,10 @@ jobs:
   studio-frontend:
     name: Studio frontend
     runs-on: ubuntu-latest
+    # G-4 (part22 Phase 7): bound the lane so a hung leg fails loudly at
+    # the bound instead of riding GitHub's 360-minute default — the other
+    # jobs carry their own bounds; this one predates the convention.
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: pharma-ml-toolkit
@@ -62,8 +66,13 @@ jobs:
       - name: Type-check and build the offline Studio frontend
         run: npm --prefix frontend run build
 
-      - name: Run the component-test lane (part13 Phase 3)
-        run: npm --prefix frontend test
+      - name: Run the component-test lane (part13 Phase 3, G-4 hosted-runner headroom)
+        # G-4 (part22 Phase 7): the hosted runners rotate timing-sensitive
+        # legs over vitest's 5 s default (3/2/3/7 never-the-same-set false
+        # reds across the v1.2.265 fires; green locally and on re-run). The
+        # headroom rides the CI invocation ONLY — the local lane keeps the
+        # fast-fail default, and no assertion is weakened anywhere.
+        run: npm --prefix frontend test -- --testTimeout=30000 --hookTimeout=30000
 
       - name: Install pinned core dependencies and the test runner
         run: |

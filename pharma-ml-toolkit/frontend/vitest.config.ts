@@ -15,6 +15,15 @@ import { fileURLToPath } from "node:url";
 // the REAL component tree through user-facing queries (roles, labels,
 // visible text) with service modules mocked at the network boundary —
 // no component is tested against fabricated DOM it never renders.
+//
+// Timeout policy (G-4, part22 Phase 7): this config deliberately sets
+// NO testTimeout/hookTimeout — the local lane keeps vitest's 5 s
+// fast-fail default. The hosted-runner headroom (--testTimeout=30000
+// --hookTimeout=30000, the fix for the rotating false-red timeouts on
+// GitHub's ubuntu runners) rides the CI invocation itself
+// (.github/workflows/ci.yml, studio-frontend job) so only the slower
+// environment gets the slower bound; the pin lives in
+// tests/test_frontend_foundation.py.
 export default defineConfig({
   plugins: [react()],
   resolve: {
