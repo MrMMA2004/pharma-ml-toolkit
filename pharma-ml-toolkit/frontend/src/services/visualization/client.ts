@@ -25,6 +25,12 @@
  * * `POST /api/v1/visualization/md-series` — `MdSeriesRequest`
  *   (the REAL `plot_md_series` over parsed `.xvg` text — one series
  *   or several).
+ * * `POST /api/v1/visualization/interactive` —
+ *   `InteractiveFigureRequest` (the VIZ-5 figure-as-data lane: pasted
+ *   traces + layout through the engine's own constructors, or the
+ *   `express_figure` one-liner over a registered dataset — the figure
+ *   JSON for the PlotlyFigure preview + the deterministic
+ *   self-contained HTML artifact, no CDN, no JavaScript).
  * * `POST /api/v1/visualization/table` —
  *   `VisualizationTableRequest` (the REAL `export_table`:
  *   csv/tsv/xlsx/md/json/html).
@@ -61,6 +67,8 @@ type MdSeriesRequest = components["schemas"]["MdSeriesRequest"];
 type VisualizationTableRequest =
   components["schemas"]["VisualizationTableRequest"];
 type ReportRequest = components["schemas"]["ReportRequest"];
+type InteractiveFigureRequest =
+  components["schemas"]["InteractiveFigureRequest"];
 
 // -- the response views (hand-written, runtime-narrowed) --------------
 
@@ -273,6 +281,155 @@ export interface ConcentrationProfileOptions {
   readonly dpi: number;
 }
 
+/** One engine trace as the route echoed it — the plotly-compatible
+ * record (type/name/mode/x/y/z/hovertext: exactly what the engine's
+ * constructors validated and what the house PlotlyFigure consumes). */
+export interface InteractiveTraceView {
+  readonly type?: string;
+  readonly name?: string | null;
+  readonly mode?: string;
+  readonly x?: readonly unknown[];
+  readonly y?: readonly unknown[];
+  readonly z?: readonly (readonly unknown[])[];
+  readonly hovertext?: readonly string[];
+  readonly [key: string]: unknown;
+}
+
+/** The engine's own layout record (the six-field vocabulary). */
+export interface InteractiveLayoutView {
+  readonly title: string | null;
+  readonly x_title: string | null;
+  readonly y_title: string | null;
+  readonly x_log: boolean;
+  readonly y_log: boolean;
+  readonly template: string | null;
+}
+
+/** The `POST /interactive` answer — the figure as data + the
+ * deterministic self-contained HTML artifact (the sha256 fingerprint
+ * identical across identical requests — the acceptance pin). */
+export interface InteractiveFigureResponse {
+  readonly source: "traces" | "express";
+  readonly figure: {
+    readonly data: readonly InteractiveTraceView[];
+    readonly layout: InteractiveLayoutView;
+    readonly json: string;
+  };
+  readonly n_traces: number;
+  readonly trace_types: readonly string[];
+  readonly html_sha256: string;
+  readonly html_bytes: number;
+  readonly row_cap_applied: boolean;
+  readonly artifact: ArtifactView;
+}
+
+/** The VIZ-5 figure-as-data request payload (either source lane). */
+export interface InteractiveFigureOptions {
+  readonly traces: readonly Record<string, unknown>[] | null;
+  readonly layout: Readonly<Record<string, unknown>> | null;
+  readonly title: string;
+  readonly datasetId: string | null;
+  readonly expressKind: "scatter" | "line" | "bar" | "histogram" | null;
+  readonly x: string | null;
+  readonly y: string | null;
+  readonly color: string | null;
+  readonly template: "plotly" | "plotly_white" | "ggplot2" | "seaborn";
+}
+
+/** The route's own interactive caps (visualization.py's constants). */
+export const INTERACTIVE_MAX_TRACES = 12;
+export const INTERACTIVE_MAX_POINTS = 5000;
+export const INTERACTIVE_MAX_HEATMAP_ROWS = 200;
+
+/** The engine's layout vocabulary (the six-field record). */
+export const INTERACTIVE_LAYOUT_KEYS: readonly string[] = [
+  "title",
+  "x_title",
+  "y_title",
+  "x_log",
+  "y_log",
+  "template",
+];
+
+/** The interactive lane's pre-flight (the route's own 422s, mirrored). */
+export function assertInteractiveBounds(
+  what: string,
+  options: InteractiveFigureOptions,
+): void {
+  const hasTraces = options.traces !== null;
+  const hasDataset = options.datasetId !== null;
+  if (hasTraces === hasDataset) {
+    throw new Error(
+      `${what}: give exactly one source — pasted traces or a registered dataset (the express lane)`,
+    );
+  }
+  if (hasDataset && options.expressKind === null) {
+    throw new Error(`${what}: the express lane needs an express kind`);
+  }
+  if (hasDataset && options.x === null) {
+    throw new Error(`${what}: the express lane needs an x column`);
+  }
+  if (
+    hasDataset &&
+    options.datasetId !== null &&
+    options.datasetId.trim() === ""
+  ) {
+    throw new Error(`${what}: pick a registered dataset first`);
+  }
+  if (hasTraces) {
+    const traces = options.traces as readonly Record<string, unknown>[];
+    if (traces.length === 0) {
+      throw new Error(`${what}: the figure needs at least one trace`);
+    }
+    if (traces.length > INTERACTIVE_MAX_TRACES) {
+      throw new Error(
+        `${what}: ${traces.length} traces; the interactive lane caps at ${INTERACTIVE_MAX_TRACES}`,
+      );
+    }
+    traces.forEach((trace, i) => {
+      for (const axis of ["x", "y"] as const) {
+        const values = trace[axis];
+        if (
+          Array.isArray(values) &&
+          values.length > INTERACTIVE_MAX_POINTS
+        ) {
+          throw new Error(
+            `${what}: trace ${i} ${axis} carries ${values.length} points; the interactive lane caps at ${INTERACTIVE_MAX_POINTS}`,
+          );
+        }
+      }
+      const grid = trace["z"];
+      if (Array.isArray(grid)) {
+        if (grid.length > INTERACTIVE_MAX_HEATMAP_ROWS) {
+          throw new Error(
+            `${what}: trace ${i} z carries ${grid.length} rows; the interactive lane caps at ${INTERACTIVE_MAX_HEATMAP_ROWS}`,
+          );
+        }
+        const cells = grid.reduce(
+          (sum, row) => sum + (Array.isArray(row) ? row.length : 0),
+          0,
+        );
+        if (cells > INTERACTIVE_MAX_POINTS) {
+          throw new Error(
+            `${what}: trace ${i} z carries ${cells} cells; the interactive lane caps at ${INTERACTIVE_MAX_POINTS}`,
+          );
+        }
+      }
+    });
+  }
+  const layout = options.layout;
+  if (layout !== null) {
+    const unknown = Object.keys(layout).filter(
+      (key) => !INTERACTIVE_LAYOUT_KEYS.includes(key),
+    );
+    if (unknown.length > 0) {
+      throw new Error(
+        `${what}: layout carries unknown key(s) ${unknown.join(", ")} — the engine's layout record is ${INTERACTIVE_LAYOUT_KEYS.join(", ")}`,
+      );
+    }
+  }
+}
+
 export interface DoseAccumulationOptions {
   readonly dose: number;
   readonly tau: number;
@@ -466,6 +623,42 @@ export const vizApi = {
       request,
     )) as Record<string, unknown>;
     return parseVizMdSeriesResponse(raw, "md-series");
+  },
+
+  /**
+   * `POST /api/v1/visualization/interactive` — the VIZ-5 figure-as-data
+   * lane: pasted traces + layout (validated through the engine's own
+   * constructors) or the express one-liner over a registered dataset,
+   * answered with the figure JSON (the PlotlyFigure preview contract)
+   * and the deterministic self-contained HTML artifact (the sha256
+   * fingerprint identical across identical requests).
+   */
+  async interactive(
+    options: InteractiveFigureOptions,
+  ): Promise<InteractiveFigureResponse> {
+    assertInteractiveBounds("interactive", options);
+    const request: InteractiveFigureRequest = {
+      ...(options.traces === null
+        ? {}
+        : { traces: options.traces.map((trace) => ({ ...trace })) }),
+      ...(options.layout === null ? {} : { layout: { ...options.layout } }),
+      title: options.title,
+      ...(options.datasetId === null
+        ? {}
+        : { dataset_id: options.datasetId }),
+      ...(options.expressKind === null
+        ? {}
+        : { express_kind: options.expressKind }),
+      ...(options.x === null ? {} : { x: options.x }),
+      ...(options.y === null ? {} : { y: options.y }),
+      ...(options.color === null ? {} : { color: options.color }),
+      template: options.template,
+    };
+    const raw = (await api.post(
+      "/api/v1/visualization/interactive",
+      request,
+    )) as Record<string, unknown>;
+    return parseInteractiveResponse(raw, "interactive");
   },
 
   /**
@@ -821,6 +1014,77 @@ export function parseVizMdSeriesResponse(
       : null,
     artifact: parseArtifactView(artifact, `${what} artifact`),
     data,
+  };
+}
+
+/** Narrow the `POST /interactive` answer (the figure-as-data payload,
+ * the sha256 digest pinned to its 64-hex shape). */
+export function parseInteractiveResponse(
+  raw: unknown,
+  what: string,
+): InteractiveFigureResponse {
+  const r = expectObject(raw, what);
+  const source = r["source"];
+  if (source !== "traces" && source !== "express") {
+    throw new Error(`${what}: source is not a lane name`);
+  }
+  const figureRaw = expectObject(r["figure"], `${what} figure`);
+  const dataRaw = figureRaw["data"];
+  if (!Array.isArray(dataRaw)) {
+    throw new Error(`${what} figure.data: expected an array of traces`);
+  }
+  const data = dataRaw.map((trace, i) => {
+    if (typeof trace !== "object" || trace === null) {
+      throw new Error(`${what} figure.data[${i}]: expected an object`);
+    }
+    return trace as InteractiveTraceView;
+  });
+  const layoutRaw = expectObject(
+    figureRaw["layout"],
+    `${what} figure.layout`,
+  );
+  const layout: InteractiveLayoutView = {
+    title: typeof layoutRaw["title"] === "string" ? layoutRaw["title"] : null,
+    x_title:
+      typeof layoutRaw["x_title"] === "string" ? layoutRaw["x_title"] : null,
+    y_title:
+      typeof layoutRaw["y_title"] === "string" ? layoutRaw["y_title"] : null,
+    x_log: layoutRaw["x_log"] === true,
+    y_log: layoutRaw["y_log"] === true,
+    template:
+      typeof layoutRaw["template"] === "string"
+        ? layoutRaw["template"]
+        : null,
+  };
+  const json = asString(figureRaw["json"]);
+  if (json === "") {
+    throw new Error(`${what} figure.json: expected the round-trip JSON text`);
+  }
+  const nTraces = asNumber(r["n_traces"]);
+  if (nTraces === null) {
+    throw new Error(`${what}: n_traces is not a finite number`);
+  }
+  const typesRaw = r["trace_types"];
+  if (!Array.isArray(typesRaw)) {
+    throw new Error(`${what}: trace_types is not an array`);
+  }
+  const sha = asString(r["html_sha256"]);
+  if (!/^[0-9a-f]{64}$/.test(sha)) {
+    throw new Error(`${what}: html_sha256 is not a sha256 hex digest`);
+  }
+  const bytes = asNumber(r["html_bytes"]);
+  if (bytes === null) {
+    throw new Error(`${what}: html_bytes is not a finite number`);
+  }
+  return {
+    source,
+    figure: { data, layout, json },
+    n_traces: nTraces,
+    trace_types: typesRaw.map((t) => String(t)),
+    html_sha256: sha,
+    html_bytes: bytes,
+    row_cap_applied: r["row_cap_applied"] === true,
+    artifact: parseArtifactView(r["artifact"], `${what} artifact`),
   };
 }
 

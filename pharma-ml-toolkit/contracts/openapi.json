@@ -4366,6 +4366,128 @@
         "title": "HbondRequest",
         "type": "object"
       },
+      "InteractiveFigureRequest": {
+        "description": "The VIZ-5 figure-as-data request (the roadmap's row 42).\n\nExactly one source lane: raw ``traces`` + ``layout`` (the plotly\nfigure-as-data model \u2014 scatter/bar/heatmap traces validated through\nthe engine's own constructors) OR the express spec over a\nregistered dataset (``dataset_id`` + ``express_kind`` + the\n``x``/``y``/``color`` columns \u2014 ``express_figure``, the\nplotly.express one-liner, server-side).",
+        "properties": {
+          "color": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "dataset_id": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataset Id"
+          },
+          "express_kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "scatter",
+                  "line",
+                  "bar",
+                  "histogram"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Express Kind"
+          },
+          "layout": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Layout"
+          },
+          "template": {
+            "default": "plotly",
+            "enum": [
+              "plotly",
+              "plotly_white",
+              "ggplot2",
+              "seaborn"
+            ],
+            "title": "Template",
+            "type": "string"
+          },
+          "title": {
+            "default": "PharmaML interactive figure",
+            "maxLength": 200,
+            "title": "Title",
+            "type": "string"
+          },
+          "traces": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "maxItems": 12,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Traces"
+          },
+          "x": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X"
+          },
+          "y": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Y"
+          }
+        },
+        "title": "InteractiveFigureRequest",
+        "type": "object"
+      },
       "IvBolusRequest": {
         "properties": {
           "c0": {
@@ -15495,6 +15617,50 @@
           }
         },
         "summary": "Dose Accumulation",
+        "tags": [
+          "visualization"
+        ]
+      }
+    },
+    "/api/v1/visualization/interactive": {
+      "post": {
+        "description": "The VIZ-5 lane: the figure as data + the offline HTML export.\n\nThe engine's own determinism is the acceptance pin \u2014 the same\nfigure always exports the same bytes, so the ``html_sha256`` the\nresponse carries is a stable fingerprint of the figure itself,\nidentical across two identical requests.",
+        "operationId": "interactive_api_v1_visualization_interactive_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InteractiveFigureRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Interactive Api V1 Visualization Interactive Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Interactive",
         "tags": [
           "visualization"
         ]

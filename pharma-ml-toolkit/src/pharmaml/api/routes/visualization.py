@@ -30,6 +30,15 @@ session artifact store with the same download contract as
 * ``POST /api/v1/visualization/md-series`` —
   :func:`pharmaml.viz.md_plots.plot_md_series` over parsed ``.xvg``
   text (one series or several).
+* ``POST /api/v1/visualization/interactive`` — the VIZ-5
+  figure-as-data lane (the roadmap's row 42):
+  ``viz/interactive.py``'s :class:`Figure` built from posted traces +
+  layout (validated through the engine's own constructors) or the
+  :func:`express_figure` one-liner over a registered dataset,
+  answered with the figure JSON (the PlotlyFigure preview contract,
+  reusing VIZ-4's rendering) and the registered self-contained HTML
+  artifact — deterministic bytes, no CDN, no JavaScript; the same
+  figure always hashes the same (the acceptance pin).
 * ``POST /api/v1/visualization/table`` —
   :func:`pharmaml.viz.report.export_table` (csv/tsv/xlsx/md/json/html).
 * ``POST /api/v1/visualization/report`` —
@@ -40,6 +49,8 @@ session artifact store with the same download contract as
 
 from __future__ import annotations
 
+import hashlib
+import json
 import tempfile
 from pathlib import Path
 from typing import Any, Literal
@@ -61,6 +72,12 @@ from pharmaml.viz.chem_plots import (
     plot_table_comparison,
 )
 from pharmaml.viz.export import export_figure
+from pharmaml.viz.interactive import (
+    TEMPLATES,
+    Figure,
+    express_figure,
+    save_interactive_html,
+)
 from pharmaml.viz.md_plots import plot_md_series
 from pharmaml.viz.pharma_plots import (
     dose_accumulation_points,
@@ -108,6 +125,19 @@ _CONTENT_TYPES = {
     ),
 }
 _TABLE_FORMATS = ("csv", "tsv", "xlsx", "md", "json", "html")
+
+#: The VIZ-5 interactive lane's own honest caps — the engine accepts
+#: any list, the route refuses work one figure cannot honestly carry
+#: (the same 5000-point window the stat family rides; 12 traces;
+#: 200x200-cells heatmaps like the matrix kinds).
+_INTERACTIVE_MAX_TRACES = 12
+_INTERACTIVE_MAX_HEATMAP_ROWS = 200
+
+#: The engine's own layout-record vocabulary (``_LAYOUT_DEFAULTS``
+#: mirrored route-side; the drift guard pins the two together).
+_INTERACTIVE_LAYOUT_KEYS = (
+    "title", "x_title", "y_title", "x_log", "y_log", "template",
+)
 
 
 def _export_and_register(
@@ -263,6 +293,14 @@ def catalog(request: Request) -> dict:
                 "family": "md-series",
                 "kinds": ["one or more .xvg series"],
                 "backend": "pharmaml.viz.md_plots",
+            },
+            {
+                "family": "interactive",
+                "kinds": [
+                    "traces (scatter|bar|heatmap)",
+                    "express (scatter|line|bar|histogram)",
+                ],
+                "backend": "pharmaml.viz.interactive",
             },
             {
                 "family": "table",
@@ -709,6 +747,239 @@ def md_series(req: MdSeriesRequest, request: Request) -> dict:
             }
             for name, series in series_map.items()
         },
+    }
+
+
+class InteractiveFigureRequest(BaseModel):
+    """The VIZ-5 figure-as-data request (the roadmap's row 42).
+
+    Exactly one source lane: raw ``traces`` + ``layout`` (the plotly
+    figure-as-data model — scatter/bar/heatmap traces validated through
+    the engine's own constructors) OR the express spec over a
+    registered dataset (``dataset_id`` + ``express_kind`` + the
+    ``x``/``y``/``color`` columns — ``express_figure``, the
+    plotly.express one-liner, server-side).
+    """
+
+    traces: list[dict[str, Any]] | None = Field(
+        default=None, min_length=1, max_length=_INTERACTIVE_MAX_TRACES
+    )
+    layout: dict[str, Any] | None = None
+    title: str = Field(
+        default="PharmaML interactive figure", max_length=200
+    )
+    dataset_id: str | None = Field(
+        default=None, min_length=1, max_length=128
+    )
+    express_kind: Literal["scatter", "line", "bar", "histogram"] | None = (
+        None
+    )
+    x: str | None = Field(default=None, min_length=1, max_length=128)
+    y: str | None = Field(default=None, min_length=1, max_length=128)
+    color: str | None = Field(default=None, min_length=1, max_length=128)
+    template: Literal["plotly", "plotly_white", "ggplot2", "seaborn"] = (
+        "plotly"
+    )
+
+
+def _assert_interactive_trace_bounds(
+    traces: list[dict[str, Any]],
+) -> None:
+    """The route's own caps, checked before the engine builds anything."""
+    for index, trace in enumerate(traces):
+        for axis in ("x", "y"):
+            values = trace.get(axis)
+            if isinstance(values, list) and len(values) > _MAX_POINTS:
+                raise HTTPException(
+                    status_code=422,
+                    detail=(
+                        f"trace {index}: {axis} carries {len(values)} "
+                        f"points; the interactive lane caps at "
+                        f"{_MAX_POINTS}"
+                    ),
+                )
+        grid = trace.get("z")
+        if isinstance(grid, list):
+            if len(grid) > _INTERACTIVE_MAX_HEATMAP_ROWS:
+                raise HTTPException(
+                    status_code=422,
+                    detail=(
+                        f"trace {index}: z carries {len(grid)} rows; the "
+                        "interactive lane caps at "
+                        f"{_INTERACTIVE_MAX_HEATMAP_ROWS}"
+                    ),
+                )
+            cells = sum(
+                len(row) if isinstance(row, list) else 0 for row in grid
+            )
+            if cells > _MAX_POINTS:
+                raise HTTPException(
+                    status_code=422,
+                    detail=(
+                        f"trace {index}: z carries {cells} cells; the "
+                        f"interactive lane caps at {_MAX_POINTS}"
+                    ),
+                )
+
+
+@router.post("/interactive")
+def interactive(req: InteractiveFigureRequest, request: Request) -> dict:
+    """The VIZ-5 lane: the figure as data + the offline HTML export.
+
+    The engine's own determinism is the acceptance pin — the same
+    figure always exports the same bytes, so the ``html_sha256`` the
+    response carries is a stable fingerprint of the figure itself,
+    identical across two identical requests.
+    """
+    if (req.traces is None) == (req.dataset_id is None):
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "give exactly one source: traces=[...] or dataset_id "
+                "(the express lane)"
+            ),
+        )
+    # the layout vocabulary is the engine's own record — unknown keys
+    # are refused, never silently dropped
+    layout_in = dict(req.layout or {})
+    unknown = sorted(set(layout_in) - set(_INTERACTIVE_LAYOUT_KEYS))
+    if unknown:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "layout carries unknown key(s) "
+                + ", ".join(unknown)
+                + " — the engine's layout record is "
+                + ", ".join(_INTERACTIVE_LAYOUT_KEYS)
+            ),
+        )
+    for key in ("title", "x_title", "y_title"):
+        if key in layout_in and not isinstance(layout_in[key], str):
+            raise HTTPException(
+                status_code=422, detail=f"layout.{key} must be a string"
+            )
+    for key in ("x_log", "y_log"):
+        if key in layout_in and not isinstance(layout_in[key], bool):
+            raise HTTPException(
+                status_code=422, detail=f"layout.{key} must be a boolean"
+            )
+    if "template" in layout_in and layout_in["template"] not in TEMPLATES:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "layout.template must be one of "
+                + ", ".join(TEMPLATES)
+                + f" — got {layout_in['template']!r}"
+            ),
+        )
+    store = request.app.state.artifact_store
+    source: str
+    figure: Figure
+    row_cap_applied = False
+    try:
+        if req.traces is not None:
+            source = "traces"
+            _assert_interactive_trace_bounds(req.traces)
+            # the engine's own structural validation first (unknown
+            # trace types, missing keys), then the constructors' own
+            # numeric validation (finite lists, equal lengths,
+            # rectangular z) — both surface verbatim as 422s
+            checked = Figure.from_json(
+                json.dumps({"data": req.traces, "layout": {}})
+            )
+            figure = Figure()
+            for trace in checked.traces:
+                if trace["type"] == "scatter":
+                    figure.add_scatter(
+                        trace["x"],
+                        trace["y"],
+                        str(trace["name"]),
+                        mode=str(trace.get("mode", "lines")),
+                        hovertext=trace.get("hovertext"),
+                    )
+                elif trace["type"] == "bar":
+                    figure.add_bar(
+                        trace["x"],
+                        trace["y"],
+                        str(trace["name"]),
+                        hovertext=trace.get("hovertext"),
+                    )
+                else:  # heatmap — from_json admitted only the three kinds
+                    figure.add_heatmap(trace["z"], trace["x"], trace["y"])
+            layout_args = {
+                key: layout_in[key]
+                for key in _INTERACTIVE_LAYOUT_KEYS
+                if key in layout_in
+            }
+            if layout_args:
+                figure.set_layout(**layout_args)
+        else:
+            source = "express"
+            assert (
+                req.dataset_id is not None
+                and req.express_kind is not None
+                and req.x is not None
+            )
+            dataset_store = request.app.state.dataset_store
+            dataset = dataset_store.get(req.dataset_id)
+            if dataset is None:
+                raise HTTPException(
+                    status_code=404, detail="Unknown dataset_id."
+                )
+            frame = dataset.frame
+            if len(frame) > _MAX_POINTS:
+                frame = frame.head(_MAX_POINTS)
+                row_cap_applied = True
+            figure = express_figure(
+                frame,
+                req.express_kind,
+                req.x,
+                y=req.y,
+                color=req.color,
+                template=req.template,
+                title=layout_in.get("title"),
+            )
+    except (DataValidationError, DependencyError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    try:
+        with tempfile.TemporaryDirectory(prefix="pharmaml-viz-") as tmp:
+            target = Path(tmp) / "interactive-figure.html"
+            # the engine's own log-axis honesty rides here: a log
+            # layout over non-positive data refuses (422), never clips
+            save_interactive_html(figure, target, title=req.title)
+            data = target.read_bytes()
+    except (DataValidationError, DependencyError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    digest = hashlib.sha256(data).hexdigest()
+    trace_types = sorted({str(trace["type"]) for trace in figure.traces})
+    record = store.register(
+        kind="figure",
+        filename="interactive-figure.html",
+        content_type=_CONTENT_TYPES[".html"],
+        data=data,
+        meta={
+            "family": "interactive",
+            "source": source,
+            "n_traces": len(figure.traces),
+            "trace_types": trace_types,
+            "html_sha256": digest,
+            **({"row_cap_applied": True} if row_cap_applied else {}),
+        },
+    )
+    return {
+        "source": source,
+        "figure": {
+            "data": json_safe(figure.traces),
+            "layout": json_safe(figure.layout),
+            # the round-trip pin: Figure.from_json(json).to_json() == json
+            "json": figure.to_json(),
+        },
+        "n_traces": len(figure.traces),
+        "trace_types": trace_types,
+        "html_sha256": digest,
+        "html_bytes": len(data),
+        **({"row_cap_applied": True} if row_cap_applied else {}),
+        "artifact": record.view(),
     }
 
 

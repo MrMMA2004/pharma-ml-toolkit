@@ -180,6 +180,9 @@ def test_md_rest_surface_covered() -> None:
         "/api/v1/md/enm": {"POST"},
         "/api/v1/md/pca": {"POST"},
         "/api/v1/md/study": {"POST"},
+        # MD-5 (r393) — the real trajectory file upload lane (the
+        # OPTIONAL MDAnalysis wheel, honestly degraded when absent)
+        "/api/v1/md/load": {"POST"},
     }, f"the md route surface drifted: {sorted(md_routes)}"
     for path, methods in md_routes.items():
         assert path in carried, f"{path} is not carried by the md client"
@@ -279,6 +282,9 @@ def test_xvg_enm_pca_study_requests_mirror_the_backend() -> None:
         "source", "n_frames", "seed", "n_residues", "noise",
         "drift_radians", "flexible_residues", "coords",
         "ligand", "protein",
+        # MD-5 (r393) — the session re-analysis lane over a trajectory
+        # uploaded through /md/load (source="session" + trajectory_id)
+        "trajectory_id",
     }, f"the plif DTO drifted: {sorted(plif_fields)}"
     cv_fields = _pydantic_fields(route, "CvRequest")
     assert _client_request_keys(client, "CvRequest") == cv_fields, (
@@ -288,6 +294,8 @@ def test_xvg_enm_pca_study_requests_mirror_the_backend() -> None:
         "source", "n_frames", "seed", "n_residues", "noise",
         "drift_radians", "flexible_residues", "coords",
         "definitions", "specs",
+        # MD-5 (r393) — the session re-analysis lane (same as plif)
+        "trajectory_id",
     }, f"the cv DTO drifted: {sorted(cv_fields)}"
     # the generated contract types carry all five request DTOs
     generated = _read(FRONTEND / "src" / "types" / "api.d.ts")
@@ -339,10 +347,16 @@ def test_response_view_keys_mirror_the_backend() -> None:
         "the contact-map view drifted from the route's own block"
     )
 
-    # the trajectory PCA block vs the route's own block
-    pca_block = re.search(r'"pca":\s*\{(.*?)\},\n', route, re.DOTALL)
-    assert pca_block is not None, "the route lost its pca block"
-    pca_keys = set(re.findall(r'"(\w+)":', pca_block.group(1)))
+    # the trajectory PCA block vs the route's own block — MD-5 (r393)
+    # split the construction in two: the multi-frame lane and the
+    # single-frame honest-degrade lane each assign ``pca_block``
+    pca_blocks = re.findall(
+        r"pca_block[^=\n]*= \{(.*?)\n        \}", route, re.DOTALL
+    )
+    assert len(pca_blocks) >= 2, "the route lost its pca block"
+    pca_keys: set[str] = set()
+    for block in pca_blocks:
+        pca_keys |= set(re.findall(r'"(\w+)":', block))
     assert _interface_keys(client, "TrajectoryPcaView") == pca_keys, (
         "the trajectory PCA view drifted from the route's own block"
     )

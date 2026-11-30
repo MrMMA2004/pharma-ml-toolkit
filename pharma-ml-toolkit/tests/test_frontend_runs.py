@@ -251,7 +251,7 @@ def test_the_contract_carries_the_two_new_paths() -> None:
     # 155 -> 157 by the r387 seventh 3-item set (the glossary path +
     # the system presets path); 157 -> 158 by the r388 DS-5 endpoint
     # preparation path
-    assert len(paths) == 169, (  # trued r393b: +3 the MD-5 md/load path + the PK-5 nlme/fit + nlme/diagnostics paths (166 at r392 -- the honest re-true)
+    assert len(paths) == 170, (  # trued r394: +1 the VIZ-5 visualization/interactive path (169 at r393 -- the honest re-true)
         "the contract must pin 148 paths (112 + the runs pair + the r351 "
         "quality path + the r352 diagnostics pair + the r358 part17 §5 "
         "multiresponse quartet + the r359 part17 §6 rsm septet + the "

@@ -1,3 +1,45 @@
+## [1.2.265] — 2026-11-30 — round 394 (the WORKFLOW_ENHANCEMENT_ROADMAP closes — the fourteenth and final set: VIZ-5, all 42 rows Implemented)
+
+- **VIZ-5 (the roadmap's row 42 — the figure-as-data / offline
+  interactive HTML export)**: the
+  `POST /api/v1/visualization/interactive` lane over the REAL
+  `viz/interactive.py` engine, both source lanes served: pasted
+  traces + layout (each trace validated through the engine's own
+  constructors — `Figure.from_json` for the structure, `add_scatter`
+  / `add_bar` / `add_heatmap` for the numeric verdicts, both
+  surfacing verbatim as 422s) and the express one-liner
+  (`express_figure`) over a registered dataset through the session's
+  own dataset bridge (scatter / line / bar / histogram, the colour
+  split, the server-side Freedman–Diaconis histogram binning, the
+  honest 5000-row cap noted in the meta). The answer carries the
+  figure JSON — the PlotlyFigure preview contract, reusing VIZ-4's
+  rendering, with the round-trip pin
+  `Figure.from_json(json).to_json() == json` held by test — and the
+  registered self-contained HTML artifact: deterministic bytes, no
+  CDN, no JavaScript, **byte-identical across identical requests**
+  (the sha256 fingerprint pinned by test — the row's own acceptance
+  clause). The layout vocabulary (the engine's six-field record) is
+  refused-not-dropped; the log-axis-over-non-positive-data verdict is
+  the SVG renderer's own; the route's own honest caps (12 traces,
+  5000 points per axis, 200 heatmap rows). The page's interactive
+  family: the two source chips, the editable traces-JSON sample lane,
+  the express dataset picker + kind chips + column inputs, the layout
+  fields with the template select and the log toggles, the inline
+  preview beside the determinism line and the HTML artifact download.
+  24 API tests (the determinism pin, the round-trip pin, the
+  self-contained-HTML content clauses, the express lanes, the honest
+  refusals) + the 7-clause vitest pair (which caught the
+  `handleGenerate` stale-closure — the dependency entries are now
+  pinned by the drift guard) + the drift guard
+  `tests/test_frontend_viz_interactive.py`. **With this row the
+  WORKFLOW_ENHANCEMENT_ROADMAP is complete — all 42 of 42 rows
+  Implemented.**
+- The release round: the v1.2.265 Windows release — the NSIS Setup
+  EXE + the WiX MSI built by the `windows-release.yml` pipeline on
+  the `windows-2022` runner (the tag-built release attaching the
+  installers, the manifest, the SBOM and the checksums) — the first
+  release since v1.2.244.
+
 ## [1.2.264] — 2026-11-30 — round 393 (the WORKFLOW_ENHANCEMENT_ROADMAP continues — the thirteenth 3-item set, three rows one after another: GEN-5 + PK-5 + MD-5)
 
 - **GEN-5 (the roadmap's row 39 — the SELFIES representation mode for

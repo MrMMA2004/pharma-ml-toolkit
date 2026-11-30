@@ -2407,34 +2407,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/pkpd/population-fit": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Population Fit
-         * @description PK-5: the NLME estimation lane over the REAL engine.
-         *
-         *     ``fit_population`` is the FOCEI-flavored joint-likelihood estimator
-         *     on the toolkit's own autograd tape; the records arrive from the
-         *     demo study (truth known -- the recovery block rides the answer),
-         *     a pasted NONMEM CSV, or a registered dataset (the row-aligned
-         *     column bridge).  The route pre-flights the doomed shapes in-request
-         *     (the DL-1 rule); the fit itself is a managed job by default (CPU
-         *     minutes per fit) with cancellation honored at the stage boundaries.
-         */
-        post: operations["population_fit_api_v1_pkpd_population_fit_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/pkpd/sensitivity": {
         parameters: {
             query?: never;
@@ -3106,6 +3078,31 @@ export interface paths {
         put?: never;
         /** Dose Accumulation */
         post: operations["dose_accumulation_api_v1_visualization_dose_accumulation_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/visualization/interactive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Interactive
+         * @description The VIZ-5 lane: the figure as data + the offline HTML export.
+         *
+         *     The engine's own determinism is the acceptance pin — the same
+         *     figure always exports the same bytes, so the ``html_sha256`` the
+         *     response carries is a stable fingerprint of the figure itself,
+         *     identical across two identical requests.
+         */
+        post: operations["interactive_api_v1_visualization_interactive_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5249,6 +5246,48 @@ export interface components {
             /** Trajectory Id */
             trajectory_id?: string | null;
         };
+        /**
+         * InteractiveFigureRequest
+         * @description The VIZ-5 figure-as-data request (the roadmap's row 42).
+         *
+         *     Exactly one source lane: raw ``traces`` + ``layout`` (the plotly
+         *     figure-as-data model — scatter/bar/heatmap traces validated through
+         *     the engine's own constructors) OR the express spec over a
+         *     registered dataset (``dataset_id`` + ``express_kind`` + the
+         *     ``x``/``y``/``color`` columns — ``express_figure``, the
+         *     plotly.express one-liner, server-side).
+         */
+        InteractiveFigureRequest: {
+            /** Color */
+            color?: string | null;
+            /** Dataset Id */
+            dataset_id?: string | null;
+            /** Express Kind */
+            express_kind?: ("scatter" | "line" | "bar" | "histogram") | null;
+            /** Layout */
+            layout?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Template
+             * @default plotly
+             * @enum {string}
+             */
+            template: "plotly" | "plotly_white" | "ggplot2" | "seaborn";
+            /**
+             * Title
+             * @default PharmaML interactive figure
+             */
+            title: string;
+            /** Traces */
+            traces?: {
+                [key: string]: unknown;
+            }[] | null;
+            /** X */
+            x?: string | null;
+            /** Y */
+            y?: string | null;
+        };
         /** IvBolusRequest */
         IvBolusRequest: {
             /** C0 */
@@ -6118,64 +6157,6 @@ export interface components {
             omega_variances?: number[] | null;
             /** Predicted */
             predicted?: number[] | null;
-        };
-        /**
-         * PopulationFitRequest
-         * @description PK-5: the NLME estimation request (``POST /pkpd/population-fit``).
-         */
-        PopulationFitRequest: {
-            /** Cmt Column */
-            cmt_column?: string | null;
-            /** Dataset Id */
-            dataset_id?: string | null;
-            /** Dose Column */
-            dose_column?: string | null;
-            /** Dv Column */
-            dv_column?: string | null;
-            /** Evid Column */
-            evid_column?: string | null;
-            /** Id Column */
-            id_column?: string | null;
-            /** Init */
-            init?: {
-                [key: string]: number;
-            } | null;
-            /**
-             * Iterations
-             * @default 400
-             */
-            iterations: number;
-            /**
-             * Lr
-             * @default 0.08
-             */
-            lr: number;
-            /**
-             * Mode
-             * @default job
-             * @enum {string}
-             */
-            mode: "job" | "sync";
-            /**
-             * N Subjects
-             * @default 12
-             */
-            n_subjects: number;
-            /** Records */
-            records?: string | null;
-            /**
-             * Seed
-             * @default 42
-             */
-            seed: number;
-            /**
-             * Source
-             * @default demo
-             * @enum {string}
-             */
-            source: "demo" | "paste" | "dataset";
-            /** Time Column */
-            time_column?: string | null;
         };
         /** PopulationRequest */
         PopulationRequest: {
@@ -11765,41 +11746,6 @@ export interface operations {
             };
         };
     };
-    population_fit_api_v1_pkpd_population_fit_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PopulationFitRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     sensitivity_api_v1_pkpd_sensitivity_post: {
         parameters: {
             query?: never;
@@ -12835,6 +12781,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["DoseAccumulationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    interactive_api_v1_visualization_interactive_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InteractiveFigureRequest"];
             };
         };
         responses: {

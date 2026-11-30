@@ -871,7 +871,7 @@ bridge and no `PlotlyFigure` usage.
 | Field | Entry |
 | --- | --- |
 | ID / Feature | VIZ-5 — Serve `viz/interactive.py`'s figure JSON + self-contained HTML export |
-| Current status | Partial (engine Implemented; route Missing) |
+| Current status | **Implemented** (round 394, v1.2.265) — the `POST /visualization/interactive` lane serves both sources: pasted traces + layout validated through the engine's own constructors, and the `express_figure` one-liner over a registered dataset; the figure JSON (the PlotlyFigure preview, reusing VIZ-4's rendering) + the deterministic self-contained HTML artifact (byte-identical across identical requests — the sha256 pin) |
 | Problem | `viz/interactive.py` implements the plotly figure-as-data model (`Figure.to_json`, `save_interactive_html` — deterministic bytes, no CDN) and `dashlite.py` the headless component/callback engine — none reachable from a route; the user cannot export an interactive (pan/zoom) figure that survives offline, only static PNG/SVG/TIFF/JPEG. |
 | Proposed solution | Add `POST /visualization/interactive` taking trace data + layout (or a session figure spec) and answering the figure JSON (for a PlotlyFigure preview, reusing VIZ-4's rendering) and the registered self-contained HTML artifact. Validation: the engine's own determinism (same figure → same sha256) becomes the acceptance pin. |
 | Scientific value | A study's figure stays inspectable decades later without the vendor's CDN — the module's own stated purpose, currently stranded engine-side. |
@@ -929,7 +929,7 @@ bridge and no `PlotlyFigure` usage.
 | 39 | GEN-5 | P3 | SELFIES representation mode — validity-by-construction, validation-gated. |
 | 40 | PK-5 | P3 | NLME estimation — the long pharmacometrics arc, recovery-test gated. |
 | 41 | MD-5 | P3 | Real trajectory file loading behind an optional MDAnalysis wheel, honestly degraded. |
-| 42 | VIZ-5 | P3 | Figure-as-data / offline interactive HTML export — determinism-pinned. |
+| 42 | VIZ-5 | P3 | **Implemented** (round 394, v1.2.265) — figure-as-data / offline interactive HTML export: the traces + express lanes over `viz/interactive.py`, determinism-pinned. |
 
 — execution log: **row 1 (DS-1) executed in round 373 at v1.2.246** — the
 strategy lane through `split_indices`, the two-pass group-honest val carve,
@@ -1909,3 +1909,31 @@ The thirteenth 3-item set (GEN-5 + PK-5 + MD-5) is now closed — 41 of
 the 42 rows are Implemented; VIZ-5 (#42, the figure-as-data / offline
 interactive HTML export) is the only row left. The next row is
 VIZ-5 — the fourteenth 3-item set opens (and closes) with it.
+
+— execution log: **row 42 (VIZ-5) executed in round 394 at v1.2.265** —
+the `POST /api/v1/visualization/interactive` lane over the REAL
+`viz/interactive.py` engine: the traces lane (each posted trace
+validated through the engine's own constructors — `Figure.from_json`
+for structure, `add_scatter`/`add_bar`/`add_heatmap` for the numeric
+verdicts, both surfacing verbatim as 422s) and the express lane
+(`express_figure` over the session's own dataset bridge — the
+plotly.express one-liner, server-side, with the honest 5000-row cap
+noted in the meta); the answer carries the figure JSON (the
+PlotlyFigure preview contract, reusing VIZ-4's rendering — the
+round-trip pin `Figure.from_json(json).to_json() == json` held by
+test) and the registered self-contained HTML artifact whose bytes are
+deterministic — **byte-identical across identical requests, the
+sha256 fingerprint pinned by test** (the row's own acceptance
+clause); the layout vocabulary (the engine's six-field record)
+refused-not-dropped, the log-axis-over-non-positive-data verdict the
+SVG renderer's own; the catalog's seventh family row; 24 API tests +
+the 7-clause vitest pair (which caught the `handleGenerate`
+stale-closure — the dependency entries are now pinned by the drift
+guard) + the drift guard `tests/test_frontend_viz_interactive.py`.
+
+**The fourteenth 3-item set closes the roadmap — all 42 of the 42
+rows are Implemented.** The WORKFLOW_ENHANCEMENT_ROADMAP is complete:
+every row from DS-1 through VIZ-5 executed end-to-end over the REAL
+engines, each with its own acceptance pins, honest-refusal lanes, and
+drift guards. No next row — the continuation instruction has no
+further rows to execute.

@@ -28,10 +28,11 @@ import {
   type ArtifactView,
 } from "@/services/artifacts/client";
 import { getEventStream } from "@/services/websocket/client";
-import { PlotlyFigure, type PlotTrace } from "@/components/charts/PlotlyFigure";
+import { PlotlyFigure, type PlotLayout, type PlotTrace } from "@/components/charts/PlotlyFigure";
 import {
   assertChemFigureBounds,
   assertDoseAccumulationPair,
+  assertInteractiveBounds,
   assertMdSeriesBounds,
   assertReportBounds,
   assertSeriesPairBounds,
@@ -44,6 +45,9 @@ import {
   type ChemFigureResponse,
   type ConcentrationProfileResponse,
   type DoseAccumulationResponse,
+  type InteractiveFigureOptions,
+  type InteractiveFigureResponse,
+  type InteractiveLayoutView,
   type JobProgressPayload,
   type ReportBodyView,
   type StatResponse,
@@ -93,6 +97,7 @@ type FamilyKey =
   | "concentration-profile"
   | "dose-accumulation"
   | "md-series"
+  | "interactive"
   | "table"
   | "report";
 
@@ -112,6 +117,16 @@ function isMatrixStatKind(kind: StatKind): kind is "clustermap" | "pairgrid" {
 type ExportFormat = "csv" | "tsv" | "xlsx" | "md" | "json" | "html";
 
 type FigureFormat = "PNG" | "SVG" | "TIFF" | "JPEG";
+
+/** The express lane's own kinds (``express_figure``'s vocabulary). */
+type ExpressKind = "scatter" | "line" | "bar" | "histogram";
+
+/** The VIZ-5 traces lane's editable sample (the engine's own docstring
+ * figure — a scatter + a bar, both fully valid). */
+const SAMPLE_TRACES_JSON = `[
+  {"type": "scatter", "name": "parabola", "mode": "markers", "x": [0, 1, 2, 3, 4], "y": [0, 1, 4, 9, 16]},
+  {"type": "bar", "name": "delta", "x": ["a", "b", "c"], "y": [3.0, 5.0, 2.0]}
+]`;
 
 /**
  * A realistic concentration-time series (the paste lane's own
@@ -398,6 +413,76 @@ interface PairPoint {
 }
 
 /**
+ * The VIZ-5 inline preview: the echoed figure-as-data traces rendered
+ * through the house PlotlyFigure (reusing VIZ-4's lane), the engine's
+ * own trace records passed through as plotly traces.
+ */
+function interactiveTraces(
+  result: InteractiveFigureResponse,
+): readonly PlotTrace[] {
+  return result.figure.data.map((trace): PlotTrace => ({
+    type: trace.type,
+    ...(trace.name === undefined || trace.name === null
+      ? {}
+      : { name: trace.name }),
+    ...(trace.mode === undefined ? {} : { mode: trace.mode }),
+    ...(trace.x === undefined ? {} : { x: trace.x as PlotTrace["x"] }),
+    ...(trace.y === undefined ? {} : { y: trace.y as PlotTrace["y"] }),
+    ...(trace.z === undefined ? {} : { z: trace.z as PlotTrace["z"] }),
+    ...(trace.hovertext === undefined
+      ? {}
+      : { hovertext: trace.hovertext }),
+  }));
+}
+
+/** Translate the engine's layout record into plotly's own axis
+ * vocabulary (the six-field record the engine validated). */
+function interactivePlotLayout(
+  layout: InteractiveLayoutView,
+): PlotLayout {
+  return {
+    hovermode: "closest",
+    ...(layout.title !== null ? { title: { text: layout.title } } : {}),
+    xaxis: {
+      ...(layout.x_title !== null
+        ? { title: { text: layout.x_title } }
+        : {}),
+      ...(layout.x_log ? { type: "log" } : {}),
+    },
+    yaxis: {
+      ...(layout.y_title !== null
+        ? { title: { text: layout.y_title } }
+        : {}),
+      ...(layout.y_log ? { type: "log" } : {}),
+    },
+  };
+}
+
+/** Parse the traces textarea as a JSON array of trace objects — a
+ * non-array or a non-object entry is a labeled client error, never a
+ * request that surprises the backend. */
+function parseTracesJson(text: string): Record<string, unknown>[] {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch (error) {
+    throw new Error(
+      "the traces lane is not valid JSON: " +
+        (error instanceof Error ? error.message : "unknown error"),
+    );
+  }
+  if (!Array.isArray(parsed)) {
+    throw new Error("the traces lane must be a JSON array of trace objects");
+  }
+  return parsed.map((trace, i) => {
+    if (typeof trace !== "object" || trace === null) {
+      throw new Error(`trace ${i} is not an object`);
+    }
+    return trace as Record<string, unknown>;
+  });
+}
+
+/**
  * Parse a pasted pair series — one `time conc` pair per line
  * (whitespace or comma separated; a header line is skipped). Every
  * malformed row is this parser's own labeled error, never a silent
@@ -669,6 +754,31 @@ export function VisualizationPage() {
   const [msXLabel, setMsXLabel] = useState("Time (ps)");
   const [msYLabel, setMsYLabel] = useState("RMSD (nm)");
   const [msFormat, setMsFormat] = useState<FigureFormat>("PNG");
+  // stage 3 (VIZ-5): the figure-as-data lane — pasted traces + layout,
+  // or the express one-liner over a registered dataset
+  const [interactiveSource, setInteractiveSource] = useState<
+    "traces" | "express"
+  >("traces");
+  const [tracesJsonText, setTracesJsonText] = useState(SAMPLE_TRACES_JSON);
+  const [interactiveTitle, setInteractiveTitle] = useState(
+    "PharmaML interactive figure",
+  );
+  const [interactiveLayoutTitle, setInteractiveLayoutTitle] =
+    useState("Study 42");
+  const [interactiveXTitle, setInteractiveXTitle] = useState("dose");
+  const [interactiveYTitle, setInteractiveYTitle] = useState("response");
+  const [interactiveXLog, setInteractiveXLog] = useState(false);
+  const [interactiveYLog, setInteractiveYLog] = useState(false);
+  const [interactiveTemplate, setInteractiveTemplate] = useState<
+    "plotly" | "plotly_white" | "ggplot2" | "seaborn"
+  >("plotly");
+  const [expressKind, setExpressKind] = useState<ExpressKind>("scatter");
+  const [expressDatasetId, setExpressDatasetId] = useState("");
+  const [expressX, setExpressX] = useState("");
+  const [expressY, setExpressY] = useState("");
+  const [expressColor, setExpressColor] = useState("");
+  const [interactiveResult, setInteractiveResult] =
+    useState<InteractiveFigureResponse | null>(null);
   const [tableFormat, setTableFormat] = useState<ExportFormat>("csv");
   const [tableFilename, setTableFilename] = useState("visualization-table");
   const [rpTitle, setRpTitle] = useState("PharmaML results");
@@ -1186,6 +1296,51 @@ export function VisualizationPage() {
         });
         setMsResult(result);
         rememberGenerated(result.artifact);
+      } else if (family === "interactive") {
+        const layout: Record<string, unknown> = {
+          template: interactiveTemplate,
+        };
+        if (interactiveLayoutTitle.trim() !== "") {
+          layout.title = interactiveLayoutTitle;
+        }
+        if (interactiveXTitle.trim() !== "") {
+          layout.x_title = interactiveXTitle;
+        }
+        if (interactiveYTitle.trim() !== "") {
+          layout.y_title = interactiveYTitle;
+        }
+        if (interactiveXLog) {
+          layout.x_log = true;
+        }
+        if (interactiveYLog) {
+          layout.y_log = true;
+        }
+        const interactiveOptions: InteractiveFigureOptions = {
+          traces:
+            interactiveSource === "traces"
+              ? parseTracesJson(tracesJsonText)
+              : null,
+          layout,
+          title: interactiveTitle,
+          datasetId:
+            interactiveSource === "express" ? expressDatasetId : null,
+          expressKind:
+            interactiveSource === "express" ? expressKind : null,
+          x: interactiveSource === "express" && expressX.trim() !== ""
+            ? expressX.trim()
+            : null,
+          y: interactiveSource === "express" && expressY.trim() !== ""
+            ? expressY.trim()
+            : null,
+          color: interactiveSource === "express" && expressColor.trim() !== ""
+            ? expressColor.trim()
+            : null,
+          template: interactiveTemplate,
+        };
+        assertInteractiveBounds("interactive", interactiveOptions);
+        const result = await vizApi.interactive(interactiveOptions);
+        setInteractiveResult(result);
+        rememberGenerated(result.artifact);
       } else if (family === "table") {
         const pair = parsePairSeries(pairText, "the time/conc lane");
         const rows = pair.map((p, i) => ({ index: i, time: p.time, conc: p.conc }));
@@ -1333,6 +1488,19 @@ export function VisualizationPage() {
     rpTables,
     rpTheme,
     rpTitle,
+    expressColor,
+    expressDatasetId,
+    expressKind,
+    expressX,
+    expressY,
+    interactiveLayoutTitle,
+    interactiveSource,
+    interactiveTemplate,
+    interactiveTitle,
+    interactiveXLog,
+    interactiveXTitle,
+    interactiveYLog,
+    interactiveYTitle,
     statBoot,
     statColor,
     statFormat,
@@ -1342,6 +1510,7 @@ export function VisualizationPage() {
     statResult,
     tableFilename,
     tableFormat,
+    tracesJsonText,
     valuesText,
     xText,
     xvgText,
@@ -1724,6 +1893,7 @@ export function VisualizationPage() {
                   ["concentration-profile", "Concentration-time profile"],
                   ["dose-accumulation", "Dose accumulation"],
                   ["md-series", "MD series (`.xvg`)"],
+                  ["interactive", "Interactive figure (traces / express → offline HTML)"],
                   ["table", "Table export"],
                   ["report", "HTML report (managed job)"],
                 ] as const
@@ -2012,6 +2182,162 @@ export function VisualizationPage() {
                   ))}
                 </div>
               </div>
+            ) : family === "interactive" ? (
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  {([
+                    ["traces", "pasted traces (scatter / bar / heatmap)"],
+                    ["express", "express over a registered dataset"],
+                  ] as const).map(([key, label]) => (
+                    <Button
+                      key={key}
+                      size="sm"
+                      variant={
+                        interactiveSource === key ? "default" : "outline"
+                      }
+                      onClick={() => setInteractiveSource(key)}
+                    >
+                      {label}
+                    </Button>
+                  ))}
+                </div>
+                {interactiveSource === "traces" ? (
+                  <label className="text-xs">
+                    <span className="text-[var(--color-muted-foreground)]">
+                      traces (a JSON array — the engine validates each
+                      through its own constructors; hovertext per point)
+                    </span>
+                    <textarea
+                      value={tracesJsonText}
+                      onChange={(event) => setTracesJsonText(event.target.value)}
+                      rows={7}
+                      spellCheck={false}
+                      className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1 font-mono text-xs"
+                    />
+                  </label>
+                ) : (
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    <label className="text-xs">
+                      <span className="text-[var(--color-muted-foreground)]">dataset</span>
+                      <select
+                        value={expressDatasetId}
+                        onChange={(event) =>
+                          setExpressDatasetId(event.target.value)
+                        }
+                        className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1 font-mono text-xs"
+                      >
+                        <option value="">— pick a registered dataset —</option>
+                        {bridgeDatasets.map((d) => (
+                          <option key={d.dataset_id} value={d.dataset_id}>
+                            {d.name || d.dataset_id}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <div className="flex flex-wrap items-end gap-1">
+                      {(["scatter", "line", "bar", "histogram"] as const).map(
+                        (kind) => (
+                          <Button
+                            key={kind}
+                            size="sm"
+                            variant={expressKind === kind ? "default" : "outline"}
+                            onClick={() => setExpressKind(kind)}
+                          >
+                            {kind}
+                          </Button>
+                        ),
+                      )}
+                    </div>
+                    <label className="text-xs">
+                      <span className="text-[var(--color-muted-foreground)]">x column</span>
+                      <input
+                        value={expressX}
+                        onChange={(event) => setExpressX(event.target.value)}
+                        className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1 font-mono text-xs"
+                      />
+                    </label>
+                    {expressKind !== "histogram" ? (
+                      <label className="text-xs">
+                        <span className="text-[var(--color-muted-foreground)]">y column</span>
+                        <input
+                          value={expressY}
+                          onChange={(event) => setExpressY(event.target.value)}
+                          className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1 font-mono text-xs"
+                        />
+                      </label>
+                    ) : null}
+                    <label className="text-xs">
+                      <span className="text-[var(--color-muted-foreground)]">color column (optional)</span>
+                      <input
+                        value={expressColor}
+                        onChange={(event) => setExpressColor(event.target.value)}
+                        className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1 font-mono text-xs"
+                      />
+                    </label>
+                  </div>
+                )}
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {[
+                    ["html page title", interactiveTitle, setInteractiveTitle],
+                    ["layout title", interactiveLayoutTitle, setInteractiveLayoutTitle],
+                    ["x title", interactiveXTitle, setInteractiveXTitle],
+                    ["y title", interactiveYTitle, setInteractiveYTitle],
+                  ].map(([label, value, setter]) => (
+                    <label key={String(label)} className="text-xs">
+                      <span className="text-[var(--color-muted-foreground)]">{String(label)}</span>
+                      <input
+                        value={String(value)}
+                        onChange={(event) =>
+                          (setter as (v: string) => void)(event.target.value)
+                        }
+                        className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1 font-mono text-xs"
+                      />
+                    </label>
+                  ))}
+                  <label className="text-xs">
+                    <span className="text-[var(--color-muted-foreground)]">template</span>
+                    <select
+                      value={interactiveTemplate}
+                      onChange={(event) =>
+                        setInteractiveTemplate(
+                          event.target.value as
+                            | "plotly"
+                            | "plotly_white"
+                            | "ggplot2"
+                            | "seaborn",
+                        )
+                      }
+                      className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1 font-mono text-xs"
+                    >
+                      {(["plotly", "plotly_white", "ggplot2", "seaborn"] as const).map(
+                        (name) => (
+                          <option key={name} value={name}>
+                            {name}
+                          </option>
+                        ),
+                      )}
+                    </select>
+                  </label>
+                  <div className="flex items-end gap-3 text-xs">
+                    <label className="flex items-center gap-1.5">
+                      <input
+                        type="checkbox"
+                        checked={interactiveXLog}
+                        onChange={(event) => setInteractiveXLog(event.target.checked)}
+                      />
+                      <span className="text-[var(--color-muted-foreground)]">x log</span>
+                    </label>
+                    <label className="flex items-center gap-1.5">
+                      <input
+                        type="checkbox"
+                        checked={interactiveYLog}
+                        onChange={(event) => setInteractiveYLog(event.target.checked)}
+                      />
+                      <span className="text-[var(--color-muted-foreground)]">y log</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
             ) : family === "table" ? (
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="text-xs">
@@ -2224,9 +2550,11 @@ export function VisualizationPage() {
                       ? "POST /api/v1/visualization/dose-accumulation"
                       : family === "md-series"
                         ? "POST /api/v1/visualization/md-series"
-                        : family === "table"
-                          ? "POST /api/v1/visualization/table"
-                          : "POST /api/v1/visualization/report"}
+                        : family === "interactive"
+                          ? "POST /api/v1/visualization/interactive"
+                          : family === "table"
+                            ? "POST /api/v1/visualization/table"
+                            : "POST /api/v1/visualization/report"}
               </span>
             </div>
             {runError ? <div className="mt-3"><ErrorBanner message={runError} /></div> : null}
@@ -2429,6 +2757,42 @@ export function VisualizationPage() {
                     artifact={msResult.artifact}
                     onDownload={handleDownload}
                     digest={digests[msResult.artifact.artifact_id] ?? null}
+                  />
+                </div>
+              </div>
+            ) : null}
+            {interactiveResult !== null ? (
+              <div className="mt-3 rounded-md border border-[var(--color-border)] p-3">
+                <p className="text-xs font-semibold text-[var(--color-foreground)]">
+                  interactive figure — {interactiveResult.n_traces} trace(s) ·{" "}
+                  {interactiveResult.trace_types.join(", ")} ·{" "}
+                  {interactiveResult.source} lane
+                </p>
+                <p className="mt-1 font-mono text-[11px] text-[var(--color-muted-foreground)]">
+                  sha256 {interactiveResult.html_sha256.slice(0, 16)}… ·{" "}
+                  {interactiveResult.html_bytes} B — byte-identical across
+                  identical requests (the engine&apos;s determinism pin)
+                  {interactiveResult.row_cap_applied
+                    ? " · the express lane capped the frame at 5000 rows"
+                    : ""}
+                </p>
+                <div className="mt-3">
+                  <PlotlyFigure
+                    data={interactiveTraces(interactiveResult)}
+                    layout={interactivePlotLayout(
+                      interactiveResult.figure.layout,
+                    )}
+                    height={280}
+                    ariaLabel="the exported interactive figure's own traces, inline"
+                  />
+                </div>
+                <div className="mt-2">
+                  <ArtifactRow
+                    artifact={interactiveResult.artifact}
+                    onDownload={handleDownload}
+                    digest={
+                      digests[interactiveResult.artifact.artifact_id] ?? null
+                    }
                   />
                 </div>
               </div>
