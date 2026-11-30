@@ -1732,8 +1732,10 @@ export interface paths {
          *     bundle the analyze route serves; the hbond / plif / cv lanes
          *     re-analyze the stored trajectory via ``source: "session"`` +
          *     ``trajectory_id``.  The upload rides the datasets lane's own
-         *     64 MiB cap and extension whitelist; the decode bounds (frames /
-         *     atoms / elements) live in :mod:`pharmaml.md.readers` and fail the
+         *     64 MiB cap and extension whitelist — those transport rules are
+         *     wheel-independent and answer FIRST; the dependency gate rides
+         *     the decode boundary, and the decode bounds (frames / atoms /
+         *     elements) live in :mod:`pharmaml.md.readers` and fail the
          *     request BEFORE the coordinates are materialised.
          */
         post: operations["load_trajectory_route_api_v1_md_load_post"];
