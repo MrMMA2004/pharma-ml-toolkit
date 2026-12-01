@@ -195,6 +195,13 @@
     test_samples_packaging 13, test_system_telemetry 9) over +4
     files (513 -> 517); collection re-measured live at the r402
     terminal, twice-stable. */
+/*  r403 re-true (measurement-last, part23 Stage B): 8,956 -> 8,991 --
+    +35 exactly the Stage-B additions (test_ml_pdf_reports 5,
+    test_docking_import 15, test_chemistry_compute_rejects 4,
+    +4 test_runs, +3 test_dl_architectures, +3
+    test_ml_predict_evaluation_curves, +1 test_md_load) over +3
+    files (517 -> 520); collection re-measured live at the r403
+    terminal. */
 export const SHIPPED_TEST_COUNT = 8991;
 
 /*  r366 (the part18 all-phases verification pass, the owner-directed
@@ -594,6 +601,10 @@ export const SHIPPED_COMPONENT_TEST_COUNT = 674;
     examples/samples_manifest.json, docs/QA/
     PART23_BASELINE_AND_REPRODUCTION.md); the walk and git ls-files
     agree at 2,019. */
+/*  r403 re-true (measurement-last): 2,019 -> 2,024 -- +5 exactly the
+    part23 Stage-B additions (src/pharmaml/api/ml_reports.py + the
+    three new API test files + the StructureImportLane vitest pair);
+    git ls-files agrees at 2,024. */
 export const SHIPPED_FILE_COUNT = 2024;
 
 /*  r399 re-true (measurement-last, the batch-2 round's final
@@ -962,6 +973,12 @@ export const SHIPPED_FILE_COUNT = 2024;
     regression suites + the samples manifest + the GPU telemetry lane
     + the baseline/reproduction document); the replica walk
     re-measured live at the r402 terminal. */
+/*  r403 re-true (measurement-last): 644,055 -> 646,555 (+2,500 = the
+    part23 Stage-B content: the descriptor GUI + docking import lanes,
+    the enriched evaluation block, the PDF report engine + its route,
+    the MD time-axis metadata, the DL training summary + GPU gates,
+    the re-executed notebooks + the doc close-outs); the replica walk
+    re-measured live at the r403 terminal. */
 export const SHIPPED_SOURCE_LINES = 646555;
 
 /*  r366-continuation re-true (measurement-last): the firing's
