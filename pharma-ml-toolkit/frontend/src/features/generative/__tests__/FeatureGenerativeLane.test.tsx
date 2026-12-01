@@ -255,8 +255,10 @@ describe("the GAN lane — train, sample, the parity report", () => {
     };
     jobsMocks.result.mockResolvedValue({ result: GAN_PRIOR_RESULT });
     render(<GenerativePage />);
-    // select the dataset via the registry row
-    const nameCell = await screen.findByText("demo");
+    // select the dataset via the registry row (the role-scoped cell
+    // query — the SELFIES-robustness lane's dataset select renders its
+    // own "demo" option, so the bare text query is ambiguous now)
+    const nameCell = await screen.findByRole("cell", { name: "demo" });
     const row = nameCell.closest("tr");
     expect(row).not.toBeNull();
     await user.click(row as HTMLElement);
@@ -289,7 +291,7 @@ describe("the GAN lane — train, sample, the parity report", () => {
     });
     generativeMocks.ganSample.mockResolvedValue(GAN_SAMPLE_RESULT);
     render(<GenerativePage />);
-    const nameCell = await screen.findByText("demo");
+    const nameCell = await screen.findByRole("cell", { name: "demo" });
     await user.click(nameCell.closest("tr") as HTMLElement);
     const trainButton = await screen.findByRole("button", {
       name: "Train the feature GAN",
@@ -323,7 +325,7 @@ describe("the diffusion lane — train and the reverse chain", () => {
     });
     generativeMocks.diffusionSample.mockResolvedValue(DIFFUSION_SAMPLE_RESULT);
     render(<GenerativePage />);
-    const nameCell = await screen.findByText("demo");
+    const nameCell = await screen.findByRole("cell", { name: "demo" });
     await user.click(nameCell.closest("tr") as HTMLElement);
     const trainButton = await screen.findByRole("button", {
       name: "Train the diffusion model",

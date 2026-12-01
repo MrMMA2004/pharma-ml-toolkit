@@ -57,6 +57,14 @@ vi.mock("@/services/websocket/client", () => ({
   }),
 }));
 
+// part23 §5.2 — the poses/PLIF inline charts render through the shared
+// PlotlyFigure; stubbed at the component boundary (the jsdom lane has
+// no canvas — the trace-data assertions live in the dedicated chart
+// suite over this same stub shape)
+vi.mock("@/components/charts/PlotlyFigure", () => ({
+  PlotlyFigure: () => <div data-testid="plotly-stub" />,
+}));
+
 vi.mock("@/services/artifacts/client", () => ({
   artifactsApi: { download: vi.fn() },
 }));
@@ -130,7 +138,7 @@ describe("the DOCK-4 figure lane of the Docking workspace", () => {
     ).toBeDisabled();
   });
 
-  it("plots the energy distribution over the parsed poses (the scan adapter)", async () => {
+  it("plots the energy distribution over the parsed poses (the scan adapter)", { timeout: 20000 }, async () => {
     render(<DockingPage />);
 
     await screen.findByRole("button", { name: /Plot energy distribution/ });
@@ -183,7 +191,7 @@ describe("the DOCK-4 figure lane of the Docking workspace", () => {
     expect(screen.getByText(/28642 B/)).toBeInTheDocument();
   });
 
-  it("fires the contact-map family over the parsed atom rows", async () => {
+  it("fires the contact-map family over the parsed atom rows", { timeout: 20000 }, async () => {
     render(<DockingPage />);
 
     await screen.findByRole("button", { name: /Plot contact map/ });

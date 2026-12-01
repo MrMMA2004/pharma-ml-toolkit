@@ -13,6 +13,14 @@ import { PlotlyFigure } from "@/components/charts/PlotlyFigure";
  * the crosshair modes), the §22.5 point-identity contract (a click
  * hands back the point's own customdata, never a position or index),
  * and the §23 resource rule (purge on unmount — no listener leaks).
+ *
+ * part23 §5.3 — the interactive point-inspection contract: the click
+ * payload now carries the trace identity (curveNumber + traceName), a
+ * trace marked `interactive: false` never reaches the callbacks (a
+ * reference-line click is never misattributed as a sample point),
+ * the hover lane fires the SAME payload on `plotly_hover`, and a
+ * heatmap cell click passes the [row, col] pointNumber through
+ * verbatim.
  */
 
 interface GraphDiv extends HTMLElement {
@@ -86,9 +94,23 @@ const SCATTER = [
   {
     type: "scatter",
     mode: "markers",
+    name: "samples",
     x: [1, 2, 3],
     y: [4, 5, 6],
     customdata: [{ smiles: "CCO" }, { smiles: "CCC" }, { smiles: "CCCC" }],
+  },
+];
+
+/** A two-trace figure: a sample trace plus a non-interactive y=x line. */
+const WITH_REFERENCE = [
+  ...SCATTER,
+  {
+    type: "scatter",
+    mode: "lines",
+    name: "y = x",
+    x: [0, 6],
+    y: [0, 6],
+    interactive: false,
   },
 ];
 
@@ -147,14 +169,191 @@ describe("PlotlyFigure", () => {
     const fire = plotlyState.clickHandlers.get("plotly_click");
     expect(fire).toBeDefined();
 
+    // the full part23 §5.3 payload: the §22.5 customdata identity
+    // PLUS the clicked trace's own identity
     fire!({
-      points: [{ pointNumber: 2, x: 3, y: 6, customdata: { smiles: "CCCC" } }],
+      points: [
+        {
+          curveNumber: 0,
+          pointNumber: 2,
+          x: 3,
+          y: 6,
+          customdata: { smiles: "CCCC" },
+        },
+      ],
     });
     expect(onPointSelect).toHaveBeenCalledWith({
       pointIndex: 2,
+      pointNumber: 2,
+      curveNumber: 0,
+      traceName: "samples",
       x: 3,
       y: 6,
       customdata: { smiles: "CCCC" },
+    });
+    // a payload without a curveNumber (a legacy/emitted event) still
+    // delivers the §22.5 identity — curveNumber/traceName read null,
+    // never a fabricated trace
+    fire!({
+      points: [{ pointNumber: 1, x: 2, y: 5, customdata: { smiles: "CCC" } }],
+    });
+    expect(onPointSelect).toHaveBeenCalledWith({
+      pointIndex: 1,
+      pointNumber: 1,
+      curveNumber: null,
+      traceName: null,
+      x: 2,
+      y: 5,
+      customdata: { smiles: "CCC" },
+    });
+  });
+
+  it("never delivers a click on an interactive:false trace (the reference-line guard)", async () => {
+    const onPointSelect = vi.fn();
+    render(
+      <PlotlyFigure
+        data={WITH_REFERENCE}
+        ariaLabel="chart"
+        onPointSelect={onPointSelect}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(plotlyState.reactCalls).toHaveLength(1);
+    });
+    const fire = plotlyState.clickHandlers.get("plotly_click");
+    expect(fire).toBeDefined();
+
+    // a click on curve 1 (the y = x reference line) is dropped before
+    // the callback — it can never be misattributed as a sample point
+    fire!({
+      points: [
+        { curveNumber: 1, pointNumber: 0, x: 0, y: 0, customdata: undefined },
+      ],
+    });
+    expect(onPointSelect).not.toHaveBeenCalled();
+
+    // the sample trace on the same figure still delivers normally
+    fire!({
+      points: [
+        {
+          curveNumber: 0,
+          pointNumber: 0,
+          x: 1,
+          y: 4,
+          customdata: { smiles: "CCO" },
+        },
+      ],
+    });
+    expect(onPointSelect).toHaveBeenCalledTimes(1);
+    expect(onPointSelect).toHaveBeenCalledWith(
+      expect.objectContaining({ curveNumber: 0, traceName: "samples" }),
+    );
+  });
+
+  it("fires the same payload contract on plotly_hover (the app-level hover lane)", async () => {
+    const onPointHover = vi.fn();
+    render(
+      <PlotlyFigure data={SCATTER} ariaLabel="chart" onPointHover={onPointHover} />,
+    );
+
+    await waitFor(() => {
+      expect(plotlyState.reactCalls).toHaveLength(1);
+    });
+    const fire = plotlyState.clickHandlers.get("plotly_hover");
+    expect(fire).toBeDefined();
+
+    fire!({
+      points: [
+        {
+          curveNumber: 0,
+          pointNumber: 1,
+          x: 2,
+          y: 5,
+          customdata: { smiles: "CCC" },
+        },
+      ],
+    });
+    expect(onPointHover).toHaveBeenCalledTimes(1);
+    expect(onPointHover).toHaveBeenCalledWith({
+      pointIndex: 1,
+      pointNumber: 1,
+      curveNumber: 0,
+      traceName: "samples",
+      x: 2,
+      y: 5,
+      customdata: { smiles: "CCC" },
+    });
+    // the hover lane applies the same interactive:false filter: a
+    // reference-line hover never reaches the callback either
+    const withReference = render(
+      <PlotlyFigure
+        data={WITH_REFERENCE}
+        ariaLabel="chart with reference"
+        onPointHover={onPointHover}
+      />,
+    );
+    await waitFor(() => {
+      expect(plotlyState.reactCalls).toHaveLength(2);
+    });
+    const fireReference = plotlyState.clickHandlers.get("plotly_hover");
+    fireReference!({
+      points: [
+        { curveNumber: 1, pointNumber: 1, x: 6, y: 6, customdata: undefined },
+      ],
+    });
+    expect(onPointHover).toHaveBeenCalledTimes(1);
+    withReference.unmount();
+  });
+
+  it("passes the heatmap cell's [row, col] pointNumber through verbatim", async () => {
+    const onPointSelect = vi.fn();
+    render(
+      <PlotlyFigure
+        data={[
+          {
+            type: "heatmap",
+            z: [
+              [1, 0],
+              [0, 2],
+            ],
+            x: ["a", "b"],
+            y: ["x", "y"],
+          },
+        ]}
+        ariaLabel="the confusion matrix heatmap"
+        onPointSelect={onPointSelect}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(plotlyState.reactCalls).toHaveLength(1);
+    });
+    const fire = plotlyState.clickHandlers.get("plotly_click");
+    expect(fire).toBeDefined();
+
+    // plotly heatmap clicks: pointNumber is the [row, col] pair, x/y
+    // carry the axis values — the pair must survive untouched
+    fire!({
+      points: [
+        {
+          curveNumber: 0,
+          pointNumber: [1, 0],
+          x: "a",
+          y: "y",
+          customdata: undefined,
+        },
+      ],
+    });
+    expect(onPointSelect).toHaveBeenCalledTimes(1);
+    expect(onPointSelect).toHaveBeenCalledWith({
+      pointIndex: null,
+      pointNumber: [1, 0],
+      curveNumber: 0,
+      traceName: null,
+      x: "a",
+      y: "y",
+      customdata: undefined,
     });
   });
 

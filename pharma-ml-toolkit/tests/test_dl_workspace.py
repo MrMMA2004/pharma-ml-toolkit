@@ -188,6 +188,11 @@ def test_network_catalog_fields_mirror_the_backend() -> None:
     assert emitted == {
         "network", "class", "module", "task", "engine", "defaults",
         "train_url",
+        # part23 Stage B §2.2 (r403): the catalog gained the honest GPU
+        # classification pair (gpu_support + device_param) and the
+        # per-network note + the classification task label; the r403
+        # re-export outran this mirror pin -- trued r404.
+        "gpu_support", "device_param", "note", "classification",
     }, f"the catalog dict changed shape: {sorted(emitted)}"
     for key in emitted:
         pattern = r'r\["' + re.escape(key) + r'"\]'

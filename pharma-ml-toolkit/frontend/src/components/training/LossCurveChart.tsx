@@ -15,18 +15,39 @@
  * that no lane publishes. Additional series (train/val accuracy,
  * learning-rate schedule, epoch duration) attach here the day their
  * lanes genuinely emit them.
+ *
+ * part23 §5.3 — interactive point inspection: a click on either line
+ * opens the detail line under the chart with the clicked epoch's own
+ * COMPLETE record (train loss, validation loss, and the best-val
+ * marker when that epoch's validation loss is the running best). The
+ * epoch comes from the point's own customdata — never the plot
+ * position — and a missing series reads as an honest "—". A new
+ * telemetry envelope set clears the detail.
  */
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { PlotlyFigure } from "@/components/charts/PlotlyFigure";
-import type { PlotTrace } from "@/components/charts/PlotlyFigure";
+import type { PlotPoint, PlotTrace } from "@/components/charts/PlotlyFigure";
 import type { TrainingMetricsPoint } from "@/services/dl/client";
 
 export interface LossCurveChartProps {
   readonly points: readonly TrainingMetricsPoint[];
 }
 
+/** One clicked epoch's own record (looked up by its customdata epoch). */
+interface EpochDetail {
+  readonly epoch: number;
+  readonly trainLoss: number | null;
+  readonly valLoss: number | null;
+  readonly bestSoFar: boolean;
+}
+
 export function LossCurveChart({ points }: LossCurveChartProps) {
+  const [detail, setDetail] = useState<EpochDetail | null>(null);
+  // part23 §5.3 — no stale detail across a new telemetry set
+  useEffect(() => {
+    setDetail(null);
+  }, [points]);
   const traces = useMemo<readonly PlotTrace[]>(() => {
     const series = (key: "train_loss" | "val_loss"): readonly {
       epoch: number;
@@ -65,6 +86,27 @@ export function LossCurveChart({ points }: LossCurveChartProps) {
       },
     ];
   }, [points]);
+  // part23 §5.3 — the click reads the point's own customdata epoch and
+  // hands back that epoch's COMPLETE telemetry record (both losses +
+  // the running-best marker the envelope carries); an unknown epoch
+  // or missing customdata changes nothing
+  const handlePointSelect = (point: PlotPoint): void => {
+    const data = point.customdata;
+    if (!Array.isArray(data) || data.length < 1) return;
+    const [epoch] = data as readonly unknown[];
+    if (typeof epoch !== "number" || !Number.isInteger(epoch)) return;
+    const record = points.find((p) => p.epoch === epoch);
+    if (record === undefined) return;
+    setDetail({
+      epoch: record.epoch,
+      trainLoss: record.train_loss,
+      valLoss: record.val_loss,
+      bestSoFar:
+        record.val_loss !== null &&
+        record.best_val !== null &&
+        record.val_loss === record.best_val,
+    });
+  };
   if (points.length < 2) {
     return (
       <p className="text-sm text-[var(--color-muted-foreground)]">
@@ -74,15 +116,26 @@ export function LossCurveChart({ points }: LossCurveChartProps) {
     );
   }
   return (
-    <PlotlyFigure
-      data={traces}
-      layout={{
-        xaxis: { title: { text: "epoch" } },
-        yaxis: { title: { text: "loss" } },
-        margin: { l: 56, r: 12, t: 8, b: 40 },
-      }}
-      height={260}
-      ariaLabel="the live train and validation loss per epoch"
-    />
+    <div>
+      <PlotlyFigure
+        data={traces}
+        layout={{
+          xaxis: { title: { text: "epoch" } },
+          yaxis: { title: { text: "loss" } },
+          margin: { l: 56, r: 12, t: 8, b: 40 },
+        }}
+        height={260}
+        ariaLabel="the live train and validation loss per epoch"
+        onPointSelect={handlePointSelect}
+      />
+      {detail !== null ? (
+        <p
+          className="mt-1 text-[11px] text-[var(--color-foreground)]"
+          aria-live="polite"
+        >
+          {`epoch ${detail.epoch} · train loss ${detail.trainLoss === null ? "—" : detail.trainLoss.toFixed(4)} · val loss ${detail.valLoss === null ? "—" : detail.valLoss.toFixed(4)}${detail.bestSoFar ? " · best validation loss so far (the envelope's own best_val)" : ""}`}
+        </p>
+      ) : null}
+    </div>
   );
 }

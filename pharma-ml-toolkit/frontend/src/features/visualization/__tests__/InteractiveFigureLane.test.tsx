@@ -110,8 +110,8 @@ vi.mock("@/services/websocket/client", () => ({
   getEventStream: () => ({ subscribe: () => () => undefined }),
 }));
 
-// the plotly chunk is stubbed at the component boundary (the chem
-// lane test's own pattern) — the interactive preview renders through it
+// the plotly chunk is stubbed at the component boundary (the md/dl
+// tests' own pattern) — the interactive preview renders through it
 vi.mock("@/components/charts/PlotlyFigure", () => ({
   PlotlyFigure: (props: { readonly ariaLabel: string }) => (
     <div data-testid="plotly-stub" aria-label={props.ariaLabel} />

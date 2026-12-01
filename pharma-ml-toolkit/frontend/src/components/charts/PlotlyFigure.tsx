@@ -26,6 +26,19 @@ import { useSettings } from "@/hooks/useSettings";
  * so the caller's inspector shows the REAL sample row, never the
  * plot position or an array index.
  *
+ * part23 §5.3 — the interactive point-inspection contract: the
+ * payload also carries the clicked trace's own identity
+ * (`curveNumber` + `traceName`) so a caller with MULTIPLE traces can
+ * never misattribute a reference line's click as a sample point. A
+ * trace may opt out entirely with `interactive: false` — its points
+ * then never reach `onPointSelect`/`onPointHover` at all (the y=x
+ * lines, the chance diagonals, the prevalence baselines). Heatmap
+ * cells deliver `pointNumber` as the `[row, col]` pair — it passes
+ * through verbatim (`pointIndex` stays the scalar lane for cartesian
+ * traces). `onPointHover` is the app-level hover lane for callers
+ * that want a stable hover summary panel beyond the native
+ * `hovertemplate` tooltip (which stays the default compact readout).
+ *
  * §23 resource rules — `Plotly.react` for updates (diffed, cheap),
  * `Plotly.Plots.resize` under a ResizeObserver, `Plotly.purge` on
  * unmount so no DOM listeners leak across workspace switches.
@@ -44,6 +57,14 @@ export interface PlotTrace {
   readonly orientation?: string;
   readonly showlegend?: boolean;
   readonly hovertemplate?: string;
+  /**
+   * part23 §5.3 — `false` marks a reference/decoration trace (a y=x
+   * line, a chance diagonal, a prevalence baseline): its points never
+   * reach `onPointSelect`/`onPointHover`, so a click on a reference
+   * line is never misattributed as a sample point. Absent means
+   * interactive.
+   */
+  readonly interactive?: boolean;
   readonly marker?: {
     readonly color?: string | readonly (string | number | null)[];
     readonly size?: number | readonly number[];
@@ -95,9 +116,25 @@ export interface PlotConfig {
   };
 }
 
-/** One selected point of a `plotly_click` (§22.5's payload). */
+/**
+ * One inspected point of a `plotly_click`/`plotly_hover` (§22.5's
+ * payload, extended by part23 §5.3 with the trace identity).
+ */
 export interface PlotPoint {
+  /** The scalar index into the trace's own arrays (null when the
+   *  event carries no scalar — heatmap cells ride `pointNumber`). */
   readonly pointIndex: number | null;
+  /**
+   * The raw `pointNumber`: a scalar for cartesian traces, the
+   * `[row, col]` pair for heatmap cells (row indexes the y axis,
+   * col the x axis — `z[row][col]`). Null when absent.
+   */
+  readonly pointNumber: number | readonly number[] | null;
+  /** The clicked trace's own index into `data` (part23 §5.3's
+   *  multi-trace guard; null when the event carried none). */
+  readonly curveNumber: number | null;
+  /** The clicked trace's own `name` (null when unnamed/unknown). */
+  readonly traceName: string | null;
   readonly x: unknown;
   readonly y: unknown;
   readonly customdata: unknown;
@@ -256,6 +293,14 @@ export interface PlotlyFigureProps {
   readonly config?: PlotConfig;
   /** §22.5 — a click hands the point's own customdata back. */
   readonly onPointSelect?: (point: PlotPoint) => void;
+  /**
+   * part23 §5.3 — the app-level hover lane: the SAME payload contract
+   * as `onPointSelect`, fired on `plotly_hover` (for callers that
+   * want a stable hover summary panel beyond the native
+   * `hovertemplate` tooltip). Non-interactive traces are filtered
+   * here exactly as they are for clicks.
+   */
+  readonly onPointHover?: (point: PlotPoint) => void;
   /** Fixed pixel height for the chart viewport. */
   readonly height?: number;
   /** The accessible description (role="img", aria-label). */
@@ -269,6 +314,7 @@ export function PlotlyFigure({
   layout,
   config,
   onPointSelect,
+  onPointHover,
   height = 280,
   ariaLabel,
   emptyHint = "No plottable rows yet — run the stage to chart its real result.",
@@ -289,10 +335,12 @@ export function PlotlyFigure({
     return Math.min(trace.x.length, trace.y.length) > 0;
   });
 
-  // the click handler rides a ref: a new closure must not re-mount
-  // the whole plot
+  // the click/hover handlers ride refs: a new closure must not
+  // re-mount the whole plot
   const selectRef = useRef(onPointSelect);
   selectRef.current = onPointSelect;
+  const hoverRef = useRef(onPointHover);
+  hoverRef.current = onPointHover;
 
   // §23 — purge the plotly DOM/listener surface on unmount (the
   // later-declared effect cleans up last, after the render effect's
@@ -412,25 +460,77 @@ export function PlotlyFigure({
       void plotly
         .react(div, resolvedTraces, resolvedLayout, effectiveConfig)
         .then(() => {
-          if (selectRef.current !== undefined) {
-            void div.removeAllListeners?.("plotly_click");
-            div.on?.("plotly_click", (payload: { points?: ReadonlyArray<Record<string, unknown>> }) => {
-              const point = payload.points?.[0];
-              if (point === undefined) return;
-              const index =
-                typeof point["pointNumber"] === "number"
-                  ? (point["pointNumber"] as number)
-                  : typeof point["pointIndex"] === "number"
-                    ? (point["pointIndex"] as number)
-                    : null;
-              selectRef.current?.({
-                pointIndex: index,
-                x: point["x"],
-                y: point["y"],
-                customdata: point["customdata"],
-              });
-            });
-          }
+          // part23 §5.3 — the shared point extraction for BOTH
+          // inspection lanes: the §22.5 customdata identity, the
+          // trace identity (curveNumber + name) for the multi-trace
+          // guard, and the heatmap [row, col] pointNumber passthrough.
+          // Returns null when the point belongs to a non-interactive
+          // trace — the event is then ignored entirely (a click on a
+          // reference line is never misattributed to a sample).
+          const extractPoint = (
+            point: Record<string, unknown>,
+          ): PlotPoint | null => {
+            const rawNumber = point["pointNumber"];
+            const rawIndex = point["pointIndex"];
+            const pointNumber: number | readonly number[] | null =
+              typeof rawNumber === "number"
+                ? rawNumber
+                : Array.isArray(rawNumber) &&
+                    rawNumber.every((part) => typeof part === "number")
+                  ? (rawNumber as readonly number[])
+                  : null;
+            // the scalar lane keeps §22.5's original behaviour: the
+            // scalar pointNumber, else a scalar pointIndex, else
+            // null (heatmap pairs carry no scalar)
+            const pointIndex: number | null =
+              typeof rawNumber === "number"
+                ? rawNumber
+                : typeof rawIndex === "number"
+                  ? rawIndex
+                  : null;
+            const rawCurve = point["curveNumber"];
+            const curveNumber =
+              typeof rawCurve === "number" ? rawCurve : null;
+            const trace: PlotTrace | undefined =
+              curveNumber !== null &&
+              curveNumber >= 0 &&
+              curveNumber < data.length
+                ? data[curveNumber]
+                : undefined;
+            if (trace !== undefined && trace.interactive === false) {
+              return null;
+            }
+            return {
+              pointIndex,
+              pointNumber,
+              curveNumber,
+              traceName: typeof trace?.name === "string" ? trace.name : null,
+              x: point["x"],
+              y: point["y"],
+              customdata: point["customdata"],
+            };
+          };
+          const register = (
+            event: "plotly_click" | "plotly_hover",
+            handlerRef: { readonly current?: (point: PlotPoint) => void },
+          ): void => {
+            if (handlerRef.current === undefined) return;
+            void div.removeAllListeners?.(event);
+            div.on?.(
+              event,
+              (payload: {
+                points?: ReadonlyArray<Record<string, unknown>>;
+              }) => {
+                const point = payload.points?.[0];
+                if (point === undefined) return;
+                const extracted = extractPoint(point);
+                if (extracted === null) return;
+                handlerRef.current?.(extracted);
+              },
+            );
+          };
+          register("plotly_click", selectRef);
+          register("plotly_hover", hoverRef);
         })
         .catch((error: unknown) => {
           setFailed(
@@ -477,6 +577,7 @@ export function PlotlyFigure({
       observer.disconnect();
       themeObserver.disconnect();
       void div.removeAllListeners?.("plotly_click");
+      void div.removeAllListeners?.("plotly_hover");
     };
     // the pages build trace arrays with useMemo from their result
     // state, so identity-keyed deps re-run on genuine changes only;

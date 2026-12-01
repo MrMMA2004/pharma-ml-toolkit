@@ -49,9 +49,11 @@ import {
   type LigandPdbqtResponse,
   type LigandRejectRow,
   type ObjectiveResponse,
+  type PlifRow,
   type PoseRmsdResponse,
   type ReceptorPrepareResponse,
   type VinaParseResponse,
+  type VinaPoseRow,
 } from "@/services/docking/client";
 import {
   Molecule3D,
@@ -59,11 +61,20 @@ import {
 } from "@/components/molecular3d/Molecule3D";
 import { GridBoxViewer } from "@/components/docking/GridBoxViewer";
 import {
+  SUGGESTED_SPACINGS,
+  spacingIssue,
+} from "@/services/docking/gridBox";
+import {
   BOND_INFERENCE_ATOM_LIMIT,
   inferDisplayBonds,
   parsePdbqtAtoms,
   type InferredBond,
 } from "@/services/molecular3d/pdbqt";
+import {
+  PlotlyFigure,
+  type PlotPoint,
+  type PlotTrace,
+} from "@/components/charts/PlotlyFigure";
 
 /**
  * The Molecular Docking workspace — part11 §11.5's complete sequential
@@ -724,6 +735,226 @@ function AtomRowsEditor({
   );
 }
 
+/**
+ * part23 §5.2 — the parsed Vina poses' own affinity profile as a REAL
+ * inline bar chart: one bar per mode (x = the mode, y = the affinity
+ * in kcal/mol), every bar carrying its full parsed record in
+ * `customdata` (mode, affinity, rmsd_ub, rmsd_lb — §22.5's identity
+ * contract) and a click rendering the pose's own record as a detail
+ * line under the chart, cleared on a new parse. The favorable
+ * negative affinities draw in the palette's red token (the app's
+ * --chart-3), the rare non-negative ones in the orange token — never
+ * indigo/blue. Poses whose affinity the parser could not read stay
+ * honestly absent from the bars (the table alongside carries them as
+ * "—").
+ */
+function PoseScoresFigure({ poses }: { poses: readonly VinaPoseRow[] }) {
+  // part23 §5.3 — the clicked pose's own parsed record
+  const [detail, setDetail] = useState<number | null>(null);
+  // no stale detail across a new parse
+  useEffect(() => {
+    setDetail(null);
+  }, [poses]);
+  const scored = useMemo(
+    () =>
+      poses.filter(
+        (pose) =>
+          typeof pose.affinity === "number" && Number.isFinite(pose.affinity),
+      ),
+    [poses],
+  );
+  const traces = useMemo<readonly PlotTrace[]>(
+    () => [
+      {
+        type: "bar",
+        name: "affinity (kcal/mol)",
+        x: scored.map((pose) => pose.mode),
+        y: scored.map((pose) => pose.affinity),
+        customdata: scored.map((pose) => [
+          pose.mode,
+          pose.affinity,
+          pose.rmsd_ub,
+          pose.rmsd_lb,
+        ]),
+        hovertemplate:
+          "mode %{customdata[0]} · affinity %{customdata[1]:.2f} kcal/mol" +
+          "<br>rmsd l.b. %{customdata[3]} · rmsd u.b. %{customdata[2]}<extra></extra>",
+        // the red token marks the favorable negative affinities; the
+        // orange token the rare non-negative ones (no indigo/blue)
+        marker: {
+          color: scored.map((pose) =>
+            (pose.affinity ?? 0) < 0 ? "var(--chart-3)" : "var(--chart-2)",
+          ),
+        },
+      },
+    ],
+    [scored],
+  );
+  const handlePointSelect = useCallback((point: PlotPoint): void => {
+    const data = point.customdata;
+    if (!Array.isArray(data) || data.length < 1) return;
+    const [mode] = data as readonly unknown[];
+    if (typeof mode !== "number" || !Number.isInteger(mode)) return;
+    setDetail(mode);
+  }, []);
+  if (scored.length === 0) {
+    return (
+      <p className="text-xs text-[var(--color-muted-foreground)]">
+        no pose carries a finite affinity — the bar chart draws only
+        from the values the parser actually read (the table above keeps
+        every parsed row)
+      </p>
+    );
+  }
+  const detailPose =
+    detail === null ? null : (scored.find((p) => p.mode === detail) ?? null);
+  return (
+    <div>
+      <PlotlyFigure
+        data={traces}
+        layout={{
+          xaxis: { title: { text: "mode" } },
+          yaxis: { title: { text: "affinity (kcal/mol)" } },
+          margin: { l: 56, r: 12, t: 8, b: 40 },
+        }}
+        height={220}
+        ariaLabel="the parsed poses' affinity per mode"
+        onPointSelect={handlePointSelect}
+      />
+      {detailPose !== null && detailPose.affinity !== null ? (
+        <p
+          className="mt-1 text-[11px] text-[var(--color-foreground)]"
+          aria-live="polite"
+        >
+          {`mode ${detailPose.mode} · affinity ${formatValue(detailPose.affinity)} kcal/mol · rmsd l.b. ${formatValue(detailPose.rmsd_lb)} · rmsd u.b. ${formatValue(detailPose.rmsd_ub)}`}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * part23 §5.2 — the contacts answer's own PLIF matrix as a REAL
+ * inline heatmap: rows the receptor residues, columns the backend's
+ * own interaction classes, z the per-residue per-class counts the
+ * route computed (never re-derived client-side). Every cell carries
+ * `[residue, class, count]` in its `customdata`; a cell click reads
+ * the clicked cell's `pointNumber` `[row, col]` pair (part23 §5.3's
+ * heatmap lane) and renders the interaction pair + count as a detail
+ * line, cleared on a new contacts answer. An empty PLIF table is the
+ * honest stated note — the pair table alongside stays the census.
+ */
+function PlifHeatmapFigure({
+  plif,
+  interactionClasses,
+}: {
+  plif: readonly PlifRow[];
+  interactionClasses: readonly string[];
+}) {
+  // part23 §5.3 — the clicked cell's own interaction pair + count
+  const [detail, setDetail] = useState<{ residue: string; interactionClass: string; count: number } | null>(
+    null,
+  );
+  // no stale detail across a new contacts answer
+  useEffect(() => {
+    setDetail(null);
+  }, [plif, interactionClasses]);
+  const residues = useMemo(() => plif.map((row) => row.residue), [plif]);
+  const z = useMemo(
+    () =>
+      plif.map((row) =>
+        interactionClasses.map(
+          (interactionClass) => Number(row[interactionClass] ?? 0),
+        ),
+      ),
+    [plif, interactionClasses],
+  );
+  const customdata = useMemo(
+    () =>
+      plif.map((row) =>
+        interactionClasses.map((interactionClass) => [
+          row.residue,
+          interactionClass,
+          Number(row[interactionClass] ?? 0),
+        ]),
+      ),
+    [plif, interactionClasses],
+  );
+  const traces = useMemo<readonly PlotTrace[]>(
+    () => [
+      {
+        type: "heatmap",
+        name: "PLIF counts",
+        x: [...interactionClasses],
+        y: residues,
+        z,
+        customdata,
+        hovertemplate: "%{y} × %{x}: %{z} contacts<extra></extra>",
+        colorscale: "Reds",
+        showscale: true,
+      },
+    ],
+    [interactionClasses, residues, z, customdata],
+  );
+  const handlePointSelect = useCallback(
+    (point: PlotPoint): void => {
+      // part23 §5.3 — the heatmap cell's own [row, col] pointNumber
+      // (row indexes the residues, col the interaction classes)
+      const cell = point.pointNumber;
+      if (!Array.isArray(cell) || cell.length < 2) return;
+      const [row, col] = cell;
+      if (typeof row !== "number" || typeof col !== "number") return;
+      const record = customdata[row]?.[col];
+      if (
+        !Array.isArray(record) ||
+        record.length < 3 ||
+        typeof record[0] !== "string" ||
+        typeof record[1] !== "string" ||
+        typeof record[2] !== "number"
+      ) {
+        return;
+      }
+      setDetail({
+        residue: record[0],
+        interactionClass: record[1],
+        count: record[2],
+      });
+    },
+    [customdata],
+  );
+  if (plif.length === 0 || interactionClasses.length === 0) {
+    return (
+      <p className="text-xs text-[var(--color-muted-foreground)]">
+        the route answered no PLIF rows — no heatmap is drawn (the
+        contacts table above stays the census of every real pair)
+      </p>
+    );
+  }
+  return (
+    <div>
+      <PlotlyFigure
+        data={traces}
+        layout={{
+          xaxis: { title: { text: "interaction class" }, tickangle: -30 },
+          yaxis: { title: { text: "receptor residue" } },
+          margin: { l: 64, r: 12, t: 8, b: 56 },
+        }}
+        height={260}
+        ariaLabel="the per-residue PLIF interaction-count heatmap"
+        onPointSelect={handlePointSelect}
+      />
+      {detail !== null ? (
+        <p
+          className="mt-1 text-[11px] text-[var(--color-foreground)]"
+          aria-live="polite"
+        >
+          {`${detail.residue} × ${detail.interactionClass}: ${detail.count} contacts`}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 export function DockingPage() {
   // stage 1 — the ligand list
   const [ligandText, setLigandText] = useState<string>(
@@ -815,6 +1046,10 @@ export function DockingPage() {
   // DOCK-1 — the AutoDock4 grid quantization riding the dock request
   // (vina ignores it — stated, never silent)
   const [gridSpacing, setGridSpacing] = useState(0.375);
+  // part23 §4.2 — the honest spacing validation: an invalid value
+  // blocks the request visibly, never silently discarded or defaulted
+  const spacingCheck = spacingIssue(gridSpacing);
+  const spacingProblem = spacingCheck.kind === "ok" ? null : spacingCheck;
   const [workers, setWorkers] = useState(1);
   const [dockSeed, setDockSeed] = useState(0);
   const [timeoutS, setTimeoutS] = useState(3600);
@@ -1224,6 +1459,10 @@ export function DockingPage() {
 
   // stage 6: the dock lane (job by default; sync answers directly)
   const handleDock = useCallback(async () => {
+    if (spacingProblem !== null) {
+      setDockError(spacingProblem.message);
+      return;
+    }
     if (ligands.length === 0 || receptorText.trim() === "") {
       return;
     }
@@ -1258,6 +1497,7 @@ export function DockingPage() {
       setDockBusy(false);
     }
   }, [
+    spacingProblem,
     ligands, receptorText, dockEngine, centerX, centerY, centerZ,
     sizeX, sizeY, sizeZ, gridSpacing, exhaustiveness, numModes, workers, dockSeed,
     timeoutS, dockMode,
@@ -1324,6 +1564,10 @@ export function DockingPage() {
   }, [campaignLigandsText]);
 
   const handleCampaignSubmit = useCallback(async () => {
+    if (spacingProblem !== null) {
+      setCampaignError(spacingProblem.message);
+      return;
+    }
     setCampaignBusy(true);
     setCampaignError(null);
     setCampaignJobId(null);
@@ -1373,6 +1617,7 @@ export function DockingPage() {
     dockSeed,
     timeoutS,
     campaignSkipExisting,
+    spacingProblem,
   ]);
 
   const handleCampaignResult = useCallback((result: unknown) => {
@@ -2827,17 +3072,47 @@ export function DockingPage() {
                     min={0.1}
                     max={2}
                     step={0.125}
-                    value={gridSpacing}
+                    value={Number.isFinite(gridSpacing) ? gridSpacing : ""}
                     aria-label="grid spacing"
+                    aria-invalid={spacingProblem !== null}
                     onChange={(event) =>
-                      setGridSpacing(Number(event.target.value))
+                      setGridSpacing(
+                        event.target.value === "" ? Number.NaN : Number(event.target.value),
+                      )
                     }
                     className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
                   />
+                  <span className="flex flex-wrap items-center gap-1 text-[10px] text-[var(--color-muted-foreground)]">
+                    suggested:
+                    {SUGGESTED_SPACINGS.map((value) => (
+                      <button
+                        key={value}
+                        type="button"
+                        onClick={() => setGridSpacing(value)}
+                        title={
+                          value === 0.375
+                            ? "the AutoGrid classic default"
+                            : `set spacing to ${value} Å`
+                        }
+                        className="rounded border border-[var(--color-border)] px-1.5 py-0.5 hover:bg-[var(--color-muted)]"
+                      >
+                        {value}
+                      </button>
+                    ))}
+                  </span>
                   <span className="text-[10px] text-[var(--color-muted-foreground)]">
                     npts = round(size / spacing) + 1 per axis — vina ignores
                     this (its box is sized in Å directly)
                   </span>
+                  {spacingProblem !== null ? (
+                    <span
+                      role="alert"
+                      className="text-[10px] font-medium text-[var(--color-destructive)]"
+                      data-testid="spacing-validation"
+                    >
+                      {spacingProblem.message}
+                    </span>
+                  ) : null}
                 </label>
                 <label className="flex flex-col gap-1">
                   exhaustiveness (1–64)
@@ -2904,11 +3179,21 @@ export function DockingPage() {
                     dockBusy ||
                     dockJobId !== null ||
                     ligands.length === 0 ||
-                    receptorText.trim() === ""
+                    receptorText.trim() === "" ||
+                    spacingProblem !== null
                   }
                 >
                   {dockBusy ? "submitting…" : "Dock ligands"}
                 </Button>
+                {spacingProblem !== null ? (
+                  <span
+                    role="alert"
+                    className="text-xs text-[var(--color-destructive)]"
+                  >
+                    the dock request is blocked until the grid spacing is valid
+                    — the value is never silently discarded
+                  </span>
+                ) : null}
                 <span className="text-xs text-[var(--color-muted-foreground)]">
                   POST /api/v1/docking/dock — {ligands.length} ligands ·
                   box {formatValue(centerX)}/{formatValue(centerY)}/
@@ -3251,6 +3536,17 @@ export function DockingPage() {
                       </tbody>
                     </table>
                   </div>
+                  {/* part23 §5.2 — the poses' own affinity profile as a
+                      REAL inline bar chart right beside the table (the
+                      table stays; the chart is the visual
+                      representation the phase demands, no longer a
+                      downloadable-artifact-only figure) */}
+                  <div className="mt-3">
+                    <p className="text-xs font-semibold text-[var(--color-foreground)]">
+                      pose scores — affinity per mode (kcal/mol)
+                    </p>
+                    <PoseScoresFigure poses={vinaResult.poses} />
+                  </div>
                 </div>
               ) : null}
               <div className="mt-3 flex flex-wrap items-end gap-3 border-t border-[var(--color-border)] pt-3">
@@ -3583,12 +3879,25 @@ export function DockingPage() {
                       </tbody>
                     </table>
                   </div>
-                  {contactsResult.plif.length > 0 ? (
-                    <div className="mt-3">
-                      <p className="text-xs text-[var(--color-muted-foreground)]">
-                        PLIF matrix — per-residue interaction counts (the
-                        backend&apos;s own classes + total)
-                      </p>
+                  {/* part23 §5.2 — the PLIF matrix as a REAL inline
+                      heatmap (cell click inspects the interaction
+                      pair, part23 §5.3's [row, col] lane); an empty
+                      PLIF table renders the figure's own honest note,
+                      the counts table only when rows exist — the
+                      plif-heatmap figure button below keeps its
+                      server-side artifact lane */}
+                  <div className="mt-3">
+                    <p className="text-xs text-[var(--color-muted-foreground)]">
+                      PLIF matrix — per-residue interaction counts (the
+                      backend&apos;s own classes + total)
+                    </p>
+                    <div className="mt-2">
+                      <PlifHeatmapFigure
+                        plif={contactsResult.plif}
+                        interactionClasses={contactsResult.interaction_classes}
+                      />
+                    </div>
+                    {contactsResult.plif.length > 0 ? (
                       <div className="mt-2 max-h-40 overflow-auto rounded-md border border-[var(--color-border)]">
                         <table className="w-full border-collapse text-xs">
                           <thead className="sticky top-0 bg-[var(--color-muted)]">
@@ -3635,8 +3944,8 @@ export function DockingPage() {
                           </tbody>
                         </table>
                       </div>
-                    </div>
-                  ) : null}
+                    ) : null}
+                  </div>
                 </div>
               ) : null}
               <div className="mt-3 flex flex-wrap items-end gap-3 border-t border-[var(--color-border)] pt-3">

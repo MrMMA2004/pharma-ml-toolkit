@@ -111,8 +111,65 @@ vi.mock("@/services/artifacts/client", () => ({
   parseArtifactView: vi.fn(),
 }));
 
+// part23 §5.2/§5.3 — the PlotlyFigure boundary probe (the GnnLane
+// convention, upgraded): every rendered figure registers its props by
+// ariaLabel so the trace-content assertions read the REAL payloads,
+// and each interactive trace exposes a select button that fires the
+// §5.3 payload with the point's own customdata
+const plotlyState = vi.hoisted(() => ({
+  figures: new Map<
+    string,
+    { readonly data: readonly Record<string, unknown>[] }
+  >(),
+}));
+
 vi.mock("@/components/charts/PlotlyFigure", () => ({
-  PlotlyFigure: () => <div data-testid="plotly-stub" />,
+  PlotlyFigure: (props: {
+    readonly data: readonly Record<string, unknown>[];
+    readonly ariaLabel: string;
+    readonly onPointSelect?: (point: {
+      pointIndex: number | null;
+      pointNumber: number | readonly number[];
+      curveNumber: number | null;
+      traceName: string | null;
+      x: unknown;
+      y: unknown;
+      customdata: unknown;
+    }) => void;
+  }) => {
+    plotlyState.figures.set(props.ariaLabel, { data: [...props.data] });
+    return (
+      <div>
+        <div data-testid="plotly-stub" data-aria-label={props.ariaLabel} />
+        {props.onPointSelect !== undefined
+          ? props.data.map((trace, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() =>
+                  props.onPointSelect?.({
+                    pointIndex: 0,
+                    pointNumber: 0,
+                    curveNumber: i,
+                    traceName:
+                      typeof trace["name"] === "string"
+                        ? trace["name"]
+                        : null,
+                    x: (trace["x"] as readonly unknown[] | undefined)?.[0],
+                    y: (trace["y"] as readonly unknown[] | undefined)?.[0],
+                    customdata: Array.isArray(trace["customdata"])
+                      ? trace["customdata"][0]
+                      : undefined,
+                  })
+                }
+              >
+                {`select-trace-${i}-point-0`}
+              </button>
+            ))
+          : null}
+      </div>
+    );
+  },
 }));
 
 const CATALOG = {
@@ -216,6 +273,7 @@ function completedJobView(jobId: string): JobView {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  plotlyState.figures.clear();
   jobState.snapshots = {};
   jobState.cancels = [];
   dlMocks.networks.mockResolvedValue(CATALOG);
@@ -320,6 +378,46 @@ describe("DLPage stage 7b — the DL-1 hyperparameter search lane", () => {
     // smaller-is-better objective column both ride the table
     expect(screen.getByText("0.9167")).toBeInTheDocument();
     expect(screen.getByText("-0.9167")).toBeInTheDocument();
+
+    // part23 §5.2 — the trial scores land as a REAL chart: one marker
+    // per trial over the study's own objective, the best trial marked
+    // by its own diamond trace
+    const tuneLabel =
+      "the tune search's objective value over 4 trials (smaller is better — the study's own convention)";
+    const figure = await waitFor(() => {
+      const f = plotlyState.figures.get(tuneLabel);
+      expect(f).toBeDefined();
+      return f!;
+    });
+    expect(figure.data).toHaveLength(2);
+    const trials = figure.data[0]!;
+    expect(trials["type"]).toBe("scatter");
+    expect(trials["x"]).toEqual([0, 1, 2, 3]);
+    expect(trials["y"]).toEqual([-0.75, -0.8333, -0.9167, -0.6667]);
+    expect(trials["customdata"]).toEqual([
+      [0, '{"learning_rate":0.031}'],
+      [1, '{"learning_rate":0.107}'],
+      [2, '{"learning_rate":0.2}'],
+      [3, '{"learning_rate":0.455}'],
+    ]);
+    expect(trials["hovertemplate"]).toContain(
+      "trial %{customdata[0]} · objective %{y:.4g} · %{customdata[1]}",
+    );
+    // the best trial is the argmin objective — trial 2
+    const best = figure.data[1]!;
+    expect(best["name"]).toBe("best trial");
+    expect(best["x"]).toEqual([2]);
+    expect(best["y"]).toEqual([-0.9167]);
+
+    // part23 §5.3 — a click names the trial's own configuration
+    await userEvent.click(
+      screen.getByRole("button", { name: "select-trace-1-point-0" }),
+    );
+    expect(
+      await screen.findByText(
+        'trial 2 · objective -0.9167 · params {"learning_rate":0.2}',
+      ),
+    ).toBeInTheDocument();
   });
 
   it("refuses a doomed search block pre-flight, no request fired", async () => {

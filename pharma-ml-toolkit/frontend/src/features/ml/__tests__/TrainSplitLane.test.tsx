@@ -86,8 +86,26 @@ vi.mock("@/services/artifacts/client", () => ({
   parseArtifactView: vi.fn(),
 }));
 
+// part23 §5.2 — the PlotlyFigure boundary probe (the GnnLane
+// convention, upgraded): every rendered figure registers its props by
+// ariaLabel so the trace-content assertions read the REAL payloads
+const plotlyState = vi.hoisted(() => ({
+  figures: new Map<
+    string,
+    { readonly data: readonly Record<string, unknown>[] }
+  >(),
+}));
+
 vi.mock("@/components/charts/PlotlyFigure", () => ({
-  PlotlyFigure: () => <div data-testid="plotly-stub" />,
+  PlotlyFigure: (props: {
+    readonly data: readonly Record<string, unknown>[];
+    readonly ariaLabel: string;
+  }) => {
+    plotlyState.figures.set(props.ariaLabel, { data: [...props.data] });
+    return (
+      <div data-testid="plotly-stub" data-aria-label={props.ariaLabel} />
+    );
+  },
 }));
 
 const DATASET: DatasetView = {
@@ -170,6 +188,7 @@ const TRAIN_RESULT = {
 
 beforeEach(() => {
   jobState.snapshots = {};
+  plotlyState.figures.clear();
   datasetsMocks.list.mockResolvedValue({ datasets: [DATASET] });
   datasetsMocks.view.mockResolvedValue(DATASET);
   mlMocks.trained.mockResolvedValue({ models: [] });
@@ -321,6 +340,26 @@ describe("the ML-3 split strategy lane of the Machine Learning workspace", () =>
       screen.getByText(/1 train groups · 1 held-out groups/),
     ).toBeInTheDocument();
     expect(jobsMocks.result).toHaveBeenCalledWith("job-1");
+
+    // part23 §5.2 — the carve's own split sizes land as a REAL bar
+    // chart (the response's sides block; no val side exists in this
+    // schema, so exactly two bars are drawn)
+    const carveLabel =
+      "the carve's split sizes: 8 train rows and 4 held-out rows";
+    const figure = await waitFor(() => {
+      const f = plotlyState.figures.get(carveLabel);
+      expect(f).toBeDefined();
+      return f!;
+    });
+    const bars = figure.data[0]!;
+    expect(bars["type"]).toBe("bar");
+    expect(bars["x"]).toEqual(["train", "held-out"]);
+    expect(bars["y"]).toEqual([8, 4]);
+    expect(bars["customdata"]).toEqual([
+      ["scaffold", "66.7% of 12 rows"],
+      ["scaffold", "33.3% of 12 rows"],
+    ]);
+    expect(bars["hovertemplate"]).toContain("strategy %{customdata[0]}");
   });
 
   it("keeps the group strategy gated until an explicit column is picked", async () => {
@@ -400,5 +439,12 @@ describe("the ML-3 split strategy lane of the Machine Learning workspace", () =>
       expect(screen.getByText(/mdl-ml300000001/)).toBeInTheDocument();
     });
     expect(screen.queryByText(/shared groups across the sides/)).toBeNull();
+    // the legacy result carries no split block — no carve chart either
+    // (never a fabricated split)
+    expect(
+      Array.from(plotlyState.figures.keys()).some((label) =>
+        label.startsWith("the carve's split sizes:"),
+      ),
+    ).toBe(false);
   });
 });

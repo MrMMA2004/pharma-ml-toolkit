@@ -92,6 +92,14 @@ vi.mock("@/services/artifacts/client", () => ({
   parseArtifactView: vi.fn(),
 }));
 
+// part23 §5.2 — the property-shift grouped bar chart renders through
+// the shared PlotlyFigure; stubbed at the component boundary (the
+// jsdom lane has no canvas — the trace-data assertions live in the
+// dedicated chart suite)
+vi.mock("@/components/charts/PlotlyFigure", () => ({
+  PlotlyFigure: () => <div data-testid="plotly-stub" />,
+}));
+
 const OPTIMIZE_SYNC = {
   mode: "sync",
   optimization: {

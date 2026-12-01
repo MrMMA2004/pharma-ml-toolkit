@@ -202,6 +202,11 @@
     test_ml_predict_evaluation_curves, +1 test_md_load) over +3
     files (517 -> 520); collection re-measured live at the r403
     terminal. */
+/*  r404 re-true (measurement-last): 8,991 / 520 UNCHANGED and
+    re-verified live (the --collect-only sum re-measured at the r404
+    terminal) -- part23 Stage C added vitest-only coverage (+46 over
+    103 files); the two modified pytest parity files changed anchors,
+    not counts. */
 export const SHIPPED_TEST_COUNT = 8991;
 
 /*  r366 (the part18 all-phases verification pass, the owner-directed
@@ -341,7 +346,14 @@ export const SHIPPED_TEST_COUNT = 8991;
     files in 128 s, the r395/r396 baseline unchanged (a workflow/
     docs round: no new component legs; the flags change no
     assertion). */
-export const SHIPPED_COMPONENT_TEST_COUNT = 674;
+/*  r404 re-true (measurement-last): 674 -> 735 (+61 = the r403
+    Stage-B drift the r403 round's three-pin sweep missed [+15: 689
+    over 99 files] + the part23 Stage-C additions [+46: the new
+    Docking/Generative/MD/AD/Loss chart families, the extended
+    PlotlyFigure + EvaluationCharts interaction contracts, the
+    box-first GridBoxViewer suite] over 103 files) -- the full suite
+    re-measured live at the r404 terminal, twice (735/735). */
+export const SHIPPED_COMPONENT_TEST_COUNT = 735;
 
 /*  r366 re-true: the vitest suite re-measured live at the r365
     terminal -- 346/346 over 39 files (54.36s). The r361-era pin 337
@@ -605,7 +617,13 @@ export const SHIPPED_COMPONENT_TEST_COUNT = 674;
     part23 Stage-B additions (src/pharmaml/api/ml_reports.py + the
     three new API test files + the StructureImportLane vitest pair);
     git ls-files agrees at 2,024. */
-export const SHIPPED_FILE_COUNT = 2024;
+/*  r404 re-true (measurement-last): 2,024 -> 2,037 (+13 = the five
+    new Stage-C vitest files [LossCurveChart, the MD + Generative
+    ResultCharts, PosePlifCharts, AdWilliamsScatterLane] + the
+    PART23_CHART_INTEGRATION_MATRIX.md deliverable + the eight r404
+    browser-evidence captures - the relocated ChemFigureFamilies test);
+    the replica walk re-measured live at the r404 terminal. */
+export const SHIPPED_FILE_COUNT = 2037;
 
 /*  r399 re-true (measurement-last, the batch-2 round's final
     measurement, twice-verified): 2,029 -> 2,015 -- the walk now
@@ -979,7 +997,13 @@ export const SHIPPED_FILE_COUNT = 2024;
     the MD time-axis metadata, the DL training summary + GPU gates,
     the re-executed notebooks + the doc close-outs); the replica walk
     re-measured live at the r403 terminal. */
-export const SHIPPED_SOURCE_LINES = 646555;
+/*  r404 re-true (measurement-last): 646,555 -> 646,949 (+394 = the
+    part23 Stage-C viewable content: the chart integration matrix, the
+    PART23 Stage-C close-out, the CHANGELOG entry, the trued registry
+    pins, the census regeneration; the .tsx chart work rides the
+    component-test pin, not the line walk); the replica walk
+    re-measured live at the r404 terminal. */
+export const SHIPPED_SOURCE_LINES = 646949;
 
 /*  r366-continuation re-true (measurement-last): the firing's
     close-out correction (the drift-guard figure 202 -> 130 and the

@@ -24,6 +24,7 @@ import {
 import { useJob } from "@/hooks/useJobTracking";
 import { jobsApi } from "@/services/jobs/client";
 import { ApiError } from "@/services/api/client";
+import { PlotlyFigure, type PlotTrace } from "@/components/charts/PlotlyFigure";
 import {
   chemistryApi,
   CHEMISTRY_MAX_SMILES,
@@ -52,6 +53,12 @@ import {
   artifactsApi,
   type ArtifactView,
 } from "@/services/artifacts/client";
+import {
+  assertChemFigureBounds,
+  vizApi,
+  type ChemFigureOptions,
+  type ChemFigureResponse,
+} from "@/services/visualization/client";
 import { api } from "@/services/api/client";
 import type { WorkspaceId } from "@/app/workspaces";
 import type { components } from "@/types/api.d";
@@ -86,6 +93,30 @@ interface StatResponse {
   readonly artifact: ArtifactView | null;
 }
 
+/**
+ * part23 §5.1 — pull a finite-number array out of the stat answer's
+ * own stats dict (the histogram kind's `centers` / `counts` bins —
+ * exactly the bars the backend figure drew), or null when the key is
+ * absent or malformed (never a fabricated bar).
+ */
+function statsNumberArray(
+  stats: Readonly<Record<string, unknown>>,
+  key: string,
+): readonly number[] | null {
+  const raw = stats[key];
+  if (!Array.isArray(raw) || raw.length === 0) {
+    return null;
+  }
+  const values: number[] = [];
+  for (const entry of raw) {
+    if (typeof entry !== "number" || !Number.isFinite(entry)) {
+      return null;
+    }
+    values.push(entry);
+  }
+  return values;
+}
+
 const ACCEPTED_SUFFIXES = ".csv,.tsv,.txt,.xlsx,.xls,.xlsm,.sdf,.mol,.smi,.gz";
 
 /**
@@ -114,6 +145,14 @@ const FP_KIND_LABELS: Readonly<
 };
 
 /**
+ * part23 §5.1 — the missing-value chart's bar cap: the worst 12
+ * columns with missing cells (the bound is stated beside the chart
+ * whenever it clips — the bounded view never masquerades as the
+ * whole frame, §17.3).
+ */
+const MISSING_CHART_MAX_COLUMNS = 12;
+
+/**
  * part23 §2.1 — the custom nBits entry: a whole number inside the
  * API's own 33..16384 bounds, or null (the honest invalid verdict).
  */
@@ -129,19 +168,24 @@ function parseNBitsCustom(raw: string): number | null {
   return value;
 }
 
-/** part23 §2.1 — the missing-value statistics over the previewed rows. */
+/**
+ * part23 §2.1 — the missing-value statistics over the previewed rows.
+ * part23 §5.1 widens `missingColumns` to every column that carries at
+ * least one missing cell (worst first) so the inline chart can draw
+ * one bar per column; the chip strip keeps its own 8-column cap.
+ */
 interface DescriptorMissingStats {
   readonly totalNulls: number;
   readonly columnsWithMissing: number;
-  readonly worst: readonly { readonly name: string; readonly count: number }[];
+  readonly missingColumns: readonly { readonly name: string; readonly count: number }[];
 }
 
 /**
  * part23 §2.1 — the descriptor frame's missing-value statistics over
  * the previewed rows: total null cells, the columns-with-missing
- * count, and the worst columns (name + count, capped at 8). A null
- * cell is the frame's NaN (the payload carries it as null); both
- * spellings count, never silently.
+ * count, and every column that carries missing values (name + count,
+ * worst first). A null cell is the frame's NaN (the payload carries
+ * it as null); both spellings count, never silently.
  */
 function descriptorMissingStats(frame: DescriptorFrame): DescriptorMissingStats {
   const isNull = (cell: unknown): boolean =>
@@ -158,15 +202,14 @@ function descriptorMissingStats(frame: DescriptorFrame): DescriptorMissingStats 
       }
     }
   }
-  const worst = frame.columns
+  const missingColumns = frame.columns
     .map((name, j) => ({ name, count: perColumn[j] ?? 0 }))
     .filter((entry) => entry.count > 0)
-    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
-    .slice(0, 8);
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
   return {
     totalNulls,
     columnsWithMissing: perColumn.filter((count) => count > 0).length,
-    worst,
+    missingColumns,
   };
 }
 
@@ -545,6 +588,27 @@ export function DatasetsPage({
   const [statResult, setStatResult] = useState<StatResponse | null>(null);
   const [vizError, setVizError] = useState<string | null>(null);
   const [vizBusy, setVizBusy] = useState(false);
+  // part23 §5.1 — the stat artifact's digest-verified download status
+  const [vizDigestStatus, setVizDigestStatus] = useState<string | null>(null);
+
+  // stage 7 (part23 §5.1) — the chemistry figures lane, relocated
+  // from the Visualization workspace: the chem figure families over
+  // a registered dataset (the figures belong to the dataset they
+  // describe). The route answers the registered figure artifact plus
+  // its honest meta — no inline arrays — so this lane renders the
+  // meta + the digest-verified download, never a fabricated preview.
+  const [chemKind, setChemKind] = useState<
+    "descriptor-distributions" | "similarity-heatmap" | "table-comparison"
+  >("descriptor-distributions");
+  const [chemDatasetId, setChemDatasetId] = useState("");
+  const [chemColumns, setChemColumns] = useState("");
+  const [chemSmilesColumn, setChemSmilesColumn] = useState("");
+  const [chemDatasetBId, setChemDatasetBId] = useState("");
+  const [chemIdColumn, setChemIdColumn] = useState("");
+  const [chemFigureBusy, setChemFigureBusy] = useState(false);
+  const [chemFigureError, setChemFigureError] = useState<string | null>(null);
+  const [chemFigureResult, setChemFigureResult] = useState<ChemFigureResponse | null>(null);
+  const [chemFigureDigestStatus, setChemFigureDigestStatus] = useState<string | null>(null);
 
   // stage 8: export
   const [exportFormat, setExportFormat] = useState<"csv" | "tsv" | "xlsx">("csv");
@@ -594,6 +658,16 @@ export function DatasetsPage({
     setSplitSmilesColumn("");
     setSplitGroupColumn("");
     setStatResult(null);
+    setVizDigestStatus(null);
+    // part23 §5.1 — the chemistry figures lane follows the selection
+    setChemDatasetId(datasetId);
+    setChemSmilesColumn("");
+    setChemColumns("");
+    setChemDatasetBId("");
+    setChemIdColumn("");
+    setChemFigureResult(null);
+    setChemFigureError(null);
+    setChemFigureDigestStatus(null);
     setExportArtifact(null);
     setDigestStatus(null);
     try {
@@ -609,6 +683,8 @@ export function DatasetsPage({
       setVizColumn(
         view.feature_names.find((name) => name !== view.target) ?? "",
       );
+      // part23 §5.1 — the chem figures lane rides the same guess
+      setChemSmilesColumn(guessed);
     } catch (error) {
       setSelected(null);
       setPreview(null);
@@ -668,6 +744,17 @@ export function DatasetsPage({
           setSplitSmilesColumn("");
           setSplitGroupColumn("");
           setStatResult(null);
+          setVizDigestStatus(null);
+          // part23 §5.1 — the chemistry figures lane retires with the
+          // selection it described
+          setChemDatasetId("");
+          setChemSmilesColumn("");
+          setChemColumns("");
+          setChemDatasetBId("");
+          setChemIdColumn("");
+          setChemFigureResult(null);
+          setChemFigureError(null);
+          setChemFigureDigestStatus(null);
           setExportArtifact(null);
           setDigestStatus(null);
         }
@@ -904,6 +991,18 @@ export function DatasetsPage({
           rowCount: descriptorFrame.rows.length,
           columnCount: descriptorFrame.columns.length,
         };
+
+  // part23 §5.1 — the missing-value chart's bars: every column with
+  // missing cells, worst first, bounded at 12 bars (reversed so the
+  // worst column renders at the top of the horizontal axis — plotly
+  // draws bottom-up); the bound is stated beside the chart whenever
+  // it clips
+  const missingChartColumns =
+    descriptorMissingSummary === null
+      ? []
+      : descriptorMissingSummary.missingColumns
+          .slice(0, MISSING_CHART_MAX_COLUMNS)
+          .reverse();
 
   /**
    * part23 §2.1 — the compute lanes' source resolver: the pulled
@@ -1175,6 +1274,54 @@ export function DatasetsPage({
     }
   }, [selectedId, testSize, valSize, stratify, randomState, splitStrategy, splitSmilesColumn, splitGroupColumn]);
 
+  // part23 §5.1 — the split diagnostics chart: one bar per side (the
+  // row counts), plus one grouped bar trace per target-balance label
+  // the report actually carries (a side without the label leaves an
+  // honest null gap, never a fabricated zero). Only what actually
+  // arrived — the traces mirror the report verbatim.
+  const splitChartTraces = useMemo<readonly PlotTrace[]>(() => {
+    if (splitReport === null) {
+      return [];
+    }
+    const names = Object.keys(splitReport.sides);
+    const traces: PlotTrace[] = [
+      {
+        type: "bar",
+        name: "rows",
+        x: names,
+        y: names.map((name) => splitReport.sides[name]?.rows ?? 0),
+        hovertemplate: "%{x}: %{y} rows<extra></extra>",
+      },
+    ];
+    const balanceLabels = new Set<string>();
+    for (const name of names) {
+      const balance = splitReport.sides[name]?.target_balance;
+      if (balance !== undefined) {
+        for (const label of Object.keys(balance)) {
+          balanceLabels.add(label);
+        }
+      }
+    }
+    for (const label of [...balanceLabels].sort()) {
+      traces.push({
+        type: "bar",
+        name: label,
+        x: names,
+        y: names.map(
+          (name) => splitReport.sides[name]?.target_balance?.[label] ?? null,
+        ),
+        hovertemplate: `%{x}: %{y} × ${label}<extra></extra>`,
+      });
+    }
+    return traces;
+  }, [splitReport]);
+
+  // part23 §5.1 — the side names for the chart's aria description
+  const splitSideNames = useMemo(
+    () => (splitReport === null ? [] : Object.keys(splitReport.sides)),
+    [splitReport],
+  );
+
   // stage 7: the backend's own statplots engine
   const handleStat = useCallback(async () => {
     if (selectedId === null || vizColumn === "") {
@@ -1219,6 +1366,7 @@ export function DatasetsPage({
             ? (artifact as ArtifactView)
             : null,
       });
+      setVizDigestStatus(null);
     } catch (error) {
       setStatResult(null);
       setVizError(describeError(error));
@@ -1226,6 +1374,154 @@ export function DatasetsPage({
       setVizBusy(false);
     }
   }, [selectedId, vizColumn]);
+
+  // part23 §5.1 — the stage-7 inline histogram: the stats dict's own
+  // `centers` / `counts` bins as one bar trace (exactly the bars the
+  // backend figure drew — no client-side re-binning); an answer
+  // without plottable bins renders the honest empty hint instead
+  const histogramTraces = useMemo<readonly PlotTrace[]>(() => {
+    if (statResult === null) {
+      return [];
+    }
+    const centers = statsNumberArray(statResult.stats, "centers");
+    const counts = statsNumberArray(statResult.stats, "counts");
+    if (centers === null || counts === null || centers.length !== counts.length) {
+      return [];
+    }
+    return [
+      {
+        type: "bar",
+        name: "count",
+        x: centers,
+        y: counts,
+        hovertemplate: "bin center %{x}: %{y} values<extra></extra>",
+      },
+    ];
+  }, [statResult]);
+
+  // part23 §5.1 — the stat figure artifact's digest-verified download
+  // (stage 8's own lane, mirrored): the registered figure is
+  // downloadable right where it registered
+  const handleStatDownload = useCallback(async () => {
+    if (statResult?.artifact == null) {
+      return;
+    }
+    setVizDigestStatus(null);
+    try {
+      const download = await artifactsApi.download(
+        statResult.artifact.artifact_id,
+      );
+      if (download.digest_verified === true) {
+        setVizDigestStatus(
+          `digest verified: ${download.actual_sha256?.slice(0, 16)}…`,
+        );
+      } else if (download.digest_verified === null) {
+        setVizDigestStatus(
+          "downloaded; local digest unavailable (insecure context) — the route's X-Artifact-SHA256 was received",
+        );
+      } else {
+        setVizDigestStatus(
+          "DIGEST MISMATCH — the downloaded bytes differ from the route's promise",
+        );
+      }
+      const url = URL.createObjectURL(download.blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = download.filename;
+      anchor.click();
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      setVizDigestStatus(describeError(error));
+    }
+  }, [statResult]);
+
+  // part23 §5.1 — the chemistry figures lane (relocated from the
+  // Visualization workspace): the same kinds, the same payload shape
+  // the removed lane sent, over the Datasets workflow's own registry.
+  // The pre-flight is the client's own route-mirrored bounds.
+  const handleChemFigure = useCallback(async () => {
+    if (chemFigureBusy) {
+      return;
+    }
+    setChemFigureBusy(true);
+    setChemFigureError(null);
+    setChemFigureResult(null);
+    setChemFigureDigestStatus(null);
+    try {
+      const options: ChemFigureOptions = {
+        kind: chemKind,
+        datasetId: chemDatasetId,
+        columns:
+          chemKind === "descriptor-distributions" && chemColumns.trim() !== ""
+            ? chemColumns
+                .split(",")
+                .map((column) => column.trim())
+                .filter((column) => column !== "")
+            : null,
+        // only the similarity kind reads a smiles column — the other
+        // kinds' payloads omit it, exactly like the route's own handler
+        smilesColumn:
+          chemKind === "similarity-heatmap" && chemSmilesColumn.trim() !== ""
+            ? chemSmilesColumn.trim()
+            : null,
+        bins: 25,
+        maxColumns: 9,
+        annotate: null,
+        datasetBId: chemDatasetBId.trim() === "" ? null : chemDatasetBId.trim(),
+        idColumn: chemIdColumn.trim() === "" ? null : chemIdColumn.trim(),
+        format: "PNG",
+        dpi: 150,
+      };
+      assertChemFigureBounds("chemistry figures", options);
+      setChemFigureResult(await vizApi.chem(options));
+    } catch (error) {
+      setChemFigureError(describeError(error));
+    } finally {
+      setChemFigureBusy(false);
+    }
+  }, [
+    chemFigureBusy,
+    chemKind,
+    chemDatasetId,
+    chemColumns,
+    chemSmilesColumn,
+    chemDatasetBId,
+    chemIdColumn,
+  ]);
+
+  // part23 §5.1 — the chem figure artifact's digest-verified download
+  const handleChemDownload = useCallback(async () => {
+    if (chemFigureResult === null) {
+      return;
+    }
+    setChemFigureDigestStatus(null);
+    try {
+      const download = await artifactsApi.download(
+        chemFigureResult.artifact.artifact_id,
+      );
+      if (download.digest_verified === true) {
+        setChemFigureDigestStatus(
+          `digest verified: ${download.actual_sha256?.slice(0, 16)}…`,
+        );
+      } else if (download.digest_verified === null) {
+        setChemFigureDigestStatus(
+          "downloaded; local digest unavailable (insecure context) — the route's X-Artifact-SHA256 was received",
+        );
+      } else {
+        setChemFigureDigestStatus(
+          "DIGEST MISMATCH — the downloaded bytes differ from the route's promise",
+        );
+      }
+      const url = URL.createObjectURL(download.blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = download.filename;
+      anchor.click();
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      setChemFigureDigestStatus(describeError(error));
+    }
+  }, [chemFigureResult]);
 
   // stage 8: export + the verified download
   const handleExport = useCallback(async () => {
@@ -2002,11 +2298,11 @@ export function DatasetsPage({
                             {descriptorMissingSummary.totalNulls} null cells ·{" "}
                             {descriptorMissingSummary.columnsWithMissing} of{" "}
                             {descriptorMissingSummary.columnCount} columns carry missing values
-                            {descriptorMissingSummary.worst.length > 0 ? " · worst columns:" : ""}
+                            {descriptorMissingSummary.missingColumns.length > 0 ? " · worst columns:" : ""}
                           </p>
-                          {descriptorMissingSummary.worst.length > 0 ? (
+                          {descriptorMissingSummary.missingColumns.length > 0 ? (
                             <div className="mt-1 flex flex-wrap gap-1">
-                              {descriptorMissingSummary.worst.map((entry) => (
+                              {descriptorMissingSummary.missingColumns.slice(0, 8).map((entry) => (
                                 <span
                                   key={entry.name}
                                   className="rounded bg-[var(--color-muted)] px-1.5 py-0.5 text-[10px] text-[var(--color-muted-foreground)]"
@@ -2016,6 +2312,64 @@ export function DatasetsPage({
                               ))}
                             </div>
                           ) : null}
+                          {/* part23 §5.1 — the missing-value plot: one
+                              horizontal bar per column that carries
+                              missing cells (worst first), the honest
+                              stated note when the frame carries none */}
+                          {missingChartColumns.length > 0 ? (
+                            <div className="mt-2">
+                              <PlotlyFigure
+                                data={[
+                                  {
+                                    type: "bar",
+                                    orientation: "h",
+                                    name: "missing cells",
+                                    x: missingChartColumns.map((entry) => entry.count),
+                                    y: missingChartColumns.map((entry) => entry.name),
+                                    customdata: missingChartColumns.map(
+                                      (entry) => [
+                                        entry.name,
+                                        entry.count,
+                                        descriptorMissingSummary.rowCount,
+                                      ],
+                                    ),
+                                    hovertemplate:
+                                      "%{customdata[0]}: %{customdata[1]} / %{customdata[2]} rows missing<extra></extra>",
+                                  },
+                                ]}
+                                layout={{
+                                  hovermode: "closest",
+                                  xaxis: { title: { text: "missing cells (count)" } },
+                                  yaxis: { title: { text: "column" } },
+                                  margin: { l: 140, r: 16, t: 24, b: 36 },
+                                }}
+                                height={Math.min(
+                                  320,
+                                  110 + missingChartColumns.length * 22,
+                                )}
+                                ariaLabel={
+                                  descriptorMissingSummary.missingColumns.length >
+                                  MISSING_CHART_MAX_COLUMNS
+                                    ? `the ${MISSING_CHART_MAX_COLUMNS} worst columns by missing cells (of ${descriptorMissingSummary.missingColumns.length}), horizontal bars`
+                                    : `the ${missingChartColumns.length} columns carrying missing cells, horizontal bars`
+                                }
+                                emptyHint="no columns carry missing values — nothing to plot"
+                              />
+                              {descriptorMissingSummary.missingColumns.length >
+                              MISSING_CHART_MAX_COLUMNS ? (
+                                <p className="mt-1 text-[11px] text-[var(--color-muted-foreground)]">
+                                  showing the worst {MISSING_CHART_MAX_COLUMNS} of{" "}
+                                  {descriptorMissingSummary.missingColumns.length}{" "}
+                                  columns with missing values — the computed-frame
+                                  export below carries the full table
+                                </p>
+                              ) : null}
+                            </div>
+                          ) : (
+                            <p className="mt-2 text-[11px] text-[var(--color-muted-foreground)]">
+                              no missing values detected — nothing to plot
+                            </p>
+                          )}
                         </div>
                       ) : null}
                     </div>
@@ -2507,6 +2861,38 @@ export function DatasetsPage({
                 order.
               </p>
             )}
+            {/* part23 §5.1 — the split diagnostics plot: the side sizes
+                as bars, plus one grouped bar trace per target-balance
+                label the report actually carries (a side without the
+                label leaves an honest gap, never a zero) */}
+            {splitReport !== null ? (
+              <div className="mt-4">
+                <p className="text-xs font-medium text-[var(--color-foreground)]">
+                  The split diagnostics — side sizes in rows
+                  {splitChartTraces.length > 1
+                    ? " + the target balance per class"
+                    : ""}
+                </p>
+                <div className="mt-2">
+                  <PlotlyFigure
+                    data={splitChartTraces}
+                    layout={{
+                      hovermode: "closest",
+                      barmode: "group",
+                      xaxis: { title: { text: "split side" } },
+                      yaxis: { title: { text: "rows (count)" } },
+                    }}
+                    height={240}
+                    ariaLabel={
+                      splitSideNames.length > 0
+                        ? `the split's side sizes in rows: ${splitSideNames.join(", ")}`
+                        : "the split's side sizes in rows"
+                    }
+                    emptyHint="the split answer carried no sides — nothing to plot"
+                  />
+                </div>
+              </div>
+            ) : null}
             {splitReport !== null && splitReport.group_census !== null ? (
               <div className="mt-2">
                 {splitReport.group_census.shared_groups.length === 0 ? (
@@ -2533,7 +2919,7 @@ export function DatasetsPage({
       <StageHeader
         index={7}
         title="Visualize"
-        hint="the backend's own statplots engine"
+        hint="the backend's own statplots engine + the chemistry figure families"
         icon={<FileSearch aria-hidden className="h-4 w-4" />}
       >
         <Card>
@@ -2566,23 +2952,224 @@ export function DatasetsPage({
                     </span>
                   ))}
                 </div>
+                {/* part23 §5.1 — the inline histogram: the stats dict's
+                    own `centers`/`counts` bins as one bar trace (the
+                    same bars the backend figure drew — no deferral, no
+                    client-side re-binning) */}
+                <div className="mt-3">
+                  <PlotlyFigure
+                    data={histogramTraces}
+                    layout={{
+                      hovermode: "closest",
+                      xaxis: {
+                        title: { text: `${vizColumn || "value"} (bin center)` },
+                      },
+                      yaxis: { title: { text: "count" } },
+                    }}
+                    height={260}
+                    ariaLabel={`the ${vizColumn || "column"} histogram's backend-computed bins, inline`}
+                    emptyHint="the stat answer carried no plottable bins — the registered figure artifact below is the rendering"
+                  />
+                </div>
                 {statResult.artifact !== null ? (
-                  <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                    figure artifact registered:{" "}
-                    {statResult.artifact.filename} (
-                    {statResult.artifact.size_bytes} bytes) — the
-                    Plotly-interactive rendering lands with the
-                    Visualization workspace row; the backend figure is
-                    downloadable from Export below.
-                  </p>
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <p className="text-xs text-[var(--color-muted-foreground)]">
+                      figure artifact registered:{" "}
+                      {statResult.artifact.filename} (
+                      {statResult.artifact.size_bytes} bytes) — the
+                      download rides the token-header lane and verifies
+                      the served digest.
+                    </p>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => void handleStatDownload()}
+                    >
+                      <ArrowDownToLine aria-hidden className="h-4 w-4" />
+                      Download {statResult.artifact.filename}
+                    </Button>
+                  </div>
+                ) : null}
+                {vizDigestStatus !== null ? (
+                  <p className="mt-2 text-xs font-medium text-[var(--color-foreground)]">{vizDigestStatus}</p>
                 ) : null}
               </div>
             ) : (
               <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
                 The stat engine computes the distribution&apos;s
-                statistics and registers a real figure artifact.
+                statistics and registers a real figure artifact — the
+                histogram&apos;s own bins render inline after the run.
               </p>
             )}
+          </CardContent>
+        </Card>
+        {/* part23 §5.1 — the chemistry figures lane, relocated from the
+            Visualization workspace: the chem figure families belong to
+            the dataset they describe, so they render here */}
+        <Card className="mt-4">
+          <CardHeader>
+            <CardTitle className="text-base">Chemistry figures</CardTitle>
+            <CardDescription>
+              The chem figure families over a registered dataset —
+              descriptor distributions, the Tanimoto similarity heatmap,
+              and the ligand-set comparison (a second dataset + an id
+              column). The route answers the registered figure artifact
+              plus its honest metadata; the engines render server-side
+              (matplotlib), so no inline arrays ride the response — this
+              lane routes to the digest-verified download instead of
+              fabricating a preview.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="flex flex-wrap items-end gap-3">
+              <div className="flex flex-wrap items-end gap-1">
+                {(
+                  [
+                    "descriptor-distributions",
+                    "similarity-heatmap",
+                    "table-comparison",
+                  ] as const
+                ).map((kind) => (
+                  <Button
+                    key={kind}
+                    size="sm"
+                    variant={chemKind === kind ? "default" : "outline"}
+                    onClick={() => setChemKind(kind)}
+                  >
+                    {kind}
+                  </Button>
+                ))}
+              </div>
+              <label className="text-xs text-[var(--color-muted-foreground)]">
+                registered dataset
+                <select
+                  value={chemDatasetId}
+                  onChange={(event) => setChemDatasetId(event.target.value)}
+                  className="mt-1 w-48 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+                >
+                  <option value="">— pick a registered dataset —</option>
+                  {datasets.map((entry) => (
+                    <option key={entry.dataset_id} value={entry.dataset_id}>
+                      {entry.name} · {entry.shape[0]} rows
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {chemKind === "similarity-heatmap" ? (
+                <label className="text-xs text-[var(--color-muted-foreground)]">
+                  smiles column (similarity-heatmap)
+                  <input
+                    value={chemSmilesColumn}
+                    onChange={(event) => setChemSmilesColumn(event.target.value)}
+                    placeholder="smiles"
+                    className="mt-1 w-44 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 font-mono text-xs"
+                  />
+                </label>
+              ) : null}
+              {chemKind === "descriptor-distributions" ? (
+                <label className="text-xs text-[var(--color-muted-foreground)]">
+                  columns (comma separated, optional)
+                  <input
+                    value={chemColumns}
+                    onChange={(event) => setChemColumns(event.target.value)}
+                    placeholder="MolWt, LogP"
+                    className="mt-1 w-44 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 font-mono text-xs"
+                  />
+                </label>
+              ) : null}
+              {chemKind === "table-comparison" ? (
+                <>
+                  <label className="text-xs text-[var(--color-muted-foreground)]">
+                    second dataset
+                    <select
+                      value={chemDatasetBId}
+                      onChange={(event) => setChemDatasetBId(event.target.value)}
+                      className="mt-1 w-48 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+                    >
+                      <option value="">— pick the other dataset —</option>
+                      {datasets.map((entry) => (
+                        <option key={entry.dataset_id} value={entry.dataset_id}>
+                          {entry.name} · {entry.shape[0]} rows
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="text-xs text-[var(--color-muted-foreground)]">
+                    id column (both tables)
+                    <input
+                      value={chemIdColumn}
+                      onChange={(event) => setChemIdColumn(event.target.value)}
+                      placeholder="mol_id"
+                      className="mt-1 w-44 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 font-mono text-xs"
+                    />
+                  </label>
+                </>
+              ) : null}
+              <Button
+                size="sm"
+                disabled={chemFigureBusy}
+                onClick={() => void handleChemFigure()}
+              >
+                {chemFigureBusy ? "Rendering figure…" : "Generate the figure"}
+              </Button>
+            </div>
+            <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
+              POST /api/v1/visualization/chem — the figure registers as a
+              real artifact; the kind&apos;s own inputs mirror the route
+              (a smiles column for the similarity heatmap, a columns
+              subset for the descriptor distributions, a second dataset
+              + id column for the comparison).
+            </p>
+            {datasets.length === 0 ? (
+              <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
+                No datasets registered yet — import one in the Import
+                stage to draw its chemistry figures.
+              </p>
+            ) : null}
+            {chemFigureError !== null ? (
+              <div className="mt-3"><ErrorBanner message={chemFigureError} /></div>
+            ) : null}
+            {chemFigureResult !== null ? (
+              <div className="mt-3 rounded-md border border-[var(--color-border)] bg-[var(--color-muted)]/40 p-3">
+                <p className="text-xs font-semibold text-[var(--color-foreground)]">
+                  {chemFigureResult.kind} — dataset {chemFigureResult.dataset_id}
+                  {chemFigureResult.n_valid_molecules !== null
+                    ? ` · ${chemFigureResult.n_valid_molecules} valid molecules`
+                    : ""}
+                  {chemFigureResult.molecule_cap !== null
+                    ? ` · cap ${chemFigureResult.molecule_cap}`
+                    : ""}
+                  {chemFigureResult.pool_size !== null
+                    ? ` · pool ${chemFigureResult.pool_size}`
+                    : ""}
+                  {chemFigureResult.dataset_b !== ""
+                    ? ` · vs ${chemFigureResult.dataset_b} on ${chemFigureResult.id_column}`
+                    : ""}
+                </p>
+                <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
+                  {chemFigureResult.kind === "descriptor-distributions"
+                    ? "the descriptor-distributions answer registers the rendered figure — no distribution arrays ride the response, so there is nothing to plot inline; the histograms themselves are the downloadable artifact:"
+                    : "the route answered with the registered figure artifact — no inline arrays ride the response, so the rendered figure is the downloadable artifact:"}{" "}
+                  {chemFigureResult.artifact.filename} (
+                  {chemFigureResult.artifact.size_bytes} bytes ·{" "}
+                  {chemFigureResult.artifact.content_type} · sha256{" "}
+                  {chemFigureResult.artifact.sha256.slice(0, 16)}…)
+                </p>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => void handleChemDownload()}
+                  >
+                    <ArrowDownToLine aria-hidden className="h-4 w-4" />
+                    Download {chemFigureResult.artifact.filename}
+                  </Button>
+                </div>
+                {chemFigureDigestStatus !== null ? (
+                  <p className="mt-2 text-xs font-medium text-[var(--color-foreground)]">{chemFigureDigestStatus}</p>
+                ) : null}
+              </div>
+            ) : null}
           </CardContent>
         </Card>
       </StageHeader>

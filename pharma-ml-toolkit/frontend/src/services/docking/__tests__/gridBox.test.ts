@@ -15,8 +15,10 @@ import {
   FAR_ORIGIN_ANGSTROM,
   formatCoord,
   REFERENCE_FRAME_NOTE,
+  spacingIssue,
   spacingNoteFor,
   SPACING_NOTE,
+  SUGGESTED_SPACINGS,
   UNIT_NOTE,
   validateGridBox,
   type GridBoxConfig,
@@ -192,8 +194,37 @@ describe("formatting + pinned notes", () => {
     expect(spacingNoteFor(0.75)).toContain("Grid spacing 0.75 Å");
     expect(spacingNoteFor(0.75)).toContain("npts = round(size / spacing) + 1");
     expect(spacingNoteFor(0.375)).toContain("Grid spacing 0.375 Å");
-    // a malformed spacing falls back to AutoDock's own default, stated
-    expect(spacingNoteFor(Number.NaN)).toContain("Grid spacing 0.375 Å");
+    // part23 §4.2: a malformed spacing is stated honestly — the
+    // request stays blocked, never silently defaulted to 0.375
+    expect(spacingNoteFor(Number.NaN)).toContain("not a valid number");
+    expect(spacingNoteFor(Number.NaN)).toContain("never silently defaulted");
+    expect(spacingNoteFor(0)).toContain("not a valid number");
+  });
+
+  it("validates the spacing range honestly (part23 §4.2 — never silently discarded)", () => {
+    expect(spacingIssue(0.375).kind).toBe("ok");
+    expect(spacingIssue(0.25).kind).toBe("ok");
+    expect(spacingIssue(2).kind).toBe("ok");
+    const nonFinite = spacingIssue(Number.NaN);
+    expect(nonFinite.kind).toBe("non-finite");
+    if (nonFinite.kind === "non-finite") {
+      expect(nonFinite.message).toContain("will not fire until it is");
+    }
+    const belowMin = spacingIssue(0.05);
+    expect(belowMin.kind).toBe("below-min");
+    if (belowMin.kind === "below-min") {
+      expect(belowMin.message).toContain("0.1 Å is not supported");
+    }
+    const aboveMax = spacingIssue(3);
+    expect(aboveMax.kind).toBe("above-max");
+    if (aboveMax.kind === "above-max") {
+      expect(aboveMax.message).toContain("too coarse");
+    }
+    // the suggested values are all in-range and include the classic default
+    for (const value of SUGGESTED_SPACINGS) {
+      expect(spacingIssue(value).kind).toBe("ok");
+    }
+    expect(SUGGESTED_SPACINGS).toContain(0.375);
   });
 
   it("pins the unit note (Å)", () => {

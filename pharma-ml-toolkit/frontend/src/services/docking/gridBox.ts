@@ -80,12 +80,59 @@ export const SPACING_NOTE =
 
 /** The live-spacing readout: the note names the exact value + the npts rule. */
 export function spacingNoteFor(spacing: number): string {
-  const value = Number.isFinite(spacing) && spacing > 0 ? spacing : 0.375;
+  if (!Number.isFinite(spacing) || spacing <= 0) {
+    return (
+      "Grid spacing is not a valid number — the dock request stays blocked " +
+      "until a finite positive spacing is set (never silently defaulted)."
+    );
+  }
   return (
-    `Grid spacing ${value} Å rides the dock request — AutoDock4 quantises ` +
+    `Grid spacing ${spacing} Å rides the dock request — AutoDock4 quantises ` +
     `the box to npts = round(size / spacing) + 1 per axis; vina ignores it ` +
     `(its box is sized in Å directly).`
   );
+}
+
+/**
+ * part23 §4.2 — the Manual Grid Box spacing validation contract. The
+ * dedicated spacing control must validate its allowed range and never
+ * silently discard the value (an invalid input blocks the request
+ * honestly rather than substituting an imagined default).
+ */
+export const SPACING_MIN_ANGSTROM = 0.1;
+export const SPACING_MAX_ANGSTROM = 2;
+
+/** Scientifically meaningful suggested values (Å): 0.375 is the AutoGrid classic default. */
+export const SUGGESTED_SPACINGS: readonly number[] = [0.25, 0.375, 0.5, 1];
+
+export type SpacingIssue =
+  | { readonly kind: "ok" }
+  | { readonly kind: "non-finite"; readonly message: string }
+  | { readonly kind: "below-min"; readonly message: string }
+  | { readonly kind: "above-max"; readonly message: string };
+
+/** The honest spacing validation (never a silent clamp, never a silent default). */
+export function spacingIssue(spacing: number): SpacingIssue {
+  if (!Number.isFinite(spacing)) {
+    return {
+      kind: "non-finite",
+      message:
+        "Grid spacing must be a finite number — the dock request will not fire until it is.",
+    };
+  }
+  if (spacing < SPACING_MIN_ANGSTROM) {
+    return {
+      kind: "below-min",
+      message: `Grid spacing below ${SPACING_MIN_ANGSTROM} Å is not supported — AutoDock4 grids commonly run 0.25–0.5 Å.`,
+    };
+  }
+  if (spacing > SPACING_MAX_ANGSTROM) {
+    return {
+      kind: "above-max",
+      message: `Grid spacing above ${SPACING_MAX_ANGSTROM} Å makes the AutoDock4 grid too coarse to resolve a binding site.`,
+    };
+  }
+  return { kind: "ok" };
 }
 
 /** The pinned unit note (Phase 9's "Show … units" rule). */

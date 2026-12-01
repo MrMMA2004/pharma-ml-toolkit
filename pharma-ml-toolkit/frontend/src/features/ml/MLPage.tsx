@@ -71,7 +71,9 @@ import {
   type KnnDomainResult,
   type KnnMetric,
   type ConformalClassificationResult,
+  type ConformalIntervalRow,
   type ConformalRegressionResult,
+  type DriftFeatureRow,
   type ModelEvaluationCatalog,
   type AdmetEndpointsResponse,
   type AdmetScoreResponse,
@@ -89,6 +91,7 @@ import {
   type MultiresponseModelView,
   type MultiresponsePredictResponse,
   type MultiresponseRegistryResponse,
+  type MultiresponseResidualBlock,
   type MultiresponseTrainResponse,
   type RsmContourResponse,
   type RsmDesignResponse,
@@ -109,6 +112,7 @@ import {
   type TrainedModelView,
   type WilliamsFrameRow,
   type WilliamsResultPayload,
+  type WilliamsTestRow,
   type WorkflowRunRecordView,
   type WorkflowRunsResponse,
   type WorkflowStepsResponse,
@@ -125,6 +129,7 @@ import {
 import type { components } from "@/types/api.d";
 import {
   PlotlyFigure,
+  type PlotPoint,
   type PlotTrace,
 } from "@/components/charts/PlotlyFigure";
 
@@ -4235,6 +4240,49 @@ export function MLPage() {
                     </p>
                   )
                 ) : null}
+                {/* part23 §5.2 — the carve's own split sizes as a real
+                    bar chart (the response's sides block; no val side
+                    exists in this schema, so none is drawn) */}
+                <div className="mt-2">
+                  <p className="mb-1 text-xs font-medium text-[var(--color-foreground)]">
+                    carve sizes — train versus held-out rows
+                  </p>
+                  <PlotlyFigure
+                    ariaLabel={`the carve's split sizes: ${trainedSplit.sides.train.rows} train rows and ${trainedSplit.sides.heldout.rows} held-out rows`}
+                    height={160}
+                    data={[
+                      {
+                        type: "bar",
+                        name: "rows",
+                        x: ["train", "held-out"],
+                        y: [
+                          trainedSplit.sides.train.rows,
+                          trainedSplit.sides.heldout.rows,
+                        ],
+                        customdata: [
+                          [
+                            trainedSplit.strategy,
+                            trainedSplit.n_rows > 0
+                              ? `${((trainedSplit.sides.train.rows / trainedSplit.n_rows) * 100).toFixed(1)}% of ${trainedSplit.n_rows} rows`
+                              : "share unknown",
+                          ],
+                          [
+                            trainedSplit.strategy,
+                            trainedSplit.n_rows > 0
+                              ? `${((trainedSplit.sides.heldout.rows / trainedSplit.n_rows) * 100).toFixed(1)}% of ${trainedSplit.n_rows} rows`
+                              : "share unknown",
+                          ],
+                        ],
+                        hovertemplate:
+                          "%{x}: %{y} rows · %{customdata[1]}" +
+                          " · strategy %{customdata[0]}<extra></extra>",
+                        marker: {
+                          color: ["var(--chart-1)", "var(--chart-4)"],
+                        },
+                      },
+                    ]}
+                  />
+                </div>
               </div>
             ) : null}
           </CardContent>
@@ -5057,58 +5105,71 @@ export function MLPage() {
                     {driftResult.summary.split("\n")[0]}
                   </p>
                   {driftResult.features.length > 0 ? (
-                    <div className="mt-2 max-h-64 overflow-y-auto rounded-md border border-[var(--color-border)]">
-                      <table className="w-full text-xs">
-                        <thead>
-                          <tr className="bg-[var(--color-muted)] text-left text-[var(--color-muted-foreground)]">
-                            <th className="px-2 py-1.5 font-medium">feature</th>
-                            <th className="px-2 py-1.5 font-medium">psi</th>
-                            <th className="px-2 py-1.5 font-medium">ks</th>
-                            <th className="px-2 py-1.5 font-medium">ks p</th>
-                            <th className="px-2 py-1.5 font-medium">ref mean</th>
-                            <th className="px-2 py-1.5 font-medium">cur mean</th>
-                            <th className="px-2 py-1.5 font-medium">direction</th>
-                            <th className="px-2 py-1.5 font-medium">verdict</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {driftResult.features.map((row) => (
-                            <tr
-                              key={row.feature}
-                              data-verdict={row.verdict}
-                              className={`border-t border-[var(--color-border)] ${
-                                row.verdict === "shifted"
-                                  ? "bg-[var(--color-destructive)]/15 font-medium text-[var(--color-foreground)]"
-                                  : row.verdict === "moderate"
-                                    ? "bg-[var(--color-muted)]/60"
-                                    : ""
-                              }`}
-                            >
-                              <td className="px-2 py-1.5">{row.feature}</td>
-                              <td className="px-2 py-1.5">{formatValue(row.psi)}</td>
-                              <td className="px-2 py-1.5">
-                                {row.ks_statistic === null
-                                  ? "—"
-                                  : formatValue(row.ks_statistic)}
-                              </td>
-                              <td className="px-2 py-1.5">
-                                {row.ks_pvalue === null
-                                  ? "—"
-                                  : formatValue(row.ks_pvalue)}
-                              </td>
-                              <td className="px-2 py-1.5">
-                                {formatValue(row.reference_mean)}
-                              </td>
-                              <td className="px-2 py-1.5">
-                                {formatValue(row.current_mean)}
-                              </td>
-                              <td className="px-2 py-1.5">{row.mean_direction}</td>
-                              <td className="px-2 py-1.5">{row.verdict}</td>
+                    <>
+                      <div className="mt-2">
+                        <p className="mb-1 text-xs font-medium text-[var(--color-foreground)]">
+                          PSI by feature (worst first) — the shape view;
+                          the table below stays the precise one
+                        </p>
+                        <PlotlyFigure
+                          ariaLabel={`the per-feature PSI horizontal bars over ${driftResult.features.length} shared numeric features`}
+                          height={240}
+                          data={buildDriftPsiTraces(driftResult.features)}
+                        />
+                      </div>
+                      <div className="mt-2 max-h-64 overflow-y-auto rounded-md border border-[var(--color-border)]">
+                        <table className="w-full text-xs">
+                          <thead>
+                            <tr className="bg-[var(--color-muted)] text-left text-[var(--color-muted-foreground)]">
+                              <th className="px-2 py-1.5 font-medium">feature</th>
+                              <th className="px-2 py-1.5 font-medium">psi</th>
+                              <th className="px-2 py-1.5 font-medium">ks</th>
+                              <th className="px-2 py-1.5 font-medium">ks p</th>
+                              <th className="px-2 py-1.5 font-medium">ref mean</th>
+                              <th className="px-2 py-1.5 font-medium">cur mean</th>
+                              <th className="px-2 py-1.5 font-medium">direction</th>
+                              <th className="px-2 py-1.5 font-medium">verdict</th>
                             </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
+                          </thead>
+                          <tbody>
+                            {driftResult.features.map((row) => (
+                              <tr
+                                key={row.feature}
+                                data-verdict={row.verdict}
+                                className={`border-t border-[var(--color-border)] ${
+                                  row.verdict === "shifted"
+                                    ? "bg-[var(--color-destructive)]/15 font-medium text-[var(--color-foreground)]"
+                                    : row.verdict === "moderate"
+                                      ? "bg-[var(--color-muted)]/60"
+                                      : ""
+                                }`}
+                              >
+                                <td className="px-2 py-1.5">{row.feature}</td>
+                                <td className="px-2 py-1.5">{formatValue(row.psi)}</td>
+                                <td className="px-2 py-1.5">
+                                  {row.ks_statistic === null
+                                    ? "—"
+                                    : formatValue(row.ks_statistic)}
+                                </td>
+                                <td className="px-2 py-1.5">
+                                  {row.ks_pvalue === null
+                                    ? "—"
+                                    : formatValue(row.ks_pvalue)}
+                                </td>
+                                <td className="px-2 py-1.5">
+                                  {formatValue(row.reference_mean)}
+                                </td>
+                                <td className="px-2 py-1.5">
+                                  {formatValue(row.current_mean)}
+                                </td>
+                                <td className="px-2 py-1.5">{row.mean_direction}</td>
+                                <td className="px-2 py-1.5">{row.verdict}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </>
                   ) : (
                     <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
                       the current frame shares no numeric feature with the
@@ -6851,6 +6912,38 @@ export function MLPage() {
                       rank {cfRegResult.rank}
                     </p>
                     {cfRegResult.intervals !== null ? (
+                      <div>
+                        <p className="text-xs font-medium text-[var(--color-foreground)]">
+                          interval plot — the prediction per test row with
+                          the conformal lower/upper bounds
+                        </p>
+                        <PlotlyFigure
+                          ariaLabel={`the split-conformal interval plot over ${cfRegResult.intervals.length} test rows`}
+                          height={260}
+                          data={buildConformalIntervalTraces(
+                            cfRegResult.intervals,
+                          )}
+                          emptyHint="No interval rows to chart."
+                          layout={{
+                            xaxis: { title: { text: "test row" } },
+                            yaxis: { title: { text: "prediction and bounds" } },
+                          }}
+                        />
+                        <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
+                          the response carries per-row lower/prediction/upper
+                          but no per-row actual labels — no actual points are
+                          drawn; the empirical coverage line below stays the
+                          aggregate answer, never a per-row verdict
+                        </p>
+                      </div>
+                    ) : (
+                      <p className="text-xs text-[var(--color-muted-foreground)]">
+                        the answer carries no per-row intervals — no interval
+                        plot is possible; the aggregate blocks below stay the
+                        honest summary
+                      </p>
+                    )}
+                    {cfRegResult.intervals !== null ? (
                       <div className="overflow-hidden rounded-lg border border-[var(--color-border)]">
                         <div className="max-h-56 overflow-auto">
                           <table className="w-full border-collapse text-xs" aria-label="conformal interval rows">
@@ -6997,6 +7090,12 @@ export function MLPage() {
                         rendered
                       </p>
                     ) : null}
+                    <p className="text-xs text-[var(--color-muted-foreground)]">
+                      label sets are categorical — no numeric lower/upper per
+                      row, so no interval plot exists for this lane; the
+                      empirical coverage line and the per-class table stay
+                      the honest summary
+                    </p>
                     {cfClsResult.empirical !== null ? (
                       <p className="text-xs text-[var(--color-foreground)]">
                         empirical coverage (never the guarantee):{" "}
@@ -7417,7 +7516,10 @@ export function MLPage() {
                   <p className="text-xs font-medium text-[var(--color-muted-foreground)]">
                     target correlation matrix (complete-case Pearson)
                   </p>
-                  <table className="mt-1 w-full text-xs">
+                  <MrCorrelationHeatmap
+                    matrix={mrResult.target_correlation_matrix}
+                  />
+                  <table className="mt-2 w-full text-xs">
                     <thead>
                       <tr>
                         <th className="text-left font-medium"> </th>
@@ -7485,7 +7587,19 @@ export function MLPage() {
                           y: mrResult.residuals.per_target[
                             mrResidualTarget
                           ].predicted,
-                          marker: { size: 5 },
+                          // §5.3 — the residual sample carries no row
+                          // names, so the test-row index is the honest
+                          // per-point identity; the residual block's own
+                          // arrays ride the rest of the payload
+                          customdata: buildMrResidualCustomdata(
+                            mrResult.residuals.per_target[mrResidualTarget],
+                          ),
+                          hovertemplate:
+                            "test row %{customdata[0]}" +
+                            "<br>actual %{x:.4g}" +
+                            "<br>predicted %{y:.4g}" +
+                            "<br>residual %{customdata[3]:.4g}<extra></extra>",
+                          marker: { size: 5, color: "var(--chart-1)" },
                         },
                         {
                           type: "scattergl",
@@ -7497,7 +7611,12 @@ export function MLPage() {
                           y: mrResult.residuals.per_target[
                             mrResidualTarget
                           ].actual,
-                          line: { dash: "dot" },
+                          // the §5.3 reference-trace contract: the y=x
+                          // line is decoration, never a sample point
+                          // (the neutral chart token, the parity-chart
+                          // convention — never a plotly default blue)
+                          interactive: false,
+                          line: { color: "var(--chart-5)", width: 1, dash: "dot" },
                         },
                       ]}
                     />
@@ -8491,6 +8610,12 @@ export function MLPage() {
                       x: rsmContourResult.factor_y.actual,
                       y: rsmContourResult.factor_x.actual,
                       z: rsmContourResult.z,
+                      // §5.3 — the hover names the real grid cell: both
+                      // factor values and the modelled response
+                      hovertemplate:
+                        `${rsmContourResult.factor_y.name} %{x:.4g}` +
+                        `<br>${rsmContourResult.factor_x.name} %{y:.4g}` +
+                        `<br>${rsmContourResult.z_name} %{z:.4g}<extra></extra>`,
                       colorscale: "Viridis",
                       colorbar: {
                         title: {
@@ -8962,22 +9087,287 @@ function TrainedModelCard({ model }: { model: TrainedModelView }) {
 }
 
 /**
+ * part23 §5.3 — one customdata slot as a number-or-null (a missing
+ * value stays missing, never a fabricated 0).
+ */
+function asNumberOrNull(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value)
+    ? value
+    : null;
+}
+
+/**
+ * part23 §5.2/§5.3 — the residual sample's per-point inspection
+ * payload: the test-row index (the block carries no row names, so the
+ * index is the honest identity), the actual, the predicted and the
+ * residual from the response's own aligned arrays.
+ */
+function buildMrResidualCustomdata(
+  block: MultiresponseResidualBlock,
+): readonly (readonly unknown[])[] {
+  return block.actual.map((value, i) => [
+    i,
+    value,
+    block.predicted[i] ?? null,
+    block.residual[i] ?? null,
+  ]);
+}
+
+/**
+ * part23 §5.2 — the target-correlation matrix as a REAL heatmap (the
+ * shape view; the table beside it stays the precise/accessible view —
+ * the defect was the text table as the chart's SUBSTITUTE). Both axes
+ * are target names, the diverging scale is pinned to the correlation
+ * range [-1, 1] on the app's own chart tokens, and a cell click rides
+ * the heatmap [row, col] pointNumber pair through the §5.3 contract:
+ * the panel names the REAL target pair and its Pearson r, never a
+ * plot coordinate. A new matrix clears the selection.
+ */
+function MrCorrelationHeatmap({
+  matrix,
+}: {
+  matrix: MultiresponseTrainResponse["target_correlation_matrix"];
+}) {
+  const [cell, setCell] = useState<{
+    readonly row: number;
+    readonly col: number;
+  } | null>(null);
+  const { traces, targets } = useMemo(() => {
+    const names = Object.keys(matrix);
+    return {
+      targets: names,
+      traces: [
+        {
+          type: "heatmap",
+          z: names.map((row) =>
+            names.map((col) => matrix[row]?.[col] ?? null),
+          ),
+          x: names,
+          y: names,
+          hovertemplate: "target %{y} × %{x}: r = %{z}<extra></extra>",
+          colorscale: [
+            [0, "var(--chart-3)"],
+            [0.5, "rgba(127, 127, 127, 0.10)"],
+            [1, "var(--chart-1)"],
+          ],
+          zmin: -1,
+          zmax: 1,
+          colorbar: { title: { text: "r", side: "right" } },
+        },
+      ] as readonly PlotTrace[],
+    };
+  }, [matrix]);
+  // §5.3 — no stale cell selection across a new matrix
+  useEffect(() => {
+    setCell(null);
+  }, [matrix]);
+  // a cell click maps the heatmap [row, col] pair through the target
+  // names; an out-of-range pair is ignored
+  const handlePointSelect = (point: PlotPoint): void => {
+    const pair = point.pointNumber;
+    if (!Array.isArray(pair) || pair.length !== 2) return;
+    const [row, col] = pair;
+    if (
+      typeof row !== "number" ||
+      typeof col !== "number" ||
+      !Number.isInteger(row) ||
+      !Number.isInteger(col) ||
+      row < 0 ||
+      col < 0 ||
+      row >= targets.length ||
+      col >= targets.length
+    ) {
+      return;
+    }
+    setCell({ row, col });
+  };
+  const detail = useMemo(() => {
+    if (cell === null) return null;
+    const rowName = targets[cell.row];
+    const colName = targets[cell.col];
+    // a stale cell against a shrunken target set renders no panel
+    // rather than a wrong pair
+    if (rowName === undefined || colName === undefined) return null;
+    const value = matrix[rowName]?.[colName] ?? null;
+    return {
+      rowName,
+      colName,
+      text:
+        value === null
+          ? `target ${rowName} × target ${colName}: r = null`
+          : `target ${rowName} × target ${colName}: r = ${value.toFixed(2)}`,
+    };
+  }, [cell, targets, matrix]);
+  return (
+    <div className="mt-2">
+      <PlotlyFigure
+        data={traces}
+        height={280}
+        ariaLabel={`the target correlation heatmap over ${targets.length} targets`}
+        emptyHint="No targets to correlate yet — run the train to chart the real matrix."
+        layout={{
+          xaxis: { title: { text: "target" }, constrain: "domain" },
+          yaxis: { autorange: "reversed" },
+          margin: { l: 64, r: 12, t: 8, b: 48 },
+        }}
+        onPointSelect={handlePointSelect}
+      />
+      {detail !== null ? (
+        <div
+          className="mt-2 rounded-md border border-[var(--color-border)] bg-[var(--color-muted)] p-3"
+          aria-live="polite"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-medium text-[var(--color-foreground)]">
+              {detail.text}
+            </p>
+            <Button size="sm" variant="outline" onClick={() => setCell(null)}>
+              Clear
+            </Button>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * part23 §5.2 — the drift verdicts as a REAL horizontal bar chart
+ * (worst PSI at the top — plotly draws y categories bottom-up, so the
+ * ascending sort lands the biggest bar first). The marker color rides
+ * the verdict on the app's own chart tokens, and the whole row (KS
+ * statistic, KS p-value, verdict) rides customdata so the §5.3 hover
+ * names the engine's own numbers, never just the bar length. A null
+ * KS statistic/p-value is shown as — (missing stays missing).
+ */
+function buildDriftPsiTraces(
+  features: readonly DriftFeatureRow[],
+): readonly PlotTrace[] {
+  const ordered = [...features].sort((a, b) => a.psi - b.psi);
+  return [
+    {
+      type: "bar",
+      orientation: "h",
+      name: "psi",
+      x: ordered.map((row) => row.psi),
+      y: ordered.map((row) => row.feature),
+      customdata: ordered.map((row) => [
+        row.feature,
+        row.psi,
+        row.ks_statistic ?? "—",
+        row.ks_pvalue ?? "—",
+        row.verdict,
+      ]),
+      hovertemplate:
+        "%{customdata[0]}<br>psi %{x:.4g}" +
+        "<br>ks %{customdata[2]} · ks p %{customdata[3]}" +
+        "<br>verdict %{customdata[4]}<extra></extra>",
+      marker: {
+        color: ordered.map((row) =>
+          row.verdict === "shifted"
+            ? "var(--chart-3)"
+            : row.verdict === "moderate"
+              ? "var(--chart-2)"
+              : "var(--chart-1)",
+        ),
+      },
+    },
+  ];
+}
+
+/**
+ * part23 §5.2 — the split-conformal interval rows as a REAL interval
+ * plot: the prediction as markers over the test-row index with the
+ * lower/upper bounds as dashed reference lines (interactive: false —
+ * a bound is decoration, never a sample point). The bounds and the
+ * prediction ride customdata so the §5.3 hover names the whole row.
+ */
+function buildConformalIntervalTraces(
+  intervals: readonly ConformalIntervalRow[],
+): readonly PlotTrace[] {
+  const xs = intervals.map((_, i) => i);
+  const bounds = {
+    type: "scatter",
+    mode: "lines",
+    x: xs,
+    interactive: false,
+    line: { color: "var(--chart-4)", width: 1.5, dash: "dot" },
+  };
+  return [
+    {
+      type: "scatter",
+      mode: "markers",
+      name: "prediction",
+      x: xs,
+      y: intervals.map((row) => row.prediction),
+      customdata: intervals.map((row, i) => [
+        i,
+        row.lower,
+        row.prediction,
+        row.upper,
+      ]),
+      hovertemplate:
+        "test[%{customdata[0]}]" +
+        "<br>prediction %{customdata[2]:.4g}" +
+        "<br>interval [%{customdata[1]:.4g}, %{customdata[3]:.4g}]<extra></extra>",
+      marker: { color: "var(--chart-1)", size: 7 },
+    },
+    { ...bounds, name: "lower bound", y: intervals.map((row) => row.lower) },
+    { ...bounds, name: "upper bound", y: intervals.map((row) => row.upper) },
+  ];
+}
+
+/**
  * §24.2.B — the query-distance scatter: every query compound by its
  * kNN distance (x) against the predicted value (y), in-domain and
  * out-of-domain as distinct categories, with the analysis&apos;s own
  * distance threshold drawn as the reference line. §24.2.C rides the
  * same frame when the bootstrap uncertainty ran: the prediction_sd
  * values with their threshold.
+ *
+ * part23 §5.3 — interactive point inspection: the customdata carries
+ * the compound&apos;s stable identity (name, verdicts, kNN distance,
+ * predicted value, prediction sd), so a click on EITHER chart opens
+ * the compound detail panel under the section — never a plot
+ * coordinate. A new frame clears the selection.
  */
+interface AdPointDetail {
+  readonly name: string;
+  readonly verdict: string;
+  readonly knn: number | null;
+  readonly predicted: number | null;
+  readonly sd: number | null;
+}
+
 function ADQueryScatter({
   analysis,
 }: {
   analysis: ADAnalyzeResult["analysis"];
 }) {
   const frame = analysis.frame;
+  const [detail, setDetail] = useState<AdPointDetail | null>(null);
   const hasUncertainty = frame.some(
     (row) => row.prediction_sd !== null && row.knn_distance !== null,
   );
+  // §5.3 — no stale selection across a new analysis frame
+  useEffect(() => {
+    setDetail(null);
+  }, [frame]);
+  // §5.3 — a click maps the point's own customdata (the compound's
+  // stable identity) into the compound detail panel
+  const handlePointSelect = useCallback((point: PlotPoint): void => {
+    const data = point.customdata;
+    if (!Array.isArray(data) || data.length < 7) return;
+    const [name, verdict, , , knn, predicted, sd] = data;
+    if (typeof name !== "string") return;
+    setDetail({
+      name,
+      verdict: String(verdict),
+      knn: asNumberOrNull(knn),
+      predicted: asNumberOrNull(predicted),
+      sd: asNumberOrNull(sd),
+    });
+  }, []);
   const domainTraces = useMemo<readonly PlotTrace[]>(() => {
     const inside = frame.filter((row) => row.inside_ad === true);
     const outside = frame.filter((row) => row.inside_ad !== true);
@@ -8990,6 +9380,9 @@ function ADQueryScatter({
           ? "low uncertainty"
           : "high uncertainty",
       row.reliable === null ? "—" : row.reliable === true ? "reliable" : "not reliable",
+      row.knn_distance,
+      row.predicted,
+      row.prediction_sd,
     ];
     return [
       {
@@ -9055,6 +9448,19 @@ function ADQueryScatter({
     const rows = frame.filter(
       (row) => row.prediction_sd !== null && row.knn_distance !== null,
     );
+    const sdPoint = (row: ADFrameRow): readonly unknown[] => [
+      row.name,
+      row.inside_ad === true ? "in-domain" : "out-of-domain",
+      row.low_uncertainty === null
+        ? "—"
+        : row.low_uncertainty === true
+          ? "low uncertainty"
+          : "high uncertainty",
+      row.reliable === null ? "—" : row.reliable === true ? "reliable" : "not reliable",
+      row.knn_distance,
+      row.predicted,
+      row.prediction_sd,
+    ];
     return [
       {
         type: "scatter",
@@ -9062,7 +9468,7 @@ function ADQueryScatter({
         name: "prediction sd",
         x: rows.map((row) => row.knn_distance),
         y: rows.map((row) => row.prediction_sd),
-        customdata: rows.map((row) => [row.name]),
+        customdata: rows.map(sdPoint),
         hovertemplate:
           "%{customdata[0]}<br>kNN distance %{x:.4g}" +
           "<br>prediction sd %{y:.4g}<extra></extra>",
@@ -9122,6 +9528,7 @@ function ADQueryScatter({
         layout={domainLayout}
         height={260}
         ariaLabel="the query compounds by kNN distance versus predicted value, in-domain and out-of-domain with the distance threshold"
+        onPointSelect={handlePointSelect}
       />
       {hasUncertainty ? (
         <div className="mt-3">
@@ -9133,7 +9540,23 @@ function ADQueryScatter({
             layout={sdLayout}
             height={220}
             ariaLabel="the bootstrap prediction standard deviation by kNN distance with the uncertainty threshold"
+            onPointSelect={handlePointSelect}
           />
+        </div>
+      ) : null}
+      {detail !== null ? (
+        <div
+          className="mt-2 rounded-md border border-[var(--color-border)] bg-[var(--color-muted)] p-3"
+          aria-live="polite"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-medium text-[var(--color-foreground)]">
+              {`${detail.name} · ${detail.verdict} · kNN distance ${formatValue(detail.knn)} · predicted ${formatValue(detail.predicted)} · prediction sd ${formatValue(detail.sd)}`}
+            </p>
+            <Button size="sm" variant="outline" onClick={() => setDetail(null)}>
+              Clear
+            </Button>
+          </div>
         </div>
       ) : null}
     </div>
@@ -9442,7 +9865,22 @@ function WilliamsResultCard({
  * the h* vertical line and the ±band; (b) the query extrapolation —
  * the query rows' leverage against the model's own predictions
  * (omitted honestly when no query rows were passed).
+ *
+ * part23 §5.3 — interactive point inspection: every point carries its
+ * stable identity in customdata (the training rows their name, the
+ * anonymous query rows their row index, plus the verdict, leverage
+ * and the plotted value), so a click on EITHER chart opens the
+ * compound detail panel under the grid — never a plot coordinate. A
+ * new analysis clears the selection.
  */
+interface WilliamsPointDetail {
+  readonly label: string;
+  readonly verdict: string;
+  readonly leverage: number | null;
+  readonly value: number | null;
+  readonly valueLabel: string;
+}
+
 function WilliamsScatter({
   analysis,
 }: {
@@ -9451,12 +9889,35 @@ function WilliamsScatter({
   const frame = analysis.frame;
   const band = analysis.residual_limit;
   const hStar = analysis.leverage_threshold;
+  const [detail, setDetail] = useState<WilliamsPointDetail | null>(null);
+  // §5.3 — no stale selection across a new analysis
+  useEffect(() => {
+    setDetail(null);
+  }, [analysis]);
+  // §5.3 — a click maps the point's own customdata into the compound
+  // detail panel (both charts share one panel)
+  const handlePointSelect = useCallback((point: PlotPoint): void => {
+    const data = point.customdata;
+    if (!Array.isArray(data) || data.length < 5) return;
+    const [label, verdict, leverage, value, valueLabel] = data;
+    if (typeof label !== "string") return;
+    setDetail({
+      label,
+      verdict: String(verdict),
+      leverage: asNumberOrNull(leverage),
+      value: asNumberOrNull(value),
+      valueLabel: String(valueLabel),
+    });
+  }, []);
   const scatterTraces = useMemo<readonly PlotTrace[]>(() => {
     const inside = frame.filter((row) => row.inside === true);
     const outside = frame.filter((row) => row.inside !== true);
     const point = (row: WilliamsFrameRow): readonly unknown[] => [
       row.name,
       row.inside === true ? "inside domain" : "outside domain",
+      row.leverage,
+      row.std_residual,
+      "std residual",
     ];
     return [
       {
@@ -9538,29 +9999,48 @@ function WilliamsScatter({
     if (rows.length === 0) {
       return [];
     }
-    const inside = rows.filter((row) => row.inside === true);
-    const outside = rows.filter((row) => row.inside !== true);
+    // the query rows carry no names of their own — the row index is
+    // the honest identity, and the customdata carries it with the
+    // verdict, leverage and the model's own prediction
+    const point = (
+      row: WilliamsTestRow,
+      index: number,
+    ): readonly unknown[] => [
+      `query row ${index}`,
+      row.inside === true ? "inside domain" : "outside domain",
+      row.leverage,
+      row.predicted,
+      "predicted",
+    ];
+    const indexed = rows.map((row, index) => ({ row, index }));
+    const insideIndexed = indexed.filter((entry) => entry.row.inside === true);
+    const outsideIndexed = indexed.filter((entry) => entry.row.inside !== true);
+    const hovertemplate =
+      "%{customdata[0]}<br>leverage h(i) %{x:.4g}" +
+      "<br>predicted %{y:.4g}<br>%{customdata[1]}<extra></extra>";
     return [
       {
         type: "scatter",
         mode: "markers",
         name: "inside domain",
-        x: inside.map((row) => row.leverage),
-        y: inside.map((row) => row.predicted),
-        hovertemplate:
-          "query row<br>leverage h(i) %{x:.4g}" +
-          "<br>predicted %{y:.4g}<extra></extra>",
+        x: insideIndexed.map((entry) => entry.row.leverage),
+        y: insideIndexed.map((entry) => entry.row.predicted),
+        customdata: insideIndexed.map((entry) =>
+          point(entry.row, entry.index),
+        ),
+        hovertemplate,
         marker: { color: "var(--chart-1)", size: 8, opacity: 0.85 },
       },
       {
         type: "scatter",
         mode: "markers",
         name: "outside domain",
-        x: outside.map((row) => row.leverage),
-        y: outside.map((row) => row.predicted),
-        hovertemplate:
-          "query row<br>leverage h(i) %{x:.4g}" +
-          "<br>predicted %{y:.4g}<extra></extra>",
+        x: outsideIndexed.map((entry) => entry.row.leverage),
+        y: outsideIndexed.map((entry) => entry.row.predicted),
+        customdata: outsideIndexed.map((entry) =>
+          point(entry.row, entry.index),
+        ),
+        hovertemplate,
         marker: { color: "var(--chart-3)", size: 10, opacity: 0.9, symbol: "diamond" },
       },
     ];
@@ -9596,40 +10076,59 @@ function WilliamsScatter({
     [hStar],
   );
   return (
-    <div className="mt-3 grid gap-3 lg:grid-cols-2">
-      <div>
-        <p className="mb-1 text-xs font-medium text-[var(--color-foreground)]">
-          (a) Williams plot — h(i) vs standardized residual
-        </p>
-        <PlotlyFigure
-          data={scatterTraces}
-          layout={scatterLayout}
-          height={300}
-          ariaLabel="the Williams plot: training leverage against standardized residual with the warning-leverage line and residual band"
-          emptyHint="No training rows to chart."
-        />
-      </div>
-      <div>
-        <p className="mb-1 text-xs font-medium text-[var(--color-foreground)]">
-          {queryTraces.length > 0
-            ? "(b) query extrapolation — leverage vs predicted"
-            : "(b) no query rows — the training-only lane"}
-        </p>
-        {queryTraces.length > 0 ? (
-          <PlotlyFigure
-            data={queryTraces}
-            layout={queryLayout}
-            height={300}
-            ariaLabel="the query extrapolation view: query compounds' leverage against the model's own predictions"
-            emptyHint="No query rows to chart."
-          />
-        ) : (
-          <p className="rounded-md border border-dashed border-[var(--color-border)] p-3 text-xs text-[var(--color-muted-foreground)]">
-            Assemble x_test in the kNN/bootstrap lane above and re-run —
-            the query rows&apos; leverage-only verdicts land here.
+    <div>
+      <div className="mt-3 grid gap-3 lg:grid-cols-2">
+        <div>
+          <p className="mb-1 text-xs font-medium text-[var(--color-foreground)]">
+            (a) Williams plot — h(i) vs standardized residual
           </p>
-        )}
+          <PlotlyFigure
+            data={scatterTraces}
+            layout={scatterLayout}
+            height={300}
+            ariaLabel="the Williams plot: training leverage against standardized residual with the warning-leverage line and residual band"
+            emptyHint="No training rows to chart."
+            onPointSelect={handlePointSelect}
+          />
+        </div>
+        <div>
+          <p className="mb-1 text-xs font-medium text-[var(--color-foreground)]">
+            {queryTraces.length > 0
+              ? "(b) query extrapolation — leverage vs predicted"
+              : "(b) no query rows — the training-only lane"}
+          </p>
+          {queryTraces.length > 0 ? (
+            <PlotlyFigure
+              data={queryTraces}
+              layout={queryLayout}
+              height={300}
+              ariaLabel="the query extrapolation view: query compounds' leverage against the model's own predictions"
+              emptyHint="No query rows to chart."
+              onPointSelect={handlePointSelect}
+            />
+          ) : (
+            <p className="rounded-md border border-dashed border-[var(--color-border)] p-3 text-xs text-[var(--color-muted-foreground)]">
+              Assemble x_test in the kNN/bootstrap lane above and re-run —
+              the query rows&apos; leverage-only verdicts land here.
+            </p>
+          )}
+        </div>
       </div>
+      {detail !== null ? (
+        <div
+          className="mt-2 rounded-md border border-[var(--color-border)] bg-[var(--color-muted)] p-3"
+          aria-live="polite"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-medium text-[var(--color-foreground)]">
+              {`${detail.label} · ${detail.verdict} · leverage h(i) ${formatValue(detail.leverage)} · ${detail.valueLabel} ${formatValue(detail.value)}`}
+            </p>
+            <Button size="sm" variant="outline" onClick={() => setDetail(null)}>
+              Clear
+            </Button>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

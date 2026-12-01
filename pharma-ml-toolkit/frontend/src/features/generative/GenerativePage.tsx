@@ -38,6 +38,12 @@ import {
 } from "@/services/chemistry/client";
 import { getEventStream } from "@/services/websocket/client";
 import {
+  assertChemFigureBounds,
+  vizApi,
+  type ChemFigureOptions,
+  type ChemFigureResponse,
+} from "@/services/visualization/client";
+import {
   OBJECTIVE_KINDS,
   GA_CROSSOVER_LITERALS,
   GA_MUTATION_LITERALS,
@@ -53,6 +59,7 @@ import {
   type ObjectiveCatalogEntry,
   type OptimizationView,
   type PriorView,
+  type PropertyShiftRow,
   type RlOptimizeResult,
   type SampleResponse,
   type TrainingMetricsPayload,
@@ -64,8 +71,11 @@ import {
 } from "@/services/generative/client";
 import {
   PlotlyFigure,
+  type PlotPoint,
   type PlotTrace,
 } from "@/components/charts/PlotlyFigure";
+import { LossCurveChart } from "@/components/training/LossCurveChart";
+import type { TrainingMetricsPoint } from "@/services/dl/client";
 
 /**
  * The Generative AI workspace — part11 §11.4's complete sequential
@@ -272,6 +282,79 @@ interface PropertyColumn {
   readonly values: readonly (number | null)[];
 }
 
+/**
+ * part23 §5.2 — the MOSES audit's own property-shift table as a REAL
+ * grouped bar chart: one bar group per property (MW / MolLogP / TPSA /
+ * QED), two traces — the generated mean against the reference mean —
+ * every bar carrying `[property, shift]` in its `customdata` (§22.5).
+ * A reference the caller never supplied leaves the reference trace
+ * honestly empty (null means stay null, never a fabricated second
+ * curve); an audit with no finite mean at all is the honest stated
+ * note. The cells + table alongside stay (the phase retires the
+ * chart-as-text-substitute, never the numbers themselves).
+ */
+function PropertyShiftFigure({
+  rows,
+}: {
+  rows: readonly PropertyShiftRow[];
+}) {
+  const plottable = rows.some(
+    (row) =>
+      (typeof row.generated_mean === "number" &&
+        Number.isFinite(row.generated_mean)) ||
+      (typeof row.reference_mean === "number" &&
+        Number.isFinite(row.reference_mean)),
+  );
+  const traces = useMemo<readonly PlotTrace[]>(
+    () => [
+      {
+        type: "bar",
+        name: "generated mean",
+        x: rows.map((row) => row.property),
+        y: rows.map((row) => row.generated_mean),
+        customdata: rows.map((row) => [row.property, row.shift]),
+        hovertemplate:
+          "%{customdata[0]} · generated mean %{y:.4g}" +
+          "<br>shift vs reference %{customdata[1]}<extra></extra>",
+        marker: { color: "var(--chart-1)" },
+      },
+      {
+        type: "bar",
+        name: "reference mean",
+        x: rows.map((row) => row.property),
+        y: rows.map((row) => row.reference_mean),
+        customdata: rows.map((row) => [row.property, row.shift]),
+        hovertemplate:
+          "%{customdata[0]} · reference mean %{y:.4g}" +
+          "<br>shift vs reference %{customdata[1]}<extra></extra>",
+        marker: { color: "var(--chart-2)" },
+      },
+    ],
+    [rows],
+  );
+  if (!plottable) {
+    return (
+      <p className="text-xs text-[var(--color-muted-foreground)]">
+        the audit answered no finite property mean — no bar is drawn
+        (the table below carries every real value the engine measured)
+      </p>
+    );
+  }
+  return (
+    <PlotlyFigure
+      data={traces}
+      layout={{
+        barmode: "group",
+        xaxis: { title: { text: "property" } },
+        yaxis: { title: { text: "mean value" } },
+        margin: { l: 56, r: 12, t: 8, b: 40 },
+      }}
+      height={240}
+      ariaLabel="the MOSES property shifts as generated-versus-reference mean bars"
+    />
+  );
+}
+
 export function GenerativePage() {
   // stage 1 — the generation method + the live objective catalog
   const [method, setMethod] = useState<GenerationMethod>("prior-sample");
@@ -406,6 +489,29 @@ export function GenerativePage() {
   const [mctsResult, setMctsResult] = useState<MctsOptimizeResult | null>(
     null,
   );
+
+  // part23 §5.3 — the step curves' clicked-point detail (the clicked
+  // iteration/cycle's own record, read from the point's customdata;
+  // a new run's result clears the stale detail)
+  const [rlStepDetail, setRlStepDetail] = useState<number | null>(null);
+  const [mctsStepDetail, setMctsStepDetail] = useState<number | null>(null);
+
+  // part23 §5.1 — the SELFIES-robustness lane relocated from the
+  // Visualization workspace (the representation's own validity
+  // experiment belongs with the generative lanes that own the
+  // representation switch): one registered dataset + its SMILES
+  // column through vizApi.chem's selfies-robustness kind
+  const [selfiesDatasetId, setSelfiesDatasetId] = useState("");
+  const [selfiesSmilesColumn, setSelfiesSmilesColumn] = useState("");
+  const [selfiesDpi, setSelfiesDpi] = useState("150");
+  const [selfiesFormat, setSelfiesFormat] = useState<
+    "PNG" | "SVG" | "TIFF" | "JPEG"
+  >("PNG");
+  const [selfiesResult, setSelfiesResult] =
+    useState<ChemFigureResponse | null>(null);
+  const [selfiesError, setSelfiesError] = useState<string | null>(null);
+  const [selfiesBusy, setSelfiesBusy] = useState(false);
+  const [selfiesDigest, setSelfiesDigest] = useState<string | null>(null);
 
   // the unified working set (both engines land here)
   const [workingSet, setWorkingSet] = useState<readonly WorkingRow[]>([]);
@@ -1355,6 +1461,95 @@ export function GenerativePage() {
     [trainingMetrics, trainedPrior, selectedPrior],
   );
 
+  // part23 §5.2 — the prior's own loss curve as the shared
+  // LossCurveChart's telemetry points: ONE train loss per epoch (the
+  // route publishes a single series; no validation split exists on
+  // this lane, so val_loss stays an honest null — the chart's
+  // validation trace stays empty, never a fabricated second curve).
+  // The epoch number is 1-based, the same convention the
+  // priorLossFigure lane's own x axis rides.
+  const priorLossPoints = useMemo<readonly TrainingMetricsPoint[]>(
+    () =>
+      priorLosses.map((loss, i) => ({
+        epoch: i + 1,
+        epochs: priorLosses.length,
+        train_loss: loss,
+        val_loss: null,
+        best_val: null,
+        stale: 0,
+      })),
+    [priorLosses],
+  );
+
+  // part23 §5.3 — a new run's result clears the stale step-curve detail
+  useEffect(() => {
+    setRlStepDetail(null);
+  }, [rlResult]);
+  useEffect(() => {
+    setMctsStepDetail(null);
+  }, [mctsResult]);
+
+  // part23 §5.3 — the step curves' click lane: the clicked point's own
+  // customdata iteration/cycle (never the plot position) is looked up
+  // in the engine's own history rows for the detail line
+  const handleRlPointSelect = useCallback((point: PlotPoint): void => {
+    const data = point.customdata;
+    if (!Array.isArray(data) || data.length < 1) return;
+    const [iteration] = data as readonly unknown[];
+    if (typeof iteration !== "number" || !Number.isInteger(iteration)) return;
+    setRlStepDetail(iteration);
+  }, []);
+  const handleMctsPointSelect = useCallback((point: PlotPoint): void => {
+    const data = point.customdata;
+    if (!Array.isArray(data) || data.length < 1) return;
+    const [cycle] = data as readonly unknown[];
+    if (typeof cycle !== "number" || !Number.isInteger(cycle)) return;
+    setMctsStepDetail(cycle);
+  }, []);
+
+  // part23 §5.1 — the relocated SELFIES-robustness lane: the SAME
+  // ChemFigureOptions payload the Visualization workspace's chem
+  // family sent (dataset_id + smiles_column + format + dpi; the other
+  // kinds' fields stay null), pre-flighted through the client's own
+  // assertChemFigureBounds
+  const handleSelfiesRobustness = useCallback(async () => {
+    setSelfiesBusy(true);
+    setSelfiesError(null);
+    setSelfiesResult(null);
+    setSelfiesDigest(null);
+    try {
+      const dpi = Number(selfiesDpi);
+      if (!Number.isFinite(dpi)) {
+        throw new Error("dpi is not a finite number");
+      }
+      const options: ChemFigureOptions = {
+        kind: "selfies-robustness",
+        datasetId: selfiesDatasetId,
+        columns: null,
+        smilesColumn:
+          selfiesSmilesColumn.trim() === "" ? null : selfiesSmilesColumn.trim(),
+        bins: 25,
+        maxColumns: 9,
+        annotate: null,
+        datasetBId: null,
+        idColumn: null,
+        format: selfiesFormat,
+        dpi,
+      };
+      assertChemFigureBounds("selfies-robustness", options);
+      setSelfiesResult(await vizApi.chem(options));
+    } catch (error) {
+      setSelfiesError(describeError(error));
+    } finally {
+      setSelfiesBusy(false);
+    }
+  }, [
+    selfiesDatasetId,
+    selfiesSmilesColumn,
+    selfiesDpi,
+    selfiesFormat,
+  ]);
+
   const handleVisualize = useCallback(async () => {
     setFigureBusy(true);
     setFigureError(null);
@@ -1500,6 +1695,20 @@ export function GenerativePage() {
       setFigureError(describeError(error));
     }
   }, [rankFigure, verifiedDownload]);
+
+  // part23 §5.1 — the relocated SELFIES-robustness lane's own
+  // digest-verified download
+  const handleSelfiesDownload = useCallback(async () => {
+    if (selfiesResult === null) {
+      return;
+    }
+    setSelfiesDigest(null);
+    try {
+      setSelfiesDigest(await verifiedDownload(selfiesResult.artifact));
+    } catch (error) {
+      setSelfiesError(describeError(error));
+    }
+  }, [selfiesResult, verifiedDownload]);
 
   const inlineCount = inlineCorpus.length;
   const lastIteration =
@@ -2295,14 +2504,32 @@ export function GenerativePage() {
                   onResult={handlePriorTrainResult}
                 />
                 {trainingMetrics !== null ? (
-                  <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                    training.metrics: {trainingMetrics.stage} ·{" "}
-                    {trainingMetrics.epochs} epochs · final loss{" "}
-                    {formatValue(trainingMetrics.final_loss)} —{" "}
-                    {trainingMetrics.losses
-                      .map((v) => formatValue(v))
-                      .join(", ")}
-                  </p>
+                  <>
+                    <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
+                      training.metrics: {trainingMetrics.stage} ·{" "}
+                      {trainingMetrics.epochs} epochs · final loss{" "}
+                      {formatValue(trainingMetrics.final_loss)} —{" "}
+                      {trainingMetrics.losses
+                        .map((v) => formatValue(v))
+                        .join(", ")}
+                    </p>
+                    {/* part23 §5.2 — the envelope's own losses as a REAL
+                        inline curve (the shared LossCurveChart over the
+                        prior's single train-loss series; no validation
+                        split exists on this lane, so the validation
+                        trace stays honestly empty — never fabricated) */}
+                    <div className="mt-2">
+                      {priorLossPoints.length >= 2 ? (
+                        <LossCurveChart points={priorLossPoints} />
+                      ) : (
+                        <p className="text-xs text-[var(--color-muted-foreground)]">
+                          the curve draws only from the epochs that
+                          actually arrived — two epochs of loss telemetry
+                          is the honest minimum
+                        </p>
+                      )}
+                    </div>
+                  </>
                 ) : (
                   <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
                     the prior lane publishes its loss curve as ONE
@@ -2591,9 +2818,17 @@ export function GenerativePage() {
                     <p className="text-xs font-semibold text-[var(--color-foreground)]">
                       the per-iteration step curve (mean + best score)
                     </p>
+                    {/* part23 §5.3 — every point carries its iteration's
+                        own record in customdata (the 1-based iteration
+                        the x axis rides, the row's mean/best scores);
+                        a click renders the record as a detail line,
+                        cleared on a new run. The RL history rows carry
+                        no unique-molecule count (that introspection is
+                        the MCTS row's own) — nothing is invented */}
                     <PlotlyFigure
                       data={[
                         {
+                          type: "scatter",
                           name: "mean score",
                           x: rlResult.optimization.history.map(
                             (row) => row.iteration + 1,
@@ -2601,9 +2836,21 @@ export function GenerativePage() {
                           y: rlResult.optimization.history.map(
                             (row) => row.mean_score,
                           ),
+                          customdata: rlResult.optimization.history.map(
+                            (row) => [
+                              row.iteration + 1,
+                              row.mean_score,
+                              row.best_score,
+                            ],
+                          ),
+                          hovertemplate:
+                            "iteration %{customdata[0]} · mean %{customdata[1]} · best %{customdata[2]}<extra>mean score</extra>",
                           mode: "lines+markers",
+                          line: { color: "var(--chart-1)", width: 2 },
+                          marker: { size: 4 },
                         },
                         {
+                          type: "scatter",
                           name: "best score",
                           x: rlResult.optimization.history.map(
                             (row) => row.iteration + 1,
@@ -2611,7 +2858,18 @@ export function GenerativePage() {
                           y: rlResult.optimization.history.map(
                             (row) => row.best_score,
                           ),
+                          customdata: rlResult.optimization.history.map(
+                            (row) => [
+                              row.iteration + 1,
+                              row.mean_score,
+                              row.best_score,
+                            ],
+                          ),
+                          hovertemplate:
+                            "iteration %{customdata[0]} · mean %{customdata[1]} · best %{customdata[2]}<extra>best score</extra>",
                           mode: "lines+markers",
+                          line: { color: "var(--chart-3)", width: 2, dash: "dash" },
+                          marker: { size: 4 },
                         },
                       ] as PlotTrace[]}
                       layout={{
@@ -2619,7 +2877,27 @@ export function GenerativePage() {
                         yaxis: { title: "objective score" },
                       }}
                       ariaLabel="the RL run's per-iteration step curve"
+                      onPointSelect={handleRlPointSelect}
                     />
+                    {rlStepDetail !== null
+                      ? (() => {
+                          const row =
+                            rlResult.optimization.history.find(
+                              (r) => r.iteration + 1 === rlStepDetail,
+                            ) ?? null;
+                          if (row === null) {
+                            return null;
+                          }
+                          return (
+                            <p
+                              className="mt-1 text-[11px] text-[var(--color-foreground)]"
+                              aria-live="polite"
+                            >
+                              {`iteration ${row.iteration + 1} · mean ${formatValue(row.mean_score)} · best ${formatValue(row.best_score)}`}
+                            </p>
+                          );
+                        })()
+                      : null}
                   </div>
                 </CardContent>
               </Card>
@@ -2805,9 +3083,15 @@ export function GenerativePage() {
                       the per-cycle step curve (mean + best score, unique
                       molecules)
                     </p>
+                    {/* part23 §5.3 — every point carries its cycle's own
+                        record in customdata (the 1-based cycle the x
+                        axis rides, the row's mean/best scores + unique
+                        count); a click renders the record as a detail
+                        line, cleared on a new run */}
                     <PlotlyFigure
                       data={[
                         {
+                          type: "scatter",
                           name: "mean score",
                           x: mctsResult.optimization.history.map(
                             (row) => row.cycle + 1,
@@ -2815,9 +3099,22 @@ export function GenerativePage() {
                           y: mctsResult.optimization.history.map(
                             (row) => row.mean_score,
                           ),
+                          customdata: mctsResult.optimization.history.map(
+                            (row) => [
+                              row.cycle + 1,
+                              row.mean_score,
+                              row.best_score,
+                              row.n_unique,
+                            ],
+                          ),
+                          hovertemplate:
+                            "cycle %{customdata[0]} · mean %{customdata[1]} · best %{customdata[2]} · n_unique %{customdata[3]}<extra>mean score</extra>",
                           mode: "lines+markers",
+                          line: { color: "var(--chart-1)", width: 2 },
+                          marker: { size: 4 },
                         },
                         {
+                          type: "scatter",
                           name: "best score",
                           x: mctsResult.optimization.history.map(
                             (row) => row.cycle + 1,
@@ -2825,9 +3122,22 @@ export function GenerativePage() {
                           y: mctsResult.optimization.history.map(
                             (row) => row.best_score,
                           ),
+                          customdata: mctsResult.optimization.history.map(
+                            (row) => [
+                              row.cycle + 1,
+                              row.mean_score,
+                              row.best_score,
+                              row.n_unique,
+                            ],
+                          ),
+                          hovertemplate:
+                            "cycle %{customdata[0]} · mean %{customdata[1]} · best %{customdata[2]} · n_unique %{customdata[3]}<extra>best score</extra>",
                           mode: "lines+markers",
+                          line: { color: "var(--chart-3)", width: 2, dash: "dash" },
+                          marker: { size: 4 },
                         },
                         {
+                          type: "scatter",
                           name: "unique molecules",
                           x: mctsResult.optimization.history.map(
                             (row) => row.cycle + 1,
@@ -2835,7 +3145,19 @@ export function GenerativePage() {
                           y: mctsResult.optimization.history.map(
                             (row) => row.n_unique,
                           ),
+                          customdata: mctsResult.optimization.history.map(
+                            (row) => [
+                              row.cycle + 1,
+                              row.mean_score,
+                              row.best_score,
+                              row.n_unique,
+                            ],
+                          ),
+                          hovertemplate:
+                            "cycle %{customdata[0]} · mean %{customdata[1]} · best %{customdata[2]} · n_unique %{customdata[3]}<extra>unique molecules</extra>",
                           mode: "lines+markers",
+                          line: { color: "var(--chart-2)", width: 2, dash: "dot" },
+                          marker: { size: 4 },
                         },
                       ] as PlotTrace[]}
                       layout={{
@@ -2843,7 +3165,27 @@ export function GenerativePage() {
                         yaxis: { title: "objective score / unique count" },
                       }}
                       ariaLabel="the MCTS run's per-cycle step curve"
+                      onPointSelect={handleMctsPointSelect}
                     />
+                    {mctsStepDetail !== null
+                      ? (() => {
+                          const row =
+                            mctsResult.optimization.history.find(
+                              (r) => r.cycle + 1 === mctsStepDetail,
+                            ) ?? null;
+                          if (row === null) {
+                            return null;
+                          }
+                          return (
+                            <p
+                              className="mt-1 text-[11px] text-[var(--color-foreground)]"
+                              aria-live="polite"
+                            >
+                              {`cycle ${row.cycle + 1} · mean ${formatValue(row.mean_score)} · best ${formatValue(row.best_score)} · n_unique ${formatValue(row.n_unique)}`}
+                            </p>
+                          );
+                        })()
+                      : null}
                   </div>
                 </CardContent>
               </Card>
@@ -3142,6 +3484,18 @@ export function GenerativePage() {
                     head, flagged honestly)
                   </p>
                 ) : null}
+                {/* part23 §5.2 — the property-shift table as a REAL
+                    grouped bar chart (the cells + table stay alongside;
+                    the chart is the visual representation, never again
+                    a table-only substitute) */}
+                <div>
+                  <p className="text-xs font-semibold text-[var(--color-foreground)]">
+                    property shifts — generated vs reference means
+                  </p>
+                  <PropertyShiftFigure
+                    rows={metricsResult.property_shifts}
+                  />
+                </div>
                 <div className="overflow-hidden rounded-lg border border-[var(--color-border)]">
                   <div className="max-h-48 overflow-auto">
                     <table className="w-full border-collapse text-xs" aria-label="moses property shifts">
@@ -3462,6 +3816,19 @@ export function GenerativePage() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
+                {/* part23 §5.2 — the SAME losses the artifact drew, as a
+                    REAL inline curve (the download stays alongside; the
+                    chart is no longer artifact-only) */}
+                {priorLossPoints.length >= 2 ? (
+                  <div className="mb-3">
+                    <LossCurveChart points={priorLossPoints} />
+                    <p className="mt-1 text-[11px] text-[var(--color-muted-foreground)]">
+                      the prior publishes one train loss per epoch — no
+                      validation split exists on this lane, so the
+                      validation trace stays honestly empty
+                    </p>
+                  </div>
+                ) : null}
                 <div className="flex items-center gap-3">
                   <Button size="sm" variant="outline" onClick={() => void handleLossDownload()}>
                     <ArrowDownToLine aria-hidden className="mr-1 h-3 w-3" />
@@ -3588,6 +3955,162 @@ export function GenerativePage() {
           </p>
         )}
       </StageHeader>
+      {/*
+       * part23 phase 5.1 — the SELFIES-robustness lane, relocated from
+       * the Visualization workspace (de-scoped there with the other
+       * workflow-specific figures).  The representation's own validity
+       * experiment belongs HERE, beside the representation switch that
+       * rides the prior/GA lanes: the engine corrupts SELFIES symbols
+       * vs SMILES characters at increasing levels and measures how
+       * often the string still parses — the empirical demonstration of
+       * why the generative lanes over SELFIES need no validity filter.
+       */}
+      <section className="mt-12" aria-labelledby="selfies-robustness-title">
+        <div className="flex flex-wrap items-baseline gap-2 border-t border-[var(--color-border)] pt-6">
+          <h2
+            id="selfies-robustness-title"
+            className="text-lg font-semibold text-[var(--color-foreground)]"
+          >
+            SELFIES robustness — validity under corruption
+          </h2>
+          <span className="text-xs text-[var(--color-muted-foreground)]">
+            VIZ-3&apos;s chem lane (kind selfies-robustness) over a
+            registered dataset&apos;s own SMILES column · POST
+            /api/v1/visualization/chem
+          </span>
+        </div>
+
+        <Card className="mt-3">
+          <CardHeader>
+            <CardTitle className="text-base">
+              The SELFIES vs SMILES robustness experiment
+            </CardTitle>
+            <CardDescription>
+              The REAL selfies_robustness_experiment over the picked
+              dataset&apos;s SMILES column (the route&apos;s own 256-row
+              slice, the experiment&apos;s own seeded 64-molecule sample):
+              for every corruption level k, k random SELFIES symbols vs k
+              random SMILES characters are replaced and the fraction that
+              still parses is measured — the SELFIES curve stays flat
+              near 100% (the grammar clamps every mutation to a legal
+              structure), the SMILES curve collapses.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="flex flex-wrap items-end gap-3">
+              <label className="text-xs text-[var(--color-muted-foreground)]">
+                dataset
+                <select
+                  value={selfiesDatasetId}
+                  onChange={(event) => {
+                    setSelfiesDatasetId(event.target.value);
+                    setSelfiesSmilesColumn("");
+                  }}
+                  aria-label="the SELFIES robustness dataset"
+                  className="mt-1 block w-52 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 font-mono text-xs"
+                >
+                  <option value="">— pick a registered dataset —</option>
+                  {datasets.map((entry) => (
+                    <option key={entry.dataset_id} value={entry.dataset_id}>
+                      {entry.name || entry.dataset_id}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="text-xs text-[var(--color-muted-foreground)]">
+                smiles column
+                <select
+                  value={selfiesSmilesColumn}
+                  onChange={(event) =>
+                    setSelfiesSmilesColumn(event.target.value)
+                  }
+                  aria-label="the SELFIES robustness smiles column"
+                  className="mt-1 block w-44 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 font-mono text-xs"
+                >
+                  <option value="">— the dataset&apos;s SMILES column —</option>
+                  {(datasets.find(
+                    (entry) => entry.dataset_id === selfiesDatasetId,
+                  )?.columns ?? []).map((column) => (
+                    <option key={column} value={column}>
+                      {column}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="text-xs text-[var(--color-muted-foreground)]">
+                dpi (72…300)
+                <input
+                  value={selfiesDpi}
+                  onChange={(event) => setSelfiesDpi(event.target.value)}
+                  aria-label="the SELFIES robustness figure dpi"
+                  className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 font-mono text-xs"
+                />
+              </label>
+              <div className="flex items-end gap-1">
+                {(["PNG", "SVG", "TIFF", "JPEG"] as const).map((format) => (
+                  <Button
+                    key={format}
+                    size="sm"
+                    variant={selfiesFormat === format ? "default" : "outline"}
+                    onClick={() => setSelfiesFormat(format)}
+                  >
+                    {format}
+                  </Button>
+                ))}
+              </div>
+              <Button
+                onClick={() => void handleSelfiesRobustness()}
+                disabled={selfiesBusy || selfiesDatasetId === ""}
+              >
+                {selfiesBusy ? "running…" : "Run the robustness experiment"}
+              </Button>
+            </div>
+            {selfiesError !== null ? (
+              <div className="mt-2">
+                <ErrorBanner message={selfiesError} />
+              </div>
+            ) : null}
+            {selfiesResult !== null ? (
+              <div className="mt-3">
+                <p className="text-xs font-semibold text-[var(--color-foreground)]">
+                  {selfiesResult.kind} — dataset {selfiesResult.dataset_id}
+                  {selfiesResult.pool_size !== null
+                    ? ` · pool ${selfiesResult.pool_size} molecules`
+                    : ""}
+                </p>
+                <div className="mt-2 flex flex-wrap items-center gap-3">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => void handleSelfiesDownload()}
+                  >
+                    <ArrowDownToLine aria-hidden className="mr-1 h-3 w-3" />
+                    Download
+                  </Button>
+                  <span className="text-[11px] text-[var(--color-muted-foreground)]">
+                    {selfiesResult.artifact.filename} ·{" "}
+                    {selfiesResult.artifact.size_bytes} B · sha256{" "}
+                    {selfiesResult.artifact.sha256.slice(0, 16)}…
+                  </span>
+                  {selfiesDigest !== null ? (
+                    <span className="text-[11px] text-[var(--color-muted-foreground)]">
+                      {selfiesDigest}
+                    </span>
+                  ) : null}
+                </div>
+                <p className="mt-2 text-[11px] text-[var(--color-muted-foreground)]">
+                  the response carries no plottable arrays (the engine
+                  renders the two validity curves server-side) — the
+                  digest-verified artifact is the figure; the pool is the
+                  dataset&apos;s own SMILES column the route sliced, never
+                  a client-side re-computation
+                </p>
+              </div>
+            ) : null}
+          </CardContent>
+        </Card>
+      </section>
+
       {/*
        * The feature-space generative lanes — part18 §5.6's GAN and
        * diffusion cards, integrated HERE in Generative AI per the spec

@@ -101,7 +101,7 @@ def test_the_contract_carries_the_four_new_paths() -> None:
     # rl-optimize path); 152 -> 153 by the r385 GEN-4 mcts-optimize path
     # 153 -> 155 by the r385 sixth 3-item set (the DOCK-2 campaign pair: the
     # POST /api/v1/docking/campaign run path + the GET census read path)
-    assert len(paths) == 170, f"the contract drifted: {len(paths)} paths "  # trued r394: +1 the VIZ-5 visualization/interactive path (169 at r393 -- the honest re-true)
+    assert len(paths) == 172, f"the contract drifted: {len(paths)} paths "  # trued r394: +1 the VIZ-5 visualization/interactive path (169 at r393 -- the honest re-true); trued r404: +2 the /docking/import + /ml/report Stage-B pair (the r403 re-export outran this pin -- the r403 gate-discovered rsm/runs trues missed these two files, honestly closed here)
     # 96 -> 97 by the r375 ML-3 train-lane split section (the
     # TrainSplitSpec request DTO, one schema; no new paths)
     # 97 -> 98 by the r378 GEN-2 GenerationMetricsRequest DTO (this
@@ -115,7 +115,7 @@ def test_the_contract_carries_the_four_new_paths() -> None:
     # 107 -> 108 by the r385 GEN-4 MctsOptimizeRequest DTO
     # 108 -> 110 by the r385 sixth 3-item set (the DOCK-2 CampaignRequest +
     # PdbqtLigand DTOs; MctsOptimizeRequest rode the 107 -> 108 GEN-4 export)
-    assert len(schema["components"]["schemas"]) == 129  # trued r394: +1 the InteractiveFigureRequest DTO (128 at r393 -- the honest re-true)
+    assert len(schema["components"]["schemas"]) == 131  # trued r394: +1 the InteractiveFigureRequest DTO (128 at r393 -- the honest re-true); trued r404: +2 the DockingImportRequest + MLReportRequest Stage-B DTOs (the r403 re-export outran this pin)
     for path in (
         "/api/v1/multiresponse/registry",
         "/api/v1/multiresponse/train",

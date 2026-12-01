@@ -38,7 +38,7 @@
  *   rule) — this is one.
  */
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -87,6 +87,207 @@ export interface GridBoxViewerProps {
 }
 
 type WebglSupport = "unchecked" | "available" | "unavailable";
+
+interface FallbackEdge {
+  readonly x1: number;
+  readonly y1: number;
+  readonly x2: number;
+  readonly y2: number;
+}
+
+interface FallbackGeometry {
+  readonly edges: readonly FallbackEdge[];
+  readonly faces: readonly { readonly points: string }[];
+  readonly axisX: readonly FallbackEdge[];
+  readonly axisY: readonly FallbackEdge[];
+  readonly axisZ: readonly FallbackEdge[];
+  readonly sizeLabels: readonly {
+    readonly x: number;
+    readonly y: number;
+    readonly text: string;
+  }[];
+}
+
+/**
+ * part23 §4.1 — the honest WebGL-unavailable fallback: a real drawn
+ * box geometry (the isometric wireframe + face shading + XYZ axis
+ * arrows + per-axis size labels) projected deterministically from the
+ * SAME config numbers the dock request serializes. Never a blank
+ * panel, never a number-only substitute.
+ */
+function buildFallbackGeometry(config: GridBoxViewerProps["config"]): FallbackGeometry | null {
+  const extents = boxExtents(config);
+  if (extents === null) {
+    return null;
+  }
+  const isoCos = Math.cos(Math.PI / 6);
+  const isoSin = Math.sin(Math.PI / 6);
+  const project = (x: number, y: number, z: number): [number, number] => [
+    (x - z) * isoCos,
+    (x + z) * isoSin - y,
+  ];
+  const corners: Record<string, readonly [number, number]> = {
+    // the eight box corners (b = min corner, t = max corner)
+    b: project(extents.minX, extents.minY, extents.minZ),
+    bx: project(extents.maxX, extents.minY, extents.minZ),
+    by: project(extents.minX, extents.maxY, extents.minZ),
+    bz: project(extents.minX, extents.minY, extents.maxZ),
+    txy: project(extents.maxX, extents.maxY, extents.minZ),
+    txz: project(extents.maxX, extents.minY, extents.maxZ),
+    tyz: project(extents.minX, extents.maxY, extents.maxZ),
+    t: project(extents.maxX, extents.maxY, extents.maxZ),
+  };
+  const edgePairs: readonly (readonly [string, string])[] = [
+    ["b", "bx"], ["b", "by"], ["b", "bz"],
+    ["t", "txy"], ["t", "txz"], ["t", "tyz"],
+    ["bx", "txy"], ["bx", "txz"],
+    ["by", "txy"], ["by", "tyz"],
+    ["bz", "txz"], ["bz", "tyz"],
+  ];
+  const faceSets: readonly (readonly string[])[] = [
+    ["b", "bx", "txy", "by"],   // z = min face
+    ["b", "bx", "txz", "bz"],   // y = min face
+    ["b", "by", "tyz", "bz"],   // x = min face
+  ];
+  const all = Object.values(corners);
+  const minX = Math.min(...all.map((p) => p[0]));
+  const maxX = Math.max(...all.map((p) => p[0]));
+  const minY = Math.min(...all.map((p) => p[1]));
+  const maxY = Math.max(...all.map((p) => p[1]));
+  const viewW = 480;
+  const viewH = 300;
+  const pad = 52;
+  const scale = Math.min(
+    (viewW - pad * 2) / Math.max(maxX - minX, 1e-6),
+    (viewH - pad * 2) / Math.max(maxY - minY, 1e-6),
+  );
+  const toView = (p: readonly [number, number]): [number, number] => [
+    pad + (p[0] - minX) * scale + (viewW - pad * 2 - (maxX - minX) * scale) / 2,
+    viewH - pad - (p[1] - minY) * scale - (viewH - pad * 2 - (maxY - minY) * scale) / 2,
+  ];
+  const at = (key: string): readonly [number, number] => toView(corners[key]!);
+  const line = (a: string, b: string): FallbackEdge => {
+    const [x1, y1] = at(a);
+    const [x2, y2] = at(b);
+    return { x1, y1, x2, y2 };
+  };
+  // the XYZ axis arrows from the min corner (the receptor-frame triad)
+  const axisLength = Math.max(config.sizeX, config.sizeY, config.sizeZ) * 0.45;
+  const axisEnd = {
+    x: project(extents.minX + axisLength, extents.minY, extents.minZ),
+    y: project(extents.minX, extents.minY + axisLength, extents.minZ),
+    z: project(extents.minX, extents.minY, extents.minZ + axisLength),
+  };
+  const axis = (end: readonly [number, number]): readonly FallbackEdge[] => {
+    const [x1, y1] = at("b");
+    const [x2, y2] = toView(end);
+    return [{ x1, y1, x2, y2 }];
+  };
+  const midLabel = (a: string, b: string, text: string) => {
+    const [x1, y1] = at(a);
+    const [x2, y2] = at(b);
+    return { x: (x1 + x2) / 2, y: (y1 + y2) / 2, text };
+  };
+  return {
+    edges: edgePairs.map(([a, b]) => line(a, b)),
+    faces: faceSets.map((keys) => ({
+      points: keys.map((k) => at(k).join(",")).join(" "),
+    })),
+    axisX: axis(axisEnd.x),
+    axisY: axis(axisEnd.y),
+    axisZ: axis(axisEnd.z),
+    sizeLabels: [
+      midLabel("b", "bx", `X ${config.sizeX.toFixed(1)} Å`),
+      midLabel("b", "bz", `Z ${config.sizeZ.toFixed(1)} Å`),
+      midLabel("b", "by", `Y ${config.sizeY.toFixed(1)} Å`),
+    ],
+  };
+}
+
+/**
+ * The rendered 2D fallback (part23 §4.1): the SVG box wireframe with
+ * shaded faces, the XYZ axis arrows, and the per-axis size labels —
+ * deterministic from the same config the dock request serializes.
+ * Malformed configs render the honest stated-note instead.
+ */
+function FallbackBoxDiagram({ config }: { readonly config: GridBoxViewerProps["config"] }): ReactElement {
+  const geometry = useMemo(() => buildFallbackGeometry(config), [config]);
+  if (geometry === null) {
+    return (
+      <p className="text-xs text-[var(--color-destructive)]">
+        The box dimensions are malformed — nothing can be projected. The
+        validation chips below state exactly why.
+      </p>
+    );
+  }
+  return (
+    <svg
+      data-testid="gridbox-fallback-svg"
+      role="img"
+      aria-label={`Grid box projection — center (${formatCoord(config.centerX)}, ${formatCoord(config.centerY)}, ${formatCoord(config.centerZ)}) Å, size ${formatCoord(config.sizeX)} × ${formatCoord(config.sizeY)} × ${formatCoord(config.sizeZ)} Å`}
+      viewBox="0 0 480 300"
+      className="mt-2 w-full max-w-[480px]"
+    >
+      {geometry.faces.map((face, index) => (
+        <polygon
+          key={`face-${index}`}
+          points={face.points}
+          fill="#e6b422"
+          fillOpacity={0.09}
+        />
+      ))}
+      {geometry.edges.map((edge, index) => (
+        <line
+          key={`edge-${index}`}
+          x1={edge.x1}
+          y1={edge.y1}
+          x2={edge.x2}
+          y2={edge.y2}
+          stroke="#e6b422"
+          strokeWidth={1.8}
+        />
+      ))}
+      {geometry.axisX.map((edge, index) => (
+        <line key={`ax-${index}`} x1={edge.x1} y1={edge.y1} x2={edge.x2} y2={edge.y2} stroke="#e03a3a" strokeWidth={1.6} markerEnd="url(#fallback-arrow-x)" />
+      ))}
+      {geometry.axisY.map((edge, index) => (
+        <line key={`ay-${index}`} x1={edge.x1} y1={edge.y1} x2={edge.x2} y2={edge.y2} stroke="#35c44f" strokeWidth={1.6} markerEnd="url(#fallback-arrow-y)" />
+      ))}
+      {geometry.axisZ.map((edge, index) => (
+        <line key={`az-${index}`} x1={edge.x1} y1={edge.y1} x2={edge.x2} y2={edge.y2} stroke="#2f5fe0" strokeWidth={1.6} markerEnd="url(#fallback-arrow-z)" />
+      ))}
+      <defs>
+        <marker id="fallback-arrow-x" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+          <path d="M0,0 L6,3 L0,6 Z" fill="#e03a3a" />
+        </marker>
+        <marker id="fallback-arrow-y" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+          <path d="M0,0 L6,3 L0,6 Z" fill="#35c44f" />
+        </marker>
+        <marker id="fallback-arrow-z" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+          <path d="M0,0 L6,3 L0,6 Z" fill="#2f5fe0" />
+        </marker>
+      </defs>
+      <circle
+        cx={geometry.axisX[0]?.x1 ?? 0}
+        cy={geometry.axisX[0]?.y1 ?? 0}
+        r={2.5}
+        fill="#e6b422"
+      />
+      {geometry.sizeLabels.map((label, index) => (
+        <text
+          key={`label-${index}`}
+          x={label.x}
+          y={label.y}
+          textAnchor="middle"
+          fontSize={11}
+          fill="var(--color-muted-foreground, #6b7280)"
+        >
+          {label.text}
+        </text>
+      ))}
+    </svg>
+  );
+}
 
 /** Probe WebGL before three ever constructs a renderer. */
 function probeWebgl(): WebglSupport {
@@ -479,7 +680,9 @@ export function GridBoxViewer({
     refs.receptorPoints.visible = showProtein && receptorAtoms.length > 0;
 
     // the reference-frame triad: drawn at the receptor bbox minimum
-    // corner in the receptor's OWN frame (never transformed)
+    // corner when atoms arrived, else at the BOX minimum corner (part23
+    // §4.1 — the box renders even with no receptor) — always in the
+    // receptor's OWN frame (never transformed)
     while (refs.axesGroup.children.length > 0) {
       const child = refs.axesGroup.children[refs.axesGroup.children.length - 1]!;
       refs.axesGroup.remove(child);
@@ -500,15 +703,24 @@ export function GridBoxViewer({
             return { min, max };
           })()
         : null;
-    if (fitBounds !== null) {
-      const span = Math.max(
-        fitBounds.max.x - fitBounds.min.x,
-        fitBounds.max.y - fitBounds.min.y,
-        fitBounds.max.z - fitBounds.min.z,
-        8,
-      );
-      const axisLength = span * 0.22;
-      const origin = fitBounds.min.clone();
+    const axisAnchor: THREE.Vector3 | null = fitBounds !== null
+      ? fitBounds.min.clone()
+      : extents !== null
+        ? new THREE.Vector3(extents.minX, extents.minY, extents.minZ)
+        : null;
+    const axisSpan = fitBounds !== null
+      ? Math.max(
+          fitBounds.max.x - fitBounds.min.x,
+          fitBounds.max.y - fitBounds.min.y,
+          fitBounds.max.z - fitBounds.min.z,
+          8,
+        )
+      : extents !== null
+        ? Math.max(config.sizeX, config.sizeY, config.sizeZ, 8)
+        : 8;
+    if (axisAnchor !== null) {
+      const axisLength = axisSpan * 0.22;
+      const origin = axisAnchor;
       const axes: readonly { dir: THREE.Vector3; color: number }[] = [
         { dir: new THREE.Vector3(1, 0, 0), color: AXIS_X_COLOR },
         { dir: new THREE.Vector3(0, 1, 0), color: AXIS_Y_COLOR },
@@ -652,42 +864,10 @@ export function GridBoxViewer({
     </span>
   ));
 
-  if (!hasReceptor) {
-    return (
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Grid box 3D view</CardTitle>
-          <CardDescription>
-            The synchronized protein + box + ligand visualization (Phase 9).
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3 text-sm">
-          <div
-            role="status"
-            className="flex items-center justify-center rounded-md border border-dashed border-[var(--color-border)] px-4 py-10 text-center text-[var(--color-muted-foreground)]"
-          >
-            <div>
-              <p className="font-medium">No receptor atoms arrived yet.</p>
-              <p className="mt-1 text-xs">
-                Paste or prepare a receptor in the stage above — the 3D view
-                renders only structures that actually arrived, never an
-                imagined protein.
-              </p>
-            </div>
-          </div>
-          <p className="text-xs text-[var(--color-muted-foreground)]">
-            box center ({formatCoord(config.centerX)}, {formatCoord(config.centerY)},{" "}
-            {formatCoord(config.centerZ)}) Å · size {formatCoord(config.sizeX)} ×{" "}
-            {formatCoord(config.sizeY)} × {formatCoord(config.sizeZ)} Å
-          </p>
-          <p className="text-xs text-[var(--color-muted-foreground)]">{REFERENCE_FRAME_NOTE}</p>
-          <p className="text-xs text-[var(--color-muted-foreground)]" data-spacing-note="live">
-            {spacingNoteFor(spacing)}
-          </p>
-        </CardContent>
-      </Card>
-    );
-  }
+  // part23 §4.1 — NO early return: the box renders whenever a valid
+  // configuration exists, even with no receptor and no ligand loaded
+  // (the "Blank Grid Box 3D Viewer" defect). The no-structures state
+  // is an honest status note, never a canvas replacement.
 
   return (
     <Card>
@@ -705,9 +885,10 @@ export function GridBoxViewer({
             <input
               type="checkbox"
               checked={showProtein}
+              disabled={!hasReceptor}
               onChange={(event) => setShowProtein(event.target.checked)}
             />
-            Protein
+            Protein{hasReceptor ? "" : " (none arrived)"}
           </label>
           <label className="flex items-center gap-1.5">
             <input
@@ -738,16 +919,15 @@ export function GridBoxViewer({
         {webgl === "unavailable" ? (
           <div
             role="status"
-            className="flex items-center justify-center rounded-md border border-dashed border-[var(--color-border)] px-4 py-8 text-center text-sm text-[var(--color-muted-foreground)]"
-            style={{ height: 380 }}
+            className="flex flex-col items-center justify-center gap-2 rounded-md border border-dashed border-[var(--color-border)] px-4 py-4 text-center text-sm text-[var(--color-muted-foreground)]"
+            style={{ minHeight: 380 }}
           >
-            <div>
-              <p className="font-medium">WebGL unavailable — the 3D view is disabled.</p>
-              <p className="mt-1 text-xs">
-                The numeric grid-box lane remains the scientific authority;
-                this fallback is stated rather than a blank canvas.
-              </p>
-            </div>
+            <p className="font-medium">WebGL unavailable — the 2D box projection below stands in.</p>
+            <p className="text-xs">
+              The numeric grid-box lane remains the scientific authority; this
+              fallback draws the real box geometry rather than a blank canvas.
+            </p>
+            <FallbackBoxDiagram config={config} />
           </div>
         ) : sceneError !== null ? (
           <div
@@ -787,6 +967,17 @@ export function GridBoxViewer({
           ) : null}
           <span>{UNIT_NOTE}</span>
         </div>
+        {!hasReceptor ? (
+          <p
+            role="status"
+            className="text-xs text-[var(--color-muted-foreground)]"
+            data-testid="receptor-status"
+          >
+            No receptor atoms arrived yet — the box still renders from the
+            numeric configuration; protein and ligand draw only when their
+            atoms actually arrive, never an imagined structure.
+          </p>
+        ) : null}
         {warningChips.length > 0 ? (
           <div className="flex flex-wrap items-center gap-2">{warningChips}</div>
         ) : null}

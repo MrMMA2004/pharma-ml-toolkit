@@ -114,8 +114,26 @@ vi.mock("@/services/artifacts/client", () => ({
   parseArtifactView: vi.fn(),
 }));
 
+// part23 §5.2 — the PlotlyFigure boundary probe (the GnnLane
+// convention, upgraded): every rendered figure registers its props by
+// ariaLabel so the trace-content assertions read the REAL payloads
+const plotlyState = vi.hoisted(() => ({
+  figures: new Map<
+    string,
+    { readonly data: readonly Record<string, unknown>[] }
+  >(),
+}));
+
 vi.mock("@/components/charts/PlotlyFigure", () => ({
-  PlotlyFigure: () => <div data-testid="plotly-stub" />,
+  PlotlyFigure: (props: {
+    readonly data: readonly Record<string, unknown>[];
+    readonly ariaLabel: string;
+  }) => {
+    plotlyState.figures.set(props.ariaLabel, { data: [...props.data] });
+    return (
+      <div data-testid="plotly-stub" data-aria-label={props.ariaLabel} />
+    );
+  },
 }));
 
 const DEMO_FACTORS = [
@@ -562,6 +580,7 @@ function optimizeResponsePayload() {
 }
 
 beforeEach(() => {
+  plotlyState.figures.clear();
   datasetsMocks.list.mockResolvedValue({ datasets: [] });
   mlMocks.trained.mockResolvedValue({ models: [] });
   mlMocks.admetEndpoints.mockResolvedValue({
@@ -800,6 +819,30 @@ describe("the Experimental Design & Response Surface lane of the Machine Learnin
     });
     // the Plotly contour lane renders off the grid payload
     expect(await screen.findByTestId("plotly-stub")).toBeInTheDocument();
+    // part23 §5.3 — the contour trace carries the grid payload itself
+    // (x = factor_y actual, y = factor_x actual, z = the modelled
+    // response) with the §5.3 hovertemplate naming all three values
+    const contourLabel =
+      "the yield_pct contour over temperature_c x ph";
+    const figure = await waitFor(() => {
+      const f = plotlyState.figures.get(contourLabel);
+      expect(f).toBeDefined();
+      return f!;
+    });
+    const contour = figure.data[0]!;
+    expect(contour["type"]).toBe("contour");
+    expect(contour["x"]).toEqual([5, 7, 9]);
+    expect(contour["y"]).toEqual([50, 70, 90]);
+    expect(contour["z"]).toEqual([
+      [60.0, 70.0, 78.0],
+      [70.0, 78.0, 79.5],
+      [78.0, 79.5, 76.0],
+    ]);
+    expect(contour["hovertemplate"]).toContain("ph %{x:.4g}");
+    expect(contour["hovertemplate"]).toContain(
+      "temperature_c %{y:.4g}",
+    );
+    expect(contour["hovertemplate"]).toContain("yield_pct %{z:.4g}");
     // the fixed factor line displays in BOTH units
     expect(screen.getByText(/substrate_mM=30/)).toBeInTheDocument();
     // the honest note rides the contour

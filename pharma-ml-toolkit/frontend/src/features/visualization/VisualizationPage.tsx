@@ -30,21 +30,13 @@ import {
 import { getEventStream } from "@/services/websocket/client";
 import { PlotlyFigure, type PlotLayout, type PlotTrace } from "@/components/charts/PlotlyFigure";
 import {
-  assertChemFigureBounds,
-  assertDoseAccumulationPair,
   assertInteractiveBounds,
-  assertMdSeriesBounds,
   assertReportBounds,
-  assertSeriesPairBounds,
   assertStatBounds,
   assertStatMatrixBounds,
   vizApi,
   parseJobProgressPayload,
   parseReportBody,
-  type ChemFigureOptions,
-  type ChemFigureResponse,
-  type ConcentrationProfileResponse,
-  type DoseAccumulationResponse,
   type InteractiveFigureOptions,
   type InteractiveFigureResponse,
   type InteractiveLayoutView,
@@ -52,54 +44,59 @@ import {
   type ReportBodyView,
   type StatResponse,
   type VizCatalogResponse,
-  type VizMdSeriesResponse,
   type VizTableResponse,
 } from "@/services/visualization/client";
 
 /**
- * The Visualization workspace — part11 §11.8's complete sequential
- * workflow:
+ * The Visualization workspace — part11 §11.8's sequential workflow,
+ * de-scoped by part23 phase 5.1 to the genuinely general-purpose
+ * families:
  *
  * Select Dataset/Analysis Result → Select Visualization → Configure
  * Variables → Generate → Inspect → Filter/Compare → Export
+ *
+ * Workflow-specific plots no longer render here — they live in
+ * their own workspaces (the chemistry figures in Datasets, the
+ * PK/PD figures in PK/PD, the MD .xvg series in MD), so no
+ * scientific figure is duplicated across unrelated workspaces.
+ * What remains is the general-purpose lane: the statplots family
+ * (general dataset exploration: box / histogram / ecdf /
+ * regression + the VIZ-2 matrix kinds), the VIZ-5 user-created
+ * interactive figures, the rows-based table export, the HTML
+ * report assembly, the Stage-1 artifact-registry gallery and the
+ * Stage-6 filter/compare.
  *
  * Every control below executes the REAL backend through the typed
  * service layer (no fabricated data, no disabled pretend buttons).
  * The Select stage reads the session's artifact registry — the
  * outputs OTHER workspaces registered (figures, tables, reports) —
- * plus the paste lanes for raw series, and VIZ-1's registered-dataset
- * column bridge (stage 3): the stat family's values ride the same
- * bounded `datasetsApi.column()` lane every other workspace rides,
- * one code path with two entry points (the paste textarea and the
- * bridge both fill `valuesText`); the Select Visualization
- * stage is the backend's own `GET /visualization/catalog` inventory
- * (five families, each row naming the backend functions it wraps —
- * never a client-side guess); Configure edits the family's own
- * variables; Generate posts the lane — the report lane defaults to
- * job mode (the COMPLETED job's REST result is authoritative; the
- * WS `file.progress` envelopes drive the per-section progress bar
- * only, and cancelling is native — the job lands CANCELLED, never
- * FAILED); Inspect renders the stats dict the statplots family
- * actually computed (type-aware, bounded); Filter/Compare filters
- * the registry by kind and compares the last two generated
- * artifacts side-by-side (honest — only over what actually
- * arrived); Export is the digest-verified download lane plus the
- * rows-based table export with the backend's own 5000-row cap
- * mirrored client-side.
+ * plus the paste lanes for raw values, an x/y series and the
+ * descriptor matrix, and VIZ-1's registered-dataset column bridge
+ * (stage 3): the stat family's values ride the same bounded
+ * `datasetsApi.column()` lane every other workspace rides, one code
+ * path with two entry points (the paste textarea and the bridge
+ * both fill `valuesText`); the Select Visualization stage is the
+ * backend's own `GET /visualization/catalog` inventory (each row
+ * naming the backend module it wraps — never a client-side guess);
+ * Configure edits the family's own variables; Generate posts the
+ * lane — the report lane defaults to job mode (the COMPLETED job's
+ * REST result is authoritative; the WS `file.progress` envelopes
+ * drive the per-section progress bar only, and cancelling is
+ * native — the job lands CANCELLED, never FAILED); Inspect renders
+ * the stats dict the statplots family actually computed
+ * (type-aware, bounded); Filter/Compare filters the registry by
+ * kind and compares the last two generated artifacts side-by-side
+ * (honest — only over what actually arrived); Export is the
+ * digest-verified download lane plus the rows-based table export
+ * with the backend's own 5000-row cap mirrored client-side.
  */
 
 /** The backend's own table-export row cap (visualization.py's `_MAX_ROWS`). */
 const TABLE_EXPORT_MAX_ROWS = 5000;
 
-type FamilyKey =
-  | "stat"
-  | "chem-figures"
-  | "concentration-profile"
-  | "dose-accumulation"
-  | "md-series"
-  | "interactive"
-  | "table"
-  | "report";
+/** part23 phase 5.1 — only the general-purpose families stay; the
+ * workflow-specific figure routes render in their own workspaces. */
+type FamilyKey = "stat" | "interactive" | "table" | "report";
 
 type StatKind =
   | "box"
@@ -116,8 +113,6 @@ function isMatrixStatKind(kind: StatKind): kind is "clustermap" | "pairgrid" {
 
 type ExportFormat = "csv" | "tsv" | "xlsx" | "md" | "json" | "html";
 
-type FigureFormat = "PNG" | "SVG" | "TIFF" | "JPEG";
-
 /** The express lane's own kinds (``express_figure``'s vocabulary). */
 type ExpressKind = "scatter" | "line" | "bar" | "histogram";
 
@@ -129,11 +124,12 @@ const SAMPLE_TRACES_JSON = `[
 ]`;
 
 /**
- * A realistic concentration-time series (the paste lane's own
- * editable sample, in the `time conc` format the parser reads).
+ * A small demo x/y series (the pair lane's own editable sample, in
+ * the `x y` format the parser reads — the table and report lanes
+ * export it verbatim).
  */
-const SAMPLE_PROFILE = [
-  "time conc",
+const SAMPLE_PAIR = [
+  "x y",
   "0 0.00",
   "0.5 2.10",
   "1 3.40",
@@ -166,23 +162,6 @@ const SAMPLE_VALUES = [
   6.3, 6.8, 7.1, 7.5, 7.9, 8.4, 8.8, 9.3, 9.8, 10.4,
   11.0, 11.6, 12.3, 13.0, 13.8, 14.7, 15.6, 16.6, 17.7, 19.0,
   20.4, 22.0, 23.8, 25.8, 28.1, 30.8, 33.9, 37.7, 42.3, 48.6,
-].join("\n");
-
-/** A small demo `.xvg` text — the md-series lane's own editable sample. */
-const SAMPLE_XVG = [
-  "# GROMACS — backbone RMSD",
-  "@ s0 legend \"RMSD (nm)\"",
-  "0.0     0.0000",
-  "100.0   0.0821",
-  "200.0   0.1543",
-  "300.0   0.2077",
-  "400.0   0.2411",
-  "500.0   0.2638",
-  "600.0   0.2812",
-  "700.0   0.2976",
-  "800.0   0.3104",
-  "900.0   0.3189",
-  "1000.0  0.3250",
 ].join("\n");
 
 /**
@@ -406,10 +385,10 @@ function statEchoTraces(result: StatResponse): readonly PlotTrace[] {
   return [];
 }
 
-/** One pasted pair-series row (`time conc`). */
+/** One pasted pair-series row (`x y`). */
 interface PairPoint {
-  readonly time: number;
-  readonly conc: number;
+  readonly x: number;
+  readonly y: number;
 }
 
 /**
@@ -483,10 +462,10 @@ function parseTracesJson(text: string): Record<string, unknown>[] {
 }
 
 /**
- * Parse a pasted pair series — one `time conc` pair per line
- * (whitespace or comma separated; a header line is skipped). Every
- * malformed row is this parser's own labeled error, never a silent
- * drop; the backend's own validator remains the authority.
+ * Parse a pasted pair series — one `x y` pair per line (whitespace
+ * or comma separated; a header row is skipped). Every malformed row
+ * is this parser's own labeled error, never a silent drop; the
+ * backend's own validator remains the authority.
  */
 function parsePairSeries(text: string, label: string): PairPoint[] {
   const rows: PairPoint[] = [];
@@ -496,22 +475,23 @@ function parsePairSeries(text: string, label: string): PairPoint[] {
     .filter((line) => line !== "");
   lines.forEach((line, i) => {
     const cells = line.split(/[\s,]+/).filter((cell) => cell !== "");
-    if (cells[0] === "time") {
-      return; // the header row
+    // a header row (either spelling) is skipped, never parsed
+    if (cells[0] === "x" || cells[0] === "time") {
+      return;
     }
     if (cells.length !== 2) {
       throw new Error(
-        `${label} row ${i + 1}: expected exactly 2 cells (time conc), got ${cells.length}`,
+        `${label} row ${i + 1}: expected exactly 2 cells (x y), got ${cells.length}`,
       );
     }
-    const time = Number(cells[0]);
-    const conc = Number(cells[1]);
-    if (!Number.isFinite(time) || !Number.isFinite(conc)) {
+    const x = Number(cells[0]);
+    const y = Number(cells[1]);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) {
       throw new Error(
         `${label} row ${i + 1}: "${cells[0]} ${cells[1]}" is not a pair of finite numbers`,
       );
     }
-    rows.push({ time, conc });
+    rows.push({ x, y });
   });
   if (rows.length < 2) {
     throw new Error(
@@ -695,8 +675,7 @@ export function VisualizationPage() {
   const [matrixText, setMatrixText] = useState("");
   const [rowLabelsText, setRowLabelsText] = useState("");
   const [colLabelsText, setColLabelsText] = useState("");
-  const [pairText, setPairText] = useState(SAMPLE_PROFILE);
-  const [xvgText, setXvgText] = useState(SAMPLE_XVG);
+  const [pairText, setPairText] = useState(SAMPLE_PAIR);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loadedShape, setLoadedShape] = useState<string | null>(null);
 
@@ -724,36 +703,11 @@ export function VisualizationPage() {
   const [statSeed, setStatSeed] = useState("0");
   const [statColor, setStatColor] = useState("");
   const [statFormat, setStatFormat] = useState<"PNG" | "SVG">("PNG");
-  // stage 3 (VIZ-3): the chem figure families over a registered dataset
-  const [chemKind, setChemKind] = useState<ChemFigureOptions["kind"]>(
-    "descriptor-distributions",
-  );
-  const [chemDatasetId, setChemDatasetId] = useState("");
-  const [chemColumns, setChemColumns] = useState("");
-  const [chemSmilesColumn, setChemSmilesColumn] = useState("");
-  const [chemDatasetBId, setChemDatasetBId] = useState("");
-  const [chemIdColumn, setChemIdColumn] = useState("");
-  const [chemFormat, setChemFormat] = useState<FigureFormat>("PNG");
-  const [chemDpi, setChemDpi] = useState("150");
-  const [chemResult, setChemResult] = useState<ChemFigureResponse | null>(null);
-  const [cpAuc, setCpAuc] = useState("");
-  const [cpTitle, setCpTitle] = useState("Concentration-time profile");
-  const [cpFormat, setCpFormat] = useState<FigureFormat>("PNG");
-  const [cpDpi, setCpDpi] = useState("150");
-  const [daDose, setDaDose] = useState("500");
-  const [daTau, setDaTau] = useState("12");
-  const [daHalf, setDaHalf] = useState("6");
-  const [daKe, setDaKe] = useState("");
-  const [daVd, setDaVd] = useState("50");
-  const [daF, setDaF] = useState("1");
-  const [daDoses, setDaDoses] = useState("6");
-  const [daTitle, setDaTitle] = useState("Repeated dosing — approach to steady state");
-  const [daFormat, setDaFormat] = useState<FigureFormat>("PNG");
-  const [daDpi, setDaDpi] = useState("150");
-  const [msTitle, setMsTitle] = useState("MD series — RMSD");
-  const [msXLabel, setMsXLabel] = useState("Time (ps)");
-  const [msYLabel, setMsYLabel] = useState("RMSD (nm)");
-  const [msFormat, setMsFormat] = useState<FigureFormat>("PNG");
+  // part23 phase 5.1 — the chem / concentration-profile / dose-
+  // accumulation / md-series families moved out (their figures render
+  // in the Datasets / PK/PD / MD workspaces that own them); the
+  // pairText lane stays for the table + report families, which
+  // export any pasted x/y series
   // stage 3 (VIZ-5): the figure-as-data lane — pasted traces + layout,
   // or the express one-liner over a registered dataset
   const [interactiveSource, setInteractiveSource] = useState<
@@ -786,8 +740,6 @@ export function VisualizationPage() {
   const [rpTheme, setRpTheme] = useState("auto");
   const [rpMetrics, setRpMetrics] = useState(true);
   const [rpTables, setRpTables] = useState(true);
-  const [rpCp, setRpCp] = useState(true);
-  const [rpDa, setRpDa] = useState(true);
   const [rpStat, setRpStat] = useState(false);
   const [rpMode, setRpMode] = useState<"job" | "sync">("job");
 
@@ -795,9 +747,6 @@ export function VisualizationPage() {
   const [busy, setBusy] = useState(false);
   const [runError, setRunError] = useState<string | null>(null);
   const [statResult, setStatResult] = useState<StatResponse | null>(null);
-  const [cpResult, setCpResult] = useState<ConcentrationProfileResponse | null>(null);
-  const [daResult, setDaResult] = useState<DoseAccumulationResponse | null>(null);
-  const [msResult, setMsResult] = useState<VizMdSeriesResponse | null>(null);
   const [tableResult, setTableResult] = useState<VizTableResponse | null>(null);
   const [reportJobId, setReportJobId] = useState<string | null>(null);
   const [reportBody, setReportBody] = useState<ReportBodyView | null>(null);
@@ -932,17 +881,16 @@ export function VisualizationPage() {
     setLoadedShape(null);
     try {
       const values = parseNumberList(valuesText, "the values lane");
-      const pair = parsePairSeries(pairText, "the time/conc lane");
+      const pair = parsePairSeries(pairText, "the x/y series lane");
       setLoadedShape(
-        `${values.length} values · ${pair.length} time/conc points · ` +
-          `${matrixText.trim() === "" ? "no matrix pasted" : "the matrix lane is pasted"} · ` +
-          `${xvgText.length > 0 ? "the .xvg text is pasted" : "no .xvg text"}` +
+        `${values.length} values · ${pair.length} x/y pairs · ` +
+          `${matrixText.trim() === "" ? "no matrix pasted" : "the matrix lane is pasted"}` +
           `${xText.trim() !== "" && yText.trim() !== "" ? " · regression x/y pasted" : ""}`,
       );
     } catch (error) {
       setLoadError(describeError(error));
     }
-  }, [valuesText, pairText, xvgText, xText, yText, matrixText]);
+  }, [valuesText, pairText, xText, yText, matrixText]);
 
   // the digest-verified download lane (§15: the token-header raw lane)
   const verifiedDownload = useCallback(
@@ -1129,10 +1077,6 @@ export function VisualizationPage() {
     setBusy(true);
     setRunError(null);
     setStatResult(null);
-    setChemResult(null);
-    setCpResult(null);
-    setDaResult(null);
-    setMsResult(null);
     setTableResult(null);
     setReportJobId(null);
     setReportBody(null);
@@ -1199,103 +1143,6 @@ export function VisualizationPage() {
           rememberGenerated(result.artifact);
         }
         }
-      } else if (family === "chem-figures") {
-        const chemOptions: ChemFigureOptions = {
-          kind: chemKind,
-          datasetId: chemDatasetId,
-          columns:
-            chemColumns.trim() === ""
-              ? null
-              : parseLabelList(chemColumns, "the columns lane"),
-          smilesColumn:
-            chemSmilesColumn.trim() === "" ? null : chemSmilesColumn.trim(),
-          bins: 25,
-          maxColumns: 9,
-          annotate: null,
-          datasetBId:
-            chemDatasetBId.trim() === "" ? null : chemDatasetBId.trim(),
-          idColumn: chemIdColumn.trim() === "" ? null : chemIdColumn.trim(),
-          format: chemFormat,
-          dpi: Number(chemDpi),
-        };
-        assertChemFigureBounds("chem", chemOptions);
-        if (!Number.isFinite(chemOptions.dpi)) {
-          throw new Error("dpi is not a finite number");
-        }
-        const result = await vizApi.chem(chemOptions);
-        setChemResult(result);
-        rememberGenerated(result.artifact);
-      } else if (family === "concentration-profile") {
-        const pair = parsePairSeries(pairText, "the time/conc lane");
-        assertSeriesPairBounds(
-          "concentration-profile",
-          pair.map((p) => p.time),
-          pair.map((p) => p.conc),
-        );
-        const auc = cpAuc.trim() === "" ? null : Number(cpAuc);
-        if (auc !== null && !Number.isFinite(auc)) {
-          throw new Error("auc is not a finite number");
-        }
-        const dpi = Number(cpDpi);
-        if (!Number.isFinite(dpi)) {
-          throw new Error("dpi is not a finite number");
-        }
-        const result = await vizApi.concentrationProfile({
-          times: pair.map((p) => p.time),
-          conc: pair.map((p) => p.conc),
-          auc,
-          title: cpTitle,
-          format: cpFormat,
-          dpi,
-        });
-        setCpResult(result);
-        rememberGenerated(result.artifact);
-      } else if (family === "dose-accumulation") {
-        const dose = Number(daDose);
-        const tau = Number(daTau);
-        const vd = Number(daVd);
-        const f = Number(daF);
-        const nDoses = Number(daDoses);
-        const dpi = Number(daDpi);
-        if (![dose, tau, vd, f, nDoses, dpi].every((v) => Number.isFinite(v))) {
-          throw new Error(
-            "the dosing parameters must all be finite numbers",
-          );
-        }
-        const tHalf = daHalf.trim() === "" ? null : Number(daHalf);
-        const ke = daKe.trim() === "" ? null : Number(daKe);
-        if (tHalf !== null && !Number.isFinite(tHalf)) {
-          throw new Error("t_half is not a finite number");
-        }
-        if (ke !== null && !Number.isFinite(ke)) {
-          throw new Error("ke is not a finite number");
-        }
-        assertDoseAccumulationPair("dose-accumulation", tHalf, ke);
-        const result = await vizApi.doseAccumulation({
-          dose,
-          tau,
-          tHalf,
-          ke,
-          vd,
-          f,
-          nDoses,
-          title: daTitle,
-          format: daFormat,
-          dpi,
-        });
-        setDaResult(result);
-        rememberGenerated(result.artifact);
-      } else if (family === "md-series") {
-        assertMdSeriesBounds("md-series", { rmsd: xvgText });
-        const result = await vizApi.mdSeries({
-          series: { rmsd: xvgText },
-          title: msTitle,
-          xLabel: msXLabel,
-          yLabel: msYLabel,
-          format: msFormat,
-        });
-        setMsResult(result);
-        rememberGenerated(result.artifact);
       } else if (family === "interactive") {
         const layout: Record<string, unknown> = {
           template: interactiveTemplate,
@@ -1342,8 +1189,8 @@ export function VisualizationPage() {
         setInteractiveResult(result);
         rememberGenerated(result.artifact);
       } else if (family === "table") {
-        const pair = parsePairSeries(pairText, "the time/conc lane");
-        const rows = pair.map((p, i) => ({ index: i, time: p.time, conc: p.conc }));
+        const pair = parsePairSeries(pairText, "the x/y series lane");
+        const rows = pair.map((p, i) => ({ index: i, x: p.x, y: p.y }));
         if (rows.length > TABLE_EXPORT_MAX_ROWS) {
           throw new Error(
             `the export carries ${rows.length} rows; the backend's own cap is ${TABLE_EXPORT_MAX_ROWS}`,
@@ -1357,21 +1204,16 @@ export function VisualizationPage() {
         setTableResult(result);
         rememberGenerated(result.artifact);
       } else {
-        // the report lane (job default / sync)
+        // the report lane (job default / sync) — part23 phase 5.1: the
+        // assembly mechanism stays (metrics + tables + the stat
+        // figure); the PK-specific figure sections moved out with
+        // their families
         const theme = rpTheme;
         if (catalog !== null) {
           assertReportBounds("report", theme, catalog.report_themes, null);
         }
-        const pair = parsePairSeries(pairText, "the time/conc lane");
+        const pair = parsePairSeries(pairText, "the x/y series lane");
         const values = parseNumberList(valuesText, "the values lane");
-        const dose = Number(daDose);
-        const tau = Number(daTau);
-        const vd = Number(daVd);
-        const f = Number(daF);
-        const nDoses = Number(daDoses);
-        const tHalf = daHalf.trim() === "" ? null : Number(daHalf);
-        const ke = daKe.trim() === "" ? null : Number(daKe);
-        assertDoseAccumulationPair("report dose accumulation", tHalf, ke);
         const metrics: Record<string, number | string> =
           rpMetrics && statResult !== null
             ? Object.fromEntries(
@@ -1383,11 +1225,11 @@ export function VisualizationPage() {
         const tables = rpTables
           ? [
               {
-                heading: "the pasted series",
+                heading: "the pasted x/y series",
                 rows: pair.map((p, i) => ({
                   index: i,
-                  time: p.time,
-                  conc: p.conc,
+                  x: p.x,
+                  y: p.y,
                 })),
               },
               {
@@ -1395,27 +1237,6 @@ export function VisualizationPage() {
                 rows: values.map((v, i) => ({ index: i, value: v })),
               },
             ]
-          : null;
-        const concentrationProfile = rpCp
-          ? {
-              times: pair.map((p) => p.time),
-              conc: pair.map((p) => p.conc),
-              title: cpTitle,
-              caption: "the pasted concentration-time profile",
-            }
-          : null;
-        const doseAccumulation = rpDa
-          ? {
-              dose,
-              tau,
-              t_half: tHalf,
-              ke,
-              vd,
-              f,
-              n_doses: nDoses,
-              title: daTitle,
-              caption: "the dosing accumulation panel",
-            }
           : null;
         const stat =
           rpStat && !isMatrixStatKind(statKind)
@@ -1431,8 +1252,8 @@ export function VisualizationPage() {
           theme,
           metrics: Object.keys(metrics).length > 0 ? metrics : null,
           tables,
-          concentrationProfile,
-          doseAccumulation,
+          concentrationProfile: null,
+          doseAccumulation: null,
           stat,
           mode: rpMode,
         });
@@ -1450,32 +1271,8 @@ export function VisualizationPage() {
     }
   }, [
     catalog,
-    chemColumns,
-    chemDatasetBId,
-    chemDatasetId,
-    chemDpi,
-    chemFormat,
-    chemIdColumn,
-    chemKind,
-    chemSmilesColumn,
     colLabelsText,
-    cpAuc,
-    cpFormat,
-    cpTitle,
-    daDoses,
-    daDose,
-    daF,
-    daFormat,
-    daHalf,
-    daKe,
-    daTau,
-    daTitle,
-    daVd,
     family,
-    msFormat,
-    msTitle,
-    msXLabel,
-    msYLabel,
     matrixText,
     pairText,
     rememberGenerated,
@@ -1501,6 +1298,7 @@ export function VisualizationPage() {
     interactiveXTitle,
     interactiveYLog,
     interactiveYTitle,
+    statBins,
     statBoot,
     statColor,
     statFormat,
@@ -1513,7 +1311,6 @@ export function VisualizationPage() {
     tracesJsonText,
     valuesText,
     xText,
-    xvgText,
     yText,
   ]);
 
@@ -1553,15 +1350,20 @@ export function VisualizationPage() {
         </h1>
         <p className="mt-1 text-sm text-[var(--color-muted-foreground)]">
           Select Dataset/Analysis Result → Select Visualization → Configure
-          Variables → Generate → Inspect → Filter/Compare → Export — the REAL
-          plot families over the session&apos;s own artifact registry (the
-          outputs other workspaces created).
+          Variables → Generate → Inspect → Filter/Compare → Export — the
+          general-purpose plot families (statplots, user-built interactive
+          figures, table export, HTML reports) over the session&apos;s own
+          artifact registry (the outputs other workspaces created). The
+          workflow-specific figures render in their own workspaces —
+          chemistry figures in Datasets, PK/PD figures in PK/PD, MD series
+          in MD.
         </p>
       </header>
 
       <div className="mt-6">
-        {/* part16 §8 (Phase 5): the workspace's demo-data entry point —
-            a series load fills the time/conc paste lane verbatim */}
+        {/* part16 §8 (Phase 5) + part23 phase 5.1 — the workspace's
+            demo-data entry point: a series load fills the x/y paste
+            lane verbatim (the table / report lanes export it) */}
         <DemoDataSection
           workflow="visualization"
           onSeriesLoaded={(payload) => {
@@ -1587,8 +1389,9 @@ export function VisualizationPage() {
             <CardDescription>
               GET /api/v1/artifacts — the session&apos;s registry, newest
               first: every figure, table and report the other workspaces
-              registered. The paste lanes below carry the raw series the
-              stat / pharma-figure / md-series families read.
+              registered. The paste lanes below carry the raw values,
+              the x/y series and the descriptor matrix the stat, table
+              and report lanes read.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -1766,15 +1569,7 @@ export function VisualizationPage() {
                 onChange={(event) => setPairText(event.target.value)}
                 rows={6}
                 spellCheck={false}
-                placeholder={"time conc (one pair per line)"}
-                className="mt-2 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-2 font-mono text-xs"
-              />
-              <textarea
-                value={xvgText}
-                onChange={(event) => setXvgText(event.target.value)}
-                rows={5}
-                spellCheck={false}
-                placeholder={"# GROMACS .xvg text"}
+                placeholder={"x y (one pair per line)"}
                 className="mt-2 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-2 font-mono text-xs"
               />
               <textarea
@@ -1810,8 +1605,7 @@ export function VisualizationPage() {
                 variant="outline"
                 onClick={() => {
                   setValuesText(SAMPLE_VALUES);
-                  setPairText(SAMPLE_PROFILE);
-                  setXvgText(SAMPLE_XVG);
+                  setPairText(SAMPLE_PAIR);
                   setXText("");
                   setYText("");
                   setMatrixText(SAMPLE_MATRIX);
@@ -1843,9 +1637,12 @@ export function VisualizationPage() {
           <CardHeader>
             <CardTitle className="text-base">The plot families</CardTitle>
             <CardDescription>
-              Five families, each row naming the backend module it wraps —
-              never a client-side guess. The selection below only picks
-              which of THOSE routes the Generate stage calls.
+              The backend&apos;s own inventory, each row naming the module
+              it wraps — never a client-side guess. The selection below
+              offers this workspace&apos;s general-purpose families only
+              (part23 phase 5.1); the workflow-specific rows —
+              chem-figures, pharma-figures, md-series — render in the
+              workspaces that own them (Datasets, PK/PD, MD).
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -1889,10 +1686,6 @@ export function VisualizationPage() {
               {(
                 [
                   ["stat", "Statplots (box / histogram / ecdf / regression / clustermap / pairgrid)"],
-                  ["chem-figures", "Chem figures (descriptors / similarity / comparison / SELFIES)"],
-                  ["concentration-profile", "Concentration-time profile"],
-                  ["dose-accumulation", "Dose accumulation"],
-                  ["md-series", "MD series (`.xvg`)"],
                   ["interactive", "Interactive figure (traces / express → offline HTML)"],
                   ["table", "Table export"],
                   ["report", "HTML report (managed job)"],
@@ -1976,210 +1769,6 @@ export function VisualizationPage() {
                       </Button>
                     ))}
                   </div>
-                </div>
-              </div>
-            ) : family === "chem-figures" ? (
-              <div className="space-y-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  {([
-                    "descriptor-distributions",
-                    "similarity-heatmap",
-                    "table-comparison",
-                    "selfies-robustness",
-                  ] as const).map((kind) => (
-                    <Button
-                      key={kind}
-                      size="sm"
-                      variant={chemKind === kind ? "default" : "outline"}
-                      onClick={() => setChemKind(kind)}
-                    >
-                      {kind}
-                    </Button>
-                  ))}
-                </div>
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  <label className="text-xs">
-                    <span className="text-[var(--color-muted-foreground)]">dataset</span>
-                    <select
-                      value={chemDatasetId}
-                      onChange={(event) => setChemDatasetId(event.target.value)}
-                      className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1 font-mono text-xs"
-                    >
-                      <option value="">— pick a registered dataset —</option>
-                      {bridgeDatasets.map((d) => (
-                        <option key={d.dataset_id} value={d.dataset_id}>
-                          {d.name || d.dataset_id}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  {chemKind === "similarity-heatmap" ||
-                  chemKind === "selfies-robustness" ? (
-                    <label className="text-xs">
-                      <span className="text-[var(--color-muted-foreground)]">smiles column</span>
-                      <input
-                        value={chemSmilesColumn}
-                        onChange={(event) => setChemSmilesColumn(event.target.value)}
-                        className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1 font-mono text-xs"
-                      />
-                    </label>
-                  ) : null}
-                  {chemKind === "descriptor-distributions" ? (
-                    <label className="text-xs">
-                      <span className="text-[var(--color-muted-foreground)]">columns (comma separated, optional)</span>
-                      <input
-                        value={chemColumns}
-                        onChange={(event) => setChemColumns(event.target.value)}
-                        className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1 font-mono text-xs"
-                      />
-                    </label>
-                  ) : null}
-                  {chemKind === "table-comparison" ? (
-                    <>
-                      <label className="text-xs">
-                        <span className="text-[var(--color-muted-foreground)]">second dataset</span>
-                        <select
-                          value={chemDatasetBId}
-                          onChange={(event) => setChemDatasetBId(event.target.value)}
-                          className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1 font-mono text-xs"
-                        >
-                          <option value="">— pick the other dataset —</option>
-                          {bridgeDatasets.map((d) => (
-                            <option key={d.dataset_id} value={d.dataset_id}>
-                              {d.name || d.dataset_id}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <label className="text-xs">
-                        <span className="text-[var(--color-muted-foreground)]">id column (both tables)</span>
-                        <input
-                          value={chemIdColumn}
-                          onChange={(event) => setChemIdColumn(event.target.value)}
-                          className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1 font-mono text-xs"
-                        />
-                      </label>
-                    </>
-                  ) : null}
-                  <label className="text-xs">
-                    <span className="text-[var(--color-muted-foreground)]">dpi (72…300)</span>
-                    <input
-                      value={chemDpi}
-                      onChange={(event) => setChemDpi(event.target.value)}
-                      className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1 font-mono text-xs"
-                    />
-                  </label>
-                  <div className="flex items-end gap-1">
-                    {(["PNG", "SVG", "TIFF", "JPEG"] as const).map((format) => (
-                      <Button
-                        key={format}
-                        size="sm"
-                        variant={chemFormat === format ? "default" : "outline"}
-                        onClick={() => setChemFormat(format)}
-                      >
-                        {format}
-                      </Button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            ) : family === "concentration-profile" ? (
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {[
-                  ["title", cpTitle, setCpTitle],
-                  ["auc (optional)", cpAuc, setCpAuc],
-                  ["dpi (72…300)", cpDpi, setCpDpi],
-                ].map(([label, value, setter]) => (
-                  <label key={String(label)} className="text-xs">
-                    <span className="text-[var(--color-muted-foreground)]">{String(label)}</span>
-                    <input
-                      value={String(value)}
-                      onChange={(event) =>
-                        (setter as (v: string) => void)(event.target.value)
-                      }
-                      className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1 font-mono text-xs"
-                    />
-                  </label>
-                ))}
-                <div className="flex items-end gap-1">
-                  {(["PNG", "SVG", "TIFF", "JPEG"] as const).map((format) => (
-                    <Button
-                      key={format}
-                      size="sm"
-                      variant={cpFormat === format ? "default" : "outline"}
-                      onClick={() => setCpFormat(format)}
-                    >
-                      {format}
-                    </Button>
-                  ))}
-                </div>
-              </div>
-            ) : family === "dose-accumulation" ? (
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {[
-                  ["dose (mg)", daDose, setDaDose],
-                  ["τ — the dosing interval (h)", daTau, setDaTau],
-                  ["t_half (h) — exactly one of t_half/ke", daHalf, setDaHalf],
-                  ["ke (1/h) — exactly one of t_half/ke", daKe, setDaKe],
-                  ["Vd (L)", daVd, setDaVd],
-                  ["F (bioavailability)", daF, setDaF],
-                  ["n_doses (1…24)", daDoses, setDaDoses],
-                  ["title", daTitle, setDaTitle],
-                  ["dpi (72…300)", daDpi, setDaDpi],
-                ].map(([label, value, setter]) => (
-                  <label key={String(label)} className="text-xs">
-                    <span className="text-[var(--color-muted-foreground)]">{String(label)}</span>
-                    <input
-                      value={String(value)}
-                      onChange={(event) =>
-                        (setter as (v: string) => void)(event.target.value)
-                      }
-                      className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1 font-mono text-xs"
-                    />
-                  </label>
-                ))}
-                <div className="flex items-end gap-1">
-                  {(["PNG", "SVG", "TIFF", "JPEG"] as const).map((format) => (
-                    <Button
-                      key={format}
-                      size="sm"
-                      variant={daFormat === format ? "default" : "outline"}
-                      onClick={() => setDaFormat(format)}
-                    >
-                      {format}
-                    </Button>
-                  ))}
-                </div>
-              </div>
-            ) : family === "md-series" ? (
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {[
-                  ["title", msTitle, setMsTitle],
-                  ["x label", msXLabel, setMsXLabel],
-                  ["y label", msYLabel, setMsYLabel],
-                ].map(([label, value, setter]) => (
-                  <label key={String(label)} className="text-xs">
-                    <span className="text-[var(--color-muted-foreground)]">{String(label)}</span>
-                    <input
-                      value={String(value)}
-                      onChange={(event) =>
-                        (setter as (v: string) => void)(event.target.value)
-                      }
-                      className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1 font-mono text-xs"
-                    />
-                  </label>
-                ))}
-                <div className="flex items-end gap-1">
-                  {(["PNG", "SVG", "TIFF", "JPEG"] as const).map((format) => (
-                    <Button
-                      key={format}
-                      size="sm"
-                      variant={msFormat === format ? "default" : "outline"}
-                      onClick={() => setMsFormat(format)}
-                    >
-                      {format}
-                    </Button>
-                  ))}
                 </div>
               </div>
             ) : family === "interactive" ? (
@@ -2397,8 +1986,6 @@ export function VisualizationPage() {
                     [
                       ["metrics (from the last stat run)", rpMetrics, setRpMetrics],
                       ["tables (the pasted series + values)", rpTables, setRpTables],
-                      ["concentration-profile figure", rpCp, setRpCp],
-                      ["dose-accumulation figure", rpDa, setRpDa],
                       ["stat figure", rpStat, setRpStat],
                     ] as const
                   ).map(([label, value, setter]) => (
@@ -2544,17 +2131,11 @@ export function VisualizationPage() {
               <span className="text-xs text-[var(--color-muted-foreground)]">
                 {family === "stat"
                   ? "POST /api/v1/visualization/stat"
-                  : family === "concentration-profile"
-                    ? "POST /api/v1/visualization/concentration-profile"
-                    : family === "dose-accumulation"
-                      ? "POST /api/v1/visualization/dose-accumulation"
-                      : family === "md-series"
-                        ? "POST /api/v1/visualization/md-series"
-                        : family === "interactive"
-                          ? "POST /api/v1/visualization/interactive"
-                          : family === "table"
-                            ? "POST /api/v1/visualization/table"
-                            : "POST /api/v1/visualization/report"}
+                  : family === "interactive"
+                    ? "POST /api/v1/visualization/interactive"
+                    : family === "table"
+                      ? "POST /api/v1/visualization/table"
+                      : "POST /api/v1/visualization/report"}
               </span>
             </div>
             {runError ? <div className="mt-3"><ErrorBanner message={runError} /></div> : null}
@@ -2590,8 +2171,8 @@ export function VisualizationPage() {
             <CardTitle className="text-base">The result</CardTitle>
             <CardDescription>
               Every number below is the backend&apos;s own verdict — the
-              statplots stats dict (type-aware, bounded), the series
-              stats, the report&apos;s own stages and figure count.
+              statplots stats dict (type-aware, bounded), the
+              report&apos;s own stages and figure count.
               Nothing is client-side imputed.
             </CardDescription>
           </CardHeader>
@@ -2625,140 +2206,6 @@ export function VisualizationPage() {
                     />
                   </div>
                 ) : null}
-              </div>
-            ) : null}
-            {chemResult !== null ? (
-              <div className="mt-3 rounded-md border border-[var(--color-border)] p-3">
-                <p className="text-xs font-semibold text-[var(--color-foreground)]">
-                  {chemResult.kind} — dataset {chemResult.dataset_id}
-                  {chemResult.n_valid_molecules !== null
-                    ? ` · ${chemResult.n_valid_molecules} valid molecules`
-                    : ""}
-                  {chemResult.pool_size !== null
-                    ? ` · pool ${chemResult.pool_size}`
-                    : ""}
-                  {chemResult.dataset_b !== null
-                    ? ` · vs ${chemResult.dataset_b} on ${chemResult.id_column ?? "?"}`
-                    : ""}
-                </p>
-                <ArtifactRow
-                  artifact={chemResult.artifact}
-                  onDownload={handleDownload}
-                  digest={digests[chemResult.artifact.artifact_id] ?? null}
-                />
-              </div>
-            ) : null}
-            {cpResult !== null ? (
-              <div className="mt-3 rounded-md border border-[var(--color-border)] p-3">
-                <p className="text-xs font-semibold text-[var(--color-foreground)]">
-                  concentration profile — {cpResult.n_points} points
-                </p>
-                <PlotlyFigure
-                  data={[
-                    {
-                      type: "scatter",
-                      mode: "lines+markers",
-                      name: "C(t)",
-                      x: cpResult.data.times,
-                      y: cpResult.data.conc,
-                    },
-                  ]}
-                  layout={{
-                    hovermode: "closest",
-                    xaxis: { title: { text: "time" } },
-                    yaxis: { title: { text: "concentration" } },
-                  }}
-                  height={260}
-                  ariaLabel="the concentration-time profile's own arrays, inline"
-                />
-                <ArtifactRow
-                  artifact={cpResult.artifact}
-                  onDownload={handleDownload}
-                  digest={digests[cpResult.artifact.artifact_id] ?? null}
-                />
-              </div>
-            ) : null}
-            {daResult !== null ? (
-              <div className="mt-3 rounded-md border border-[var(--color-border)] p-3">
-                <p className="text-xs font-semibold text-[var(--color-foreground)]">
-                  dose accumulation — τ {formatValue(daResult.tau)} ·{" "}
-                  {daResult.n_doses} doses
-                </p>
-                <PlotlyFigure
-                  data={[
-                    {
-                      type: "scatter",
-                      mode: "lines",
-                      name: "C(t) — superposition",
-                      x: daResult.data.times,
-                      y: daResult.data.conc,
-                    },
-                  ]}
-                  layout={{
-                    hovermode: "closest",
-                    xaxis: { title: { text: "time (h)" } },
-                    yaxis: { title: { text: "concentration" } },
-                  }}
-                  height={260}
-                  ariaLabel="the dose-accumulation curve's own arrays, inline"
-                />
-                <ArtifactRow
-                  artifact={daResult.artifact}
-                  onDownload={handleDownload}
-                  digest={digests[daResult.artifact.artifact_id] ?? null}
-                />
-              </div>
-            ) : null}
-            {msResult !== null ? (
-              <div className="mt-3 rounded-md border border-[var(--color-border)] p-3">
-                <p className="text-xs font-semibold text-[var(--color-foreground)]">
-                  md-series — {msResult.n_series} series
-                </p>
-                <table className="mt-2 w-full text-[11px]">
-                  <thead>
-                    <tr>
-                      <th className="py-0.5 pr-2 text-left font-medium">series</th>
-                      <th className="py-0.5 pr-2 text-left font-medium">points</th>
-                      <th className="py-0.5 pr-2 text-left font-medium">mean</th>
-                      <th className="py-0.5 text-left font-medium">cv</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {Object.entries(msResult.series).map(([name, row]) => (
-                      <tr key={name}>
-                        <td className="py-0.5 pr-2">{name}</td>
-                        <td className="py-0.5 pr-2">{row.n_points}</td>
-                        <td className="py-0.5 pr-2">{formatValue(row.stats.mean)}</td>
-                        <td className="py-0.5">{formatValue(row.stats.cv)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                {Object.entries(msResult.data).length > 0 ? (
-                  <div className="mt-3">
-                    <PlotlyFigure
-                      data={Object.entries(msResult.data).map(
-                        ([name, pair]): PlotTrace => ({
-                          type: "scatter",
-                          mode: "lines",
-                          name,
-                          x: pair.x,
-                          y: pair.y,
-                        }),
-                      )}
-                      layout={{ hovermode: "closest" }}
-                      height={260}
-                      ariaLabel="the parsed .xvg series' own arrays, inline"
-                    />
-                  </div>
-                ) : null}
-                <div className="mt-2">
-                  <ArtifactRow
-                    artifact={msResult.artifact}
-                    onDownload={handleDownload}
-                    digest={digests[msResult.artifact.artifact_id] ?? null}
-                  />
-                </div>
               </div>
             ) : null}
             {interactiveResult !== null ? (
@@ -2826,10 +2273,8 @@ export function VisualizationPage() {
                 </div>
               </div>
             ) : null}
-            {statResult === null &&
-              chemResult === null &&
-              cpResult === null && daResult === null &&
-            msResult === null && tableResult === null && reportBody === null ? (
+            {statResult === null && interactiveResult === null &&
+            tableResult === null && reportBody === null ? (
               <p className="text-xs text-[var(--color-muted-foreground)]">
                 generate a figure first (stage four)
               </p>

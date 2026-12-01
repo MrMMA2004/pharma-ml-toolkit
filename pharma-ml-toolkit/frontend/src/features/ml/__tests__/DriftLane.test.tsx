@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -104,8 +104,26 @@ vi.mock("@/services/artifacts/client", () => ({
   parseArtifactView: vi.fn(),
 }));
 
+// part23 §5.2 — the PlotlyFigure boundary probe (the GnnLane
+// convention, upgraded): every rendered figure registers its props by
+// ariaLabel so the trace-content assertions read the REAL payloads
+const plotlyState = vi.hoisted(() => ({
+  figures: new Map<
+    string,
+    { readonly data: readonly Record<string, unknown>[] }
+  >(),
+}));
+
 vi.mock("@/components/charts/PlotlyFigure", () => ({
-  PlotlyFigure: () => <div data-testid="plotly-stub" />,
+  PlotlyFigure: (props: {
+    readonly data: readonly Record<string, unknown>[];
+    readonly ariaLabel: string;
+  }) => {
+    plotlyState.figures.set(props.ariaLabel, { data: [...props.data] });
+    return (
+      <div data-testid="plotly-stub" data-aria-label={props.ariaLabel} />
+    );
+  },
 }));
 
 const REFERENCE: DatasetView = {
@@ -236,6 +254,7 @@ const DRIFT_ANSWER = {
 beforeEach(() => {
   jobState.snapshots = {};
   vi.clearAllMocks();
+  plotlyState.figures.clear();
   datasetsMocks.list.mockResolvedValue({
     datasets: [REFERENCE, CURRENT],
   });
@@ -383,6 +402,32 @@ describe("MLPage stage 10f — the ML-5 data-drift lane (the batch-level AD comp
     expect(
       screen.getByText(/current: fresh-batch.csv \(400 rows\)/),
     ).toBeInTheDocument();
+
+    // part23 §5.2 — the PSI verdicts land as a REAL horizontal bar
+    // chart: one bar per feature, worst PSI at the top (the ascending
+    // sort over plotly's bottom-up y categories), the whole row riding
+    // customdata and the marker color riding the verdict
+    const psiLabel =
+      "the per-feature PSI horizontal bars over 3 shared numeric features";
+    const figure = await waitFor(() => {
+      const f = plotlyState.figures.get(psiLabel);
+      expect(f).toBeDefined();
+      return f!;
+    });
+    const bars = figure.data[0]!;
+    expect(bars["type"]).toBe("bar");
+    expect(bars["orientation"]).toBe("h");
+    expect(bars["x"]).toEqual([0.021, 0.146, 1.742]);
+    expect(bars["y"]).toEqual(["tpsa", "logp", "molwt"]);
+    expect(bars["customdata"]).toEqual([
+      ["tpsa", 0.021, 0.06, 0.42, "stable"],
+      ["logp", 0.146, 0.19, 0.0007, "moderate"],
+      ["molwt", 1.742, 0.83, 3.1e-131, "shifted"],
+    ]);
+    expect(bars["hovertemplate"]).toContain("verdict %{customdata[4]}");
+    expect(bars["marker"]).toEqual({
+      color: ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)"],
+    });
   });
 
   it("rides the model reference kind with the trained model's own id", async () => {
@@ -515,5 +560,12 @@ describe("MLPage stage 10f — the ML-5 data-drift lane (the batch-level AD comp
     expect(
       screen.getByText(/never a verdict/),
     ).toBeInTheDocument();
+    // the honest empty answer renders NO bar chart — the empty features
+    // list is not fabricated into a plot (the honest note stands alone)
+    expect(
+      plotlyState.figures.has(
+        "the per-feature PSI horizontal bars over 0 shared numeric features",
+      ),
+    ).toBe(false);
   });
 });

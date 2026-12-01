@@ -32,6 +32,7 @@ import {
 } from "@/components/evaluation/EvaluationCharts";
 import {
   PlotlyFigure,
+  type PlotPoint,
   type PlotTrace,
 } from "@/components/charts/PlotlyFigure";
 import {
@@ -640,10 +641,21 @@ function MpnnModelCard({ result }: { result: MpnnTrainResult }) {
 
 /** DL-2 — one explained graph: the fidelity line + the edge table
  *  (top rows highlighted) + the sized-edge scatter over the
- *  backend's own circular layout. */
+ *  backend's own circular layout.
+ *
+ *  part23 §5.3 — the sized-edge markers carry their edge identity in
+ *  customdata (edge index, endpoints, score, top flag), so a click
+ *  names the real edge under the chart; the edges/nodes decoration
+ *  traces are interactive: false (a click on a plain line or node
+ *  marker is never misattributed as an edge). */
 function GnnExplainRow({ row }: { row: GnnExplainGraphRow }) {
   const topSet = new Set(row.top_edges);
   const nodes = row.layout.nodes;
+  const [selected, setSelected] = useState<readonly unknown[] | null>(null);
+  // §5.3 — no stale selection across a new explained graph
+  useEffect(() => {
+    setSelected(null);
+  }, [row]);
   // the edge segments (null-separated, one trace) + the sized-edge
   // midpoints (the score-scaled markers) + the node markers
   const segX: (number | null)[] = [];
@@ -652,6 +664,7 @@ function GnnExplainRow({ row }: { row: GnnExplainGraphRow }) {
   const midY: number[] = [];
   const midSize: number[] = [];
   const midColor: string[] = [];
+  const midData: (readonly unknown[])[] = [];
   for (let i = 0; i < row.edge_index.length; i++) {
     const endpoints = row.edge_index[i];
     if (endpoints === undefined || endpoints.length < 2) {
@@ -670,6 +683,7 @@ function GnnExplainRow({ row }: { row: GnnExplainGraphRow }) {
     midY.push(((srcPos[1] ?? 0) + (dstPos[1] ?? 0)) / 2);
     midSize.push(4 + 36 * score);
     midColor.push(topSet.has(i) ? "#d97706" : "#a8a29e");
+    midData.push([i, src ?? null, dst ?? null, score, topSet.has(i)]);
   }
   const traces: PlotTrace[] = [
     {
@@ -680,6 +694,7 @@ function GnnExplainRow({ row }: { row: GnnExplainGraphRow }) {
       y: segY,
       line: { color: "#d6d3d1", width: 1 },
       showlegend: false,
+      interactive: false,
     },
     {
       type: "scatter",
@@ -689,6 +704,7 @@ function GnnExplainRow({ row }: { row: GnnExplainGraphRow }) {
       y: nodes.map((pos) => pos[1] ?? 0),
       marker: { color: "#57534e", size: 8, symbol: "circle" },
       showlegend: false,
+      interactive: false,
     },
     {
       type: "scatter",
@@ -696,6 +712,7 @@ function GnnExplainRow({ row }: { row: GnnExplainGraphRow }) {
       name: "edge importance",
       x: midX,
       y: midY,
+      customdata: midData,
       marker: {
         color: midColor,
         size: midSize,
@@ -710,6 +727,13 @@ function GnnExplainRow({ row }: { row: GnnExplainGraphRow }) {
       showlegend: false,
     },
   ];
+  // §5.3 — a click maps the marker's own customdata into the detail
+  // line (the edge identity, never the midpoint coordinates)
+  const handlePointSelect = (point: PlotPoint): void => {
+    const data = point.customdata;
+    if (!Array.isArray(data) || data.length < 5) return;
+    setSelected(data);
+  };
   return (
     <div className="mt-3 rounded-lg border border-[var(--color-border)] p-3">
       <p className="text-xs text-[var(--color-foreground)]">
@@ -763,9 +787,147 @@ function GnnExplainRow({ row }: { row: GnnExplainGraphRow }) {
               yaxis: { zeroline: false, showgrid: false, scaleanchor: "x" },
             }}
             ariaLabel={`graph ${row.index} — the sized-edge scatter over the backend's own circular layout (the marker size rides the edge importance)`}
+            onPointSelect={handlePointSelect}
           />
+          {selected !== null ? (
+            <div
+              className="mt-2 rounded-md border border-[var(--color-border)] bg-[var(--color-muted)] p-3"
+              aria-live="polite"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-medium text-[var(--color-foreground)]">
+                  {`edge ${String(selected[0])} (${String(selected[1])}→${String(selected[2])}): importance ${formatValue(selected[3])}${selected[4] === true ? " · top edge" : ""}`}
+                </p>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setSelected(null)}
+                >
+                  Clear
+                </Button>
+              </div>
+            </div>
+          ) : null}
         </div>
       </div>
+    </div>
+  );
+}
+
+/**
+ * part23 §5.3 — one customdata slot as a number-or-null (a missing
+ * value stays missing, never a fabricated 0).
+ */
+function asNumberOrNull(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value)
+    ? value
+    : null;
+}
+
+/**
+ * part23 §5.2 — the tune report's trial scores as a REAL chart: one
+ * marker per trial (x = the trial number, y = the study's own
+ * smaller-is-better objective) with the best trial marked by its own
+ * diamond marker. The params ride customdata so a §5.3 click names
+ * the trial's own configuration; a new report clears the selection.
+ * The trial table below stays the precise view (the defect was the
+ * JSON text as the chart's substitute).
+ */
+function TuneTrialsChart({ report }: { report: DLTuneReport }) {
+  const [selected, setSelected] = useState<{
+    readonly number: unknown;
+    readonly params: unknown;
+    readonly value: number | null;
+  } | null>(null);
+  // §5.3 — no stale selection across a new search report
+  useEffect(() => {
+    setSelected(null);
+  }, [report]);
+  const traces = useMemo<readonly PlotTrace[]>(() => {
+    const point = (trial: DLTuneReport["trials"][number]) => [
+      trial.number,
+      JSON.stringify(trial.params),
+    ];
+    const hovertemplate =
+      "trial %{customdata[0]} · objective %{y:.4g}" +
+      " · %{customdata[1]}<extra></extra>";
+    const trials: PlotTrace = {
+      type: "scatter",
+      mode: "markers",
+      name: "trial objective",
+      x: report.trials.map((trial) => trial.number),
+      y: report.trials.map((trial) => trial.value),
+      customdata: report.trials.map(point),
+      hovertemplate,
+      marker: { color: "var(--chart-1)", size: 8 },
+    };
+    // the study's own convention: the best is the argmin objective
+    const bestValue =
+      report.trials.length > 0
+        ? Math.min(...report.trials.map((trial) => trial.value))
+        : null;
+    const best =
+      bestValue === null
+        ? []
+        : [
+            {
+              type: "scatter",
+              mode: "markers",
+              name: "best trial",
+              x: report.trials
+                .filter((trial) => trial.value === bestValue)
+                .map((trial) => trial.number),
+              y: report.trials
+                .filter((trial) => trial.value === bestValue)
+                .map((trial) => trial.value),
+              customdata: report.trials
+                .filter((trial) => trial.value === bestValue)
+                .map(point),
+              hovertemplate,
+              marker: { color: "var(--chart-2)", size: 13, symbol: "diamond" },
+            } as PlotTrace,
+          ];
+    return [trials, ...best];
+  }, [report]);
+  // §5.3 — a click maps the point's own customdata (trial number +
+  // params) plus the clicked y (the objective) into the detail line
+  const handlePointSelect = (point: PlotPoint): void => {
+    const data = point.customdata;
+    if (!Array.isArray(data) || data.length < 2) return;
+    setSelected({
+      number: data[0],
+      params: data[1],
+      value: asNumberOrNull(point.y),
+    });
+  };
+  return (
+    <div className="mt-2">
+      <PlotlyFigure
+        data={traces}
+        height={220}
+        ariaLabel={`the tune search's objective value over ${report.n_trials} trials (smaller is better — the study's own convention)`}
+        emptyHint="No trials to chart — run the search first."
+        layout={{
+          xaxis: { title: { text: "trial number" } },
+          yaxis: { title: { text: "objective (smaller is better)" } },
+        }}
+        onPointSelect={handlePointSelect}
+      />
+      {selected !== null ? (
+        <div
+          className="mt-2 rounded-md border border-[var(--color-border)] bg-[var(--color-muted)] p-3"
+          aria-live="polite"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-medium text-[var(--color-foreground)]">
+              {`trial ${String(selected.number)} · objective ${selected.value === null ? "—" : formatValue(selected.value)} · params ${String(selected.params)}`}
+            </p>
+            <Button size="sm" variant="outline" onClick={() => setSelected(null)}>
+              Clear
+            </Button>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -2688,6 +2850,7 @@ export function DLPage() {
                     {tuneResult.sampler} (seed {tuneResult.seed}) · best{" "}
                     {JSON.stringify(tuneResult.best_params)}
                   </p>
+                  <TuneTrialsChart report={tuneResult} />
                   <div className="mt-2 max-h-64 overflow-y-auto rounded-md border border-[var(--color-border)]">
                     <table className="w-full text-xs">
                       <thead>
@@ -4526,10 +4689,7 @@ export function DLPage() {
             {aeEncodeResult !== null ? (
               <div className="mt-3">
                 {aeEncodeResult.latentDim === 2 ? (
-                  <PlotlyFigure
-                    data={buildLatentTraces(aeEncodeResult)}
-                    ariaLabel="the autoencoder's 2-D latent projection"
-                  />
+                  <AeLatentScatter result={aeEncodeResult} />
                 ) : null}
                 <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
                   {aeEncodeResult.nRows} rows · mean reconstruction error{" "}
@@ -4664,7 +4824,10 @@ function parseAeHidden(text: string): number[] {
   });
 }
 
-/** The latent scatter's traces (the 2-D projection only). */
+/** The latent scatter's traces (the 2-D projection only) — each
+ * point carries its row index and its own reconstruction error in
+ * customdata (part23 §5.3), so the hover and the click-inspection
+ * detail name the real row, never a plot coordinate. */
 function buildLatentTraces(
   result: AutoencoderEncodeResponse,
 ): PlotTrace[] {
@@ -4673,25 +4836,38 @@ function buildLatentTraces(
   const top = new Set(result.topOutliers.map((o) => o.index));
   const normalXs: number[] = [];
   const normalYs: number[] = [];
+  const normalData: (readonly unknown[])[] = [];
   const outlierXs: number[] = [];
   const outlierYs: number[] = [];
+  const outlierData: (readonly unknown[])[] = [];
   for (const [i, x] of xs.entries()) {
+    const point: readonly unknown[] = [
+      i,
+      result.reconstructionErrors[i] ?? null,
+    ];
     if (top.has(i)) {
       outlierXs.push(x);
       outlierYs.push(ys[i] ?? 0);
+      outlierData.push(point);
     } else {
       normalXs.push(x);
       normalYs.push(ys[i] ?? 0);
+      normalData.push(point);
     }
   }
+  const hovertemplate =
+    "latent point %{customdata[0]}" +
+    " · recon error %{customdata[1]:.4g}<extra></extra>";
   const traces: PlotTrace[] = [
     {
       name: "rows",
       x: normalXs,
       y: normalYs,
+      customdata: normalData,
+      hovertemplate,
       mode: "markers",
       type: "scatter",
-      marker: { size: 5, opacity: 0.7 },
+      marker: { size: 5, opacity: 0.7, color: "var(--chart-1)" },
     },
   ];
   if (outlierXs.length > 0) {
@@ -4699,12 +4875,78 @@ function buildLatentTraces(
       name: "top reconstruction errors",
       x: outlierXs,
       y: outlierYs,
+      customdata: outlierData,
+      hovertemplate,
       mode: "markers",
       type: "scatter",
-      marker: { size: 8, symbol: "x", opacity: 0.95 },
+      marker: {
+        size: 8,
+        symbol: "x",
+        opacity: 0.95,
+        color: "var(--chart-3)",
+      },
     });
   }
   return traces;
+}
+
+/**
+ * part23 §5.2/§5.3 — the autoencoder's 2-D latent projection with its
+ * point inspection: a click names the row's own index and
+ * reconstruction error under the chart (a new encode answer clears
+ * the selection). The reconstruction error is the engine's own
+ * heuristic ranking, never ground truth.
+ */
+function AeLatentScatter({
+  result,
+}: {
+  result: AutoencoderEncodeResponse;
+}) {
+  const [selected, setSelected] = useState<{
+    readonly index: unknown;
+    readonly error: number | null;
+  } | null>(null);
+  // §5.3 — no stale selection across a new encode answer
+  useEffect(() => {
+    setSelected(null);
+  }, [result]);
+  const traces = useMemo(() => buildLatentTraces(result), [result]);
+  // §5.3 — a click maps the point's own customdata (the row index and
+  // its reconstruction error) into the detail line
+  const handlePointSelect = (point: PlotPoint): void => {
+    const data = point.customdata;
+    if (!Array.isArray(data) || data.length < 2) return;
+    setSelected({ index: data[0], error: asNumberOrNull(data[1]) });
+  };
+  return (
+    <div>
+      <PlotlyFigure
+        data={traces}
+        ariaLabel="the autoencoder's 2-D latent projection"
+        emptyHint="No encoded rows to chart — encode a dataset first."
+        onPointSelect={handlePointSelect}
+      />
+      {selected !== null ? (
+        <div
+          className="mt-2 rounded-md border border-[var(--color-border)] bg-[var(--color-muted)] p-3"
+          aria-live="polite"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-medium text-[var(--color-foreground)]">
+              {`latent point ${String(selected.index)} · reconstruction error ${selected.error === null ? "—" : formatValue(selected.error)}`}
+            </p>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setSelected(null)}
+            >
+              Clear
+            </Button>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
 }
 
 /** The sequence model's own honest card (the train result view). */

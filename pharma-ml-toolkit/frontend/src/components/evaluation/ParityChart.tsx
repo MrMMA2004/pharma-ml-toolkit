@@ -5,6 +5,12 @@
  * two traces over the aligned sample (markers + the dashed y=x line),
  * every point carrying the row's own metadata in `customdata`, and
  * the click-through sample inspector riding `onRowSelect`.
+ *
+ * part23 §5.3 — the multi-trace guard: the y=x reference trace is
+ * `interactive: false` (PlotlyFigure drops its points before they
+ * reach this component), and the select handler additionally
+ * rejects any click that positively identifies the reference trace —
+ * a click on the identity line can never select a sample row.
  */
 import { useMemo } from "react";
 
@@ -64,6 +70,9 @@ export function ParityChart({
         y: [x0, x1],
         showlegend: false,
         hoverinfo: "skip",
+        // part23 §5.3 — the reference line is decoration: its two
+        // points must never reach onPointSelect as sample rows
+        interactive: false,
         line: { color: "var(--chart-5)", width: 1, dash: "dot" },
       },
     ];
@@ -84,8 +93,16 @@ export function ParityChart({
       ariaLabel="the actual-versus-predicted parity scatter over the evaluation sample"
       emptyHint="No numeric actual/predicted pairs to plot."
       onPointSelect={(point) => {
+        // part23 §5.3 — the belt-and-suspenders multi-trace guard:
+        // the reference trace is non-interactive so its clicks never
+        // arrive, but a payload that positively identifies it (by
+        // trace name or by its curve index in this component's own
+        // two-trace array) is rejected before the bounds check too
+        if (point.traceName === "y = x" || point.curveNumber === 1) {
+          return;
+        }
         const index = point.pointIndex ?? null;
-        if (index === null || index >= rows.length) return;
+        if (index === null || index < 0 || index >= rows.length) return;
         onRowSelect(rows[index] as EvaluationRow);
       }}
     />

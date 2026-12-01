@@ -111,8 +111,65 @@ vi.mock("@/services/artifacts/client", () => ({
   parseArtifactView: vi.fn(),
 }));
 
+// part23 §5.2/§5.3 — the PlotlyFigure boundary probe (the GnnLane
+// convention, upgraded): every rendered figure registers its props by
+// ariaLabel so the trace-content assertions read the REAL payloads,
+// and each interactive trace exposes a select button that fires the
+// §5.3 payload with the point's own customdata
+const plotlyState = vi.hoisted(() => ({
+  figures: new Map<
+    string,
+    { readonly data: readonly Record<string, unknown>[] }
+  >(),
+}));
+
 vi.mock("@/components/charts/PlotlyFigure", () => ({
-  PlotlyFigure: () => <div data-testid="plotly-stub" />,
+  PlotlyFigure: (props: {
+    readonly data: readonly Record<string, unknown>[];
+    readonly ariaLabel: string;
+    readonly onPointSelect?: (point: {
+      pointIndex: number | null;
+      pointNumber: number | readonly number[];
+      curveNumber: number | null;
+      traceName: string | null;
+      x: unknown;
+      y: unknown;
+      customdata: unknown;
+    }) => void;
+  }) => {
+    plotlyState.figures.set(props.ariaLabel, { data: [...props.data] });
+    return (
+      <div>
+        <div data-testid="plotly-stub" data-aria-label={props.ariaLabel} />
+        {props.onPointSelect !== undefined
+          ? props.data.map((trace, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() =>
+                  props.onPointSelect?.({
+                    pointIndex: 0,
+                    pointNumber: 0,
+                    curveNumber: i,
+                    traceName:
+                      typeof trace["name"] === "string"
+                        ? trace["name"]
+                        : null,
+                    x: (trace["x"] as readonly unknown[] | undefined)?.[0],
+                    y: (trace["y"] as readonly unknown[] | undefined)?.[0],
+                    customdata: Array.isArray(trace["customdata"])
+                      ? trace["customdata"][0]
+                      : undefined,
+                  })
+                }
+              >
+                {`select-trace-${i}-point-0`}
+              </button>
+            ))
+          : null}
+      </div>
+    );
+  },
 }));
 
 const CATALOG = {
@@ -242,6 +299,7 @@ function completedJobView(jobId: string): JobView {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  plotlyState.figures.clear();
   jobState.snapshots = {};
   jobState.cancels = [];
   dlMocks.networks.mockResolvedValue(CATALOG);
@@ -313,6 +371,38 @@ describe("DL-2 — the GNN lane's edge-attribution card", () => {
     expect(oneTwo[0]?.closest("tr")).not.toHaveAttribute("data-top");
     // both graphs render their own sized-edge scatter (the Plotly stub)
     expect(screen.getAllByTestId("plotly-stub").length).toBeGreaterThanOrEqual(2);
+
+    // part23 §5.3 — the sized-edge markers carry their edge identity in
+    // customdata (edge index, endpoints, score, top flag); the edges and
+    // nodes decoration traces opt out of the click contract
+    const graph0Label =
+      "graph 0 — the sized-edge scatter over the backend's own circular layout (the marker size rides the edge importance)";
+    const figure = await waitFor(() => {
+      const f = plotlyState.figures.get(graph0Label);
+      expect(f).toBeDefined();
+      return f!;
+    });
+    expect(figure.data).toHaveLength(3);
+    expect(figure.data[0]!["interactive"]).toBe(false);
+    expect(figure.data[1]!["interactive"]).toBe(false);
+    const importance = figure.data[2]!;
+    expect(importance["name"]).toBe("edge importance");
+    expect(importance["customdata"]).toEqual([
+      [0, 0, 1, 0.9, true],
+      [1, 1, 2, 0.2, false],
+      [2, 2, 3, 0.75, true],
+      [3, 3, 4, 0.1, false],
+      [4, 4, 0, 0.5, false],
+      [5, 1, 3, 0.3, false],
+    ]);
+    // a click names the real edge (its endpoints and score), never the
+    // midpoint coordinates
+    await userEvent.click(
+      screen.getAllByRole("button", { name: "select-trace-2-point-0" })[0]!,
+    );
+    expect(
+      await screen.findByText("edge 0 (0→1): importance 0.9000 · top edge"),
+    ).toBeInTheDocument();
   });
 
   it("refuses labels with a non-pgexplainer method pre-flight, no request fired", async () => {

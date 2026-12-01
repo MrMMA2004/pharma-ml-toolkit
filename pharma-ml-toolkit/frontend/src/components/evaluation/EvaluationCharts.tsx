@@ -20,7 +20,7 @@
  * lanes); and every chart's data is the evaluation SAMPLE the parity
  * lane already plots, with the sample bound reported on the surface.
  */
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import type {
   EvaluationBlock,
@@ -85,6 +85,14 @@ export function EvaluationCharts({
 }: EvaluationChartsProps) {
   const evaluation: EvaluationBlock | null = result.evaluation;
   const [selected, setSelected] = useState<EvaluationRow | null>(null);
+  // part23 §5.3 — the sample rows this answer carries. The identity
+  // doubles as the reset key: a NEW evaluation result renders fresh
+  // rows, and the stale selection below must not survive it (no
+  // cross-answer selection leakage)
+  const evaluationRows = evaluation?.rows ?? null;
+  useEffect(() => {
+    setSelected(null);
+  }, [evaluationRows]);
   const numericRows = useMemo(
     () =>
       evaluation === null
@@ -198,6 +206,18 @@ export function EvaluationCharts({
         task={evaluation.task}
         modelId={modelId}
         datasetId={datasetId}
+        // part23 §5.3 — the class-probability vector of the selected
+        // row, read from the answer's own probabilities block (the
+        // backend builds evaluation.rows and probabilities.rows over
+        // the same positional range, so the row's position in
+        // evaluation.rows is the stable mapping; null when the answer
+        // carried no probability block)
+        probabilities={result.probabilities}
+        rowIndex={
+          selected === null || evaluationRows === null
+            ? null
+            : evaluationRows.indexOf(selected)
+        }
         onClear={() => setSelected(null)}
       />
     </div>

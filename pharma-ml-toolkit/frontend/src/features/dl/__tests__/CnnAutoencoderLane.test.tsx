@@ -110,8 +110,65 @@ vi.mock("@/services/artifacts/client", () => ({
   parseArtifactView: vi.fn(),
 }));
 
+// part23 §5.2/§5.3 — the PlotlyFigure boundary probe (the GnnLane
+// convention, upgraded): every rendered figure registers its props by
+// ariaLabel so the trace-content assertions read the REAL payloads,
+// and each interactive trace exposes a select button that fires the
+// §5.3 payload with the point's own customdata
+const plotlyState = vi.hoisted(() => ({
+  figures: new Map<
+    string,
+    { readonly data: readonly Record<string, unknown>[] }
+  >(),
+}));
+
 vi.mock("@/components/charts/PlotlyFigure", () => ({
-  PlotlyFigure: () => <div data-testid="plotly-stub" />,
+  PlotlyFigure: (props: {
+    readonly data: readonly Record<string, unknown>[];
+    readonly ariaLabel: string;
+    readonly onPointSelect?: (point: {
+      pointIndex: number | null;
+      pointNumber: number | readonly number[];
+      curveNumber: number | null;
+      traceName: string | null;
+      x: unknown;
+      y: unknown;
+      customdata: unknown;
+    }) => void;
+  }) => {
+    plotlyState.figures.set(props.ariaLabel, { data: [...props.data] });
+    return (
+      <div>
+        <div data-testid="plotly-stub" data-aria-label={props.ariaLabel} />
+        {props.onPointSelect !== undefined
+          ? props.data.map((trace, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() =>
+                  props.onPointSelect?.({
+                    pointIndex: 0,
+                    pointNumber: 0,
+                    curveNumber: i,
+                    traceName:
+                      typeof trace["name"] === "string"
+                        ? trace["name"]
+                        : null,
+                    x: (trace["x"] as readonly unknown[] | undefined)?.[0],
+                    y: (trace["y"] as readonly unknown[] | undefined)?.[0],
+                    customdata: Array.isArray(trace["customdata"])
+                      ? trace["customdata"][0]
+                      : undefined,
+                  })
+                }
+              >
+                {`select-trace-${i}-point-0`}
+              </button>
+            ))
+          : null}
+      </div>
+    );
+  },
 }));
 
 const NETWORK_CATALOG = {
@@ -244,6 +301,7 @@ function completedJobView(jobId: string, operation: string): Record<string, unkn
 
 beforeEach(() => {
   vi.clearAllMocks();
+  plotlyState.figures.clear();
   jobState.snapshots = {};
   jobState.cancels = [];
   dlMocks.networks.mockResolvedValue(NETWORK_CATALOG);
@@ -403,5 +461,42 @@ describe("the tabular autoencoder lane", () => {
     ).toBeVisible();
     // the 2-D latent renders the projection (the stubbed figure lane)
     expect(screen.getByTestId("plotly-stub")).toBeVisible();
+
+    // part23 §5.2/§5.3 — the latent projection carries the per-point
+    // identity: the row index and its own reconstruction error in
+    // customdata (index 0 is the only non-outlier row — topOutliers
+    // are indices 1 and 2)
+    const latentLabel = "the autoencoder's 2-D latent projection";
+    const figure = await waitFor(() => {
+      const f = plotlyState.figures.get(latentLabel);
+      expect(f).toBeDefined();
+      return f!;
+    });
+    expect(figure.data).toHaveLength(2);
+    const rows = figure.data[0]!;
+    expect(rows["type"]).toBe("scatter");
+    expect(rows["x"]).toEqual([0.1]);
+    expect(rows["y"]).toEqual([0.2]);
+    expect(rows["customdata"]).toEqual([[0, 0.1]]);
+    expect(rows["hovertemplate"]).toContain(
+      "latent point %{customdata[0]} · recon error %{customdata[1]:.4g}",
+    );
+    const outliers = figure.data[1]!;
+    expect(outliers["name"]).toBe("top reconstruction errors");
+    expect(outliers["x"]).toEqual([-0.3, 2.5]);
+    expect(outliers["y"]).toEqual([0.4, -2.5]);
+    expect(outliers["customdata"]).toEqual([
+      [1, 0.2],
+      [2, 9.9],
+    ]);
+    // a click names the row's own index and reconstruction error
+    await userEvent.click(
+      screen.getByRole("button", { name: "select-trace-1-point-0" }),
+    );
+    expect(
+      await screen.findByText(
+        "latent point 1 · reconstruction error 0.2000",
+      ),
+    ).toBeInTheDocument();
   });
 });

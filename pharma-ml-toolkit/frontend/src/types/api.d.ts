@@ -1057,6 +1057,55 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/docking/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Structures
+         * @description The real structure file import lane (part23 §3.1).
+         *
+         *     Two OPTIONAL multipart file parts, at least one required: a
+         *     ``receptor`` (``.pdb`` / ``.pdbqt`` / ``.cif`` / ``.mmcif``) and a
+         *     ``ligand`` (``.sdf`` / ``.mol`` / ``.smi`` / ``.smiles``).  The
+         *     transport rules answer first and are wheel-independent (the suffix
+         *     whitelist 415, the datasets lane's shared 64 MiB cap 413, the empty
+         *     file 422); the decode boundary then rides the SAME engines the
+         *     paste lanes serve, never a parallel implementation:
+         *
+         *     * the receptor runs the existing :func:`prepare_protein` — the
+         *       engine itself detects mmCIF (gemmi) and picks the Meeko/passthrough
+         *       branch from the temp source's own suffix, so ``.cif`` / ``.mmcif``
+         *       imports work here even though the paste route's format ``Literal``
+         *       covers only pdb/pdbqt.  The cleaned receptor registers as the
+         *       download lane's own ``kind="receptor-pdbqt"`` artifact exactly
+         *       like ``/receptor/prepare``; the ORIGINAL upload additionally
+         *       registers as a ``kind="structure"`` artifact (its meta carries
+         *       the filename + byte size; the store computes the sha256 itself).
+         *     * the ligand parses server-side with RDKit
+         *       (:func:`_parse_ligand_structure`) into canonical SMILES + names;
+         *       every molecule that failed is a served ``{row, input, reason}``
+         *       reject row (bounded to the first 10, the count alongside — the
+         *       part23 §2.1 pattern), and a file where NO molecule parses is the
+         *       honest 422 listing those rejects.  The original file registers as
+         *       a ``kind="structure"`` artifact too.
+         *
+         *     Sync only by design: structure parsing is sub-second, so no job
+         *     mode rides this route (the dock lane's own job envelope stays the
+         *     long-running boundary).
+         */
+        post: operations["import_structures_api_v1_docking_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/docking/ligand/pdbqt": {
         parameters: {
             query?: never;
@@ -1916,6 +1965,31 @@ export interface paths {
         put?: never;
         /** Predict */
         post: operations["predict_api_v1_ml_predict_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ml/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report
+         * @description The first-class PDF report (part23 §2.4) for a trained model.
+         *
+         *     Backend-generated through the shared report engine, registered as
+         *     an ``application/pdf`` artifact, downloadable through the common
+         *     artifact service with the same SHA-256 digest contract as every
+         *     other artifact. Serves classic ML and torch DL models alike.
+         */
+        post: operations["report_api_v1_ml_report_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3486,6 +3560,13 @@ export interface components {
             ke: number;
             /** Times */
             times: number[];
+        };
+        /** Body_import_structures_api_v1_docking_import_post */
+        Body_import_structures_api_v1_docking_import_post: {
+            /** Ligand */
+            ligand?: string | null;
+            /** Receptor */
+            receptor?: string | null;
         };
         /** Body_load_trajectory_route_api_v1_md_load_post */
         Body_load_trajectory_route_api_v1_md_load_post: {
@@ -5393,6 +5474,28 @@ export interface components {
              * @default 10
              */
             rdf_r_max: number;
+        };
+        /**
+         * MLReportRequest
+         * @description POST /api/v1/ml/report — the part23 §2.4 PDF report body.
+         *
+         *     Serves every trained model in the session store (classic ML and
+         *     torch DL alike — both predict through this router's single
+         *     session path). ``dataset_id`` (optional) enables the real
+         *     evaluation pass; without it the report ships honestly without
+         *     the evaluation pages.
+         */
+        MLReportRequest: {
+            /** Dataset Id */
+            dataset_id?: string | null;
+            /**
+             * Mode
+             * @default sync
+             * @enum {string}
+             */
+            mode: "job" | "sync";
+            /** Model Id */
+            model_id: string;
         };
         /**
          * MctsOptimizeRequest
@@ -9425,6 +9528,41 @@ export interface operations {
             };
         };
     };
+    import_structures_api_v1_docking_import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_import_structures_api_v1_docking_import_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     ligand_pdbqt_api_v1_docking_ligand_pdbqt_post: {
         parameters: {
             query?: never;
@@ -10873,6 +11011,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["PredictRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    report_api_v1_ml_report_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MLReportRequest"];
             };
         };
         responses: {

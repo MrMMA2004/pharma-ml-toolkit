@@ -289,3 +289,109 @@ files), vitest 689/689 expected (4-a's verified full-suite run).
 **Stage B is COMPLETE.** Stage C (visualization correctness) opens the
 next round; Stage F (release validation) remains unauthorized —
 v1.2.265 stands published.
+
+## 0.7 Stage-C close-out (R404 — the continuation round that closed the interrupted Stage-C opening)
+
+The Stage-C implementation was laid down by the parallel-agent opening
+and interrupted mid-round; the continuation audited every owned diff
+against the directive's bullets, fixed the found defects at source, and
+closed the round green. The five Stage-C bullets:
+
+* **§4.1 Grid Box 3D rendering** — the "Blank Grid Box 3D Viewer" defect
+  class closed: the box renders from the valid config whenever it holds
+  one (no early return; the no-structures state renders the box alone,
+  atoms join when a receptor arrives); the three.js WebGL scene draws
+  the wireframe + face shading + XYZ axes in the receptor's own
+  coordinate frame; the WebGL-unavailable lane renders an honest SVG 2D
+  projection (`gridbox-fallback-svg`) of the REAL box geometry
+  (isometric wireframe + face shading) instead of a blank canvas; a
+  malformed config renders the stated-note card.
+* **§4.2 Manual Grid Box spacing** — the dedicated spacing control
+  validates its range (0.1–2 Å, `spacingIssue`) with the three honest
+  refusal lanes (non-finite / below-min / above-max), never a silent
+  clamp and never an imagined default: an invalid value BLOCKS the dock
+  request; the live note names the exact value + the AutoDock4 npts
+  quantisation rule; the scientifically meaningful suggestions ride the
+  control (0.25 / 0.375 / 0.5 / 1 Å).
+* **§5.1 Workflow plot ownership** — the chem-figure families
+  (descriptor-distributions / similarity-heatmap / table-comparison)
+  moved to the Datasets workflow's own "Chemistry figures" card (the
+  figures belong to the dataset they describe); the SELFIES-robustness
+  experiment lane moved to Generative. The Visualization workspace keeps
+  only the directive's general-purpose lanes (user-created plots, the
+  interactive echo, general exploration, cross-workflow lanes). No
+  scientific plot renders in two workspaces; the four-lane parity test
+  (`test_frontend_viz_chem_families.py`) re-pointed at the new page and
+  re-anchored.
+* **§5.2 Actual Plotly trace generation** — the "numbers instead of
+  shapes" repairs landed at source: the MD workspace's RMSF lane and the
+  PCA lane render REAL inline curves (the summary-table text-row
+  substitute class closed), the PCA scatter rides the frame-index
+  customdata with the explained-variance bars beside it and the honest
+  one-component note; the Generative property shifts render as real
+  grouped bars (generated-vs-reference means, per-property customdata)
+  and the RL/MCTS step curves carry per-iteration records; the Docking
+  parsed poses render a real affinity-per-mode bar chart beside the
+  table (full parsed record in customdata, zero-finite-affinity honest
+  note) and the PLIF matrix renders the route's own heatmap (backend
+  classes × residues × counts, never re-derived client-side) with the
+  cell-click detail; the AD lanes render the four real scatters
+  (kNN-distance view, bootstrap-std view, Williams plot, query
+  extrapolation) with non-interactive threshold/reference lines. The
+  directive's required deliverable — the workflow-by-workflow chart
+  integration matrix (chart / backend calculation / API route / response
+  schema / frontend transformation / Plotly trace type / expected
+  points/traces / test / evidence) — lives at
+  `docs/QA/PART23_CHART_INTEGRATION_MATRIX.md`, built from the source
+  of the three involved lanes per chart.
+* **§5.3 Interactive point inspection** — the common chart interaction
+  contract extended (`PlotlyFigure`): `PlotTrace.interactive: false`
+  (reference/decoration traces can never reach a callback),
+  `PlotPoint` carries `curveNumber`/`traceName` (nullable — a plotly
+  event may carry no curve; never fabricated) and the heatmap `[row,
+  col]` `pointNumber` passthrough, `plotly_hover` wired beside
+  `plotly_click` with the same filtering; the evaluation family answers
+  clicks with real detail readouts (confusion cell → class-pair panel
+  with the honest real-zero line and example rows; ROC/PR → the point's
+  own threshold customdata; QQ/calibration/residual → the bin/point
+  record; parity → the row inspector with positionally aligned class
+  probabilities verified against the backend's own construction);
+  `LossCurveChart` answers with the epoch's own train/val record and the
+  best-val annotation; every chart resets its selection on new data
+  (per-chart identity resets + the rows-identity reset inside
+  `EvaluationCharts`) — no stale selection, no cross-chart leakage.
+
+**The Stage-C browser and scientific acceptance**: the real-backend
+session (the handshake server + the Vite dev proxy, the dev-same-origin
+lane) verified live: the Grid Box 3D rendered from the default config
+(canvas present, the box + axes drawn); the demo QSAR classification set
+loaded through the arm → confirm flow over the REAL API (ds-1f29…, 420 ×
+11); a logistic_regression trained live through the full UI form
+(mdl-2013…, the task-synced algorithm catalog); the evaluation charts
+rendered real traces (the confusion heatmap over 420 rows × 3 classes,
+the one-vs-rest ROC + precision-recall curves); and a heatmap cell click
+opened the honest class-pair detail ("actual inactive → predicted
+active: 0 samples (0.0% of row)" — the real-zero line, never a blank).
+Evidence: `docs/gui/screenshots/r404-gridbox-3d.png`,
+`r404-evaluation-charts.png`, `r404-point-inspection.png`.
+
+**The gates at the Stage-C tree**: vitest **735/735 over 103 files**
+(+46 net over the r403 689: the new Docking/Generative/MD/AD/Loss
+families + the extended PlotlyFigure/EvaluationCharts contracts); tsc 0;
+ruff whole-tree green; mypy clean over 319 files; collection **8,991
+tests / 520 files unchanged** (Stage C added vitest-only coverage; the
+two modified pytest parity files changed anchors, not counts). Chunk 1
+of the ten-chunk gate surfaced TWO latent r403 pin trues the r403
+round's re-export outran (`test_frontend_multiresponse.py` +
+`test_frontend_registry.py` still pinned 170 paths / 129 schemas against
+the 172/131 contract) — trued at source with dated comments, the fixed
+files green, and the chunk re-run green; the `PosePlifCharts` file
+carries an explicit 20 s testTimeout (the full DockingPage mount is the
+suite's heaviest lane: green solo at ~2.5 s/test, starved past the 5 s
+default under full-suite worker contention — the wall-clock budget
+widened, the assertions stayed strict).
+
+**Stage C is COMPLETE.** Stage D (UI/UX and branding — the
+SVG-derived themes over the authoritative Design System.svg) opens the
+next round; Stage F (release validation) remains unauthorized —
+v1.2.265 stands published.

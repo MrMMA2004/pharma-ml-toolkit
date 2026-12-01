@@ -12,10 +12,15 @@ The lane spans four sources that must never drift apart:
 * the client -- ``services/visualization/client.ts``'s ``chem``
   method, the ``ChemFigureOptions``/``ChemFigureResponse`` pair, and
   ``assertChemFigureBounds``;
-* the page -- ``features/visualization/VisualizationPage.tsx``'s
-  chem-figures family (the four kind chips, the dataset pickers, the
-  per-kind inputs, the generate payload) and the generated contract's
-  ``ChemFigureRequest`` mirror.
+* the page -- part23 phase 5.1 relocated the page-level lane to
+  ``features/datasets/DatasetsPage.tsx``'s "Chemistry figures" card
+  (the chem figures belong to the dataset they describe): the three
+  dataset-owning kinds -- descriptor-distributions /
+  similarity-heatmap / table-comparison -- plus the dataset pickers,
+  the per-kind inputs, and the generate payload, alongside the
+  generated contract's ``ChemFigureRequest`` mirror. The
+  Visualization workspace no longer renders chem figures (no
+  duplicated scientific plot).
 """
 
 from __future__ import annotations
@@ -27,9 +32,9 @@ REPO = Path(__file__).resolve().parent.parent
 ROUTE = REPO / "src" / "pharmaml" / "api" / "routes" / "visualization.py"
 ENGINES = REPO / "src" / "pharmaml" / "viz" / "chem_plots.py"
 CLIENT = REPO / "frontend" / "src" / "services" / "visualization" / "client.ts"
-PAGE = REPO / "frontend" / "src" / "features" / "visualization" / (
-    "VisualizationPage.tsx"
-)
+# part23 phase 5.1 — the chem figures lane moved to the Datasets
+# workflow (its figures describe that workflow's own datasets)
+PAGE = REPO / "frontend" / "src" / "features" / "datasets" / "DatasetsPage.tsx"
 CONTRACT = REPO / "frontend" / "src" / "types" / "api.d.ts"
 ROADMAP = REPO / "docs" / "QA" / "WORKFLOW_ENHANCEMENT_ROADMAP.md"
 
@@ -38,6 +43,15 @@ THE_FOUR = [
     "similarity-heatmap",
     "table-comparison",
     "selfies-robustness",
+]
+
+#: part23 phase 5.1 — the page-level lane offers the three
+#: dataset-owning kinds (the selfies-robustness experiment stays a
+#: client/route kind; no page chip re-adds it here)
+THE_PAGE_KINDS = [
+    "descriptor-distributions",
+    "similarity-heatmap",
+    "table-comparison",
 ]
 
 
@@ -133,18 +147,20 @@ def test_the_client_carries_the_chem_lane() -> None:
 
 def test_the_page_renders_the_chem_family() -> None:
     src = PAGE.read_text(encoding="utf-8")
-    assert '"chem-figures"' in src, "the page lost the chem-figures family"
+    # part23 phase 5.1 — the lane lives in the Datasets workflow now;
+    # the Visualization workspace keeps no chem chip (no duplicate)
+    assert "Chemistry figures" in src, "the Datasets page lost the chem card"
     assert "assertChemFigureBounds(" in src, (
         "the page lost the chem pre-flight call"
     )
     assert "— pick a registered dataset —" in src, (
         "the page lost the dataset picker"
     )
-    for kind in THE_FOUR:
+    for kind in THE_PAGE_KINDS:
         assert f'"{kind}"' in src, f"the page's kind chips lost {kind}"
     # the stale-closure lesson: the generate callback's deps carry the
     # chem lanes
-    deps_zone = src[src.index("const handleGenerate = useCallback"):]
+    deps_zone = src[src.index("const handleChemFigure = useCallback"):]
     deps_array = deps_zone[deps_zone.index("}, ["):]
     for dep in ("chemKind", "chemDatasetId", "chemSmilesColumn"):
         assert dep in deps_array.split("]);")[0], (

@@ -1,3 +1,105 @@
+## [1.2.274] — 2026-12-01 — round 404 (MASTER_PROMPT part23: Stage C — the visualization correctness)
+
+- **§4.1 the Grid Box 3D view repaired at the defect the directive named**
+  ("Blank Grid Box 3D Viewer"): the `!hasReceptor` early return that ate
+  the canvas is GONE — the box wireframe, the semi-transparent faces, the
+  XYZ axes (anchored at the box minimum corner when no receptor arrived),
+  and the camera fit now render whenever the configuration is valid, even
+  with no protein and no ligand loaded; the no-structures state is an
+  honest status note (`receptor-status`), never a canvas replacement; the
+  protein toggle is honestly disabled "(none arrived)" until atoms exist.
+- **§4.1 the WebGL-unavailable fallback now DRAWS the box geometry**: the
+  deterministic isometric SVG (`gridbox-fallback-svg` — the 12-edge
+  wireframe, three shaded faces, the XYZ axis arrows, the per-axis size
+  labels, the center dot, an aria-label carrying center/size) replaces the
+  plain statement card; malformed boxes state the reason instead of
+  drawing (the validation chips below stay the authority).
+- **§4.2 the Manual Grid Box spacing hardened honest**: the NaN hazard
+  (`Number("")` serializing into the dock request) closed at source — the
+  cleared input renders an empty field, `spacingIssue` (gridBox.ts:
+  0.1–2.0 Å range, the non-finite/below-min/above-max vocabulary) drives
+  a visible `spacing-validation` alert, the dock + campaign buttons block
+  with "the value is never silently discarded", both handlers re-guard,
+  the suggested-value chips (0.25 / 0.375 the AutoGrid classic / 0.5 / 1)
+  one-click arm the field, and `spacingNoteFor` states the blocked
+  request honestly instead of rendering an imagined 0.375 default.
+- **§5.1 the workflow-specific plots relocated to their owning workflows**
+  (the Visualization workspace de-scoped to the genuinely general): the
+  chem-figures / concentration-profile / dose-accumulation / md-series
+  families + the report lane's two PK figure toggles removed from
+  VisualizationPage (−664 lines); the stat family (six kinds + the matrix
+  lane + the dataset column bridge), the interactive family, the table
+  export, the report assembly, the artifact gallery, and Filter/Compare
+  preserved green; Datasets gained the Chemistry figures card (the three
+  dataset-owning chem kinds over a registered dataset, digest-verified)
+  and Generative gained the SELFIES-robustness lane.
+- **§5.2 the numbers-instead-of-shapes sites closed workflow-by-workflow**:
+  Datasets renders the stat histogram inline (the backend's own bins) +
+  the missing-value horizontal bars + the split-size/target-balance bars;
+  ML gains the multiresponse correlation heatmap (cell-click detail), the
+  drift PSI bar chart (verdict-colored), the conformal interval plot (the
+  honest no-actuals note), and the train-split size bars; MD gains the
+  RMSF curve, the PCA PC1×PC2 scatter + explained-variance bars, and the
+  ANM fluctuation curve; Docking gains the pose-score affinity bars
+  (click detail: mode/affinity/RMSD) + the PLIF interaction heatmap (cell
+  click → "residue × class: N contacts"); DL gains the tune trial-score
+  chart (the best trial marked) and the autoencoder latent hover identity
+  + click detail; Generative gains the property-shift grouped bars and
+  the prior-loss curve inline via the shared LossCurveChart.
+- **§5.3 the common chart interaction contract extended**
+  (PlotlyFigure): `PlotTrace.interactive` (reference traces — y=x, chance
+  diagonals, prevalence baselines, interval bounds — never fire selects),
+  `PlotPoint` carries `curveNumber` + `traceName` + the heatmap
+  `[row, col]` pointNumber passthrough, and the new `onPointHover` lane
+  (plotly_hover, ref-stored like onPointSelect); ParityChart's reference
+  click can never select a wrong sample again, the evaluation family
+  gains click detail panels (ROC/PR threshold lines, the confusion
+  class-pair panel with count/share/examples, QQ/calibration/bin
+  details), EvalRowInspector shows the class probabilities when the
+  response carries them, every selection resets on new data (no stale
+  selection), and LossCurveChart gains the epoch click detail + its first
+  dedicated test file.
+- **The chart integration matrix** the directive demanded:
+  `docs/QA/PART23_CHART_INTEGRATION_MATRIX.md` — every chart row written
+  from the source lanes (backend route → response schema → frontend
+  transformation → trace type → expected points → the trace-array test →
+  the browser/component evidence class), never from chart titles.
+- **The Stage C browser acceptance (the Vite app on 5174, zero
+  console/page errors)**: the §4.1 mandatory scenario verified live —
+  valid box + no receptor + no ligand renders the 3D canvas (1196×380
+  WebGL) with the honest status note + the live spacing note; the §4.2
+  validation verified live (cleared spacing → the blocked dock button +
+  both honest messages; the 0.375 chip restores); the Datasets lane
+  verified on real backend data (the QSAR demo registered, the inline
+  histogram rendered 19 real Plotly bars, the chem figure generated with
+  the digest-verified artifact); the Visualization de-scope verified
+  (chem/concentration/dose families gone, the lead text routes each
+  figure family to its owning workflow); evidence committed as
+  `docs/gui/screenshots/r404-*.png` (5 captures).
+- **The gates**: vitest 735/735 over 103 files (689 + 46 Stage-C; the
+  DockFigureLane heavy renders given honest 20 s timeouts — the
+  full-suite-under-load flake closed), frontend tsc clean, ruff green,
+  mypy clean over 319 files; the ten-chunk pytest gate green per-leg
+  after the three dispositioned chunk findings — chunk 1's numeric
+  version_info quad (the r403 latent miss, the r400 lesson class: the
+  strings were bumped, the quads stayed 272 — fixed by this ship's
+  carrier sweep and verified by the lockstep + windows-pipeline tests),
+  chunk 3's two ERRORs the concurrent-cron-firing reaper class (green in
+  isolation, exit 0), chunk 4e's full-chunk SIGKILL the concurrent
+  firing's memory ceiling (both halves green in isolation: 72 + 110 =
+  182/182); the root-node_modules reaper struck SIX times this round
+  (the explorer E2E re-verification blocked honestly — the r403 evidence
+  stands for the unchanged page shell; the pins update is
+  source-verified).
+- **The v1.2.274 ship**: all 12 version carriers bumped (including the
+  numeric quadruple the r403 ship missed), the CHANGELOG entry, the
+  PART23 Stage-C close-out, the census regenerated, the three web pins
+  trued measurement-last, the zip six-home byte-identical (the 273
+  retired per retention, the blob rides git history). NO release fired
+  (part23 Stage F requires explicit authorization; v1.2.265 stands
+  published); the Windows-only and GPU-hardware acceptance legs stay
+  honestly BLOCKED.
+
 ## [1.2.273] — 2026-12-01 — round 403 (MASTER_PROMPT part23: Stage B — the scientific workflow completeness)
 
 - **The round recovered the sixth Nov-3-era rollback first** (the git store

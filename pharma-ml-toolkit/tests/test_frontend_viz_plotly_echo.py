@@ -15,6 +15,12 @@ The lane spans four sources that must never drift apart:
 * the page -- ``features/visualization/VisualizationPage.tsx`` renders
   the echoed arrays through the house ``PlotlyFigure`` (the §22.4
   ``hovermode: "closest"``), beside the unchanged artifact row.
+  part23 phase 5.1 de-scoped the page to the general-purpose
+  families, so the stat echo preview and the VIZ-5 interactive
+  figure preview are the two render sites that remain; the
+  concentration / dose / md-series previews moved out with their
+  workflow families (their figures render in the PK/PD and MD
+  workspaces that own them).
 """
 
 from __future__ import annotations
@@ -101,20 +107,22 @@ def test_the_page_renders_the_echoes_through_plotlyfigure() -> None:
     assert 'layout={{ hovermode: "closest" }}' in src, (
         "the page lost the §22.4 hovermode contract"
     )
-    # four render sites: stat / cp / da / md
-    assert src.count("<PlotlyFigure") >= 4, (
+    # part23 phase 5.1 — two render sites remain on the de-scoped
+    # page: the stat echo preview and the interactive figure preview
+    # (the cp/da/md previews left with their workflow families)
+    assert src.count("<PlotlyFigure") >= 2, (
         "the page lost an inline preview render site"
     )
     # the artifact rows stay beside the previews (the regression clause)
-    assert "digest={digests[cpResult.artifact.artifact_id] ?? null}" in src, (
-        "the cp artifact row left the Inspect stage"
-    )
-    assert "digest={digests[daResult.artifact.artifact_id] ?? null}" in src, (
-        "the da artifact row left the Inspect stage"
-    )
-    assert "digest={digests[msResult.artifact.artifact_id] ?? null}" in src, (
-        "the ms artifact row left the Inspect stage"
-    )
+    assert (
+        "digests[interactiveResult.artifact.artifact_id] ?? null" in src
+    ), "the interactive artifact row left the Inspect stage"
+    assert (
+        "digest={digests[tableResult.artifact.artifact_id] ?? null}" in src
+    ), "the table artifact row left the Inspect stage"
+    assert (
+        "digest={digests[reportBody.artifact.artifact_id] ?? null}" in src
+    ), "the report artifact row left the Inspect stage"
 
 
 def test_the_roadmap_row_stays_marked() -> None:

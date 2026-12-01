@@ -318,7 +318,9 @@ describe("VisualizationPage stage 3 — the registered dataset column bridge (VI
     );
     expect(
       await screen.findByText(
-        /4 values · \d+ time\/conc points · (no matrix pasted|the matrix lane is pasted) · the \.xvg text is pasted/,
+        // part23 phase 5.1 — the pair lane reads neutrally (x/y): the
+        // .xvg lane left with the md-series family it served
+        /4 values · \d+ x\/y pairs · (no matrix pasted|the matrix lane is pasted)/,
       ),
     ).toBeInTheDocument();
 

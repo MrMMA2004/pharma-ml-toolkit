@@ -18,6 +18,10 @@ import type { DatasetView } from "@/services/datasets/client";
  *                         the exact wire fields, and the answer renders
  *                         the interval bounds + the empirical coverage +
  *                         the Wilson-bounded scaffold coverage table;
+ *   the interval plot    — part23 §5.2: the per-row intervals land as
+ *                         a REAL interval plot (prediction markers +
+ *                         the dashed lower/upper bounds, honest note
+ *                         that no per-row actuals ride the schema);
  *   the family catalog   — fetched once and its honesty note rendered.
  *
  * Services are mocked at the network boundary only; the component, the
@@ -93,8 +97,26 @@ vi.mock("@/services/artifacts/client", () => ({
   parseArtifactView: vi.fn(),
 }));
 
+// part23 §5.2 — the PlotlyFigure boundary probe (the GnnLane
+// convention, upgraded): every rendered figure registers its props by
+// ariaLabel so the trace-content assertions read the REAL payloads
+const plotlyState = vi.hoisted(() => ({
+  figures: new Map<
+    string,
+    { readonly data: readonly Record<string, unknown>[] }
+  >(),
+}));
+
 vi.mock("@/components/charts/PlotlyFigure", () => ({
-  PlotlyFigure: () => <div data-testid="plotly-stub" />,
+  PlotlyFigure: (props: {
+    readonly data: readonly Record<string, unknown>[];
+    readonly ariaLabel: string;
+  }) => {
+    plotlyState.figures.set(props.ariaLabel, { data: [...props.data] });
+    return (
+      <div data-testid="plotly-stub" data-aria-label={props.ariaLabel} />
+    );
+  },
 }));
 
 const DATASET: DatasetView = {
@@ -199,6 +221,7 @@ const CATALOG_PAYLOAD = {
 };
 
 beforeEach(() => {
+  plotlyState.figures.clear();
   datasetsMocks.list.mockResolvedValue({ datasets: [DATASET] });
   datasetsMocks.view.mockResolvedValue(DATASET);
   datasetsMocks.column.mockImplementation(
@@ -402,6 +425,48 @@ describe("the ML-1 conformal panel of the Machine Learning workspace", () => {
     const intervalCells = within(intervalsTable).getAllByText("2.1500");
     expect(intervalCells).toHaveLength(1);
     expect(within(intervalsTable).getAllByText("2.6500")).toHaveLength(1);
+
+    // part23 §5.2 — the per-row intervals land as a REAL interval plot:
+    // the prediction markers over the test-row index with the dashed
+    // lower/upper bounds, the whole row riding customdata
+    const intervalLabel =
+      "the split-conformal interval plot over 4 test rows";
+    const figure = await waitFor(() => {
+      const f = plotlyState.figures.get(intervalLabel);
+      expect(f).toBeDefined();
+      return f!;
+    });
+    expect(figure.data).toHaveLength(3);
+    const prediction = figure.data[0]!;
+    expect(prediction["type"]).toBe("scatter");
+    expect(prediction["mode"]).toBe("markers");
+    expect(prediction["x"]).toEqual([0, 1, 2, 3]);
+    expect(prediction["y"]).toEqual([1.2, 2.4, 3.6, 4.8]);
+    expect(prediction["customdata"]).toEqual([
+      [0, 0.95, 1.2, 1.45],
+      [1, 2.15, 2.4, 2.65],
+      [2, 3.35, 3.6, 3.85],
+      [3, 4.55, 4.8, 5.05],
+    ]);
+    expect(prediction["hovertemplate"]).toContain(
+      "interval [%{customdata[1]:.4g}, %{customdata[3]:.4g}]",
+    );
+    // the bounds are dashed reference traces, opted out of the §5.3
+    // click contract
+    const lower = figure.data[1]!;
+    expect(lower["name"]).toBe("lower bound");
+    expect(lower["y"]).toEqual([0.95, 2.15, 3.35, 4.55]);
+    expect(lower["line"]).toMatchObject({ dash: "dot" });
+    expect(lower["interactive"]).toBe(false);
+    const upper = figure.data[2]!;
+    expect(upper["name"]).toBe("upper bound");
+    expect(upper["y"]).toEqual([1.45, 2.65, 3.85, 5.05]);
+    expect(upper["interactive"]).toBe(false);
+    // the honest note: the schema carries no per-row actuals, so no
+    // actual points are drawn
+    expect(
+      await screen.findByText(/no per-row actual labels — no actual points are/),
+    ).toBeInTheDocument();
 
     // the empirical coverage line
     expect(await screen.findByText(/4\/4 covered/)).toBeInTheDocument();

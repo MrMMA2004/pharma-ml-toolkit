@@ -27,6 +27,7 @@ import {
 import { getEventStream } from "@/services/websocket/client";
 import {
   PlotlyFigure,
+  type PlotPoint,
   type PlotTrace,
 } from "@/components/charts/PlotlyFigure";
 import {
@@ -779,18 +780,47 @@ function hbondDemoFixtureText(): string {
  * own, no fabricated axes: the domain/range labels state the real
  * min/max; §22.2's curve form, §22.4's per-point hover without any
  * mouse-following crosshair).
+ *
+ * part23 §5.3 — point inspection: a click on the line reads the
+ * point's own customdata pair (never the plot position) and renders
+ * the inspected sample as a detail line under the chart —
+ * `${pointNoun} N · ${yLabel} V ${yUnit}` (e.g. "frame 12 · rmsd
+ * 0.4231 Å"); a new points set clears the detail. The noun/unit
+ * props are optional — absent keeps the axis label as the identity.
  */
 function CurveFigure({
   points,
   xLabel,
   yLabel,
   height = 220,
+  pointNoun,
+  yUnit,
 }: {
   points: readonly { x: number; y: number }[];
   xLabel: string;
   yLabel: string;
   height?: number;
+  /** the x identity word for the click detail (defaults to xLabel). */
+  pointNoun?: string;
+  /** an optional unit suffix for the click detail (e.g. "Å"). */
+  yUnit?: string;
 }) {
+  // part23 §5.3 — the clicked point's own record (customdata pair)
+  const [detail, setDetail] = useState<{ x: number; y: number } | null>(
+    null,
+  );
+  // no stale detail across a new points set
+  useEffect(() => {
+    setDetail(null);
+  }, [points]);
+  const handlePointSelect = useCallback((point: PlotPoint): void => {
+    const data = point.customdata;
+    if (!Array.isArray(data) || data.length < 2) return;
+    const [x, y] = data as readonly unknown[];
+    if (typeof x !== "number" || typeof y !== "number") return;
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+    setDetail({ x, y });
+  }, []);
   const traces = useMemo<readonly PlotTrace[]>(
     () => [
       {
@@ -829,11 +859,20 @@ function CurveFigure({
         }}
         height={height}
         ariaLabel={`${yLabel} versus ${xLabel}`}
+        onPointSelect={handlePointSelect}
       />
       <figcaption className="mt-1 text-[11px] text-[var(--color-muted-foreground)]">
         {points.length} real points · {xLabel}: {formatValue(Math.min(...xs))}…{formatValue(Math.max(...xs))} ·{" "}
         {yLabel}: {formatValue(Math.min(...ys))}…{formatValue(Math.max(...ys))}
       </figcaption>
+      {detail !== null ? (
+        <p
+          className="mt-1 text-[11px] text-[var(--color-foreground)]"
+          aria-live="polite"
+        >
+          {`${pointNoun ?? xLabel} ${detail.x} · ${yLabel} ${formatValue(detail.y)}${yUnit === undefined ? "" : ` ${yUnit}`}`}
+        </p>
+      ) : null}
     </figure>
   );
 }
@@ -907,6 +946,134 @@ function OverlayCurveFigure({
         {secondary === null ? " (not requested)" : ""}
       </figcaption>
     </figure>
+  );
+}
+
+/**
+ * part23 §5.2 — the standalone-PCA lane's own projections as a REAL
+ * scatter: one marker per frame on the first two projection columns
+ * (PC1 × PC2, the essential-dynamics plane). Every point carries its
+ * frame index in `customdata` (§22.5 — the identity is never the plot
+ * position); a click reads it back and renders the frame's own PC1/PC2
+ * record as a detail line, cleared on a new result. Fewer than two
+ * components or an empty projections table is the honest stated note
+ * — never a fabricated plane.
+ */
+function PcaProjectionFigure({ result }: { result: PcaResponse }) {
+  // part23 §5.3 — the clicked frame's own projection record
+  const [detail, setDetail] = useState<number | null>(null);
+  // no stale detail across a new result
+  useEffect(() => {
+    setDetail(null);
+  }, [result]);
+  const plottable =
+    result.n_components >= 2 && result.projections.length > 0;
+  const traces = useMemo<readonly PlotTrace[]>(
+    () => [
+      {
+        type: "scatter",
+        mode: "markers",
+        name: "trajectory frames",
+        x: result.projections.map((row) => row[0] ?? null),
+        y: result.projections.map((row) => row[1] ?? null),
+        customdata: result.projections.map((_, i) => [i]),
+        hovertemplate:
+          "frame %{customdata[0]} · PC1 %{x:.4g} · PC2 %{y:.4g}<extra></extra>",
+        marker: { color: "var(--chart-1)", size: 6 },
+      },
+    ],
+    [result],
+  );
+  const handlePointSelect = useCallback((point: PlotPoint): void => {
+    const data = point.customdata;
+    if (!Array.isArray(data) || data.length < 1) return;
+    const [frame] = data as readonly unknown[];
+    if (typeof frame !== "number" || !Number.isInteger(frame)) return;
+    setDetail(frame);
+  }, []);
+  if (!plottable) {
+    return (
+      <p className="text-xs text-[var(--color-muted-foreground)]">
+        the PC1 × PC2 scatter needs at least two components and at
+        least one projected frame — the route answered{" "}
+        {result.n_components} component(s) over {result.projections.length}{" "}
+        frame(s), so no plane is drawn (the projections table above
+        carries every real value)
+      </p>
+    );
+  }
+  const detailRow =
+    detail === null ? null : (result.projections[detail] ?? null);
+  return (
+    <div>
+      <PlotlyFigure
+        data={traces}
+        layout={{
+          xaxis: { title: { text: "PC1" } },
+          yaxis: { title: { text: "PC2" } },
+          margin: { l: 56, r: 12, t: 8, b: 40 },
+        }}
+        height={260}
+        ariaLabel="the trajectory's PC1 versus PC2 projection scatter"
+        onPointSelect={handlePointSelect}
+      />
+      {detailRow !== null && detail !== null ? (
+        <p
+          className="mt-1 text-[11px] text-[var(--color-foreground)]"
+          aria-live="polite"
+        >
+          {`frame ${detail} · PC1 ${formatValue(detailRow[0] ?? null)} · PC2 ${formatValue(detailRow[1] ?? null)}`}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * part23 §5.2 — the PCA explained-variance ratio as a REAL bar chart
+ * (one bar per component, the engine's own fraction of variance
+ * explained; the hovertemplate states the percentage). An empty ratio
+ * list is the honest stated note.
+ */
+function ExplainedVarianceFigure({
+  ratios,
+}: {
+  ratios: readonly number[];
+}) {
+  const traces = useMemo<readonly PlotTrace[]>(
+    () => [
+      {
+        type: "bar",
+        name: "explained variance ratio",
+        x: ratios.map((_, i) => `PC${i + 1}`),
+        y: [...ratios],
+        customdata: ratios.map((_, i) => [i + 1]),
+        hovertemplate:
+          "PC%{customdata[0]} · %{y:.1%} of the variance explained<extra></extra>",
+        marker: { color: "var(--chart-1)" },
+      },
+    ],
+    [ratios],
+  );
+  if (ratios.length === 0) {
+    return (
+      <p className="text-xs text-[var(--color-muted-foreground)]">
+        the route answered no explained-variance ratios — nothing is
+        bar-charted (never a fabricated share)
+      </p>
+    );
+  }
+  return (
+    <PlotlyFigure
+      data={traces}
+      layout={{
+        xaxis: { title: { text: "component" } },
+        yaxis: { title: { text: "explained variance ratio" } },
+        margin: { l: 56, r: 12, t: 8, b: 40 },
+      }}
+      height={200}
+      ariaLabel="the PCA explained-variance ratio per component"
+    />
   );
 }
 
@@ -2204,6 +2371,26 @@ export function MDPage() {
         : bundle.native_contact_fraction.map((v, i) => ({ x: i, y: v })),
     [bundle],
   );
+  // part23 §5.2 — the bundle's own rmsf series as a real curve (the
+  // engine's rmsf is PER-ATOM — one entry per trajectory atom, the
+  // synthetic lane's N/CA/C per residue — so the x identity is the
+  // atom index, honestly labelled, never a residue guess)
+  const rmsfCurve = useMemo(
+    () =>
+      bundle === null
+        ? null
+        : bundle.rmsf.map((v, i) => ({ x: i, y: v })),
+    [bundle],
+  );
+  // part23 §5.2 — the ANM lane's own fluctuation series as a real
+  // curve (per-atom, the engine's own anm_fluctuations verdict)
+  const anmCurve = useMemo(
+    () =>
+      enmResult === null
+        ? null
+        : enmResult.fluctuations.map((v, i) => ({ x: i, y: v })),
+    [enmResult],
+  );
   const xvgCurve = useMemo(
     () =>
       xvgResult === null
@@ -3284,6 +3471,32 @@ export function MDPage() {
                 </div>
               </div>
             ) : null}
+            {/* part23 §5.2 — the bundle's rmsf series as a real inline
+                curve (the summary table's "N entries · max X" row stays
+                alongside; the chart is the visual representation the
+                phase demands, never a text substitute again) */}
+            {bundle !== null && rmsfCurve !== null ? (
+              <div className="mt-3 rounded-md border border-[var(--color-border)] p-3">
+                <p className="text-xs font-semibold text-[var(--color-foreground)]">
+                  RMSF per atom (Å) — {bundle.rmsf.length} atoms
+                </p>
+                <div className="mt-2">
+                  <CurveFigure
+                    points={rmsfCurve}
+                    xLabel="atom"
+                    yLabel="rmsf"
+                    pointNoun="atom"
+                    yUnit="Å"
+                  />
+                </div>
+                <p className="mt-1 text-[11px] text-[var(--color-muted-foreground)]">
+                  the engine&apos;s rmsf is per-atom (the synthetic lane
+                  carries N/CA/C per residue) — the x axis is the atom
+                  index, the flexible-loop amplification the trajectory
+                  was built with is the curve&apos;s own verdict
+                </p>
+              </div>
+            ) : null}
             {bundle !== null && bundle.rdf !== null ? (
               <div className="mt-3 rounded-md border border-[var(--color-border)] p-3">
                 <p className="text-xs font-semibold text-[var(--color-foreground)]">
@@ -3377,6 +3590,20 @@ export function MDPage() {
                   {formatValue(enmResult.cutoff)} Å · gamma{" "}
                   {formatValue(enmResult.gamma)}
                 </p>
+                {/* part23 §5.2 — the fluctuation profile as a real
+                    inline curve (the table stays alongside; the chart
+                    is the visual representation, never a text
+                    substitute) */}
+                {anmCurve !== null ? (
+                  <div className="mt-2">
+                    <CurveFigure
+                      points={anmCurve}
+                      xLabel="atom"
+                      yLabel="fluctuation"
+                      pointNoun="atom"
+                    />
+                  </div>
+                ) : null}
                 <div className="mt-2 max-h-48 overflow-auto rounded-md border border-[var(--color-border)]">
                   <table className="w-full border-collapse text-[11px]">
                     <thead className="sticky top-0 bg-[var(--color-muted)]">
@@ -3431,6 +3658,31 @@ export function MDPage() {
                   {pcaResult.projections.length} rows total · the first{" "}
                   {PREVIEW_ROWS} shown (the export carries every row)
                 </p>
+                {/* part23 §5.2 — the projections and the variance
+                    profile as REAL inline charts (the table stays
+                    alongside): the PC1 × PC2 scatter (customdata the
+                    frame index, click inspects the frame) + the
+                    explained-variance bar chart */}
+                <div className="mt-3 grid gap-3 md:grid-cols-2">
+                  <div>
+                    <p className="text-xs font-semibold text-[var(--color-foreground)]">
+                      PC1 × PC2 projection — one marker per frame
+                    </p>
+                    <div className="mt-1">
+                      <PcaProjectionFigure result={pcaResult} />
+                    </div>
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold text-[var(--color-foreground)]">
+                      explained variance ratio per component
+                    </p>
+                    <div className="mt-1">
+                      <ExplainedVarianceFigure
+                        ratios={pcaResult.explained_variance_ratio}
+                      />
+                    </div>
+                  </div>
+                </div>
               </div>
             ) : null}
             {hbondResult !== null ? (
@@ -3749,7 +4001,14 @@ export function MDPage() {
                   <p className="text-xs font-semibold text-[var(--color-foreground)]">
                     RMSD per frame (Å)
                   </p>
-                  <CurveFigure points={rmsdCurve} xLabel="frame" yLabel="rmsd" />
+                  {/* part23 §5.3 — a click reads the frame's own
+                      customdata pair ("frame N · rmsd X Å") */}
+                  <CurveFigure
+                    points={rmsdCurve}
+                    xLabel="frame"
+                    yLabel="rmsd"
+                    yUnit="Å"
+                  />
                 </div>
               ) : null}
               {rgCurve !== null ? (
@@ -3757,7 +4016,12 @@ export function MDPage() {
                   <p className="text-xs font-semibold text-[var(--color-foreground)]">
                     Radius of gyration per frame (Å)
                   </p>
-                  <CurveFigure points={rgCurve} xLabel="frame" yLabel="rg" />
+                  <CurveFigure
+                    points={rgCurve}
+                    xLabel="frame"
+                    yLabel="rg"
+                    yUnit="Å"
+                  />
                 </div>
               ) : null}
               {qCurve !== null ? (

@@ -118,8 +118,69 @@ vi.mock("@/services/artifacts/client", () => ({
   parseArtifactView: vi.fn(),
 }));
 
+// part23 §5.2/§5.3 — the PlotlyFigure boundary probe (the GnnLane
+// convention, upgraded): every rendered figure registers its props by
+// ariaLabel so the trace-content assertions read the REAL payloads,
+// and each interactive trace exposes a select button that fires the
+// §5.3 payload (the heatmap pair [0, 1], the cartesian scalar 0)
+const plotlyState = vi.hoisted(() => ({
+  figures: new Map<
+    string,
+    { readonly data: readonly Record<string, unknown>[] }
+  >(),
+}));
+
 vi.mock("@/components/charts/PlotlyFigure", () => ({
-  PlotlyFigure: () => <div data-testid="plotly-stub" />,
+  PlotlyFigure: (props: {
+    readonly data: readonly Record<string, unknown>[];
+    readonly ariaLabel: string;
+    readonly onPointSelect?: (point: {
+      pointIndex: number | null;
+      pointNumber: number | readonly number[];
+      curveNumber: number | null;
+      traceName: string | null;
+      x: unknown;
+      y: unknown;
+      customdata: unknown;
+    }) => void;
+  }) => {
+    plotlyState.figures.set(props.ariaLabel, { data: [...props.data] });
+    return (
+      <div>
+        <div data-testid="plotly-stub" data-aria-label={props.ariaLabel} />
+        {props.onPointSelect !== undefined
+          ? props.data.map((trace, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() =>
+                  props.onPointSelect?.({
+                    pointIndex: 0,
+                    // heatmap clicks deliver the [row, col] pair — the
+                    // probe fires row 0, col 1 (a real off-diagonal
+                    // cell); cartesian traces deliver the scalar
+                    pointNumber:
+                      trace["type"] === "heatmap" ? [0, 1] : 0,
+                    curveNumber: i,
+                    traceName:
+                      typeof trace["name"] === "string"
+                        ? trace["name"]
+                        : null,
+                    x: (trace["x"] as readonly unknown[] | undefined)?.[0],
+                    y: (trace["y"] as readonly unknown[] | undefined)?.[0],
+                    customdata: Array.isArray(trace["customdata"])
+                      ? trace["customdata"][0]
+                      : undefined,
+                  })
+                }
+              >
+                {`select-trace-${i}-point-0`}
+              </button>
+            ))
+          : null}
+      </div>
+    );
+  },
 }));
 
 const MO_PROVENANCE = {
@@ -546,6 +607,7 @@ function trainResponse() {
 }
 
 beforeEach(() => {
+  plotlyState.figures.clear();
   datasetsMocks.list.mockResolvedValue({ datasets: [] });
   mlMocks.trained.mockResolvedValue({ models: [] });
   mlMocks.admetEndpoints.mockResolvedValue({
@@ -911,6 +973,122 @@ describe("the Multi-Response regression lane of the Machine Learning workspace",
     // the models comparison table fills after the train
     expect(await screen.findByText("mresp-test000001")).toBeInTheDocument();
     expect(mlMocks.multiresponseModels).toHaveBeenCalled();
+  });
+
+  it("charts the correlation matrix and the residual sample through the shared PlotlyFigure", async () => {
+    const train = trainResponse();
+    mlMocks.multiresponseTrain.mockResolvedValue(train);
+    mlMocks.multiresponseModels.mockResolvedValue({
+      models: [train.model],
+      metrics: ["r2"],
+    });
+    render(<MLPage />);
+    await userEvent.click(await screen.findByLabelText("x1"));
+    await userEvent.click(await screen.findByLabelText("response_a"));
+    await userEvent.click(await screen.findByLabelText("response_b"));
+    await userEvent.click(await screen.findByLabelText("response_c"));
+    await userEvent.click(
+      await screen.findByRole("button", {
+        name: /Train the multi-response model/,
+      }),
+    );
+    await screen.findByText(
+      /the seeded SYNTHETIC demo frame — every number is a model estimate/,
+    );
+
+    // part23 §5.2 — the correlation matrix lands as a REAL heatmap
+    // (z = the response's own matrix, both axes the target names)
+    const corrLabel = "the target correlation heatmap over 3 targets";
+    const heatFigure = await waitFor(() => {
+      const figure = plotlyState.figures.get(corrLabel);
+      expect(figure).toBeDefined();
+      return figure!;
+    });
+    const heat = heatFigure.data[0]!;
+    expect(heat["type"]).toBe("heatmap");
+    expect(heat["x"]).toEqual(["response_a", "response_b", "response_c"]);
+    expect(heat["y"]).toEqual(["response_a", "response_b", "response_c"]);
+    expect(heat["z"]).toEqual([
+      [1.0, 0.464, 0.219],
+      [0.464, 1.0, 0.127],
+      [0.219, 0.127, 1.0],
+    ]);
+    expect(heat["zmin"]).toBe(-1);
+    expect(heat["zmax"]).toBe(1);
+    expect(heat["hovertemplate"]).toContain("r = %{z}");
+
+    // part23 §5.3 — a cell click rides the heatmap [row, col] pair:
+    // the panel names the REAL target pair and its r, never a cell index
+    await userEvent.click(
+      screen.getByRole("button", { name: "select-trace-0-point-0" }),
+    );
+    expect(
+      await screen.findByText(
+        "target response_a × target response_b: r = 0.46",
+      ),
+    ).toBeInTheDocument();
+
+    // the residual sample's scattergl carries the per-point identity:
+    // the row index (no names in the schema), actual, predicted, residual
+    const residualFigure = plotlyState.figures.get(
+      "predicted versus actual scatter for response_a",
+    );
+    expect(residualFigure).toBeDefined();
+    const markers = residualFigure!.data[0]!;
+    expect(markers["type"]).toBe("scattergl");
+    expect(markers["x"]).toEqual([0.1, 0.2, 0.3]);
+    expect(markers["y"]).toEqual([0.11, 0.19, 0.31]);
+    expect(markers["customdata"]).toEqual([
+      [0, 0.1, 0.11, -0.01],
+      [1, 0.2, 0.19, 0.01],
+      [2, 0.3, 0.31, -0.01],
+    ]);
+    expect(markers["hovertemplate"]).toContain("residual %{customdata[3]");
+    // the markers ride the app's own chart token (never a plotly
+    // default blue), the reference line the neutral one
+    expect(markers["marker"]).toEqual({ size: 5, color: "var(--chart-1)" });
+    // the y = x reference line opts out of the §5.3 click contract
+    const reference = residualFigure!.data[1]!;
+    expect(reference["name"]).toBe("y = x");
+    expect(reference["interactive"]).toBe(false);
+    expect(reference["line"]).toEqual({
+      color: "var(--chart-5)",
+      width: 1,
+      dash: "dot",
+    });
+
+    // part23 §5.3 — a second train answer resets the cell selection:
+    // no stale pair from the previous matrix survives a new result
+    const second = trainResponse();
+    second.run_id = "run-test0000002";
+    second.target_correlation_matrix = {
+      response_a: { response_a: 1.0, response_b: 0.5, response_c: 0.219 },
+      response_b: { response_a: 0.5, response_b: 1.0, response_c: 0.127 },
+      response_c: { response_a: 0.219, response_b: 0.127, response_c: 1.0 },
+    };
+    mlMocks.multiresponseTrain.mockResolvedValue(second);
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: /Train the multi-response model/,
+      }),
+    );
+    await waitFor(() => {
+      expect(mlMocks.multiresponseTrain).toHaveBeenCalledTimes(2);
+    });
+    // the new matrix lands (its own r = 0.5 cell) and the stale
+    // detail line from the first matrix is gone
+    await waitFor(() => {
+      const refreshed = plotlyState.figures.get(corrLabel);
+      expect(refreshed).toBeDefined();
+      expect(refreshed!.data[0]!["z"]).toEqual([
+        [1.0, 0.5, 0.219],
+        [0.5, 1.0, 0.127],
+        [0.219, 0.127, 1.0],
+      ]);
+    });
+    expect(
+      screen.queryByText("target response_a × target response_b: r = 0.46"),
+    ).toBeNull();
   });
 
   it("renders the predict round trip in the stable target order", async () => {

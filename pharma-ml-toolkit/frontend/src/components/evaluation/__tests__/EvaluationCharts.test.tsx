@@ -10,47 +10,102 @@
  * curves), the sample-bound note, and the §22.5 click-through sample
  * inspector — the point's own metadata, never a plot position.
  *
+ * part23 §5.3 — the interactive point-inspection contract: every
+ * chart family answers a click with real content (the ROC threshold
+ * line, the confusion class-pair panel with count + example row
+ * identities), the reference traces are marked non-interactive (a
+ * y=x click is never a sample), and a NEW evaluation result clears
+ * the stale selection (no cross-answer leakage).
+ *
  * PlotlyFigure is stubbed at the component boundary (the GnnLane
  * convention) with an interactive probe that exposes the real
- * `onPointSelect` contract so the inspector's identity assertion runs
- * on the REAL component wiring.
+ * `onPointSelect` contract (one button per trace, firing that trace's
+ * own point 0 with the full part23 §5.3 payload) so the inspector's
+ * identity assertion runs on the REAL component wiring.
  */
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const stubState = vi.hoisted(() => ({
+  // the last props each rendered figure received, keyed by its
+  // ariaLabel — the trace-construction assertions read them directly
+  figures: new Map<
+    string,
+    { readonly data: readonly Record<string, unknown>[] }
+  >(),
+}));
 
 vi.mock("@/components/charts/PlotlyFigure", () => ({
   PlotlyFigure: (props: {
-    readonly data: readonly { readonly type: string }[];
+    readonly data: readonly {
+      readonly type: string;
+      readonly name?: string;
+      readonly x?: readonly unknown[];
+      readonly y?: readonly unknown[];
+      readonly customdata?: readonly unknown[];
+    }[];
     readonly ariaLabel: string;
     readonly onPointSelect?: (point: {
       pointIndex: number | null;
+      pointNumber: number | readonly number[];
+      curveNumber: number | null;
+      traceName: string | null;
+      x: unknown;
+      y: unknown;
       customdata: unknown;
     }) => void;
-  }) => (
-    <div>
-      <div data-testid={`plotly-${props.data[0]?.type ?? "none"}`} />
-      <span>{props.ariaLabel}</span>
-      {props.onPointSelect !== undefined ? (
-        <button
-          type="button"
-          onClick={() =>
-            props.onPointSelect?.({
-              pointIndex: 0,
-              customdata: props.data[0],
-            })
-          }
-        >
-          select-point-0
-        </button>
-      ) : null}
-    </div>
-  ),
+  }) => {
+    stubState.figures.set(props.ariaLabel, { data: [...props.data] });
+    return (
+      <div>
+        <div data-testid={`plotly-${props.data[0]?.type ?? "none"}`} />
+        <span>{props.ariaLabel}</span>
+        {props.onPointSelect !== undefined
+          ? props.data.map((trace, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() =>
+                  props.onPointSelect?.({
+                    pointIndex: 0,
+                    // heatmap clicks deliver the [row, col] pair — the
+                    // probe fires row 0, col 1 (a real off-diagonal
+                    // cell); cartesian traces deliver the scalar
+                    pointNumber: trace.type === "heatmap" ? [0, 1] : 0,
+                    curveNumber: i,
+                    traceName: trace.name ?? null,
+                    x: trace.x?.[0],
+                    y: trace.y?.[0],
+                    customdata: Array.isArray(trace.customdata)
+                      ? trace.customdata[0]
+                      : undefined,
+                  })
+                }
+              >
+                {`select-trace-${i}-point-0`}
+              </button>
+            ))
+          : null}
+      </div>
+    );
+  },
 }));
 
 import { EvaluationCharts } from "@/components/evaluation/EvaluationCharts";
 import { buildEvaluationExportRows, buildPredictionExportRows } from "@/components/evaluation/exportRows";
 import type { PredictResponse } from "@/services/ml/client";
+
+const PARITY_LABEL =
+  "the actual-versus-predicted parity scatter over the evaluation sample";
+const ROC_LABEL =
+  "the one-vs-rest ROC curves per class over the evaluation sample";
+const CONFUSION_LABEL =
+  "the confusion matrix heatmap over 5 evaluation rows and 3 classes";
+
+beforeEach(() => {
+  stubState.figures.clear();
+});
 
 function regressionResult(): PredictResponse {
   const rows = Array.from({ length: 12 }, (_, i) => ({
@@ -247,6 +302,16 @@ function renderCharts(result: PredictResponse) {
   );
 }
 
+/** The stub's root element for one chart, scoped by its ariaLabel. */
+function chartRoot(label: string): HTMLElement {
+  const span = screen.getByText(label);
+  const root = span.closest("div");
+  if (root === null) {
+    throw new Error(`no stub root for ${label}`);
+  }
+  return root;
+}
+
 describe("part21 §3.1 — the shared evaluation charts (regression family)", () => {
   it("renders the parity scatter, the residual histogram, the Q–Q plot, and the summary", () => {
     renderCharts(regressionResult());
@@ -272,7 +337,10 @@ describe("part21 §3.1 — the shared evaluation charts (regression family)", ()
   it("clicks through to the point's own row metadata (§22.5's identity)", async () => {
     const user = userEvent.setup();
     renderCharts(regressionResult());
-    await user.click(screen.getByText("select-point-0"));
+    // the parity chart's own probe button (scoped — the histogram and
+    // the Q–Q plot carry their own inspection probes now too)
+    const parity = chartRoot(PARITY_LABEL);
+    await user.click(within(parity).getByText("select-trace-0-point-0"));
     // the inspector shows the REAL row's own identity, never a position
     await waitFor(() => {
       expect(screen.getByText("Selected sample (the point's own metadata)")).toBeInTheDocument();
@@ -281,6 +349,111 @@ describe("part21 §3.1 — the shared evaluation charts (regression family)", ()
     expect(screen.getByText("mdl-test")).toBeInTheDocument();
     expect(screen.getByText("ds-test")).toBeInTheDocument();
     expect(screen.getByText("regression")).toBeInTheDocument();
+    // the regression answer carried no probability block: the field
+    // stays hidden (an absent field never reads as a zero score)
+    expect(screen.queryByText("class probabilities")).toBeNull();
+  });
+
+  it("shows the selected row's own class probabilities when the answer carried them", async () => {
+    const user = userEvent.setup();
+    // a contract-legal regression answer that also carried a
+    // probability block (positionally aligned with the rows)
+    const result = regressionResult();
+    const withProbabilities: PredictResponse = {
+      ...result,
+      probabilities: {
+        classes: [0, 1],
+        rows: Array.from({ length: 12 }, (_, i) => [
+          0.25 + i / 100,
+          0.75 - i / 100,
+        ]),
+      },
+    };
+    renderCharts(withProbabilities);
+    const parity = chartRoot(PARITY_LABEL);
+    await user.click(within(parity).getByText("select-trace-0-point-0"));
+    // row 0's own vector — read through the row's position in the
+    // evaluation rows, never a plot position
+    expect(screen.getByText("class probabilities")).toBeInTheDocument();
+    expect(screen.getByText("0=0.250 · 1=0.750")).toBeInTheDocument();
+  });
+
+  it("marks the parity reference trace non-interactive (the multi-trace guard)", () => {
+    renderCharts(regressionResult());
+    const traces = stubState.figures.get(PARITY_LABEL)?.data;
+    expect(traces).toBeDefined();
+    expect(traces).toHaveLength(2);
+    // the sample trace stays interactive (absent flag = interactive)
+    expect(traces![0]!["name"]).toBe("samples");
+    expect(traces![0]!["interactive"]).toBeUndefined();
+    // the y = x reference line opts out — its two points can never
+    // reach onPointSelect as sample rows
+    expect(traces![1]!["name"]).toBe("y = x");
+    expect(traces![1]!["interactive"]).toBe(false);
+  });
+
+  it("never selects a sample from a reference-trace payload (belt and suspenders)", async () => {
+    const user = userEvent.setup();
+    renderCharts(regressionResult());
+    const parity = chartRoot(PARITY_LABEL);
+    // the stub fires the reference trace's own payload (curveNumber 1,
+    // traceName "y = x") — the real PlotlyFigure would have dropped
+    // it; ParityChart's guard rejects it regardless
+    await user.click(within(parity).getByText("select-trace-1-point-0"));
+    expect(
+      screen.queryByText("Selected sample (the point's own metadata)"),
+    ).toBeNull();
+  });
+
+  it("clears the selected row when a new evaluation result arrives (no stale selection)", async () => {
+    const user = userEvent.setup();
+    const first = renderCharts(regressionResult());
+    const parity = chartRoot(PARITY_LABEL);
+    await user.click(within(parity).getByText("select-trace-0-point-0"));
+    expect(
+      screen.getByText("Selected sample (the point's own metadata)"),
+    ).toBeInTheDocument();
+
+    // a fresh answer (new rows identity) resets the selection — the
+    // inspector from the previous answer must not survive it
+    first.rerender(
+      <EvaluationCharts
+        result={regressionResult()}
+        modelId="mdl-test"
+        datasetId="ds-test"
+      />,
+    );
+    expect(
+      screen.queryByText("Selected sample (the point's own metadata)"),
+    ).toBeNull();
+  });
+
+  it("opens the residual-histogram bin detail on a bar click", async () => {
+    const user = userEvent.setup();
+    renderCharts(regressionResult());
+    const histogram = chartRoot(
+      "the residual distribution histogram over the evaluation sample",
+    );
+    await user.click(within(histogram).getByText("select-trace-0-point-0"));
+    // the first bar's own customdata: edges [-0.1, -0.05), count 2
+    expect(
+      screen.getByText("bin [-0.1000, -0.0500): 2 samples"),
+    ).toBeInTheDocument();
+  });
+
+  it("opens the Q–Q order-statistic detail on a point click", async () => {
+    const user = userEvent.setup();
+    renderCharts(regressionResult());
+    const qq = chartRoot(
+      "the normal quantile-quantile plot of the evaluation sample's residuals",
+    );
+    await user.click(within(qq).getByText("select-trace-0-point-0"));
+    // the first ordered residual's own pair, 1-based order of 7
+    expect(
+      screen.getByText(
+        "theoretical -1.6000 vs empirical -1.5000 (point 1 of 7)",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("handles null residuals in the sample without fabricating diagnostics", () => {
@@ -346,6 +519,103 @@ describe("part21 §3.1 — the shared evaluation charts (classification family)"
     await user.click(screen.getByText("Show raw counts"));
     expect(
       screen.getByText("Show normalized (per true class)"),
+    ).toBeInTheDocument();
+  });
+
+  it("opens the class-pair panel with the count and example identities on a cell click", async () => {
+    const user = userEvent.setup();
+    renderCharts(classificationResult(true));
+    const confusion = chartRoot(CONFUSION_LABEL);
+    // the probe fires the heatmap [0, 1] cell: actual "0" → predicted
+    // "1" — one sample (row 3) of the two-row actual-"0" class
+    await user.click(within(confusion).getByText("select-trace-0-point-0"));
+    const panelLine = screen.getByText(
+      "actual 0 → predicted 1: 1 sample (50.0% of row)",
+    );
+    expect(panelLine).toBeInTheDocument();
+    // the example names the REAL row identity that landed in the cell
+    expect(
+      screen.getByText(/Examples \(up to 8, the rows' own identities\): 3/),
+    ).toBeInTheDocument();
+    // the panel clears on demand (keyboard-accessible dismiss)
+    await user.click(
+      within(panelLine.closest("div")!).getByRole("button", { name: "Clear" }),
+    );
+    expect(
+      screen.queryByText("actual 0 → predicted 1: 1 sample (50.0% of row)"),
+    ).toBeNull();
+  });
+
+  it("opens the ROC threshold detail on a curve-point click and clears it on new data", async () => {
+    const user = userEvent.setup();
+    const first = renderCharts(classificationResult(true));
+    const roc = chartRoot(ROC_LABEL);
+    // trace 0 is class "0"'s curve; point 0 carries its own customdata
+    // [label, fpr, tpr, threshold] — the detail reports all of it plus
+    // the curve's own AUC
+    await user.click(within(roc).getByText("select-trace-0-point-0"));
+    expect(
+      screen.getByText(
+        "label 0 · threshold 0.800 · FPR 0.000 · TPR 0.000 · AUC 0.650",
+      ),
+    ).toBeInTheDocument();
+    // the chance diagonal is non-interactive: its trace opts out, so a
+    // reference-line click can never pose as a threshold point
+    const rocTraces = stubState.figures.get(ROC_LABEL)?.data;
+    expect(rocTraces).toBeDefined();
+    const chance = rocTraces!.find((t) => t["name"] === "chance");
+    expect(chance).toBeDefined();
+    expect(chance!["interactive"]).toBe(false);
+    // a fresh answer clears the stale threshold detail
+    first.rerender(
+      <EvaluationCharts
+        result={classificationResult(true)}
+        modelId="mdl-test"
+        datasetId="ds-test"
+      />,
+    );
+    expect(
+      screen.queryByText(
+        "label 0 · threshold 0.800 · FPR 0.000 · TPR 0.000 · AUC 0.650",
+      ),
+    ).toBeNull();
+  });
+
+  it("opens the PR threshold detail on a curve-point click; the prevalence baseline opts out", async () => {
+    const user = userEvent.setup();
+    renderCharts(classificationResult(true));
+    const pr = chartRoot(
+      "the one-vs-rest precision-recall curves per class over the evaluation sample",
+    );
+    await user.click(within(pr).getByText("select-trace-0-point-0"));
+    expect(
+      screen.getByText(
+        "label 0 · precision 1.000 · recall 0.000 · threshold 0.800 · AP 0.550 · prevalence 0.400",
+      ),
+    ).toBeInTheDocument();
+    // the prevalence baseline (trace 1) is reference decoration
+    const prTraces = stubState.figures.get(
+      "the one-vs-rest precision-recall curves per class over the evaluation sample",
+    )?.data;
+    expect(prTraces).toBeDefined();
+    expect(prTraces![1]!["name"]).toBe("0 prevalence");
+    expect(prTraces![1]!["interactive"]).toBe(false);
+  });
+
+  it("opens the calibration bin detail on a bin click", async () => {
+    const user = userEvent.setup();
+    renderCharts(classificationResult(true));
+    const calibration = chartRoot(
+      "the reliability diagram of the positive-class probabilities over the evaluation sample",
+    );
+    await user.click(
+      within(calibration).getByText("select-trace-0-point-0"),
+    );
+    // the first occupied bin: mean-predicted 0.1, observed 0, count 2
+    expect(
+      screen.getByText(
+        "bin mean-predicted 0.1000 vs observed 0.0000 (count 2)",
+      ),
     ).toBeInTheDocument();
   });
 

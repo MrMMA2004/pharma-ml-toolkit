@@ -111,6 +111,55 @@ vi.mock("@/services/jobs/client", () => ({
   jobsApi: { result: jobsMocks.result },
 }));
 
+// part23 §5.1 — the chemistry figures lane rides the typed viz
+// client; only the networked chem surface is mocked (the real module
+// keeps the pre-flight bounds + types the page calls)
+const vizMocks = vi.hoisted(() => ({ chem: vi.fn() }));
+vi.mock("@/services/visualization/client", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/services/visualization/client")>();
+  return {
+    ...actual,
+    vizApi: {
+      ...actual.vizApi,
+      chem: vizMocks.chem,
+    },
+  };
+});
+
+// part23 §5.1 — the plotly chunk is stubbed at the component boundary
+// (the md/dl tests' own pattern) with an attribute probe that exposes
+// the real `data` prop the page feeds it (the SensitivityTornado
+// convention), so the new chart lanes assert ACTUAL trace data
+vi.mock("@/components/charts/PlotlyFigure", () => ({
+  PlotlyFigure: (props: {
+    readonly data: readonly Record<string, unknown>[];
+    readonly ariaLabel: string;
+    readonly emptyHint?: string;
+  }) => (
+    <div
+      data-testid="plotly-stub"
+      data-aria-label={props.ariaLabel}
+      data-empty-hint={props.emptyHint ?? ""}
+      data-trace-count={String(props.data.length)}
+      data-trace-type={String(props.data[0]?.["type"] ?? "none")}
+      data-trace-orientation={String(props.data[0]?.["orientation"] ?? "")}
+      data-trace-names={JSON.stringify(
+        props.data.map((trace) => trace["name"] ?? ""),
+      )}
+      data-trace-x={JSON.stringify(
+        props.data.map((trace) => trace["x"] ?? []),
+      )}
+      data-trace-y={JSON.stringify(
+        props.data.map((trace) => trace["y"] ?? []),
+      )}
+      data-trace-customdata={JSON.stringify(
+        props.data.map((trace) => trace["customdata"] ?? []),
+      )}
+    />
+  ),
+}));
+
 // the stat lane's raw REST client — stubbed so no accidental fetch
 vi.mock("@/services/api/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/services/api/client")>();
@@ -161,6 +210,13 @@ beforeEach(() => {
   chemistryMocks.fingerprints.mockReset();
   artifactsMocks.download.mockReset();
   datasetsMocks.endpoint.mockReset();
+  // part23 §5.1 — the scientific-plots lanes (the stat POST, the split
+  // lane, the column pulls and the chem figures client)
+  vizMocks.chem.mockReset();
+  datasetsMocks.split.mockReset();
+  datasetsMocks.column.mockReset();
+  vi.mocked(api.post).mockReset();
+  vi.mocked(api.get).mockReset();
 });
 
 describe("the Import stage — file selection, submission, validation errors", () => {
@@ -1527,5 +1583,554 @@ describe("the part23 §2.1 compute-lane additions", () => {
     );
     expect(await screen.findByText(/digest verified/)).toBeInTheDocument();
     expect(artifactsMocks.download).toHaveBeenCalledWith("art-77");
+  });
+});
+
+// ---------------------------------- part23 §5.1: the workflow's own scientific plots
+
+/**
+ * part23 phase 5.1 — the Datasets workflow draws its own scientific
+ * plots (the audit's weakest-owner finding), each chart asserted over
+ * its ACTUAL trace data (the SensitivityTornado convention), never a
+ * smoke render:
+ *
+ *   the inline histogram  — stage 7 renders the stat answer's own
+ *                           `centers`/`counts` bins as one bar trace
+ *                           (the same bars the backend figure drew),
+ *                           the deferral note gone, the artifact
+ *                           registration kept;
+ *   the honest empty      — a stat answer without plottable bins
+ *                           renders the empty hint, never a fabricated
+ *                           chart;
+ *   the missing-value plot — one horizontal bar per column with
+ *                           missing cells (customdata [column, missing,
+ *                           total] + the hovertemplate), the stated
+ *                           note when the frame carries none;
+ *   the split diagnostics — the side sizes as bars + one grouped
+ *                           trace per target-balance label (a side
+ *                           without the label leaves an honest null);
+ *   the chemistry figures — the lane relocated from the Visualization
+ *                           workspace: the typed client rides the
+ *                           route's own payload shape; the response
+ *                           carries the artifact + meta only, so the
+ *                           lane states that honestly and routes to
+ *                           the digest-verified download.
+ */
+describe("part23 §5.1 — the workflow's own scientific plots", () => {
+  /** A COMPLETED job snapshot the JobRunCard relays immediately. */
+  const completedView = (operation: string) => ({
+    view: {
+      state: "COMPLETED",
+      operation,
+      progress: 100,
+      stage: "done",
+      error: null,
+      result_ready: true,
+    },
+  });
+
+  /** Select the one registered dataset (the flows below all need it). */
+  async function selectDataset(user: ReturnType<typeof userEvent.setup>) {
+    datasetsMocks.list.mockResolvedValue({ datasets: [DATASET] });
+    datasetsMocks.view.mockResolvedValue(DATASET);
+    datasetsMocks.preview.mockResolvedValue(FRAME);
+    render(<DatasetsPage />);
+    await user.click(await screen.findByText("solubility.csv"));
+    await waitFor(() => {
+      expect(datasetsMocks.view).toHaveBeenCalledWith("ds-1");
+    });
+  }
+
+  /** The chart stub with the given aria label (several may be mounted). */
+  function chartByLabel(label: string): HTMLElement {
+    const el = screen
+      .getAllByTestId("plotly-stub")
+      .find((node) => node.getAttribute("data-aria-label") === label);
+    expect(el).toBeDefined();
+    return el!;
+  }
+
+  const STAT_COLUMN = {
+    column: "molwt",
+    dtype: "float64",
+    n_rows: 6,
+    returned: 6,
+    truncated: false,
+    values: [10, 20, 30, 40, 50, 60],
+  };
+
+  it("stage 7 renders the histogram's backend-computed bins as an inline bar trace", async () => {
+    const user = userEvent.setup();
+    datasetsMocks.column.mockResolvedValue(STAT_COLUMN);
+    vi.mocked(api.post).mockResolvedValueOnce({
+      kind: "histogram",
+      n_points: 6,
+      stats: {
+        n: 6,
+        rule: "auto",
+        n_bins: 3,
+        edges: [10, 26.667, 43.333, 60],
+        counts: [2, 2, 2],
+        centers: [18.333, 35, 51.667],
+        bin_width: 16.667,
+        mean: 35,
+      },
+      artifact: {
+        artifact_id: "art-stat-1",
+        kind: "figure",
+        filename: "stat-histogram.png",
+        content_type: "image/png",
+        size_bytes: 4096,
+        sha256: "f".repeat(64),
+      },
+      data: { values: [10, 20, 30, 40, 50, 60] },
+    });
+    await selectDataset(user);
+
+    // the loader auto-picks the first feature column; the run posts the
+    // pulled values verbatim
+    expect(screen.getByLabelText("Numeric column")).toHaveValue("molwt");
+    await user.click(screen.getByRole("button", { name: "Histogram + stats" }));
+    await waitFor(() => {
+      expect(api.post).toHaveBeenCalledWith("/api/v1/visualization/stat", {
+        kind: "histogram",
+        values: [10, 20, 30, 40, 50, 60],
+        bins: "auto",
+        whis: 1.5,
+        n_boot: 200,
+        seed: 0,
+        format: "PNG",
+        with_artifact: true,
+      });
+    });
+
+    // the inline chart: ONE bar trace over the answer's own bins
+    const stub = await waitFor(() => {
+      const el = chartByLabel(
+        "the molwt histogram's backend-computed bins, inline",
+      );
+      expect(el.getAttribute("data-trace-count")).toBe("1");
+      return el;
+    });
+    expect(stub.getAttribute("data-trace-type")).toBe("bar");
+    expect(JSON.parse(stub.getAttribute("data-trace-x") ?? "[]")).toEqual([
+      [18.333, 35, 51.667],
+    ]);
+    expect(JSON.parse(stub.getAttribute("data-trace-y") ?? "[]")).toEqual([
+      [2, 2, 2],
+    ]);
+    // the artifact registration stays; the deferral note is gone
+    expect(
+      await screen.findByText(/figure artifact registered: stat-histogram\.png/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Visualization workspace row/)).toBeNull();
+    // the digest-verified download routes to the registered figure
+    expect(
+      screen.getByRole("button", { name: /Download stat-histogram\.png/ }),
+    ).toBeInTheDocument();
+  });
+
+  it("a stat answer without plottable bins renders the honest empty hint, never a fabricated chart", async () => {
+    const user = userEvent.setup();
+    datasetsMocks.column.mockResolvedValue(STAT_COLUMN);
+    vi.mocked(api.post).mockResolvedValueOnce({
+      kind: "histogram",
+      n_points: 6,
+      stats: { n: 6, mean: 35 },
+      artifact: null,
+      data: { values: [10, 20, 30, 40, 50, 60] },
+    });
+    await selectDataset(user);
+
+    await user.click(screen.getByRole("button", { name: "Histogram + stats" }));
+    const stub = await waitFor(() =>
+      chartByLabel("the molwt histogram's backend-computed bins, inline"),
+    );
+    expect(stub.getAttribute("data-trace-count")).toBe("0");
+    expect(stub.getAttribute("data-empty-hint")).toBe(
+      "the stat answer carried no plottable bins — the registered figure artifact below is the rendering",
+    );
+  });
+
+  it("the missing-value plot draws one horizontal bar per column with missing cells (customdata + hovertemplate)", async () => {
+    const user = userEvent.setup();
+    jobState.snapshots["job-miss-chart"] = completedView(
+      "chemistry.descriptors",
+    );
+    datasetsMocks.column.mockResolvedValue({
+      column: "smiles",
+      dtype: "object",
+      n_rows: 3,
+      returned: 3,
+      truncated: false,
+      values: ["CCO", "CCC", "CCN"],
+    });
+    chemistryMocks.descriptors.mockResolvedValueOnce({
+      mode: "job",
+      job: { job_id: "job-miss-chart" },
+    });
+    // MolWt misses row 2; LogP misses rows 0 (null) and 1 (NaN)
+    jobsMocks.result.mockResolvedValueOnce({
+      result: {
+        shape: [3, 3],
+        columns: ["SMILES", "MolWt", "LogP"],
+        rows: [
+          ["CCO", 46.07, null],
+          ["CCC", 44.1, Number.NaN],
+          ["CCN", null, 0.5],
+        ],
+        index: ["0", "1", "2"],
+        rejected: [],
+      },
+    });
+    await selectDataset(user);
+
+    await user.click(screen.getByRole("button", { name: "Pull the column" }));
+    await user.click(
+      screen.getByRole("button", { name: "Compute descriptors" }),
+    );
+    await waitFor(() => {
+      expect(jobsMocks.result).toHaveBeenCalledWith("job-miss-chart");
+    });
+
+    // the chart: ONE horizontal bar trace, worst column at the top
+    // (plotly draws bottom-up, so the array is reversed)
+    const stub = await waitFor(() =>
+      chartByLabel("the 2 columns carrying missing cells, horizontal bars"),
+    );
+    expect(stub.getAttribute("data-trace-count")).toBe("1");
+    expect(stub.getAttribute("data-trace-type")).toBe("bar");
+    expect(stub.getAttribute("data-trace-orientation")).toBe("h");
+    expect(JSON.parse(stub.getAttribute("data-trace-x") ?? "[]")).toEqual([
+      [1, 2],
+    ]);
+    expect(JSON.parse(stub.getAttribute("data-trace-y") ?? "[]")).toEqual([
+      ["MolWt", "LogP"],
+    ]);
+    expect(
+      JSON.parse(stub.getAttribute("data-trace-customdata") ?? "[]"),
+    ).toEqual([[["MolWt", 1, 3], ["LogP", 2, 3]]]);
+  });
+
+  it("a frame with no missing values states it — no blank, no fabricated bars", async () => {
+    const user = userEvent.setup();
+    jobState.snapshots["job-clean"] = completedView("chemistry.descriptors");
+    datasetsMocks.column.mockResolvedValue({
+      column: "smiles",
+      dtype: "object",
+      n_rows: 2,
+      returned: 2,
+      truncated: false,
+      values: ["CCO", "CCC"],
+    });
+    chemistryMocks.descriptors.mockResolvedValueOnce({
+      mode: "job",
+      job: { job_id: "job-clean" },
+    });
+    jobsMocks.result.mockResolvedValueOnce({
+      result: {
+        shape: [2, 2],
+        columns: ["SMILES", "MolWt"],
+        rows: [["CCO", 46.07], ["CCC", 44.1]],
+        index: ["0", "1"],
+        rejected: [],
+      },
+    });
+    await selectDataset(user);
+
+    await user.click(screen.getByRole("button", { name: "Pull the column" }));
+    await user.click(
+      screen.getByRole("button", { name: "Compute descriptors" }),
+    );
+
+    expect(
+      await screen.findByText(/no missing values detected — nothing to plot/),
+    ).toBeInTheDocument();
+    // no chart stub carries the missing-value aria label (queryAll —
+    // a page with no chart at all is the honest expectation here)
+    expect(
+      screen
+        .queryAllByTestId("plotly-stub")
+        .filter((node) =>
+          (node.getAttribute("data-aria-label") ?? "").includes(
+            "missing cells",
+          ),
+        ),
+    ).toHaveLength(0);
+  });
+
+  it("the split diagnostics chart draws the side sizes + one grouped trace per target-balance label", async () => {
+    const user = userEvent.setup();
+    datasetsMocks.split.mockResolvedValueOnce({
+      target: "solubility",
+      stratified: true,
+      random_state: 42,
+      strategy: null,
+      smiles_column: null,
+      group_column: null,
+      group_census: null,
+      sides: {
+        train: {
+          rows: 96,
+          columns: ["smiles", "solubility"],
+          target_balance: { high: 70, low: 26 },
+          preview: FRAME,
+        },
+        test: {
+          rows: 32,
+          columns: ["smiles", "solubility"],
+          target_balance: { high: 24 },
+          preview: FRAME,
+        },
+      },
+      n_rows: 128,
+    });
+    await selectDataset(user);
+
+    await user.click(screen.getByRole("button", { name: "Run the split" }));
+    await waitFor(() => {
+      expect(datasetsMocks.split).toHaveBeenCalledTimes(1);
+    });
+
+    // three bar traces: the rows + one per balance label (sorted); the
+    // test side lacks "low", so its bar is an honest null, never a zero
+    const stub = await waitFor(() =>
+      chartByLabel("the split's side sizes in rows: train, test"),
+    );
+    expect(stub.getAttribute("data-trace-count")).toBe("3");
+    expect(stub.getAttribute("data-trace-type")).toBe("bar");
+    expect(JSON.parse(stub.getAttribute("data-trace-names") ?? "[]")).toEqual([
+      "rows",
+      "high",
+      "low",
+    ]);
+    expect(JSON.parse(stub.getAttribute("data-trace-x") ?? "[]")).toEqual([
+      ["train", "test"],
+      ["train", "test"],
+      ["train", "test"],
+    ]);
+    expect(JSON.parse(stub.getAttribute("data-trace-y") ?? "[]")).toEqual([
+      [96, 32],
+      [70, 24],
+      [26, null],
+    ]);
+  });
+
+  it("the similarity-heatmap generate rides the typed client with the route's own payload shape", async () => {
+    const user = userEvent.setup();
+    vizMocks.chem.mockResolvedValueOnce({
+      artifact: {
+        artifact_id: "art-chem-1",
+        kind: "figure",
+        filename: "chem-similarity-heatmap.png",
+        content_type: "image/png",
+        size_bytes: 8192,
+        sha256: "d".repeat(64),
+      },
+      kind: "similarity-heatmap",
+      dataset_id: "ds-1",
+      n_valid_molecules: 8,
+      molecule_cap: 64,
+      dataset_a: null,
+      dataset_b: null,
+      id_column: null,
+      pool_size: null,
+    });
+    await selectDataset(user);
+
+    await user.click(
+      screen.getByRole("button", { name: "similarity-heatmap" }),
+    );
+    // the lane defaults to the selected dataset, and the smiles
+    // column carries the loader's own guess (never re-typed)
+    expect(screen.getByLabelText("registered dataset")).toHaveValue("ds-1");
+    expect(
+      screen.getByLabelText(/smiles column \(similarity-heatmap\)/),
+    ).toHaveValue("smiles");
+    await user.click(
+      screen.getByRole("button", { name: "Generate the figure" }),
+    );
+
+    await waitFor(() => {
+      expect(vizMocks.chem).toHaveBeenCalledTimes(1);
+    });
+    expect(vizMocks.chem.mock.calls[0]![0]).toEqual({
+      kind: "similarity-heatmap",
+      datasetId: "ds-1",
+      columns: null,
+      smilesColumn: "smiles",
+      bins: 25,
+      maxColumns: 9,
+      annotate: null,
+      datasetBId: null,
+      idColumn: null,
+      format: "PNG",
+      dpi: 150,
+    });
+
+    // the honest answer: the meta + the artifact route (the response
+    // carries no inline arrays — never a fabricated preview)
+    expect(
+      await screen.findByText(/similarity-heatmap — dataset ds-1/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/8 valid molecules/)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /the route answered with the registered figure artifact — no inline arrays ride the response/,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", {
+        name: /Download chem-similarity-heatmap\.png/,
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen
+        .queryAllByTestId("plotly-stub")
+        .filter((node) =>
+          (node.getAttribute("data-aria-label") ?? "").includes(
+            "similarity",
+          ),
+        ),
+    ).toHaveLength(0);
+
+    // the digest-verified download rides the artifact registry lane
+    artifactsMocks.download.mockResolvedValueOnce({
+      blob: new Blob(["png"], { type: "image/png" }),
+      filename: "chem-similarity-heatmap.png",
+      sha256: "d".repeat(64),
+      actual_sha256: "d".repeat(64),
+      digest_verified: true,
+    });
+    URL.createObjectURL = vi.fn(() => "blob:chem");
+    URL.revokeObjectURL = vi.fn();
+    await user.click(
+      screen.getByRole("button", {
+        name: /Download chem-similarity-heatmap\.png/,
+      }),
+    );
+    expect(await screen.findByText(/digest verified/)).toBeInTheDocument();
+    expect(artifactsMocks.download).toHaveBeenCalledWith("art-chem-1");
+  });
+
+  it("the descriptor-distributions kind carries the optional columns subset and states the artifact honestly", async () => {
+    const user = userEvent.setup();
+    vizMocks.chem.mockResolvedValueOnce({
+      artifact: {
+        artifact_id: "art-chem-2",
+        kind: "figure",
+        filename: "chem-descriptor-distributions.png",
+        content_type: "image/png",
+        size_bytes: 12288,
+        sha256: "e".repeat(64),
+      },
+      kind: "descriptor-distributions",
+      dataset_id: "ds-1",
+      n_valid_molecules: null,
+      molecule_cap: null,
+      dataset_a: null,
+      dataset_b: null,
+      id_column: null,
+      pool_size: null,
+    });
+    await selectDataset(user);
+
+    // the default kind is descriptor-distributions
+    await user.type(
+      screen.getByLabelText(/columns \(comma separated, optional\)/),
+      "MolWt, LogP",
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Generate the figure" }),
+    );
+
+    await waitFor(() => {
+      expect(vizMocks.chem).toHaveBeenCalledTimes(1);
+    });
+    expect(vizMocks.chem.mock.calls[0]![0]).toEqual({
+      kind: "descriptor-distributions",
+      datasetId: "ds-1",
+      columns: ["MolWt", "LogP"],
+      smilesColumn: null,
+      bins: 25,
+      maxColumns: 9,
+      annotate: null,
+      datasetBId: null,
+      idColumn: null,
+      format: "PNG",
+      dpi: 150,
+    });
+    // the descriptor-specific honest note: no distribution arrays ride
+    // the response, so the histograms ARE the artifact
+    expect(
+      await screen.findByText(
+        /no distribution arrays ride the response, so there is nothing to plot inline/,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", {
+        name: /Download chem-descriptor-distributions\.png/,
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it("the table-comparison kind carries the second dataset + id column", async () => {
+    const user = userEvent.setup();
+    vizMocks.chem.mockResolvedValueOnce({
+      artifact: {
+        artifact_id: "art-chem-3",
+        kind: "figure",
+        filename: "chem-table-comparison.png",
+        content_type: "image/png",
+        size_bytes: 20480,
+        sha256: "b".repeat(64),
+      },
+      kind: "table-comparison",
+      dataset_id: "ds-1",
+      n_valid_molecules: null,
+      molecule_cap: null,
+      dataset_a: "ds-1",
+      dataset_b: "ds-1",
+      id_column: "mol_id",
+      pool_size: null,
+    });
+    await selectDataset(user);
+
+    await user.click(screen.getByRole("button", { name: "table-comparison" }));
+    await user.selectOptions(screen.getByLabelText("second dataset"), "ds-1");
+    await user.type(screen.getByLabelText(/id column \(both tables\)/), "mol_id");
+    await user.click(
+      screen.getByRole("button", { name: "Generate the figure" }),
+    );
+
+    await waitFor(() => {
+      expect(vizMocks.chem).toHaveBeenCalledTimes(1);
+    });
+    const payload = vizMocks.chem.mock.calls[0]![0];
+    expect(payload.kind).toBe("table-comparison");
+    expect(payload.datasetId).toBe("ds-1");
+    expect(payload.datasetBId).toBe("ds-1");
+    expect(payload.idColumn).toBe("mol_id");
+    expect(
+      await screen.findByText(/vs ds-1 on mol_id/),
+    ).toBeInTheDocument();
+  });
+
+  it("the chem lane without a dataset is the pre-flight's own labeled error, never a request", async () => {
+    const user = userEvent.setup();
+    // no dataset selected — the lane's dataset select stays empty
+    datasetsMocks.list.mockResolvedValue({ datasets: [DATASET] });
+    render(<DatasetsPage />);
+    await screen.findByText("solubility.csv");
+
+    await user.click(
+      screen.getByRole("button", { name: "Generate the figure" }),
+    );
+    expect(
+      await screen.findByText(
+        /chemistry figures: pick a registered dataset first/,
+      ),
+    ).toBeInTheDocument();
+    expect(vizMocks.chem).not.toHaveBeenCalled();
   });
 });
