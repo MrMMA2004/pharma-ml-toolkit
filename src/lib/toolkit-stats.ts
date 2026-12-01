@@ -207,7 +207,7 @@
     terminal) -- part23 Stage C added vitest-only coverage (+46 over
     103 files); the two modified pytest parity files changed anchors,
     not counts. */
-export const SHIPPED_TEST_COUNT = 8991;
+export const SHIPPED_TEST_COUNT = 9006;
 
 /*  r366 (the part18 all-phases verification pass, the owner-directed
     firing): the collection re-measured LIVE at the r365 terminal
@@ -636,7 +636,7 @@ export const SHIPPED_COMPONENT_TEST_COUNT = 796;
     + suite, the per-workspace Stage-D test lanes, the Stage-D width
     guard, and the favicon.svg identity carrier); the replica walk
     re-measured live at the r405 terminal (2,057 / 647,348). */
-export const SHIPPED_FILE_COUNT = 2065;
+export const SHIPPED_FILE_COUNT = 2070;
 
 /*  r405 close-out re-true (measurement-last, the same-version re-ship):
     the concurrent-writer session's walk (2,057) ran BEFORE the eight
@@ -1032,7 +1032,7 @@ export const SHIPPED_FILE_COUNT = 2065;
     per-workspace wiring with its explanations, the CHANGELOG entry, the
     trued pins, the census regeneration); the replica walk re-measured
     live at the r405 terminal. */
-export const SHIPPED_SOURCE_LINES = 647385;
+export const SHIPPED_SOURCE_LINES = 647924;
 
 /*  r405 close-out re-true (measurement-last, the same-version re-ship):
     the census walk re-measured at the final fixed point -- 647,385

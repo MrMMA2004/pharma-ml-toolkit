@@ -537,3 +537,16 @@ the capability registry strings all re-aimed at the quarantined home;
 the legacy lane runs explicitly (`pytest legacy/tests_ui`, 972
 tests) — archival reproducibility, unsupported status, the three
 supported surfaces unchanged.
+
+· **r406 addendum (part23 §8):** the agent skill layer joined the
+capability surface — a DEVELOPER-FACING capability (not a runtime
+science lane): the ECC collection (328 skills) integrated with
+per-file hash verification (`skills/ecc/MANIFEST.json` ←
+`tests/test_ecc_manifest.py`), the task→skill routing callable from
+the CLI (`scripts/skill_router.py` — Python/ML/React/Tauri/testing/
+security/release/docs/content lanes, `tests/test_skill_routing.py`),
+and the AGENTS.md scope/workflow rules distinguishing the root Next.js
+console from the desktop application. Classification: fully
+integrated and test-verified for the repository/agent surface;
+NOT APPLICABLE to the runtime application (the skill layers are never
+imported by application code, never shipped in release zips).

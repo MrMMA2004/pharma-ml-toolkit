@@ -1,10 +1,11 @@
 # REPOSITORY_STRUCTURE — part22 §8.6 (Phase 5's navigation deliverable)
 
 Created round 395 (the 188th recorded run — MASTER_PROMPT part22
-Stage D/E). The concise tree + the description of every major
-directory. The full per-file inventory
-(`REPOSITORY_FILE_INVENTORY.md`, part22 §8.1) is the next round's
-deliverable; this document is the navigation layer that lands first.
+Stage D/E); updated round 406 (the 199th recorded run — part23 Stage E:
+the ECC import + the skill-routing layer). The concise tree + the
+description of every major directory. The full per-file inventory
+(`REPOSITORY_FILE_INVENTORY.md`, part22 §8.1 / part23 §9.2) is the
+companion deliverable; this document is the navigation layer.
 
 ## The three application surfaces (part22 §2 — keep them separate)
 
@@ -25,7 +26,17 @@ deliverable; this document is the navigation layer that lands first.
 <repo root>/
 ├── .github/workflows/          # ci.yml (push gates) · windows-release.yml (tag → EXE+MSI)
 │                               # windows-install-smoke.yml (dispatch) · security-scan.yml · penetration-test.yml
+├── AGENTS.md                   # the repository-level agent instructions (part23 §8.2): scopes,
+│                               # the mandatory skill workflow, the task→skill routing table,
+│                               # the honest enforcement model (instructions vs the tested router)
 ├── src/ … prisma/ … public/    # the root Next.js Web Console (the download/QA dashboard)
+├── skills/                     # the project skills (ASR/LLM/TTS/VLM/charts/docx/…) + ecc/ (the
+│                               # imported ECC collection: 328 skills, 660 files, MIT, upstream-
+│                               # pinned, manifest-hash-guarded — part23 §8.1)
+├── .agents/skills/             # the curated Codex routing set (26 real-file skill copies,
+│                               # Windows-compatible, never symlinks; hash-parity guarded)
+├── scripts/skill_router.py    # the TESTED skill-selection command router (part23 §8.2's hook)
+│   scripts/build_ecc_manifest.py  # the ECC manifest builder (the sync procedure's core)
 ├── download/  dist-archive/    # the zip ship homes (repo-root side of the six-home ritual)
 ├── scratch/                    # the round tooling (zip builders, notebook batteries, recovery
 │                               # scripts) — dev-only, never shipped in the release zips
@@ -71,6 +82,9 @@ deliverable; this document is the navigation layer that lands first.
 | `pharma-ml-toolkit/docs/QA/` | The audit layer: DEFECT_REGISTER, the roadmaps, the per-round reports | `tests/test_documentation_consistency.py` |
 | `pharma-ml-toolkit/legacy/` | The quarantine (retired code, kept for history) | `tests/test_legacy_retirement.py` |
 | `<root>/src/` | The Next.js Web Console | the root `bun run lint` + the CI web lane |
+| `<root>/skills/ecc/` | The imported ECC collection (328 skills, upstream-pinned `4adeee67`, MIT) | `tests/test_ecc_manifest.py` (hash vs `skills/ecc/MANIFEST.json`) |
+| `<root>/.agents/skills/` | The 26 curated Codex routing copies (real files, Windows-compatible) | `tests/test_ecc_manifest.py` (hash-parity + the no-symlink rule) |
+| `<root>/AGENTS.md` + `scripts/skill_router.py` | The skill-usage rules + the tested task→skill router | `tests/test_skill_routing.py` (all lanes + CLI) |
 
 ## Where things go (the part22 §8.2 mapping, as-built)
 
@@ -84,4 +98,8 @@ with the provenance map. Build/packaging: `packaging/`. Generated files:
 `contracts/` (regenerated, drift-guarded), `packaging/sbom/` (regenerated
 by the release pipeline), the notebooks' committed outputs (re-executed
 by the ship ritual). Scratch: root `scratch/` — dev-only, excluded from
-the release zips.
+the release zips. Skills (part23 §9.2's class): project skills at
+`skills/` top level; the imported ECC collection at `skills/ecc/`
+(verbatim, manifest-guarded); the curated routing copies at
+`.agents/skills/` (Windows-compatible integration). Never shipped in
+release zips; never symlinked.

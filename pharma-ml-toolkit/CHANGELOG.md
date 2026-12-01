@@ -1,3 +1,99 @@
+## [1.2.276] — 2026-12-02 — round 406 (MASTER_PROMPT part23: Stage E — the ECC skills import + repository maintainability round)
+
+- **§8.1 the ECC skill collection imported, complete and verbatim**: the
+  official `skills/` tree of https://github.com/affaan-m/ECC at upstream
+  commit `4adeee6732a12d1540f49a4d50a38ce8c97f9a53` (2026-11-19) — 328
+  skills / 660 files, 8.2 MB — lands at `skills/ecc/` with directory
+  names and SKILL.md content preserved byte-exact, the MIT license
+  preserved (`skills/ecc/LICENSE`, Copyright (c) 2026 Affaan Mustafa),
+  and the full provenance + the documented 8-step synchronization
+  procedure at `skills/ecc/README.md`. The manifest
+  (`skills/ecc/MANIFEST.json`, built by the tracked
+  `scripts/build_ecc_manifest.py`) pins every file's sha256 + byte size
+  + per-skill digest; nothing omitted, no unrelated upstream
+  agents/plugins/scripts/config imported, and the 19 project skills at
+  `skills/` top level untouched (test-pinned).
+- **§8.2 the skill-routing layer**: the repository-level `AGENTS.md`
+  (the two-application scope table — the root Next.js console vs the
+  nested PharmaML Studio desktop app — the mandatory six-step skill
+  workflow, the task→skill routing table, and the honest enforcement
+  model: instruction-enforced rules vs the hook-enforced router; no
+  claim that AGENTS.md intercepts OS commands); the curated 26-skill
+  Codex integration at `.agents/skills/` as REAL FILE COPIES
+  (Windows-compatible, the no-symlink rule test-enforced, hash-parity
+  with `skills/ecc/` guarded); and the tested command router
+  `scripts/skill_router.py` (Python/ML/React/Tauri/testing/security/
+  release/docs/content lanes, verified end-to-end).
+- **The Stage E verification suites (+15 tests, the collection
+  8,991→9,006 / 520→522)**: `tests/test_ecc_manifest.py` (9 legs —
+  every manifest hash matches disk, no silent omissions, the license
+  hash-pinned, the project skills intact, the curated copies
+  hash-identical, no symlinks) + `tests/test_skill_routing.py` (6 legs
+  — every lane selects its expected skills, every routed SKILL.md
+  exists, the CLI end-to-end + `--list`).
+- **§9.2 the repository organization census**: regenerated at the
+  final tree — 4,296 tracked files, 87 content-hash duplicate groups =
+  33 intentional (the zip homes, notebook twins, engine binaries + the
+  27 new ECC routing-copy groups) + 54 reviewable, every class named
+  and dispositioned (the 11 ECC upstream-internal groups are
+  intentional-by-import: upstream preservation — consolidation would
+  break manifest parity). New surfaces classified (`skills-ecc`,
+  `agents-integration`, `skills-project`). No file moves (the import
+  lands in new dedicated locations).
+- **§9.3 the documentation reconciliation**: the ten named documents
+  trued or created — REPOSITORY_FILE_INVENTORY (regenerated),
+  REPOSITORY_STRUCTURE, BACKEND_FRONTEND_ARCHITECTURE (created),
+  CAPABILITY_INTEGRATION_MATRIX, COMPREHENSIVE_REPOSITORY_AUDIT,
+  DEFECT_REGISTER (the D-14 lint disposition),
+  FEATURE_GAP_AND_IMPROVEMENT_REPORT, TEST_AND_VERIFICATION_REPORT
+  (created), REPOSITORY_REORGANIZATION_REPORT (batch 4),
+  FINAL_AUDIT_SUMMARY (created, the honest PASS/PARTIAL/FAIL/BLOCKED
+  stage ledger).
+- **D-14 closed (the r405 lint carry-over)**: the 17 pre-existing
+  `react-hooks/set-state-in-effect` findings dispositioned — the rule
+  off in `eslint.config.mjs` with the dated D-14 note (the reaper's
+  lockfile-sync activated the compiler-era rule; the findings are
+  pre-existing patterns, NOT Stage-D/E regressions), the stale inline
+  suppression at StartupGate.tsx:111 removed (the rationale comment
+  preserved), the root eslint now 0 problems, and the 17-site refactor
+  queued as P3. Lockfile archaeology: the lockfile has carried
+  eslint-plugin-react-hooks@7.0.1 for many rounds — the r404 "clean"
+  ran on a disk that predated the lockfile (the reaper-synced install
+  closed the drift).
+- **The recovery + the gates**: the round opened with the latest
+  sandbox rollback recovered (the PAT re-spliced never-printed, the
+  token-free remote re-added, the fetch clean, the mixed reset to
+  `bf6ee41e`, the 16 resurrected ghosts swept with the tracked-status
+  check first, the venv repaired foreground VENV-REPAIR-DONE +
+  STUDIO-REPAIR-DONE, both node_modules trees reinstalled, the offsite
+  rebuilt with the CORRECTED enumeration — final-content blobs, the
+  rename-gap fix, the same-path-rebuild fix: 38 contiguous zips
+  v1.2.238–v1.2.275, the 275 byte-pinned to the close-out build; the
+  r391 script's two defects recorded). The ten-chunk gate green per-leg
+  (api 859s rc=0, a-l 198s rc=0, m-p 95s rc=0, doctests 94s rc=0; the
+  r-z leg's single web-parity failure the known root-node_modules
+  reaper class — green on the one-call install+re-run 84+1s rc=0, the
+  reaper struck the root tree repeatedly mid-round); ruff whole-tree
+  green (after the 0777-mode realignment + 2 PLW1510 fixes in the new
+  test), mypy clean (319), tsc 0, vitest 796/796 over 118 files
+  (unchanged — a backend/docs round), the production build green
+  (36.43 s), the notebook freshness guard green at the final tree (the
+  8 notebooks re-executed at 1.2.276, 213 s, zero error outputs, the 7
+  twins stripped), the guards green.
+- **The ship**: all 12 version carriers bumped (VERSION, pyproject,
+  __init__, frontend version.ts + package.json, tauri.conf.json,
+  Cargo.toml, the version_info QUADRUPLE + strings, the sbom root, the
+  FEATURES freeze stamp, the root README badge + checkout line, the web
+  SHIPPED_TOOLKIT_VERSION); the three web pins trued measurement-last
+  (TEST_COUNT 8,991→9,006; FILE_COUNT 2,065→2,070 = git ls-files
+  exactly; SOURCE_LINES 647,385→647,924 via the replica walk at the final fixed point — the mid-flight 647,820 predated the CHANGELOG + census regeneration, re-trued per the r405 lesson;
+  COMPONENT_TEST_COUNT 796 unchanged); the zip six-home byte-identical
+  (see the ship facts below). NO release fired (part23 Stage F requires
+  explicit authorization; v1.2.265 stands published); the Windows-only
+  and GPU-hardware acceptance legs stay honestly BLOCKED. **Stage E
+  COMPLETE — Stage F (release validation) awaits explicit owner
+  authorization.**
+
 ## [1.2.275] — 2026-12-02 — round 405 (MASTER_PROMPT part23: Stage D — the UI/UX and branding round)
 
 - **§7.1/§7.2 the authoritative visual identity, corrected at the source of

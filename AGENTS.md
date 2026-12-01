@@ -1,0 +1,90 @@
+# AGENTS.md — PharmaML Repository Agent Instructions
+
+This file establishes repository-level skill usage rules for coding agents
+(Codex, Claude Code, and equivalents). It is INSTRUCTION-ENFORCED: the agent
+is required to follow it when working in this repository. It does not — and
+cannot — intercept operating-system commands; the only hook-enforced
+component is the tested command router `scripts/skill_router.py`, which
+selects relevant skills before an engineering action. Which actions are
+instruction-enforced and which are hook-enforced is documented in
+§Enforcement below.
+
+## Repository scopes (do not confuse the two applications)
+
+This repository contains TWO distinct applications plus shared automation.
+Every instruction below applies repo-wide; per-scope rules follow.
+
+| Scope | Path | What it is |
+|---|---|---|
+| **Root web app** | `src/`, `src/app/page.tsx` | The Next.js 16 web dashboard (App Router, TypeScript, Tailwind 4, shadcn/ui). The only user-visible route is `/`. |
+| **Desktop application** | `pharma-ml-toolkit/` | PharmaML Studio: the FastAPI Python sidecar (`src/`), the React+Vite frontend (`frontend/`), the Tauri/Rust host (`src-tauri/`), PyInstaller/Inno packaging (`packaging/`), tests (`tests/`), docs (`docs/`), demo data (`examples/data/`). |
+| **Shared automation** | `scripts/`, `tools/`, `worklog.md`, `scratch/` (untracked), CI `.github/` | Round automation, evidence capture, the worklog ledger. |
+| **Skills** | `skills/` | Project skills at the top level (ASR, LLM, TTS, VLM, charts, docx, pdf, xlsx, pptx, …) and the imported ECC collection under `skills/ecc/` (328 skills, MIT, upstream-pinned — see `skills/ecc/README.md`). |
+| **Codex integration** | `.agents/skills/` | The curated routing set (26 ECC skills) as REAL FILE COPIES (Windows-compatible; never symlinks). Hash-parity with `skills/ecc/` is verified by test. |
+
+Rules:
+- Work on the root Next.js app NEVER edits `pharma-ml-toolkit/` and vice
+  versa, except for documented cross-carrier pins (version carriers, the web
+  stats pins in `src/lib/toolkit-stats.ts`).
+- The desktop app's own docs live under `pharma-ml-toolkit/docs/`; the root
+  `README.md` describes the web dashboard and the repository at large.
+
+## Mandatory skill workflow (every engineering task)
+
+Before starting ANY non-trivial engineering task in this repository:
+
+1. **Identify the current task** (what lane is it: backend, ML, frontend,
+   Tauri, testing, security, release, docs/repository, content).
+2. **Select the relevant skill(s)** — run the router:
+   `python3 scripts/skill_router.py "<task description>"`.
+   Use the relevant subset only; do NOT load hundreds of unrelated skills.
+3. **Read the COMPLETE relevant SKILL.md** (the path the router prints).
+   Reading a summary or the first lines is not sufficient.
+4. **Follow its workflow and constraints.**
+5. **Use its testing and verification requirements.** A change is not done
+   until the skill's own verification steps and this repository's gates pass.
+6. **Record which skills were used for the task** — in the commit message
+   and/or the round's worklog entry.
+
+## Task-to-skill routing table
+
+The router implements this table (run `scripts/skill_router.py --list`):
+
+| Task lane | ECC skills (`.agents/skills/<name>/SKILL.md`) | Project skills |
+|---|---|---|
+| Python backend / FastAPI | python-patterns, python-testing, fastapi-patterns, api-design | — |
+| ML / scientific | mle-workflow, pytorch-patterns, ai-regression-testing, benchmark-methodology | — |
+| React frontend | react-patterns, react-testing, react-performance, frontend-a11y | — |
+| Tauri / Rust / Windows | rust-patterns, rust-testing, windows-desktop-e2e | — |
+| Testing / QA | tdd-workflow, verification-loop, e2e-testing, browser-qa | agent-browser |
+| Security | security-review | — |
+| Release / packaging | deployment-patterns, generating-python-installer, windows-desktop-e2e | — |
+| Docs / repository | repo-scan, codebase-onboarding, living-docs-governance, architecture-decision-records | — |
+| Content (documents, charts, media) | — | docx, pdf, xlsx, pptx, charts, image-generation, image-search, ASR, TTS, LLM, VLM |
+
+The full 328-skill ECC collection remains available for lookup at
+`skills/ecc/<name>/` when a task falls outside the curated lanes (find one:
+`ls skills/ecc/ | grep -i <topic>`), but the curated set above covers the
+repository's engineering lanes.
+
+## Enforcement model (honest statement)
+
+- **Instruction-enforced** (this file, followed by the agent's own
+  discipline): the mandatory workflow steps 1–6, scope boundaries, and the
+  requirement to read SKILL.md completely and record skill usage.
+- **Hook-enforced** (tested code): `scripts/skill_router.py` computes the
+  skill selection for a given task; its behavior is pinned by
+  `pharma-ml-toolkit/tests/test_skill_routing.py`, and the ECC import
+  integrity (content hashes vs `skills/ecc/MANIFEST.json`, curated-copy hash
+  parity, no silent omissions) is pinned by
+  `pharma-ml-toolkit/tests/test_ecc_manifest.py`.
+- A normal AGENTS.md does NOT automatically intercept every
+  operating-system command. Do not claim it does.
+
+## ECC import provenance (summary)
+
+Upstream `https://github.com/affaan-m/ECC` at commit
+`4adeee6732a12d1540f49a4d50a38ce8c97f9a53` (2026-11-19), MIT license
+preserved at `skills/ecc/LICENSE`, 328 skills / 660 files imported verbatim
+on 2026-12-01, manifest at `skills/ecc/MANIFEST.json`, sync procedure at
+`skills/ecc/README.md`. Existing project skills were NOT modified.

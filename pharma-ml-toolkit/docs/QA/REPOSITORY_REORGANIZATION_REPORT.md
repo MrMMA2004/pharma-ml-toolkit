@@ -328,3 +328,21 @@ under the one-zip-per-home retention).
 execution ledger (`docs/QA/COMPREHENSIVE_REPOSITORY_AUDIT.md` §5) and
 the gap register (`docs/QA/FEATURE_GAP_AND_IMPROVEMENT_REPORT.md`
 G-5).
+
+## Batch 4 (round 406) — the Stage E ECC import (additions only, no moves)
+
+Old path: none (new dedicated locations). New paths: `skills/ecc/`
+(663 tracked files: 328 verbatim upstream skills + MANIFEST.json +
+LICENSE + README.md), `.agents/skills/` (27 files: the 26 curated
+routing copies), `AGENTS.md`, `scripts/skill_router.py`,
+`scripts/build_ecc_manifest.py`, `pharma-ml-toolkit/tests/
+test_ecc_manifest.py` + `test_skill_routing.py`. Reason: part23 §8/§9
+(the ECC import + the skill-routing layer). Reference updates: none
+required (no existing file referenced the new paths; the new docs/tests
+carry their own references). Import updates: none (no application code
+imports the skill layers — agent-facing only). Test changes: the two
+new suites (+15 tests). Link checks: the census + doc-consistency gates
+green at the terminal tree. Provenance preserved: upstream content
+verbatim, hash-pinned to the manifest; the 11 upstream-internal
+duplicate groups intentionally preserved (§8.1 upstream-preservation
+rule — consolidation would break manifest parity).

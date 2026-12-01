@@ -105,10 +105,9 @@ export function StartupGate({ children }: { children: ReactNode }) {
     // external system" case effects exist for (the external system
     // is the Python sidecar handshake). Every setState in `run`
     // happens strictly after `await initializeBackend()` — the
-    // async boundary the set-state-in-effect heuristic cannot see,
-    // so this one-time external-sync call is suppressed, not
-    // restructured into a fake.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+    // async boundary the set-state-in-effect heuristic cannot see.
+    // (The inline suppression was removed at r406 when the rule was
+    // dispositioned off globally — eslint.config.mjs's D-14 note.)
     void run(initializeBackend);
   }, [run]);
 

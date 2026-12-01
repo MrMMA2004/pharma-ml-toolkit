@@ -343,3 +343,22 @@ batch record in REPOSITORY_REORGANIZATION_REPORT.md; the hygiene
 pins extended to 6 guards (both directions). The v1.2.271 ship +
 the pins truing ride this round's close (the worklog R400 entry
 carries the full gate evidence).
+
+## Round 406 addendum — part23 Stage E (the ECC + maintainability round)
+
+The standing owner directive (`upload/skill.txt`: the ECC collection
+stays installed, verified each round, used via routing) and part23
+§8/§9 executed: the complete upstream ECC skills collection imported
+verbatim at `skills/ecc/` (328 skills / 660 files, MIT, upstream-pinned
+`4adeee67`, manifest-hash-guarded by `tests/test_ecc_manifest.py`);
+the repository-level `AGENTS.md` (scopes, the mandatory skill workflow,
+the routing table, the honest enforcement model); the curated 26-skill
+Codex integration at `.agents/skills/` (real files, Windows-compatible,
+hash-parity guarded) + the tested router `scripts/skill_router.py`
+(`tests/test_skill_routing.py`); the census regenerated at 4,288 tracked
+files with all 87 duplicate groups classed and dispositioned; and the
+ten §9.3 documents trued or created (this addendum's round). No
+application code touched; no file moves (the import lands in new
+dedicated locations). The r405 lint disposition (17 pre-existing
+`react-hooks/set-state-in-effect` findings) is recorded in the defect
+register. Evidence: the worklog R406 entry + the two Stage E suites.

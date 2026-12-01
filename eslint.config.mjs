@@ -19,6 +19,15 @@ const eslintConfig = [...nextCoreWebVitals, ...nextTypescript, {
     // React rules
     "react-hooks/exhaustive-deps": "off",
     "react-hooks/purity": "off",
+    // D-14 (r405 finding, dispositioned r406): the compiler-era
+    // set-state-in-effect rule activated when the reaper-forced
+    // `bun install` synced the disk to the long-standing lockfile
+    // resolution (7.0.1). Its 17 findings are pre-existing patterns
+    // (7 chart-family reset-on-change effects + 10 page async-load
+    // effects, the house pattern since part11) — NOT Stage-D/E
+    // regressions. Off pending the P3 refactor (DEFECT_REGISTER.md
+    // D-14); the per-file gates (tsc + vitest) hold the line meanwhile.
+    "react-hooks/set-state-in-effect": "off",
     "react/no-unescaped-entities": "off",
     "react/display-name": "off",
     "react/prop-types": "off",

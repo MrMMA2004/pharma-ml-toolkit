@@ -1,0 +1,161 @@
+#!/usr/bin/env python3
+"""skill_router — the tested skill-selection command router (part23 Stage E, §8.2).
+
+Selects the relevant skills BEFORE an engineering action, per the routing
+table documented in AGENTS.md. This is the HOOK-ENFORCED half of the skill
+system; the mandatory workflow itself (read the complete SKILL.md, follow
+its workflow, use its testing requirements, record what was used) is
+INSTRUCTION-ENFORCED through AGENTS.md.
+
+Usage:
+  python3 scripts/skill_router.py "task description ..."
+  python3 scripts/skill_router.py --list
+  python3 scripts/skill_router.py --lanes
+
+Output: the matched lane(s), the ECC skills to read (path = the
+Windows-compatible .agents/skills/ real-file copy; the verbatim upstream
+source of truth lives at skills/ecc/<name>/), any relevant project skills,
+and the workflow reminder. Selection is keyword-based and deterministic.
+"""
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+
+# task lane -> (keywords, ecc skills, project skills)
+# The ECC skills listed here are exactly the curated .agents/skills/ copies.
+LANES: dict[str, dict] = {
+    "python-backend": {
+        "keywords": ["python", "backend", "fastapi", "api", "route", "schema",
+                     "pydantic", "service", "sidecar", "pytest"],
+        "ecc": ["python-patterns", "python-testing", "fastapi-patterns", "api-design"],
+        "project": [],
+    },
+    "ml-scientific": {
+        "keywords": ["ml", "machine learning", "model", "training", "dataset",
+                     "torch", "pytorch", "regression", "classification", "docking",
+                     "molecular", "descriptor", "qsar", "benchmark", "scientific"],
+        "ecc": ["mle-workflow", "pytorch-patterns", "ai-regression-testing",
+                "benchmark-methodology"],
+        "project": [],
+    },
+    "react-frontend": {
+        "keywords": ["react", "frontend", "component", "vitest", "tsx", "vite",
+                     "chart", "plotly", "css", "responsive", "ui", "workspace"],
+        "ecc": ["react-patterns", "react-testing", "react-performance", "frontend-a11y"],
+        "project": [],
+    },
+    "tauri-rust": {
+        "keywords": ["tauri", "rust", "cargo", "desktop", "window", "sidecar",
+                     "inno", "installer", "exe", "msi"],
+        "ecc": ["rust-patterns", "rust-testing", "windows-desktop-e2e"],
+        "project": [],
+    },
+    "testing-qa": {
+        "keywords": ["test", "testing", "qa", "e2e", "end-to-end", "verification",
+                     "gate", "acceptance", "regression", "browser"],
+        "ecc": ["tdd-workflow", "verification-loop", "e2e-testing", "browser-qa"],
+        "project": ["agent-browser"],
+    },
+    "security": {
+        "keywords": ["security", "csp", "cors", "token", "secret", "leak",
+                     "vulnerability", "threat", "penetration"],
+        "ecc": ["security-review"],
+        "project": [],
+    },
+    "release-packaging": {
+        "keywords": ["release", "publish", "package", "packaging", "zip",
+                     "deployment", "ship", "version", "checksums", "sbom"],
+        "ecc": ["deployment-patterns", "generating-python-installer",
+                "windows-desktop-e2e"],
+        "project": [],
+    },
+    "docs-repository": {
+        "keywords": ["docs", "documentation", "repository", "audit", "inventory",
+                     "census", "worklog", "changelog", "onboarding", "adr",
+                     "decision", "reorganiz", "traceability"],
+        "ecc": ["repo-scan", "codebase-onboarding", "living-docs-governance",
+                "architecture-decision-records"],
+        "project": [],
+    },
+    "content": {
+        "keywords": ["document", "docx", "pdf", "xlsx", "spreadsheet", "slides",
+                     "pptx", "chart", "image", "transcribe", "speech", "voice",
+                     "chatbot", "summar"],
+        "ecc": [],
+        "project": ["docx", "pdf", "xlsx", "pptx", "charts", "image-generation",
+                    "image-search", "ASR", "TTS", "LLM", "VLM"],
+    },
+}
+
+WORKFLOW_REMINDER = (
+    "MANDATORY WORKFLOW (AGENTS.md): (1) identify the current task; "
+    "(2) select the relevant skill(s) — this router's output; "
+    "(3) read the COMPLETE relevant SKILL.md before acting; "
+    "(4) follow its workflow and constraints; "
+    "(5) use its testing and verification requirements; "
+    "(6) RECORD which skills were used for the task."
+)
+
+
+def select(task: str) -> list[str]:
+    t = " " + task.lower() + " "
+    matched = []
+    for lane, spec in LANES.items():
+        if any(k in t for k in spec["keywords"]):
+            matched.append(lane)
+    return matched
+
+
+def render(task: str) -> str:
+    lanes = select(task)
+    out = [f"task: {task!r}"]
+    if not lanes:
+        out.append("no lane matched — describe the task with domain keywords, "
+                   "or run --list for the routing table")
+        out.append(WORKFLOW_REMINDER)
+        return "\n".join(out)
+    out.append(f"matched lane(s): {', '.join(lanes)}")
+    ecc_seen: list[str] = []
+    proj_seen: list[str] = []
+    for lane in lanes:
+        for s in LANES[lane]["ecc"]:
+            if s not in ecc_seen:
+                ecc_seen.append(s)
+        for s in LANES[lane]["project"]:
+            if s not in proj_seen:
+                proj_seen.append(s)
+    for s in ecc_seen:
+        p = REPO / ".agents" / "skills" / s / "SKILL.md"
+        src = REPO / "skills" / "ecc" / s
+        status = "READY" if p.is_file() else f"MISSING ({p})"
+        out.append(f"ECC skill: {s} — read completely: {p.relative_to(REPO)} "
+                   f"[{status}] (verbatim source: {src.relative_to(REPO)})")
+    for s in proj_seen:
+        p = REPO / "skills" / s / "SKILL.md"
+        status = "READY" if p.is_file() else f"MISSING ({p})"
+        out.append(f"project skill: {s} — read completely: {p.relative_to(REPO)} [{status}]")
+    out.append(WORKFLOW_REMINDER)
+    return "\n".join(out)
+
+
+def main(argv: list[str]) -> int:
+    if "--list" in argv or "--lanes" in argv:
+        for lane, spec in LANES.items():
+            print(f"{lane}:")
+            print(f"  keywords: {', '.join(spec['keywords'])}")
+            print(f"  ecc: {', '.join(spec['ecc']) or '(none)'}")
+            print(f"  project: {', '.join(spec['project']) or '(none)'}")
+        return 0
+    task = " ".join(a for a in argv if not a.startswith("-")).strip()
+    if not task:
+        print(__doc__)
+        return 2
+    print(render(task))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

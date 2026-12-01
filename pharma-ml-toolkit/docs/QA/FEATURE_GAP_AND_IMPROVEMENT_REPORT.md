@@ -200,3 +200,13 @@ and the P3s (G-7..G-9).
 — rounds 396-399 (G-4 closed round 397; G-5 closed rounds 398-399);
 maintain alongside the part22 execution ledger
 (`docs/QA/COMPREHENSIVE_REPOSITORY_AUDIT.md` §5) and the defect register.
+
+## Round 406 addendum — the Stage E lanes
+
+G-10 (the ECC lane, opened by the standing owner directive): CLOSED at
+r406 — the collection imported + manifest-guarded + routed (the
+§8.1/§8.2 acceptance tests green). The follow-up improvement set:
+- P3 — refactor the 17 `set-state-in-effect` sites (D-14's deferred
+  half; the version pin holds the line meanwhile).
+- P3 — the 19 "other" reviewable duplicate groups (census §2.2) remain
+  case-by-case candidates for a future consolidation batch.

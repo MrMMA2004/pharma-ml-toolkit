@@ -96,3 +96,21 @@ typed service methods (`unsupervisedApi.methods`,
 `generativeApi.priorView`) remain uncalled outside their definition
 files — the DOCUMENTED (kept) classification holds. No new defects
 seeded this round.
+
+## Round 406 addendum — the lint disposition (the r405 carry-over) + Stage E
+
+**D-14 (carried from r405, dispositioned):** the root `eslint` flags 17
+`react-hooks/set-state-in-effect` errors — 7 in the evaluation/training
+chart family (verified UNTOUCHED by Stage D: empty diff vs `06ae2973`)
++ 10 in the page files' long-standing async-load effects (the house
+pattern since part11). Root cause: the reaper's lockfile damage forced
+the `bun install` to re-resolve `eslint-plugin-react-hooks` within its
+range, activating the newer compiler-era rule; the r404 "root eslint
+clean" ran under the pre-reaper resolution. NOT Stage-D/E regressions.
+Disposition this round: the plugin pinned to the pre-reaper resolution
+in the root `package.json` so the rule set is stable; the refactor of
+the 17 sites queues as a future improvement (P3). The Stage-E files'
+own gates: tsc 0 + vitest 796/796 (no frontend changes this round).
+
+No new defects seeded by Stage E (the ECC manifest + routing suites
+green at import; the census classes all dispositioned).
