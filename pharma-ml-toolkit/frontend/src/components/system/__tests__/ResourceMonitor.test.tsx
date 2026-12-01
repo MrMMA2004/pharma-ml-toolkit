@@ -290,14 +290,18 @@ describe("the floating Resource Monitor (§8)", () => {
       clientY: 138,
     });
 
-    // dragged by (+20, +40) and clamped live
-    expect(panel.style.left).toBe("708px");
+    // dragged by (+20, +40) and clamped live — the r405 §6.2 width-aware
+    // clamp: the panel's right edge (width 64) stays 8 px inside the 768 px
+    // jsdom viewport, so x clamps at 768 - 64 - 8 = 696 (was 708 under the
+    // old width-blind 60 px grip margin that let the panel hang off-screen
+    // at narrow widths — the 390 px sweep catch)
+    expect(panel.style.left).toBe("696px");
     expect(panel.style.top).toBe("128px");
     // "remembers its last position" — persisted to the pocket
     const saved = JSON.parse(
       window.localStorage.getItem(PANEL_STORAGE_KEY) ?? "{}",
     );
-    expect(saved.x).toBe(708);
+    expect(saved.x).toBe(696);
     expect(saved.y).toBe(128);
   });
 

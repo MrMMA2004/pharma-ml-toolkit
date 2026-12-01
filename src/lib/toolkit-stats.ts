@@ -636,7 +636,17 @@ export const SHIPPED_COMPONENT_TEST_COUNT = 796;
     + suite, the per-workspace Stage-D test lanes, the Stage-D width
     guard, and the favicon.svg identity carrier); the replica walk
     re-measured live at the r405 terminal (2,057 / 647,348). */
-export const SHIPPED_FILE_COUNT = 2057;
+export const SHIPPED_FILE_COUNT = 2065;
+
+/*  r405 close-out re-true (measurement-last, the same-version re-ship):
+    the concurrent-writer session's walk (2,057) ran BEFORE the eight
+    r405 browser-evidence captures were staged; the shipped HEAD tree
+    carries them -- git ls-files pharma-ml-toolkit = 2,065 and the
+    scratch/walk_replica_r399.py re-run at the final fixed point agrees
+    (files=2065). Net over the r404 2,037: +28 (the brand + inputs
+    component families, the 14 Stage-D feature test files, the
+    favicon/brand-mark assets, the Stage-D baseline-and-acceptance
+    doc, and the r405 evidence captures). */
 
 /*  r399 re-true (measurement-last, the batch-2 round's final
     measurement, twice-verified): 2,029 -> 2,015 -- the walk now
@@ -1022,7 +1032,13 @@ export const SHIPPED_FILE_COUNT = 2057;
     per-workspace wiring with its explanations, the CHANGELOG entry, the
     trued pins, the census regeneration); the replica walk re-measured
     live at the r405 terminal. */
-export const SHIPPED_SOURCE_LINES = 647348;
+export const SHIPPED_SOURCE_LINES = 647385;
+
+/*  r405 close-out re-true (measurement-last, the same-version re-ship):
+    the census walk re-measured at the final fixed point -- 647,385
+    source lines over 2,065 files (the concurrent-writer session's
+    647,348 predates the final doc/test state; net +436 over the r404
+    646,949). */
 
 /*  r366-continuation re-true (measurement-last): the firing's
     close-out correction (the drift-guard figure 202 -> 130 and the

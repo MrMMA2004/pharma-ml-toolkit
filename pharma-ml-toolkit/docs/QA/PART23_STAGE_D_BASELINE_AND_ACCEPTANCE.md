@@ -154,7 +154,7 @@ Every §6/§7 requirement closed at the r405 terminal (v1.2.275):
 | Requirement | Disposition | Evidence |
 |---|---|---|
 | §7.1 locate/verify the SVG | **PASS** | §D.1: 19,899,234 B, vector-only, Mineral selected; the mark extracted VERBATIM (M48.64 1222.56L44.48 1218.92H52.8Z / …1226.2H52.8Z, stroke-width 0.832) — a geometry that exists nowhere else on the canvas; the first tracing (bars + crossing diagonals) was an approximation and was corrected at reconciliation (the directive's "do not approximate its geometry" honored at the extraction level) |
-| §7.2 logo/nav/header/splash/favicon | **PASS** | `MineralMark` (the verbatim bowtie on the 24-grid: glyph 16×14, apex (12,12) — the source's own dead-center symmetry, stroke 1.6 = 10%), the App header mark + ink wordmark, the StartupGate connecting surface, the pre-React splash, `public/favicon.svg`; 4 MineralMark tests |
+| §7.2 logo/nav/header/splash/favicon | **PASS** | `MineralMark` (the verbatim bowtie on the 24-grid: glyph 16×14, apex (12,14) — the source's own ratio preserved, stroke 1.6 = 10%), the App header mark + ink wordmark, the StartupGate connecting surface, the pre-React splash, `public/favicon.svg`; 4 MineralMark tests |
 | §7.2 desktop icon + installer branding assets | **PASS (assets)** / **§7.3 BLOCKED** | `packaging/windows/assets/pharmaml.ico` regenerated from the bowtie master — 7 layers verified {16,24,32,48,64,128,256}; `logo_1024.png` the same master; the PyInstaller spec + Inno Setup + Tauri carriers unchanged (paths preserved). The actual EXE/MSI inspection stays BLOCKED (§D.6) — no Windows runner in this sandbox |
 | §7.2 themes (light/dark/system) + chart palette + typography | **PASS** | globals.css re-derived hex-exact from the canvas (§D.2 table): light #F4F7F8/white/#14232C/#4D6572/#CCD8DE, dark ink ramp #0D1B23–#263A45/#EAF0F2 with the #79D9CF highlight, danger #B33840, ring teal; `--radius` 10 px → 6 px (the canvas rule); the default chart palette = the canvas's Okabe-Ito categorical set in BOTH themes (`.charts-cvd` now an honest alias — data never borrows the action teal); IBM Plex Sans + JetBrains Mono bundled via @fontsource (OFL), CSP `font-src 'self'` truthful, no remote fetch |
 | §6.1 workflow structure (nine workspaces) | **PASS (audit, preserved)** | §D.5: the lane sequences verified per workspace; no structural rewrite — the prior-phase lanes already satisfy the progression/grouping/labels requirements; the structure is re-verified, not re-invented |
@@ -164,7 +164,8 @@ Every §6/§7 requirement closed at the r405 terminal (v1.2.275):
 | Stage-D desktop + responsive acceptance | **PASS** | the full vitest suite 796/796 over 118 files (+61) at the final tree; tsc clean; the production build green (27.98 s); browser evidence captured at the directive's six viewports (see the round worklog for the capture manifest) |
 | §7.3 actual EXE/MSI verification | **BLOCKED** | §D.6 unchanged — rides the Windows release workflow (Stage F) |
 
-**Net counts:** +20 files (2,037 → 2,057 by the walk), +399 viewable lines
-(646,949 → 647,348), vitest 735 → 796, python collection unchanged at
+**Net counts:** +28 files (2,037 → 2,065 by the walk at the final fixed
+point, the close-out re-true over the mid-flight 2,057), +436 viewable
+lines (646,949 → 647,385), vitest 735 → 796, python collection unchanged at
 8,991/520 (Stage D added vitest-only coverage), the census 48 duplicate
 groups unchanged (6 intentional + 42 reviewable).
