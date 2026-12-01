@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -260,6 +260,21 @@ function screenResponse(overrides: Record<string, unknown> = {}) {
   };
 }
 
+/**
+ * part23 Stage D §6.3 — the lane's parameter table rides the shared
+ * SuggestedValueInput, so the accessible name is the field's visible
+ * sentence-case label ("Cell lines", "Learning rate"), scoped to this
+ * lane's section — the page mounts sibling lanes with the same label
+ * nouns (the old raw-input aria-labels "repurposing n_cells" are
+ * retired with the markup they codified).
+ */
+async function repurposingLane(): Promise<HTMLElement> {
+  const heading = await screen.findByRole("heading", {
+    name: "Drug Repurposing",
+  });
+  return heading.closest("section") as HTMLElement;
+}
+
 beforeEach(() => {
   datasetsMocks.list.mockResolvedValue({ datasets: [] });
   mlMocks.trained.mockResolvedValue({ models: [] });
@@ -475,7 +490,7 @@ describe("the drug repurposing lane of the Machine Learning workspace", () => {
 
   it("gates a below-bound screen client-side — no request fires", async () => {
     render(<MLPage />);
-    const cells = await screen.findByLabelText("repurposing n_cells");
+    const cells = within(await repurposingLane()).getByLabelText("Cell lines");
     await userEvent.clear(cells);
     await userEvent.type(cells, "3");
     const button = screen.getByRole("button", { name: "Run the screen" });
@@ -488,7 +503,7 @@ describe("the drug repurposing lane of the Machine Learning workspace", () => {
 
   it("gates an over-cap screen client-side — no request fires", async () => {
     render(<MLPage />);
-    const cells = await screen.findByLabelText("repurposing n_cells");
+    const cells = within(await repurposingLane()).getByLabelText("Cell lines");
     await userEvent.clear(cells);
     await userEvent.type(cells, "41");
     const button = screen.getByRole("button", { name: "Run the screen" });
@@ -501,7 +516,7 @@ describe("the drug repurposing lane of the Machine Learning workspace", () => {
 
   it("gates a bad learning rate client-side — no request fires", async () => {
     render(<MLPage />);
-    const lr = await screen.findByLabelText("repurposing lr");
+    const lr = within(await repurposingLane()).getByLabelText("Learning rate");
     await userEvent.clear(lr);
     await userEvent.type(lr, "0.6");
     const button = screen.getByRole("button", { name: "Run the screen" });

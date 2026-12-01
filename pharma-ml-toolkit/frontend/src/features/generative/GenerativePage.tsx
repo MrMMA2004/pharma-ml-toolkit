@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DemoDataSection } from "@/components/demo/DemoDataSection";
+import { SuggestedValueInput } from "@/components/inputs/SuggestedValueInput";
 import {
   Card,
   CardContent,
@@ -449,8 +450,12 @@ export function GenerativePage() {
   const [trainingMetrics, setTrainingMetrics] = useState<TrainingMetricsPayload | null>(null);
   const [sampleN, setSampleN] = useState(20);
   const [temperature, setTemperature] = useState(1);
-  const [topK, setTopK] = useState<string>("");
-  const [sampleSeed, setSampleSeed] = useState<string>("");
+  // part23 Stage D §6.3 — the two optional sample knobs (top_k, seed)
+  // move from free-text to the shared SuggestedValueInput's honest
+  // null: empty IS off / random, exactly the placeholder semantics
+  // the raw fields carried
+  const [topK, setTopK] = useState<number | null>(null);
+  const [sampleSeed, setSampleSeed] = useState<number | null>(null);
   const [maxLength, setMaxLength] = useState(120);
   const [sampleResult, setSampleResult] = useState<SampleResponse | null>(null);
   const [sampleError, setSampleError] = useState<string | null>(null);
@@ -503,7 +508,7 @@ export function GenerativePage() {
   // column through vizApi.chem's selfies-robustness kind
   const [selfiesDatasetId, setSelfiesDatasetId] = useState("");
   const [selfiesSmilesColumn, setSelfiesSmilesColumn] = useState("");
-  const [selfiesDpi, setSelfiesDpi] = useState("150");
+  const [selfiesDpi, setSelfiesDpi] = useState(150);
   const [selfiesFormat, setSelfiesFormat] = useState<
     "PNG" | "SVG" | "TIFF" | "JPEG"
   >("PNG");
@@ -749,8 +754,8 @@ export function GenerativePage() {
         priorId: prior.prior_id,
         n: sampleN,
         temperature,
-        topK: topK.trim() === "" ? null : Number(topK),
-        seed: sampleSeed.trim() === "" ? null : Number(sampleSeed),
+        topK,
+        seed: sampleSeed,
         maxLength,
       });
       setSampleResult(response);
@@ -1518,7 +1523,7 @@ export function GenerativePage() {
     setSelfiesResult(null);
     setSelfiesDigest(null);
     try {
-      const dpi = Number(selfiesDpi);
+      const dpi = selfiesDpi;
       if (!Number.isFinite(dpi)) {
         throw new Error("dpi is not a finite number");
       }
@@ -1720,16 +1725,25 @@ export function GenerativePage() {
     lastIteration === null ? 0 : lastIteration.progress;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 pb-16 pt-6">
-      <h1 className="text-xl font-semibold text-[var(--color-foreground)]">
-        Generative AI
-      </h1>
-      <p className="mt-1 text-sm text-[var(--color-muted-foreground)]">
-        The §11.4 workflow on the REAL backend: the RNN prior + sample
-        lane and the genetic-optimizer evolution over the nine-objective
-        scoring catalog, validated and profiled by the descriptor engine,
-        ranked, visualized, and exported as artifacts.
-      </p>
+    <div className="mx-auto max-w-screen-2xl px-4 pb-16 pt-6">
+      {/* part23 Stage D §6.2 — the page lane spans to the wide canvas
+          cap (1536px): the old max-w-7xl centered column starved the
+          Configure stage's side-by-side prior/objective cards and the
+          feature-space lanes at 1440p+. The prose header below stays
+          readable; the padding matches the app shell (px-4, the
+          shell's own fluid gutter); the inner lanes keep their own
+          responsive grids. */}
+      <div className="max-w-3xl">
+        <h1 className="text-xl font-semibold text-[var(--color-foreground)]">
+          Generative AI
+        </h1>
+        <p className="mt-1 text-sm leading-relaxed text-[var(--color-muted-foreground)]">
+          The §11.4 workflow on the REAL backend: the RNN prior + sample
+          lane and the genetic-optimizer evolution over the nine-objective
+          scoring catalog, validated and profiled by the descriptor engine,
+          ranked, visualized, and exported as artifacts.
+        </p>
+      </div>
 
       <div className="mt-6">
         {/* part16 §8 (Phase 5): the workspace's demo-data entry point —
@@ -2013,7 +2027,10 @@ export function GenerativePage() {
               <CardHeader>
                 <CardTitle className="text-base">Prior architecture + training</CardTitle>
                 <CardDescription>
-                  The `PriorTrainRequest` bounds, verbatim from the route.
+                  The character-level RNN prior learned over the corpus —
+                  its embedding/LSTM capacity and the optimization
+                  knobs. Every bound below is the route&apos;s own
+                  (generative.py `PriorTrainRequest`), mirrored verbatim.
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -2056,7 +2073,11 @@ export function GenerativePage() {
                     </span>
                   ) : null}
                 </div>
-                <div className="grid grid-cols-2 gap-3 text-xs">
+                {/* part23 Stage D §6.3 — the prior's eight numeric knobs
+                    ride the shared SuggestedValueInput (suggestions =
+                    the conventional starting points, bounds = the
+                    route's own); the name stays the free-text field */}
+                <div className="grid gap-3 sm:grid-cols-2">
                   <label className="flex flex-col gap-1">
                     name
                     <input
@@ -2065,95 +2086,127 @@ export function GenerativePage() {
                       className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
                     />
                   </label>
-                  <label className="flex flex-col gap-1">
-                    embedding dim (8–256)
-                    <input
-                      type="number"
-                      min={8}
-                      max={256}
-                      value={embeddingDim}
-                      onChange={(event) => setEmbeddingDim(Number(event.target.value))}
-                      className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
-                    />
-                  </label>
-                  <label className="flex flex-col gap-1">
-                    hidden dim (8–512)
-                    <input
-                      type="number"
-                      min={8}
-                      max={512}
-                      value={hiddenDim}
-                      onChange={(event) => setHiddenDim(Number(event.target.value))}
-                      className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
-                    />
-                  </label>
-                  <label className="flex flex-col gap-1">
-                    layers (1–8)
-                    <input
-                      type="number"
-                      min={1}
-                      max={8}
-                      value={nLayers}
-                      onChange={(event) => setNLayers(Number(event.target.value))}
-                      className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
-                    />
-                  </label>
-                  <label className="flex flex-col gap-1">
-                    epochs (1–200)
-                    <input
-                      type="number"
-                      min={1}
-                      max={200}
-                      value={epochs}
-                      onChange={(event) => setEpochs(Number(event.target.value))}
-                      className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
-                    />
-                  </label>
-                  <label className="flex flex-col gap-1">
-                    batch size (4–512)
-                    <input
-                      type="number"
-                      min={4}
-                      max={512}
-                      value={batchSize}
-                      onChange={(event) => setBatchSize(Number(event.target.value))}
-                      className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
-                    />
-                  </label>
-                  <label className="flex flex-col gap-1">
-                    learning rate (0–1)
-                    <input
-                      type="number"
-                      min={0.0001}
-                      max={1}
-                      step={0.001}
-                      value={lr}
-                      onChange={(event) => setLr(Number(event.target.value))}
-                      className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
-                    />
-                  </label>
-                  <label className="flex flex-col gap-1">
-                    grad clip (0–100)
-                    <input
-                      type="number"
-                      min={0.1}
-                      max={100}
-                      step={0.5}
-                      value={gradClip}
-                      onChange={(event) => setGradClip(Number(event.target.value))}
-                      className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
-                    />
-                  </label>
-                  <label className="flex flex-col gap-1">
-                    seed
-                    <input
-                      type="number"
-                      min={0}
-                      value={priorSeed}
-                      onChange={(event) => setPriorSeed(Number(event.target.value))}
-                      className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
-                    />
-                  </label>
+                  <SuggestedValueInput
+                    label="Embedding dim"
+                    explanation="The dimensionality of the token embeddings — the vocabulary's learned representation."
+                    value={embeddingDim}
+                    onChange={(value) => {
+                      if (value !== null) {
+                        setEmbeddingDim(value);
+                      }
+                    }}
+                    suggestions={[16, 32, 48, 64, 128]}
+                    min={8}
+                    max={256}
+                    integer
+                    step={8}
+                    defaultValue={48}
+                  />
+                  <SuggestedValueInput
+                    label="Hidden dim"
+                    explanation="The LSTM's hidden state width — the model's memory capacity per SMILES position."
+                    value={hiddenDim}
+                    onChange={(value) => {
+                      if (value !== null) {
+                        setHiddenDim(value);
+                      }
+                    }}
+                    suggestions={[32, 64, 96, 128, 256]}
+                    min={8}
+                    max={512}
+                    integer
+                    step={8}
+                    defaultValue={96}
+                  />
+                  <SuggestedValueInput
+                    label="LSTM layers"
+                    explanation="Stacked recurrent layers — depth composes longer-range dependencies at a training cost."
+                    value={nLayers}
+                    onChange={(value) => {
+                      if (value !== null) {
+                        setNLayers(value);
+                      }
+                    }}
+                    suggestions={[1, 2, 3, 4]}
+                    min={1}
+                    max={8}
+                    integer
+                    defaultValue={1}
+                  />
+                  <SuggestedValueInput
+                    label="Epochs"
+                    explanation="Full passes over the corpus — the per-epoch loss curve reports when the prior has learned enough."
+                    value={epochs}
+                    onChange={(value) => {
+                      if (value !== null) {
+                        setEpochs(value);
+                      }
+                    }}
+                    suggestions={[8, 20, 50, 100]}
+                    min={1}
+                    max={200}
+                    integer
+                    defaultValue={8}
+                  />
+                  <SuggestedValueInput
+                    label="Batch size"
+                    explanation="Sequences per optimization step — larger batches smooth the gradient estimates."
+                    value={batchSize}
+                    onChange={(value) => {
+                      if (value !== null) {
+                        setBatchSize(value);
+                      }
+                    }}
+                    suggestions={[16, 32, 64, 128]}
+                    min={4}
+                    max={512}
+                    integer
+                    step={8}
+                    defaultValue={32}
+                  />
+                  <SuggestedValueInput
+                    label="Learning rate"
+                    explanation="The optimizer's step size — sampled on a log scale because its effect is multiplicative."
+                    value={lr}
+                    onChange={(value) => {
+                      if (value !== null) {
+                        setLr(value);
+                      }
+                    }}
+                    suggestions={[0.001, 0.003, 0.005, 0.01]}
+                    max={1}
+                    step={0.001}
+                    defaultValue={0.005}
+                  />
+                  <SuggestedValueInput
+                    label="Grad clip"
+                    explanation="The gradient-norm ceiling — recurrent nets diverge without it; 5 is the standard guard."
+                    value={gradClip}
+                    onChange={(value) => {
+                      if (value !== null) {
+                        setGradClip(value);
+                      }
+                    }}
+                    suggestions={[1, 5, 10, 50]}
+                    max={100}
+                    step={0.5}
+                    defaultValue={5}
+                  />
+                  <SuggestedValueInput
+                    label="Prior seed"
+                    explanation="The RNG seed behind weight initialisation and shuffling — fixing it makes the trained prior reproducible."
+                    value={priorSeed}
+                    onChange={(value) => {
+                      if (value !== null) {
+                        setPriorSeed(value);
+                      }
+                    }}
+                    suggestions={[0, 42, 123, 2024]}
+                    min={0}
+                    max={2147483647}
+                    integer
+                    defaultValue={42}
+                  />
                 </div>
               </CardContent>
             </Card>
@@ -2201,9 +2254,11 @@ export function GenerativePage() {
               <CardHeader>
                 <CardTitle className="text-base">Objective spec</CardTitle>
                 <CardDescription>
-                  The catalog&apos;s own parameter schema — a missing
-                  required param is the route&apos;s honest 422, surfaced
-                  verbatim at Generate.
+                  The scoring oracle the engines optimize against —
+                  drug-likeness (QED), synthetic accessibility, property
+                  bands, similarity, or a weighted mix. A missing required
+                  param is the route&apos;s honest 422, surfaced verbatim
+                  at Generate.
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -2256,7 +2311,10 @@ export function GenerativePage() {
               <CardHeader>
                 <CardTitle className="text-base">Evolution parameters</CardTitle>
                 <CardDescription>
-                  The `OptimizeRequest` bounds, verbatim from the route.
+                  The genetic optimizer&apos;s knobs — population, selection,
+                  and variation budget over the corpus&apos;s genomes. Every
+                  bound is the route&apos;s own (generative.py
+                  `OptimizeRequest`), mirrored verbatim.
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -2295,66 +2353,88 @@ export function GenerativePage() {
                     </span>
                   ) : null}
                 </div>
-                <div className="grid grid-cols-2 gap-3 text-xs">
-                  <label className="flex flex-col gap-1">
-                    population (4–512)
-                    <input
-                      type="number"
-                      min={4}
-                      max={512}
-                      value={populationSize}
-                      onChange={(event) =>
-                        setPopulationSize(Number(event.target.value))
+                {/* part23 Stage D §6.3 — the evolution's numeric knobs
+                    ride the shared SuggestedValueInput (suggestions =
+                    the conventional GA starting points incl. the
+                    defaults; bounds = the route's own); the operator
+                    modes stay the engine-vocabulary selects */}
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <SuggestedValueInput
+                    label="Population size"
+                    explanation="Genomes alive per generation — larger pools keep more chemistry diversity before selection squeezes it."
+                    value={populationSize}
+                    onChange={(value) => {
+                      if (value !== null) {
+                        setPopulationSize(value);
                       }
-                      className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
-                    />
-                  </label>
-                  <label className="flex flex-col gap-1">
-                    generations (1–500)
-                    <input
-                      type="number"
-                      min={1}
-                      max={500}
-                      value={generations}
-                      onChange={(event) => setGenerations(Number(event.target.value))}
-                      className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
-                    />
-                  </label>
-                  <label className="flex flex-col gap-1">
-                    mutation rate (0–1)
-                    <input
-                      type="number"
-                      min={0}
-                      max={1}
-                      step={0.01}
-                      value={mutationRate}
-                      onChange={(event) => setMutationRate(Number(event.target.value))}
-                      className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
-                    />
-                  </label>
-                  <label className="flex flex-col gap-1">
-                    crossover rate (0–1)
-                    <input
-                      type="number"
-                      min={0}
-                      max={1}
-                      step={0.01}
-                      value={crossoverRate}
-                      onChange={(event) => setCrossoverRate(Number(event.target.value))}
-                      className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
-                    />
-                  </label>
-                  <label className="flex flex-col gap-1">
-                    elitism (0–64)
-                    <input
-                      type="number"
-                      min={0}
-                      max={64}
-                      value={elitism}
-                      onChange={(event) => setElitism(Number(event.target.value))}
-                      className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
-                    />
-                  </label>
+                    }}
+                    suggestions={[32, 64, 128, 256]}
+                    min={4}
+                    max={512}
+                    integer
+                    step={8}
+                    defaultValue={64}
+                  />
+                  <SuggestedValueInput
+                    label="Generations"
+                    explanation="Selection/variation cycles — the per-generation telemetry shows when the best score plateaus."
+                    value={generations}
+                    onChange={(value) => {
+                      if (value !== null) {
+                        setGenerations(value);
+                      }
+                    }}
+                    suggestions={[10, 20, 50, 100]}
+                    min={1}
+                    max={500}
+                    integer
+                    defaultValue={20}
+                  />
+                  <SuggestedValueInput
+                    label="Mutation rate"
+                    explanation="The per-genome probability of a mutation move — the engine's exploration dial, linear in [0, 1]."
+                    value={mutationRate}
+                    onChange={(value) => {
+                      if (value !== null) {
+                        setMutationRate(value);
+                      }
+                    }}
+                    suggestions={[0.01, 0.05, 0.08, 0.2]}
+                    min={0}
+                    max={1}
+                    step={0.01}
+                    defaultValue={0.08}
+                  />
+                  <SuggestedValueInput
+                    label="Crossover rate"
+                    explanation="The per-pair probability of recombination — how often parent genomes splice instead of passing through."
+                    value={crossoverRate}
+                    onChange={(value) => {
+                      if (value !== null) {
+                        setCrossoverRate(value);
+                      }
+                    }}
+                    suggestions={[0.5, 0.7, 0.9, 1]}
+                    min={0}
+                    max={1}
+                    step={0.05}
+                    defaultValue={0.7}
+                  />
+                  <SuggestedValueInput
+                    label="Elitism"
+                    explanation="Top genomes copied unchanged into the next generation — protects the best chemistry found so far."
+                    value={elitism}
+                    onChange={(value) => {
+                      if (value !== null) {
+                        setElitism(value);
+                      }
+                    }}
+                    suggestions={[0, 2, 4, 8]}
+                    min={0}
+                    max={64}
+                    integer
+                    defaultValue={4}
+                  />
                   <label className="flex flex-col gap-1">
                     mutation mode
                     <select
@@ -2406,64 +2486,83 @@ export function GenerativePage() {
                     </select>
                   </label>
                   {gaCrossoverMode === "scaffold_hop" ? (
-                    <label className="flex flex-col gap-1">
-                      min heavy atoms (the child gate)
-                      <input
-                        type="number"
-                        min={1}
-                        max={500}
-                        value={gaMinHeavyAtoms}
-                        aria-label="ga min heavy atoms"
-                        onChange={(event) =>
-                          setGaMinHeavyAtoms(Number(event.target.value))
+                    <SuggestedValueInput
+                      label="Min heavy atoms"
+                      explanation="The scaffold-hop child gate — hops below this atom count are rejected as degenerate (1 = off, the engine's own default)."
+                      value={gaMinHeavyAtoms}
+                      onChange={(value) => {
+                        if (value !== null) {
+                          setGaMinHeavyAtoms(value);
                         }
-                        className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
-                      />
-                    </label>
-                  ) : null}
-                  <label className="flex flex-col gap-1">
-                    tournament k (2–16)
-                    <input
-                      type="number"
-                      min={2}
-                      max={16}
-                      value={tournamentK}
-                      onChange={(event) => setTournamentK(Number(event.target.value))}
-                      className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
-                    />
-                  </label>
-                  <label className="flex flex-col gap-1">
-                    max SMILES length (20–256)
-                    <input
-                      type="number"
-                      min={20}
-                      max={256}
-                      value={maxSmilesLength}
-                      onChange={(event) => setMaxSmilesLength(Number(event.target.value))}
-                      className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
-                    />
-                  </label>
-                  <label className="flex flex-col gap-1">
-                    seed
-                    <input
-                      type="number"
-                      min={0}
-                      value={gaSeed}
-                      onChange={(event) => setGaSeed(Number(event.target.value))}
-                      className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
-                    />
-                  </label>
-                  <label className="flex flex-col gap-1">
-                    top n (1–50)
-                    <input
-                      type="number"
+                      }}
+                      suggestions={[1, 5, 10, 20]}
                       min={1}
-                      max={50}
-                      value={topN}
-                      onChange={(event) => setTopN(Number(event.target.value))}
-                      className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
+                      max={500}
+                      integer
+                      defaultValue={1}
                     />
-                  </label>
+                  ) : null}
+                  <SuggestedValueInput
+                    label="Tournament k"
+                    explanation="The tournament selection size — larger k sharpens selection pressure toward the current best."
+                    value={tournamentK}
+                    onChange={(value) => {
+                      if (value !== null) {
+                        setTournamentK(value);
+                      }
+                    }}
+                    suggestions={[2, 3, 5, 7]}
+                    min={2}
+                    max={16}
+                    integer
+                    defaultValue={3}
+                  />
+                  <SuggestedValueInput
+                    label="Max SMILES length"
+                    explanation="The genome length ceiling — drug-like SMILES rarely exceed ~100 characters; longer caps admit bigger but less drug-like molecules."
+                    value={maxSmilesLength}
+                    onChange={(value) => {
+                      if (value !== null) {
+                        setMaxSmilesLength(value);
+                      }
+                    }}
+                    suggestions={[60, 80, 120, 200]}
+                    min={20}
+                    max={256}
+                    integer
+                    step={10}
+                    defaultValue={120}
+                  />
+                  <SuggestedValueInput
+                    label="Evolution seed"
+                    explanation="The RNG seed behind sampling and operator draws — fixing it makes the evolution reproducible."
+                    value={gaSeed}
+                    onChange={(value) => {
+                      if (value !== null) {
+                        setGaSeed(value);
+                      }
+                    }}
+                    suggestions={[0, 42, 123, 2024]}
+                    min={0}
+                    max={2147483647}
+                    integer
+                    defaultValue={42}
+                  />
+                  <SuggestedValueInput
+                    label="Top n"
+                    explanation="How many of the ranked working set survive to the verdict table and the export lanes."
+                    value={topN}
+                    onChange={(value) => {
+                      if (value !== null) {
+                        setTopN(value);
+                      }
+                    }}
+                    suggestions={[5, 10, 20, 50]}
+                    min={1}
+                    max={50}
+                    integer
+                    defaultValue={10}
+                  />
                 </div>
               </CardContent>
             </Card>
@@ -2552,59 +2651,84 @@ export function GenerativePage() {
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <div className="grid grid-cols-2 gap-3 text-xs md:grid-cols-3">
-                    <label className="flex flex-col gap-1">
-                      n (1–500)
-                      <input
-                        type="number"
-                        min={1}
-                        max={500}
-                        value={sampleN}
-                        onChange={(event) => setSampleN(Number(event.target.value))}
-                        className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
-                      />
-                    </label>
-                    <label className="flex flex-col gap-1">
-                      temperature (0.05–3)
-                      <input
-                        type="number"
-                        min={0.05}
-                        max={3}
-                        step={0.05}
-                        value={temperature}
-                        onChange={(event) => setTemperature(Number(event.target.value))}
-                        className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
-                      />
-                    </label>
-                    <label className="flex flex-col gap-1">
-                      top k (1–256, blank = off)
-                      <input
-                        value={topK}
-                        onChange={(event) => setTopK(event.target.value)}
-                        placeholder="off"
-                        className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
-                      />
-                    </label>
-                    <label className="flex flex-col gap-1">
-                      seed (blank = random)
-                      <input
-                        value={sampleSeed}
-                        onChange={(event) => setSampleSeed(event.target.value)}
-                        placeholder="random"
-                        className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
-                      />
-                    </label>
-                    <label className="flex flex-col gap-1">
-                      max length (10–256)
-                      <input
-                        type="number"
-                        min={10}
-                        max={256}
-                        value={maxLength}
-                        onChange={(event) => setMaxLength(Number(event.target.value))}
-                        className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
-                      />
-                    </label>
+                  {/* part23 Stage D §6.3 — the sample lane's five knobs
+                    ride the shared SuggestedValueInput. temperature is
+                    a CONTINUOUS knob: the suggestion set is
+                    log-spaced and includes the default (1), never a
+                    forced discrete list; the route declares an open
+                    lower bound (gt=0.05) so no closed minimum is
+                    mirrored (generative.py SampleRequest: n ge=1
+                    le=500, temperature gt=0.05 le=3.0, top_k ge=1
+                    le=256 optional, seed optional, max_length ge=10
+                    le=256). top_k and seed are optional: empty rides
+                    null (off / random), the raw fields' own semantics. */}
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    <SuggestedValueInput
+                      label="Sample count"
+                      explanation="How many molecules to draw from the prior — the uniqueness count beside the list is the honest diversity readout."
+                      value={sampleN}
+                      onChange={(value) => {
+                        if (value !== null) {
+                          setSampleN(value);
+                        }
+                      }}
+                      suggestions={[10, 20, 50, 100, 250]}
+                      min={1}
+                      max={500}
+                      integer
+                      step={5}
+                      defaultValue={20}
+                    />
+                    <SuggestedValueInput
+                      label="Temperature"
+                      explanation="Divides the token logits before the softmax — below 1 sharpens toward the training distribution, above 1 spreads into rarer chemistry (log-spaced suggestions, freely typeable)."
+                      value={temperature}
+                      onChange={(value) => {
+                        if (value !== null) {
+                          setTemperature(value);
+                        }
+                      }}
+                      suggestions={[0.1, 0.3, 1, 3]}
+                      max={3}
+                      step={0.05}
+                      defaultValue={1}
+                    />
+                    <SuggestedValueInput
+                      label="Top k"
+                      explanation="Restricts each token draw to the k most likely candidates — leave empty for the untruncated distribution."
+                      value={topK}
+                      onChange={setTopK}
+                      suggestions={[16, 50, 100, 256]}
+                      min={1}
+                      max={256}
+                      integer
+                    />
+                    <SuggestedValueInput
+                      label="Sample seed"
+                      explanation="The sampler's RNG seed — leave empty for a random draw; fixing it reproduces the exact sample list."
+                      value={sampleSeed}
+                      onChange={setSampleSeed}
+                      suggestions={[0, 42, 123, 2024]}
+                      min={0}
+                      max={2147483647}
+                      integer
+                    />
+                    <SuggestedValueInput
+                      label="Max length"
+                      explanation="The generated SMILES character budget — drug-like strings rarely exceed ~100 characters."
+                      value={maxLength}
+                      onChange={(value) => {
+                        if (value !== null) {
+                          setMaxLength(value);
+                        }
+                      }}
+                      suggestions={[60, 80, 120, 200]}
+                      min={10}
+                      max={256}
+                      integer
+                      step={10}
+                      defaultValue={120}
+                    />
                   </div>
                   <div className="mt-3 flex flex-wrap items-center gap-3">
                     <Button onClick={() => void handleSample()} disabled={sampleBusy}>
@@ -2688,57 +2812,72 @@ export function GenerativePage() {
                   ))}
                 </select>
               </label>
-              <label className="text-xs text-[var(--color-muted-foreground)]">
-                iterations
-                <input
-                  type="number"
-                  min={1}
-                  max={500}
-                  value={rlIterations}
-                  aria-label="rl iterations"
-                  onChange={(event) =>
-                    setRlIterations(Number(event.target.value))
+              {/* part23 Stage D §6.3 — the RL lane's four knobs ride
+                  the shared SuggestedValueInput (bounds =
+                  RlOptimizeRequest's own: iterations ge=1 le=500,
+                  batch_size ge=4 le=256, seed ge=0 le=2^31-1, top_n
+                  ge=1 le=100) */}
+              <SuggestedValueInput
+                label="RL iterations"
+                explanation="Policy-gradient fine-tuning steps against the objective — the step curve shows when the mean score stops climbing."
+                value={rlIterations}
+                onChange={(value) => {
+                  if (value !== null) {
+                    setRlIterations(value);
                   }
-                  className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                />
-              </label>
-              <label className="text-xs text-[var(--color-muted-foreground)]">
-                batch
-                <input
-                  type="number"
-                  min={4}
-                  max={256}
-                  value={rlBatchSize}
-                  aria-label="rl batch"
-                  onChange={(event) =>
-                    setRlBatchSize(Number(event.target.value))
+                }}
+                suggestions={[10, 30, 50, 100]}
+                min={1}
+                max={500}
+                integer
+                defaultValue={30}
+              />
+              <SuggestedValueInput
+                label="RL batch size"
+                explanation="Molecules sampled per policy step — the gradient estimate's sample size."
+                value={rlBatchSize}
+                onChange={(value) => {
+                  if (value !== null) {
+                    setRlBatchSize(value);
                   }
-                  className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                />
-              </label>
-              <label className="text-xs text-[var(--color-muted-foreground)]">
-                seed
-                <input
-                  type="number"
-                  min={0}
-                  value={rlSeed}
-                  aria-label="rl seed"
-                  onChange={(event) => setRlSeed(Number(event.target.value))}
-                  className="mt-1 w-16 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                />
-              </label>
-              <label className="text-xs text-[var(--color-muted-foreground)]">
-                top_n
-                <input
-                  type="number"
-                  min={1}
-                  max={100}
-                  value={rlTopN}
-                  aria-label="rl top_n"
-                  onChange={(event) => setRlTopN(Number(event.target.value))}
-                  className="mt-1 w-16 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                />
-              </label>
+                }}
+                suggestions={[16, 32, 64, 128]}
+                min={4}
+                max={256}
+                integer
+                step={8}
+                defaultValue={32}
+              />
+              <SuggestedValueInput
+                label="RL seed"
+                explanation="The RNG seed behind the prior, sampling, and replay — fixing it makes the run reproducible."
+                value={rlSeed}
+                onChange={(value) => {
+                  if (value !== null) {
+                    setRlSeed(value);
+                  }
+                }}
+                suggestions={[0, 42, 123, 2024]}
+                min={0}
+                max={2147483647}
+                integer
+                defaultValue={42}
+              />
+              <SuggestedValueInput
+                label="RL top n"
+                explanation="How many ranked molecules the verdict table keeps from the run."
+                value={rlTopN}
+                onChange={(value) => {
+                  if (value !== null) {
+                    setRlTopN(value);
+                  }
+                }}
+                suggestions={[10, 20, 50, 100]}
+                min={1}
+                max={100}
+                integer
+                defaultValue={20}
+              />
               <Button
                 onClick={() => void handleRlOptimize()}
                 disabled={rlBusy || rlJobId !== null}
@@ -2936,20 +3075,25 @@ export function GenerativePage() {
                   className="mt-1 w-40 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 font-mono text-xs"
                 />
               </label>
-              <label className="text-xs text-[var(--color-muted-foreground)]">
-                cycles
-                <input
-                  type="number"
-                  min={1}
-                  max={500}
-                  value={mctsIterations}
-                  aria-label="mcts cycles"
-                  onChange={(event) =>
-                    setMctsIterations(Number(event.target.value))
+              {/* part23 Stage D §6.3 — the MCTS lane's three knobs
+                  ride the shared SuggestedValueInput (bounds =
+                  MctsOptimizeRequest's own: iterations ge=1 le=500,
+                  seed ge=0 le=2^31-1, top_n ge=1 le=100) */}
+              <SuggestedValueInput
+                label="MCTS cycles"
+                explanation="Tree-search cycles — each one expands, simulates, and backs up a batch of nodes; the same seed answers the same ranked tree."
+                value={mctsIterations}
+                onChange={(value) => {
+                  if (value !== null) {
+                    setMctsIterations(value);
                   }
-                  className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                />
-              </label>
+                }}
+                suggestions={[8, 16, 32, 64]}
+                min={1}
+                max={500}
+                integer
+                defaultValue={16}
+              />
               <label className="text-xs text-[var(--color-muted-foreground)]">
                 tree policy rule
                 <select
@@ -2966,33 +3110,36 @@ export function GenerativePage() {
                   <option value="puct">PUCT (v1)</option>
                 </select>
               </label>
-              <label className="text-xs text-[var(--color-muted-foreground)]">
-                seed
-                <input
-                  type="number"
-                  min={0}
-                  value={mctsSeed}
-                  aria-label="mcts seed"
-                  onChange={(event) =>
-                    setMctsSeed(Number(event.target.value))
+              <SuggestedValueInput
+                label="MCTS seed"
+                explanation="The deterministic budget's RNG seed — the same seed answers the same ranked tree."
+                value={mctsSeed}
+                onChange={(value) => {
+                  if (value !== null) {
+                    setMctsSeed(value);
                   }
-                  className="mt-1 w-16 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                />
-              </label>
-              <label className="text-xs text-[var(--color-muted-foreground)]">
-                top_n
-                <input
-                  type="number"
-                  min={1}
-                  max={100}
-                  value={mctsTopN}
-                  aria-label="mcts top_n"
-                  onChange={(event) =>
-                    setMctsTopN(Number(event.target.value))
+                }}
+                suggestions={[0, 42, 123, 2024]}
+                min={0}
+                max={2147483647}
+                integer
+                defaultValue={42}
+              />
+              <SuggestedValueInput
+                label="MCTS top n"
+                explanation="How many ranked molecules the tree-search verdict table keeps."
+                value={mctsTopN}
+                onChange={(value) => {
+                  if (value !== null) {
+                    setMctsTopN(value);
                   }
-                  className="mt-1 w-16 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                />
-              </label>
+                }}
+                suggestions={[10, 20, 50, 100]}
+                min={1}
+                max={100}
+                integer
+                defaultValue={20}
+              />
               <Button
                 onClick={() => void handleMctsOptimize()}
                 disabled={mctsBusy || mctsJobId !== null}
@@ -3390,8 +3537,11 @@ export function GenerativePage() {
               MOSES generation metrics
             </CardTitle>
             <CardDescription>
-              the full MOSES-lite audit over the working set — POST
-              /api/v1/generative/metrics over the real engine
+              How good the generated set is, the MOSES way — validity,
+              uniqueness, internal diversity, and property shifts
+              against a chosen reference corpus. Novelty needs that
+              reference; without one it renders the honest &quot;not
+              measured&quot;, never a fake 1.0.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -4037,15 +4187,25 @@ export function GenerativePage() {
                   ))}
                 </select>
               </label>
-              <label className="text-xs text-[var(--color-muted-foreground)]">
-                dpi (72…300)
-                <input
-                  value={selfiesDpi}
-                  onChange={(event) => setSelfiesDpi(event.target.value)}
-                  aria-label="the SELFIES robustness figure dpi"
-                  className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 font-mono text-xs"
-                />
-              </label>
+              {/* part23 Stage D §6.3 — the figure dpi rides the shared
+                  SuggestedValueInput (the figure route's own
+                  ChemFigureRequest bounds: dpi ge=72 le=300) */}
+              <SuggestedValueInput
+                label="Figure dpi"
+                explanation="The rendered figure's raster resolution — 150 is the route's own default."
+                value={selfiesDpi}
+                onChange={(value) => {
+                  if (value !== null) {
+                    setSelfiesDpi(value);
+                  }
+                }}
+                suggestions={[72, 150, 300]}
+                min={72}
+                max={300}
+                integer
+                step={10}
+                defaultValue={150}
+              />
               <div className="flex items-end gap-1">
                 {(["PNG", "SVG", "TIFF", "JPEG"] as const).map((format) => (
                   <Button
@@ -4143,55 +4303,74 @@ export function GenerativePage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
+            {/* part23 Stage D §6.3 — the GAN's knobs ride the shared
+                SuggestedValueInput (bounds = GanTrainRequest /
+                GanSampleRequest's own: latent_dim ge=1 le=128, epochs
+                ge=1 le=2000, n ge=1 le=500, seed ge=0 le=2^31-1).
+                The epochs knob is SHARED with the diffusion card —
+                one state, two views of the same budget. */}
             <div className="flex flex-wrap items-end gap-3">
-              <label className="text-xs text-[var(--color-muted-foreground)]">
-                latent dim
-                <input
-                  type="number"
-                  min={1}
-                  max={128}
-                  value={fsmLatentDim}
-                  onChange={(event) => setFsmLatentDim(Number(event.target.value))}
-                  className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                  aria-label="gan latent dim"
-                />
-              </label>
-              <label className="text-xs text-[var(--color-muted-foreground)]">
-                epochs
-                <input
-                  type="number"
-                  min={1}
-                  max={2000}
-                  step={10}
-                  value={fsmEpochs}
-                  onChange={(event) => setFsmEpochs(Number(event.target.value))}
-                  className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                  aria-label="gan epochs"
-                />
-              </label>
-              <label className="text-xs text-[var(--color-muted-foreground)]">
-                sample n
-                <input
-                  type="number"
-                  min={1}
-                  max={500}
-                  value={fsmSampleN}
-                  onChange={(event) => setFsmSampleN(Number(event.target.value))}
-                  className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                  aria-label="gan sample n"
-                />
-              </label>
-              <label className="text-xs text-[var(--color-muted-foreground)]">
-                sample seed
-                <input
-                  type="number"
-                  min={0}
-                  value={fsmSampleSeed}
-                  onChange={(event) => setFsmSampleSeed(Number(event.target.value))}
-                  className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                  aria-label="gan sample seed"
-                />
-              </label>
+              <SuggestedValueInput
+                label="GAN latent dim"
+                explanation="The generator's noise-vector width — the compression bottleneck the synthetic rows are decoded from."
+                value={fsmLatentDim}
+                onChange={(value) => {
+                  if (value !== null) {
+                    setFsmLatentDim(value);
+                  }
+                }}
+                suggestions={[4, 8, 16, 32, 64]}
+                min={1}
+                max={128}
+                integer
+                defaultValue={8}
+              />
+              <SuggestedValueInput
+                label="GAN epochs"
+                explanation="Adversarial training rounds — the g_loss line reports when the pair has equilibrated."
+                value={fsmEpochs}
+                onChange={(value) => {
+                  if (value !== null) {
+                    setFsmEpochs(value);
+                  }
+                }}
+                suggestions={[40, 100, 200, 500]}
+                min={1}
+                max={2000}
+                integer
+                step={10}
+                defaultValue={40}
+              />
+              <SuggestedValueInput
+                label="GAN sample n"
+                explanation="Synthetic feature rows to draw from the trained generator."
+                value={fsmSampleN}
+                onChange={(value) => {
+                  if (value !== null) {
+                    setFsmSampleN(value);
+                  }
+                }}
+                suggestions={[16, 24, 50, 100]}
+                min={1}
+                max={500}
+                integer
+                defaultValue={24}
+              />
+              <SuggestedValueInput
+                label="GAN sample seed"
+                explanation="The sampler's RNG seed — fixing it reproduces the exact synthetic rows."
+                value={fsmSampleSeed}
+                onChange={(value) => {
+                  if (value !== null) {
+                    setFsmSampleSeed(value);
+                  }
+                }}
+                suggestions={[0, 42, 123, 2024]}
+                min={0}
+                max={2147483647}
+                integer
+                defaultValue={0}
+              />
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-3">
               <Button
@@ -4251,33 +4430,43 @@ export function GenerativePage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
+            {/* part23 Stage D §6.3 — the diffusion knobs ride the shared
+                SuggestedValueInput (bounds = DiffusionTrainRequest's
+                own: timesteps ge=2 le=1000, epochs ge=1 le=2000); the
+                epochs state is the SAME one the GAN card shows */}
             <div className="flex flex-wrap items-end gap-3">
-              <label className="text-xs text-[var(--color-muted-foreground)]">
-                timesteps
-                <input
-                  type="number"
-                  min={2}
-                  max={1000}
-                  step={10}
-                  value={fsmTimesteps}
-                  onChange={(event) => setFsmTimesteps(Number(event.target.value))}
-                  className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                  aria-label="diffusion timesteps"
-                />
-              </label>
-              <label className="text-xs text-[var(--color-muted-foreground)]">
-                epochs
-                <input
-                  type="number"
-                  min={1}
-                  max={2000}
-                  step={10}
-                  value={fsmEpochs}
-                  onChange={(event) => setFsmEpochs(Number(event.target.value))}
-                  className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                  aria-label="diffusion epochs"
-                />
-              </label>
+              <SuggestedValueInput
+                label="Diffusion timesteps"
+                explanation="The linear beta schedule's length — more timesteps refine the reverse chain into finer denoising steps."
+                value={fsmTimesteps}
+                onChange={(value) => {
+                  if (value !== null) {
+                    setFsmTimesteps(value);
+                  }
+                }}
+                suggestions={[50, 100, 200, 500, 1000]}
+                min={2}
+                max={1000}
+                integer
+                step={10}
+                defaultValue={50}
+              />
+              <SuggestedValueInput
+                label="Diffusion epochs"
+                explanation="Noise-prediction training rounds — the final noise-MSE reports the fit."
+                value={fsmEpochs}
+                onChange={(value) => {
+                  if (value !== null) {
+                    setFsmEpochs(value);
+                  }
+                }}
+                suggestions={[40, 100, 200, 500]}
+                min={1}
+                max={2000}
+                integer
+                step={10}
+                defaultValue={40}
+              />
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-3">
               <Button

@@ -112,9 +112,12 @@ describe("the PK-5 NLME estimation card", () => {
 
     const source = await screen.findByLabelText("nlme data source");
     expect(source).toHaveValue("demo");
-    expect(screen.getByLabelText("nlme seed")).toHaveValue(42);
-    expect(screen.getByLabelText("nlme subjects")).toHaveValue(8);
-    expect(screen.getByLabelText("nlme iterations")).toHaveValue(300);
+    // part23 Stage D §6.3 — the demo knobs ride the shared
+    // SuggestedValueInput (the accessible names are the display
+    // labels; the text input carries the value as its own string)
+    expect(screen.getByLabelText("Seed")).toHaveValue("42");
+    expect(screen.getByLabelText("Subjects")).toHaveValue("8");
+    expect(screen.getByLabelText("Iterations")).toHaveValue("300");
 
     await user.click(screen.getByRole("button", { name: /Run estimation/ }));
     await waitFor(() => {

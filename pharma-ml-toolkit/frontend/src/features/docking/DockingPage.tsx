@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DemoDataSection } from "@/components/demo/DemoDataSection";
+import { SuggestedValueInput } from "@/components/inputs/SuggestedValueInput";
 import {
   Card,
   CardContent,
@@ -2162,7 +2163,13 @@ export function DockingPage() {
       : null;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 pb-16 pt-6">
+    <div className="mx-auto max-w-screen-2xl px-4 pb-16 pt-6 sm:px-6 lg:px-8">
+      {/* §6.2 — the page lane spans to the wide canvas cap (1536px):
+          the old max-w-7xl centered column starved the stage grid at
+          1440p+. The padding is fluid with the app shell (px-4 →
+          sm:px-6 → lg:px-8) so the widened canvas never crowds the
+          viewport edge; the inner two-column lanes keep their own
+          responsive grids unchanged. */}
       <h1 className="text-xl font-semibold text-[var(--color-foreground)]">
         Molecular Docking
       </h1>
@@ -2618,72 +2625,116 @@ export function DockingPage() {
             <CardHeader>
               <CardTitle className="text-base">Manual grid box</CardTitle>
               <CardDescription>
-                The `DockRequest` defaults, verbatim: center 0, 0, 0 and
-                size 22.5, 22.5, 22.5 (Å).
+                The search space the engine explores: center the box on
+                the pocket and size each edge to hold the ligand plus a
+                few Å of padding — too tight and poses clip the wall,
+                too loose and the search budget spreads over bulk
+                solvent. The route declares no numeric bounds on
+                either (any finite Å value is accepted); its defaults,
+                verbatim, are center 0, 0, 0 and size 22.5, 22.5, 22.5.
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-3 gap-3 text-xs">
-                <label className="flex flex-col gap-1">
-                  center x
-                  <input
-                    type="number"
-                    step={0.1}
-                    value={centerX}
-                    onChange={(event) => setCenterX(Number(event.target.value))}
-                    className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
-                  />
-                </label>
-                <label className="flex flex-col gap-1">
-                  center y
-                  <input
-                    type="number"
-                    step={0.1}
-                    value={centerY}
-                    onChange={(event) => setCenterY(Number(event.target.value))}
-                    className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
-                  />
-                </label>
-                <label className="flex flex-col gap-1">
-                  center z
-                  <input
-                    type="number"
-                    step={0.1}
-                    value={centerZ}
-                    onChange={(event) => setCenterZ(Number(event.target.value))}
-                    className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
-                  />
-                </label>
-                <label className="flex flex-col gap-1">
-                  size x
-                  <input
-                    type="number"
-                    step={0.5}
-                    value={sizeX}
-                    onChange={(event) => setSizeX(Number(event.target.value))}
-                    className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
-                  />
-                </label>
-                <label className="flex flex-col gap-1">
-                  size y
-                  <input
-                    type="number"
-                    step={0.5}
-                    value={sizeY}
-                    onChange={(event) => setSizeY(Number(event.target.value))}
-                    className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
-                  />
-                </label>
-                <label className="flex flex-col gap-1">
-                  size z
-                  <input
-                    type="number"
-                    step={0.5}
-                    value={sizeZ}
-                    onChange={(event) => setSizeZ(Number(event.target.value))}
-                    className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
-                  />
-                </label>
+              {/* part23 Stage D §6.3/§6.4 — the six box fields ride the
+                  shared SuggestedValueInput. The route's own
+                  `DockRequest`/`CampaignRequest` declare NO numeric
+                  bounds on center/size (list[float], length 3), so no
+                  min/max is mirrored here — inventing a range would be
+                  a client-side rule the backend never made. The
+                  suggestions are the honest science: a center carries
+                  only the route's own default origin (the pocket
+                  location is target-specific — a DOCKSTRING row fills
+                  all three), a size carries 18 Å (a focused small
+                  pocket), 22.5 Å (the route's own default edge) and
+                  30 Å (the edge 57 of the 58 DOCKSTRING targets
+                  ship). A null (the field emptied) keeps the previous
+                  number — the dock and campaign payloads always carry
+                  three finite floats per array. */}
+              <div className="grid gap-3 text-xs sm:grid-cols-2 xl:grid-cols-3">
+                <SuggestedValueInput
+                  label="Center x"
+                  explanation="The search box's center along the receptor's x axis — set it to the pocket centroid; a DOCKSTRING pick or the 3D view below locates it."
+                  value={centerX}
+                  onChange={(next) => {
+                    if (next !== null) {
+                      setCenterX(next);
+                    }
+                  }}
+                  suggestions={[0]}
+                  step={0.1}
+                  unit="Å"
+                  defaultValue={0}
+                />
+                <SuggestedValueInput
+                  label="Center y"
+                  explanation="The search box's center along the receptor's y axis — set it to the pocket centroid; a DOCKSTRING pick or the 3D view below locates it."
+                  value={centerY}
+                  onChange={(next) => {
+                    if (next !== null) {
+                      setCenterY(next);
+                    }
+                  }}
+                  suggestions={[0]}
+                  step={0.1}
+                  unit="Å"
+                  defaultValue={0}
+                />
+                <SuggestedValueInput
+                  label="Center z"
+                  explanation="The search box's center along the receptor's z axis — set it to the pocket centroid; a DOCKSTRING pick or the 3D view below locates it."
+                  value={centerZ}
+                  onChange={(next) => {
+                    if (next !== null) {
+                      setCenterZ(next);
+                    }
+                  }}
+                  suggestions={[0]}
+                  step={0.1}
+                  unit="Å"
+                  defaultValue={0}
+                />
+                <SuggestedValueInput
+                  label="Size x"
+                  explanation="The search box's x edge length: it must enclose the ligand plus a few Å of padding — 18 Å focuses a small pocket, 30 Å is the DOCKSTRING standard."
+                  value={sizeX}
+                  onChange={(next) => {
+                    if (next !== null) {
+                      setSizeX(next);
+                    }
+                  }}
+                  suggestions={[18, 22.5, 30]}
+                  step={0.5}
+                  unit="Å"
+                  defaultValue={22.5}
+                />
+                <SuggestedValueInput
+                  label="Size y"
+                  explanation="The search box's y edge length: it must enclose the ligand plus a few Å of padding — 18 Å focuses a small pocket, 30 Å is the DOCKSTRING standard."
+                  value={sizeY}
+                  onChange={(next) => {
+                    if (next !== null) {
+                      setSizeY(next);
+                    }
+                  }}
+                  suggestions={[18, 22.5, 30]}
+                  step={0.5}
+                  unit="Å"
+                  defaultValue={22.5}
+                />
+                <SuggestedValueInput
+                  label="Size z"
+                  explanation="The search box's z edge length: it must enclose the ligand plus a few Å of padding — 18 Å focuses a small pocket, 30 Å is the DOCKSTRING standard."
+                  value={sizeZ}
+                  onChange={(next) => {
+                    if (next !== null) {
+                      setSizeZ(next);
+                    }
+                  }}
+                  suggestions={[18, 22.5, 30]}
+                  step={0.5}
+                  unit="Å"
+                  defaultValue={22.5}
+                />
               </div>
             </CardContent>
           </Card>
@@ -3030,7 +3081,12 @@ export function DockingPage() {
             <CardHeader>
               <CardTitle className="text-base">Docking parameters</CardTitle>
               <CardDescription>
-                The `DockRequest` bounds, verbatim from the route.
+                The engine, search depth, and run limits for one dock
+                request — every pose&apos;s affinity comes from the chosen
+                engine&apos;s own scoring function (Vina reports kcal/mol;
+                AutoDock4 scores through its grid maps). The numeric
+                bounds are the `DockRequest` route&apos;s, mirrored
+                verbatim.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -3114,63 +3170,86 @@ export function DockingPage() {
                     </span>
                   ) : null}
                 </label>
-                <label className="flex flex-col gap-1">
-                  exhaustiveness (1–64)
-                  <input
-                    type="number"
-                    min={1}
-                    max={64}
-                    value={exhaustiveness}
-                    onChange={(event) =>
-                      setExhaustiveness(Number(event.target.value))
+                {/* part23 Stage D §6.3/§6.4 — the dock lane's search-depth
+                    knob rides the shared SuggestedValueInput; the range is
+                    the route's own declaration (routes/docking.py:
+                    `exhaustiveness: int = Field(default=8, ge=1, le=64)`),
+                    mirrored verbatim. The form always sends a number, so a
+                    null (the field emptied) keeps the previous value — the
+                    dock and campaign payloads are unchanged. */}
+                <SuggestedValueInput
+                  label="Exhaustiveness"
+                  explanation="How many independent docking searches run per ligand; higher values explore more poses at proportional runtime."
+                  value={exhaustiveness}
+                  onChange={(value) => {
+                    if (value !== null) {
+                      setExhaustiveness(value);
                     }
-                    className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
-                  />
-                </label>
-                <label className="flex flex-col gap-1">
-                  num modes (1–36)
-                  <input
-                    type="number"
-                    min={1}
-                    max={36}
-                    value={numModes}
-                    onChange={(event) => setNumModes(Number(event.target.value))}
-                    className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
-                  />
-                </label>
-                <label className="flex flex-col gap-1">
-                  workers (1–16)
-                  <input
-                    type="number"
-                    min={1}
-                    max={16}
-                    value={workers}
-                    onChange={(event) => setWorkers(Number(event.target.value))}
-                    className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
-                  />
-                </label>
-                <label className="flex flex-col gap-1">
-                  seed
-                  <input
-                    type="number"
-                    min={0}
-                    value={dockSeed}
-                    onChange={(event) => setDockSeed(Number(event.target.value))}
-                    className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
-                  />
-                </label>
-                <label className="flex flex-col gap-1">
-                  timeout s (0–7200)
-                  <input
-                    type="number"
-                    min={1}
-                    max={7200}
-                    step={60}
-                    value={timeoutS}
-                    onChange={(event) => setTimeoutS(Number(event.target.value))}
-                    className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
-                  />
-                </label>
+                  }}
+                  suggestions={[8, 16, 32, 64]}
+                  min={1}
+                  max={64}
+                  integer
+                  defaultValue={8}
+                />
+                {/* part23 Stage D §6.3 — the remaining dock-form numerics
+                    ride the shared SuggestedValueInput; every range is the
+                    route's own declaration (routes/docking.py), mirrored
+                    verbatim; a null (emptied) keeps the previous value —
+                    the payloads are unchanged. */}
+                <SuggestedValueInput
+                  label="Num modes"
+                  explanation="Docking poses to keep per ligand; the ranked list feeds the score table and the PLIF analysis."
+                  value={numModes}
+                  onChange={(value) => {
+                    if (value !== null) setNumModes(value);
+                  }}
+                  suggestions={[1, 9, 20]}
+                  min={1}
+                  max={36}
+                  integer
+                  defaultValue={9}
+                />
+                <SuggestedValueInput
+                  label="Workers"
+                  explanation="Parallel dock processes; the backend's own parallelism policy clamps the effective count to the machine."
+                  value={workers}
+                  onChange={(value) => {
+                    if (value !== null) setWorkers(value);
+                  }}
+                  suggestions={[1, 2, 4]}
+                  min={1}
+                  max={16}
+                  integer
+                  defaultValue={1}
+                />
+                <SuggestedValueInput
+                  label="Seed"
+                  explanation="The docking RNG seed; fixing it makes pose ranking reproducible across runs."
+                  value={dockSeed}
+                  onChange={(value) => {
+                    if (value !== null) setDockSeed(value);
+                  }}
+                  suggestions={[0, 42, 123]}
+                  min={0}
+                  integer
+                  defaultValue={0}
+                />
+                <SuggestedValueInput
+                  label="Timeout s"
+                  explanation="Wall-clock ceiling per dock run; the run aborts honestly instead of hanging the job queue."
+                  value={timeoutS}
+                  onChange={(value) => {
+                    if (value !== null) setTimeoutS(value);
+                  }}
+                  suggestions={[600, 1800, 3600]}
+                  min={1}
+                  max={7200}
+                  step={60}
+                  unit="s"
+                  integer
+                  defaultValue={3600}
+                />
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-3">
                 <Button

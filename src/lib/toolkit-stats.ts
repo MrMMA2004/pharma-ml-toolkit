@@ -353,7 +353,14 @@ export const SHIPPED_TEST_COUNT = 8991;
     PlotlyFigure + EvaluationCharts interaction contracts, the
     box-first GridBoxViewer suite] over 103 files) -- the full suite
     re-measured live at the r404 terminal, twice (735/735). */
-export const SHIPPED_COMPONENT_TEST_COUNT = 735;
+/*  r405 re-true (measurement-last): 735 -> 796 (+61 = the part23 Stage-D
+    additions: the SuggestedValueInput suite (10), the MineralMark suite
+    (4), the MD suggested-analysis lane (+2), the stage_d_width_guard
+    (5), and the per-workspace Stage-D wiring lanes across
+    ML/DL/Docking/Generative/Datasets/Introduction with their
+    label-assertion updates) over 118 files -- the full suite
+    re-measured live at the r405 terminal (796/796). */
+export const SHIPPED_COMPONENT_TEST_COUNT = 796;
 
 /*  r366 re-true: the vitest suite re-measured live at the r365
     terminal -- 346/346 over 39 files (54.36s). The r361-era pin 337
@@ -623,7 +630,13 @@ export const SHIPPED_COMPONENT_TEST_COUNT = 735;
     PART23_CHART_INTEGRATION_MATRIX.md deliverable + the eight r404
     browser-evidence captures - the relocated ChemFigureFamilies test);
     the replica walk re-measured live at the r404 terminal. */
-export const SHIPPED_FILE_COUNT = 2037;
+/*  r405 re-true (measurement-last): 2,037 -> 2,057 (+20 = the part23
+    Stage-D additions: docs/QA/PART23_STAGE_D_BASELINE_AND_ACCEPTANCE.md,
+    the MineralMark component + suite, the SuggestedValueInput component
+    + suite, the per-workspace Stage-D test lanes, the Stage-D width
+    guard, and the favicon.svg identity carrier); the replica walk
+    re-measured live at the r405 terminal (2,057 / 647,348). */
+export const SHIPPED_FILE_COUNT = 2057;
 
 /*  r399 re-true (measurement-last, the batch-2 round's final
     measurement, twice-verified): 2,029 -> 2,015 -- the walk now
@@ -1003,7 +1016,13 @@ export const SHIPPED_FILE_COUNT = 2037;
     pins, the census regeneration; the .tsx chart work rides the
     component-test pin, not the line walk); the replica walk
     re-measured live at the r404 terminal. */
-export const SHIPPED_SOURCE_LINES = 646949;
+/*  r405 re-true (measurement-last): 646,949 -> 647,348 (+399 = the
+    part23 Stage-D viewable content: the Stage-D baseline/QA record, the
+    MineralMark + SuggestedValueInput components and their lanes, the
+    per-workspace wiring with its explanations, the CHANGELOG entry, the
+    trued pins, the census regeneration); the replica walk re-measured
+    live at the r405 terminal. */
+export const SHIPPED_SOURCE_LINES = 647348;
 
 /*  r366-continuation re-true (measurement-last): the firing's
     close-out correction (the drift-guard figure 202 -> 130 and the

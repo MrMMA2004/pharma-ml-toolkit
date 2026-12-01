@@ -9,7 +9,7 @@ import type { WorkspaceEntry } from "@/app/workspaces";
  */
 export function WorkspaceShell({ entry }: { entry: WorkspaceEntry }) {
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10">
+    <div className="mx-auto max-w-screen-2xl px-4 py-10 sm:px-6 lg:px-8">
       <h1 className="text-2xl font-bold tracking-tight text-[var(--color-foreground)]">
         {entry.label}
       </h1>

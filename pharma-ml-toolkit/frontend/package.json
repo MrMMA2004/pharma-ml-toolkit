@@ -1,8 +1,8 @@
 {
   "name": "pharmaml-studio-frontend",
   "private": true,
-  "version": "1.2.274",
-  "description": "PharmaML Studio \u2014 the offline React + TypeScript SPA (part11 Phase Three). Production builds are static assets loaded by the Tauri 2 host through WebView2; no dev server, no remote URL, no CDN.",
+  "version": "1.2.275",
+  "description": "PharmaML Studio — the offline React + TypeScript SPA (part11 Phase Three). Production builds are static assets loaded by the Tauri 2 host through WebView2; no dev server, no remote URL, no CDN.",
   "type": "module",
   "scripts": {
     "dev": "vite --port 5174",
@@ -14,6 +14,8 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@fontsource/ibm-plex-sans": "^5.3.0",
+    "@fontsource/jetbrains-mono": "^5.3.0",
     "@radix-ui/react-tabs": "^1.1.13",
     "@tauri-apps/api": "^2.12.5",
     "class-variance-authority": "^0.7.1",

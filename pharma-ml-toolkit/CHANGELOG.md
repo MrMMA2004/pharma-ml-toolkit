@@ -1,3 +1,90 @@
+## [1.2.275] — 2026-12-02 — round 405 (MASTER_PROMPT part23: Stage D — the UI/UX and branding round)
+
+- **§7.1/§7.2 the authoritative visual identity, corrected at the source of
+  truth**: `upload/Design System.svg` (19.9 MB, the "Mineral" canvas) verified
+  vector-only and self-identifying; the brand mark is the canvas bowtie — two
+  apex-joined triangles, one path, stroke exactly 10% of glyph width, drawn
+  teal `#076F73` on light surfaces and turquoise `#79D9CF` on ink surfaces —
+  extracted by a full-canvas DOM audit of all 35 teal-stroked paths (the
+  first tracing of the interrupted concurrent session had approximated the
+  mark as bars + diagonals; a geometry that exists nowhere on the canvas —
+  corrected at reconciliation with the extraction evidence in the component
+  doc-comment). `MineralMark` (the shared component), the pre-React splash
+  in `index.html`, the `StartupGate` connecting surface, the favicon, and the
+  regenerated `logo_1024.png` + 7-layer `pharmaml.ico` (16/24/32/48/64/128/256,
+  alpha-masked rounded tile, the dark-surface pairing) all carry the bowtie.
+- **§7.2 the theme re-derived hex-exact from the canvas** (architecture
+  preserved, values corrected): light `#F4F7F8` page / white cards / ink
+  `#14232C` text / slate `#4D6572` secondary; dark ink ramp `#0D1B23`–`#263A45`
+  with `#EAF0F2` foreground; primary `#076F73`, accent `#E3F3F1`/`#06494E`,
+  danger `#B33840`, borders `#CCD8DE`, `--radius` 10 px → **6 px** (the
+  canvas's own rule); the chart palette re-derived to the canvas's Okabe-Ito
+  categorical set (data never borrows the action teal); **IBM Plex Sans +
+  JetBrains Mono bundled offline** via @fontsource (OFL, CSP `font-src 'self'`
+  respected — no remote fetch, ever).
+- **§6.2 the whitespace repair**: the app shell header, the workspace nav,
+  and all nine workspace main containers widened from `max-w-7xl`/`max-w-5xl`
+  (1280/1024 px — ≈320–448 px blank gutters at 1440p+) to
+  **`max-w-screen-2xl` with fluid padding** (`px-4 sm:px-6 lg:px-8`); inner
+  prose lanes keep a readable measure; the parameter tables, the nine-card
+  directory, and the artifact galleries moved to responsive grids
+  (`grid-cols-1 md:grid-cols-2 xl:grid-cols-3`).
+- **§6.3 `SuggestedValueInput` — the canonical editable input**: label ·
+  one-line scientific explanation · default · suggested values · valid range
+  (+ unit) · honest validation (`aria-invalid` + the range message; the value
+  is never silently discarded; the owning lane blocks on invalid). Wired
+  across the workspaces with **every bound mirrored from the backend's
+  pydantic schemas** (never invented): ML stage-4 (CV folds 3/5/10 at the
+  schema's 2–10; seed; held-out size) + the four params tables (35 fields —
+  repurposing, drug response, pharmacogenomics, multiobjective); DL (epochs,
+  batch size, learning rate in log space); Docking (the grid-box family +
+  exhaustiveness 8/16/32/64; the Stage-C spacing contract preserved under
+  the shared component); MD (the analysis-window options); Datasets (the
+  descriptor `nBits` at the Stage-B 33–16384); PKPD, Generative, and the
+  Visualization stat lane (whis/n_boot/seed at the route's own bounds).
+  Custom typed values always ride through to the payload verbatim.
+- **§6.4 one concise scientific explanation per important section, tool, and
+  parameter group** across all nine workspaces (what the calculation does /
+  why it is used / what the output means — 1–3 sentences, no filler): the
+  35 ML parameter fields that previously carried bare range labels, the DL
+  monitor/visualize lanes, the Visualization stat-kind and family one-liners
+  (wording verified against `statplots.py`), the artifact-gallery provenance
+  line, and the nine Introduction workspace purposes.
+- **§6.1 the nine-workspace structure audit** (docs/QA/
+  PART23_STAGE_D_BASELINE_AND_ACCEPTANCE.md §D.5): lane sequence, progression,
+  grouping, labels, loading/error states, dead controls, inputs-on-failure —
+  **PASS for all nine** with two recorded nuances (the ML/DL registry fetch
+  interim; the generative §6.2/§6.3 items carried by its agent at close-out);
+  the honest `describeError` unwrapping fix for the Introduction restore lane.
+- **§7.3 the EXE/MSI binary inspection stays honestly BLOCKED** (no Windows
+  runner in this environment — the exact missing evidence list is recorded in
+  §D.6; it rides the Windows release workflow). What is verifiable here is
+  done: the 7-layer ICO verified by re-reading the layer table, the
+  Tauri + Inno icon references confirmed against the regenerated assets.
+- **The latent r404 notebook miss caught and closed**: all 8 example
+  notebooks still printed 1.2.273 against the 1.2.274 tree (the r404 ship
+  never re-executed them) — re-executed at 1.2.275 (317 s, zero
+  error-outputs, zero home-path survivors), the 7 `_no_output` twins
+  stripped, the freshness + variants suites green.
+- **The gates**: vitest **796/796 over 118 files** (+61 Stage D over the
+  r404 735/103); frontend `tsc` 0 errors; ruff whole-tree green; mypy clean
+  over 319 files; collection **8,991 / 520 unchanged** (Stage D adds
+  vitest-only coverage); the ten-chunk gate green per-leg after the
+  dispositions — the two notebook legs re-run green at the ship version, the
+  r-z web-parity failure the known root-node_modules reaper class (green on
+  the one-call install+re-run, the r389–r404 precedent; the reaper struck
+  repeatedly mid-round — the dev daemon and the parity leg each restored in
+  one-call windows).
+- **The dual-session absorption**: a concurrent writer session executed the
+  same Stage-D directive in parallel (the shell/token/font/primitive base +
+  the docking/md/datasets/pkpd/generative feature lanes); its artifacts were
+  absorbed and completed at this close-out per the r304/r399/r400 precedent,
+  with the mark-geometry defect corrected at source and the width/padding
+  alignment finished across the shell.
+- NO release fired (part23 Stage F requires explicit authorization;
+  v1.2.265 stands published); the Windows-only and GPU-hardware acceptance
+  legs stay honestly BLOCKED.
+
 ## [1.2.274] — 2026-12-01 — round 404 (MASTER_PROMPT part23: Stage C — the visualization correctness)
 
 - **§4.1 the Grid Box 3D view repaired at the defect the directive named**

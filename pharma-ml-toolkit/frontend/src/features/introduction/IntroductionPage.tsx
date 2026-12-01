@@ -18,7 +18,7 @@ import { DatabasePreferences } from "@/components/system/DatabasePreferences";
 import { DiagnosticsCard } from "@/components/system/DiagnosticsCard";
 import { JobCenterCard } from "@/components/system/JobCenterCard";
 import { StartupRecoveryNotice } from "@/components/system/StartupRecoveryNotice";
-import { WORKSPACES } from "@/app/workspaces";
+import { WORKSPACES, type WorkspaceId } from "@/app/workspaces";
 import { ApiError } from "@/services/api/client";
 import { artifactsApi } from "@/services/artifacts/client";
 import type { ArtifactView } from "@/services/artifacts/client";
@@ -36,7 +36,10 @@ import {
  * areas, the general workflow, the offline nature and the local
  * backend architecture. It must NOT become a second dashboard of nine
  * large duplicate workspace cards — the workspace list below is a
- * concise directory (label + one line), not a card grid.
+ * concise directory (label + one line), not a card grid. (part23
+ * Stage D §6.2: the directory is laid out on a responsive 1/2/3-column
+ * grid so wide canvases are used — the entries stay compact directory
+ * rows, never large cards.)
  *
  * (part12 Phase 3) The page now also carries the ONE live surface it
  * always claimed: the studio database card below fetches the real
@@ -44,9 +47,41 @@ import {
  * the backup/restore routes — before this, "backup and restore built
  * in" was a description with no GUI consumer anywhere in the app.
  */
+
+/**
+ * part23 Stage D §6.4 — the nine workspaces' one-line scientific
+ * purposes: what each workspace computes and what its main output
+ * means (the directory's arrow-sequence summary states the lane
+ * order; this line states the science). One sentence each, no
+ * filler, aligned with the backend's own module docstrings.
+ */
+const WORKSPACE_PURPOSE: Record<WorkspaceId, string> = {
+  introduction:
+    "This page — the studio's purpose, its architecture and its live system surfaces (database, jobs, diagnostics).",
+  datasets:
+    "Curates the molecular table every model reads: validation, cleaning, RDKit descriptors and fingerprints, feature selection and leakage-audited splits.",
+  "machine-learning":
+    "Classical QSAR — scikit-learn regression/classification over molecular descriptors, with cross-validated hyperparameter search, applicability-domain checks and per-feature attributions.",
+  "deep-learning":
+    "Neural-network QSAR over the same featurized tables — configurable architecture, live train/validation loss curves and checkpointed models.",
+  "generative-ai":
+    "De novo molecular design: seeded generative methods propose structures under property constraints, then every proposal is revalidated computationally before ranking.",
+  "molecular-docking":
+    "Pose prediction — prepared ligands are docked into a receptor binding site and engine-scored, then binding poses and residue interactions are inspected.",
+  pkpd:
+    "Pharmacokinetic/pharmacodynamic modeling: compartment models fit to concentration–time data, with diagnostics and exposure metrics such as AUC and Cmax.",
+  "molecular-dynamics":
+    "Post-simulation trajectory analysis — RMSD, RMSF, radius of gyration, hydrogen bonds — over an existing topology/trajectory (analysis, not simulation).",
+  visualization:
+    "General-purpose figures over pasted data or the session's registered artifacts: descriptive statistics, interactive HTML figures, table exports and HTML reports.",
+};
+
 export function IntroductionPage() {
+  // part23 Stage D §6.2 — the Mineral width: max-w-screen-2xl (1536 px)
+  // with fluid padding matching the app shell; the prose lanes below
+  // keep their own readable measure (max-w-3xl).
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10">
+    <div className="mx-auto max-w-screen-2xl px-4 py-10 sm:px-6 lg:px-8">
       <div className="max-w-3xl">
         <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-muted)] px-3 py-1 text-xs font-medium text-[var(--color-muted-foreground)]">
           <WifiOff aria-hidden className="h-3.5 w-3.5" />
@@ -111,26 +146,37 @@ export function IntroductionPage() {
           from data to insight. Each workspace exposes its complete
           backend configuration; work continues in later campaign rows.
         </p>
-        <ol className="mt-6 divide-y divide-[var(--color-border)] overflow-hidden rounded-lg border border-[var(--color-border)] bg-[var(--color-card)]">
+        {/* part23 Stage D §6.2 — the directory grid: 1 column at
+            phone widths, 2 at ≥768 px, 3 at ≥1280 px, separated by 1 px
+            rules (the gap-px + border-colored container) so the nine
+            compact rows stay a directory, never large duplicate cards.
+            §6.4 — each entry carries its one-line scientific purpose
+            under the lane-sequence summary. */}
+        <ol className="mt-6 grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-[var(--color-border)] bg-[var(--color-border)] md:grid-cols-2 xl:grid-cols-3">
           {WORKSPACES.map((workspace, index) => (
-            <li key={workspace.id} className="flex gap-4 px-5 py-4">
-              <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[var(--color-muted)] text-xs font-semibold text-[var(--color-muted-foreground)]">
-                {index + 1}
-              </span>
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="font-medium text-[var(--color-foreground)]">
-                    {workspace.label}
-                  </span>
-                  {workspace.state === "shell" ? (
-                    <span className="rounded-full bg-[var(--color-muted)] px-2 py-0.5 text-[11px] font-medium text-[var(--color-muted-foreground)]">
-                      workflow row queued
+            <li key={workspace.id} className="bg-[var(--color-card)] px-5 py-4">
+              <div className="flex gap-3">
+                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[var(--color-muted)] text-xs font-semibold text-[var(--color-muted-foreground)]">
+                  {index + 1}
+                </span>
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-medium text-[var(--color-foreground)]">
+                      {workspace.label}
                     </span>
-                  ) : null}
+                    {workspace.state === "shell" ? (
+                      <span className="rounded-full bg-[var(--color-muted)] px-2 py-0.5 text-[11px] font-medium text-[var(--color-muted-foreground)]">
+                        workflow row queued
+                      </span>
+                    ) : null}
+                  </div>
+                  <p className="mt-1 text-sm leading-relaxed text-[var(--color-muted-foreground)]">
+                    {workspace.summary}
+                  </p>
+                  <p className="mt-1 text-xs leading-relaxed text-[var(--color-muted-foreground)]">
+                    {WORKSPACE_PURPOSE[workspace.id]}
+                  </p>
                 </div>
-                <p className="mt-1 text-sm leading-relaxed text-[var(--color-muted-foreground)]">
-                  {workspace.summary}
-                </p>
               </div>
             </li>
           ))}
@@ -198,6 +244,23 @@ function JobStateChip({ state }: { state: string }) {
 
 function _errorMessage(err: unknown): string {
   if (err instanceof ApiError) {
+    // part23 Stage D §6.1 — surface the backend's own detail (the
+    // FastAPI {"detail": …} envelope), never a bare "API 503"; the
+    // visualization workspace's describeError rides the same rule
+    const detail = err.detail;
+    if (
+      typeof detail === "object" &&
+      detail !== null &&
+      "detail" in detail &&
+      typeof (detail as Record<string, unknown>)["detail"] === "string"
+    ) {
+      return `The backend answered ${err.status}: ${
+        (detail as Record<string, string>)["detail"]
+      }`;
+    }
+    if (typeof detail === "string") {
+      return `The backend answered ${err.status}: ${detail}`;
+    }
     return `The backend answered ${err.status}: ${err.message}`;
   }
   return err instanceof Error ? err.message : String(err);

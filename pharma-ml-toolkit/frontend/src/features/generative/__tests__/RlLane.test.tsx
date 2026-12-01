@@ -158,10 +158,13 @@ describe("the GEN-3 RL lane of the Generative workspace", () => {
       "the engine's own (on-the-fly, DEFAULT_CORPUS)",
       "smiles-prior · 10 SMILES",
     ]);
-    expect(screen.getByLabelText("rl iterations")).toBeInTheDocument();
-    expect(screen.getByLabelText("rl batch")).toBeInTheDocument();
-    expect(screen.getByLabelText("rl seed")).toBeInTheDocument();
-    expect(screen.getByLabelText("rl top_n")).toBeInTheDocument();
+    // part23 Stage D §6.3 — the RL knobs ride the shared
+    // SuggestedValueInput (the display labels are the accessible
+    // names now)
+    expect(screen.getByLabelText("RL iterations")).toBeInTheDocument();
+    expect(screen.getByLabelText("RL batch size")).toBeInTheDocument();
+    expect(screen.getByLabelText("RL seed")).toBeInTheDocument();
+    expect(screen.getByLabelText("RL top n")).toBeInTheDocument();
   });
 
   it("runs the RL optimization and renders the leaderboard + the step curve", async () => {

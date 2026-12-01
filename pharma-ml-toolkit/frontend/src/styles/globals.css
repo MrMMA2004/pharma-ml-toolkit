@@ -1,59 +1,74 @@
 @import "tailwindcss";
 
-/* part11 §10.3 — the Mineral Design System direction, preserved: the
-   established tokens from the shipped web console, re-expressed for
-   Tailwind v4. Light/dark via the `.dark` class (the Tauri host toggles
-   it; `prefers-color-scheme` is respected at first paint). */
+/* part11 §10.3 established the Mineral Design System direction for
+   Tailwind v4. part23 Stage D (§7.2) re-derived every token from the
+   authoritative source — upload/Design System.svg (the "Mineral" canvas,
+   direction 01/selected: cool mineral neutrals, deep teal #076F73 actions,
+   1 px rules, 6 px corners, IBM Plex Sans + JetBrains Mono). Light/dark
+   via the `.dark` class (the Tauri host toggles it; `prefers-color-scheme`
+   is respected at first paint). Every hex below is sampled from the
+   canvas itself (see docs/QA/PART23_STAGE_D_BASELINE_AND_ACCEPTANCE.md
+   §D.1.1 for the extraction); nothing here is invented. */
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --primary: oklch(0.596 0.145 163.225);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.596 0.145 163.225);
-  --radius: 0.625rem;
-  /* the scientific chart palette (charts read these in every workspace) */
-  --chart-1: oklch(0.596 0.145 163.225);
-  --chart-2: oklch(0.769 0.188 70.08);
-  --chart-3: oklch(0.645 0.246 16.439);
-  --chart-4: oklch(0.704 0.14 182.503);
-  --chart-5: oklch(0.553 0.016 285.938);
+  /* Mineral light: cool page #F4F7F8, white cards, ink #14232C text,
+     slate #4D6572 secondary, deep teal #076F73 actions. */
+  --background: #f4f7f8;
+  --foreground: #14232c;
+  --card: #ffffff;
+  --card-foreground: #14232c;
+  --muted: #eaf0f2;
+  --muted-foreground: #4d6572;
+  --primary: #076f73;
+  --primary-foreground: #f4f7f8;
+  --secondary: #eaf0f2;
+  --secondary-foreground: #14232c;
+  --accent: #e3f3f1;
+  --accent-foreground: #06494e;
+  --destructive: #b33840;
+  --border: #ccd8de;
+  --input: #dce6eb;
+  --ring: #076f73;
+  --radius: 0.375rem; /* the canvas: "6 px corners" (was 10 px) */
+  /* the scientific chart palette — the canvas's own categorical set is the
+     Okabe-Ito family (data ≠ actions: "semantic teal separates actions from
+     data"), so data traces never borrow the action teal */
+  --chart-1: #0072b2; /* blue */
+  --chart-2: #d55e00; /* vermillion */
+  --chart-3: #009e73; /* bluish green */
+  --chart-4: #cc79a7; /* reddish purple */
+  --chart-5: #5048a5; /* purple */
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.709 0 0);
-  --primary: oklch(0.696 0.17 162.48);
-  --primary-foreground: oklch(0.393 0.095 163.225);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.696 0.17 162.48);
-  --chart-1: oklch(0.696 0.17 162.48);
-  --chart-2: oklch(0.769 0.188 70.08);
-  --chart-3: oklch(0.645 0.246 16.439);
-  --chart-4: oklch(0.704 0.14 182.503);
-  --chart-5: oklch(0.553 0.016 285.938);
+  /* Mineral dark: the canvas ink ramp (#0D1B23 page → #14232C cards →
+     #1B2C35 muted → #263A45 rules), foreground #EAF0F2, the turquoise
+     #79D9CF highlight as the action color (the dark shell's mark and
+     active-nav treatment), solid cool rules instead of translucent ones. */
+  --background: #0d1b23;
+  --foreground: #eaf0f2;
+  --card: #14232c;
+  --card-foreground: #eaf0f2;
+  --muted: #1b2c35;
+  --muted-foreground: #a9bcc6;
+  --primary: #79d9cf;
+  --primary-foreground: #052a2e;
+  --secondary: #1b2c35;
+  --secondary-foreground: #eaf0f2;
+  --accent: #263a45;
+  --accent-foreground: #eaf0f2;
+  --destructive: #d24952;
+  --border: #263a45;
+  --input: #1b2c35;
+  --ring: #79d9cf;
+  /* the categorical data palette is theme-independent (the Okabe-Ito set
+     is CVD-safe on both surfaces by design) */
+  --chart-1: #0072b2;
+  --chart-2: #d55e00;
+  --chart-3: #009e73;
+  --chart-4: #cc79a7;
+  --chart-5: #5048a5;
 }
 
 /* part16 §10 — the Phase-7 settings lane: the colorblind-safe chart
@@ -64,6 +79,11 @@
    Source order puts this AFTER .dark so the CVD palette wins the
    chart vars in both themes (the Okabe-Ito set is theme-independent
    by design). */
+/* part16 §10 introduced this opt-in CVD lane; part23 Stage D made the
+   DEFAULT palette the canvas's Okabe-Ito family, so the class is now an
+   honest alias (the settings toggle still applies it and the values it
+   asserts are still CVD-safe — but data charts are categorical by default
+   in both themes). Kept for settings-lane compatibility. */
 .charts-cvd {
   --chart-1: #0072b2; /* Okabe-Ito blue */
   --chart-2: #e69f00; /* orange */
@@ -102,6 +122,14 @@ html[data-density="compact"] {
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
+  /* the canvas pairs IBM Plex Sans (UI) + JetBrains Mono (molecular
+     strings, technical labels); both bundled via @fontsource (OFL),
+     imported in main.tsx; the system stacks only cover the offline
+     fallback window before the woff2 assets resolve */
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo,
+    monospace;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -110,9 +138,7 @@ html[data-density="compact"] {
 body {
   background: var(--color-background);
   color: var(--color-foreground);
-  font-family:
-    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
-    "Helvetica Neue", Arial, sans-serif;
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
 }
 

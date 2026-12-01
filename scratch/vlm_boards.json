@@ -1,0 +1,28 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "# Mineral Design System — Factual Description\n\n## 1) Logo mark / icon geometry\n\n- **Top-left brand mark:** a small square icon containing an **X-shaped / diagonal cross** (two intersecting diagonal strokes forming an \"X\"), rendered in **teal (~#076F73)** on a light background; in dark mode the same X mark appears in teal on the dark surface. Wordmark \"PharmaML Studio\" sits beside it in bold sans, with a small teal label (\"Research workspace\") to the right.\n- **Card icons:** each capability card has a small line-style (stroke, not filled) icon, e.g., grid/table icons for Datasets, bar-chart icon for Machine Learning, network/branch icon for Deep Learning, asterisk/starburst for Generative AI, flask/lockup for Molecular Docking, waveform for PK/PD, wave/pulse for Molecular Dynamics, plot icon for Visualization — all thin 1px-style monochrome strokes matching text color.\n- No elaborate logotype; the mark is purely geometric — a square tile + X glyph.\n\n## 2) UI design language\n\n- **Cards:** flat surfaces, no shadows (spec explicitly: \"flat surfaces; 1 px separators\"), **1 px borders** in a light gray (#CCD8DE), **6 px corner radius**, subtle hover arrow affordance (chevron → in card top-right). Three-column card grid on the home (\"nine-card-first\").\n- **Buttons/controls:** compact **36 px default control height** (28 px compact/toolbar), flat teal fill (#076F73) for primary actions; text + arrow (→) links inside banners (\"Configure model → Run analysis\"). Focus = 2 px ring with 2 px offset.\n- **Spec values:** Spacing scale 4/8/12/16/20/24/32/40/48/64; Radius 4 px input / 6 px button+card / 8 px dialog; tables 32 px rows default / 28 dense; canvas margins 24 (16 compact); forms use label-above inputs, min field width 220; motion 120 ms hover / 160 ms nav.\n- Type ramp: 26 page title / 18 section / 16 card title / 14 body / 13 label / 12 metadata & technical. IBM Plex Sans + JetBrains Mono (technical strings, e.g., SMILES, in mono).\n\n## 3) Navigation layout\n\n- **Left sidebar** (~2 columns of nav on desktop): top app bar spans full width containing the logo, search field (\"Search capabilities, datasets, commands — Ctrl K\"), Docs badge, bell/help icons, and \"Local session\" indicator.\n- **Sidebar sections:** \"WORKSPACE\" (Home, Datasets, Machine Learning, Job Center — Home highlighted with a subtle tinted bar and teal icon), then \"SESSION\" metadata (Kinase discovery / Local project / v1.2.201), with help links pinned at bottom.\n- **Content area:** breadcrumb \"Home\", page title, then a 3×3 grid of capability cards; footer status bar at bottom (\"Local session ready · No unsaved changes … Python environment not checked · 2 background jobs\"). Advanced navigation (Workspaces) is optional/collapsed.\n\n## 4) Key colors (from the foundations board)\n\n- bg/canvas **#F4F7F8**; bg/surface & elevated **#FFFFFF**; bg/subtle **#EAF0F2**\n- text/primary **#14232C**; text/secondary **#406572**\n- border/default **#CCD8DE**; focus ring / action/primary **teal #076F73**\n- status: success **#246C48**, warning **#805400**, error **#B33840**\n- data palette (Okabe–Ito-derived, separate from UI teal): blue **#0072B2**, orange **#D55E00**, green **#009E73**, purple **#CC79A7**\n- Dark theme: near-black canvas (~#0D1620), teal accents, dark \"Catalyst\" variant uses navy frame with lime (#0E84B \"electric lime\" noted, rendered lime-yellow text on navy)\n- The two \"Model Analysis\" hero swatches: Mineral = solid teal **#076F73**; Spectral alternative = indigo/purple (~#5B4BC4) on warm cream paper.",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1796150400,
+  "id": "20261202023941633ac5330c264acc",
+  "model": "glm-5.3-flash",
+  "object": "chat.completion",
+  "request_id": "20261202023941633ac5330c264acc",
+  "usage": {
+    "completion_tokens": 941,
+    "completion_tokens_details": {
+      "reasoning_tokens": 1
+    },
+    "prompt_tokens": 7186,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 8127
+  }
+}

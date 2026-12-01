@@ -353,18 +353,18 @@ def test_dock_request_fields_mirror_the_backend() -> None:
         "the client's engine vocabulary drifted from the route's literal"
     )
     # the numeric bounds the page's labels mirror, straight off the route
-    label_bounds: dict[str, tuple[str, str]] = {}
-    for field, label in (
-        ("exhaustiveness", "exhaustiveness"),
-        ("num_modes", "num modes"),
-        ("workers", "workers"),
+    label_bounds: dict[str, tuple[str, str, str]] = {}
+    for field, label, jsx_label in (
+        ("exhaustiveness", "exhaustiveness", "Exhaustiveness"),
+        ("num_modes", "num modes", "Num modes"),
+        ("workers", "workers", "Workers"),
     ):
         match = re.search(
             rf"{field}:\s*int\s*=\s*Field\(default=(\d+),\s*ge=(\d+),\s*le=(\d+)\)",
             route_src,
         )
         assert match is not None, f"the {field} bounds vanished from the route"
-        label_bounds[label] = (match.group(2), match.group(3))
+        label_bounds[label] = (match.group(2), match.group(3), jsx_label)
     timeout = re.search(
         r"timeout_s:\s*float\s*=\s*Field\(default=([\d.]+),\s*gt=([\d.]+),\s*le=([\d.]+)\)",
         route_src,
@@ -374,10 +374,24 @@ def test_dock_request_fields_mirror_the_backend() -> None:
     timeout_le_label = (
         str(int(timeout_le)) if timeout_le.is_integer() else str(timeout_le)
     )
-    label_bounds["timeout s"] = ("0", timeout_le_label)
-    for label, (ge, le) in label_bounds.items():
-        assert f"{label} ({ge}–{le})" in page, (
-            f"the page's {label} bound drifted from the route's ge/le ({ge}/{le})"
+    # gt=0 is exclusive: the smallest integer the form can send is 1 — the
+    # part23 Stage D wiring mirrors that honestly (the old label's "0" was
+    # the route's bound verbatim, but 0 was never a sendable value).
+    label_bounds["timeout s"] = ("1", timeout_le_label, "Timeout s")
+    # part23 Stage D §6.3: the dock form's numerics ride the shared
+    # SuggestedValueInput; each wiring's min/max props must mirror the
+    # route's ge/le verbatim (the page segment after the label carries
+    # them, e.g. min={1} max={36}).
+    for label, (ge, le, jsx_label) in label_bounds.items():
+        anchor = page.find(f'label="{jsx_label}"')
+        assert anchor != -1, (
+            f"the page's {label} field lost its SuggestedValueInput wiring "
+            f"(label=\"{jsx_label}\" not found)"
+        )
+        segment = page[anchor : anchor + 700]
+        assert f"min={{{ge}}}" in segment and f"max={{{le}}}" in segment, (
+            f"the page's {label} min/max drifted from the route's ge/le "
+            f"({ge}/{le})"
         )
     # the box defaults the page's grid inputs carry, verbatim
     center = re.search(

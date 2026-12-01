@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DemoDataSection } from "@/components/demo/DemoDataSection";
+import { SuggestedValueInput } from "@/components/inputs/SuggestedValueInput";
 import { HelpTerm } from "@/components/help/HelpTerm";
 import {
   ReinforceLane,
@@ -202,23 +203,169 @@ const REPURPOSING_DEFAULTS: RepurposingParams = {
   profiles: 3,
 };
 
-/** The stage's numeric controls — labels state the route's own bounds. */
-const RP_FIELDS: readonly {
-  key: keyof RepurposingParams;
-  label: string;
-  step: number;
-}[] = [
-  { key: "n_cells", label: "cells (4–40)", step: 1 },
-  { key: "n_drugs", label: "drugs (3–30)", step: 1 },
-  { key: "n_features", label: "features (2–20)", step: 1 },
-  { key: "n_factors", label: "factors (1–10)", step: 1 },
-  { key: "lr", label: "lr (0.001–0.5)", step: 0.001 },
-  { key: "max_epochs", label: "epochs (1–1000)", step: 10 },
-  { key: "noise", label: "noise (0–2)", step: 0.05 },
-  { key: "observed", label: "observed (0.3–1)", step: 0.05 },
-  { key: "seed", label: "seed", step: 1 },
-  { key: "top_k", label: "top-k (1–10)", step: 1 },
-  { key: "profiles", label: "profiles (1–8)", step: 1 },
+/**
+ * part23 Stage D §6.3 — one parameter's full contract for the shared
+ * SuggestedValueInput: sentence-case label, one-line scientific
+ * explanation (§6.4), suggestion set, and the range mirrored from the
+ * route's own pydantic schema (never invented here).
+ */
+type ParamSpec<K extends string> = {
+  readonly key: K;
+  readonly label: string;
+  readonly explanation: string;
+  /** Suggested starting values — every one inside the mirrored range. */
+  readonly suggestions: readonly number[];
+  readonly step: number;
+  /** The backend schema's own inclusive bounds (omitted = none declared). */
+  readonly min?: number;
+  readonly max?: number;
+  readonly integer?: boolean;
+  /** The schema's own default, surfaced on the hint line and in the list. */
+  readonly defaultValue: number;
+};
+
+/**
+ * The repurposing stage's numeric controls. Every bound mirrors
+ * routes/repurposing.py RepurposingScreenRequest verbatim: n_cells
+ * `ge=4, le=_MAX_CELLS(40)`, n_drugs `ge=3, le=30`, n_features
+ * `ge=2, le=20`, n_factors `ge=1, le=10`, lr `ge=0.001, le=0.5`,
+ * max_epochs `ge=1, le=1000`, noise `ge=0, le=2.0`, observed
+ * `ge=0.3, le=1.0`, seed `ge=0, le=2147483647`, top_k `ge=1, le=10`,
+ * profiles `ge=1, le=8`. The continuous knobs (lr) carry a log-spaced
+ * suggestion set anchored on the route's own default (0.05) and the
+ * CaDRReS paper's runs (lr=0.01, f=10, 500 epochs — the registry's
+ * own note); the discrete ones anchor on the schema's endpoints.
+ */
+const RP_FIELDS: readonly ParamSpec<keyof RepurposingParams>[] = [
+  {
+    key: "n_cells",
+    label: "Cell lines",
+    explanation:
+      "Rows of the synthetic screen — each cell line contributes one genomic profile and one IC50 entry per drug.",
+    suggestions: [8, 12, 24, 40],
+    step: 1,
+    min: 4,
+    max: 40,
+    integer: true,
+    defaultValue: 12,
+  },
+  {
+    key: "n_drugs",
+    label: "Drugs",
+    explanation:
+      "Columns of the synthetic cell × drug IC50 matrix the recommender factorises.",
+    suggestions: [4, 8, 16, 30],
+    step: 1,
+    min: 3,
+    max: 30,
+    integer: true,
+    defaultValue: 8,
+  },
+  {
+    key: "n_features",
+    label: "Genomic features",
+    explanation:
+      "Baseline feature columns per cell line that drive the recommender's feature side.",
+    suggestions: [4, 6, 12, 20],
+    step: 1,
+    min: 2,
+    max: 20,
+    integer: true,
+    defaultValue: 6,
+  },
+  {
+    key: "n_factors",
+    label: "Latent factors",
+    explanation:
+      "Dimension of the shared cell–drug latent space the factorisation learns (the CaDRReS paper's f=10 runs sit at the cap).",
+    suggestions: [3, 5, 10],
+    step: 1,
+    min: 1,
+    max: 10,
+    integer: true,
+    defaultValue: 3,
+  },
+  {
+    key: "lr",
+    label: "Learning rate",
+    explanation:
+      "Step size of the matrix-factorisation gradient updates; the paper's runs used 0.01.",
+    suggestions: [0.001, 0.01, 0.05, 0.1],
+    step: 0.001,
+    min: 0.001,
+    max: 0.5,
+    defaultValue: 0.05,
+  },
+  {
+    key: "max_epochs",
+    label: "Max epochs",
+    explanation:
+      "Pass ceiling of the fit — training stops early once the observed RMSE stops improving.",
+    suggestions: [50, 100, 200, 500, 1000],
+    step: 10,
+    min: 1,
+    max: 1000,
+    integer: true,
+    defaultValue: 200,
+  },
+  {
+    key: "noise",
+    label: "Noise scale",
+    explanation:
+      "Standard deviation of the Gaussian noise mixed into the synthetic IC50 values — higher noise makes the recovery harder.",
+    suggestions: [0, 0.1, 0.3, 0.5, 1],
+    step: 0.05,
+    min: 0,
+    max: 2,
+    defaultValue: 0.3,
+  },
+  {
+    key: "observed",
+    label: "Observed share",
+    explanation:
+      "Fraction of cell–drug entries the fit sees; the rest are held out and predicted.",
+    suggestions: [0.3, 0.5, 0.8, 1],
+    step: 0.05,
+    min: 0.3,
+    max: 1,
+    defaultValue: 0.8,
+  },
+  {
+    key: "seed",
+    label: "Seed",
+    explanation:
+      "Fixes the screen's RNG so the same geometry and the same fit reproduce.",
+    suggestions: [0, 42, 123, 2024],
+    step: 1,
+    min: 0,
+    max: 2147483647,
+    integer: true,
+    defaultValue: 42,
+  },
+  {
+    key: "top_k",
+    label: "Top-k per profile",
+    explanation:
+      "Ranked candidates returned per cell profile, most sensitive (lowest predicted IC50) first.",
+    suggestions: [1, 5, 10],
+    step: 1,
+    min: 1,
+    max: 10,
+    integer: true,
+    defaultValue: 5,
+  },
+  {
+    key: "profiles",
+    label: "Profiles",
+    explanation:
+      "How many cell-line profiles get a ranked candidate table in the answer.",
+    suggestions: [1, 3, 8],
+    step: 1,
+    min: 1,
+    max: 8,
+    integer: true,
+    defaultValue: 3,
+  },
 ];
 
 /** The drug-response analyze's parameter block (the route's own defaults). */
@@ -254,25 +401,170 @@ const DRUG_RESPONSE_DEFAULTS: DrugResponseParams = {
   n_folds: 3,
 };
 
-/** The stage's numeric controls — labels state the route's own bounds. */
-const DR_FIELDS: readonly {
-  key: keyof DrugResponseParams;
-  label: string;
-  step: number;
-}[] = [
-  { key: "n_cells", label: "cells (4–40)", step: 1 },
-  { key: "n_drugs", label: "drugs (2–30)", step: 1 },
-  { key: "n_features", label: "features (2–20)", step: 1 },
-  { key: "n_factors", label: "factors (1–10)", step: 1 },
-  { key: "lr", label: "lr (0.001–0.5)", step: 0.001 },
-  { key: "epochs", label: "epochs (1–1000)", step: 10 },
-  { key: "l2", label: "l2 (0–1)", step: 0.001 },
-  { key: "noise", label: "noise (0–0.5)", step: 0.01 },
-  { key: "observed", label: "observed (0.5–1)", step: 0.05 },
-  { key: "seed", label: "seed", step: 1 },
-  { key: "top_k", label: "top-k (1–10)", step: 1 },
-  { key: "profiles", label: "profiles (1–8)", step: 1 },
-  { key: "n_folds", label: "folds (2–5)", step: 1 },
+/**
+ * The drug-response stage's numeric controls. Every bound mirrors
+ * routes/drugresponse.py DrugResponseAnalyzeRequest verbatim:
+ * n_cells `ge=4, le=40`, n_drugs `ge=2, le=30`, n_features
+ * `ge=2, le=20`, n_factors `ge=1, le=10`, lr `ge=0.001, le=0.5`,
+ * epochs `ge=1, le=1000`, l2 `ge=0.0, le=1.0`, noise `ge=0.0,
+ * le=0.5`, observed `ge=0.5, le=1.0`, seed `ge=0, le=2147483647`,
+ * top_k `ge=1, le=10`, profiles `ge=1, le=8`, n_folds `ge=2, le=5`.
+ * The continuous knobs (lr, l2) carry log-spaced suggestion sets
+ * anchored on the schema's own defaults.
+ */
+const DR_FIELDS: readonly ParamSpec<keyof DrugResponseParams>[] = [
+  {
+    key: "n_cells",
+    label: "Cell lines",
+    explanation:
+      "Rows of the synthetic screen — the bilinear model pools them through shared cell factors.",
+    suggestions: [8, 12, 24, 40],
+    step: 1,
+    min: 4,
+    max: 40,
+    integer: true,
+    defaultValue: 12,
+  },
+  {
+    key: "n_drugs",
+    label: "Drugs",
+    explanation:
+      "Columns of the synthetic cell × drug response-score matrix.",
+    suggestions: [2, 4, 12, 30],
+    step: 1,
+    min: 2,
+    max: 30,
+    integer: true,
+    defaultValue: 4,
+  },
+  {
+    key: "n_features",
+    label: "Genomic features",
+    explanation:
+      "Feature columns composing the biomarker readout (the composed W w_d weights).",
+    suggestions: [4, 8, 12, 20],
+    step: 1,
+    min: 2,
+    max: 20,
+    integer: true,
+    defaultValue: 8,
+  },
+  {
+    key: "n_factors",
+    label: "Latent factors",
+    explanation:
+      "Rank of the bilinear cell–drug factorisation — the dimension of the shared latent space.",
+    suggestions: [3, 5, 10],
+    step: 1,
+    min: 1,
+    max: 10,
+    integer: true,
+    defaultValue: 3,
+  },
+  {
+    key: "lr",
+    label: "Learning rate",
+    explanation:
+      "Step size of the gradient updates over the observed entries.",
+    suggestions: [0.001, 0.01, 0.05, 0.1],
+    step: 0.001,
+    min: 0.001,
+    max: 0.5,
+    defaultValue: 0.1,
+  },
+  {
+    key: "epochs",
+    label: "Epochs",
+    explanation:
+      "Full passes of the fit over the observed entries.",
+    suggestions: [50, 100, 200, 500, 1000],
+    step: 10,
+    min: 1,
+    max: 1000,
+    integer: true,
+    defaultValue: 200,
+  },
+  {
+    key: "l2",
+    label: "L2 penalty",
+    explanation:
+      "Ridge shrinkage on the factor weights — larger values trade fit for stability.",
+    suggestions: [0, 0.0001, 0.001, 0.01, 0.1],
+    step: 0.001,
+    min: 0,
+    max: 1,
+    defaultValue: 0.001,
+  },
+  {
+    key: "noise",
+    label: "Noise scale",
+    explanation:
+      "Standard deviation of the Gaussian noise mixed into the synthetic response scores.",
+    suggestions: [0, 0.05, 0.1, 0.25, 0.5],
+    step: 0.01,
+    min: 0,
+    max: 0.5,
+    defaultValue: 0.05,
+  },
+  {
+    key: "observed",
+    label: "Observed share",
+    explanation:
+      "Fraction of cell–drug entries the fit sees — the rest are held out and predicted.",
+    suggestions: [0.5, 0.75, 0.85, 1],
+    step: 0.05,
+    min: 0.5,
+    max: 1,
+    defaultValue: 0.85,
+  },
+  {
+    key: "seed",
+    label: "Seed",
+    explanation:
+      "Fixes the synthetic screen and the fit's RNG so the run reproduces.",
+    suggestions: [0, 42, 123, 2024],
+    step: 1,
+    min: 0,
+    max: 2147483647,
+    integer: true,
+    defaultValue: 42,
+  },
+  {
+    key: "top_k",
+    label: "Top-k per profile",
+    explanation:
+      "Ranked drugs returned per cell profile, highest predicted sensitivity score first.",
+    suggestions: [1, 5, 10],
+    step: 1,
+    min: 1,
+    max: 10,
+    integer: true,
+    defaultValue: 5,
+  },
+  {
+    key: "profiles",
+    label: "Profiles",
+    explanation:
+      "Cell profiles whose ranked drug tables are returned in the answer.",
+    suggestions: [1, 3, 8],
+    step: 1,
+    min: 1,
+    max: 8,
+    integer: true,
+    defaultValue: 3,
+  },
+  {
+    key: "n_folds",
+    label: "CV folds",
+    explanation:
+      "Cross-cell-line folds behind the generalization RMSE — folds split cell lines, so folds may not exceed the cell count.",
+    suggestions: [2, 3, 5],
+    step: 1,
+    min: 2,
+    max: 5,
+    integer: true,
+    defaultValue: 3,
+  },
 ];
 
 /** The pharmacogenomics analyze's parameter block (the route's own defaults). */
@@ -286,14 +578,36 @@ const PHARMACOGENOMICS_DEFAULTS: PharmacogenomicsParams = {
   top_k: 5,
 };
 
-/** The stage's numeric controls — labels state the route's own bounds. */
-const PG_FIELDS: readonly {
-  key: keyof PharmacogenomicsParams;
-  label: string;
-  step: number;
-}[] = [
-  { key: "seed", label: "seed (0–2147483647)", step: 1 },
-  { key: "top_k", label: "top-k (1–20)", step: 1 },
+/**
+ * The pharmacogenomics stage's numeric controls. Bounds mirror
+ * routes/pharmacogenomics.py PharmacogenomicsAnalyzeRequest: seed
+ * `ge=0, le=_MAX_SEED(2147483647)`, top_k `ge=1, le=_MAX_TOP_K(20)`.
+ */
+const PG_FIELDS: readonly ParamSpec<keyof PharmacogenomicsParams>[] = [
+  {
+    key: "seed",
+    label: "Seed",
+    explanation:
+      "Fixes the synthetic screen the ANOVA runs over, so the association table reproduces.",
+    suggestions: [0, 42, 123, 2024],
+    step: 1,
+    min: 0,
+    max: 2147483647,
+    integer: true,
+    defaultValue: 42,
+  },
+  {
+    key: "top_k",
+    label: "Top associations",
+    explanation:
+      "Rows carried into the top-associations table, sorted by p-value.",
+    suggestions: [5, 10, 20],
+    step: 1,
+    min: 1,
+    max: 20,
+    integer: true,
+    defaultValue: 5,
+  },
 ];
 
 /** The multiobjective optimize's parameter block (the route's own
@@ -333,8 +647,8 @@ const MULTIOBJECTIVE_DEFAULTS: MultiobjectiveParams = {
   max_depth_high: 10,
 };
 
-/** The stage's numeric controls — labels state the route's own
- * bounds; the dimension rows state the low < high rule. */
+/** The multiobjective lane's numeric keys (the four dimension-bound
+ * rows ride as editable integral randint bounds). */
 type MultiobjectiveNumberKey =
   | "n_trials"
   | "cv"
@@ -346,20 +660,118 @@ type MultiobjectiveNumberKey =
   | "max_depth_low"
   | "max_depth_high";
 
-const MO_FIELDS: readonly {
-  key: MultiobjectiveNumberKey;
-  label: string;
-  step: number;
-}[] = [
-  { key: "n_trials", label: "trials (1–60)", step: 1 },
-  { key: "cv", label: "cv (2–5)", step: 1 },
-  { key: "seed", label: "seed (0–2147483647)", step: 1 },
-  { key: "n_weight_vectors", label: "weights (2–32)", step: 1 },
-  { key: "shortlist_keep", label: "keep (1–10)", step: 1 },
-  { key: "n_estimators_low", label: "n_estimators lo", step: 1 },
-  { key: "n_estimators_high", label: "n_estimators hi", step: 1 },
-  { key: "max_depth_low", label: "max_depth lo", step: 1 },
-  { key: "max_depth_high", label: "max_depth hi", step: 1 },
+/**
+ * The multiobjective stage's numeric controls. Bounds mirror
+ * routes/multiobjective.py MultiObjectiveOptimizeRequest verbatim:
+ * n_trials `ge=1, le=_MAX_TRIALS(60)`, cv `ge=2, le=_MAX_CV(5)`,
+ * seed `ge=0, le=2147483647`, n_weight_vectors `ge=2, le=32`,
+ * shortlist_keep `ge=1, le=10`. The four dimension-bound rows carry
+ * NO min/max: SpaceDimension declares only `low < high` (an integral
+ * rule, gated client-side) — no numeric bound exists to mirror, so
+ * none is invented; the suggestions anchor on the schema's own
+ * default dimensions (n_estimators 10..80, max_depth 2..10).
+ */
+const MO_FIELDS: readonly ParamSpec<MultiobjectiveNumberKey>[] = [
+  {
+    key: "n_trials",
+    label: "Trials",
+    explanation:
+      "Candidate configurations the study evaluates — each is scored by its cross-validated objectives.",
+    suggestions: [10, 20, 40, 60],
+    step: 1,
+    min: 1,
+    max: 60,
+    integer: true,
+    defaultValue: 20,
+  },
+  {
+    key: "cv",
+    label: "CV folds",
+    explanation:
+      "Folds behind every trial's cross-validated objective values.",
+    suggestions: [2, 3, 5],
+    step: 1,
+    min: 2,
+    max: 5,
+    integer: true,
+    defaultValue: 3,
+  },
+  {
+    key: "seed",
+    label: "Seed",
+    explanation:
+      "Fixes the synthetic frame and the sampler's draws so the front reproduces.",
+    suggestions: [0, 42, 123, 2024],
+    step: 1,
+    min: 0,
+    max: 2147483647,
+    integer: true,
+    defaultValue: 42,
+  },
+  {
+    key: "n_weight_vectors",
+    label: "Weight vectors",
+    explanation:
+      "MOEA/D simplex weights that spread the search across the objectives.",
+    suggestions: [4, 8, 16, 32],
+    step: 1,
+    min: 2,
+    max: 32,
+    integer: true,
+    defaultValue: 8,
+  },
+  {
+    key: "shortlist_keep",
+    label: "Shortlist keep",
+    explanation:
+      "Front members kept after the crowding-distance prune — the sparse, well-spread corners.",
+    suggestions: [1, 3, 5, 10],
+    step: 1,
+    min: 1,
+    max: 10,
+    integer: true,
+    defaultValue: 5,
+  },
+  {
+    key: "n_estimators_low",
+    label: "n_estimators low",
+    explanation:
+      "Inclusive lower bound of the n_estimators search dimension (integral, low < high).",
+    suggestions: [10, 25, 50],
+    step: 1,
+    integer: true,
+    defaultValue: 10,
+  },
+  {
+    key: "n_estimators_high",
+    label: "n_estimators high",
+    explanation:
+      "Inclusive upper bound of the n_estimators search dimension (integral, low < high).",
+    suggestions: [50, 80, 200],
+    step: 1,
+    integer: true,
+    defaultValue: 80,
+  },
+  {
+    key: "max_depth_low",
+    label: "max_depth low",
+    explanation:
+      "Inclusive lower bound of the max_depth search dimension (integral, low < high).",
+    suggestions: [2, 3, 5],
+    step: 1,
+    integer: true,
+    defaultValue: 2,
+  },
+  {
+    key: "max_depth_high",
+    label: "max_depth high",
+    explanation:
+      "Inclusive upper bound of the max_depth search dimension (integral, low < high).",
+    suggestions: [6, 10, 20],
+    step: 1,
+    integer: true,
+    defaultValue: 10,
+  },
 ];
 
 /** The tunable-objective checkboxes (the backend's own ledger keys). */
@@ -2296,9 +2708,14 @@ export function MLPage() {
   // stage 12b: the drug repurposing screen (sync light compute — one
   // button, client-side validation before any request; the backend's
   // own 422s surface verbatim; every value a labelled model estimate)
+  // part23 §6.3 — the shared SuggestedValueInput fires null when a
+  // field is emptied; the form always sends a number, so the null
+  // retains the previous value (the payload contract is unchanged)
   const updateRpParam = useCallback(
-    (key: keyof RepurposingParams, value: number) => {
-      setRpParams((prev) => ({ ...prev, [key]: value }));
+    (key: keyof RepurposingParams, value: number | null) => {
+      if (value !== null) {
+        setRpParams((prev) => ({ ...prev, [key]: value }));
+      }
     },
     [],
   );
@@ -2390,9 +2807,12 @@ export function MLPage() {
   // compute — one button, client-side validation before any request;
   // the backend's own 422s surface verbatim; every value a labelled
   // model estimate, one response scale only)
+  // part23 §6.3 — the null-on-empty retain rule (see updateRpParam)
   const updateDrParam = useCallback(
-    (key: keyof DrugResponseParams, value: number) => {
-      setDrParams((prev) => ({ ...prev, [key]: value }));
+    (key: keyof DrugResponseParams, value: number | null) => {
+      if (value !== null) {
+        setDrParams((prev) => ({ ...prev, [key]: value }));
+      }
     },
     [],
   );
@@ -2498,9 +2918,12 @@ export function MLPage() {
   // one button, client-side validation before any request; the
   // backend's own 422s surface verbatim; every p-value a labelled
   // statistic over the synthetic screen, one response scale only)
+  // part23 §6.3 — the null-on-empty retain rule (see updateRpParam)
   const updatePgParam = useCallback(
-    (key: keyof PharmacogenomicsParams, value: number) => {
-      setPgParams((prev) => ({ ...prev, [key]: value }));
+    (key: keyof PharmacogenomicsParams, value: number | null) => {
+      if (value !== null) {
+        setPgParams((prev) => ({ ...prev, [key]: value }));
+      }
     },
     [],
   );
@@ -2543,9 +2966,12 @@ export function MLPage() {
   // one button, client-side validation before any request; the
   // backend's own 422s surface verbatim; every objective value a
   // labelled statistic over the synthetic frame)
+  // part23 §6.3 — the null-on-empty retain rule (see updateRpParam)
   const updateMoParam = useCallback(
-    (key: MultiobjectiveNumberKey, value: number) => {
-      setMoParams((prev) => ({ ...prev, [key]: value }));
+    (key: MultiobjectiveNumberKey, value: number | null) => {
+      if (value !== null) {
+        setMoParams((prev) => ({ ...prev, [key]: value }));
+      }
     },
     [],
   );
@@ -3713,7 +4139,13 @@ export function MLPage() {
   );
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10">
+    <div className="mx-auto max-w-screen-2xl px-4 py-10 sm:px-6 lg:px-8">
+      {/* §6.2 — the page lane spans to the wide canvas cap (1536px)
+          with fluid padding matching the app shell header: the old
+          max-w-7xl centered column starved the multi-stage workflow
+          at 1440p+. The prose lane below stays narrow (a readable
+          measure), while the parameter and result lanes ride
+          responsive grids. */}
       <div className="max-w-3xl">
         <h1 className="text-2xl font-bold tracking-tight text-[var(--color-foreground)]">
           Machine Learning
@@ -3901,17 +4333,34 @@ export function MLPage() {
         <Card>
           <CardContent>
             <div className="flex flex-wrap items-end gap-3">
-              <label className="text-xs text-[var(--color-muted-foreground)]">
-                cv folds
-                <input
-                  type="number"
-                  min={2}
-                  max={10}
-                  value={cv}
-                  onChange={(event) => setCv(Number(event.target.value))}
-                  className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                />
-              </label>
+              {/* part23 Stage D §6.3/§6.4 — the split/CV knobs ride the
+                  shared SuggestedValueInput: label + one-line scientific
+                  explanation + suggestions anchored on the backend's own
+                  schema + the real bounds mirrored. cv: routes/ml.py
+                  TrainRequest `cv: int = Field(default=5, ge=2, le=10)`.
+                  random_state: `int = 42` — the schema declares NO bound,
+                  so none is mirrored (never invented). test_size:
+                  TrainSplitSpec `gt=0.0, lt=1.0` — an OPEN interval, so no
+                  closed min/max is mirrored either; 0.2 is the schema's
+                  own default and 0.25 the workflow lane's held-out
+                  fallback. The form always sends a number, so a null (the
+                  field emptied) keeps the previous value — the payload
+                  contract is unchanged. */}
+              <SuggestedValueInput
+                label="CV folds"
+                explanation="K-fold cross-validation refits the estimator k times and averages the held-out fold scores — cv_mean and cv_std estimate generalization."
+                value={cv}
+                onChange={(value) => {
+                  if (value !== null) {
+                    setCv(value);
+                  }
+                }}
+                suggestions={[3, 5, 10]}
+                min={2}
+                max={10}
+                integer
+                defaultValue={5}
+              />
               <label className="flex items-center gap-2 text-xs text-[var(--color-muted-foreground)]">
                 <input
                   type="checkbox"
@@ -3940,15 +4389,19 @@ export function MLPage() {
                 guard may reduce it (reported in the result), never your data,
                 folds, or search space.
               </span>
-              <label className="text-xs text-[var(--color-muted-foreground)]">
-                random state
-                <input
-                  type="number"
-                  value={randomState}
-                  onChange={(event) => setRandomState(Number(event.target.value))}
-                  className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                />
-              </label>
+              <SuggestedValueInput
+                label="Random seed"
+                explanation="The RNG seed for the split and the estimator; fixing it makes the run reproducible."
+                value={randomState}
+                onChange={(value) => {
+                  if (value !== null) {
+                    setRandomState(value);
+                  }
+                }}
+                suggestions={[0, 42, 123, 2024]}
+                integer
+                defaultValue={42}
+              />
               <label className="text-xs text-[var(--color-muted-foreground)]">
                 split strategy
                 <select
@@ -3997,18 +4450,19 @@ export function MLPage() {
                 </label>
               ) : null}
               {splitStrategy !== "none" ? (
-                <label className="text-xs text-[var(--color-muted-foreground)]">
-                  held-out size
-                  <input
-                    type="number"
-                    step={0.05}
-                    min={0.05}
-                    max={0.9}
-                    value={splitTestSize}
-                    onChange={(event) => setSplitTestSize(Number(event.target.value))}
-                    className="mt-1 w-24 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                  />
-                </label>
+                <SuggestedValueInput
+                  label="Held-out size"
+                  explanation="The held-out fraction used once for the final unbiased estimate."
+                  value={splitTestSize}
+                  onChange={(value) => {
+                    if (value !== null) {
+                      setSplitTestSize(value);
+                    }
+                  }}
+                  suggestions={[0.2, 0.25, 0.3]}
+                  step={0.05}
+                  defaultValue={0.2}
+                />
               ) : null}
             </div>
             {splitStrategy === "group" && splitGroupColumn === "" ? (
@@ -4148,9 +4602,12 @@ export function MLPage() {
               </p>
             ) : null}
             <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-              Validated on submit: the text must parse as a JSON object
-              of parameter overrides, or stay empty for the registry&apos;s
-              own defaults — invalid JSON never leaves the page.
+              Hyperparameter overrides pin the estimator&apos;s own
+              capacity knobs — tree depth, regularisation strength,
+              iteration counts — before the fit; empty leaves the
+              registry&apos;s defaults in force. Validated on submit: the
+              text must parse as a JSON object of parameter overrides,
+              or stay empty — invalid JSON never leaves the page.
               With tune on, the registry&apos;s own hyperparameter
               search runs over its default grid; these overrides pin
               the estimator&apos;s fixed parameters either way.
@@ -5404,24 +5861,29 @@ export function MLPage() {
                 </>
               ) : null}
             </p>
-            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-              {RP_FIELDS.map(({ key, label, step }) => (
-                <label
-                  key={key}
-                  className="text-xs text-[var(--color-muted-foreground)]"
-                >
-                  {label}
-                  <input
-                    type="number"
-                    step={step}
-                    value={rpParams[key]}
-                    onChange={(event) =>
-                      updateRpParam(key, Number(event.target.value))
-                    }
-                    aria-label={`repurposing ${key}`}
-                    className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-1 font-mono text-xs"
-                  />
-                </label>
+            {/* part23 Stage D §6.3/§6.4 — the params table rides the
+                shared SuggestedValueInput: every field carries its
+                label, its one-line scientific explanation, the
+                route's own pydantic bounds mirrored as the range hint,
+                and a suggestion set anchored on the schema's own
+                defaults (see RP_FIELDS above for the provenance). The
+                input stays freely typeable — the suggestions never
+                constrain. */}
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {RP_FIELDS.map((field) => (
+                <SuggestedValueInput
+                  key={field.key}
+                  label={field.label}
+                  explanation={field.explanation}
+                  value={rpParams[field.key]}
+                  onChange={(value) => updateRpParam(field.key, value)}
+                  suggestions={field.suggestions}
+                  min={field.min}
+                  max={field.max}
+                  step={field.step}
+                  integer={field.integer}
+                  defaultValue={field.defaultValue}
+                />
               ))}
             </div>
             <div className="mt-3 flex justify-end">
@@ -5532,24 +5994,24 @@ export function MLPage() {
                 </>
               ) : null}
             </p>
-            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-              {DR_FIELDS.map(({ key, label, step }) => (
-                <label
-                  key={key}
-                  className="text-xs text-[var(--color-muted-foreground)]"
-                >
-                  {label}
-                  <input
-                    type="number"
-                    step={step}
-                    value={drParams[key]}
-                    onChange={(event) =>
-                      updateDrParam(key, Number(event.target.value))
-                    }
-                    aria-label={`drugresponse ${key}`}
-                    className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-1 font-mono text-xs"
-                  />
-                </label>
+            {/* part23 Stage D §6.3/§6.4 — the same shared-input contract
+                as the repurposing table (see DR_FIELDS above for the
+                schema provenance of every mirrored bound). */}
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {DR_FIELDS.map((field) => (
+                <SuggestedValueInput
+                  key={field.key}
+                  label={field.label}
+                  explanation={field.explanation}
+                  value={drParams[field.key]}
+                  onChange={(value) => updateDrParam(field.key, value)}
+                  suggestions={field.suggestions}
+                  min={field.min}
+                  max={field.max}
+                  step={field.step}
+                  integer={field.integer}
+                  defaultValue={field.defaultValue}
+                />
               ))}
             </div>
             <div className="mt-3 flex justify-end">
@@ -5696,24 +6158,23 @@ export function MLPage() {
                 </>
               ) : null}
             </p>
-            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-              {PG_FIELDS.map(({ key, label, step }) => (
-                <label
-                  key={key}
-                  className="text-xs text-[var(--color-muted-foreground)]"
-                >
-                  {label}
-                  <input
-                    type="number"
-                    step={step}
-                    value={pgParams[key]}
-                    onChange={(event) =>
-                      updatePgParam(key, Number(event.target.value))
-                    }
-                    aria-label={`pharmacogenomics ${key}`}
-                    className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-1 font-mono text-xs"
-                  />
-                </label>
+            {/* part23 Stage D §6.3/§6.4 — the same shared-input contract
+                (see PG_FIELDS above for the schema provenance). */}
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {PG_FIELDS.map((field) => (
+                <SuggestedValueInput
+                  key={field.key}
+                  label={field.label}
+                  explanation={field.explanation}
+                  value={pgParams[field.key]}
+                  onChange={(value) => updatePgParam(field.key, value)}
+                  suggestions={field.suggestions}
+                  min={field.min}
+                  max={field.max}
+                  step={field.step}
+                  integer={field.integer}
+                  defaultValue={field.defaultValue}
+                />
               ))}
             </div>
             <div className="mt-3 flex justify-end">
@@ -5945,24 +6406,25 @@ export function MLPage() {
                 </label>
               ))}
             </div>
-            <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-              {MO_FIELDS.map(({ key, label, step }) => (
-                <label
-                  key={key}
-                  className="text-xs text-[var(--color-muted-foreground)]"
-                >
-                  {label}
-                  <input
-                    type="number"
-                    step={step}
-                    value={moParams[key]}
-                    onChange={(event) =>
-                      updateMoParam(key, Number(event.target.value))
-                    }
-                    aria-label={`multiobjective ${key}`}
-                    className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-1 font-mono text-xs"
-                  />
-                </label>
+            {/* part23 Stage D §6.3/§6.4 — the same shared-input contract
+                (see MO_FIELDS above: the dimension-bound rows mirror no
+                numeric min/max because the schema declares none — only
+                the integral low < high rule, gated on submit). */}
+            <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {MO_FIELDS.map((field) => (
+                <SuggestedValueInput
+                  key={field.key}
+                  label={field.label}
+                  explanation={field.explanation}
+                  value={moParams[field.key]}
+                  onChange={(value) => updateMoParam(field.key, value)}
+                  suggestions={field.suggestions}
+                  min={field.min}
+                  max={field.max}
+                  step={field.step}
+                  integer={field.integer}
+                  defaultValue={field.defaultValue}
+                />
               ))}
             </div>
             <div className="mt-3 flex justify-end">

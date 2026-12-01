@@ -1450,8 +1450,19 @@ describe("the part23 §2.1 compute-lane additions", () => {
     );
     expect(screen.getByText("Descriptor set: rdkit_all")).toBeInTheDocument();
 
-    // the fingerprint lane's preview follows the knobs
-    await userEvent.selectOptions(screen.getByLabelText("nBits"), "1024");
+    // the fingerprint lane's preview follows the knobs — part23
+    // Stage D §6.3: the bits field is the shared SuggestedValueInput
+    // (the old preset select + custom lane collapsed into one
+    // editable field with a suggestion list)
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: "Fingerprint bits: show suggested values",
+      }),
+    );
+    const bitsList = screen.getByRole("listbox", {
+      name: "Fingerprint bits suggested values",
+    });
+    await userEvent.click(within(bitsList).getByRole("option", { name: "1024" }));
     expect(
       screen.getByText("Morgan · radius 2 · 1024 bits · counts off"),
     ).toBeInTheDocument();
@@ -1461,7 +1472,7 @@ describe("the part23 §2.1 compute-lane additions", () => {
     ).toBeInTheDocument();
   });
 
-  it("(e) the custom nBits entry rejects out-of-range values honestly — an invalid width never reaches a request", async () => {
+  it("(e) the bits field rejects out-of-range values honestly — an invalid width never reaches a request", async () => {
     render(<DatasetsPage />);
     await waitFor(() => {
       expect(datasetsMocks.list).toHaveBeenCalled();
@@ -1471,30 +1482,32 @@ describe("the part23 §2.1 compute-lane additions", () => {
       "direct",
     );
 
-    await userEvent.selectOptions(screen.getByLabelText("nBits"), "custom");
-    const custom = screen.getByLabelText("custom bits (33-16384)");
+    const bits = screen.getByLabelText("Fingerprint bits");
     const generate = screen.getByRole("button", {
       name: "Generate fingerprints",
     });
 
-    // below the API's floor of 33
-    await userEvent.type(custom, "16");
+    // below the API's floor of 33 — the shared component's honest
+    // alert, and the action stays disabled
+    await userEvent.clear(bits);
+    await userEvent.type(bits, "16");
     expect(
-      await screen.findByText(/is below the API's minimum of 33 bits/),
+      await screen.findByText(/below the valid range \(minimum 33\)/),
     ).toBeInTheDocument();
     expect(generate).toBeDisabled();
 
     // above the API's ceiling of 16384
-    await userEvent.clear(custom);
-    await userEvent.type(custom, "20000");
+    await userEvent.clear(bits);
+    await userEvent.type(bits, "20000");
     expect(
-      await screen.findByText(/is above the API's maximum of 16384 bits/),
+      await screen.findByText(/above the valid range \(maximum 16384\)/),
     ).toBeInTheDocument();
     expect(generate).toBeDisabled();
 
-    // a valid custom width re-arms the action and rides the preview
-    await userEvent.clear(custom);
-    await userEvent.type(custom, "8192");
+    // a valid width re-arms the action and rides the preview — the
+    // full 33..16384 range is typeable, never a preset-only field
+    await userEvent.clear(bits);
+    await userEvent.type(bits, "8192");
     expect(
       screen.getByText("Morgan · radius 2 · 8192 bits · counts off"),
     ).toBeInTheDocument();

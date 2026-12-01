@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DemoDataSection } from "@/components/demo/DemoDataSection";
+import { SuggestedValueInput } from "@/components/inputs/SuggestedValueInput";
 import { DataQualityCard } from "@/components/quality/DataQualityCard";
 import {
   Card,
@@ -151,22 +152,6 @@ const FP_KIND_LABELS: Readonly<
  * whole frame, §17.3).
  */
 const MISSING_CHART_MAX_COLUMNS = 12;
-
-/**
- * part23 §2.1 — the custom nBits entry: a whole number inside the
- * API's own 33..16384 bounds, or null (the honest invalid verdict).
- */
-function parseNBitsCustom(raw: string): number | null {
-  const trimmed = raw.trim();
-  if (trimmed === "" || !/^\d+$/.test(trimmed)) {
-    return null;
-  }
-  const value = Number(trimmed);
-  if (!Number.isSafeInteger(value) || value < NBITS_MIN || value > NBITS_MAX) {
-    return null;
-  }
-  return value;
-}
 
 /**
  * part23 §2.1 — the missing-value statistics over the previewed rows.
@@ -530,13 +515,16 @@ export function DatasetsPage({
   const [columnError, setColumnError] = useState<string | null>(null);
   const [descriptorSet, setDescriptorSet] = useState<"rdkit_all" | "morgan" | "mordred">("morgan");
   const [fpKind, setFpKind] = useState<"morgan" | "rdkit" | "atom_pair" | "avalon">("morgan");
+  // part23 Stage D §6.3 — the fingerprint knobs ride the shared
+  // SuggestedValueInput: the bit-width suggestions (512/1024/2048/
+  // 4096) are starting points, the field accepts the API's full
+  // 33..16384 range (chemistry.py `n_bits: StrictInt = Field(
+  // default=2048, gt=32, le=16384)`), and an out-of-range entry
+  // disables the actions below — it never rides a request. The
+  // Morgan radius is the same story (`radius: StrictInt = Field(
+  // default=2, ge=0, le=6)` — radius 2 is the ECFP4 convention).
   const [radius, setRadius] = useState(2);
-  // part23 §2.1 — the nBits widening: the 4 presets stay, plus a
-  // custom numeric entry validated against the API's own 33..16384
-  // bounds (an invalid custom value disables the actions — it never
-  // rides a request)
-  const [nBitsPreset, setNBitsPreset] = useState<"512" | "1024" | "2048" | "4096" | "custom">("2048");
-  const [nBitsCustomText, setNBitsCustomText] = useState("");
+  const [nBits, setNBits] = useState(2048);
   const [asCounts, setAsCounts] = useState(false);
   const [includeChirality, setIncludeChirality] = useState(false);
   const [chemJobId, setChemJobId] = useState<string | null>(null);
@@ -937,35 +925,14 @@ export function DatasetsPage({
     ? []
     : column.values.filter((v): v is string => typeof v === "string");
 
-  // part23 §2.1 — the effective nBits: the preset, or the validated
-  // custom entry (an invalid custom entry disables the fingerprint /
-  // register actions — it never rides a request). The honest error
-  // names the bound the API itself enforces.
-  const nBitsCustomValue =
-    nBitsPreset === "custom" ? parseNBitsCustom(nBitsCustomText) : null;
-  const nBitsInvalid = nBitsPreset === "custom" && nBitsCustomValue === null;
-  const nBits =
-    nBitsPreset === "custom" ? nBitsCustomValue ?? 2048 : Number(nBitsPreset);
-  const nBitsCustomError: string | null = (() => {
-    if (nBitsPreset !== "custom") {
-      return null;
-    }
-    const trimmed = nBitsCustomText.trim();
-    if (trimmed === "") {
-      return "Enter a bit count from 33 to 16384.";
-    }
-    if (!/^\d+$/.test(trimmed)) {
-      return `"${trimmed}" is not a whole number — enter an integer from 33 to 16384.`;
-    }
-    const value = Number(trimmed);
-    if (value < NBITS_MIN) {
-      return `${value} is below the API's minimum of ${NBITS_MIN} bits.`;
-    }
-    if (value > NBITS_MAX) {
-      return `${value} is above the API's maximum of ${NBITS_MAX} bits.`;
-    }
-    return null;
-  })();
+  // part23 Stage D §6.3 — the honest out-of-range verdicts: the
+  // SuggestedValueInput mirrors the API's own bounds and shows its
+  // alert inside the field; the page-side flags keep the fingerprint
+  // and register actions disabled while a knob is out of range, so an
+  // invalid width or radius never rides a request.
+  const nBitsInvalid =
+    !Number.isInteger(nBits) || nBits < NBITS_MIN || nBits > NBITS_MAX;
+  const radiusInvalid = !Number.isInteger(radius) || radius < 0 || radius > 6;
 
   // part23 §2.1 — the direct-input lane's parsed lines: one SMILES per
   // line, empty lines ignored, bounded by the engines' own request cap
@@ -1061,7 +1028,7 @@ export function DatasetsPage({
 
   const [fingerprintBusy, setFingerprintBusy] = useState(false);
   const handleFingerprints = useCallback(async () => {
-    if (fingerprintBusy || nBitsInvalid) {
+    if (fingerprintBusy || nBitsInvalid || radiusInvalid) {
       return;
     }
     // part23 §2.1 — the same source resolver arms the fingerprint lane
@@ -1089,7 +1056,7 @@ export function DatasetsPage({
     } finally {
       setFingerprintBusy(false);
     }
-  }, [resolveComputeLines, fpKind, radius, nBits, asCounts, includeChirality, nBitsInvalid, fingerprintBusy]);
+  }, [resolveComputeLines, fpKind, radius, nBits, asCounts, includeChirality, nBitsInvalid, radiusInvalid, fingerprintBusy]);
 
   const handleChemResult = useCallback((result: unknown) => {
     // part23 §2.1 — the job's payload narrows through the SAME parsers
@@ -1585,7 +1552,12 @@ export function DatasetsPage({
   const numericCandidates = selected?.feature_names ?? [];
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10">
+    <div className="mx-auto max-w-screen-2xl px-4 py-10">
+      {/* part23 Stage D §6.2 — the page lane spans to the wide canvas
+          cap (1536px): the old max-w-7xl centered column starved the
+          side-by-side descriptor/fingerprint lanes at 1440p+. The
+          prose lane below stays narrow; the padding matches the app
+          shell (px-4, the shell's own fluid gutter). */}
       <div className="max-w-3xl">
         <h1 className="text-2xl font-bold tracking-tight text-[var(--color-foreground)]">
           Datasets
@@ -2230,6 +2202,14 @@ export function DatasetsPage({
                     <FlaskConical aria-hidden className="h-4 w-4 text-[var(--color-primary)]" />
                     <span className="text-sm font-medium text-[var(--color-foreground)]">Descriptors</span>
                   </div>
+                  {/* part23 Stage D §6.4 — the panel's one scientific
+                      explanation: what/why/output. */}
+                  <p className="mt-1 text-[11px] leading-snug text-[var(--color-muted-foreground)]">
+                    One numeric feature vector per molecule over the chosen
+                    set — Morgan circular-count descriptors, the full RDKit
+                    property block, or Mordred&apos;s extended calculator —
+                    the continuous feature table the ML workspaces train on.
+                  </p>
                   <label className="mt-3 block text-xs text-[var(--color-muted-foreground)]">
                     descriptor set
                     <select
@@ -2380,7 +2360,17 @@ export function DatasetsPage({
                     <Fingerprint aria-hidden className="h-4 w-4 text-[var(--color-primary)]" />
                     <span className="text-sm font-medium text-[var(--color-foreground)]">Fingerprints</span>
                   </div>
-                  <div className="mt-3 grid grid-cols-2 gap-2">
+                  {/* part23 Stage D §6.4 — the panel's one scientific
+                      explanation: what a fingerprint is, why it is
+                      used, what the output is. */}
+                  <p className="mt-1 text-[11px] leading-snug text-[var(--color-muted-foreground)]">
+                    Fixed-length bit vectors encoding each molecule&apos;s
+                    substructure content — the similarity and
+                    ML-ready binary features. The engine answers a
+                    rows × bits matrix plus the per-row reject
+                    accounting for SMILES it cannot parse.
+                  </p>
+                  <div className="mt-3 grid gap-3 sm:grid-cols-2">
                     <label className="text-xs text-[var(--color-muted-foreground)]">
                       kind
                       <select
@@ -2394,39 +2384,43 @@ export function DatasetsPage({
                         <option value="avalon">Avalon</option>
                       </select>
                     </label>
-                    <label className="text-xs text-[var(--color-muted-foreground)]">
-                      nBits
-                      <select
-                        value={nBitsPreset}
-                        onChange={(event) =>
-                          setNBitsPreset(
-                            event.target.value as
-                              | "512"
-                              | "1024"
-                              | "2048"
-                              | "4096"
-                              | "custom",
-                          )
+                    {/* part23 Stage D §6.3 — the two fingerprint knobs
+                        ride the shared SuggestedValueInput: the
+                        suggestions are the scientifically conventional
+                        starting points, the typed range is the API's
+                        own (chemistry.py FingerprintsRequest /
+                        FramesRegisterRequest: radius ge=0 le=6,
+                        n_bits gt=32 le=16384). */}
+                    <SuggestedValueInput
+                      label="Morgan radius"
+                      explanation="The connectivity diameter (in bonds) of each atom environment the Morgan bits encode — radius 2 is the ECFP4 convention; larger radii see rarer substructures. Only the Morgan kind reads it (the other kinds take the width alone)."
+                      value={radius}
+                      onChange={(value) => {
+                        if (value !== null) {
+                          setRadius(value);
                         }
-                        className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                      >
-                        {(["512", "1024", "2048", "4096"] as const).map((bits) => (
-                          <option key={bits} value={bits}>{bits}</option>
-                        ))}
-                        <option value="custom">custom…</option>
-                      </select>
-                    </label>
-                    <label className="text-xs text-[var(--color-muted-foreground)]">
-                      Morgan radius
-                      <input
-                        type="number"
-                        min={0}
-                        max={6}
-                        value={radius}
-                        onChange={(event) => setRadius(Number(event.target.value))}
-                        className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                      />
-                    </label>
+                      }}
+                      suggestions={[0, 1, 2, 3]}
+                      min={0}
+                      max={6}
+                      integer
+                      defaultValue={2}
+                    />
+                    <SuggestedValueInput
+                      label="Fingerprint bits"
+                      explanation="The vector width — wider vectors collide fewer distinct substructures onto the same bit, at a linear memory cost."
+                      value={nBits}
+                      onChange={(value) => {
+                        if (value !== null) {
+                          setNBits(value);
+                        }
+                      }}
+                      suggestions={[512, 1024, 2048, 4096]}
+                      min={NBITS_MIN}
+                      max={NBITS_MAX}
+                      integer
+                      defaultValue={2048}
+                    />
                     <label className="flex items-center gap-2 text-xs text-[var(--color-muted-foreground)]">
                       <input
                         type="checkbox"
@@ -2448,29 +2442,6 @@ export function DatasetsPage({
                       </label>
                     ) : null}
                   </div>
-                  {/* part23 §2.1 — the nBits widening: the custom entry
-                      accepts the API's full 33..16384 range with an
-                      honest out-of-range verdict; an invalid value
-                      disables the generate action, never a request */}
-                  {nBitsPreset === "custom" ? (
-                    <div className="mt-2">
-                      <label className="block text-xs text-[var(--color-muted-foreground)]">
-                        custom bits (33-16384)
-                        <input
-                          type="number"
-                          value={nBitsCustomText}
-                          onChange={(event) => setNBitsCustomText(event.target.value)}
-                          placeholder="e.g. 8192"
-                          className="mt-1 w-36 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                        />
-                      </label>
-                      {nBitsCustomError !== null ? (
-                        <p role="alert" className="mt-1 text-xs text-[var(--color-destructive)]">
-                          {nBitsCustomError}
-                        </p>
-                      ) : null}
-                    </div>
-                  ) : null}
                   {fpKind === "morgan" ? (
                     <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
                       Chirality (morgan only): off keeps the historical
@@ -2487,6 +2458,7 @@ export function DatasetsPage({
                       disabled={
                         fingerprintBusy ||
                         nBitsInvalid ||
+                        radiusInvalid ||
                         (smilesSource === "direct" && directOverCap)
                       }
                       onClick={() => void handleFingerprints()}
@@ -2496,12 +2468,9 @@ export function DatasetsPage({
                     {/* part23 §2.1 — the configuration preview: the exact
                         knobs the button above will send */}
                     <span className="text-xs text-[var(--color-muted-foreground)]">
-                      {FP_KIND_LABELS[fpKind]} · radius {radius} ·{" "}
-                      {nBitsPreset === "custom"
-                        ? nBitsInvalid
-                          ? "custom bits (invalid)"
-                          : `${nBitsCustomValue} bits`
-                        : `${nBits} bits`}{" "}
+                      {FP_KIND_LABELS[fpKind]} ·{" "}
+                      {radiusInvalid ? "radius (invalid)" : `radius ${radius}`} ·{" "}
+                      {nBitsInvalid ? "bits (invalid)" : `${nBits} bits`}{" "}
                       · counts {asCounts ? "on" : "off"}
                       {fpKind === "morgan" && includeChirality
                         ? " · chirality on"
@@ -2635,7 +2604,7 @@ export function DatasetsPage({
                 <Button
                   size="sm"
                   variant="outline"
-                  disabled={selectedId === null || smilesColumn === "" || regBusy || nBitsInvalid}
+                  disabled={selectedId === null || smilesColumn === "" || regBusy || nBitsInvalid || radiusInvalid}
                   onClick={() => void handleRegisterFrames()}
                 >
                   {regBusy ? "Registering…" : "Register as derived dataset"}
@@ -2752,34 +2721,36 @@ export function DatasetsPage({
                   </select>
                 </label>
               ) : null}
-              <label className="text-xs text-[var(--color-muted-foreground)]">
-                test size
-                <input
-                  type="number"
-                  step={0.05}
-                  min={0.05}
-                  max={0.9}
-                  value={testSize}
-                  onChange={(event) => setTestSize(Number(event.target.value))}
-                  className="mt-1 w-24 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                />
-              </label>
-              <label className="text-xs text-[var(--color-muted-foreground)]">
-                validation size (optional)
-                <input
-                  type="number"
-                  step={0.05}
-                  min={0}
-                  max={0.9}
-                  value={valSize ?? ""}
-                  placeholder="none"
-                  onChange={(event) => {
-                    const raw = event.target.value;
-                    setValSize(raw === "" ? null : Number(raw));
-                  }}
-                  className="mt-1 w-24 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                />
-              </label>
+              {/* part23 Stage D §6.3 — the split knobs ride the shared
+                  SuggestedValueInput. test_size/val_size: datasets.py
+                  SplitRequest declares an OPEN interval (gt=0.0,
+                  lt=1.0) for both, so no closed min/max is mirrored
+                  (never invented); 0.2 is the schema's own default.
+                  val_size is optional — emptying it rides null (no
+                  validation side), exactly the raw input's "none"
+                  placeholder semantics. random_state: `int = 42` with
+                  no declared bound — none mirrored. */}
+              <SuggestedValueInput
+                label="Test size"
+                explanation="The fraction of rows held out for the final unbiased estimate — 0.2 is the conventional 80/20 split."
+                value={testSize}
+                onChange={(value) => {
+                  if (value !== null) {
+                    setTestSize(value);
+                  }
+                }}
+                suggestions={[0.2, 0.25, 0.3]}
+                step={0.05}
+                defaultValue={0.2}
+              />
+              <SuggestedValueInput
+                label="Validation size"
+                explanation="Optional third side carved from the training rows for model selection; leave empty for a two-way split."
+                value={valSize}
+                onChange={setValSize}
+                suggestions={[0.1, 0.2, 0.25]}
+                step={0.05}
+              />
               <label className="flex items-center gap-2 text-xs text-[var(--color-muted-foreground)]">
                 <input
                   type="checkbox"
@@ -2790,15 +2761,19 @@ export function DatasetsPage({
                 />
                 stratify{splitStrategy !== "auto" ? " (legacy lane only)" : ""}
               </label>
-              <label className="text-xs text-[var(--color-muted-foreground)]">
-                random state
-                <input
-                  type="number"
-                  value={randomState}
-                  onChange={(event) => setRandomState(Number(event.target.value))}
-                  className="mt-1 w-24 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                />
-              </label>
+              <SuggestedValueInput
+                label="Random seed"
+                explanation="The RNG seed behind the row assignment — fixing it makes the split reproducible."
+                value={randomState}
+                onChange={(value) => {
+                  if (value !== null) {
+                    setRandomState(value);
+                  }
+                }}
+                suggestions={[0, 42, 123, 2024]}
+                integer
+                defaultValue={42}
+              />
               <Button
                 size="sm"
                 disabled={

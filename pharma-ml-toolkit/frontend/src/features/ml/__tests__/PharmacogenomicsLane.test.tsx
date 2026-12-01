@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -362,6 +362,21 @@ const DR_REGISTRY = {
   note: "sync-only light compute — dense bounded matrices",
 };
 
+/**
+ * part23 Stage D §6.3 — the lane's parameter table rides the shared
+ * SuggestedValueInput, so the accessible name is the field's visible
+ * sentence-case label, scoped to this lane's section (the page mounts
+ * sibling lanes with their own "Seed" fields; the old raw-input
+ * aria-labels "pharmacogenomics seed" retired with the markup they
+ * codified).
+ */
+async function pharmacogenomicsLane(): Promise<HTMLElement> {
+  const heading = await screen.findByRole("heading", {
+    name: "Pharmacogenomics",
+  });
+  return heading.closest("section") as HTMLElement;
+}
+
 beforeEach(() => {
   datasetsMocks.list.mockResolvedValue({ datasets: [] });
   mlMocks.trained.mockResolvedValue({ models: [] });
@@ -629,7 +644,7 @@ describe("the pharmacogenomics lane of the Machine Learning workspace", () => {
 
   it("gates a negative seed client-side — no request fires", async () => {
     render(<MLPage />);
-    const seed = await screen.findByLabelText("pharmacogenomics seed");
+    const seed = within(await pharmacogenomicsLane()).getByLabelText("Seed");
     // one fireEvent.change instead of keystroke simulation (the
     // r316 lesson: the gate assertion is the point, the typing is not)
     fireEvent.change(seed, { target: { value: "-1" } });
@@ -643,7 +658,7 @@ describe("the pharmacogenomics lane of the Machine Learning workspace", () => {
 
   it("gates an over-range seed client-side — no request fires", async () => {
     render(<MLPage />);
-    const seed = await screen.findByLabelText("pharmacogenomics seed");
+    const seed = within(await pharmacogenomicsLane()).getByLabelText("Seed");
     await userEvent.clear(seed);
     await userEvent.type(seed, "2147483648");
     const button = screen.getByRole("button", { name: "Run the ANOVA" });
@@ -656,7 +671,9 @@ describe("the pharmacogenomics lane of the Machine Learning workspace", () => {
 
   it("gates an out-of-band top-k client-side — no request fires", async () => {
     render(<MLPage />);
-    const topK = await screen.findByLabelText("pharmacogenomics top_k");
+    const topK = within(await pharmacogenomicsLane()).getByLabelText(
+      "Top associations",
+    );
     await userEvent.clear(topK);
     await userEvent.type(topK, "21");
     const button = screen.getByRole("button", { name: "Run the ANOVA" });

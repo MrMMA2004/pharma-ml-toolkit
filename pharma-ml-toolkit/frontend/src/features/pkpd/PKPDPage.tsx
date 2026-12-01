@@ -12,6 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { DemoDataSection } from "@/components/demo/DemoDataSection";
 import { HelpTerm } from "@/components/help/HelpTerm";
+import { SuggestedValueInput } from "@/components/inputs/SuggestedValueInput";
 import {
   Card,
   CardContent,
@@ -713,11 +714,17 @@ export function PKPDPage() {
   const [bridgeError, setBridgeError] = useState<string | null>(null);
   const [bridgeNote, setBridgeNote] = useState<string | null>(null);
 
-  // stage 2: NCA + steady state
+  // stage 2: NCA + steady state. part23 Stage D §6.3 — the dosing
+  // interval rides the shared SuggestedValueInput: the suggestions
+  // are the standard regimens (q8h / q12h / once daily), the bounds
+  // are the route's own (pkpd.py SteadyStateRequest `tau: float =
+  // Field(gt=0.0, le=10000.0)` — an OPEN lower bound, so no closed
+  // minimum is mirrored), and the handler's own positive-tau verdict
+  // still guards the request.
   const [ncaBusy, setNcaBusy] = useState(false);
   const [ncaError, setNcaError] = useState<string | null>(null);
   const [ncaResult, setNcaResult] = useState<NcaResponse | null>(null);
-  const [ssTau, setSsTau] = useState("12");
+  const [ssTau, setSsTau] = useState(12);
   const [ssDose, setSsDose] = useState("");
   const [ssLambdaZ, setSsLambdaZ] = useState("");
   const [ssBusy, setSsBusy] = useState(false);
@@ -764,7 +771,11 @@ export function PKPDPage() {
   const [pdE0, setPdE0] = useState("0");
   const [pdEmax, setPdEmax] = useState("100");
   const [pdEc50, setPdEc50] = useState("10");
-  const [pdHill, setPdHill] = useState("1");
+  // part23 Stage D §6.3 — the Hill exponent rides the shared
+  // SuggestedValueInput (pkpd.py PdRequest `hill: float = Field(
+  // default=1.0, gt=0.0, le=20.0)` — OPEN lower bound, so only the
+  // closed maximum is mirrored; 1 is the plain Emax model)
+  const [pdHill, setPdHill] = useState(1);
   const [popThetaDose, setPopThetaDose] = useState("5");
   const [popThetaKa, setPopThetaKa] = useState("1.5");
   const [popThetaKe, setPopThetaKe] = useState("0.25");
@@ -819,10 +830,14 @@ export function PKPDPage() {
   const [ddiBusy, setDdiBusy] = useState(false);
 
   // stage 6 — PK-5 (the roadmap's row 40): the NLME estimation card
+  // part23 Stage D §6.3 — the demo lane's three knobs ride the shared
+  // SuggestedValueInput (the form always sends a number, so a null —
+  // the field emptied — keeps the previous value: the payload
+  // contract is unchanged)
   const [nlmeSource, setNlmeSource] = useState<"demo" | "records">("demo");
-  const [nlmeSeed, setNlmeSeed] = useState("42");
-  const [nlmeSubjects, setNlmeSubjects] = useState("8");
-  const [nlmeIterations, setNlmeIterations] = useState("300");
+  const [nlmeSeed, setNlmeSeed] = useState(42);
+  const [nlmeSubjects, setNlmeSubjects] = useState(8);
+  const [nlmeIterations, setNlmeIterations] = useState(300);
   const [nlmeRecordsText, setNlmeRecordsText] = useState("");
   const [nlmeMode, setNlmeMode] = useState<"job" | "sync">("job");
   const [nlmeBody, setNlmeBody] = useState<NlmeFitBodyView | null>(null);
@@ -1016,7 +1031,7 @@ export function PKPDPage() {
       const times = series.map((p) => p.time);
       const conc = series.map((p) => p.conc);
       assertNcaSeriesBounds("steady-state", times, conc);
-      const tau = Number(ssTau);
+      const tau = ssTau;
       if (!Number.isFinite(tau) || tau <= 0) {
         throw new Error("tau must be a finite positive dosing interval");
       }
@@ -1354,10 +1369,10 @@ export function PKPDPage() {
     try {
       const response = await pkpdNlmeApi.nlmeFit({
         source: nlmeSource,
-        seed: Number(nlmeSeed),
-        nSubjects: Number(nlmeSubjects),
+        seed: nlmeSeed,
+        nSubjects: nlmeSubjects,
         records: nlmeSource === "records" ? parseNlmeRecords() : null,
-        iterations: Number(nlmeIterations),
+        iterations: nlmeIterations,
         lr: 0.08,
         mode: nlmeMode,
       });
@@ -1588,7 +1603,7 @@ export function PKPDPage() {
             e0: Number(pdE0),
             emax: Number(pdEmax),
             ec50: Number(pdEc50),
-            hill: Number(pdHill),
+            hill: pdHill,
           }),
         );
       }
@@ -1851,7 +1866,7 @@ export function PKPDPage() {
   );
 
   return (
-    <div className="mx-auto max-w-5xl px-4 pb-16">
+    <div className="mx-auto max-w-screen-2xl px-4 pb-16">
       <header className="pt-8">
         <h1 className="text-2xl font-semibold text-[var(--color-foreground)]">
           PK/PD
@@ -1892,9 +1907,11 @@ export function PKPDPage() {
           <CardHeader>
             <CardTitle className="text-base">Concentration-time series</CardTitle>
             <CardDescription>
-              POST /api/v1/pkpd/nca and /steady-state read this series; the
-              backend&apos;s own validator stays the authority — a bad series
-              is its honest 422, surfaced verbatim.
+              The observed plasma concentrations against time — one
+              "time conc" pair per line, the input every
+              non-compartmental lane below reads. The backend&apos;s own
+              validator stays the authority — a bad series is its
+              honest 422, surfaced verbatim.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -2060,9 +2077,12 @@ export function PKPDPage() {
           <CardHeader>
             <CardTitle className="text-base">Non-compartmental analysis</CardTitle>
             <CardDescription>
-              POST /api/v1/pkpd/nca — nca_summary + both auc_trapezoid
-              variants + the fit_terminal_phase regression (the backend&apos;s
-              own terminal-phase selection, honest r² and span verdict).
+              Model-independent exposure metrics straight off the observed
+              curve — peak concentration and its time, trapezoidal AUC
+              (linear and log variants), and the terminal-phase λz
+              regression with its honest r² and span verdict. The
+              engine&apos;s own terminal-phase selection decides, never a
+              client-side guess.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -2176,7 +2196,24 @@ export function PKPDPage() {
           </CardHeader>
           <CardContent>
             <div className="flex flex-wrap items-end gap-3">
-              <ParamInput label="tau (h)" value={ssTau} onChange={setSsTau} min={0.01} />
+              {/* part23 Stage D §6.3 — the dosing interval: standard
+                  regimen suggestions, the route's own open-lower/
+                  closed-upper bounds. */}
+              <SuggestedValueInput
+                label="Dosing interval (tau)"
+                explanation="The fixed dosing interval the steady-state interval extrapolates — q8h, q12h, and once-daily are the standard regimens."
+                value={ssTau}
+                onChange={(value) => {
+                  if (value !== null) {
+                    setSsTau(value);
+                  }
+                }}
+                suggestions={[8, 12, 24]}
+                max={10000}
+                step={1}
+                unit="h"
+                defaultValue={12}
+              />
               <ParamInput label="dose (optional)" value={ssDose} onChange={setSsDose} hint="null when blank" />
               <ParamInput label="lambda_z (optional)" value={ssLambdaZ} onChange={setSsLambdaZ} hint="null when blank" />
               <Button onClick={() => void handleSteadyState()} disabled={ssBusy || series === null}>
@@ -2393,7 +2430,22 @@ export function PKPDPage() {
                   <ParamInput label="e0 (baseline)" value={pdE0} onChange={setPdE0} />
                   <ParamInput label="emax" value={pdEmax} onChange={setPdEmax} />
                   <ParamInput label="ec50" value={pdEc50} onChange={setPdEc50} min={0.01} />
-                  <ParamInput label="hill" value={pdHill} onChange={setPdHill} min={0.01} max={20} />
+                  {/* part23 Stage D §6.3 — the sigmoidicity exponent:
+                      the route's own bounds (open lower, closed 20). */}
+                  <SuggestedValueInput
+                    label="Hill coefficient"
+                    explanation="The sigmoidicity exponent of the Emax curve — 1 is the plain hyperbola, higher values steepen the switch (the route accepts up to 20)."
+                    value={pdHill}
+                    onChange={(value) => {
+                      if (value !== null) {
+                        setPdHill(value);
+                      }
+                    }}
+                    suggestions={[0.5, 1, 2, 3]}
+                    max={20}
+                    step={0.1}
+                    defaultValue={1}
+                  />
                 </div>
               </div>
             ) : null}
@@ -3373,37 +3425,58 @@ export function PKPDPage() {
                   </select>
                 </div>
                 {nlmeSource === "demo" ? (
-                  <div className="grid grid-cols-3 gap-2 text-xs">
-                    <label className="flex flex-col gap-1">
-                      seed
-                      <input
-                        type="number"
-                        aria-label="nlme seed"
-                        value={nlmeSeed}
-                        onChange={(event) => setNlmeSeed(event.target.value)}
-                        className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
-                      />
-                    </label>
-                    <label className="flex flex-col gap-1">
-                      subjects (3–40)
-                      <input
-                        type="number"
-                        aria-label="nlme subjects"
-                        value={nlmeSubjects}
-                        onChange={(event) => setNlmeSubjects(event.target.value)}
-                        className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
-                      />
-                    </label>
-                    <label className="flex flex-col gap-1">
-                      iterations (20–2000)
-                      <input
-                        type="number"
-                        aria-label="nlme iterations"
-                        value={nlmeIterations}
-                        onChange={(event) => setNlmeIterations(event.target.value)}
-                        className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
-                      />
-                    </label>
+                  <div className="grid grid-cols-3 gap-2">
+                    {/* part23 Stage D §6.3 — the demo lane's three knobs:
+                        the route's own bounds (nlme.py NlmeFitRequest:
+                        seed ge=0 le=2^31-1, n_subjects ge=3 le=40,
+                        iterations ge=20 le=2000) + the schema's own
+                        defaults. */}
+                    <SuggestedValueInput
+                      label="Seed"
+                      explanation="The RNG seed behind the simulated population — fixing it makes the recovery experiment reproducible."
+                      value={nlmeSeed}
+                      onChange={(value) => {
+                        if (value !== null) {
+                          setNlmeSeed(value);
+                        }
+                      }}
+                      suggestions={[0, 42, 123, 2024]}
+                      min={0}
+                      max={2147483647}
+                      integer
+                      defaultValue={42}
+                    />
+                    <SuggestedValueInput
+                      label="Subjects"
+                      explanation="Simulated subjects in the demo population — more subjects pin the random effects tighter."
+                      value={nlmeSubjects}
+                      onChange={(value) => {
+                        if (value !== null) {
+                          setNlmeSubjects(value);
+                        }
+                      }}
+                      suggestions={[8, 12, 16, 24, 40]}
+                      min={3}
+                      max={40}
+                      integer
+                      defaultValue={8}
+                    />
+                    <SuggestedValueInput
+                      label="Iterations"
+                      explanation="Adam steps over the joint likelihood — more iterations refine the theta/eta estimates at a linear cost."
+                      value={nlmeIterations}
+                      onChange={(value) => {
+                        if (value !== null) {
+                          setNlmeIterations(value);
+                        }
+                      }}
+                      suggestions={[100, 300, 500, 1000, 2000]}
+                      min={20}
+                      max={2000}
+                      integer
+                      step={50}
+                      defaultValue={300}
+                    />
                   </div>
                 ) : (
                   <label className="flex flex-col gap-1 text-xs">

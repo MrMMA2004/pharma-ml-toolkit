@@ -160,16 +160,19 @@ describe("the MD-1 H-bond / salt-bridge timeline card", () => {
     );
     expect((negative as HTMLInputElement).value).toEqual("7");
     // the three cutoffs pre-filled at the engine's own defaults
+    // (part23 Stage D §6.3 — they render through SuggestedValueInput;
+    // the (?!:) anchor keeps the field's own label, not its chevron's
+    // "…: show suggested values" aria-label)
     expect(
-      (screen.getByLabelText("the H-bond distance cutoff") as HTMLInputElement)
+      (screen.getByLabelText(/^H-bond distance cutoff(?!:)/) as HTMLInputElement)
         .value,
     ).toEqual("3.5");
     expect(
-      (screen.getByLabelText("the H-bond angle cutoff") as HTMLInputElement)
+      (screen.getByLabelText(/^H-bond angle cutoff(?!:)/) as HTMLInputElement)
         .value,
     ).toEqual("130");
     expect(
-      (screen.getByLabelText("the salt-bridge distance cutoff") as HTMLInputElement)
+      (screen.getByLabelText(/^Salt-bridge distance cutoff(?!:)/) as HTMLInputElement)
         .value,
     ).toEqual("4");
     // the demo fixture button rides the card

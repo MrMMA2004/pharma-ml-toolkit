@@ -179,7 +179,7 @@ describe("the MD-4 structure-selections card", () => {
     );
     expect(diheBox).not.toBeChecked();
     expect(screen.getByLabelText("the g(r) group A indices")).toBeDisabled();
-    expect(screen.getByLabelText("the g(r) r_max")).toBeDisabled();
+    expect(screen.getByLabelText(/^g\(r\) r_max(?!:)/)).toBeDisabled();
     // checking the box enables its inputs
     await userEvent.click(rdfBox);
     expect(screen.getByLabelText("the g(r) group A indices")).toBeEnabled();
@@ -242,7 +242,7 @@ describe("the MD-4 structure-selections card", () => {
     const groupB = screen.getByLabelText("the g(r) group B indices");
     await userEvent.clear(groupB);
     await userEvent.type(groupB, "2, 3, 4");
-    const rMax = screen.getByLabelText("the g(r) r_max");
+    const rMax = screen.getByLabelText(/^g\(r\) r_max(?!:)/);
     await userEvent.clear(rMax);
     await userEvent.type(rMax, "3");
     await userEvent.click(

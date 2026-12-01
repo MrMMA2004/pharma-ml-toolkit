@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -412,6 +412,21 @@ function optimizeResponse(overrides: Record<string, unknown> = {}) {
       "this route",
     ...overrides,
   };
+}
+
+/**
+ * part23 Stage D §6.3 — the lane's parameter table rides the shared
+ * SuggestedValueInput, so the accessible name is the field's visible
+ * sentence-case label, scoped to this lane's section (the page mounts
+ * sibling lanes with their own "Seed"/"CV folds" fields; the old
+ * raw-input aria-labels "multiobjective n_trials" retired with the
+ * markup they codified).
+ */
+async function multiobjectiveLane(): Promise<HTMLElement> {
+  const heading = await screen.findByRole("heading", {
+    name: "Multi-objective Optimization",
+  });
+  return heading.closest("section") as HTMLElement;
 }
 
 beforeEach(() => {
@@ -873,7 +888,7 @@ describe("the multi-objective optimization lane of the Machine Learning workspac
 
   it("gates an out-of-band n_trials client-side — no request fires", async () => {
     render(<MLPage />);
-    const trials = await screen.findByLabelText("multiobjective n_trials");
+    const trials = within(await multiobjectiveLane()).getByLabelText("Trials");
     fireEvent.change(trials, { target: { value: "61" } });
     const button = screen.getByRole("button", { name: "Run the study" });
     await userEvent.click(button);
@@ -903,7 +918,7 @@ describe("the multi-objective optimization lane of the Machine Learning workspac
 
   it("gates a negative seed client-side — no request fires", async () => {
     render(<MLPage />);
-    const seed = await screen.findByLabelText("multiobjective seed");
+    const seed = within(await multiobjectiveLane()).getByLabelText("Seed");
     fireEvent.change(seed, { target: { value: "-1" } });
     const button = screen.getByRole("button", { name: "Run the study" });
     await userEvent.click(button);

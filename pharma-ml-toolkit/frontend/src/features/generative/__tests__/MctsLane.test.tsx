@@ -165,12 +165,15 @@ describe("the GEN-4 MCTS lane of the Generative workspace", () => {
       "smiles-prior · 10 SMILES",
     ]);
     expect(screen.getByLabelText("the MCTS lane's prefix")).toHaveValue("");
-    expect(screen.getByLabelText("mcts cycles")).toBeInTheDocument();
+    // part23 Stage D §6.3 — the MCTS knobs ride the shared
+    // SuggestedValueInput (the display labels are the accessible
+    // names now)
+    expect(screen.getByLabelText("MCTS cycles")).toBeInTheDocument();
     expect(screen.getByLabelText("the MCTS tree policy rule")).toHaveValue(
       "uct",
     );
-    expect(screen.getByLabelText("mcts seed")).toBeInTheDocument();
-    expect(screen.getByLabelText("mcts top_n")).toBeInTheDocument();
+    expect(screen.getByLabelText("MCTS seed")).toBeInTheDocument();
+    expect(screen.getByLabelText("MCTS top n")).toBeInTheDocument();
   });
 
   it("runs the tree search and renders the leaderboard + the step curve", async () => {

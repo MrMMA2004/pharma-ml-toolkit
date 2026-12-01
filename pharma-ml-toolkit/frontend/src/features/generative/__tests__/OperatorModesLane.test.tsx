@@ -134,14 +134,17 @@ describe("the GEN-1 operator-mode selects of the Generative workspace", () => {
 
     // the gate input is absent for the plain splice mode
     expect(
-      screen.queryByLabelText("ga min heavy atoms"),
+      screen.queryByLabelText("Min heavy atoms"),
     ).toBeNull();
 
     // pick the structural pair: topology mutation + scaffold-hop
     // crossover; the gate input appears with the crossover
     await userEvent.selectOptions(mutationSelect, "topology");
     await userEvent.selectOptions(crossoverSelect, "scaffold_hop");
-    const gateInput = await screen.findByLabelText("ga min heavy atoms");
+    // part23 Stage D §6.3 — the gate rides the shared
+    // SuggestedValueInput (typing still works: the field propagates
+    // every finite number as the user types)
+    const gateInput = await screen.findByLabelText("Min heavy atoms");
     await userEvent.clear(gateInput);
     await userEvent.type(gateInput, "12");
 

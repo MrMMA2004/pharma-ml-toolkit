@@ -18,6 +18,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { useEventStreamState } from "@/hooks/useJobTracking";
+import { MineralMark } from "@/components/brand/MineralMark";
 import {
   initializeBackend,
   restartBackend,
@@ -115,8 +116,17 @@ export function StartupGate({ children }: { children: ReactNode }) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[var(--color-background)] p-6">
         <div className="w-full max-w-md rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-6 text-center shadow-sm">
-          <div className="mx-auto mb-4 h-8 w-8 animate-pulse rounded-full bg-[var(--color-primary)]/20" aria-hidden="true" />
-          <h1 className="text-base font-semibold text-[var(--color-foreground)]">
+          {/* part23 Stage D §7.2 — the Mineral splash surface: the teal
+              hourglass mark breathing over the wordmark while the
+              backend handshake completes (replaces the anonymous
+              pulsing dot). */}
+          <MineralMark
+            className="mx-auto mb-4 h-10 w-10 animate-pulse text-[var(--color-primary)]"
+          />
+          <div className="text-sm font-semibold text-[var(--color-foreground)]">
+            PharmaML Studio
+          </div>
+          <h1 className="mt-1 text-base font-semibold text-[var(--color-foreground)]">
             Starting the local scientific backend
           </h1>
           <p className="mt-2 text-sm text-[var(--color-muted-foreground)]">

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none">
+  <!-- PharmaML Studio brand mark — the hourglass-X glyph extracted
+       verbatim from the authoritative Design System.svg (part23 Stage D,
+       §7.1/§7.2): two apex-joined triangles, normalized to the 24-grid
+       (apex 12,14; bases y=5 and y=19, x=4..20), round caps/joins,
+       stroke = 1.6/24 of the grid = 10% of glyph width, per source. -->
+  <path d="M12 14L4 5H20L12 14ZM12 14L4 19H20L12 14Z"
+        stroke="#076F73" stroke-width="1.6"
+        stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

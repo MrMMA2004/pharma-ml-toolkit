@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDownToLine } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DemoDataSection } from "@/components/demo/DemoDataSection";
+import { SuggestedValueInput } from "@/components/inputs/SuggestedValueInput";
 import {
   Card,
   CardContent,
@@ -2194,7 +2195,13 @@ export function DLPage() {
     networks.find((entry) => entry.network === selectedNetwork) ?? null;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10">
+    <div className="mx-auto max-w-screen-2xl px-4 py-10 sm:px-6 lg:px-8">
+      {/* §6.2 — the page lane spans to the wide canvas cap (1536px)
+          with fluid padding matching the app shell header: the old
+          max-w-7xl centered column starved the multi-stage workflow
+          at 1440p+. The prose lane below stays narrow (a readable
+          measure), while the parameter and result lanes ride
+          responsive grids. */}
       <div className="max-w-3xl">
         <h1 className="text-2xl font-bold tracking-tight text-[var(--color-foreground)]">
           Deep Learning
@@ -2629,41 +2636,65 @@ export function DLPage() {
         <Card>
           <CardContent>
             <div className="flex flex-wrap items-end gap-3">
-              <label className="text-xs text-[var(--color-muted-foreground)]">
-                epochs
-                <input
-                  type="number"
-                  min={1}
-                  max={2000}
-                  step={10}
-                  value={epochs}
-                  onChange={(event) => setEpochs(Number(event.target.value))}
-                  className="mt-1 w-24 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                />
-              </label>
-              <label className="text-xs text-[var(--color-muted-foreground)]">
-                batch size
-                <input
-                  type="number"
-                  min={1}
-                  step={8}
-                  value={batchSize}
-                  onChange={(event) => setBatchSize(Number(event.target.value))}
-                  className="mt-1 w-24 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                />
-              </label>
-              <label className="text-xs text-[var(--color-muted-foreground)]">
-                learning rate
-                <input
-                  type="number"
-                  min={0.00001}
-                  max={1}
-                  step={0.0005}
-                  value={learningRate}
-                  onChange={(event) => setLearningRate(Number(event.target.value))}
-                  className="mt-1 w-28 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                />
-              </label>
+              {/* part23 Stage D §6.3/§6.4 — the three training knobs ride
+                  the shared SuggestedValueInput: accurate label, one-line
+                  scientific explanation, suggestions justified from the
+                  backend's own contract, and the real bounds. The tabular
+                  train request (routes/dl.py DLTrainRequest) carries
+                  hyperparams as a free dict — the estimator's own fit-time
+                  validation is the contract (neural.py
+                  _validate_hyperparameters): epochs and batch_size must be
+                  integers >= 1 (batch_size >= 2 under batchnorm —
+                  BatchNorm1d statistics are undefined on single samples)
+                  and learning_rate must be > 0 with no upper cap, so no
+                  closed maximum is mirrored (a fabricated cap would be a
+                  lie; the tune lane's 0.001–0.3 sample block is a paste
+                  sample, not a schema). The form always sends a number,
+                  so a null (the field emptied) keeps the previous value —
+                  the payload contract is unchanged. */}
+              <SuggestedValueInput
+                label="Epochs"
+                explanation="Full training passes over the dataset; more epochs fit longer but risk overfitting — early stopping halts when the loss stops improving."
+                value={epochs}
+                onChange={(value) => {
+                  if (value !== null) {
+                    setEpochs(value);
+                  }
+                }}
+                suggestions={[20, 40, 60, 100, 200]}
+                min={1}
+                step={10}
+                integer
+                defaultValue={40}
+              />
+              <SuggestedValueInput
+                label="Batch size"
+                explanation="Samples per optimization step; larger batches smooth the gradient estimates but need more memory."
+                value={batchSize}
+                onChange={(value) => {
+                  if (value !== null) {
+                    setBatchSize(value);
+                  }
+                }}
+                suggestions={[16, 32, 64, 128]}
+                min={batchnorm ? 2 : 1}
+                step={8}
+                integer
+                defaultValue={32}
+              />
+              <SuggestedValueInput
+                label="Learning rate"
+                explanation="The optimizer's step size; too high diverges, too low stalls — the tune space sweeps it on a log scale."
+                value={learningRate}
+                onChange={(value) => {
+                  if (value !== null) {
+                    setLearningRate(value);
+                  }
+                }}
+                suggestions={[0.001, 0.003, 0.01, 0.03, 0.1]}
+                step={0.001}
+                defaultValue={0.001}
+              />
               <label className="text-xs text-[var(--color-muted-foreground)]">
                 weight decay
                 <input
@@ -3025,7 +3056,10 @@ export function DLPage() {
               </div>
             )}
             <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-              The curve and the table are the SAME points — the
+              Falling train loss with a flattening validation loss marks
+              convergence; a re-rising validation loss marks overfitting —
+              the early-stop patience watches exactly that gap. The curve
+              and the table are the SAME points — the
               `training.metrics` envelopes the backend&apos;s per-epoch
               hook published for this job, parsed at runtime; nothing is
               interpolated or invented (a missing loss renders as —).
@@ -3159,8 +3193,10 @@ export function DLPage() {
               ) : null}
             </div>
             <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-              Registers the Monitor stage&apos;s actual train/validation
-              series as a REAL figure artifact — `POST
+              The artifact preserves the fit&apos;s own diagnosis — the
+              train versus validation loss curves — as a publication
+              figure. It registers the Monitor stage&apos;s actual series
+              as a REAL figure artifact — `POST
               /api/v1/artifacts/figure` with the per-epoch points,
               built through the §17 four-format export stack
               (lossless TIFF codecs included), then downloaded through

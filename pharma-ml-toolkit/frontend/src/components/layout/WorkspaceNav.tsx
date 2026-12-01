@@ -26,7 +26,7 @@ export function WorkspaceNav({
       aria-label="Workspaces"
       className="shrink-0 border-b border-[var(--color-border)] bg-[var(--color-card)]"
     >
-      <div className="mx-auto flex max-w-7xl items-center gap-1 overflow-x-auto px-4 py-2">
+      <div className="mx-auto flex max-w-screen-2xl items-center gap-1 overflow-x-auto px-4 py-2 sm:px-6 lg:px-8">
         {WORKSPACES.map((workspace) => {
           const isActive = workspace.id === active;
           return (

@@ -66,6 +66,28 @@ import {
   inferDisplayBonds,
   UNIFORM_COORDINATE_ELEMENT,
 } from "@/services/molecular3d/pdbqt";
+import { SuggestedValueInput } from "@/components/inputs/SuggestedValueInput";
+
+/**
+ * part23 Stage D §6.3 — the numeric analysis options keep their string
+ * state (the execute handlers parse with `Number()` exactly as before);
+ * the shared SuggestedValueInput works in numbers, so these two mirrors
+ * translate between the string state and the component's numeric value.
+ * An empty or non-numeric draft maps to null — the component shows its
+ * own honest alert and never calls onChange with a non-finite number.
+ */
+const numericFieldValue = (text: string): number | null => {
+  const trimmed = text.trim();
+  if (trimmed === "") return null;
+  const parsed = Number(trimmed);
+  return Number.isFinite(parsed) ? parsed : null;
+};
+
+const numericFieldChange =
+  (setter: (next: string) => void) =>
+  (value: number | null): void => {
+    setter(value === null ? "" : String(value));
+  };
 
 /** The Phase Eighteen display-heuristic honesty note (required). */
 const MD_3D_BOND_NOTE =
@@ -2413,7 +2435,11 @@ export function MDPage() {
   );
 
   return (
-    <div className="mx-auto max-w-5xl px-4 pb-16">
+    <div className="mx-auto max-w-screen-2xl px-4 pb-16 sm:px-6 lg:px-8">
+      {/* §6.2 — the page lane spans to the wide canvas cap (1536px)
+          with the app shell's own fluid padding (px-4 → sm:px-6 →
+          lg:px-8); the inner analysis/result lanes keep their own
+          responsive grids (md:grid-cols-2 and friends) unchanged. */}
       <header className="pt-8">
         <h1 className="text-2xl font-semibold text-[var(--color-foreground)]">
           Molecular Dynamics Analysis
@@ -2445,11 +2471,15 @@ export function MDPage() {
           <CardHeader>
             <CardTitle className="text-base">Trajectory source</CardTitle>
             <CardDescription>
-              POST /api/v1/md/synthetic reads the seeded demo trajectory;
-              POST /api/v1/md/analyze reads the inline `frames x atoms x 3`
-              stack (one x/y/z triple per line, a blank line between frames);
-              POST /api/v1/md/xvg reads the pasted `.xvg` text — the
-              backend&apos;s own parsers stay the authority.
+              One trajectory source feeds every analysis lane below —
+              pick the seeded demo to explore, an inline stack or
+              `.xvg` paste for exact control, or a real trajectory
+              file (MD-5). POST /api/v1/md/synthetic reads the seeded
+              demo trajectory; POST /api/v1/md/analyze reads the inline
+              `frames x atoms x 3` stack (one x/y/z triple per line, a
+              blank line between frames); POST /api/v1/md/xvg reads
+              the pasted `.xvg` text — the backend&apos;s own parsers
+              stay the authority.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -2471,24 +2501,67 @@ export function MDPage() {
             </div>
             {sourceKey === "synthetic" ? (
               <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {[
-                  ["frames (1…2000)", synFrames, setSynFrames],
-                  ["seed (0…2³¹−1)", synSeed, setSynSeed],
-                  ["residues (1…100)", synResidues, setSynResidues],
-                  ["noise (0…10)", synNoise, setSynNoise],
-                  ["drift radians (0…3)", synDrift, setSynDrift],
-                ].map(([label, value, setter]) => (
-                  <label key={String(label)} className="text-xs">
-                    <span className="text-[var(--color-muted-foreground)]">{String(label)}</span>
-                    <input
-                      value={String(value)}
-                      onChange={(event) =>
-                        (setter as (v: string) => void)(event.target.value)
-                      }
-                      className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1 font-mono text-xs"
-                    />
-                  </label>
-                ))}
+                {/* part23 Stage D §6.3 — the numeric generator options ride
+                    the shared suggested-value input: the bounds mirror the
+                    route's own md.py fields (SyntheticRequest / study body),
+                    the suggestions the engine's own defaults. The seed stays
+                    a plain integer paste (any seed is equally reproducible —
+                    no scientific starting point exists to suggest) and the
+                    flexible-loop selection stays an index list. */}
+                <SuggestedValueInput
+                  label="Frames"
+                  explanation="Conformers the seeded generator emits — an alpha-helix with a flexible loop, per-frame drift, thermal noise."
+                  value={numericFieldValue(synFrames)}
+                  onChange={numericFieldChange(setSynFrames)}
+                  suggestions={[80, 200, 1000]}
+                  min={1}
+                  max={2000}
+                  integer
+                  defaultValue={80}
+                />
+                <label className="text-xs">
+                  <span className="text-[var(--color-muted-foreground)]">
+                    seed (0…2³¹−1)
+                  </span>
+                  <input
+                    value={synSeed}
+                    onChange={(event) => setSynSeed(event.target.value)}
+                    className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1 font-mono text-xs"
+                  />
+                </label>
+                <SuggestedValueInput
+                  label="Residues"
+                  explanation="Chain length of the synthetic helix + loop model (three backbone atoms per residue: N, CA, C)."
+                  value={numericFieldValue(synResidues)}
+                  onChange={numericFieldChange(setSynResidues)}
+                  suggestions={[10, 12, 20]}
+                  min={1}
+                  max={100}
+                  integer
+                  defaultValue={12}
+                />
+                <SuggestedValueInput
+                  label="Thermal noise"
+                  explanation="Per-atom Gaussian positional noise (Å), amplified on the flexible-loop residues; 0 keeps the helix rigid."
+                  value={numericFieldValue(synNoise)}
+                  onChange={numericFieldChange(setSynNoise)}
+                  suggestions={[0, 0.25, 1]}
+                  min={0}
+                  max={10}
+                  unit="Å"
+                  defaultValue={0.25}
+                />
+                <SuggestedValueInput
+                  label="Rotational drift"
+                  explanation="Rigid-body rotation about z accumulated per frame (radians); 0 keeps the helix stationary."
+                  value={numericFieldValue(synDrift)}
+                  onChange={numericFieldChange(setSynDrift)}
+                  suggestions={[0, 0.05, 0.5]}
+                  min={0}
+                  max={3}
+                  unit="rad"
+                  defaultValue={0.05}
+                />
                 <label className="text-xs">
                   <span className="text-[var(--color-muted-foreground)]">
                     flexible residues (optional, comma/space separated)
@@ -2592,16 +2665,22 @@ export function MDPage() {
                 placeholder={"# GROMACS\n@ s0 legend \"RMSD\"\n0.0 0.05\n…"}
                 className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-2 font-mono text-xs"
               />
-              <label className="mt-2 block text-xs">
-                <span className="text-[var(--color-muted-foreground)]">
-                  moving-average window (1…101)
-                </span>
-                <input
-                  value={xvgWindow}
-                  onChange={(event) => setXvgWindow(event.target.value)}
-                  className="mt-1 w-24 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1 font-mono text-xs"
+              <div className="mt-2 max-w-48">
+                {/* part23 Stage D §6.3 — the route's own
+                    moving_average_window field (default 3, ge=1, le=101);
+                    the centered smoother is the engine's own. */}
+                <SuggestedValueInput
+                  label="Moving-average window"
+                  explanation="Centered moving average over the pasted series (the engine's own smoother); window 1 keeps the raw values."
+                  value={numericFieldValue(xvgWindow)}
+                  onChange={numericFieldChange(setXvgWindow)}
+                  suggestions={[1, 3, 5, 11, 21]}
+                  min={1}
+                  max={101}
+                  integer
+                  defaultValue={3}
                 />
-              </label>
+              </div>
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <Button onClick={handleLoad}>Load &amp; validate</Button>
@@ -2773,35 +2852,49 @@ export function MDPage() {
                   className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-2 font-mono text-xs"
                 />
                 <div className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  {[
-                    ["cutoff Å (0…100)", enmCutoff, setEnmCutoff],
-                    ["gamma (0…1e6)", enmGamma, setEnmGamma],
-                  ].map(([label, value, setter]) => (
-                    <label key={String(label)} className="text-xs">
-                      <span className="text-[var(--color-muted-foreground)]">{String(label)}</span>
-                      <input
-                        value={String(value)}
-                        onChange={(event) =>
-                          (setter as (v: string) => void)(event.target.value)
-                        }
-                        className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1 font-mono text-xs"
-                      />
-                    </label>
-                  ))}
+                  {/* part23 Stage D §6.3 — the EnmRequest fields. The
+                      cutoff's lower bound is exclusive in the route
+                      (gt=0), so only the maximum is mirrored here; the
+                      10 Å suggestion is the engine's own ProDy-default
+                      constant, 13 Å the route default. */}
+                  <SuggestedValueInput
+                    label="Cutoff distance"
+                    explanation="Cα pairs within this distance join the elastic network; 10 Å is the engine's ProDy-default constant, 13 Å the route default."
+                    value={numericFieldValue(enmCutoff)}
+                    onChange={numericFieldChange(setEnmCutoff)}
+                    suggestions={[10, 13, 15]}
+                    max={100}
+                    unit="Å"
+                    defaultValue={13}
+                  />
+                  <SuggestedValueInput
+                    label="Spring constant (gamma)"
+                    explanation="Uniform network spring constant; fluctuations are reported in kT/γ units, so γ rescales the amplitudes, not the mode shapes."
+                    value={numericFieldValue(enmGamma)}
+                    onChange={numericFieldChange(setEnmGamma)}
+                    suggestions={[1]}
+                    max={1000000}
+                    defaultValue={1}
+                  />
                 </div>
               </div>
             ) : null}
             {analysisKey === "pca" ? (
-              <label className="mt-3 block text-xs">
-                <span className="text-[var(--color-muted-foreground)]">
-                  components (1…10) — over the inline stack
-                </span>
-                <input
-                  value={pcaComponents}
-                  onChange={(event) => setPcaComponents(event.target.value)}
-                  className="mt-1 w-24 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1 font-mono text-xs"
+              <div className="mt-3 max-w-48">
+                {/* part23 Stage D §6.3 — the PcaRequest's n_components
+                    field (default 2, ge=1, le=10); the scatter needs two. */}
+                <SuggestedValueInput
+                  label="Principal components"
+                  explanation="Components projected from the coordinate covariance; the PC1 × PC2 scatter needs at least two."
+                  value={numericFieldValue(pcaComponents)}
+                  onChange={numericFieldChange(setPcaComponents)}
+                  suggestions={[2, 3, 5]}
+                  min={1}
+                  max={10}
+                  integer
+                  defaultValue={2}
                 />
-              </label>
+              </div>
             ) : null}
             {analysisKey === "study" ? (
               <div className="mt-3 flex flex-wrap items-end gap-3">
@@ -2930,39 +3023,41 @@ export function MDPage() {
                   className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1 font-mono text-xs"
                 />
               </label>
-              <label className="text-xs">
-                <span className="text-[var(--color-muted-foreground)]">
-                  distance cutoff Å (the gmx hbond criterion)
-                </span>
-                <input
-                  value={hbondDistanceText}
-                  onChange={(event) => setHbondDistanceText(event.target.value)}
-                  aria-label="the H-bond distance cutoff"
-                  className="mt-1 w-24 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1 font-mono text-xs"
-                />
-              </label>
-              <label className="text-xs">
-                <span className="text-[var(--color-muted-foreground)]">
-                  angle cutoff deg (at the hydrogen)
-                </span>
-                <input
-                  value={hbondAngleText}
-                  onChange={(event) => setHbondAngleText(event.target.value)}
-                  aria-label="the H-bond angle cutoff"
-                  className="mt-1 w-24 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1 font-mono text-xs"
-                />
-              </label>
-              <label className="text-xs">
-                <span className="text-[var(--color-muted-foreground)]">
-                  salt-bridge cutoff Å
-                </span>
-                <input
-                  value={saltCutoffText}
-                  onChange={(event) => setSaltCutoffText(event.target.value)}
-                  aria-label="the salt-bridge distance cutoff"
-                  className="mt-1 w-24 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1 font-mono text-xs"
-                />
-              </label>
+              {/* part23 Stage D §6.3 — the HbondRequest's own cutoffs at
+                  the engine's own defaults. The distance/salt lower bounds
+                  are exclusive in the route (gt=0), so only the maximum
+                  is mirrored for them; the angle bound is inclusive. */}
+              <SuggestedValueInput
+                label="H-bond distance cutoff"
+                explanation="Maximum donor–acceptor distance (the gmx hbond criterion); a frame counts only when the distance and angle criteria both hold."
+                value={numericFieldValue(hbondDistanceText)}
+                onChange={numericFieldChange(setHbondDistanceText)}
+                suggestions={[3, 3.5, 4]}
+                max={20}
+                unit="Å"
+                defaultValue={3.5}
+              />
+              <SuggestedValueInput
+                label="H-bond angle cutoff"
+                explanation="Minimum donor–H···acceptor angle measured at the hydrogen; larger values demand more linear H-bonds."
+                value={numericFieldValue(hbondAngleText)}
+                onChange={numericFieldChange(setHbondAngleText)}
+                suggestions={[130]}
+                min={0}
+                max={180}
+                unit="°"
+                defaultValue={130}
+              />
+              <SuggestedValueInput
+                label="Salt-bridge distance cutoff"
+                explanation="Maximum distance between oppositely charged atoms for the salt-bridge timeline; 4 Å is the classic criterion."
+                value={numericFieldValue(saltCutoffText)}
+                onChange={numericFieldChange(setSaltCutoffText)}
+                suggestions={[4]}
+                max={20}
+                unit="Å"
+                defaultValue={4}
+              />
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <Button
@@ -3203,42 +3298,45 @@ export function MDPage() {
                     className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1 font-mono text-xs"
                   />
                 </label>
-                <label className="text-xs">
-                  <span className="text-[var(--color-muted-foreground)]">
-                    r_max Å
-                  </span>
-                  <input
-                    value={rdfRMaxText}
-                    onChange={(event) => setRdfRMaxText(event.target.value)}
-                    disabled={!rdfChecked}
-                    aria-label="the g(r) r_max"
-                    className="mt-1 w-24 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1 font-mono text-xs"
-                  />
-                </label>
-                <label className="text-xs">
-                  <span className="text-[var(--color-muted-foreground)]">
-                    g(r) bins
-                  </span>
-                  <input
-                    value={rdfBinsText}
-                    onChange={(event) => setRdfBinsText(event.target.value)}
-                    disabled={!rdfChecked}
-                    aria-label="the g(r) bins"
-                    className="mt-1 w-24 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1 font-mono text-xs"
-                  />
-                </label>
-                <label className="text-xs">
-                  <span className="text-[var(--color-muted-foreground)]">
-                    dihedral bins
-                  </span>
-                  <input
-                    value={dihedralBinsText}
-                    onChange={(event) => setDihedralBinsText(event.target.value)}
-                    disabled={!dihedralsChecked}
-                    aria-label="the dihedral histogram bins"
-                    className="mt-1 w-24 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1 font-mono text-xs"
-                  />
-                </label>
+                {/* part23 Stage D §6.3 — the study body's own rdf_r_max /
+                    rdf_bins / dihedral_bins fields (the route's bounds);
+                    r_max's lower bound is exclusive (gt=0), so only the
+                    maximum is mirrored for it. */}
+                <SuggestedValueInput
+                  label="g(r) r_max"
+                  explanation="Outer radius of the g(r) shells; keep it inside the system's linear extent so the pair counts stay meaningful."
+                  value={numericFieldValue(rdfRMaxText)}
+                  onChange={numericFieldChange(setRdfRMaxText)}
+                  suggestions={[5, 10, 20]}
+                  max={50}
+                  unit="Å"
+                  disabled={!rdfChecked}
+                  defaultValue={10}
+                />
+                <SuggestedValueInput
+                  label="g(r) bins"
+                  explanation="Histogram bins over 0…r_max; more bins sharpen the curve but thin each bin's pair count."
+                  value={numericFieldValue(rdfBinsText)}
+                  onChange={numericFieldChange(setRdfBinsText)}
+                  suggestions={[25, 50, 100]}
+                  min={5}
+                  max={200}
+                  integer
+                  disabled={!rdfChecked}
+                  defaultValue={50}
+                />
+                <SuggestedValueInput
+                  label="Dihedral bins"
+                  explanation="Histogram bins over the −180°…180° torsion range; 36 bins gives 10° per bin."
+                  value={numericFieldValue(dihedralBinsText)}
+                  onChange={numericFieldChange(setDihedralBinsText)}
+                  suggestions={[12, 36, 72]}
+                  min={12}
+                  max={180}
+                  integer
+                  disabled={!dihedralsChecked}
+                  defaultValue={36}
+                />
               </div>
               {dihedralsChecked ? (
                 <label className="mt-3 block text-xs">

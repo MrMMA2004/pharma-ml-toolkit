@@ -1,0 +1,82 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+
+/**
+ * part23 Stage D §6.2 — the width lockstep guard (the 1440p rule).
+ *
+ * The Mineral re-width widens the workspace pages' main containers to
+ * `max-w-screen-2xl` so the canvas stops rendering a narrow centered
+ * column on 1440p+ displays. The boundary is source-text, not CSS:
+ * the vitest lane stubs style imports (no Tailwind pipeline in tests),
+ * so the compiled class is only verifiable in the source. Each
+ * assertion names the requirement it pins; the scope is exactly the
+ * part23 Stage D surface — the three pages this stage widened
+ * (MDPage, PKPDPage, VisualizationPage), the already-widened app shell
+ * with its MineralMark brand import, and the Mineral token block.
+ */
+function readSource(specifier: string): string {
+  return readFileSync(fileURLToPath(new URL(specifier, import.meta.url)), "utf8");
+}
+
+describe("part23 Stage D §6.2 width lockstep (the 1440p rule)", () => {
+  it("MDPage main container uses max-w-screen-2xl and never max-w-5xl", () => {
+    const source = readSource("../../features/md/MDPage.tsx");
+    expect(
+      source.includes("max-w-screen-2xl"),
+      "part23 Stage D §6.2: MDPage main container must use max-w-screen-2xl (the 1440p width rule)",
+    ).toBe(true);
+    expect(
+      source.includes("max-w-5xl"),
+      "part23 Stage D §6.2: MDPage must not keep a max-w-5xl main container (the 1440p width rule)",
+    ).toBe(false);
+  });
+
+  it("PKPDPage main container uses max-w-screen-2xl and never max-w-5xl", () => {
+    const source = readSource("../../features/pkpd/PKPDPage.tsx");
+    expect(
+      source.includes("max-w-screen-2xl"),
+      "part23 Stage D §6.2: PKPDPage main container must use max-w-screen-2xl (the 1440p width rule)",
+    ).toBe(true);
+    expect(
+      source.includes("max-w-5xl"),
+      "part23 Stage D §6.2: PKPDPage must not keep a max-w-5xl main container (the 1440p width rule)",
+    ).toBe(false);
+  });
+
+  it("VisualizationPage main container uses max-w-screen-2xl and never max-w-5xl", () => {
+    const source = readSource("../../features/visualization/VisualizationPage.tsx");
+    expect(
+      source.includes("max-w-screen-2xl"),
+      "part23 Stage D §6.2: VisualizationPage main container must use max-w-screen-2xl (the 1440p width rule)",
+    ).toBe(true);
+    expect(
+      source.includes("max-w-5xl"),
+      "part23 Stage D §6.2: VisualizationPage must not keep a max-w-5xl main container (the 1440p width rule)",
+    ).toBe(false);
+  });
+
+  it("the app shell is widened with the MineralMark brand import", () => {
+    const source = readSource("../../app/App.tsx");
+    expect(
+      source.includes("max-w-screen-2xl"),
+      "part23 Stage D §6.2: App.tsx shell must use max-w-screen-2xl (the 1440p width rule)",
+    ).toBe(true);
+    expect(
+      source.includes('from "@/components/brand/MineralMark"'),
+      "part23 Stage D §6.2: App.tsx must import the MineralMark brand mark (the Mineral identity)",
+    ).toBe(true);
+  });
+
+  it("globals.css carries the Mineral primary and radius tokens", () => {
+    const source = readSource("../../styles/globals.css");
+    expect(
+      source.includes("--primary: #076f73"),
+      "part23 Stage D §6.2: globals.css must carry the Mineral primary token --primary: #076f73",
+    ).toBe(true);
+    expect(
+      source.includes("--radius: 0.375rem"),
+      "part23 Stage D §6.2: globals.css must carry the Mineral radius token --radius: 0.375rem",
+    ).toBe(true);
+  });
+});

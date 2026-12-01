@@ -1,0 +1,28 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "# Screenshot Verification Report\n\n## 1) Top-left header logo glyph\n\nYes — there is a teal glyph left of the \"PharmaML Studio\" wordmark (at approximately x≈225–255, y≈35–60). It is a **bowtie/hourglass mark: two triangles meeting apex-to-apex at a center point**. It reads as an outlined \"▷◁\" shape (right-pointing triangle on the left, left-pointing triangle on the right, joined at their tips in the middle), rendered in teal/dark-cyan stroke on a white background. This matches the described bowtie/hourglass glyph.\n\n## 2) Backend version badge\n\nThere is **no explicit backend version badge visible as a standalone element** in the visible area. However, related live status text does appear inside the floating \"Resource monitor\" panel, which shows **\"v1.2.275\"** (in the RAM row: \"RAM 57.3% / v1.2.275\"). So a backend version string (v1.2.275) is visible, but embedded in the resource-monitor widget rather than as a header/footer badge.\n\n## 3) Console errors / broken UI\n\n- **No console-error overlays or red error toasts** are present.\n- One floating **\"Resource monitor\"** panel is open near the top center (over the nav bar). It shows: \"CPU 0.0%\", \"Jobs 0\", \"RAM 57.3%\", \"v1.2.275\", with chips \"2000ms\" and \"push:l:l\", a dropdown chevron, and a close (×) button. It partially obscures the nav tabs (hiding part of \"Molecular Docking\" and another tab ending in \"...alization\", likely \"Visualization\"). This is an intentional-looking diagnostic widget, not broken UI.\n- Layout otherwise renders cleanly: hero text, three feature cards, and \"The nine workspaces\" grid (cards 1–6 visible) are all properly aligned with no broken images or misrendered text.",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1796160804,
+  "id": "20261202053316243c3963ce8441f7",
+  "model": "glm-5.3-flash",
+  "object": "chat.completion",
+  "request_id": "20261202053316243c3963ce8441f7",
+  "usage": {
+    "completion_tokens": 435,
+    "completion_tokens_details": {
+      "reasoning_tokens": 434
+    },
+    "prompt_tokens": 2794,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 3229
+  }
+}

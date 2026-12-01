@@ -29,6 +29,7 @@ import {
 } from "@/services/artifacts/client";
 import { getEventStream } from "@/services/websocket/client";
 import { PlotlyFigure, type PlotLayout, type PlotTrace } from "@/components/charts/PlotlyFigure";
+import { SuggestedValueInput } from "@/components/inputs/SuggestedValueInput";
 import {
   assertInteractiveBounds,
   assertReportBounds,
@@ -110,6 +111,41 @@ type StatKind =
 function isMatrixStatKind(kind: StatKind): kind is "clustermap" | "pairgrid" {
   return kind === "clustermap" || kind === "pairgrid";
 }
+
+/**
+ * part23 Stage D §6.4 — the statplots kinds' one-line scientific
+ * explanations: what each figure computes, why it is used, what the
+ * output means (one sentence each — no tutorials). The wording
+ * follows the engine's own docstrings (statplots.py).
+ */
+const STAT_KIND_NOTES: Record<StatKind, string> = {
+  box: "Tukey five-number summary of one variable — median, hinges and whisker fences at q1/q3 ± whis·IQR; points beyond the fences are the outliers.",
+  histogram:
+    "Counts the values into bins to expose distribution shape (modality, skew, gaps); the bin rule sets the resolution.",
+  ecdf: "Plots the fraction of values below each point — the whole empirical distribution with no binning parameter.",
+  regression:
+    "Ordinary-least-squares line over the (x, y) pairs with a seeded percentile-bootstrap confidence band — the trend and its uncertainty at a glance.",
+  clustermap:
+    "Hierarchically clusters the matrix rows and columns by similarity, drawn as a reordered heatmap with dendrograms.",
+  pairgrid:
+    "All pairwise scatter panels across the descriptor columns (with regression margins) — the correlation structure of the whole matrix in one figure.",
+};
+
+/**
+ * part23 Stage D §6.4 — the four general-purpose families'
+ * one-liners: what the lane computes and what its registered output
+ * is (the workflow-specific families render in their own
+ * workspaces).
+ */
+const FAMILY_NOTES: Record<FamilyKey, string> = {
+  stat: "Descriptive-statistics figures (the matplotlib statplots engine) over pasted values, a pasted matrix or a registered dataset column; the computed stats dict echoes beside the figure.",
+  interactive:
+    "A self-contained offline HTML figure (Plotly) built from pasted traces or a registered dataset — hover, zoom and pan keep working outside the app.",
+  table:
+    "Writes the pasted x/y series as a real table artifact (CSV / TSV / XLSX / Markdown / JSON / HTML), registered like every other output.",
+  report:
+    "Assembles the session's metrics, tables and the stat figure into one self-contained HTML report — the reproducible record of a run.",
+};
 
 type ExportFormat = "csv" | "tsv" | "xlsx" | "md" | "json" | "html";
 
@@ -698,9 +734,15 @@ export function VisualizationPage() {
   // stage 3: the per-family configuration
   const [statKind, setStatKind] = useState<StatKind>("histogram");
   const [statBins, setStatBins] = useState("auto");
-  const [statWhis, setStatWhis] = useState("1.5");
-  const [statBoot, setStatBoot] = useState("200");
-  const [statSeed, setStatSeed] = useState("0");
+  // part23 Stage D §6.3 — the three scalar knobs ride the shared
+  // SuggestedValueInput (numeric state now, the route's own bounds
+  // mirrored: visualization.py StatRequest whis (0, 10] default 1.5,
+  // n_boot [0, 2000] default 200, seed [0, 2³¹−1] default 0). A null
+  // (the field emptied) keeps the previous value — the payload
+  // contract is unchanged and nothing is silently defaulted.
+  const [statWhis, setStatWhis] = useState(1.5);
+  const [statBoot, setStatBoot] = useState(200);
+  const [statSeed, setStatSeed] = useState(0);
   const [statColor, setStatColor] = useState("");
   const [statFormat, setStatFormat] = useState<"PNG" | "SVG">("PNG");
   // part23 phase 5.1 — the chem / concentration-profile / dose-
@@ -1131,9 +1173,9 @@ export function VisualizationPage() {
           rowLabels: null,
           colLabels: null,
           bins: statBins === "auto" ? "auto" : Number(statBins),
-          whis: Number(statWhis),
-          nBoot: Number(statBoot),
-          seed: Number(statSeed),
+          whis: statWhis,
+          nBoot: statBoot,
+          seed: statSeed,
           color: statColor.trim() === "" ? null : statColor,
           withArtifact: true,
           format: statFormat,
@@ -1343,7 +1385,11 @@ export function VisualizationPage() {
   // -- the render ------------------------------------------------------
 
   return (
-    <div className="mx-auto max-w-5xl px-4 pb-16">
+    // part23 Stage D §6.2 — the Mineral width: the main container is
+    // max-w-screen-2xl (1536 px) with fluid padding matching the app
+    // shell, so 1440p+ canvases stop rendering a narrow centered
+    // column; inner lanes keep their own readable measure.
+    <div className="mx-auto max-w-screen-2xl px-4 pb-16 sm:px-6 lg:px-8">
       <header className="pt-8">
         <h1 className="text-2xl font-semibold text-[var(--color-foreground)]">
           Visualization
@@ -1389,15 +1435,20 @@ export function VisualizationPage() {
             <CardDescription>
               GET /api/v1/artifacts — the session&apos;s registry, newest
               first: every figure, table and report the other workspaces
-              registered. The paste lanes below carry the raw values,
-              the x/y series and the descriptor matrix the stat, table
-              and report lanes read.
+              registered, each row content-addressed by its sha256
+              digest so a download is verified against the bytes the
+              backend promised. The paste lanes below carry the raw
+              values, the x/y series and the descriptor matrix the
+              stat, table and report lanes read.
             </CardDescription>
           </CardHeader>
           <CardContent>
             {registryError ? <ErrorBanner message={registryError} /> : null}
+            {/* part23 Stage D §6.2 — the gallery is a responsive grid
+                (1 → 2 → 3 columns) so wide canvases show the session's
+                outputs side by side instead of one long column */}
             {filteredRegistry !== null ? (
-              <div className="max-h-64 space-y-2 overflow-auto">
+              <div className="grid max-h-64 gap-2 overflow-auto md:grid-cols-2 xl:grid-cols-3">
                 {filteredRegistry.length === 0 ? (
                   <p className="text-xs text-[var(--color-muted-foreground)]">
                     the registry is empty — generate a figure in any workspace
@@ -1701,6 +1752,11 @@ export function VisualizationPage() {
                 </Button>
               ))}
             </div>
+            {/* part23 Stage D §6.4 — the selected family's one-line
+                scientific explanation */}
+            <p className="mt-2 text-xs leading-relaxed text-[var(--color-muted-foreground)]">
+              {FAMILY_NOTES[family]}
+            </p>
           </CardContent>
         </Card>
       </StageHeader>
@@ -1716,10 +1772,11 @@ export function VisualizationPage() {
           <CardHeader>
             <CardTitle className="text-base">The configuration</CardTitle>
             <CardDescription>
-              The scalar ranges stay the backend&apos;s own honest 422s —
-              they are scientific verdicts, not transport errors; the
-              pre-flight mirrors only the list bounds the page can see
-              coming.
+              The scalar fields carry the route&apos;s own ranges (the
+              StatRequest contract) with suggested starting points; an
+              out-of-range entry is an honest error, never a silent
+              discard, and the pre-flight mirrors the list bounds the
+              page can see coming.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -1738,25 +1795,90 @@ export function VisualizationPage() {
                     {kind}
                   </Button>
                 ))}
+                {/* part23 Stage D §6.4 — the selected kind's one-line
+                    scientific explanation */}
+                <p className="w-full text-xs leading-relaxed text-[var(--color-muted-foreground)]">
+                  {STAT_KIND_NOTES[statKind]}
+                </p>
                 <div className="mt-3 grid w-full gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  {[
-                    ["bins (auto or int)", statBins, setStatBins],
-                    ["whis (0…10)", statWhis, setStatWhis],
-                    ["n_boot (0…2000)", statBoot, setStatBoot],
-                    ["seed", statSeed, setStatSeed],
-                    ["color (optional)", statColor, setStatColor],
-                  ].map(([label, value, setter]) => (
-                    <label key={String(label)} className="text-xs">
-                      <span className="text-[var(--color-muted-foreground)]">{String(label)}</span>
-                      <input
-                        value={String(value)}
-                        onChange={(event) =>
-                          (setter as (v: string) => void)(event.target.value)
-                        }
-                        className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1 font-mono text-xs"
-                      />
-                    </label>
-                  ))}
+                  {/* part23 Stage D §6.3/§6.4 — bins is int | "auto" (a
+                      string union), the one scalar that cannot ride the
+                      numeric SuggestedValueInput, so it keeps its raw
+                      input with its own §6.4 line; whis / n_boot / seed
+                      ride the shared component with the route's own
+                      bounds (StatRequest: whis (0, 10] default 1.5,
+                      n_boot [0, 2000] default 200, seed [0, 2^31-1]
+                      default 0) */}
+                  <label className="text-xs">
+                    <span className="text-[var(--color-muted-foreground)]">bins (auto or int)</span>
+                    <span className="mt-0.5 block text-[11px] leading-snug text-[var(--color-muted-foreground)]">
+                      Histogram bin count — an integer fixes the width;
+                      &quot;auto&quot; uses numpy&apos;s max(Freedman&#8211;Diaconis,
+                      Sturges) rule.
+                    </span>
+                    <input
+                      value={statBins}
+                      onChange={(event) => setStatBins(event.target.value)}
+                      className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1 font-mono text-xs"
+                    />
+                  </label>
+                  <SuggestedValueInput
+                    label="whis (whisker span)"
+                    explanation="Box-kind Tukey fences at q1/q3 ± whis·IQR — 1.5 is the classic convention; must stay positive."
+                    value={statWhis}
+                    onChange={(value) => {
+                      if (value !== null) {
+                        setStatWhis(value);
+                      }
+                    }}
+                    suggestions={[1.5, 2, 3]}
+                    max={10}
+                    step={0.5}
+                    defaultValue={1.5}
+                  />
+                  <SuggestedValueInput
+                    label="n_boot (bootstrap replicates)"
+                    explanation="Resample count behind the regression kind's percentile-bootstrap confidence band — 0 disables the band."
+                    value={statBoot}
+                    onChange={(value) => {
+                      if (value !== null) {
+                        setStatBoot(value);
+                      }
+                    }}
+                    suggestions={[0, 200, 1000, 2000]}
+                    min={0}
+                    max={2000}
+                    step={100}
+                    integer
+                    defaultValue={200}
+                  />
+                  <SuggestedValueInput
+                    label="seed"
+                    explanation="Fixes the bootstrap's resampling so a figure and its stats dict reproduce exactly across runs."
+                    value={statSeed}
+                    onChange={(value) => {
+                      if (value !== null) {
+                        setStatSeed(value);
+                      }
+                    }}
+                    suggestions={[0, 42, 123, 2024]}
+                    min={0}
+                    max={2147483647}
+                    integer
+                    defaultValue={0}
+                  />
+                  <label className="text-xs">
+                    <span className="text-[var(--color-muted-foreground)]">color (optional)</span>
+                    <span className="mt-0.5 block text-[11px] leading-snug text-[var(--color-muted-foreground)]">
+                      A matplotlib color for the figure elements — cosmetic,
+                      never a data transform.
+                    </span>
+                    <input
+                      value={statColor}
+                      onChange={(event) => setStatColor(event.target.value)}
+                      className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1 font-mono text-xs"
+                    />
+                  </label>
                   <div className="flex items-end gap-1">
                     {(["PNG", "SVG"] as const).map((format) => (
                       <Button
