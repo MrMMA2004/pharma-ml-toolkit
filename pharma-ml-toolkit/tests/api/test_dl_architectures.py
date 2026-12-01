@@ -542,3 +542,105 @@ class TestContract:
             "DiffusionTrainRequest",
         ):
             assert name in schemas, name
+
+
+class TestPart23TrainingSummary:
+    """part23 §2.3/§2.2 — the complete DL training bundle in the train
+    answer: optimizer, loss function, epochs actually run, the device
+    ACTUALLY used (the resolved string, never the requested token),
+    the early-stopping outcome, and the full loss history; plus the
+    honest per-network GPU classification in the catalog."""
+
+    def test_training_summary_and_history_ride_the_answer(
+        self, client, dataset_id
+    ) -> None:
+        r = client.post(
+            "/api/v1/dl/train",
+            json={
+                "dataset_id": dataset_id,
+                "network": "deep_mlp_classifier",
+                "hyperparams": {
+                    "hidden_layers": [8], "epochs": 6, "val_split": 0.25,
+                },
+                "mode": "sync",
+            },
+            headers=auth_headers(),
+        )
+        assert r.status_code == 200, r.text
+        view = r.json()["model"]
+        training = view["training"]
+        assert training["optimizer"] == "Adam"
+        assert training["loss_function"] == "CrossEntropyLoss"
+        # the device ACTUALLY used, resolved server-side
+        assert training["device_used"] in ("cpu", "cuda")
+        assert training["device_requested"] == "auto"  # the default token
+        assert training["epochs_requested"] == 6
+        assert 1 <= training["epochs_run"] <= 6
+        assert training["n_parameters"] > 0
+        early = training["early_stopping"]
+        assert early["patience"] >= 1
+        assert isinstance(early["stopped_early"], bool)
+        if early["stopped_early"]:
+            assert 1 <= early["stopped_at_epoch"] <= 6
+        else:
+            assert early["stopped_at_epoch"] is None
+        # the full per-epoch history, aligned with epochs_run
+        history = training["history"]
+        assert len(history) == training["epochs_run"]
+        assert [h["epoch"] for h in history] == list(
+            range(1, training["epochs_run"] + 1)
+        )
+        assert all(h["train_loss"] is not None for h in history)
+
+    def test_regression_network_names_the_mse_loss(
+        self, client
+    ) -> None:
+        buf = io.StringIO()
+        buf.write("x1,x2,y\n")
+        for i in range(60):
+            buf.write(
+                f"{round(0.1 * i + 0.5, 3)},{(i * 7) % 5 * 0.25},"
+                f"{round(0.3 * i + 0.05 * ((i * 7) % 5), 3)}\n"
+            )
+        r = client.post(
+            "/api/v1/datasets",
+            files={"file": ("reg.csv", buf.getvalue().encode(), "text/csv")},
+            data={"mode": "sync"},
+            headers=auth_headers(),
+        )
+        assert r.status_code == 200, r.text
+        reg_id = r.json()["dataset"]["dataset_id"]
+        r = client.post(
+            "/api/v1/dl/train",
+            json={
+                "dataset_id": reg_id,
+                "network": "deep_mlp_regressor",
+                "hyperparams": {
+                    "hidden_layers": [8], "epochs": 4,
+                    "val_split": 0.0,  # no validation side: no early stop
+                },
+                "mode": "sync",
+            },
+            headers=auth_headers(),
+        )
+        assert r.status_code == 200, r.text
+        training = r.json()["model"]["training"]
+        assert training["loss_function"] == "MSELoss"
+        # no validation split: the loop ran every epoch, stopped_early
+        # is honestly False, best_val_loss is the honest None
+        assert training["epochs_run"] == 4
+        assert training["early_stopping"]["stopped_early"] is False
+        assert training["early_stopping"]["best_val_loss"] is None
+        assert all(h["val_loss"] is None for h in training["history"])
+
+    def test_catalog_carries_the_honest_gpu_classification(
+        self, client
+    ) -> None:
+        r = client.get("/api/v1/dl/networks", headers=auth_headers())
+        assert r.status_code == 200, r.text
+        for entry in r.json()["networks"]:
+            gpu = entry["gpu_support"]
+            assert gpu["classification"] == "cuda-capable"
+            assert "device" in gpu["device_param"]
+            # never a claim of universal support
+            assert "only when torch reports" in gpu["note"]

@@ -69,6 +69,7 @@ function regressionResult(): PredictResponse {
     evaluation: {
       target: "y",
       task: "regression",
+      target_units: null,
       smiles_col: null,
       n_rows_available: 500,
       n_rows_evaluated: 12,
@@ -90,6 +91,14 @@ function regressionResult(): PredictResponse {
           theoretical: [-1.6, -1.0, -0.5, 0.0, 0.5, 1.0, 1.6],
           empirical: [-1.5, -1.1, -0.4, 0.0, 0.4, 1.1, 1.5],
         },
+      },
+      regression_metrics: {
+        r2: 0.9998,
+        rmse: 0.05,
+        mae: 0.05,
+        medae: 0.05,
+        max_error: 0.05,
+        n: 12,
       },
       class_metrics: null,
       roc_curves: null,
@@ -127,11 +136,13 @@ function classificationResult(withCurves: boolean): PredictResponse {
     evaluation: {
       target: "y",
       task: "classification",
+      target_units: null,
       smiles_col: "smiles",
       n_rows_available: 5,
       n_rows_evaluated: 5,
       rows,
       residual_diagnostics: null,
+      regression_metrics: null,
       class_metrics: {
         rows: [
           { label: "0", precision: 1, recall: 0.5, f1: 0.6667, support: 2 },
@@ -139,7 +150,31 @@ function classificationResult(withCurves: boolean): PredictResponse {
           { label: "2", precision: 1, recall: 1, f1: 1, support: 1 },
         ],
         macro: { precision: 0.8889, recall: 0.8333, f1: 0.8556 },
+        weighted: { precision: 0.8667, recall: 0.8, f1: 0.7867 },
         accuracy: 0.8,
+        balanced_accuracy: 0.8333,
+        mcc: 0.735,
+        confusion: {
+          labels: ["0", "1", "2"],
+          matrix: [
+            [1, 1, 0],
+            [0, 2, 0],
+            [0, 0, 1],
+          ],
+        },
+        class_distribution: {
+          actual: [
+            { label: "0", count: 2 },
+            { label: "1", count: 2 },
+            { label: "2", count: 1 },
+          ],
+          predicted: [
+            { label: "0", count: 1 },
+            { label: "1", count: 3 },
+            { label: "2", count: 1 },
+          ],
+        },
+        averaging: "macro (unweighted per-class mean) + support-weighted",
         n: 5,
       },
       roc_curves: withCurves

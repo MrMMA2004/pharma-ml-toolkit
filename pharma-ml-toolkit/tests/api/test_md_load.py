@@ -210,3 +210,33 @@ def test_broken_pdb_content_is_the_readers_own_error(client) -> None:
     assert "MDAnalysis" in response.json()["detail"] or "refused" in (
         response.json()["detail"]
     )
+
+
+@pytest.mark.skipif(
+    not mdanalysis_available(),
+    reason="the optional MDAnalysis wheel is absent — the honest-degrade "
+    "lanes above still pin the route's behaviour",
+)
+def test_load_answer_carries_the_time_axis_and_units(client) -> None:
+    """part23 §3.2 — the time axis + unit metadata over the DECODED
+    frames: first/last/dt in ps, coordinates in angstrom, and the
+    honest shape for whatever the reader actually produced."""
+    data = CRN_PDB.read_bytes()
+    response = client.post(
+        "/api/v1/md/load",
+        files={"topology": ("1crn.pdb", data)},
+        headers=auth_headers(),
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    axis = body["time_axis"]
+    assert axis is not None
+    assert axis["n"] == body["meta"]["n_frames"]
+    assert axis["last"] >= axis["first"]
+    if axis["n"] > 1:
+        assert axis["dt"] is not None and axis["dt"] > 0
+    else:
+        # a single-frame topology load has no spacing to report
+        assert axis["dt"] is None
+    assert axis["units"] == "ps"
+    assert body["units"] == {"coordinates": "angstrom", "time": "ps"}

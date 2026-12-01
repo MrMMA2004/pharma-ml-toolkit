@@ -47,6 +47,7 @@ only, no file dependencies for the demo path):
 from __future__ import annotations
 
 import tempfile
+from itertools import pairwise
 from pathlib import Path
 from typing import Any, Literal
 
@@ -1486,9 +1487,32 @@ async def load_trajectory_route(
         },
     )
     bundle = _metric_bundle(traj)
+    # part23 §3.2 — the time axis + unit metadata: first/last/dt over
+    # the DECODED frames (MDAnalysis reports time in ps; coordinates
+    # are angstrom), the honest null for a topology-only load whose
+    # reader carries no time axis. Never fabricated, never assumed.
+    time_axis: dict[str, object] | None = None
+    if traj.time is not None and len(traj.time) > 0:
+        times = [float(t) for t in traj.time]
+        dt = None
+        if len(times) > 1:
+            diffs = [
+                b - a for a, b in pairwise(times) if b > a
+            ]
+            if diffs:
+                dt = sorted(diffs)[len(diffs) // 2]
+        time_axis = {
+            "first": times[0],
+            "last": times[-1],
+            "dt": dt,
+            "n": len(times),
+            "units": "ps",
+        }
     return {
         "trajectory_id": record.trajectory_id,
         "meta": record.meta,
         "mdanalysis": True,
+        "time_axis": time_axis,
+        "units": {"coordinates": "angstrom", "time": "ps"},
         **bundle,
     }

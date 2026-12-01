@@ -22,6 +22,7 @@ import {
   type ArtifactView,
 } from "@/services/artifacts/client";
 import { mlApi, type PredictResponse } from "@/services/ml/client";
+import { systemApi, type GpuBlock } from "@/services/system/client";
 import { getEventStream } from "@/services/websocket/client";
 import { LossCurveChart } from "@/components/training/LossCurveChart";
 import {
@@ -51,6 +52,7 @@ import {
   type DLEfficiencyResult,
   type DLModelView,
   type DLNetworkName,
+  type DLTrainingSummary,
   type DLTrainOptionsTune,
   type DLTuneReport,
   type GnnConv,
@@ -414,6 +416,103 @@ function DLModelCard({ model }: { model: DLModelView }) {
   );
 }
 
+/**
+ * part23 §2.3 — the complete training bundle card: the estimator's
+ * own summary (optimizer, loss function, the device requested vs the
+ * one ACTUALLY used — the resolved string, never merely the requested
+ * token — the epochs requested vs run, the parameter count, the
+ * early-stopping outcome) plus the FULL bounded per-epoch history
+ * table (the same points the live Monitor stream carried, now in the
+ * final answer).
+ */
+function TrainingSummaryCard({ training }: { training: DLTrainingSummary }) {
+  const early = training.early_stopping;
+  return (
+    <div className="mt-4 rounded-lg border border-[var(--color-border)] p-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-sm font-medium text-[var(--color-foreground)]">
+          Training summary
+        </span>
+        <span className="rounded-full bg-[var(--color-muted)] px-2 py-0.5 text-[11px] text-[var(--color-muted-foreground)]">
+          optimizer {training.optimizer}
+        </span>
+        <span className="rounded-full bg-[var(--color-muted)] px-2 py-0.5 text-[11px] text-[var(--color-muted-foreground)]">
+          loss {training.loss_function}
+        </span>
+        <span className="rounded-full bg-[var(--color-muted)] px-2 py-0.5 text-[11px] text-[var(--color-muted-foreground)]">
+          device:{" "}
+          {training.device_requested === training.device_used
+            ? training.device_used
+            : `${training.device_requested} → ${training.device_used}`}
+        </span>
+        <span className="rounded-full bg-[var(--color-muted)] px-2 py-0.5 text-[11px] text-[var(--color-muted-foreground)]">
+          epochs {training.epochs_requested} requested ·{" "}
+          {training.epochs_run} run
+        </span>
+        <span className="rounded-full bg-[var(--color-muted)] px-2 py-0.5 text-[11px] text-[var(--color-muted-foreground)]">
+          {training.n_parameters} parameters
+        </span>
+      </div>
+      <p className="mt-2 text-xs text-[var(--color-foreground)]">
+        {early.stopped_early ? (
+          <>
+            early stopping: stopped early at epoch{" "}
+            {early.stopped_at_epoch} — best validation loss{" "}
+            {formatLoss(early.best_val_loss)} (patience {early.patience})
+          </>
+        ) : (
+          <>
+            early stopping: never triggered — ran the full{" "}
+            {training.epochs_requested}-epoch budget (patience{" "}
+            {early.patience})
+            {early.best_val_loss !== null
+              ? ` · best validation loss ${formatLoss(early.best_val_loss)}`
+              : ""}
+          </>
+        )}
+      </p>
+      <div className="mt-2 max-h-64 overflow-y-auto rounded-md border border-[var(--color-border)]">
+        <table className="w-full text-xs">
+          <thead className="sticky top-0 bg-[var(--color-muted)]">
+            <tr className="text-left text-[var(--color-muted-foreground)]">
+              <th scope="col" className="px-2 py-1.5 font-medium">epoch</th>
+              <th scope="col" className="px-2 py-1.5 font-medium">train loss</th>
+              <th scope="col" className="px-2 py-1.5 font-medium">val loss</th>
+            </tr>
+          </thead>
+          <tbody>
+            {training.history.map((row) => (
+              <tr
+                key={row.epoch}
+                className="border-t border-[var(--color-border)] bg-[var(--color-card)]"
+              >
+                <td className="px-2 py-1 text-[var(--color-muted-foreground)]">
+                  {row.epoch}
+                </td>
+                <td className="px-2 py-1 text-[var(--color-muted-foreground)]">
+                  {formatLoss(row.train_loss)}
+                </td>
+                <td className="px-2 py-1 text-[var(--color-muted-foreground)]">
+                  {formatLoss(row.val_loss)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
+        The complete §2.3 training bundle, written by the loop that owns
+        the facts: `device` above reports the device ACTUALLY used (the
+        resolved string, not merely the requested token) and the table
+        is the FULL per-epoch history the estimator recorded — the same
+        points the Monitor stage&apos;s live stream carried, bounded by
+        the request schema&apos;s own epochs cap (never a silent
+        truncation).
+      </p>
+    </div>
+  );
+}
+
 /** The gnn-train result card — the graph model's own honest view. */
 function GnnModelCard({ result }: { result: GnnTrainResult }) {
   const model = result.model;
@@ -684,6 +783,14 @@ export function DLPage() {
   const [catalogError, setCatalogError] = useState<string | null>(null);
   const [selectedNetwork, setSelectedNetwork] = useState<DLNetworkName | "">("");
 
+  // part23 §2.2 — the host's own GPU telemetry (the §1.3 snapshot's
+  // gpu block, fetched once): the capability-aware device gate reads
+  // it, never a fabricated availability. A failed fetch is stated
+  // honestly and never blocks the page (the device control stays
+  // fully open — the train answer's device_used reports what ran).
+  const [gpu, setGpu] = useState<GpuBlock | null>(null);
+  const [gpuError, setGpuError] = useState<string | null>(null);
+
   // stage 5: the model (architecture) configuration
   const [hiddenLayersText, setHiddenLayersText] = useState("");
   const [hiddenLayersError, setHiddenLayersError] = useState<string | null>(null);
@@ -910,6 +1017,64 @@ export function DLPage() {
       cancelled = true;
     };
   }, []);
+
+  // part23 §2.2 — the GPU telemetry, once (the same one-shot pattern
+  // the catalog fetch rides): the honest gate for the device select.
+  // A failed fetch is an honest NOTE, never a blocked page.
+  useEffect(() => {
+    let cancelled = false;
+    systemApi
+      .resources()
+      .then((snapshot) => {
+        if (!cancelled) {
+          setGpu(snapshot.gpu);
+          setGpuError(null);
+        }
+      })
+      .catch((error) => {
+        if (!cancelled) {
+          setGpu(null);
+          setGpuError(describeError(error));
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // the §2.2 device gate's own honest note — the gpu block's own
+  // words (or the fetch failure's), never a page-side invention
+  const gpuDeviceNote = useMemo(() => {
+    if (gpuError !== null) {
+      return (
+        `GPU telemetry unavailable (${gpuError}) — the device options ` +
+        "stay open; the train answer's device_used reports the device " +
+        "that actually ran."
+      );
+    }
+    if (gpu === null) {
+      return null;
+    }
+    if (gpu.available) {
+      const names = (gpu.devices ?? [])
+        .map((device) => device.name)
+        .filter((name): name is string => name !== null);
+      return (
+        `CUDA device(s) visible to the telemetry probe${
+          names.length > 0 ? `: ${names.join(", ")}` : ""
+        } — all device options stay enabled; the train answer's ` +
+        "device_used reports the device that actually ran."
+      );
+    }
+    return (
+      "cuda is disabled — no CUDA device on this host (" +
+      `${gpu.reason ?? "the telemetry probe reported none"}; torch is ` +
+      "CPU-only here, and an explicit cuda request would fail honestly " +
+      "— never a silent CPU fallback). auto and cpu stay selectable; " +
+      "auto honestly resolves to cpu on this host — the train answer's " +
+      "device_used will show it."
+    );
+  }, [gpu, gpuError]);
 
   const selectDataset = useCallback(async (datasetId: string) => {
     setSelectedId(datasetId);
@@ -2050,7 +2215,7 @@ export function DLPage() {
             <table className="w-full border-collapse text-xs">
               <thead className="sticky top-0 bg-[var(--color-muted)]">
                 <tr>
-                  {["Network", "Class", "Task", "Engine", "Signature defaults", ""].map((header) => (
+                  {["Network", "Class", "Task", "Engine", "Signature defaults", "GPU", ""].map((header) => (
                     <th key={header} scope="col" className="whitespace-nowrap px-3 py-2 text-left font-semibold text-[var(--color-foreground)]">
                       {header}
                     </th>
@@ -2080,6 +2245,24 @@ export function DLPage() {
                           .join(" · ")}
                       </span>
                     </td>
+                    {/* §2.2 — the entry's own honest GPU classification,
+                        straight off the catalog (never a page-side guess);
+                        the full note rides the selected entry's card below */}
+                    <td className="whitespace-nowrap px-3 py-1.5 text-[var(--color-muted-foreground)]">
+                      {entry.gpu_support ? (
+                        <span
+                          className="text-[10px]"
+                          title={entry.gpu_support.note}
+                        >
+                          GPU: {entry.gpu_support.classification} —{" "}
+                          {entry.gpu_support.device_param}
+                        </span>
+                      ) : (
+                        <span className="text-[10px]">
+                          GPU: not stated by this catalog
+                        </span>
+                      )}
+                    </td>
                     <td className="whitespace-nowrap px-3 py-1.5 text-[11px] text-[var(--color-muted-foreground)]">
                       {usable ? (
                         selectedNetwork === entry.network ? "selected" : ""
@@ -2093,7 +2276,7 @@ export function DLPage() {
                 ))}
                 {networks.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-3 py-4 text-center text-[var(--color-muted-foreground)]">
+                    <td colSpan={7} className="px-3 py-4 text-center text-[var(--color-muted-foreground)]">
                       {catalogError !== null
                         ? "the catalog request failed above"
                         : "the torch catalog carried no entries"}
@@ -2129,6 +2312,20 @@ export function DLPage() {
                   </span>
                 ))}
               </div>
+              {/* §2.2 — the selected estimator's own GPU classification,
+                  the catalog's full note verbatim (the per-estimator
+                  honesty the directive asks for) */}
+              <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
+                {selectedEntry.gpu_support ? (
+                  <>
+                    GPU support: {selectedEntry.gpu_support.classification} —
+                    the <code>{selectedEntry.gpu_support.device_param}</code>{" "}
+                    request parameter. {selectedEntry.gpu_support.note}
+                  </>
+                ) : (
+                  "GPU support: this catalog entry states no GPU classification."
+                )}
+              </p>
               <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
                 The full signature defaults — Configure Model and
                 Configure Training below start from these; only the
@@ -2353,22 +2550,38 @@ export function DLPage() {
               <label className="text-xs text-[var(--color-muted-foreground)]">
                 device
                 <select
+                  aria-label="device"
                   value={device}
                   onChange={(event) => setDevice(event.target.value)}
                   className="mt-1 w-24 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
                 >
                   <option value="auto">auto</option>
                   <option value="cpu">cpu</option>
-                  <option value="cuda">cuda</option>
+                  {/* §2.2: the capability-aware gate — cuda is offered
+                      only when the host's own telemetry reports a
+                      device; on a CUDA-less host the option is
+                      disabled with the honest note below, never a
+                      request that would fail as a surprise */}
+                  <option value="cuda" disabled={gpu?.available === false}>
+                    cuda
+                  </option>
                 </select>
               </label>
             </div>
+            {gpuDeviceNote !== null ? (
+              <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
+                {gpuDeviceNote}
+              </p>
+            ) : null}
             <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
               The minibatch Adam loop&apos;s own controls — the early stop
               watches the held-out validation split (the `patience`
               stale-epoch counter the Monitor&apos;s `stale` column
               carries); the seed fixes both torch and NumPy RNGs so the
-              same config reproduces (CPU).
+              same config reproduces (CPU). The device control is
+              capability-aware: the train answer reports the device
+              ACTUALLY used (`device_used` in the Training summary), not
+              merely the requested token.
             </p>
           </CardContent>
         </Card>
@@ -2557,6 +2770,13 @@ export function DLPage() {
               </div>
             ) : null}
             {trainedModel !== null ? <DLModelCard model={trainedModel} /> : null}
+            {/* part23 §2.3 — the complete training bundle (optimizer,
+                loss, the device ACTUALLY used, early stopping, the
+                full per-epoch history) rides the train answer's model
+                view; absent (older answers) it simply does not render */}
+            {trainedModel?.training != null ? (
+              <TrainingSummaryCard training={trainedModel.training} />
+            ) : null}
             <p className="mt-3 text-xs text-[var(--color-muted-foreground)]">
               The train lane rides `POST /api/v1/dl/train` in job mode —
               the torch network&apos;s own `fit(X, y, on_epoch=…)` with the

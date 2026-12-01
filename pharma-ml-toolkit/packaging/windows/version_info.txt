@@ -24,12 +24,12 @@ VSVersionInfo(
         '040904B0',
         [StringStruct('CompanyName', 'PharmaML contributors'),
         StringStruct('FileDescription', 'PharmaML Studio - pharmaceutical ML toolkit desktop application'),
-        StringStruct('FileVersion', '1.2.272.0'),
+        StringStruct('FileVersion', '1.2.273.0'),
         StringStruct('InternalName', 'PharmaMLStudio.exe'),
         StringStruct('LegalCopyright', 'MIT License (c) 2026 PharmaML contributors'),
         StringStruct('OriginalFilename', 'PharmaMLStudio.exe'),
         StringStruct('ProductName', 'PharmaML Studio'),
-        StringStruct('ProductVersion', '1.2.272'))
+        StringStruct('ProductVersion', '1.2.273'))
       ]),
     VarFileInfo([VarStruct('Translation', [1033, 1200])])
   ]

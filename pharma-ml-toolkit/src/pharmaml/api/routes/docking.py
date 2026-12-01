@@ -19,6 +19,15 @@ REAL backend (part10's row four).
 * ``POST /api/v1/docking/ligand/pdbqt`` —
   :func:`pharmaml.docking.preparation.smiles_to_pdbqt` (RDKit ETKDG
   embedding + Meeko typing), the ligand PDBQT registered as artifact.
+* ``POST /api/v1/docking/import`` — the real structure file import lane
+  (part23 §3.1): two optional multipart file parts (at least one
+  required) — a receptor ``.pdb`` / ``.pdbqt`` / ``.cif`` / ``.mmcif``
+  through the SAME :func:`prepare_protein` the paste lane rides (the
+  engine detects mmCIF itself) and a ligand ``.sdf`` / ``.mol`` /
+  ``.smi`` parsed server-side by RDKit; both originals register as
+  ``kind="structure"`` artifacts, the cleaned receptor additionally as
+  the download lane's own ``kind="receptor-pdbqt"`` artifact.  Sync
+  only — the parsing is sub-second, so no job mode.
 * ``POST /api/v1/docking/parse/vina`` /
   ``POST /api/v1/docking/parse/dlg`` — the REAL parsers
   (:func:`parse_vina_output`, :func:`parse_dlg_summary` +
@@ -49,7 +58,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 import pandas as pd
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request, UploadFile
 from pydantic import BaseModel, Field
 from rdkit import Chem
 
@@ -105,7 +114,7 @@ from pharmaml.viz.docking_plots import (
 from pharmaml.viz.export import export_figure
 
 from ..jobs import CancelledJob
-from ..stores import json_safe
+from ..stores import MAX_UPLOAD_BYTES, json_safe
 
 router = APIRouter(prefix="/docking", tags=["docking"])
 
@@ -372,6 +381,309 @@ def ligand_pdbqt(req: LigandPdbqtRequest, request: Request) -> dict:
         "size_bytes": len(data),
         "artifact": record.view(),
     }
+
+
+# --------------------------------------------------------------------------- #
+# part23 §3.1 — the real structure file import lane (receptor + ligand)
+# --------------------------------------------------------------------------- #
+
+#: the receptor upload whitelist — the suffixes :func:`prepare_protein`
+#: itself accepts (``.cif``/``.mmcif`` ride the engine's own gemmi
+#: conversion branch, a lane the paste route's pdb/pdbqt ``Literal``
+#: does not cover)
+_IMPORT_RECEPTOR_SUFFIXES = (".pdb", ".pdbqt", ".cif", ".mmcif")
+
+#: the ligand upload whitelist (``.smiles`` is the ``.smi`` alias)
+_IMPORT_LIGAND_SUFFIXES = (".sdf", ".mol", ".smi", ".smiles")
+
+#: the reject rows served in a response / a 422 detail (part23 §2.1's
+#: bounded honesty — the count always rides alongside)
+_IMPORT_REJECT_LIMIT = 10
+
+#: the bounded snippet a rejected SDF/MOL record contributes to its
+#: ``input`` field (the record's own title line)
+_IMPORT_SNIPPET_CHARS = 80
+
+#: the chemical MIME types the original uploads register under
+_RECEPTOR_CONTENT_TYPES = {
+    ".pdb": "chemical/x-pdb",
+    ".pdbqt": "chemical/x-pdb",
+    ".cif": "chemical/x-mmcif",
+    ".mmcif": "chemical/x-mmcif",
+}
+_LIGAND_CONTENT_TYPES = {
+    ".sdf": "chemical/x-mdl-sdfile",
+    ".mol": "chemical/x-mdl-sdfile",
+    ".smi": "chemical/x-daylight-smiles",
+    ".smiles": "chemical/x-daylight-smiles",
+}
+
+
+async def _read_structure_upload(
+    file: UploadFile | None, label: str, allowed: tuple[str, ...]
+) -> tuple[bytes, str, str] | None:
+    """Read one structure upload part — part23 §3.1's transport rules.
+
+    The md.py load lane's own order, verbatim in spirit: the suffix
+    whitelist answers 415 first (wheel-independent), the datasets lane's
+    shared 64 MiB cap 413, an empty file 422.  ``None`` means the part
+    was absent (the caller states the at-least-one-file rule).
+    """
+    if file is None or not file.filename:
+        return None
+    name = Path(file.filename).name  # basename-only, never a path
+    suffix = Path(name).suffix.lower()
+    if suffix not in allowed:
+        raise HTTPException(
+            status_code=415,
+            detail=(
+                f"Unsupported {label} file type {suffix or '<none>'!r}; "
+                "allowed: " + ", ".join(allowed)
+            ),
+        )
+    data = await file.read(MAX_UPLOAD_BYTES + 1)
+    if len(data) > MAX_UPLOAD_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail=(
+                f"Upload of {label} ({len(data)} bytes) exceeds the "
+                f"{MAX_UPLOAD_BYTES}-byte session cap."
+            ),
+        )
+    if not data:
+        raise HTTPException(
+            status_code=422, detail=f"Empty {label} upload."
+        )
+    return data, name, suffix
+
+
+def _parse_ligand_structure(
+    text: str, suffix: str
+) -> tuple[list[str], list[str], list[dict[str, Any]]]:
+    """Parse the ligand structure text server-side with RDKit.
+
+    The backend stays the scientific authority (part23 §3.1: no RDKit
+    work in TypeScript).  ``.sdf`` rides ``Chem.SDMolSupplier`` over the
+    whole text (a multi-molecule SDF yields a list), ``.mol`` the
+    single-record ``Chem.MolFromMolBlock``, and ``.smi`` / ``.smiles``
+    the per-line ``SMILES name`` dialect — the first
+    whitespace-delimited token is the SMILES, the rest the name.
+
+    Returns ``(smiles, names, rejected)``: the canonical SMILES
+    (``Chem.MolToSmiles``), the names (the SDF record titles / the
+    rest-of-line names), and one ``{row, input, reason}`` reject row per
+    molecule that failed to parse — part23 §2.1's reject accounting,
+    never a silent drop.
+    """
+    smiles: list[str] = []
+    names: list[str] = []
+    rejected: list[dict[str, Any]] = []
+    if suffix == ".sdf":
+        supplier = Chem.SDMolSupplier()
+        supplier.SetData(text)
+        rows = list(supplier)
+        # the $$$$-delimited records, for the bounded snippet a reject
+        # carries (its own title line — honest, never the whole CTAB)
+        records = [record.strip() for record in text.split("$$$$")]
+        if records and records[-1] == "":
+            records.pop()
+    elif suffix == ".mol":
+        rows = [Chem.MolFromMolBlock(text)]
+        records = [text.strip()]
+    else:  # .smi / .smiles — the SMILES-name dialect, one per line
+        for row, line in enumerate(text.splitlines(), start=1):
+            stripped = line.strip()
+            if stripped == "":
+                continue
+            tokens = stripped.split()
+            raw = tokens[0]
+            mol = Chem.MolFromSmiles(raw)
+            if mol is None:
+                rejected.append(
+                    {
+                        "row": row,
+                        "input": raw[:_IMPORT_SNIPPET_CHARS],
+                        "reason": f"RDKit could not parse the SMILES {raw!r}",
+                    }
+                )
+                continue
+            smiles.append(Chem.MolToSmiles(mol))
+            names.append(" ".join(tokens[1:]))
+        return smiles, names, rejected
+    for row, mol in enumerate(rows, start=1):
+        if mol is None:
+            snippet = (
+                records[row - 1].splitlines()[0]
+                if row - 1 < len(records) and records[row - 1] != ""
+                else f"record {row}"
+            )
+            rejected.append(
+                {
+                    "row": row,
+                    "input": snippet[:_IMPORT_SNIPPET_CHARS],
+                    "reason": "RDKit could not parse this MOL/SDF record "
+                    "(malformed CTAB)",
+                }
+            )
+            continue
+        smiles.append(Chem.MolToSmiles(mol))
+        names.append(
+            mol.GetProp("_Name").strip() if mol.HasProp("_Name") else ""
+        )
+    return smiles, names, rejected
+
+
+@router.post("/import")
+async def import_structures(
+    request: Request,
+    receptor: UploadFile | None = None,
+    ligand: UploadFile | None = None,
+) -> dict:
+    """The real structure file import lane (part23 §3.1).
+
+    Two OPTIONAL multipart file parts, at least one required: a
+    ``receptor`` (``.pdb`` / ``.pdbqt`` / ``.cif`` / ``.mmcif``) and a
+    ``ligand`` (``.sdf`` / ``.mol`` / ``.smi`` / ``.smiles``).  The
+    transport rules answer first and are wheel-independent (the suffix
+    whitelist 415, the datasets lane's shared 64 MiB cap 413, the empty
+    file 422); the decode boundary then rides the SAME engines the
+    paste lanes serve, never a parallel implementation:
+
+    * the receptor runs the existing :func:`prepare_protein` — the
+      engine itself detects mmCIF (gemmi) and picks the Meeko/passthrough
+      branch from the temp source's own suffix, so ``.cif`` / ``.mmcif``
+      imports work here even though the paste route's format ``Literal``
+      covers only pdb/pdbqt.  The cleaned receptor registers as the
+      download lane's own ``kind="receptor-pdbqt"`` artifact exactly
+      like ``/receptor/prepare``; the ORIGINAL upload additionally
+      registers as a ``kind="structure"`` artifact (its meta carries
+      the filename + byte size; the store computes the sha256 itself).
+    * the ligand parses server-side with RDKit
+      (:func:`_parse_ligand_structure`) into canonical SMILES + names;
+      every molecule that failed is a served ``{row, input, reason}``
+      reject row (bounded to the first 10, the count alongside — the
+      part23 §2.1 pattern), and a file where NO molecule parses is the
+      honest 422 listing those rejects.  The original file registers as
+      a ``kind="structure"`` artifact too.
+
+    Sync only by design: structure parsing is sub-second, so no job
+    mode rides this route (the dock lane's own job envelope stays the
+    long-running boundary).
+    """
+    store = request.app.state.artifact_store
+    receptor_upload = await _read_structure_upload(
+        receptor, "receptor", _IMPORT_RECEPTOR_SUFFIXES
+    )
+    ligand_upload = await _read_structure_upload(
+        ligand, "ligand", _IMPORT_LIGAND_SUFFIXES
+    )
+    if receptor_upload is None and ligand_upload is None:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "upload at least one structure file (a receptor "
+                "(.pdb / .pdbqt / .cif / .mmcif) and/or a ligand "
+                "(.sdf / .mol / .smi))"
+            ),
+        )
+
+    receptor_payload: dict[str, Any] | None = None
+    if receptor_upload is not None:
+        data, name, suffix = receptor_upload
+        stem = Path(name).stem or "receptor"
+        source_name = f"{stem}{suffix}"
+        try:
+            with tempfile.TemporaryDirectory(prefix="pharmaml-import-") as tmp:
+                source = Path(tmp) / source_name
+                source.write_bytes(data)
+                output = Path(tmp) / "receptor-clean.pdbqt"
+                report = prepare_protein(source, output)
+                payload = report.as_dict()
+                cleaned = output.read_bytes()
+        except (DockingError, DependencyError, DataValidationError) as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        # the ephemeral tempdir paths are dead after the request: report
+        # the caller's filename instead (no sandbox paths in payloads)
+        payload["source"] = source_name
+        payload["output_pdbqt"] = "receptor-clean.pdbqt"
+        original = store.register(
+            kind="structure",
+            filename=name,
+            content_type=_RECEPTOR_CONTENT_TYPES[suffix],
+            data=data,
+            meta={
+                "role": "receptor",
+                "filename": name,
+                "size_bytes": len(data),
+            },
+        )
+        cleaned_record = store.register(
+            kind="receptor-pdbqt",
+            filename="receptor-clean.pdbqt",
+            content_type="text/plain; charset=utf-8",
+            data=cleaned,
+            meta={
+                "input_atoms": report.input_atoms,
+                "output_atoms": report.output_atoms,
+                "format": suffix.lstrip("."),
+                "mode": report.mode,
+                "imported_from_artifact_id": original.artifact_id,
+            },
+        )
+        receptor_payload = {
+            "report": json_safe(payload),
+            "original_artifact_id": original.artifact_id,
+            "original_artifact": original.view(),
+            "cleaned_artifact_id": cleaned_record.artifact_id,
+            "cleaned_artifact": cleaned_record.view(),
+        }
+
+    ligand_payload: dict[str, Any] | None = None
+    if ligand_upload is not None:
+        data, name, suffix = ligand_upload
+        text = data.decode("utf-8-sig", errors="ignore")
+        smiles, names, rejected = _parse_ligand_structure(text, suffix)
+        if not smiles:
+            if rejected:
+                raise HTTPException(
+                    status_code=422,
+                    detail=(
+                        f"no molecule in {name!r} could be parsed — the "
+                        f"rejected rows (first {_IMPORT_REJECT_LIMIT}): "
+                        + "; ".join(
+                            f"row {r['row']} ({r['input']!r}): {r['reason']}"
+                            for r in rejected[:_IMPORT_REJECT_LIMIT]
+                        )
+                    ),
+                )
+            raise HTTPException(
+                status_code=422,
+                detail=f"no molecule records found in {name!r}",
+            )
+        original = store.register(
+            kind="structure",
+            filename=name,
+            content_type=_LIGAND_CONTENT_TYPES[suffix],
+            data=data,
+            meta={
+                "role": "ligand",
+                "filename": name,
+                "size_bytes": len(data),
+                "n_molecules": len(smiles),
+                "n_rejected": len(rejected),
+            },
+        )
+        ligand_payload = {
+            "smiles": smiles,
+            "names": names,
+            "rejected": rejected[:_IMPORT_REJECT_LIMIT],
+            "n_molecules": len(smiles),
+            "n_rejected": len(rejected),
+            "original_artifact_id": original.artifact_id,
+            "original_artifact": original.view(),
+        }
+
+    return {"receptor": receptor_payload, "ligand": ligand_payload}
 
 
 @router.post("/parse/vina")

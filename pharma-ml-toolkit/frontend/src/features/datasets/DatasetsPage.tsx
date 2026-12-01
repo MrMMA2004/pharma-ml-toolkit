@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowDownToLine,
   Beaker,
@@ -26,12 +26,16 @@ import { jobsApi } from "@/services/jobs/client";
 import { ApiError } from "@/services/api/client";
 import {
   chemistryApi,
+  CHEMISTRY_MAX_SMILES,
   type DescriptorFrame,
   type FingerprintMatrix,
   type FramesFeaturization,
   type FramesRegisterReport,
   type StandardizeOp,
+  type StandardizeRejectedRow,
   type StandardizeReport,
+  parseDescriptorFrame,
+  parseFingerprintMatrix,
   parseFramesRegisterReport,
   parseStandardizeReport,
 } from "@/services/chemistry/client";
@@ -69,6 +73,10 @@ import type { components } from "@/types/api.d";
 
 type StatRequest = components["schemas"]["StatRequest"];
 type ArtifactTableRequest = components["schemas"]["ArtifactTableRequest"];
+// part23 §2.1 — the rows-based table-export service's own request DTO
+// (`POST /api/v1/visualization/table`; the generated types are the one
+// DTO source — no hand duplicate)
+type VisualizationTableRequest = components["schemas"]["VisualizationTableRequest"];
 
 /** `POST /api/v1/visualization/stat` — the stat + figure answer. */
 interface StatResponse {
@@ -79,6 +87,131 @@ interface StatResponse {
 }
 
 const ACCEPTED_SUFFIXES = ".csv,.tsv,.txt,.xlsx,.xls,.xlsm,.sdf,.mol,.smi,.gz";
+
+/**
+ * part23 §2.1 — the fingerprint nBits bounds the API itself enforces
+ * (`chemistry.py`'s `gt=32, le=16384`), mirrored client-side so the
+ * widened custom entry fails honestly BEFORE any request is sent.
+ */
+const NBITS_MIN = 33;
+const NBITS_MAX = 16384;
+
+/**
+ * part23 §2.1 — the rows-based table-export route's own row cap
+ * (`visualization.py`'s `_MAX_ROWS`), mirrored so an oversized frame
+ * is refused with both numbers named, never silently truncated.
+ */
+const TABLE_EXPORT_MAX_ROWS = 5000;
+
+/** part23 §2.1 — the fingerprint kinds' own display labels. */
+const FP_KIND_LABELS: Readonly<
+  Record<"morgan" | "rdkit" | "atom_pair" | "avalon", string>
+> = {
+  morgan: "Morgan",
+  rdkit: "RDKit topological",
+  atom_pair: "Atom pair",
+  avalon: "Avalon",
+};
+
+/**
+ * part23 §2.1 — the custom nBits entry: a whole number inside the
+ * API's own 33..16384 bounds, or null (the honest invalid verdict).
+ */
+function parseNBitsCustom(raw: string): number | null {
+  const trimmed = raw.trim();
+  if (trimmed === "" || !/^\d+$/.test(trimmed)) {
+    return null;
+  }
+  const value = Number(trimmed);
+  if (!Number.isSafeInteger(value) || value < NBITS_MIN || value > NBITS_MAX) {
+    return null;
+  }
+  return value;
+}
+
+/** part23 §2.1 — the missing-value statistics over the previewed rows. */
+interface DescriptorMissingStats {
+  readonly totalNulls: number;
+  readonly columnsWithMissing: number;
+  readonly worst: readonly { readonly name: string; readonly count: number }[];
+}
+
+/**
+ * part23 §2.1 — the descriptor frame's missing-value statistics over
+ * the previewed rows: total null cells, the columns-with-missing
+ * count, and the worst columns (name + count, capped at 8). A null
+ * cell is the frame's NaN (the payload carries it as null); both
+ * spellings count, never silently.
+ */
+function descriptorMissingStats(frame: DescriptorFrame): DescriptorMissingStats {
+  const isNull = (cell: unknown): boolean =>
+    cell === null ||
+    cell === undefined ||
+    (typeof cell === "number" && Number.isNaN(cell));
+  const perColumn: number[] = frame.columns.map(() => 0);
+  let totalNulls = 0;
+  for (const row of frame.rows) {
+    for (const [j] of frame.columns.entries()) {
+      if (isNull(row[j])) {
+        totalNulls += 1;
+        perColumn[j] = (perColumn[j] ?? 0) + 1;
+      }
+    }
+  }
+  const worst = frame.columns
+    .map((name, j) => ({ name, count: perColumn[j] ?? 0 }))
+    .filter((entry) => entry.count > 0)
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+    .slice(0, 8);
+  return {
+    totalNulls,
+    columnsWithMissing: perColumn.filter((count) => count > 0).length,
+    worst,
+  };
+}
+
+/**
+ * part23 §2.1 — the computed descriptor frame as table-export rows:
+ * the payload's own column names as keys (the SMILES rides column 0);
+ * NaN cells serialize as null, exactly what the backend sent.
+ */
+function descriptorExportRows(
+  frame: DescriptorFrame,
+): Record<string, unknown>[] {
+  return frame.rows.map((row) => {
+    const record: Record<string, unknown> = {};
+    for (const [j, name] of frame.columns.entries()) {
+      record[name] = row[j] ?? null;
+    }
+    return record;
+  });
+}
+
+/**
+ * part23 §2.1 — the computed fingerprint matrix as table-export rows:
+ * each matrix row keyed back to its ORIGINAL input position (the
+ * invalid set's complement, the same accounting the rejected table
+ * shows) with the bits as `bit_0..bit_{n-1}` columns.
+ */
+function fingerprintExportRows(
+  matrix: FingerprintMatrix,
+): Record<string, unknown>[] {
+  const invalid = new Set(matrix.invalid_indices);
+  let nextOriginal = 0;
+  const rows: Record<string, unknown>[] = [];
+  for (const bits of matrix.matrix) {
+    while (invalid.has(nextOriginal)) {
+      nextOriginal += 1;
+    }
+    const record: Record<string, unknown> = { row: nextOriginal };
+    nextOriginal += 1;
+    for (const [j, value] of bits.entries()) {
+      record[`bit_${j}`] = value;
+    }
+    rows.push(record);
+  }
+  return rows;
+}
 
 function describeError(error: unknown): string {
   if (error instanceof ApiError) {
@@ -100,6 +233,46 @@ function ErrorBanner({ message }: { message: string }) {
     >
       <span className="font-medium">Request failed:</span>{" "}
       <span className="text-[var(--color-muted-foreground)]">{message}</span>
+    </div>
+  );
+}
+
+/**
+ * part23 §2.1 — the honest rejected-rows table (the register lane's
+ * own row/input/reason contract, extracted as the one shared
+ * implementation): bounded (max-h + overflow), sticky header, nothing
+ * rendered for an empty list.
+ */
+function RejectedRowsTable({
+  rejected,
+}: {
+  rejected: readonly StandardizeRejectedRow[];
+}) {
+  if (rejected.length === 0) {
+    return null;
+  }
+  return (
+    <div className="mt-2 overflow-hidden rounded-md border border-[var(--color-border)]">
+      <div className="max-h-48 overflow-auto">
+        <table className="w-full border-collapse text-[11px]">
+          <thead className="sticky top-0 bg-[var(--color-muted)]">
+            <tr>
+              <th scope="col" className="whitespace-nowrap px-2 py-1 text-left font-semibold">row</th>
+              <th scope="col" className="whitespace-nowrap px-2 py-1 text-left font-semibold">input</th>
+              <th scope="col" className="whitespace-nowrap px-2 py-1 text-left font-semibold">reason</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rejected.map((entry) => (
+              <tr key={entry.row} className="border-t border-[var(--color-border)]">
+                <td className="px-2 py-1 text-[var(--color-muted-foreground)]">{entry.row}</td>
+                <td className="px-2 py-1 text-[var(--color-muted-foreground)]">{entry.input}</td>
+                <td className="px-2 py-1 text-[var(--color-muted-foreground)]">{entry.reason}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
@@ -315,13 +488,36 @@ export function DatasetsPage({
   const [descriptorSet, setDescriptorSet] = useState<"rdkit_all" | "morgan" | "mordred">("morgan");
   const [fpKind, setFpKind] = useState<"morgan" | "rdkit" | "atom_pair" | "avalon">("morgan");
   const [radius, setRadius] = useState(2);
-  const [nBits, setNBits] = useState(2048);
+  // part23 §2.1 — the nBits widening: the 4 presets stay, plus a
+  // custom numeric entry validated against the API's own 33..16384
+  // bounds (an invalid custom value disables the actions — it never
+  // rides a request)
+  const [nBitsPreset, setNBitsPreset] = useState<"512" | "1024" | "2048" | "4096" | "custom">("2048");
+  const [nBitsCustomText, setNBitsCustomText] = useState("");
   const [asCounts, setAsCounts] = useState(false);
   const [includeChirality, setIncludeChirality] = useState(false);
   const [chemJobId, setChemJobId] = useState<string | null>(null);
   const [chemError, setChemError] = useState<string | null>(null);
   const [descriptorFrame, setDescriptorFrame] = useState<DescriptorFrame | null>(null);
   const [fpMatrix, setFpMatrix] = useState<FingerprintMatrix | null>(null);
+
+  // part23 §2.1 — the stage-5 source toggle: the pulled dataset column
+  // (the historical bridge, unchanged) or direct SMILES input (one per
+  // line, empty lines ignored, the engines' own 1-500 cap enforced
+  // client-side with an honest error)
+  const [smilesSource, setSmilesSource] = useState<"column" | "direct">("column");
+  const [directSmiles, setDirectSmiles] = useState("");
+  const [directSmilesError, setDirectSmilesError] = useState<string | null>(null);
+
+  // part23 §2.1 — the computed-frame export lane: the last computed
+  // descriptor frame / fingerprint matrix registers as a real table
+  // artifact through the rows-based table-export service (stage 8's
+  // own busy/digest/error pattern mirrored)
+  const [computedExportFormat, setComputedExportFormat] = useState<"csv" | "tsv" | "xlsx">("csv");
+  const [computedExportBusy, setComputedExportBusy] = useState(false);
+  const [computedExportArtifact, setComputedExportArtifact] = useState<ArtifactView | null>(null);
+  const [computedExportError, setComputedExportError] = useState<string | null>(null);
+  const [computedDigestStatus, setComputedDigestStatus] = useState<string | null>(null);
 
   // stage 5: the DS-3 register lane (descriptors/fingerprints as a
   // NEW derived dataset — the SMILES→features→model loop closed)
@@ -387,6 +583,11 @@ export function DatasetsPage({
     setEpError(null);
     setDescriptorFrame(null);
     setFpMatrix(null);
+    // part23 §2.1 — the computed-frame export tracks the current
+    // frame; a selection change retires it with the frame itself
+    setComputedExportArtifact(null);
+    setComputedExportError(null);
+    setComputedDigestStatus(null);
     setRegJobId(null);
     setRegReport(null);
     setSplitReport(null);
@@ -457,6 +658,10 @@ export function DatasetsPage({
           setStdReport(null);
           setDescriptorFrame(null);
           setFpMatrix(null);
+          // part23 §2.1 — the export lane retires with the frame
+          setComputedExportArtifact(null);
+          setComputedExportError(null);
+          setComputedDigestStatus(null);
           setRegJobId(null);
           setRegReport(null);
           setSplitReport(null);
@@ -645,16 +850,103 @@ export function DatasetsPage({
     ? []
     : column.values.filter((v): v is string => typeof v === "string");
 
+  // part23 §2.1 — the effective nBits: the preset, or the validated
+  // custom entry (an invalid custom entry disables the fingerprint /
+  // register actions — it never rides a request). The honest error
+  // names the bound the API itself enforces.
+  const nBitsCustomValue =
+    nBitsPreset === "custom" ? parseNBitsCustom(nBitsCustomText) : null;
+  const nBitsInvalid = nBitsPreset === "custom" && nBitsCustomValue === null;
+  const nBits =
+    nBitsPreset === "custom" ? nBitsCustomValue ?? 2048 : Number(nBitsPreset);
+  const nBitsCustomError: string | null = (() => {
+    if (nBitsPreset !== "custom") {
+      return null;
+    }
+    const trimmed = nBitsCustomText.trim();
+    if (trimmed === "") {
+      return "Enter a bit count from 33 to 16384.";
+    }
+    if (!/^\d+$/.test(trimmed)) {
+      return `"${trimmed}" is not a whole number — enter an integer from 33 to 16384.`;
+    }
+    const value = Number(trimmed);
+    if (value < NBITS_MIN) {
+      return `${value} is below the API's minimum of ${NBITS_MIN} bits.`;
+    }
+    if (value > NBITS_MAX) {
+      return `${value} is above the API's maximum of ${NBITS_MAX} bits.`;
+    }
+    return null;
+  })();
+
+  // part23 §2.1 — the direct-input lane's parsed lines: one SMILES per
+  // line, empty lines ignored, bounded by the engines' own request cap
+  const directLines = useMemo(
+    () =>
+      directSmiles
+        .split("\n")
+        .map((line) => line.trim())
+        .filter((line) => line !== ""),
+    [directSmiles],
+  );
+  const directCount = directLines.length;
+  const directOverCap = directCount > CHEMISTRY_MAX_SMILES;
+
+  // part23 §2.1 — the missing-value summary for the CURRENT descriptor
+  // frame (computed over the previewed rows; null = the frame's NaN);
+  // the row/column counts ride along so the JSX reads one object
+  const descriptorMissingSummary =
+    descriptorFrame === null
+      ? null
+      : {
+          ...descriptorMissingStats(descriptorFrame),
+          rowCount: descriptorFrame.rows.length,
+          columnCount: descriptorFrame.columns.length,
+        };
+
+  /**
+   * part23 §2.1 — the compute lanes' source resolver: the pulled
+   * dataset column (the historical bridge) or the direct input lines
+   * (1-500 enforced client-side; null means the honest error already
+   * rendered and no request may fire).
+   */
+  const resolveComputeLines = useCallback((): readonly string[] | null => {
+    if (smilesSource === "column") {
+      return smiles;
+    }
+    if (directCount === 0) {
+      setDirectSmilesError(
+        "Enter at least one SMILES — one per line; empty lines are ignored.",
+      );
+      return null;
+    }
+    if (directOverCap) {
+      setDirectSmilesError(
+        `The chemistry engines accept at most ${CHEMISTRY_MAX_SMILES} SMILES per request — ${directCount} lines parsed; trim the list.`,
+      );
+      return null;
+    }
+    setDirectSmilesError(null);
+    return directLines;
+  }, [smilesSource, smiles, directCount, directOverCap, directLines]);
+
   const [descriptorBusy, setDescriptorBusy] = useState(false);
   const handleDescriptors = useCallback(async () => {
-    if (smiles.length === 0 || descriptorBusy) {
+    if (descriptorBusy) {
+      return;
+    }
+    // part23 §2.1 — the source toggle decides the lane: the pulled
+    // dataset column or the direct input lines (both bounded 1-500)
+    const lines = resolveComputeLines();
+    if (lines === null || lines.length === 0) {
       return;
     }
     setDescriptorBusy(true);
     setChemError(null);
     setFpMatrix(null);
     try {
-      const response = await chemistryApi.descriptors(smiles, {
+      const response = await chemistryApi.descriptors(lines, {
         descriptorSet,
         mode: "job",
       });
@@ -666,18 +958,23 @@ export function DatasetsPage({
     } finally {
       setDescriptorBusy(false);
     }
-  }, [smiles, descriptorSet, descriptorBusy]);
+  }, [resolveComputeLines, descriptorSet, descriptorBusy]);
 
   const [fingerprintBusy, setFingerprintBusy] = useState(false);
   const handleFingerprints = useCallback(async () => {
-    if (smiles.length === 0 || fingerprintBusy) {
+    if (fingerprintBusy || nBitsInvalid) {
+      return;
+    }
+    // part23 §2.1 — the same source resolver arms the fingerprint lane
+    const lines = resolveComputeLines();
+    if (lines === null || lines.length === 0) {
       return;
     }
     setFingerprintBusy(true);
     setChemError(null);
     setDescriptorFrame(null);
     try {
-      const response = await chemistryApi.fingerprints(smiles, {
+      const response = await chemistryApi.fingerprints(lines, {
         kind: fpKind,
         radius,
         nBits,
@@ -693,26 +990,110 @@ export function DatasetsPage({
     } finally {
       setFingerprintBusy(false);
     }
-  }, [smiles, fpKind, radius, nBits, asCounts, includeChirality, fingerprintBusy]);
+  }, [resolveComputeLines, fpKind, radius, nBits, asCounts, includeChirality, nBitsInvalid, fingerprintBusy]);
 
   const handleChemResult = useCallback((result: unknown) => {
-    const record = result as Record<string, unknown>;
-    if ("matrix" in record) {
-      setFpMatrix({
-        shape: (record["shape"] as [number, number]) ?? [0, 0],
-        dtype: (record["dtype"] as string) ?? "",
-        invalid_indices: (record["invalid_indices"] as number[]) ?? [],
-        matrix: (record["matrix"] as number[][]) ?? [],
-      });
-    } else {
-      setDescriptorFrame({
-        shape: (record["shape"] as [number, number]) ?? [0, 0],
-        columns: (record["columns"] as string[]) ?? [],
-        rows: (record["rows"] as unknown[][]) ?? [],
-        index: (record["index"] as string[]) ?? [],
-      });
+    // part23 §2.1 — the job's payload narrows through the SAME parsers
+    // the sync lane uses (the per-row reject accounting rides along);
+    // a malformed payload is a surfaced error, never a silent frame
+    try {
+      if (typeof result === "object" && result !== null && "matrix" in result) {
+        setFpMatrix(parseFingerprintMatrix(result, "fingerprints(job)"));
+      } else {
+        setDescriptorFrame(parseDescriptorFrame(result, "descriptors(job)"));
+      }
+      // the export lane always tracks the CURRENT frame — a fresh
+      // result retires any artifact the previous one registered
+      setComputedExportArtifact(null);
+      setComputedExportError(null);
+      setComputedDigestStatus(null);
+    } catch (error) {
+      setChemError(describeError(error));
     }
   }, []);
+
+  // part23 §2.1 — the computed-frame export: the last computed table
+  // registers as a real artifact through the rows-based table-export
+  // service (stage 8's own busy/error pattern; the download below is
+  // stage 8's own digest-verified lane)
+  const handleComputedExport = useCallback(async () => {
+    let rows: Record<string, unknown>[] = [];
+    let filename = "table";
+    if (descriptorFrame !== null) {
+      rows = descriptorExportRows(descriptorFrame);
+      filename = "descriptors";
+    } else if (fpMatrix !== null) {
+      rows = fingerprintExportRows(fpMatrix);
+      filename = "fingerprints";
+    } else {
+      return;
+    }
+    setComputedExportBusy(true);
+    setComputedExportError(null);
+    setComputedExportArtifact(null);
+    setComputedDigestStatus(null);
+    try {
+      if (rows.length === 0) {
+        throw new Error("the computed frame carries no rows to export");
+      }
+      if (rows.length > TABLE_EXPORT_MAX_ROWS) {
+        throw new Error(
+          `the computed frame carries ${rows.length} rows; the table-export route's own cap is ${TABLE_EXPORT_MAX_ROWS}`,
+        );
+      }
+      const request: VisualizationTableRequest = {
+        rows,
+        format: computedExportFormat,
+        filename,
+      };
+      const raw = await api.post<Record<string, unknown>>(
+        "/api/v1/visualization/table",
+        request,
+      );
+      const artifact = raw["artifact"];
+      if (typeof artifact === "object" && artifact !== null) {
+        setComputedExportArtifact(artifact as ArtifactView);
+      } else {
+        throw new Error("the table-export answer carried no artifact");
+      }
+    } catch (error) {
+      setComputedExportArtifact(null);
+      setComputedExportError(describeError(error));
+    } finally {
+      setComputedExportBusy(false);
+    }
+  }, [descriptorFrame, fpMatrix, computedExportFormat]);
+
+  const handleComputedDownload = useCallback(async () => {
+    if (computedExportArtifact === null) {
+      return;
+    }
+    setComputedDigestStatus(null);
+    try {
+      const download = await artifactsApi.download(
+        computedExportArtifact.artifact_id,
+      );
+      if (download.digest_verified === true) {
+        setComputedDigestStatus(
+          `digest verified: ${download.actual_sha256?.slice(0, 16)}…`,
+        );
+      } else if (download.digest_verified === null) {
+        setComputedDigestStatus(
+          "downloaded; local digest unavailable (insecure context) — the route's X-Artifact-SHA256 was received",
+        );
+      } else {
+        setComputedDigestStatus("DIGEST MISMATCH — the downloaded bytes differ from the route's promise");
+      }
+      const url = URL.createObjectURL(download.blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = download.filename;
+      anchor.click();
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      setComputedDigestStatus(describeError(error));
+    }
+  }, [computedExportArtifact]);
 
   // stage 5 (DS-3): the register verb — the engine re-reads the
   // source column server-side (row-aligned), so the column pick (not
@@ -1323,30 +1704,9 @@ export function DatasetsPage({
                       {stdReport.counts.unchanged} unchanged · {stdReport.counts.rejected} rejected
                       {" "}(ops: {stdReport.ops.join(", ") || "—"})
                     </p>
-                    {stdReport.rejected.length > 0 ? (
-                      <div className="mt-2 overflow-hidden rounded-md border border-[var(--color-border)]">
-                        <div className="max-h-48 overflow-auto">
-                          <table className="w-full border-collapse text-[11px]">
-                            <thead className="sticky top-0 bg-[var(--color-muted)]">
-                              <tr>
-                                <th scope="col" className="whitespace-nowrap px-2 py-1 text-left font-semibold">row</th>
-                                <th scope="col" className="whitespace-nowrap px-2 py-1 text-left font-semibold">input</th>
-                                <th scope="col" className="whitespace-nowrap px-2 py-1 text-left font-semibold">reason</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {stdReport.rejected.map((entry) => (
-                                <tr key={entry.row} className="border-t border-[var(--color-border)]">
-                                  <td className="px-2 py-1 text-[var(--color-muted-foreground)]">{entry.row}</td>
-                                  <td className="px-2 py-1 text-[var(--color-muted-foreground)]">{entry.input}</td>
-                                  <td className="px-2 py-1 text-[var(--color-muted-foreground)]">{entry.reason}</td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
-                      </div>
-                    ) : null}
+                    {/* part23 §2.1 — the one shared rejected-rows table
+                        (this lane's own markup, extracted unchanged) */}
+                    <RejectedRowsTable rejected={stdReport.rejected} />
                     <div className="mt-3 flex flex-wrap items-center gap-3">
                       <span className="text-xs text-[var(--color-muted-foreground)]">
                         derived dataset: {stdReport.dataset.name} ({stdReport.dataset.dataset_id}) ·{" "}
@@ -1481,33 +1841,93 @@ export function DatasetsPage({
       >
         <Card>
           <CardContent>
+            {/* part23 §2.1 — the source toggle: the pulled dataset
+                column (the historical bridge, unchanged) or direct
+                SMILES input (no dataset needed) */}
             <div className="flex flex-wrap items-end gap-3">
               <label className="text-sm">
-                <span className="mb-1 block font-medium text-[var(--color-foreground)]">SMILES column</span>
+                <span className="mb-1 block font-medium text-[var(--color-foreground)]">SMILES source</span>
                 <select
-                  value={smilesColumn}
-                  onChange={(event) => setSmilesColumn(event.target.value)}
+                  value={smilesSource}
+                  onChange={(event) => setSmilesSource(event.target.value as "column" | "direct")}
                   className="w-44 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 text-sm"
                 >
-                  <option value="">select…</option>
-                  {selectedColumns.map((name) => (
-                    <option key={name} value={name}>{name}</option>
-                  ))}
+                  <option value="column">Dataset column</option>
+                  <option value="direct">Direct SMILES input</option>
                 </select>
               </label>
-              <Button size="sm" variant="outline" disabled={selectedId === null || smilesColumn === "" || columnBusy} onClick={() => void handlePullColumn()}>
-                {columnBusy ? "Pulling…" : "Pull the column"}
-              </Button>
-              {column !== null ? (
-                <span className="text-xs text-[var(--color-muted-foreground)]">
-                  {column.returned}/{column.n_rows} values ({column.dtype})
-                  {column.truncated ? " — truncated at the chemistry engine's own 500-smiles cap" : ""}
-                </span>
-              ) : null}
             </div>
+            {smilesSource === "column" ? (
+              <div className="mt-3 flex flex-wrap items-end gap-3">
+                <label className="text-sm">
+                  <span className="mb-1 block font-medium text-[var(--color-foreground)]">SMILES column</span>
+                  <select
+                    value={smilesColumn}
+                    onChange={(event) => setSmilesColumn(event.target.value)}
+                    className="w-44 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 text-sm"
+                  >
+                    <option value="">select…</option>
+                    {selectedColumns.map((name) => (
+                      <option key={name} value={name}>{name}</option>
+                    ))}
+                  </select>
+                </label>
+                <Button size="sm" variant="outline" disabled={selectedId === null || smilesColumn === "" || columnBusy} onClick={() => void handlePullColumn()}>
+                  {columnBusy ? "Pulling…" : "Pull the column"}
+                </Button>
+                {column !== null ? (
+                  <span className="text-xs text-[var(--color-muted-foreground)]">
+                    {column.returned}/{column.n_rows} values ({column.dtype})
+                    {column.truncated ? " — truncated at the chemistry engine's own 500-smiles cap" : ""}
+                  </span>
+                ) : null}
+              </div>
+            ) : (
+              <div className="mt-3">
+                <label className="block text-sm">
+                  <span className="mb-1 block font-medium text-[var(--color-foreground)]">Direct SMILES input (one per line)</span>
+                  <textarea
+                    value={directSmiles}
+                    onChange={(event) => {
+                      setDirectSmiles(event.target.value);
+                      setDirectSmilesError(null);
+                    }}
+                    rows={5}
+                    placeholder={"CCO\nCCC\nc1ccccc1"}
+                    className="max-h-48 w-full overflow-y-auto rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 font-mono text-sm"
+                  />
+                </label>
+                <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
+                  Arbitrary SMILES, one per line — empty lines are ignored
+                  and the chemistry engines accept 1 to 500 lines per
+                  request (the engines&apos; own cap, enforced here before
+                  any request is sent).
+                </p>
+                {directCount > 0 ? (
+                  <p
+                    role={directOverCap ? "alert" : undefined}
+                    className={
+                      directOverCap
+                        ? "mt-1 text-xs text-[var(--color-destructive)]"
+                        : "mt-1 text-xs text-[var(--color-muted-foreground)]"
+                    }
+                  >
+                    {directCount} SMILES parsed (empty lines ignored)
+                    {directOverCap
+                      ? ` — over the engines' ${CHEMISTRY_MAX_SMILES}-line cap; trim the list before computing.`
+                      : " — within the engines' 1-500 cap."}
+                  </p>
+                ) : null}
+                {directSmilesError !== null ? (
+                  <p role="alert" className="mt-1 text-xs text-[var(--color-destructive)]">
+                    {directSmilesError}
+                  </p>
+                ) : null}
+              </div>
+            )}
             {columnError !== null ? <div className="mt-3"><ErrorBanner message={columnError} /></div> : null}
 
-            {smiles.length > 0 ? (
+            {smilesSource === "direct" || smiles.length > 0 ? (
               <div className="mt-4 grid gap-4 lg:grid-cols-2">
                 <div className="rounded-lg border border-[var(--color-border)] p-4">
                   <div className="flex items-center gap-2">
@@ -1526,9 +1946,16 @@ export function DatasetsPage({
                       <option value="mordred">Mordred</option>
                     </select>
                   </label>
-                  <Button size="sm" className="mt-3" disabled={descriptorBusy} onClick={() => void handleDescriptors()}>
-                    {descriptorBusy ? "Submitting…" : "Compute descriptors"}
-                  </Button>
+                  <div className="mt-3 flex flex-wrap items-center gap-3">
+                    <Button size="sm" disabled={descriptorBusy || (smilesSource === "direct" && directOverCap)} onClick={() => void handleDescriptors()}>
+                      {descriptorBusy ? "Submitting…" : "Compute descriptors"}
+                    </Button>
+                    {/* part23 §2.1 — the configuration preview: the exact
+                        selection the button above will send */}
+                    <span className="text-xs text-[var(--color-muted-foreground)]">
+                      Descriptor set: {descriptorSet}
+                    </span>
+                  </div>
                   {descriptorFrame !== null ? (
                     <div className="mt-3">
                       <p className="text-xs text-[var(--color-muted-foreground)]">
@@ -1561,6 +1988,36 @@ export function DatasetsPage({
                           </table>
                         </div>
                       </div>
+                      {/* part23 §2.1 — the per-row rejects (either source
+                          mode): the register lane's own honest table */}
+                      <RejectedRowsTable rejected={descriptorFrame.rejected} />
+                      {/* part23 §2.1 — the missing-value statistics over
+                          the previewed rows (null = the frame's NaN) */}
+                      {descriptorMissingSummary !== null ? (
+                        <div className="mt-2 rounded-md border border-[var(--color-border)] bg-[var(--color-muted)]/40 p-3">
+                          <p className="text-xs font-medium text-[var(--color-foreground)]">
+                            Missing-value statistics — over the {descriptorMissingSummary.rowCount} previewed rows
+                          </p>
+                          <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
+                            {descriptorMissingSummary.totalNulls} null cells ·{" "}
+                            {descriptorMissingSummary.columnsWithMissing} of{" "}
+                            {descriptorMissingSummary.columnCount} columns carry missing values
+                            {descriptorMissingSummary.worst.length > 0 ? " · worst columns:" : ""}
+                          </p>
+                          {descriptorMissingSummary.worst.length > 0 ? (
+                            <div className="mt-1 flex flex-wrap gap-1">
+                              {descriptorMissingSummary.worst.map((entry) => (
+                                <span
+                                  key={entry.name}
+                                  className="rounded bg-[var(--color-muted)] px-1.5 py-0.5 text-[10px] text-[var(--color-muted-foreground)]"
+                                >
+                                  {entry.name}: {entry.count}
+                                </span>
+                              ))}
+                            </div>
+                          ) : null}
+                        </div>
+                      ) : null}
                     </div>
                   ) : null}
                 </div>
@@ -1586,13 +2043,23 @@ export function DatasetsPage({
                     <label className="text-xs text-[var(--color-muted-foreground)]">
                       nBits
                       <select
-                        value={nBits}
-                        onChange={(event) => setNBits(Number(event.target.value))}
+                        value={nBitsPreset}
+                        onChange={(event) =>
+                          setNBitsPreset(
+                            event.target.value as
+                              | "512"
+                              | "1024"
+                              | "2048"
+                              | "4096"
+                              | "custom",
+                          )
+                        }
                         className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
                       >
-                        {[512, 1024, 2048, 4096].map((bits) => (
+                        {(["512", "1024", "2048", "4096"] as const).map((bits) => (
                           <option key={bits} value={bits}>{bits}</option>
                         ))}
+                        <option value="custom">custom…</option>
                       </select>
                     </label>
                     <label className="text-xs text-[var(--color-muted-foreground)]">
@@ -1627,6 +2094,29 @@ export function DatasetsPage({
                       </label>
                     ) : null}
                   </div>
+                  {/* part23 §2.1 — the nBits widening: the custom entry
+                      accepts the API's full 33..16384 range with an
+                      honest out-of-range verdict; an invalid value
+                      disables the generate action, never a request */}
+                  {nBitsPreset === "custom" ? (
+                    <div className="mt-2">
+                      <label className="block text-xs text-[var(--color-muted-foreground)]">
+                        custom bits (33-16384)
+                        <input
+                          type="number"
+                          value={nBitsCustomText}
+                          onChange={(event) => setNBitsCustomText(event.target.value)}
+                          placeholder="e.g. 8192"
+                          className="mt-1 w-36 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+                        />
+                      </label>
+                      {nBitsCustomError !== null ? (
+                        <p role="alert" className="mt-1 text-xs text-[var(--color-destructive)]">
+                          {nBitsCustomError}
+                        </p>
+                      ) : null}
+                    </div>
+                  ) : null}
                   {fpKind === "morgan" ? (
                     <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
                       Chirality (morgan only): off keeps the historical
@@ -1637,9 +2127,33 @@ export function DatasetsPage({
                       setting are not comparable.
                     </p>
                   ) : null}
-                  <Button size="sm" className="mt-3" disabled={fingerprintBusy} onClick={() => void handleFingerprints()}>
-                    {fingerprintBusy ? "Submitting…" : "Generate fingerprints"}
-                  </Button>
+                  <div className="mt-3 flex flex-wrap items-center gap-3">
+                    <Button
+                      size="sm"
+                      disabled={
+                        fingerprintBusy ||
+                        nBitsInvalid ||
+                        (smilesSource === "direct" && directOverCap)
+                      }
+                      onClick={() => void handleFingerprints()}
+                    >
+                      {fingerprintBusy ? "Submitting…" : "Generate fingerprints"}
+                    </Button>
+                    {/* part23 §2.1 — the configuration preview: the exact
+                        knobs the button above will send */}
+                    <span className="text-xs text-[var(--color-muted-foreground)]">
+                      {FP_KIND_LABELS[fpKind]} · radius {radius} ·{" "}
+                      {nBitsPreset === "custom"
+                        ? nBitsInvalid
+                          ? "custom bits (invalid)"
+                          : `${nBitsCustomValue} bits`
+                        : `${nBits} bits`}{" "}
+                      · counts {asCounts ? "on" : "off"}
+                      {fpKind === "morgan" && includeChirality
+                        ? " · chirality on"
+                        : ""}
+                    </span>
+                  </div>
                   {fpMatrix !== null ? (
                     <div className="mt-3 text-xs text-[var(--color-muted-foreground)]">
                       <p>
@@ -1661,6 +2175,9 @@ export function DatasetsPage({
                           </span>
                         ))}
                       </div>
+                      {/* part23 §2.1 — the per-row rejects (either source
+                          mode): the register lane's own honest table */}
+                      <RejectedRowsTable rejected={fpMatrix.rejected} />
                     </div>
                   ) : null}
                 </div>
@@ -1674,6 +2191,71 @@ export function DatasetsPage({
             {chemJobId !== null ? (
               <div className="mt-3">
                 <JobRunCard jobId={chemJobId} resultLabel="the featurization payload" onResult={handleChemResult} />
+              </div>
+            ) : null}
+
+            {/* part23 §2.1 — the computed-frame export: the last
+                computed table registers as a real artifact through the
+                rows-based table-export service (stage 8's own
+                busy/digest/error pattern mirrored) */}
+            {descriptorFrame !== null || fpMatrix !== null ? (
+              <div className="mt-4 rounded-lg border border-[var(--color-border)] p-4">
+                <div className="flex items-center gap-2">
+                  <ArrowDownToLine aria-hidden className="h-4 w-4 text-[var(--color-primary)]" />
+                  <span className="text-sm font-medium text-[var(--color-foreground)]">Export the computed frame</span>
+                </div>
+                <div className="mt-3 flex flex-wrap items-end gap-3">
+                  <label className="text-xs text-[var(--color-muted-foreground)]">
+                    table format
+                    <select
+                      value={computedExportFormat}
+                      onChange={(event) =>
+                        setComputedExportFormat(event.target.value as typeof computedExportFormat)
+                      }
+                      className="mt-1 w-28 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+                    >
+                      <option value="csv">CSV</option>
+                      <option value="tsv">TSV</option>
+                      <option value="xlsx">XLSX</option>
+                    </select>
+                  </label>
+                  <Button
+                    size="sm"
+                    disabled={computedExportBusy}
+                    onClick={() => void handleComputedExport()}
+                  >
+                    {computedExportBusy ? "Exporting…" : "Export computed frame"}
+                  </Button>
+                  {computedExportArtifact !== null ? (
+                    <Button size="sm" variant="outline" onClick={() => void handleComputedDownload()}>
+                      <ArrowDownToLine aria-hidden className="h-4 w-4" />
+                      Download {computedExportArtifact.filename}
+                    </Button>
+                  ) : null}
+                </div>
+                <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
+                  {descriptorFrame !== null
+                    ? `the descriptor frame — ${descriptorFrame.rows.length} rows × ${descriptorFrame.columns.length} columns`
+                    : `the fingerprint matrix — ${fpMatrix?.matrix.length ?? 0} rows × ${fpMatrix?.shape[1] ?? 0} bits`}
+                  {" "}registers as a real table artifact through the
+                  rows-based table-export lane, then downloads through
+                  the same digest-verified lane as the stage-8 export.
+                </p>
+                {computedExportError !== null ? (
+                  <div className="mt-3"><ErrorBanner message={computedExportError} /></div>
+                ) : null}
+                {computedExportArtifact !== null ? (
+                  <p className="mt-3 text-xs text-[var(--color-muted-foreground)]">
+                    artifact {computedExportArtifact.artifact_id} ·{" "}
+                    {computedExportArtifact.size_bytes} bytes · sha256{" "}
+                    {computedExportArtifact.sha256.slice(0, 16)}… — the download
+                    rides the token-header lane and verifies the served
+                    digest.
+                  </p>
+                ) : null}
+                {computedDigestStatus !== null ? (
+                  <p className="mt-2 text-xs font-medium text-[var(--color-foreground)]">{computedDigestStatus}</p>
+                ) : null}
               </div>
             ) : null}
 
@@ -1699,7 +2281,7 @@ export function DatasetsPage({
                 <Button
                   size="sm"
                   variant="outline"
-                  disabled={selectedId === null || smilesColumn === "" || regBusy}
+                  disabled={selectedId === null || smilesColumn === "" || regBusy || nBitsInvalid}
                   onClick={() => void handleRegisterFrames()}
                 >
                   {regBusy ? "Registering…" : "Register as derived dataset"}
@@ -1727,30 +2309,9 @@ export function DatasetsPage({
                     {regReport.counts.rejected} rejected · {regReport.counts.features_appended}{" "}
                     feature columns appended ({regReport.featurization})
                   </p>
-                  {regReport.rejected.length > 0 ? (
-                    <div className="mt-2 overflow-hidden rounded-md border border-[var(--color-border)]">
-                      <div className="max-h-48 overflow-auto">
-                        <table className="w-full border-collapse text-[11px]">
-                          <thead className="sticky top-0 bg-[var(--color-muted)]">
-                            <tr>
-                              <th scope="col" className="whitespace-nowrap px-2 py-1 text-left font-semibold">row</th>
-                              <th scope="col" className="whitespace-nowrap px-2 py-1 text-left font-semibold">input</th>
-                              <th scope="col" className="whitespace-nowrap px-2 py-1 text-left font-semibold">reason</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {regReport.rejected.map((entry) => (
-                              <tr key={entry.row} className="border-t border-[var(--color-border)]">
-                                <td className="px-2 py-1 text-[var(--color-muted-foreground)]">{entry.row}</td>
-                                <td className="px-2 py-1 text-[var(--color-muted-foreground)]">{entry.input}</td>
-                                <td className="px-2 py-1 text-[var(--color-muted-foreground)]">{entry.reason}</td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
-                  ) : null}
+                  {/* part23 §2.1 — the one shared rejected-rows table
+                      (this lane's own markup, extracted unchanged) */}
+                  <RejectedRowsTable rejected={regReport.rejected} />
                   <div className="mt-3 flex flex-wrap items-center gap-3">
                     <span className="text-xs text-[var(--color-muted-foreground)]">
                       derived dataset: {regReport.dataset.name} ({regReport.dataset.dataset_id}) ·{" "}

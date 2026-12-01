@@ -193,6 +193,20 @@ def _network_catalog() -> list[dict[str, Any]]:
                 "module": cls.__module__,
                 "task": task,
                 "engine": "torch",
+                # part23 §2.2 — the honest per-network GPU classification:
+                # these tabular lanes accept the device token and run on
+                # CUDA when a CUDA build of torch sees a device; `auto`
+                # falls back to CPU. Never a claim of universal support.
+                "gpu_support": {
+                    "classification": "cuda-capable",
+                    "device_param": "device (auto|cpu|cuda)",
+                    "note": (
+                        "runs on a CUDA device only when torch reports "
+                        "one (auto = cuda if visible, else cpu); an "
+                        "explicit cuda request on a CUDA-less host fails "
+                        "honestly — never a silent CPU fallback"
+                    ),
+                },
                 "defaults": defaults,
                 "train_url": "/api/v1/dl/train",
             }
@@ -498,6 +512,27 @@ def _train_body(
     view = record.view()
     view["engine"] = "torch"
     view["predict_url"] = "/api/v1/ml/predict"
+    # part23 §2.3 — the complete DL training bundle: the estimator's
+    # own summary (optimizer, loss function, epochs actually run,
+    # early-stopping outcome, the device ACTUALLY used — the resolved
+    # string, never merely the requested token) plus the full per-epoch
+    # loss history (the same stream the WS events carried live, now in
+    # the final answer). Bounded to the epochs cap the request schema
+    # already enforces — never a silent truncation.
+    summary = getattr(estimator, "training_summary_", None)
+    history = getattr(estimator, "history_", None)
+    if summary is not None:
+        view["training"] = {
+            **summary,
+            "history": [
+                {
+                    "epoch": int(h["epoch"]),
+                    "train_loss": json_safe(h["train_loss"]),
+                    "val_loss": json_safe(h["val_loss"]),
+                }
+                for h in (history or [])
+            ],
+        }
     return {"model": view}
 
 

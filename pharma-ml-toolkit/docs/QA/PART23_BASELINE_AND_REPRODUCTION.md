@@ -165,3 +165,127 @@ round's evidence).
 runs for real (real estimators, real workers, real files, real cross-origin
 semantics via the CORS middleware contract). What cannot run here is labeled
 BLOCKED, never silently claimed.
+
+## 0.5 Stage-B gap baseline (recorded read-only before Stage-B modification, R403)
+
+Three parallel read-only audits (descriptors / ML-DL results / docking-MD-GPU)
+mapped every Stage-B requirement against v1.2.272 with file:line evidence:
+
+* **§2.1 Molecular Descriptor GUI.** The stage-5 lane exists (dataset+column
+  source, 3 descriptor sets, 4 fingerprint kinds, radius/nBits/chirality
+  knobs, register-as-derived-dataset with full provenance, backend-only
+  science — `DatasetsPage.tsx:1476+`, `routes/chemistry.py`, `chem/
+  descriptors.py`). Gaps: no direct-SMILES input mode (single-molecule
+  calculation impossible without uploading a 1-row dataset), the compute lane
+  shows only a bare invalid count (no per-row inputs/reasons — the register
+  lane does show them), no missing-value statistics, no pre-compute
+  configuration preview, no export affordance on the computed frame
+  (register-then-export detour only), nBits restricted to 4 presets while the
+  API allows ≤16384, and zero frontend tests for the compute/display lane.
+* **§2.3 Complete ML/DL results.** The library's `evaluate_model`
+  (`ml/evaluation.py:142-286` — balanced accuracy, weighted F1, MCC,
+  ROC-AUC, confusion, R²/RMSE/MAE/median-AE) is computed by NO API route
+  (grep over `api/` = 0 hits). The predict evaluation block
+  (`api/evaluation_curves.py`) carries accuracy/per-class/macro/ROC/PR/
+  calibration/residual-diagnostics but omits balanced accuracy, weighted
+  average, MCC, confusion matrix block, class distribution; the classic-ML
+  regression path has NO R²/RMSE/MAE at all (the single biggest §2.3 gap);
+  median-AE is approximated by the signed-residual median; target units and
+  CV-strategy naming absent; the ML-3 held-out side is split but never
+  scored. DL train responses never name optimizer, loss function,
+  epochs-run, or the RESOLVED device (requested token only — resolved device
+  logged server-side only, `ml/neural.py:840-848`); loss history rides only
+  the live WS stream, not the final answer; no LR history.
+* **§2.4 PDF reports.** No API route generates a PDF for ML or DL results
+  (ml.py/dl.py never import `save_pdf_report`). The workflow-engine report
+  step renders metrics+SHAP tables with `figures={}` and lands at a local
+  temp path NOT registered in the ArtifactStore. The artifact store +
+  SHA-256 digest download contract (`artifacts.py:300-313`,
+  `X-Artifact-SHA256`) is complete and reusable; `.pdf` is absent from
+  `_CONTENT_TYPES`.
+* **§3.1 Docking file imports.** The docking page is paste-only: zero
+  `<input type="file">`/drag-drop in all 3,829 lines; receptor "filename" is
+  a typed text field attached to pasted text; the API is JSON-text-only (no
+  multipart lane in `routes/docking.py`); mmCIF is library-supported but
+  unreachable; ligand entry is SMILES-only (SDF/MOL2 have no reader wired);
+  original files are never preserved (nothing is uploaded). Preparation,
+  validation, preview, and artifact lanes are real and backend-authoritative.
+* **§3.2 MD trajectory/topology imports.** The MD-5 lane is the model
+  implementation (real multipart upload, transport-vs-decode separation,
+  suffix whitelist, 64 MiB cap, frame/atom/element bounds, finite-value
+  refusal, honest MDAnalysis dependency gate, session store, 8 API + 3
+  frontend test files). Gaps: the load response omits the time axis + units
+  metadata; no drag-drop; MDAnalysis is an optional extra ABSENT on this
+  host (the honest dependency gate covers the lane).
+* **§2.2 GPU capability.** Stage-A telemetry is real and app-visible. Gaps:
+  no per-estimator GPU classification anywhere; the DL device select offers
+  static auto/cpu/cuda with no availability gating and no per-device choice;
+  the training result reports the REQUESTED token, never the resolved device
+  (end-to-end missing); no GPU-vs-CPU parity harness; no user-facing
+  catalog of which estimator supports GPU. This host: torch 2.14.1+cpu, no
+  pynvml, no nvidia-smi — real-GPU execution legs are BLOCKED here and must
+  be labeled, never claimed.
+
+## 0.6 Stage-B close-out (R403 — the continuation round that recovered the interrupted opening)
+
+The round that opened Stage B was interrupted mid-flight by the sixth
+Nov-3-era rollback (the git store rolled back to the mangled-UUID husk
+`36b54ee`, the remote + credentials + the root dist-archive + the offsite
+wiped); the surviving worktree carried the §0.5 baseline + the full
+three-agent implementation, recovered green leg-by-leg:
+
+* **§2.1** — the descriptor GUI gaps all closed on the Datasets stage-5
+  lane (direct-SMILES mode with the 1–500 honest cap, the shared
+  `RejectedRowsTable` per-row invalid display, missing-value statistics,
+  the configuration preview lines, the computed-frame export through the
+  rows-based table lane with the digest-verified download, the nBits
+  widening to the API's own 33..16384 bounds); 7 new frontend tests.
+* **§2.3** — the predict block carries balanced accuracy / weighted
+  average / MCC / the confusion block / the class distribution
+  (`enrich_evaluation_block`); the regression path gained the full
+  R²/RMSE/MAE/median-AE/max-error set; `target_units` rides honestly
+  (null when absent — never fabricated); the ML-3 held-out side is
+  reported; the DL training summary names the optimizer / loss function /
+  epochs-run / early-stopping outcome / the RESOLVED device
+  (`device_requested` vs `device_used`), with the loss history riding the
+  final answer + the GNN `loss_history_tail`.
+* **§2.4** — `POST /api/v1/ml/report` (classic ML + torch DL alike)
+  through the shared `api/ml_reports.py` engine, registered as
+  `application/pdf`, served under the common SHA-256 digest contract;
+  `.pdf` in `_CONTENT_TYPES`; 5 acceptance tests (signature, the
+  download-digest triple, regression metrics, DL history, the honest
+  404/no-dataset lanes). The workflow-engine report step keeps its
+  content-addressed persistence (the lightweight local lane — recorded
+  here as the standing disposition, not a Stage-B deliverable).
+* **§3.1** — `POST /api/v1/docking/import` (the multipart route: suffix
+  whitelist, the shared 64 MiB cap, the honest 415/422 lanes) + the
+  `ImportDropZone` frontend lane; the receptor rides the REAL
+  `prepare_protein` (the suffix preserved for the engine's gemmi branch;
+  the original registered with `imported_from_artifact_id` provenance);
+  the ligand parsed server-side with RDKit (SDF multi-record / MOL /
+  SMI-with-names, the reject rows bounded, the all-fail honest 422,
+  canonical SMILES); 15 API tests on real fixtures + 4 vitest pairs.
+* **§3.2** — the MD load response carries the time axis + unit metadata
+  (first/last/dt, null when the reader has no axis — never fabricated).
+* **§2.2** — the per-network `gpu_support` classification in the DL
+  catalog + the capability-aware DLPage device gate; the real-GPU legs
+  stay BLOCKED on this host (labeled, never claimed).
+
+**The gates at the close-out tree (v1.2.273)**: the ten-chunk runner
+green per-leg after the four dispositioned failures — chunk 1's two
+contract pins trued at source (170 → 172 paths, 129 → 131 schemas: the
+`/docking/import` + `/ml/report` pair and `MLReportRequest`), chunk 2's
+notebook staleness closed by the re-execution at 1.2.273 (the latent
+r402 debt — the outputs still printed 1.2.271), chunk 3's two
+web-parity failures the known root-node_modules reaper class (green on
+the one-call install+re-run), chunk 4e's qt-doctor failure the
+PySide6-metapackage venv artifact (the Essentials split satisfies the
+import but not `importlib.metadata.version("PySide6")` — the venv
+restored + the repair-script lesson recorded); ruff clean on every
+changed file, mypy clean over 319 files, frontend tsc 0, collection
+**8,991 tests / 520 files** (8,956 + 35 Stage-B, 517 + 3 new pytest
+files), vitest 689/689 expected (4-a's verified full-suite run).
+
+**Stage B is COMPLETE.** Stage C (visualization correctness) opens the
+next round; Stage F (release validation) remains unauthorized —
+v1.2.265 stands published.

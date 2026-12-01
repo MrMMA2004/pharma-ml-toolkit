@@ -302,12 +302,16 @@ export interface EvaluationRow {
 export interface EvaluationBlock {
   readonly target: string;
   readonly task: string;
+  /** part23 §2.3 — target units when provided (the honest null). */
+  readonly target_units: string | null;
   readonly smiles_col: string | null;
   readonly n_rows_available: number;
   readonly n_rows_evaluated: number;
   readonly rows: readonly EvaluationRow[];
   /** part21 §3 — the sample's own residual diagnostics (regression). */
   readonly residual_diagnostics: ResidualDiagnostics | null;
+  /** part23 §2.3 — the complete regression metric set (regression). */
+  readonly regression_metrics: RegressionMetrics | null;
   /** part21 §3 — per-class metrics over the sample (classification). */
   readonly class_metrics: ClassMetrics | null;
   /** part21 §3 — per-class OvR ROC curves (when proba was carried). */
@@ -345,10 +349,38 @@ export interface QQPoints {
   readonly empirical: readonly number[];
 }
 
+/** The regression sample's complete metric set (part23 §2.3). */
+export interface RegressionMetrics {
+  readonly r2: number;
+  readonly rmse: number;
+  readonly mae: number;
+  readonly medae: number;
+  readonly max_error: number;
+  readonly n: number;
+}
+
 export interface ClassMetrics {
   readonly rows: readonly ClassMetricRow[];
   readonly macro: Readonly<Record<"precision" | "recall" | "f1", number>>;
+  /** part23 §2.3 — the support-weighted averages. */
+  readonly weighted: Readonly<Record<"precision" | "recall" | "f1", number>>;
   readonly accuracy: number;
+  /** part23 §2.3 — the macro per-class recall. */
+  readonly balanced_accuracy: number;
+  /** part23 §2.3 — the Matthews correlation coefficient. */
+  readonly mcc: number;
+  /** part23 §2.3 — the confusion-matrix counts (rows: actual). */
+  readonly confusion: Readonly<{
+    labels: readonly string[];
+    matrix: readonly (readonly number[])[];
+  }>;
+  /** part23 §2.3 — the actual/predicted class distributions. */
+  readonly class_distribution: Readonly<{
+    actual: readonly { label: string; count: number }[];
+    predicted: readonly { label: string; count: number }[];
+  }>;
+  /** part23 §2.3 — the averaging strategies, named explicitly. */
+  readonly averaging: string;
   readonly n: number;
 }
 
@@ -3337,6 +3369,7 @@ function parseEvaluationBlock(
   return {
     target,
     task,
+    target_units: asString(r["target_units"]),
     smiles_col: asString(r["smiles_col"]),
     n_rows_available: asNumber(r["n_rows_available"]) ?? 0,
     n_rows_evaluated: asNumber(r["n_rows_evaluated"]) ?? 0,
@@ -3344,6 +3377,10 @@ function parseEvaluationBlock(
     residual_diagnostics: parseResidualDiagnostics(
       r["residual_diagnostics"],
       `${what}: residual_diagnostics`,
+    ),
+    regression_metrics: parseRegressionMetrics(
+      r["regression_metrics"],
+      `${what}: regression_metrics`,
     ),
     class_metrics: parseClassMetrics(
       r["class_metrics"],
@@ -3416,6 +3453,23 @@ function parseResidualDiagnostics(
   }, what);
 }
 
+function parseRegressionMetrics(
+  raw: unknown,
+  what: string,
+): RegressionMetrics | null {
+  return optional(raw, (r, w) => {
+    const o = expectObject(r, w);
+    return {
+      r2: asNumber(o["r2"]) ?? 0,
+      rmse: asNumber(o["rmse"]) ?? 0,
+      mae: asNumber(o["mae"]) ?? 0,
+      medae: asNumber(o["medae"]) ?? 0,
+      max_error: asNumber(o["max_error"]) ?? 0,
+      n: asNumber(o["n"]) ?? 0,
+    };
+  }, what);
+}
+
 function parseClassMetrics(raw: unknown, what: string): ClassMetrics | null {
   return optional(raw, (r, w) => {
     const o = expectObject(r, w);
@@ -3435,6 +3489,35 @@ function parseClassMetrics(raw: unknown, what: string): ClassMetrics | null {
       });
     }
     const macroRaw = expectObject(o["macro"], `${w}: macro`);
+    const weightedRaw = expectObject(o["weighted"], `${w}: weighted`);
+    const confusionRaw = expectObject(
+      o["confusion"],
+      `${w}: confusion`,
+    );
+    const labelsRaw = confusionRaw["labels"];
+    const matrixRaw = confusionRaw["matrix"];
+    if (!Array.isArray(labelsRaw) || !Array.isArray(matrixRaw)) {
+      throw new Error(`${w}: confusion labels/matrix must be arrays`);
+    }
+    const distributionRaw = expectObject(
+      o["class_distribution"],
+      `${w}: class_distribution`,
+    );
+    const parseCounts = (
+      entries: unknown,
+      key: string,
+    ): readonly { label: string; count: number }[] => {
+      if (!Array.isArray(entries)) {
+        throw new Error(`${w}: ${key} must be an array`);
+      }
+      return entries.map((entry, i) => {
+        const e = expectObject(entry, `${w}: ${key}[${i}]`);
+        return {
+          label: String(e["label"]),
+          count: asNumber(e["count"]) ?? 0,
+        };
+      });
+    };
     return {
       rows,
       macro: {
@@ -3442,7 +3525,28 @@ function parseClassMetrics(raw: unknown, what: string): ClassMetrics | null {
         recall: asNumber(macroRaw["recall"]) ?? 0,
         f1: asNumber(macroRaw["f1"]) ?? 0,
       },
+      weighted: {
+        precision: asNumber(weightedRaw["precision"]) ?? 0,
+        recall: asNumber(weightedRaw["recall"]) ?? 0,
+        f1: asNumber(weightedRaw["f1"]) ?? 0,
+      },
       accuracy: asNumber(o["accuracy"]) ?? 0,
+      balanced_accuracy: asNumber(o["balanced_accuracy"]) ?? 0,
+      mcc: asNumber(o["mcc"]) ?? 0,
+      confusion: {
+        labels: labelsRaw.map((l) => String(l)),
+        matrix: matrixRaw.map((row) =>
+          Array.isArray(row)
+            ? (row as unknown[]).map((v) => (typeof v === "number" ? v : 0))
+            : [],
+        ),
+      },
+      class_distribution: {
+        actual: parseCounts(distributionRaw["actual"], "actual"),
+        predicted: parseCounts(distributionRaw["predicted"], "predicted"),
+      },
+      averaging:
+        typeof o["averaging"] === "string" ? (o["averaging"] as string) : "",
       n: asNumber(o["n"]) ?? 0,
     };
   }, what);

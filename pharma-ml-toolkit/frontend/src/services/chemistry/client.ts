@@ -66,13 +66,18 @@ export interface DescriptorFrame {
   readonly columns: readonly string[];
   readonly rows: readonly (readonly unknown[])[];
   readonly index: readonly string[];
+  /** part23 §2.1 — the per-row reject accounting (row/input/reason). */
+  readonly rejected: readonly StandardizeRejectedRow[];
 }
 
 /** `_fp_to_payload` — the fingerprint bit/count matrix. */
 export interface FingerprintMatrix {
   readonly shape: readonly [number, number];
   readonly dtype: string;
+  /** The TRUE invalid positions (the engine's complement set). */
   readonly invalid_indices: readonly number[];
+  /** part23 §2.1 — the per-row reject accounting (row/input/reason). */
+  readonly rejected: readonly StandardizeRejectedRow[];
   readonly matrix: readonly (readonly number[])[];
 }
 
@@ -325,6 +330,32 @@ function expectObject(raw: unknown, what: string): Record<string, unknown> {
   return raw as Record<string, unknown>;
 }
 
+/** Narrow an untrusted reject list to the row/input/reason view. */
+function parseRejectedRows(
+  raw: unknown,
+  what: string,
+): StandardizeRejectedRow[] {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+  return raw
+    .map((entry) => {
+      const obj = expectObject(entry, `${what} rejected row`);
+      const row = obj["row"];
+      const input = obj["input"];
+      const reason = obj["reason"];
+      if (
+        typeof row !== "number" ||
+        typeof input !== "string" ||
+        typeof reason !== "string"
+      ) {
+        return null;
+      }
+      return { row, input, reason } as StandardizeRejectedRow;
+    })
+    .filter((entry): entry is StandardizeRejectedRow => entry !== null);
+}
+
 /** Narrow an untrusted payload to the descriptor frame view. */
 export function parseDescriptorFrame(
   raw: unknown,
@@ -345,6 +376,7 @@ export function parseDescriptorFrame(
         )
       : [],
     index: Array.isArray(r["index"]) ? (r["index"] as string[]) : [],
+    rejected: parseRejectedRows(r["rejected"], what),
   };
 }
 
@@ -363,6 +395,7 @@ export function parseFingerprintMatrix(
       : [0, 0],
     dtype: typeof r["dtype"] === "string" ? r["dtype"] : "",
     invalid_indices: Array.isArray(invalid) ? (invalid as number[]) : [],
+    rejected: parseRejectedRows(r["rejected"], what),
     matrix: Array.isArray(matrix)
       ? (matrix as unknown[]).map((row) =>
           Array.isArray(row) ? (row as readonly number[]) : [],

@@ -19,7 +19,7 @@ for the path-critical carriers.
 
 ## 1. Summary
 
-- **Tracked files: 3476** (340,129,039 B total)
+- **Tracked files: 3,481** (the r403 Stage-B close-out: +5 files over the r402 census's 3,476; the duplicate census unchanged at 6 intentional + 42 reviewable — all five additions verified unique by content hash; bytes measured 311,163,036 at doc finalization, before the ship ritual's zip-home rotation)
 - The three application surfaces (part22 §2): the Python toolkit + FastAPI backend, the React/Tauri desktop app, the root Next.js Web Console — plus the ship homes, the owner's uploaded research material, and the sandbox environment layer.
 
 ### 1.1 By owning surface
@@ -212,7 +212,7 @@ worklog R399 entry; every future move batch must do the same:
 
 ## 4. The per-file inventory (grouped by owning surface)
 
-### 4.5 toolkit-backend (319 files)
+### 4.5 toolkit-backend (320 files)
 
 *References:* Imported as the `pharmaml` package (pyproject entry). Build: the PyInstaller sidecar spec (`packaging/`). CI: ci.yml backend gates + the release runner's unit/API gates + the freeze verification. Tests: `tests/` discovers via testpaths; doctests collected from these modules (931 items at r395).
 
@@ -245,6 +245,7 @@ worklog R399 entry; every future move batch must do the same:
 | `pharma-ml-toolkit/src/pharmaml/api/routes/jobs.py` | py | 2,119 | source | shipped | keep | ``/api/v1/jobs`` — submit / poll / cancel (part10 Phase Nine). |
 | `pharma-ml-toolkit/src/pharmaml/api/routes/md.py` | py | 56,776 | source | shipped | keep | ``/api/v1/md`` — the Molecular Dynamics workspace's API surface |
 | `pharma-ml-toolkit/src/pharmaml/api/routes/ml.py` | py | 46,768 | source | shipped | keep | ``/api/v1/ml`` — the ML workspace's API surface over the REAL |
+| `pharma-ml-toolkit/src/pharmaml/api/ml_reports.py` | py | 12,656 | source | shipped | keep | part23 Stage-B §2.4: the shared ML/DL PDF report engine behind ``POST /api/v1/ml/report``. |
 | `pharma-ml-toolkit/src/pharmaml/api/routes/model_evaluation.py` | py | 17,898 | source | shipped | keep | ``/api/v1/model-evaluation`` — the conformal + coverage-diagnostics |
 | `pharma-ml-toolkit/src/pharmaml/api/routes/multiobjective.py` | py | 23,539 | source | shipped | keep | ``/api/v1/multiobjective`` — the multi-objective HPO lane over the |
 | `pharma-ml-toolkit/src/pharmaml/api/routes/multiresponse.py` | py | 15,607 | source | shipped | keep | ``/api/v1/multiresponse`` — the generic multi-response ML lane |
@@ -538,7 +539,7 @@ worklog R399 entry; every future move batch must do the same:
 | `pharma-ml-toolkit/src/pharmaml/workflow/runners.py` | py | 17,696 | source | shipped | keep | The step runners of the lightweight Scientific Workflow Engine |
 | `pharma-ml-toolkit/src/pharmaml/workflow/templates.py` | py | 7,813 | source | shipped | keep | The built-in workflow templates (part13 Phase 6, §8 — the |
 
-### 4.6 toolkit-frontend (200 files)
+### 4.6 toolkit-frontend (201 files)
 
 *References:* Built by Vite (`frontend/package.json` scripts); typed by tsc; tested by the vitest component lane + the Python drift guards `tests/test_frontend_*.py`. CI: ci.yml component lane + the release runner's frontend gates.
 
@@ -623,6 +624,7 @@ worklog R399 entry; every future move batch must do the same:
 | `pharma-ml-toolkit/frontend/src/features/docking/__tests__/CampaignLane.test.tsx` | tsx | 9,362 | test | no (test lane) | keep | - |
 | `pharma-ml-toolkit/frontend/src/features/docking/__tests__/DockFigureLane.test.tsx` | tsx | 7,590 | test | no (test lane) | keep | - |
 | `pharma-ml-toolkit/frontend/src/features/docking/__tests__/ReceptorFormatLane.test.tsx` | tsx | 6,632 | test | no (test lane) | keep | - |
+| `pharma-ml-toolkit/frontend/src/features/docking/__tests__/StructureImportLane.test.tsx` | tsx | 11,422 | test | no (test lane) | keep | part23 Stage-B §3.1: the docking import drop-zone lane (4 pairs). |
 | `pharma-ml-toolkit/frontend/src/features/generative/GenerativePage.tsx` | tsx | 161,204 | source | shipped | keep | - |
 | `pharma-ml-toolkit/frontend/src/features/generative/__tests__/FeatureGenerativeLane.test.tsx` | tsx | 11,733 | test | no (test lane) | keep | - |
 | `pharma-ml-toolkit/frontend/src/features/generative/__tests__/MctsLane.test.tsx` | tsx | 9,679 | test | no (test lane) | keep | - |
@@ -761,7 +763,7 @@ worklog R399 entry; every future move batch must do the same:
 | `pharma-ml-toolkit/src-tauri/src/security.rs` | rs | 2,658 | source | shipped (host) | keep | - |
 | `pharma-ml-toolkit/src-tauri/tauri.conf.json` | json | 1,479 | source | shipped (host) | keep | - |
 
-### 4.8 toolkit-tests (304 files)
+### 4.8 toolkit-tests (306 files)
 
 *References:* Discovered by pytest testpaths (`tests/`); the ten-chunk gate runs them in legs; CI: ci.yml backend gate + the release runner. Never shipped in the zip.
 
@@ -797,6 +799,7 @@ worklog R399 entry; every future move batch must do the same:
 | `pharma-ml-toolkit/tests/api/test_md_cv.py` | py | 10,139 | test | no (test lane) | keep | MD-3 (the roadmap's row 34) — the collective-variables lane over |
 | `pharma-ml-toolkit/tests/api/test_md_hbond.py` | py | 9,654 | test | no (test lane) | keep | MD-1 (the roadmap's row 31) — the hydrogen-bond / salt-bridge |
 | `pharma-ml-toolkit/tests/api/test_md_load.py` | py | 7,696 | test | no (test lane) | keep | MD-5 (the roadmap's row 41) — the real trajectory file ingestion |
+| `pharma-ml-toolkit/tests/api/test_chemistry_compute_rejects.py` | py | 3,200 | test | no (test lane) | keep | part23 §2.1: the direct-SMILES compute reject lanes. |
 | `pharma-ml-toolkit/tests/api/test_md_plif.py` | py | 11,524 | test | no (test lane) | keep | MD-2 (the roadmap's row 33) — the protein-ligand interaction |
 | `pharma-ml-toolkit/tests/api/test_md_rdf.py` | py | 13,061 | test | no (test lane) | keep | MD-4 (the roadmap's row 35) — the RDF and dihedral distribution |
 | `pharma-ml-toolkit/tests/api/test_ml_drift.py` | py | 9,103 | test | no (test lane) | keep | ML-5 (the roadmap's row 12) — ``POST /api/v1/ml/drift``. |
@@ -818,6 +821,8 @@ worklog R399 entry; every future move batch must do the same:
 | `pharma-ml-toolkit/tests/api/test_repurposing.py` | py | 9,245 | test | no (test lane) | keep | part13 Phase 5's next remainder item — the drug-repurposing API lane |
 | `pharma-ml-toolkit/tests/api/test_rsm.py` | py | 48,684 | test | no (test lane) | keep | part17 §6 (the R1 lane) -- the Response Surface Methodology API |
 | `pharma-ml-toolkit/tests/api/test_runs.py` | py | 16,124 | test | no (test lane) | keep | The part16 §15.2 (Phase 12) experiment-tracking lane — the API proof. |
+| `pharma-ml-toolkit/tests/api/test_docking_import.py` | py | 19,657 | test | no (test lane) | keep | part23 §3.1: the multipart structure-import acceptance (15 tests, real fixtures). |
+| `pharma-ml-toolkit/tests/api/test_ml_pdf_reports.py` | py | 7,916 | test | no (test lane) | keep | part23 §2.4: the PDF report acceptance (signature/digest/metrics/history). |
 | `pharma-ml-toolkit/tests/api/test_samples.py` | py | 16,807 | test | no (test lane) | keep | The part16 §8 (Phase 5) demo/sample-data lane — the API proof. |
 | `pharma-ml-toolkit/tests/api/test_samples_packaging.py` | py | 13,025 | test | no (test lane) | keep | Part23 §1.1 — the Demo Dataset packaging and loading contract. |
 | `pharma-ml-toolkit/tests/api/test_system.py` | py | 5,894 | test | no (test lane) | keep | part13 Phase-6 §15 — the resource-monitoring API lane. |

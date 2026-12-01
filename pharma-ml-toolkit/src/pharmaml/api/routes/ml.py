@@ -82,7 +82,11 @@ from pharmaml.ml.cnn import SequenceCNNClassifier, SequenceCNNRegressor
 from pharmaml.ml.drift import detect_drift
 from pharmaml.ml.explain import shap_summary
 from pharmaml.ml.gnn import GraphClassifier
-from pharmaml.ml.models import list_models, resolve_model_name
+from pharmaml.ml.models import (
+    MODEL_REGISTRY,
+    list_models,
+    resolve_model_name,
+)
 from pharmaml.ml.provenance import environment_snapshot
 from pharmaml.ml.splits import scaffold_groups, split_indices
 from pharmaml.ml.training import train_model
@@ -164,6 +168,21 @@ class PredictRequest(BaseModel):
             raise ValueError(
                 "give either rows=[...] or dataset_id=..., not both/neither"
             )
+
+
+class MLReportRequest(BaseModel):
+    """POST /api/v1/ml/report — the part23 §2.4 PDF report body.
+
+    Serves every trained model in the session store (classic ML and
+    torch DL alike — both predict through this router's single
+    session path). ``dataset_id`` (optional) enables the real
+    evaluation pass; without it the report ships honestly without
+    the evaluation pages.
+    """
+
+    model_id: str
+    dataset_id: str | None = None
+    mode: Literal["job", "sync"] = "sync"
 
 
 class ExplainRequest(BaseModel):
@@ -608,6 +627,24 @@ def _train_body(
         fit_seconds=float(result.fit_seconds),
     )
     model_store.register(record)
+    # part23 §2.3 — the class distribution of the FULL target the fit
+    # saw (classification only; the honest None rides regression), and
+    # the effective search space (the registry grid minus the pinned
+    # slots) echoed so the lineage states exactly what was searched.
+    class_distribution: list[dict[str, Any]] | None = None
+    if result.task == "classification":
+        counts = dataset_y.value_counts()
+        class_distribution = [
+            {"label": str(k), "count": int(v)}
+            for k, v in sorted(counts.items(), key=lambda kv: str(kv[0]))
+        ]
+    search_space: dict[str, Any] | None = None
+    if tune:
+        spec = MODEL_REGISTRY[resolve_model_name(model_name)]
+        pinned = set(model_params or {})
+        search_space = {
+            k: list(v) for k, v in spec.param_grid.items() if k not in pinned
+        } or None
     if run_store is not None:
         run_store.register(build_ml_train_run(
             mode=mode,
@@ -630,6 +667,8 @@ def _train_body(
             toolkit_version=_toolkit_version,
             started_at=started_at,
             completed_at=_now_iso(),
+            class_distribution=class_distribution,
+            search_space=search_space,
         ))
     payload: dict[str, Any] = {
         "model": record.view(),
@@ -758,6 +797,10 @@ def _evaluation_block(dataset: Any, predictions: Any) -> dict:
     return {
         "target": dataset.target,
         "task": dataset.task,
+        # part23 §2.3 — target units WHEN PROVIDED: no upload lane in
+        # this stack carries unit metadata, so the honest null rides
+        # the contract (the field exists; the value is never invented)
+        "target_units": None,
         "smiles_col": smiles_col,
         "n_rows_available": n_available,
         "n_rows_evaluated": bounded,
@@ -892,6 +935,70 @@ def predict(req: PredictRequest, request: Request) -> dict:
         X=X,
         want_proba=req.predict_proba,
         dataset=evaluation_dataset,
+    )
+    return {"mode": "job", "job": record.public()}
+
+
+# ------------------------------------------------------------------ report
+
+
+def _report_body(
+    model_record: TrainedModelRecord,
+    dataset: Any | None,
+    artifact_store,
+    cancel_event=None,
+) -> dict:
+    """Job/sync body: the part23 §2.4 PDF report build + registration."""
+    if cancel_event is not None and cancel_event.is_set():
+        raise CancelledJob("Cancelled before the report stage.")
+    from ..ml_reports import build_model_pdf_report
+
+    artifact = build_model_pdf_report(
+        model_record, dataset, artifact_store
+    )
+    return {"artifact": artifact, "model_id": model_record.model_id}
+
+
+@router.post("/report")
+def report(req: MLReportRequest, request: Request) -> dict:
+    """The first-class PDF report (part23 §2.4) for a trained model.
+
+    Backend-generated through the shared report engine, registered as
+    an ``application/pdf`` artifact, downloadable through the common
+    artifact service with the same SHA-256 digest contract as every
+    other artifact. Serves classic ML and torch DL models alike.
+    """
+    model_store = request.app.state.model_store
+    model_record = model_store.get(req.model_id)
+    if model_record is None:
+        raise HTTPException(status_code=404, detail="Unknown model_id.")
+    dataset = None
+    if req.dataset_id is not None:
+        dataset = request.app.state.dataset_store.get(req.dataset_id)
+        if dataset is None:
+            raise HTTPException(
+                status_code=404, detail="Unknown dataset_id."
+            )
+    if req.mode == "sync":
+        try:
+            return {"mode": "sync", **_report_body(
+                model_record, dataset,
+                request.app.state.artifact_store,
+            )}
+        except DependencyError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+    manager = request.app.state.job_manager
+    record = manager.submit(
+        "ml.report",
+        "ml",
+        _report_body,
+        configuration={
+            "model_id": req.model_id,
+            "dataset_id": req.dataset_id,
+        },
+        model_record=model_record,
+        dataset=dataset,
+        artifact_store=request.app.state.artifact_store,
     )
     return {"mode": "job", "job": record.public()}
 

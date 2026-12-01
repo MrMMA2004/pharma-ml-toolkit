@@ -190,13 +190,35 @@ def _frame_to_payload(df: pd.DataFrame) -> dict:
     }
 
 
-def _fp_to_payload(arr: np.ndarray, invalid: list[int]) -> dict:
-    return {
+def _reject_accounting(
+    values: list[str], kept: list[int]
+) -> list[dict]:
+    """part23 §2.1 — the honest per-row reject list for the compute
+    lane (the register lane's own contract): every dropped row carries
+    its original position, its input, and its reason — unparseable by
+    the engine's own parser (the only reject class the compute
+    endpoints produce; the register lane additionally separates
+    per-molecule computation failures)."""
+    kept_set = set(kept)
+    return [
+        {"row": i, "input": str(values[i]), "reason": "unparseable"}
+        for i in range(len(values))
+        if i not in kept_set
+    ]
+
+
+def _fp_to_payload(
+    arr: np.ndarray, invalid: list[int], rejected: list[dict] | None = None
+) -> dict:
+    payload = {
         "shape": list(arr.shape),
         "dtype": str(arr.dtype),
         "invalid_indices": invalid,
         "matrix": arr.astype(int).tolist() if arr.size else [],
     }
+    if rejected is not None:
+        payload["rejected"] = rejected
+    return payload
 
 
 #: How many values the SMILES-column gate probes before declaring a
@@ -552,7 +574,14 @@ def _descriptors_body(
         ),
         progress=False,
     )
-    return _frame_to_payload(df)
+    payload = _frame_to_payload(df)
+    # part23 §2.1 — the compute lane's own reject accounting (the
+    # frame's index carries the kept positions; the dropped rows ride
+    # as row/input/reason, the register lane's contract)
+    payload["rejected"] = _reject_accounting(
+        smiles, [int(i) for i in df.index.tolist()]
+    )
+    return payload
 
 
 def _fingerprints_body(
@@ -566,7 +595,7 @@ def _fingerprints_body(
 ) -> dict:
     if cancel_event is not None and cancel_event.is_set():
         raise CancelledJob("Cancelled before fingerprint stage.")
-    arr, invalid = chem_descriptors.compute_fingerprints(
+    arr, valid = chem_descriptors.compute_fingerprints(
         smiles,
         kind=cast("Literal['morgan', 'rdkit', 'atom_pair', 'avalon']", kind),
         radius=radius,
@@ -574,7 +603,15 @@ def _fingerprints_body(
         as_counts=as_counts,
         include_chirality=include_chirality,
     )
-    return _fp_to_payload(arr, invalid)
+    # part23 §2.1 — the HONEST invalid accounting: the engine returns
+    # the VALID indices (a pre-existing misnomer had the payload's
+    # "invalid_indices" carrying them); the true invalid list is the
+    # complement, and the per-row rejects ride alongside it
+    valid_set = {int(i) for i in valid}
+    true_invalid = [i for i in range(len(smiles)) if i not in valid_set]
+    return _fp_to_payload(
+        arr, true_invalid, _reject_accounting(smiles, [int(i) for i in valid])
+    )
 
 
 @router.post("/descriptors")

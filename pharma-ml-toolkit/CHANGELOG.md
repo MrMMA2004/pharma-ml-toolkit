@@ -1,3 +1,100 @@
+## [1.2.273] — 2026-12-01 — round 403 (MASTER_PROMPT part23: Stage B — the scientific workflow completeness)
+
+- **The round recovered the sixth Nov-3-era rollback first** (the git store
+  rolled back to the mangled-UUID husk `36b54ee`, the remote + credentials +
+  the root dist-archive + the offsite home wiped, the venv lost rdkit/meeko/
+  gemmi/mordred/torch/MDAnalysis + the pharmaml editable pin): the PAT
+  re-spliced from the PDF text (never printed), the token-free remote
+  re-added, the fetch clean — origin/main = the r402 terminal `f5d5d033`,
+  nothing unpushed; the mixed reset to the durable tip, the resurrected
+  ghosts swept (the playground pair, `scratch/ml-codes-extract` +
+  `r315-wip`, the nested `.github`, 60+ ghost zip predecessors + PNG strays
+  across the homes — the tracked 1.2.272 zip untouched), the venv repaired
+  foreground (VENV-REPAIR-DONE + STUDIO-REPAIR-DONE, pharmaml editable
+  1.2.272), both node_modules trees reinstalled, the offsite rebuilt at
+  exactly 26 zips (the 238/244/259/260 history extractions byte-verified
+  18,791,416 / 28,121,913 / 28,602,768 / 28,644,306 B).
+- **The interrupted r403 Stage-B work recovered green from the surviving
+  worktree** (the §0.5 gap baseline had been recorded read-only before the
+  interruption; the three-agent implementation — 4-a the descriptor GUI,
+  4-b the docking imports, the lead's ML/DL results + PDF lanes — verified
+  leg-by-leg before this round's close-out).
+- **§2.1 the Molecular Descriptor GUI** (the Datasets stage-5 lane): the
+  direct-SMILES input mode (one SMILES per line, 1–500 client-capped with
+  honest errors, the shared `resolveComputeLines` resolver), the per-row
+  invalid table shared with the register lane (`RejectedRowsTable`), the
+  missing-value statistics (null + NaN cells, columns-with-missing, the
+  worst-8 columns), the pre-compute configuration preview lines, the
+  export affordance on the computed frame (csv/tsv/xlsx through the
+  rows-based table-export lane with stage-8's digest-verified download),
+  and the nBits widening to the API's own 33..16384 bounds (presets +
+  validated custom); 7 new frontend tests (33 in the file, 689 suite-wide).
+- **§2.3 the complete ML/DL results**: the predict evaluation block now
+  carries balanced accuracy, the weighted average, MCC, the confusion
+  matrix block, and the class distribution (`enrich_evaluation_block`);
+  the classic-ML regression path gained the full R²/RMSE/MAE/median-AE/
+  max-error set; `target_units` rides honestly (null when the dataset
+  carries no units — never fabricated); the ML-3 held-out side is split
+  AND reported; the DL training summary names the optimizer, the loss
+  function, the epochs actually run, the early-stopping outcome, and the
+  RESOLVED device (`device_requested` vs `device_used` — never merely the
+  requested token), with the loss history riding the final answer (the
+  same stream the WS events carried live) and the GNN `loss_history_tail`;
+  +11 tests across the four touched API suites.
+- **§2.4 the first-class PDF reports**: `POST /api/v1/ml/report` — the
+  shared report engine (`api/ml_reports.py`) builds a real PDF for classic
+  ML and torch DL models alike, registers it as an `application/pdf`
+  artifact, and serves it through the common artifact service under the
+  same SHA-256 digest contract as every other artifact; `.pdf` added to
+  `_CONTENT_TYPES`; 5 acceptance tests (the `%PDF-` signature, the
+  registered-download-digest triple, the regression metrics, the DL
+  training history, the honest no-dataset + unknown-model lanes).
+- **§3.1 the docking file imports**: `POST /api/v1/docking/import` — the
+  multipart route (two optional file parts, at least one required, the
+  suffix whitelist 415, the shared 64 MiB cap, the empty 422), the
+  receptor lane through the REAL `prepare_protein` (the original suffix
+  preserved so the engine's own gemmi branch handles cif/mmcif; the
+  original registered as `kind="structure"` + the cleaned receptor as
+  `kind="receptor-pdbqt"` with `imported_from_artifact_id` provenance),
+  the ligand lane parsed server-side with RDKit (SDMolSupplier for
+  multi-record SDF, MolFromMolBlock for MOL, per-line `SMILES name` for
+  SMI/SMILES; the §2.1 reject rows bounded to 10; the all-fail honest
+  422; canonical SMILES via MolToSmiles); the Docking page's
+  `ImportDropZone` (drag-drop + click + keyboard, client-side suffix
+  validation, the receptor fills the existing paste/preview lane, the
+  ligand appends canonical SMILES with the rejected-rows expandable
+  list); 15 API tests on real fixtures (crambin 327/46/394, the complete
+  single-ALA residue 5-in/6-out via Meeko, the 5-record passthrough
+  PDBQT, real V2000 molblocks, the 2-good-1-broken SDF, named .smi
+  lines) + 4 vitest pairs.
+- **§3.2 the MD load metadata**: the load response now carries the time
+  axis + unit metadata (first/last/dt over the frames the reader actually
+  parsed — null when the reader carries no time axis, never fabricated).
+- **§2.2 the honest GPU classification**: the per-network `gpu_support`
+  block in the DL catalog (cuda-capable with the device token semantics —
+  `auto` = cuda if visible else cpu, an explicit cuda request on a
+  CUDA-less host fails honestly, never a silent CPU fallback), and the
+  DLPage capability-aware device gate reading the stage-A GPU block
+  (honest and never blocking); the real-GPU execution legs stay BLOCKED
+  on this host (torch 2.14.1+cpu, no pynvml, no nvidia-smi) — labeled,
+  never claimed.
+- **The ship-time truings**: the OpenAPI contract pins trued 170 → 172
+  paths (+ the `/docking/import` multipart + the `/ml/report` PDF lane)
+  and 129 → 131 schemas (+ `MLReportRequest`); the 8 notebooks
+  re-executed at the shipped version (the r402 latent staleness —
+  outputs printed 1.2.271 against the 1.2.272 tree — closed by the
+  re-execution at 1.2.273) + the 7 twins stripped; the three web pins
+  trued measurement-last (TEST_COUNT 8,956 → 8,991; FILE_COUNT 2,019 →
+  2,024 = git ls-files exactly; SOURCE_LINES re-walked); the repository
+  inventory census trued (3,476 → 3,481 tracked files; the duplicate
+  census unchanged at 6 intentional + 42 reviewable — the five new files
+  verified unique).
+- **NO release fired** (part23 Stage F requires explicit authorization;
+  v1.2.265 stands published). The Windows-only and GPU-hardware
+  acceptance legs stay honestly BLOCKED (the exact evidence needed: the
+  Windows release workflow's frozen-sidecar logs + a real Windows
+  machine + real NVIDIA hardware).
+
 ## [1.2.272] — 2026-12-01 — round 402 (MASTER_PROMPT part23: Stage A — the P0 runtime recovery)
 
 - **Phase 0 (the read-only baseline, recorded before any modification)**:

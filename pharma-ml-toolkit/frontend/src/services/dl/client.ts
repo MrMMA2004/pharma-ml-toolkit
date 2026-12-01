@@ -21,6 +21,12 @@
  *   result payload is `{model: TrainedModelView + engine +
  *   predict_url}` — the page relays the authoritative REST result
  *   through the jobs client (§13), never the WS event payload alone.
+ *   Since part23 §2.3 the model view also carries `training` — the
+ *   complete bundle (optimizer, loss function, device requested vs
+ *   the one ACTUALLY used, epochs requested/run, n_parameters, the
+ *   early-stopping outcome, the full bounded per-epoch history);
+ *   since part23 §2.2 each catalog entry carries `gpu_support` —
+ *   the backend's own per-estimator GPU classification.
  *
  * Predictions for a DL-trained model ride the SINGLE session
  * prediction path — `POST /api/v1/ml/predict` through the ml client
@@ -145,6 +151,20 @@ export const DL_ACTIVATIONS: readonly string[] = [
   "sigmoid",
 ] as const;
 
+/**
+ * part23 §2.2 — one catalog entry's honest GPU classification: the
+ * per-estimator verdict the backend itself states (cuda-capable with
+ * the `device` token, or its own refusal), never a page-side guess.
+ */
+export interface NetworkGpuSupport {
+  /** e.g. "cuda-capable" — the backend's own classification token. */
+  readonly classification: string;
+  /** the request parameter that carries the device (with its tokens). */
+  readonly device_param: string;
+  /** the backend's own honest explanation, verbatim. */
+  readonly note: string;
+}
+
 /** One `_network_catalog` entry — the catalog's own keys. */
 export interface NetworkCatalogEntry {
   readonly network: DLNetworkName;
@@ -155,6 +175,12 @@ export interface NetworkCatalogEntry {
   /** The live defaults read off the class signature. */
   readonly defaults: Readonly<Record<string, unknown>>;
   readonly train_url: string;
+  /**
+   * part23 §2.2 — the entry's own GPU classification; null when the
+   * catalog predates the field (the absence stays honest, never a
+   * fabricated "supported").
+   */
+  readonly gpu_support: NetworkGpuSupport | null;
 }
 
 /**
@@ -186,6 +212,54 @@ export interface NetworkCatalogResponse {
 export interface DLModelView extends TrainedModelView {
   readonly engine: string;
   readonly predict_url: string;
+  /**
+   * part23 §2.3 — the complete training bundle the tabular train
+   * body's model view carries (optimizer, loss function, the device
+   * ACTUALLY used, the early-stopping outcome, the full bounded
+   * per-epoch history). Null when the answer predates the field or
+   * the lane carries none (the GNN/MPNN/CNN/autoencoder bodies) —
+   * the absence stays honest.
+   */
+  readonly training: DLTrainingSummary | null;
+}
+
+/**
+ * part23 §2.3 — one per-epoch history row of the training bundle:
+ * the SAME points the live `training.metrics` envelopes carried,
+ * now in the final answer (the estimator's own `history_`).
+ */
+export interface DLTrainingHistoryRow {
+  readonly epoch: number;
+  readonly train_loss: number | null;
+  readonly val_loss: number | null;
+}
+
+/** The early-stopping outcome — the loop's own verdict, never inferred. */
+export interface DLTrainingEarlyStopping {
+  readonly patience: number;
+  readonly stopped_early: boolean;
+  readonly stopped_at_epoch: number | null;
+  readonly best_val_loss: number | null;
+}
+
+/**
+ * part23 §2.3 — the complete DL training bundle: the estimator's own
+ * `training_summary_` (optimizer, loss function, the device
+ * requested vs the one ACTUALLY used — the resolved string, never
+ * merely the requested token — the epochs requested vs run, the
+ * parameter count, the early-stopping outcome) plus the full
+ * per-epoch loss history.
+ */
+export interface DLTrainingSummary {
+  readonly optimizer: string;
+  readonly loss_function: string;
+  readonly device_requested: string;
+  readonly device_used: string;
+  readonly epochs_requested: number;
+  readonly epochs_run: number;
+  readonly n_parameters: number;
+  readonly early_stopping: DLTrainingEarlyStopping;
+  readonly history: readonly DLTrainingHistoryRow[];
 }
 
 /** DL-1 — one trial row of the search report (the engine's own row). */
@@ -1095,6 +1169,25 @@ function parseNetworkCatalogEntry(
         ? (defaults as Record<string, unknown>)
         : {},
     train_url: typeof r["train_url"] === "string" ? r["train_url"] : "",
+    gpu_support: parseNetworkGpuSupport(r["gpu_support"]),
+  };
+}
+
+/**
+ * part23 §2.2 — narrow one catalog entry's GPU classification block.
+ * Absent stays null (the honest absence — a catalog that predates the
+ * field never renders a fabricated "supported"); a present block is
+ * read with the entry's own lenient string conventions.
+ */
+function parseNetworkGpuSupport(raw: unknown): NetworkGpuSupport | null {
+  if (typeof raw !== "object" || raw === null) {
+    return null;
+  }
+  const r = raw as Record<string, unknown>;
+  return {
+    classification: typeof r["classification"] === "string" ? r["classification"] : "",
+    device_param: typeof r["device_param"] === "string" ? r["device_param"] : "",
+    note: typeof r["note"] === "string" ? r["note"] : "",
   };
 }
 
@@ -1105,6 +1198,102 @@ function parseDLModelView(raw: unknown, what: string): DLModelView {
     ...parseTrainedModelView(raw, what),
     engine: typeof r["engine"] === "string" ? r["engine"] : "",
     predict_url: typeof r["predict_url"] === "string" ? r["predict_url"] : "",
+    training: parseDLTrainingSummary(r["training"], `${what} training`),
+  };
+}
+
+/**
+ * part23 §2.3 — narrow the complete training bundle off the train
+ * answer's model view. The tabular lane's own summary, strict when
+ * present (§8.1: a malformed bundle throws — it is never rendered as
+ * if it were honest); an absent `training` stays null (the lanes that
+ * carry no bundle — GNN/MPNN/CNN/autoencoder — and the answers that
+ * predate the field).
+ */
+export function parseDLTrainingSummary(
+  raw: unknown,
+  what: string,
+): DLTrainingSummary | null {
+  if (raw === null || raw === undefined) {
+    return null;
+  }
+  const r = expectObject(raw, what);
+  const optimizer = r["optimizer"];
+  const lossFunction = r["loss_function"];
+  const deviceRequested = r["device_requested"];
+  const deviceUsed = r["device_used"];
+  const epochsRequested = asNumber(r["epochs_requested"]);
+  const epochsRun = asNumber(r["epochs_run"]);
+  const nParameters = asNumber(r["n_parameters"]);
+  if (
+    typeof optimizer !== "string" ||
+    typeof lossFunction !== "string" ||
+    typeof deviceRequested !== "string" ||
+    typeof deviceUsed !== "string" ||
+    epochsRequested === null ||
+    epochsRun === null ||
+    nParameters === null
+  ) {
+    throw new Error(
+      `${what}: optimizer/loss_function/device_requested/device_used/` +
+        "epochs_requested/epochs_run/n_parameters are not the bundle's " +
+        "own types",
+    );
+  }
+  const earlyRaw = r["early_stopping"];
+  if (typeof earlyRaw !== "object" || earlyRaw === null) {
+    throw new Error(`${what}: the early_stopping block is missing`);
+  }
+  const early = earlyRaw as Record<string, unknown>;
+  const patience = asNumber(early["patience"]);
+  const stoppedEarly = early["stopped_early"];
+  if (patience === null || typeof stoppedEarly !== "boolean") {
+    throw new Error(
+      `${what}: early_stopping.patience/stopped_early are not the ` +
+        "loop's own verdict types",
+    );
+  }
+  const stoppedAtEpoch = asNumber(early["stopped_at_epoch"]);
+  if (stoppedEarly && stoppedAtEpoch === null) {
+    throw new Error(
+      `${what}: an early stop without its stopped_at_epoch would ` +
+        "fabricate the outcome",
+    );
+  }
+  const historyRaw = r["history"];
+  if (!Array.isArray(historyRaw)) {
+    throw new Error(`${what}: history is not the per-epoch array`);
+  }
+  const history: DLTrainingHistoryRow[] = [];
+  for (const rowRaw of historyRaw as unknown[]) {
+    const row = expectObject(rowRaw, `${what} history row`);
+    const epoch = asNumber(row["epoch"]);
+    if (epoch === null) {
+      throw new Error(
+        `${what}: a history row lost its epoch (the table would lie)`,
+      );
+    }
+    history.push({
+      epoch,
+      train_loss: asNumber(row["train_loss"]),
+      val_loss: asNumber(row["val_loss"]),
+    });
+  }
+  return {
+    optimizer,
+    loss_function: lossFunction,
+    device_requested: deviceRequested,
+    device_used: deviceUsed,
+    epochs_requested: epochsRequested,
+    epochs_run: epochsRun,
+    n_parameters: nParameters,
+    early_stopping: {
+      patience,
+      stopped_early: stoppedEarly,
+      stopped_at_epoch: stoppedAtEpoch,
+      best_val_loss: asNumber(early["best_val_loss"]),
+    },
+    history,
   };
 }
 

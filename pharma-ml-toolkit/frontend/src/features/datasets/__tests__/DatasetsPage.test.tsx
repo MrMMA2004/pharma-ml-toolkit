@@ -1,9 +1,9 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DatasetsPage } from "@/features/datasets/DatasetsPage";
-import { ApiError } from "@/services/api/client";
+import { ApiError, api } from "@/services/api/client";
 import type { DatasetView, FramePreview } from "@/services/datasets/client";
 
 /**
@@ -156,6 +156,10 @@ beforeEach(() => {
   jobsMocks.result.mockReset();
   chemistryMocks.standardize.mockReset();
   chemistryMocks.registerFrames.mockReset();
+  // part23 §2.1 — the compute-lane additions exercise these lanes
+  chemistryMocks.descriptors.mockReset();
+  chemistryMocks.fingerprints.mockReset();
+  artifactsMocks.download.mockReset();
   datasetsMocks.endpoint.mockReset();
 });
 
@@ -1140,5 +1144,388 @@ describe("the Descriptor/Fingerprint register lane — DS-3's derived-dataset ac
     });
     expect(registerButton).toBeDisabled();
     expect(chemistryMocks.registerFrames).not.toHaveBeenCalled();
+  });
+});
+
+// --------------------------------------- part23 §2.1: the compute-lane additions
+
+describe("the part23 §2.1 compute-lane additions", () => {
+  /** A COMPLETED job snapshot the JobRunCard relays immediately. */
+  const completedView = (operation: string) => ({
+    view: {
+      state: "COMPLETED",
+      operation,
+      progress: 100,
+      stage: "done",
+      error: null,
+      result_ready: true,
+    },
+  });
+
+  it("(a) direct-SMILES mode posts the parsed lines (empty lines ignored) and renders the preview", async () => {
+    jobState.snapshots["job-direct-desc"] = completedView("chemistry.descriptors");
+    chemistryMocks.descriptors.mockResolvedValueOnce({
+      mode: "job",
+      job: { job_id: "job-direct-desc" },
+    });
+    jobsMocks.result.mockResolvedValueOnce({
+      result: {
+        shape: [2, 2],
+        columns: ["SMILES", "MolWt"],
+        rows: [["CCO", 46.07], ["CCC", 44.1]],
+        index: ["0", "1"],
+        rejected: [],
+      },
+    });
+
+    render(<DatasetsPage />);
+    await waitFor(() => {
+      expect(datasetsMocks.list).toHaveBeenCalledTimes(1);
+    });
+
+    // the source toggle: dataset column -> direct SMILES input (no
+    // dataset, no pull — the textarea alone arms the compute buttons)
+    await userEvent.selectOptions(
+      screen.getByLabelText("SMILES source"),
+      "direct",
+    );
+    const textarea = screen.getByLabelText("Direct SMILES input (one per line)");
+    // one SMILES per line with empty lines between/after — ignored
+    await userEvent.type(textarea, "CCO{enter}{enter}CCC{enter}");
+    expect(await screen.findByText(/2 SMILES parsed/)).toBeInTheDocument();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Compute descriptors" }),
+    );
+
+    // the request carries EXACTLY the parsed non-empty lines
+    await waitFor(() => {
+      expect(chemistryMocks.descriptors).toHaveBeenCalledWith(["CCO", "CCC"], {
+        descriptorSet: "morgan",
+        mode: "job",
+      });
+    });
+    // the completed job's frame preview renders (the real payload cells)
+    expect(
+      await screen.findByText(/2 molecules × 2 descriptor columns/),
+    ).toBeInTheDocument();
+    expect(screen.getByText("46.0700")).toBeInTheDocument();
+  });
+
+  it("the direct lane's honest bounds — an empty list or a list over the engines' 500 cap never posts", async () => {
+    render(<DatasetsPage />);
+    await waitFor(() => {
+      expect(datasetsMocks.list).toHaveBeenCalled();
+    });
+    await userEvent.selectOptions(
+      screen.getByLabelText("SMILES source"),
+      "direct",
+    );
+
+    // an empty textarea: the honest error, no request
+    await userEvent.click(
+      screen.getByRole("button", { name: "Compute descriptors" }),
+    );
+    expect(
+      await screen.findByText(/Enter at least one SMILES/),
+    ).toBeInTheDocument();
+    expect(chemistryMocks.descriptors).not.toHaveBeenCalled();
+
+    // 501 lines: the over-cap verdict renders and the button disarms.
+    // (One bulk change event, not 1000+ keystrokes — the textarea's
+    // onChange sees the same value either way, and the keystroke lane
+    // is already covered by the tests above.)
+    const textarea = screen.getByLabelText("Direct SMILES input (one per line)");
+    fireEvent.change(textarea, {
+      target: { value: "C\n".repeat(501) },
+    });
+    expect(
+      await screen.findByText(/over the engines' 500-line cap/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Compute descriptors" }),
+    ).toBeDisabled();
+    expect(chemistryMocks.descriptors).not.toHaveBeenCalled();
+  });
+
+  it("(b) the per-row rejects render with the input and the reason after a fingerprint compute — and the invalid count is the true one", async () => {
+    jobState.snapshots["job-direct-fp"] = completedView("chemistry.fingerprints");
+    chemistryMocks.fingerprints.mockResolvedValueOnce({
+      mode: "job",
+      job: { job_id: "job-direct-fp" },
+    });
+    jobsMocks.result.mockResolvedValueOnce({
+      result: {
+        shape: [1, 512],
+        dtype: "uint8",
+        invalid_indices: [1],
+        rejected: [
+          { row: 1, input: "not-a-molecule", reason: "unparseable" },
+        ],
+        matrix: [[1, 0, 1, 0]],
+      },
+    });
+
+    render(<DatasetsPage />);
+    await waitFor(() => {
+      expect(datasetsMocks.list).toHaveBeenCalled();
+    });
+    await userEvent.selectOptions(
+      screen.getByLabelText("SMILES source"),
+      "direct",
+    );
+    await userEvent.type(
+      screen.getByLabelText("Direct SMILES input (one per line)"),
+      "CCO{enter}not-a-molecule",
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Generate fingerprints" }),
+    );
+
+    await waitFor(() => {
+      expect(chemistryMocks.fingerprints).toHaveBeenCalledWith(
+        ["CCO", "not-a-molecule"],
+        {
+          kind: "morgan",
+          radius: 2,
+          nBits: 2048,
+          asCounts: false,
+          includeChirality: false,
+          mode: "job",
+        },
+      );
+    });
+    // the true invalid count (the engine's complement set)
+    expect(
+      await screen.findByText(/1 × 512 matrix · uint8 · 1 invalid SMILES/),
+    ).toBeInTheDocument();
+    // the register lane's own honest table, mirrored below the result:
+    // the offending input AND its reason, never a silent drop
+    expect(screen.getByText("not-a-molecule")).toBeInTheDocument();
+    expect(screen.getByText("unparseable")).toBeInTheDocument();
+  });
+
+  it("(c) the missing-value statistics — null cells (NaN included), columns-with-missing, the worst columns", async () => {
+    datasetsMocks.list.mockResolvedValue({ datasets: [DATASET] });
+    datasetsMocks.view.mockResolvedValue(DATASET);
+    datasetsMocks.preview.mockResolvedValue(FRAME);
+    datasetsMocks.column.mockResolvedValue({
+      column: "smiles",
+      dtype: "object",
+      n_rows: 3,
+      returned: 3,
+      truncated: false,
+      values: ["CCO", "CCC", "CCN"],
+    });
+    jobState.snapshots["job-miss"] = completedView("chemistry.descriptors");
+    chemistryMocks.descriptors.mockResolvedValueOnce({
+      mode: "job",
+      job: { job_id: "job-miss" },
+    });
+    // MolWt misses row 2 (null); LogP misses rows 0 (null) and 1 (NaN —
+    // the frame's own missing spelling); SMILES misses nothing
+    jobsMocks.result.mockResolvedValueOnce({
+      result: {
+        shape: [3, 3],
+        columns: ["SMILES", "MolWt", "LogP"],
+        rows: [
+          ["CCO", 46.07, null],
+          ["CCC", 44.1, Number.NaN],
+          ["CCN", null, 0.5],
+        ],
+        index: ["0", "1", "2"],
+        rejected: [],
+      },
+    });
+
+    render(<DatasetsPage />);
+    await userEvent.click(await screen.findByText("solubility.csv"));
+    await waitFor(() => {
+      expect(datasetsMocks.view).toHaveBeenCalledWith("ds-1");
+    });
+
+    // the column-mode lane (unchanged): pull, then compute
+    await userEvent.click(screen.getByRole("button", { name: "Pull the column" }));
+    await waitFor(() => {
+      expect(datasetsMocks.column).toHaveBeenCalledWith("ds-1", "smiles");
+    });
+    await userEvent.click(
+      screen.getByRole("button", { name: "Compute descriptors" }),
+    );
+    await waitFor(() => {
+      expect(chemistryMocks.descriptors).toHaveBeenCalledWith(
+        ["CCO", "CCC", "CCN"],
+        { descriptorSet: "morgan", mode: "job" },
+      );
+    });
+
+    // the labeled summary over the previewed rows + the worst columns
+    expect(
+      await screen.findByText(/Missing-value statistics — over the 3 previewed rows/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/3 null cells/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/2 of 3 columns carry missing values/),
+    ).toBeInTheDocument();
+    expect(screen.getByText("LogP: 2")).toBeInTheDocument();
+    expect(screen.getByText("MolWt: 1")).toBeInTheDocument();
+  });
+
+  it("(d) the configuration preview reflects the current selection next to the compute buttons", async () => {
+    render(<DatasetsPage />);
+    await waitFor(() => {
+      expect(datasetsMocks.list).toHaveBeenCalled();
+    });
+    await userEvent.selectOptions(
+      screen.getByLabelText("SMILES source"),
+      "direct",
+    );
+
+    // the honest defaults
+    expect(screen.getByText("Descriptor set: morgan")).toBeInTheDocument();
+    expect(
+      screen.getByText("Morgan · radius 2 · 2048 bits · counts off"),
+    ).toBeInTheDocument();
+
+    // the descriptor lane's preview follows the set
+    await userEvent.selectOptions(
+      screen.getByLabelText("descriptor set"),
+      "rdkit_all",
+    );
+    expect(screen.getByText("Descriptor set: rdkit_all")).toBeInTheDocument();
+
+    // the fingerprint lane's preview follows the knobs
+    await userEvent.selectOptions(screen.getByLabelText("nBits"), "1024");
+    expect(
+      screen.getByText("Morgan · radius 2 · 1024 bits · counts off"),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByLabelText(/count representation/));
+    expect(
+      screen.getByText("Morgan · radius 2 · 1024 bits · counts on"),
+    ).toBeInTheDocument();
+  });
+
+  it("(e) the custom nBits entry rejects out-of-range values honestly — an invalid width never reaches a request", async () => {
+    render(<DatasetsPage />);
+    await waitFor(() => {
+      expect(datasetsMocks.list).toHaveBeenCalled();
+    });
+    await userEvent.selectOptions(
+      screen.getByLabelText("SMILES source"),
+      "direct",
+    );
+
+    await userEvent.selectOptions(screen.getByLabelText("nBits"), "custom");
+    const custom = screen.getByLabelText("custom bits (33-16384)");
+    const generate = screen.getByRole("button", {
+      name: "Generate fingerprints",
+    });
+
+    // below the API's floor of 33
+    await userEvent.type(custom, "16");
+    expect(
+      await screen.findByText(/is below the API's minimum of 33 bits/),
+    ).toBeInTheDocument();
+    expect(generate).toBeDisabled();
+
+    // above the API's ceiling of 16384
+    await userEvent.clear(custom);
+    await userEvent.type(custom, "20000");
+    expect(
+      await screen.findByText(/is above the API's maximum of 16384 bits/),
+    ).toBeInTheDocument();
+    expect(generate).toBeDisabled();
+
+    // a valid custom width re-arms the action and rides the preview
+    await userEvent.clear(custom);
+    await userEvent.type(custom, "8192");
+    expect(
+      screen.getByText("Morgan · radius 2 · 8192 bits · counts off"),
+    ).toBeInTheDocument();
+    expect(generate).toBeEnabled();
+    expect(chemistryMocks.fingerprints).not.toHaveBeenCalled();
+  });
+
+  it("(f) the export button registers the computed frame through the table-export service, then downloads it digest-verified", async () => {
+    jobState.snapshots["job-export"] = completedView("chemistry.descriptors");
+    chemistryMocks.descriptors.mockResolvedValueOnce({
+      mode: "job",
+      job: { job_id: "job-export" },
+    });
+    jobsMocks.result.mockResolvedValueOnce({
+      result: {
+        shape: [2, 2],
+        columns: ["SMILES", "MolWt"],
+        rows: [["CCO", 46.07], ["CCC", 44.1]],
+        index: ["0", "1"],
+        rejected: [],
+      },
+    });
+
+    render(<DatasetsPage />);
+    await waitFor(() => {
+      expect(datasetsMocks.list).toHaveBeenCalled();
+    });
+    await userEvent.selectOptions(
+      screen.getByLabelText("SMILES source"),
+      "direct",
+    );
+    await userEvent.type(
+      screen.getByLabelText("Direct SMILES input (one per line)"),
+      "CCO{enter}CCC",
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Compute descriptors" }),
+    );
+    expect(
+      await screen.findByText(/2 molecules × 2 descriptor columns/),
+    ).toBeInTheDocument();
+
+    // the computed frame registers through the rows-based
+    // table-export service — the payload carries the real frame rows
+    vi.mocked(api.post).mockClear();
+    vi.mocked(api.post).mockResolvedValueOnce({
+      artifact: {
+        artifact_id: "art-77",
+        filename: "descriptors.csv",
+        size_bytes: 96,
+        sha256: "a".repeat(64),
+      },
+    });
+    await userEvent.click(
+      screen.getByRole("button", { name: "Export computed frame" }),
+    );
+    await waitFor(() => {
+      expect(api.post).toHaveBeenCalledWith("/api/v1/visualization/table", {
+        rows: [
+          { SMILES: "CCO", MolWt: 46.07 },
+          { SMILES: "CCC", MolWt: 44.1 },
+        ],
+        format: "csv",
+        filename: "descriptors",
+      });
+    });
+
+    // the registered artifact's identity renders (stage 8's own line)
+    expect(await screen.findByText(/artifact art-77/)).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Download descriptors\.csv/ }),
+    ).toBeInTheDocument();
+
+    // the digest-verified download rides the same lane as stage 8's
+    artifactsMocks.download.mockResolvedValueOnce({
+      blob: new Blob(["descriptors"], { type: "text/csv" }),
+      filename: "descriptors.csv",
+      sha256: "a".repeat(64),
+      actual_sha256: "a".repeat(64),
+      digest_verified: true,
+    });
+    URL.createObjectURL = vi.fn(() => "blob:descriptors");
+    URL.revokeObjectURL = vi.fn();
+    await userEvent.click(
+      screen.getByRole("button", { name: /Download descriptors\.csv/ }),
+    );
+    expect(await screen.findByText(/digest verified/)).toBeInTheDocument();
+    expect(artifactsMocks.download).toHaveBeenCalledWith("art-77");
   });
 });

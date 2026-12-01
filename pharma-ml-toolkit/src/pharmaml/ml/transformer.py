@@ -498,7 +498,7 @@ class _BaseTabularTransformer(BaseEstimator):
         best_val = float("inf")
         best_state: dict[str, Any] | None = None
         stale = 0
-
+        early_stopped = False
         for epoch in range(1, epochs + 1):
             network.train()
             perm = torch.as_tensor(rng.permutation(train_idx.size), device=device)
@@ -543,6 +543,7 @@ class _BaseTabularTransformer(BaseEstimator):
                     epoch,
                     patience,
                 )
+                early_stopped = True
                 break
 
         if best_state is not None:
@@ -564,6 +565,30 @@ class _BaseTabularTransformer(BaseEstimator):
         self._network = network
 
         n_params = sum(int(p.numel()) for p in network.parameters())
+        # part23 §2.3 — the complete training summary (the neural.py
+        # contract): optimizer, loss, epochs run, early-stopping
+        # outcome, and the device ACTUALLY used.
+        self.training_summary_ = {
+            "optimizer": "Adam",
+            "loss_function": (
+                "CrossEntropyLoss" if self._is_classifier else "MSELoss"
+            ),
+            "device_requested": self.device,
+            "device_used": device,
+            "epochs_requested": epochs,
+            "epochs_run": len(history),
+            "n_parameters": n_params,
+            "early_stopping": {
+                "patience": patience,
+                "stopped_early": early_stopped,
+                "stopped_at_epoch": (
+                    history[-1]["epoch"] if early_stopped else None
+                ),
+                "best_val_loss": (
+                    None if best_val == float("inf") else float(best_val)
+                ),
+            },
+        }
         _LOG.info(
             "%s fitted on %d samples: %d epochs run, %d parameters, device=%s",
             type(self).__name__,

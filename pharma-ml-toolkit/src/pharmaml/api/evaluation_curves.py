@@ -37,7 +37,7 @@ import math
 from statistics import NormalDist, mean, median, pstdev
 from typing import Any
 
-__all__ = ["enrich_evaluation_block"]
+__all__ = ["class_metrics", "enrich_evaluation_block", "regression_metrics"]
 
 #: Decimation bound for large curve point lists (rendering bound only;
 #: the underlying rows keep their full fidelity in the block itself).
@@ -143,7 +143,7 @@ def class_metrics(
     labels_pred: list[str],
     classes: list[Any] | None = None,
 ) -> dict[str, Any] | None:
-    """Per-class precision/recall/F1/support + macro/accuracy.
+    """Per-class precision/recall/F1/support + the complete averages.
 
     The class ORDER follows the estimator's own ``classes_`` (the
     model's original ordering — part21 §4's class-ordering rail)
@@ -151,6 +151,14 @@ def class_metrics(
     set (the confusion chart's own derivation). Zero-division
     metrics report 0.0; the support counts stay exposed so the zero
     reads as "no samples in the sample".
+
+    part23 §2.3 — the complete classification bundle: balanced
+    accuracy (the macro per-class recall), the support-weighted
+    averages, the Matthews correlation coefficient (the Gorodkin
+    R_K multiclass form), the confusion-matrix counts, and the
+    actual/predicted class distributions — every value derived from
+    the same aligned sample rows, never fabricated, never a second
+    evaluation of the model's authoritative set.
     """
     if not labels_true:
         return None
@@ -165,15 +173,18 @@ def class_metrics(
         )
     rows: list[dict[str, Any]] = []
     tp_total = 0
+    index = {label: i for i, label in enumerate(ordered)}
+    n_labels = len(ordered)
+    # confusion[i][j] = count(actual == ordered[i], predicted == ordered[j])
+    confusion = [[0] * n_labels for _ in range(n_labels)]
+    for t, p in zip(labels_true, labels_pred):
+        confusion[index[t]][index[p]] += 1
     for label in ordered:
-        tp = sum(
-            1 for t, p in zip(labels_true, labels_pred) if t == label and p == label
-        )
-        fp = sum(1 for t, p in zip(labels_true, labels_pred)
-                 if t != label and p == label)
-        fn = sum(1 for t, p in zip(labels_true, labels_pred)
-                 if t == label and p != label)
-        support = sum(1 for t in labels_true if t == label)
+        i = index[label]
+        tp = confusion[i][i]
+        fp = sum(confusion[r][i] for r in range(n_labels)) - tp
+        fn = sum(confusion[i]) - tp
+        support = sum(confusion[i])
         precision = tp / (tp + fp) if (tp + fp) > 0 else 0.0
         recall = tp / (tp + fn) if (tp + fn) > 0 else 0.0
         f1 = (
@@ -196,10 +207,110 @@ def class_metrics(
         key: sum(r[key] for r in rows) / len(rows)
         for key in ("precision", "recall", "f1")
     }
+    total_support = sum(r["support"] for r in rows)
+    weighted: dict[str, float] = {}
+    if total_support > 0:
+        weighted = {
+            key: sum(r[key] * r["support"] for r in rows) / total_support
+            for key in ("precision", "recall", "f1")
+        }
+    else:  # pragma: no cover - labels_true non-empty implies support > 0
+        weighted = {key: 0.0 for key in ("precision", "recall", "f1")}
+    # balanced accuracy = the macro per-class recall (each class
+    # weighs equally, regardless of prevalence)
+    balanced = sum(r["recall"] for r in rows) / len(rows)
     return {
         "rows": rows,
         "macro": {k: _finite(v) for k, v in macro.items()},
+        "weighted": {k: _finite(v) for k, v in weighted.items()},
         "accuracy": _finite(tp_total / n) if n else 0.0,
+        "balanced_accuracy": _finite(balanced),
+        "mcc": _finite(_mcc_from_confusion(confusion)),
+        "confusion": {
+            "labels": ordered,
+            "matrix": confusion,
+        },
+        "class_distribution": {
+            "actual": [
+                {"label": label, "count": sum(confusion[index[label]])}
+                for label in ordered
+            ],
+            "predicted": [
+                {"label": label, "count": sum(
+                    confusion[r][index[label]] for r in range(n_labels)
+                )}
+                for label in ordered
+            ],
+        },
+        # the explicit method naming part23 §2.3 demands for multiclass
+        "averaging": "macro + support-weighted (per-class rows above)",
+        "n": n,
+    }
+
+
+def _mcc_from_confusion(confusion: list[list[int]]) -> float:
+    """The Matthews correlation coefficient over a confusion matrix.
+
+    The Gorodkin (2004) R_K generalization — exact for the binary
+    case, defined for any number of classes. Degenerate denominators
+    (a sample with no predicted variety or no actual variety) report
+    0.0 — the same honest zero sklearn's ``matthews_corrcoef`` pins.
+    """
+    k = len(confusion)
+    if k == 0:
+        return 0.0
+    total = sum(sum(row) for row in confusion)
+    if total == 0:
+        return 0.0
+    # p_j = predicted count for class j (column sums), t_i = actual
+    # count for class i (row sums), c = the trace
+    p = [sum(confusion[r][c] for r in range(k)) for c in range(k)]
+    t = [sum(confusion[r]) for r in range(k)]
+    c = sum(confusion[i][i] for i in range(k))
+    cross = sum(p[j] * t[j] for j in range(k))
+    p_sq = sum(v * v for v in p)
+    t_sq = sum(v * v for v in t)
+    denom_a = total * total - p_sq
+    denom_b = total * total - t_sq
+    if denom_a <= 0 or denom_b <= 0:
+        return 0.0
+    return (c * total - cross) / (denom_a * denom_b) ** 0.5
+
+
+def regression_metrics(
+    actuals: list[float], predicteds: list[float]
+) -> dict[str, Any] | None:
+    """R², RMSE, MAE, median-AE, max-error over the aligned sample.
+
+    part23 §2.3 — the complete regression bundle over the same
+    bounded sample the parity chart draws (the block's own rows,
+    never a second evaluation of the authoritative set). A constant
+    actual vector has SS_tot = 0: R² is 1.0 only for a perfect
+    constant fit, else 0.0 — sklearn's ``r2_score`` semantics, kept
+    honest rather than raising.
+    """
+    pairs = [
+        (a, p)
+        for a, p in zip(actuals, predicteds)
+        if isinstance(a, (int, float)) and isinstance(p, (int, float))
+    ]
+    n = len(pairs)
+    if n < 2:
+        return None
+    residuals = [a - p for a, p in pairs]
+    ss_res = sum(r * r for r in residuals)
+    mean_actual = mean(a for a, _ in pairs)
+    ss_tot = sum((a - mean_actual) ** 2 for a, _ in pairs)
+    if ss_tot > 0.0:
+        r2 = 1.0 - ss_res / ss_tot
+    else:
+        r2 = 1.0 if ss_res == 0.0 else 0.0
+    return {
+        "r2": _finite(r2),
+        "rmse": _finite((ss_res / n) ** 0.5),
+        "mae": _finite(sum(abs(r) for r in residuals) / n),
+        "medae": _finite(median(abs(r) for r in residuals)),
+        "max_error": _finite(max(abs(r) for r in residuals)),
         "n": n,
     }
 
@@ -377,6 +488,19 @@ def enrich_evaluation_block(block: dict[str, Any], proba: dict[str, Any] | None)
         diag = residual_diagnostics(residuals)
         if diag is not None:
             block["residual_diagnostics"] = diag
+        # part23 §2.3 — the complete regression metric set over the
+        # same aligned sample (R²/RMSE/MAE/median-AE/max-error)
+        pairs = [
+            (float(r["actual"]), float(r["predicted"]))
+            for r in rows
+            if isinstance(r.get("actual"), (int, float))
+            and isinstance(r.get("predicted"), (int, float))
+        ]
+        reg = regression_metrics(
+            [a for a, _ in pairs], [p for _, p in pairs]
+        )
+        if reg is not None:
+            block["regression_metrics"] = reg
         return
     if task != "classification" or not rows:
         return

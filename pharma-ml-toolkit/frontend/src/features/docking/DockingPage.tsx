@@ -5,6 +5,7 @@ import {
   Cpu,
   Dna,
   FileSearch,
+  FileUp,
   LineChart,
   Network,
   Pill,
@@ -46,6 +47,7 @@ import {
   type JobProgressPayload,
   type LigandEfficiencyResponse,
   type LigandPdbqtResponse,
+  type LigandRejectRow,
   type ObjectiveResponse,
   type PoseRmsdResponse,
   type ReceptorPrepareResponse,
@@ -97,10 +99,56 @@ import {
  * four-format export stack); the Export stage rides the rows-based
  * table lane with the backend's own 5000-row cap mirrored
  * client-side.
+ *
+ * part23 §3.1 — the real file import lane: the Prepare Receptor stage
+ * carries an "Import files" card (dashed drop zones + hidden file
+ * inputs) for a receptor (.pdb/.pdbqt/.cif/.mmcif) and a ligand
+ * (.sdf/.mol/.smi/.smiles).  `POST /api/v1/docking/import` validates
+ * and parses server-side (the SAME prepare_protein + RDKit engines —
+ * the backend stays the scientific authority), registers both
+ * originals as digest-verified structure artifacts, fills the paste
+ * lane's own state from the imported receptor text (the existing
+ * prepare flow keeps working unchanged — an ADDITION, never a
+ * replacement: the paste lanes and the demo-dataset loading all stay
+ * fully working), and appends the parsed canonical SMILES to the
+ * stage-one ligand list with the rejected rows served in a bounded
+ * expandable list.
  */
 
 /** The backend's own table-export row cap (visualization.py's `_MAX_ROWS`). */
 const TABLE_EXPORT_MAX_ROWS = 5000;
+
+/**
+ * part23 §3.1 — the import lane's own suffix whitelists, mirrored from
+ * the route's `_IMPORT_RECEPTOR_SUFFIXES` / `_IMPORT_LIGAND_SUFFIXES`
+ * (the client-side check is UX honesty; the route's own 415 is the
+ * authority).
+ */
+const RECEPTOR_IMPORT_SUFFIXES: readonly string[] = [
+  ".pdb",
+  ".pdbqt",
+  ".cif",
+  ".mmcif",
+];
+const LIGAND_IMPORT_SUFFIXES: readonly string[] = [
+  ".sdf",
+  ".mol",
+  ".smi",
+  ".smiles",
+];
+
+/** One import zone's staged file (null until a file is chosen). */
+interface StagedImport {
+  readonly file: File;
+  readonly name: string;
+  readonly sizeBytes: number;
+}
+
+/** The lowercase suffix of a filename ("" when it has none). */
+function fileSuffixOf(name: string): string {
+  const dot = name.lastIndexOf(".");
+  return dot === -1 ? "" : name.slice(dot).toLowerCase();
+}
 
 /** The pasted-contact CSV's editable fields, in the route's own order. */
 const CONTACT_ATOM_FIELDS: readonly (keyof ContactAtomFields)[] = [
@@ -258,6 +306,101 @@ function ErrorBanner({ message }: { message: string }) {
     >
       <span className="font-medium">Request failed:</span>{" "}
       <span className="text-[var(--color-muted-foreground)]">{message}</span>
+    </div>
+  );
+}
+
+/**
+ * part23 §3.1 — one import drop zone: a dashed-border box that accepts
+ * a dragged file (the browser default is prevented so the page never
+ * navigates away) or opens the HIDDEN file input on click/Enter, with
+ * the staged file's own name + size rendered when one is armed.  The
+ * parent owns the suffix validation and the upload (never this zone).
+ */
+function ImportDropZone({
+  label,
+  accept,
+  staged,
+  dragOver,
+  disabled,
+  onSelect,
+  onDragStateChange,
+}: {
+  label: string;
+  accept: string;
+  staged: StagedImport | null;
+  dragOver: boolean;
+  disabled: boolean;
+  onSelect: (file: File | null) => void;
+  onDragStateChange: (over: boolean) => void;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  return (
+    <div
+      role="button"
+      tabIndex={0}
+      aria-label={`${label} drop zone (browse or drop a file)`}
+      onClick={(event) => {
+        // the hidden input's own (programmatic) click bubbles here —
+        // never re-trigger it, or the zone recurses on itself
+        if (event.target === inputRef.current) {
+          return;
+        }
+        if (!disabled) {
+          inputRef.current?.click();
+        }
+      }}
+      onKeyDown={(event) => {
+        if (!disabled && (event.key === "Enter" || event.key === " ")) {
+          event.preventDefault();
+          inputRef.current?.click();
+        }
+      }}
+      onDragOver={(event) => {
+        event.preventDefault();
+        if (!disabled) {
+          onDragStateChange(true);
+        }
+      }}
+      onDragLeave={() => onDragStateChange(false)}
+      onDrop={(event) => {
+        event.preventDefault();
+        onDragStateChange(false);
+        if (!disabled) {
+          onSelect(event.dataTransfer.files?.[0] ?? null);
+        }
+      }}
+      className={
+        "flex min-h-24 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed px-3 py-4 text-center text-xs transition-colors " +
+        (dragOver
+          ? "border-[var(--color-primary)] bg-[var(--color-muted)]"
+          : "border-[var(--color-border)] bg-[var(--color-background)] hover:border-[var(--color-primary)]") +
+        (disabled ? " pointer-events-none opacity-60" : "")
+      }
+    >
+      <FileUp aria-hidden className="h-4 w-4 text-[var(--color-muted-foreground)]" />
+      <span className="font-medium text-[var(--color-foreground)]">{label}</span>
+      {staged === null ? (
+        <span className="text-[var(--color-muted-foreground)]">
+          drop a file here or click to browse ({accept})
+        </span>
+      ) : (
+        <span className="text-[var(--color-muted-foreground)]">
+          {staged.name} ({staged.sizeBytes.toLocaleString()} B) staged
+        </span>
+      )}
+      <input
+        ref={inputRef}
+        type="file"
+        accept={accept}
+        aria-label={`${label} file`}
+        className="hidden"
+        onChange={(event) => {
+          onSelect(event.target.files?.[0] ?? null);
+          // allow re-selecting the same file after a staged import
+          event.target.value = "";
+        }}
+      />
     </div>
   );
 }
@@ -622,6 +765,23 @@ export function DockingPage() {
   const [receptorBusy, setReceptorBusy] = useState(false);
   const [receptorDigest, setReceptorDigest] = useState<string | null>(null);
 
+  // part23 §3.1 — the real structure file import lane (an ADDITION to
+  // the paste lanes, never a replacement: the paste lane stays the
+  // authority for docking; the import validates + previews + registers
+  // the originals as artifacts)
+  const [receptorImport, setReceptorImport] = useState<StagedImport | null>(null);
+  const [ligandImport, setLigandImport] = useState<StagedImport | null>(null);
+  const [importBusy, setImportBusy] = useState(false);
+  const [importError, setImportError] = useState<string | null>(null);
+  const [receptorImportNote, setReceptorImportNote] = useState<string | null>(null);
+  const [ligandImportNote, setLigandImportNote] = useState<string | null>(null);
+  const [ligandImportRejected, setLigandImportRejected] = useState<
+    readonly LigandRejectRow[] | null
+  >(null);
+  const [rejectedExpanded, setRejectedExpanded] = useState(false);
+  const [receptorDragOver, setReceptorDragOver] = useState(false);
+  const [ligandDragOver, setLigandDragOver] = useState(false);
+
   // stage 4 — the binding site / grid box
   const [centerX, setCenterX] = useState(0);
   const [centerY, setCenterY] = useState(0);
@@ -893,6 +1053,117 @@ export function DockingPage() {
       setReceptorBusy(false);
     }
   }, [receptorText, receptorFormat, receptorFilename, removeWaters, keepHetatm, receptorChain, stripHydrogens]);
+
+  // part23 §3.1 — stage the import lane's own suffix validation (the
+  // honest client-side mirror of the route's 415 whitelist; the route
+  // stays the authority)
+  const selectImportFile = useCallback(
+    (
+      file: File | null,
+      suffixes: readonly string[],
+      label: string,
+      stage: (staged: StagedImport | null) => void,
+    ) => {
+      if (file === null) {
+        stage(null);
+        return;
+      }
+      const suffix = fileSuffixOf(file.name);
+      if (!suffixes.includes(suffix)) {
+        stage(null);
+        setImportError(
+          `${label}: unsupported file type ${suffix || "(no suffix)"} — allowed: ${suffixes.join(", ")}`,
+        );
+        return;
+      }
+      setImportError(null);
+      stage({ file, name: file.name, sizeBytes: file.size });
+    },
+    [],
+  );
+
+  const handleReceptorImportSelect = useCallback(
+    (file: File | null) =>
+      selectImportFile(file, RECEPTOR_IMPORT_SUFFIXES, "receptor import", setReceptorImport),
+    [selectImportFile],
+  );
+
+  const handleLigandImportSelect = useCallback(
+    (file: File | null) =>
+      selectImportFile(file, LIGAND_IMPORT_SUFFIXES, "ligand import", setLigandImport),
+    [selectImportFile],
+  );
+
+  // part23 §3.1 — the real file import: the receptor rides the SAME
+  // prepare_protein the paste lane serves (its audit fills the preview
+  // note; the original text fills the paste lane's own state so the
+  // existing prepare flow keeps working unchanged), the ligand appends
+  // the RDKit-canonical SMILES to the stage-one list.  Both originals
+  // register as digest-verified structure artifacts server-side.
+  const handleImportStructures = useCallback(async () => {
+    if (receptorImport === null && ligandImport === null) {
+      return;
+    }
+    setImportBusy(true);
+    setImportError(null);
+    setReceptorImportNote(null);
+    setLigandImportNote(null);
+    setLigandImportRejected(null);
+    setRejectedExpanded(false);
+    try {
+      const response = await dockingApi.importStructures({
+        receptor: receptorImport !== null ? receptorImport.file : null,
+        ligand: ligandImport !== null ? ligandImport.file : null,
+      });
+      if (response.receptor !== null && receptorImport !== null) {
+        const report = response.receptor.report;
+        // the original text fills the paste lane (the preview path is
+        // the same derived-from-text scene the paste lane renders)
+        setReceptorText(await receptorImport.file.text());
+        setReceptorFilename(receptorImport.name);
+        const suffix = fileSuffixOf(receptorImport.name);
+        if (suffix === ".pdb") {
+          setReceptorFormat("pdb");
+        } else if (suffix === ".pdbqt") {
+          setReceptorFormat("pdbqt");
+        }
+        const cifNote =
+          suffix === ".cif" || suffix === ".mmcif"
+            ? " — the mmCIF lane the paste toggle does not carry; the import already registered the cleaned receptor"
+            : "";
+        setReceptorImportNote(
+          `imported from file: ${receptorImport.name} (${report.input_atoms} input atoms, ` +
+            `${report.output_atoms} output atoms, mode ${report.mode}) — the text fills the paste lane below; ` +
+            `cleaned receptor artifact ${response.receptor.cleaned_artifact_id}` +
+            cifNote,
+        );
+      }
+      if (response.ligand !== null && ligandImport !== null) {
+        const ligand = response.ligand;
+        // append the canonical SMILES the backend parsed (the names
+        // ride the note, never the SMILES-per-row textarea)
+        setLigandText((current) => {
+          const rows = current.split("\n").filter((row) => row.trim() !== "");
+          return [...rows, ...ligand.smiles].join("\n");
+        });
+        const named = ligand.names.filter((name) => name !== "");
+        const nameNote =
+          named.length > 0 ? ` — names: ${named.join(", ")}` : "";
+        setLigandImportNote(
+          `imported ${ligand.n_molecules} molecule${ligand.n_molecules === 1 ? "" : "s"} from ` +
+            `${ligandImport.name} (${ligand.n_rejected} rejected)` +
+            nameNote,
+        );
+        setLigandImportRejected(
+          ligand.rejected.length > 0 ? ligand.rejected : null,
+        );
+      }
+    } catch (error) {
+      setImportError(describeError(error));
+    } finally {
+      setImportBusy(false);
+    }
+  }, [receptorImport, ligandImport]);
 
   // stage 4: the DOCKSTRING target picker (searchable, live)
   const filteredTargets = useMemo(() => {
@@ -1843,6 +2114,103 @@ export function DockingPage() {
         icon={<Dna aria-hidden className="h-4 w-4" />}
       >
         {receptorError !== null ? <ErrorBanner message={receptorError} /> : null}
+        {/* part23 §3.1 — the real file import lane: an ADDITION to the
+            paste lanes below (manual file import AND the demo dataset
+            loading both stay fully working), never a replacement */}
+        <Card className="mb-4">
+          <CardHeader>
+            <CardTitle className="text-base">Import files</CardTitle>
+            <CardDescription>
+              Real receptor (.pdb / .pdbqt / .cif / .mmcif) and ligand
+              (.sdf / .mol / .smi) files, uploaded and validated
+              server-side — the receptor through the SAME prepare_protein
+              this stage serves, the ligand parsed by RDKit into
+              canonical SMILES; the originals register as digest-verified
+              structure artifacts.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {importError !== null ? <ErrorBanner message={importError} /> : null}
+            <div className="mt-1 grid gap-4 lg:grid-cols-2">
+              <ImportDropZone
+                label="receptor structure"
+                accept=".pdb,.pdbqt,.cif,.mmcif"
+                staged={receptorImport}
+                dragOver={receptorDragOver}
+                disabled={importBusy}
+                onSelect={handleReceptorImportSelect}
+                onDragStateChange={setReceptorDragOver}
+              />
+              <ImportDropZone
+                label="ligand structures"
+                accept=".sdf,.mol,.smi,.smiles"
+                staged={ligandImport}
+                dragOver={ligandDragOver}
+                disabled={importBusy}
+                onSelect={handleLigandImportSelect}
+                onDragStateChange={setLigandDragOver}
+              />
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <Button
+                onClick={() => void handleImportStructures()}
+                disabled={
+                  importBusy ||
+                  (receptorImport === null && ligandImport === null)
+                }
+              >
+                {importBusy ? "importing…" : "Import structures"}
+              </Button>
+              <span className="text-xs text-[var(--color-muted-foreground)]">
+                POST /api/v1/docking/import (multipart) — sync by design;
+                a wrong suffix is the route&apos;s own 415, an
+                unparseable molecule its 422, both surfaced verbatim
+              </span>
+            </div>
+            {receptorImportNote !== null ? (
+              <p
+                className="mt-2 text-xs text-[var(--color-muted-foreground)]"
+                aria-label="receptor import note"
+              >
+                {receptorImportNote}
+              </p>
+            ) : null}
+            {ligandImportNote !== null ? (
+              <p
+                className="mt-2 text-xs text-[var(--color-muted-foreground)]"
+                aria-label="ligand import note"
+              >
+                {ligandImportNote}
+              </p>
+            ) : null}
+            {ligandImportRejected !== null ? (
+              <div className="mt-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  aria-expanded={rejectedExpanded}
+                  onClick={() => setRejectedExpanded((open) => !open)}
+                >
+                  {rejectedExpanded ? "Hide" : "Show"} the{" "}
+                  {ligandImportRejected.length} rejected row
+                  {ligandImportRejected.length === 1 ? "" : "s"}
+                </Button>
+                {rejectedExpanded ? (
+                  <ul className="mt-2 max-h-48 overflow-y-auto rounded-md border border-[var(--color-border)] p-2 text-xs text-[var(--color-muted-foreground)]">
+                    {ligandImportRejected.map((row) => (
+                      <li key={row.row} className="py-0.5">
+                        <span className="font-medium text-[var(--color-foreground)]">
+                          row {row.row}
+                        </span>{" "}
+                        — {row.input}: {row.reason}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </div>
+            ) : null}
+          </CardContent>
+        </Card>
         <div className="grid gap-4 lg:grid-cols-2">
           <Card>
             <CardHeader>

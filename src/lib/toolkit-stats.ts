@@ -195,7 +195,7 @@
     test_samples_packaging 13, test_system_telemetry 9) over +4
     files (513 -> 517); collection re-measured live at the r402
     terminal, twice-stable. */
-export const SHIPPED_TEST_COUNT = 8956;
+export const SHIPPED_TEST_COUNT = 8991;
 
 /*  r366 (the part18 all-phases verification pass, the owner-directed
     firing): the collection re-measured LIVE at the r365 terminal
@@ -594,7 +594,7 @@ export const SHIPPED_COMPONENT_TEST_COUNT = 674;
     examples/samples_manifest.json, docs/QA/
     PART23_BASELINE_AND_REPRODUCTION.md); the walk and git ls-files
     agree at 2,019. */
-export const SHIPPED_FILE_COUNT = 2019;
+export const SHIPPED_FILE_COUNT = 2024;
 
 /*  r399 re-true (measurement-last, the batch-2 round's final
     measurement, twice-verified): 2,029 -> 2,015 -- the walk now
@@ -962,7 +962,7 @@ export const SHIPPED_FILE_COUNT = 2019;
     regression suites + the samples manifest + the GPU telemetry lane
     + the baseline/reproduction document); the replica walk
     re-measured live at the r402 terminal. */
-export const SHIPPED_SOURCE_LINES = 644055;
+export const SHIPPED_SOURCE_LINES = 646555;
 
 /*  r366-continuation re-true (measurement-last): the firing's
     close-out correction (the drift-guard figure 202 -> 130 and the

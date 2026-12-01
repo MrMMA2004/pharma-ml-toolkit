@@ -749,6 +749,7 @@ class _BaseDeepEstimator(BaseEstimator):
         best_val = float("inf")
         best_state: dict[str, Any] | None = None
         stale = 0
+        early_stopped = False
 
         for epoch in range(1, epochs + 1):
             network.train()
@@ -809,6 +810,7 @@ class _BaseDeepEstimator(BaseEstimator):
                     epoch,
                     patience,
                 )
+                early_stopped = True
                 break
 
         if best_state is not None:  # restore the best (lowest val loss) weights
@@ -835,6 +837,32 @@ class _BaseDeepEstimator(BaseEstimator):
         last = history[-1]
         val_text = "n/a" if last["val_loss"] is None else f"{last['val_loss']:.4f}"
         n_params = sum(int(p.numel()) for p in network.parameters())
+        # part23 §2.3 — the complete training summary: the optimizer,
+        # the loss function, the epochs actually run, the early-stopping
+        # outcome, and the device ACTUALLY used (the resolved string,
+        # never merely the requested token). Every field is written by
+        # the loop that owns the fact.
+        self.training_summary_ = {
+            "optimizer": "Adam",
+            "loss_function": (
+                "CrossEntropyLoss" if self._is_classifier else "MSELoss"
+            ),
+            "device_requested": self.device,
+            "device_used": device,
+            "epochs_requested": epochs,
+            "epochs_run": len(history),
+            "n_parameters": n_params,
+            "early_stopping": {
+                "patience": patience,
+                "stopped_early": early_stopped,
+                "stopped_at_epoch": (
+                    last["epoch"] if early_stopped else None
+                ),
+                "best_val_loss": (
+                    None if best_val == float("inf") else float(best_val)
+                ),
+            },
+        }
         _LOG.info(
             "%s fitted on %d samples: epoch %03d train_loss %.4f val_loss %s "
             "(%d epochs run, %d parameters, device=%s)",

@@ -63,6 +63,8 @@ _CONTENT_TYPES = {
         ".spreadsheetml.sheet"
     ),
     ".joblib": "application/octet-stream",
+    # part23 §2.4 — the ML/DL PDF report lane
+    ".pdf": "application/pdf",
 }
 
 _FIGURE_EXTENSIONS = {

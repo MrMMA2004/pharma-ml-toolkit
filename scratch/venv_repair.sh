@@ -54,9 +54,15 @@ $P install pytest-xdist 2>&1 | tail -1
 #     wheel's Qt/lib dir (libQt6Gui.so.6 carries RUNPATH $ORIGIN, so
 #     the dependency resolves with zero env vars — plain pytest runs
 #     import pytest-qt's binding probe, which loads QtGui eagerly).
+#     (r403 lesson: the resolver may satisfy PySide6 via ONLY the
+#     PySide6_Essentials split wheel -- the import works but
+#     importlib.metadata.version("PySide6") raises PackageNotFoundError,
+#     which the legacy qt-doctor reads for its shiboken6 match phrase --
+#     the metapackage install below restores the named distribution.)
 $P install PySide6==6.8.3 pyqtgraph==0.13.7 qt-material==2.17 \
     qdarkstyle==3.2.3 pytest-qt==4.5.0 \
     -c /tmp/constraint.txt 2>&1 | tail -1
+$P install --no-deps PySide6==6.8.3 2>&1 | tail -1
 cp /home/z/my-project/pharma-ml-toolkit/legacy/ui/native/libEGL.so.1 \
    /home/z/.venv/lib/python3.12/site-packages/PySide6/Qt/lib/libEGL.so.1
 

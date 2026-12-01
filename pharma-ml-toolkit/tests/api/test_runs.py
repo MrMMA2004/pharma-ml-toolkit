@@ -405,3 +405,41 @@ class TestDurability:
             assert failed
             assert failed[0]["status"] == "failed"
             assert failed[0]["error"]
+
+
+class TestPart23ProvenanceCompleteness:
+    """part23 §2.3 — the named CV strategy, the class distribution,
+    and the echoed search space ride the §15.2 lineage record."""
+
+    def test_cv_strategy_is_named(self, client):
+        dataset = _load_demo(client)  # the classification walkthrough
+        _train_sync(client, dataset["dataset_id"])
+        record = _run(client, _runs(client)["runs"][0]["run_id"]).json()
+        cv = record["cross_validation"]
+        assert cv["cv_strategy"] == "StratifiedKFold"
+        assert "unshuffled" in cv["cv_strategy_note"]
+
+    def test_class_distribution_of_the_full_target(self, client):
+        dataset = _load_demo(client)
+        _train_sync(client, dataset["dataset_id"])
+        record = _run(client, _runs(client)["runs"][0]["run_id"]).json()
+        dist = record["evaluation"]["class_distribution"]
+        assert dist, "classification must carry the class distribution"
+        total = sum(entry["count"] for entry in dist)
+        assert total == dataset["shape"][0]
+        labels = [entry["label"] for entry in dist]
+        assert labels == sorted(labels)
+
+    def test_search_space_echoed_when_tuning(self, client):
+        dataset = _load_demo(client)
+        _train_sync(client, dataset["dataset_id"], tune=True)
+        record = _run(client, _runs(client)["runs"][0]["run_id"]).json()
+        space = record["hyperparameters"]["search_space"]
+        assert space, "the tuned lane echoes the registry grid"
+        assert all(isinstance(v, list) for v in space.values())
+
+    def test_no_search_no_space(self, client):
+        dataset = _load_demo(client)
+        _train_sync(client, dataset["dataset_id"])
+        record = _run(client, _runs(client)["runs"][0]["run_id"]).json()
+        assert record["hyperparameters"]["search_space"] is None

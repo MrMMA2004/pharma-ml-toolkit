@@ -172,6 +172,51 @@ export interface LigandPdbqtResponse {
   readonly artifact: ArtifactView;
 }
 
+/**
+ * One rejected ligand row — part23 §2.1's reject accounting, mirrored
+ * from the import route's own `{row, input, reason}` vocabulary.
+ */
+export interface LigandRejectRow {
+  readonly row: number;
+  readonly input: string;
+  readonly reason: string;
+}
+
+/**
+ * `POST /import`'s receptor answer (part23 §3.1) — the SAME
+ * `prepare_protein` audit the paste lane serves, plus BOTH artifact
+ * ids: the original upload (`kind="structure"`) and the cleaned
+ * receptor (`kind="receptor-pdbqt"`).
+ */
+export interface ReceptorImportView {
+  readonly report: ReceptorReportView;
+  readonly original_artifact_id: string;
+  readonly original_artifact: ArtifactView;
+  readonly cleaned_artifact_id: string;
+  readonly cleaned_artifact: ArtifactView;
+}
+
+/**
+ * `POST /import`'s ligand answer — the canonical SMILES parsed
+ * server-side by RDKit, the names, and the bounded reject rows (the
+ * count rides alongside — never a silent drop).
+ */
+export interface LigandImportView {
+  readonly smiles: readonly string[];
+  readonly names: readonly string[];
+  readonly rejected: readonly LigandRejectRow[];
+  readonly n_molecules: number;
+  readonly n_rejected: number;
+  readonly original_artifact_id: string;
+  readonly original_artifact: ArtifactView;
+}
+
+/** `POST /docking/import` — one side per uploaded file, null when absent. */
+export interface StructureImportResponse {
+  readonly receptor: ReceptorImportView | null;
+  readonly ligand: LigandImportView | null;
+}
+
 /** One `VinaPose` row — the parser's own keys. */
 export interface VinaPoseRow {
   readonly mode: number;
@@ -376,6 +421,18 @@ export interface LigandPdbqtOptions {
   readonly name: string | null;
   readonly charge: number | null;
   readonly seed: number;
+}
+
+/**
+ * `POST /docking/import`'s two optional file parts (part23 §3.1 — at
+ * least one required, the route's own 422 states it): the receptor
+ * (`.pdb` / `.pdbqt` / `.cif` / `.mmcif`) and/or the ligand (`.sdf` /
+ * `.mol` / `.smi` / `.smiles`).  The browser owns the multipart
+ * boundary (the shared `api.postForm` lane sets no content-type).
+ */
+export interface StructureImportOptions {
+  readonly receptor: File | null;
+  readonly ligand: File | null;
 }
 
 export interface ObjectiveOptions {
@@ -608,6 +665,33 @@ export const dockingApi = {
       size_bytes: typeof r["size_bytes"] === "number" ? r["size_bytes"] : 0,
       artifact: parseArtifactView(artifact, "ligand pdbqt artifact"),
     };
+  },
+
+  /**
+   * `POST /api/v1/docking/import` — the real structure file import lane
+   * (part23 §3.1): a receptor and/or ligand structure file uploaded as
+   * multipart parts, decoded server-side (the receptor through the SAME
+   * `prepare_protein` the paste lane rides; the ligand parsed by RDKit
+   * into canonical SMILES + names with the reject rows served
+   * alongside).  The transport rules (415 whitelist / 413 cap / 422
+   * empty) are the route's own, surfaced verbatim; the parsing is
+   * sync-only by design (sub-second, no job envelope).
+   */
+  async importStructures(
+    options: StructureImportOptions,
+  ): Promise<StructureImportResponse> {
+    const form = new FormData();
+    if (options.receptor !== null) {
+      form.append("receptor", options.receptor, options.receptor.name);
+    }
+    if (options.ligand !== null) {
+      form.append("ligand", options.ligand, options.ligand.name);
+    }
+    const raw = (await api.postForm(
+      "/api/v1/docking/import",
+      form,
+    )) as Record<string, unknown>;
+    return parseStructureImportResponse(raw, "docking import");
   },
 
   /**
@@ -1140,6 +1224,93 @@ export function parseVinaParseResponse(
   return {
     n_poses: typeof r["n_poses"] === "number" ? r["n_poses"] : poses.length,
     poses: poses.map((row, i) => parseVinaPoseRow(row, `${what} poses[${i}]`)),
+  };
+}
+
+/**
+ * Narrow the structure import answer (part23 §3.1) — one side per
+ * uploaded file, null when the part was absent.
+ */
+export function parseStructureImportResponse(
+  raw: unknown,
+  what: string,
+): StructureImportResponse {
+  const r = expectObject(raw, what);
+  return {
+    receptor:
+      typeof r["receptor"] === "object" && r["receptor"] !== null
+        ? parseReceptorImportView(r["receptor"], `${what} receptor`)
+        : null,
+    ligand:
+      typeof r["ligand"] === "object" && r["ligand"] !== null
+        ? parseLigandImportView(r["ligand"], `${what} ligand`)
+        : null,
+  };
+}
+
+/** Narrow the import lane's receptor answer (audit + both artifacts). */
+function parseReceptorImportView(
+  raw: unknown,
+  what: string,
+): ReceptorImportView {
+  const r = expectObject(raw, what);
+  return {
+    report: parseReceptorReport(r["report"], `${what} report`),
+    original_artifact_id: asString(r["original_artifact_id"]),
+    original_artifact: parseArtifactView(
+      r["original_artifact"],
+      `${what} original artifact`,
+    ),
+    cleaned_artifact_id: asString(r["cleaned_artifact_id"]),
+    cleaned_artifact: parseArtifactView(
+      r["cleaned_artifact"],
+      `${what} cleaned artifact`,
+    ),
+  };
+}
+
+/** Narrow the import lane's ligand answer (SMILES + reject rows). */
+function parseLigandImportView(
+  raw: unknown,
+  what: string,
+): LigandImportView {
+  const r = expectObject(raw, what);
+  const smiles = r["smiles"];
+  const names = r["names"];
+  const rejected = r["rejected"];
+  if (!Array.isArray(smiles) || !Array.isArray(names)) {
+    throw new Error(`${what}: smiles/names are not the route's shape`);
+  }
+  return {
+    smiles: smiles.map((v) => String(v)),
+    names: names.map((v) => String(v)),
+    rejected: Array.isArray(rejected)
+      ? rejected.map((row, i) => parseLigandRejectRow(row, `${what} rejected[${i}]`))
+      : [],
+    n_molecules: asNumber(r["n_molecules"]) ?? smiles.length,
+    n_rejected: asNumber(r["n_rejected"]) ?? 0,
+    original_artifact_id: asString(r["original_artifact_id"]),
+    original_artifact: parseArtifactView(
+      r["original_artifact"],
+      `${what} original artifact`,
+    ),
+  };
+}
+
+/** Narrow one `{row, input, reason}` reject row (part23 §2.1). */
+function parseLigandRejectRow(
+  raw: unknown,
+  what: string,
+): LigandRejectRow {
+  const r = expectObject(raw, what);
+  const row = r["row"];
+  if (typeof row !== "number") {
+    throw new Error(`${what}: row is not a number`);
+  }
+  return {
+    row,
+    input: asString(r["input"]),
+    reason: asString(r["reason"]),
   };
 }
 

@@ -212,6 +212,8 @@ def build_ml_train_run(
     toolkit_version: str,
     started_at: str,
     completed_at: str,
+    class_distribution: list[dict[str, Any]] | None = None,
+    search_space: dict[str, Any] | None = None,
 ) -> ExperimentRunRecord:
     """The completed-run record, from the objects the route already built.
 
@@ -246,11 +248,26 @@ def build_ml_train_run(
             "requested": dict(model_params or {}),
             "tuned": bool(tune),
             "best_params": model_view.get("best_params"),
+            # part23 §2.3 — the searched space echoed explicitly (the
+            # registry default grid minus the user-pinned slots), or
+            # the honest null when no search ran
+            "search_space": search_space,
         },
         random_seed=random_state,
         cross_validation={
             "cv_folds": cv,
             "tuning": bool(tune),
+            # part23 §2.3 — the strategy NAMED: sklearn's integer-cv
+            # default for the task (StratifiedKFold over the class
+            # labels for classifiers, plain KFold otherwise),
+            # unshuffled, seeded by random_state above
+            "cv_strategy": (
+                "StratifiedKFold" if task == "classification" else "KFold"
+            ),
+            "cv_strategy_note": (
+                "sklearn's integer-cv default for this task "
+                "(unshuffled; the seed above applies to the estimator)"
+            ),
             "n_jobs_requested": n_jobs_requested,
             "n_jobs_effective": n_jobs_effective,
             "parallelism_advisory": parallelism_advisory,
@@ -261,6 +278,11 @@ def build_ml_train_run(
             "cv_mean": model_view.get("cv_mean"),
             "cv_std": model_view.get("cv_std"),
             "primary_metric": training_result_primary_metric(task),
+            # part23 §2.3 — the FULL target's class distribution (the
+            # frame the fit actually saw, computed by the route from
+            # the very y it passed to train_model), classification
+            # only — the honest null for regression
+            "class_distribution": class_distribution,
         },
         model_artifact={
             "model_id": model_view.get("model_id"),

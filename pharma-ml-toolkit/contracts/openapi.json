@@ -376,6 +376,36 @@
         "title": "BatemanRequest",
         "type": "object"
       },
+      "Body_import_structures_api_v1_docking_import_post": {
+        "properties": {
+          "ligand": {
+            "anyOf": [
+              {
+                "format": "binary",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ligand"
+          },
+          "receptor": {
+            "anyOf": [
+              {
+                "format": "binary",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Receptor"
+          }
+        },
+        "title": "Body_import_structures_api_v1_docking_import_post",
+        "type": "object"
+      },
       "Body_load_trajectory_route_api_v1_md_load_post": {
         "properties": {
           "topology": {
@@ -4801,6 +4831,40 @@
           "coords"
         ],
         "title": "MDAnalyzeRequest",
+        "type": "object"
+      },
+      "MLReportRequest": {
+        "description": "POST /api/v1/ml/report \u2014 the part23 \u00a72.4 PDF report body.\n\nServes every trained model in the session store (classic ML and\ntorch DL alike \u2014 both predict through this router's single\nsession path). ``dataset_id`` (optional) enables the real\nevaluation pass; without it the report ships honestly without\nthe evaluation pages.",
+        "properties": {
+          "dataset_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataset Id"
+          },
+          "mode": {
+            "default": "sync",
+            "enum": [
+              "job",
+              "sync"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "model_id": {
+            "title": "Model Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "model_id"
+        ],
+        "title": "MLReportRequest",
         "type": "object"
       },
       "MctsOptimizeRequest": {
@@ -11376,6 +11440,49 @@
         ]
       }
     },
+    "/api/v1/docking/import": {
+      "post": {
+        "description": "The real structure file import lane (part23 \u00a73.1).\n\nTwo OPTIONAL multipart file parts, at least one required: a\n``receptor`` (``.pdb`` / ``.pdbqt`` / ``.cif`` / ``.mmcif``) and a\n``ligand`` (``.sdf`` / ``.mol`` / ``.smi`` / ``.smiles``).  The\ntransport rules answer first and are wheel-independent (the suffix\nwhitelist 415, the datasets lane's shared 64 MiB cap 413, the empty\nfile 422); the decode boundary then rides the SAME engines the\npaste lanes serve, never a parallel implementation:\n\n* the receptor runs the existing :func:`prepare_protein` \u2014 the\n  engine itself detects mmCIF (gemmi) and picks the Meeko/passthrough\n  branch from the temp source's own suffix, so ``.cif`` / ``.mmcif``\n  imports work here even though the paste route's format ``Literal``\n  covers only pdb/pdbqt.  The cleaned receptor registers as the\n  download lane's own ``kind=\"receptor-pdbqt\"`` artifact exactly\n  like ``/receptor/prepare``; the ORIGINAL upload additionally\n  registers as a ``kind=\"structure\"`` artifact (its meta carries\n  the filename + byte size; the store computes the sha256 itself).\n* the ligand parses server-side with RDKit\n  (:func:`_parse_ligand_structure`) into canonical SMILES + names;\n  every molecule that failed is a served ``{row, input, reason}``\n  reject row (bounded to the first 10, the count alongside \u2014 the\n  part23 \u00a72.1 pattern), and a file where NO molecule parses is the\n  honest 422 listing those rejects.  The original file registers as\n  a ``kind=\"structure\"`` artifact too.\n\nSync only by design: structure parsing is sub-second, so no job\nmode rides this route (the dock lane's own job envelope stays the\nlong-running boundary).",
+        "operationId": "import_structures_api_v1_docking_import_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_import_structures_api_v1_docking_import_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Import Structures Api V1 Docking Import Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Import Structures",
+        "tags": [
+          "docking"
+        ]
+      }
+    },
     "/api/v1/docking/ligand/pdbqt": {
       "post": {
         "operationId": "ligand_pdbqt_api_v1_docking_ligand_pdbqt_post",
@@ -13209,6 +13316,50 @@
           }
         },
         "summary": "Predict",
+        "tags": [
+          "ml"
+        ]
+      }
+    },
+    "/api/v1/ml/report": {
+      "post": {
+        "description": "The first-class PDF report (part23 \u00a72.4) for a trained model.\n\nBackend-generated through the shared report engine, registered as\nan ``application/pdf`` artifact, downloadable through the common\nartifact service with the same SHA-256 digest contract as every\nother artifact. Serves classic ML and torch DL models alike.",
+        "operationId": "report_api_v1_ml_report_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MLReportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Report Api V1 Ml Report Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Report",
         "tags": [
           "ml"
         ]

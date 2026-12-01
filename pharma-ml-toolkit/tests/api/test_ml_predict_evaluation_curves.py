@@ -287,3 +287,102 @@ class TestClassificationCurves:
             assert str(classes[winner]) == str(
                 evaluation["rows"][i]["predicted"]
             )
+
+
+class TestPart23CompleteMetrics:
+    """part23 §2.3 — the complete metric bundle over the same sample.
+
+    Every asserted value is re-derived from the payload's own rows or
+    computed by sklearn as the independent reference (the directive's
+    acceptance rule: never a golden file of invented numbers).
+    """
+
+    def test_classification_complete_averages_and_confusion(self, client):
+        from sklearn.metrics import (
+            balanced_accuracy_score,
+            f1_score,
+            matthews_corrcoef,
+        )
+
+        ds = _upload(client, _multiclass_csv(), "mc.csv")
+        model = _train(client, ds["dataset_id"])
+        body = _predict(client, model["model_id"], ds["dataset_id"])
+        cm = body["evaluation"]["class_metrics"]
+        rows = body["evaluation"]["rows"]
+        actual = [str(r["actual"]) for r in rows]
+        predicted = [str(r["predicted"]) for r in rows]
+        # the complete averages, verified against sklearn
+        assert cm["balanced_accuracy"] == pytest.approx(
+            balanced_accuracy_score(actual, predicted)
+        )
+        assert cm["weighted"]["f1"] == pytest.approx(
+            f1_score(actual, predicted, average="weighted", zero_division=0)
+        )
+        assert cm["mcc"] == pytest.approx(
+            matthews_corrcoef(actual, predicted)
+        )
+        # the confusion matrix: labels ordered, counts consistent
+        labels = cm["confusion"]["labels"]
+        matrix = cm["confusion"]["matrix"]
+        assert len(labels) == len(matrix)
+        assert all(len(row) == len(labels) for row in matrix)
+        assert sum(sum(row) for row in matrix) == len(rows)
+        for i, label in enumerate(labels):
+            assert sum(matrix[i]) == sum(
+                1 for a in actual if a == label
+            )
+        # trace == accuracy * n
+        trace = sum(matrix[i][i] for i in range(len(labels)))
+        assert trace == pytest.approx(cm["accuracy"] * len(rows))
+        # the class distribution's actual counts == the support column
+        for entry, row in zip(cm["class_distribution"]["actual"], cm["rows"]):
+            assert entry["label"] == row["label"]
+            assert entry["count"] == row["support"]
+        # the multiclass method is named explicitly
+        assert "macro" in cm["averaging"]
+        assert "weighted" in cm["averaging"]
+
+    def test_classification_metrics_without_proba(self, client):
+        # the complete averages attach even on a probability-less pass
+        ds = _upload(client, _binary_csv(), "bin2.csv")
+        model = _train(client, ds["dataset_id"])
+        body = _predict(client, model["model_id"], ds["dataset_id"])
+        cm = body["evaluation"]["class_metrics"]
+        assert "balanced_accuracy" in cm
+        assert "mcc" in cm
+        assert "confusion" in cm
+        assert "class_distribution" in cm
+
+    def test_regression_metrics_complete(self, client):
+        from sklearn.metrics import (
+            max_error,
+            mean_absolute_error,
+            median_absolute_error,
+            r2_score,
+            root_mean_squared_error,
+        )
+
+        ds = _upload(client, _regression_csv(), "reg2.csv")
+        model = _train(client, ds["dataset_id"], task="regression")
+        body = _predict(client, model["model_id"], ds["dataset_id"])
+        metrics = body["evaluation"]["regression_metrics"]
+        rows = [
+            r for r in body["evaluation"]["rows"]
+            if r["residual"] is not None
+        ]
+        actual = [r["actual"] for r in rows]
+        predicted = [r["predicted"] for r in rows]
+        assert metrics["n"] == len(rows)
+        assert metrics["r2"] == pytest.approx(r2_score(actual, predicted))
+        assert metrics["rmse"] == pytest.approx(
+            root_mean_squared_error(actual, predicted)
+        )
+        assert metrics["mae"] == pytest.approx(
+            mean_absolute_error(actual, predicted)
+        )
+        assert metrics["medae"] == pytest.approx(
+            median_absolute_error(actual, predicted)
+        )
+        assert metrics["max_error"] == pytest.approx(
+            max_error(actual, predicted)
+        )
