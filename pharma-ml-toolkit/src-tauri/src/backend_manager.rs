@@ -274,6 +274,20 @@ mod job_object {
     /// died, the close is bookkeeping.
     pub(super) struct JobHandle(RawHandle);
 
+    // SAFETY (r407, the runner-caught E0277): a Windows HANDLE is an
+    // opaque kernel-object identifier, not a pointer into memory —
+    // moving the value between threads cannot detach it from the
+    // object it names (the kernel table is process-global).  Every
+    // use of the handle is either inside `supervise` (before the
+    // JobHandle value exists) or `Drop`'s `CloseHandle` — and the
+    // JobHandle only ever lives inside `BackendHandle`, whose every
+    // access goes through the `SharedBackend` mutex, so no aliased
+    // use is possible.  `Send` + `Sync` are therefore sound here;
+    // without them `Manager::manage`'s `Send + Sync + 'static` bound
+    // (tauri 2.13) rejects the whole `SharedBackend` state.
+    unsafe impl Send for JobHandle {}
+    unsafe impl Sync for JobHandle {}
+
     /// Assign `child` to a fresh kill-on-close job.  Runs immediately
     /// after spawn, BEFORE the handshake wait — even a host crash
     /// during the 180s startup window cannot strand the sidecar.

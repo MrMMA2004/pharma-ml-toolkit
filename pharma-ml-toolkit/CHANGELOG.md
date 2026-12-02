@@ -70,6 +70,26 @@
   tag re-pins at this second fixed tree (the r367 precedent) and the
   ladder re-fires.
 
+- **The ladder's second fire caught the Rust host's first-ever
+  compile (run `46813808446`, tag build #2 — every other step green:
+  the tests, the PyInstaller freeze, the sidecar's live handshake
+  verification, the frontend build)**: four E0277s, one root cause —
+  `job_object::JobHandle(RawHandle)` holds the Windows job HANDLE as
+  `*mut c_void`, which is neither `Send` nor `Sync`, so tauri 2.13's
+  `Manager::manage` bound (`Send + Sync + 'static`) rejected the
+  whole `SharedBackend` state and the `backend_endpoint`/
+  `backend_restart` command extraction with it. The +220-line D-11
+  kill-on-close supervisor had never met a compiler (the sandbox has
+  no Rust toolchain — the B-1 block; the runner IS its first
+  compiler). Fixed with `unsafe impl Send`/`Sync` for `JobHandle`
+  carrying the full SAFETY argument (a Windows HANDLE is an opaque
+  kernel-object identifier, not a memory pointer — the kernel table
+  is process-global; every use is `supervise` (before the value
+  exists) or `Drop`'s `CloseHandle`, and the value only ever lives
+  inside `BackendHandle` behind the `SharedBackend` mutex, so no
+  aliased use is possible). The windows-pipeline guard 9/9 green;
+  the `#[cfg(windows)]` gate keeps the impls off non-Windows builds.
+
 ## [1.2.276] — 2026-12-02 — round 406 (MASTER_PROMPT part23: Stage E — the ECC skills import + repository maintainability round)
 
 - **§8.1 the ECC skill collection imported, complete and verbatim**: the
