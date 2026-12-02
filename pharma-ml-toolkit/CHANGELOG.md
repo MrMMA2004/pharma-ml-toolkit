@@ -1,3 +1,60 @@
+## [1.2.276 re-ship] — 2026-12-02 — round 407 (MASTER_PROMPT part23: Stage F opens — the CI honesty-pin true-up + the GitHub Actions release ladder)
+
+- **The eighth-class rollback recovery** (the codified drill, fifth
+  full recovery of its lineage): the PAT re-spliced from
+  `upload/GitHub_token.txt` never-printed, the token-free remote
+  re-added, fetch clean, mixed reset to `f47dd441` (the r406
+  close-out), 19 ghost entries swept tracked-status-first — six
+  retired zips across three homes (103/105/106/275), the ancient
+  evidence PNGs, the round-76 `playground.py` pair, the Oct-era
+  nested `pharma-ml-toolkit/.github/` (invisible to Actions — the
+  root one is registered), the Persian scratch extraction — the
+  repo-root `dist-archive/` home restored byte-identical, the
+  offsite rebuilt from git history with the corrected r406
+  enumeration (38 contiguous 238–275) + the tree's 276 = **39 zips,
+  the 276 byte-pinned `6d9c6bb4…`**, and the venv + Studio stacks
+  repaired foreground (`VENV-REPAIR-DONE` numpy 1.26.4 / torch
+  2.14.1+cpu / pharmaml 1.2.276 editable / PySide6 headless +
+  `STUDIO-REPAIR-DONE`).
+- **The CI red root-caused and fixed at source**: run `46772964497`
+  on `f47dd441` — the Studio-frontend leg failed
+  `test_honesty_blocks_present` on the stale `honest 422` literal:
+  the Stage D copy pass (r405) rephrased the page's 422 honesty note
+  to "the backend's own 422, surfaced verbatim" while the pin kept
+  the old words. The pin is trued to the page's current text (both
+  the JSX `&apos;` and plain-apostrophe spellings) **plus a second
+  surfaced-verbatim leg** — the honesty behavior was never lost; the
+  literal was. The CI-equivalent contract-guards invocation (the
+  exact five-path pytest set) is **137/137 green** locally.
+- **The same-version re-ship of v1.2.276** (the r405 same-version
+  precedent): the only tree delta is the honesty-pin true-up; every
+  version carrier stays 1.2.276; the archive is rebuilt at the fixed
+  point and re-shipped six-home byte-identical, the offsite 276
+  superseded in place (the r406 build rides git history).
+- **The gates green at the fixed tree**: the ten-chunk gate — api
+  563 s rc=0, a-l 184 s rc=0, m-p 91 s rc=0, r-z's single
+  web-parity failure the root-node_modules reaper class (the r406
+  disposition: green one-call after the install), doctests 88 s
+  rc=0; the collection pin **9,006** (8,075 tests+api + 931
+  doctests) unchanged; ruff whole-tree green after the recurring
+  91-file EXE002 disk-mode normalization to index modes + 14
+  shebang exec bits (the r354/r405 drill); mypy **319 files
+  clean**; tsc clean; vitest **796/796 over 118 files**.
+- **Stage F fired via GitHub Actions** — the owner's explicit
+  directive this round ("Do blocked items through GitHub actions")
+  supplies the Stage-F authorization the ledger awaited: the tag
+  `v1.2.276` re-pinned at this fixed commit (the r367 fixed-tree
+  precedent) so the EXE/MSI ladder carries the fix; the pipeline
+  (proven green on v1.2.265 run `46343121941` and v1.2.244 run
+  `46043111328`) builds sidecar + frontend + Tauri + NSIS EXE + WiX
+  MSI, validates installers + manifest + SHA256SUMS + SBOM, and
+  publishes the release; the BLK-1 clean-machine install-smoke lane
+  (13 dispatches, the last five green) follows against the published
+  assets. **The honest residue stays blocked**: the real-GPU legs
+  (no GPU on hosted runners) and the owner-desktop interactive legs
+  (the smoke lane's own scope note) remain BLOCKED/NOT TESTED,
+  never converted to passes by omission.
+
 ## [1.2.276] — 2026-12-02 — round 406 (MASTER_PROMPT part23: Stage E — the ECC skills import + repository maintainability round)
 
 - **§8.1 the ECC skill collection imported, complete and verbatim**: the

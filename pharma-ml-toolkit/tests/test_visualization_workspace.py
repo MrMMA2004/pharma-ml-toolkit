@@ -471,8 +471,19 @@ def test_honesty_blocks_present() -> None:
     and the honest compare pane (only over what actually arrived)."""
     page = _read(FEATURES / "visualization" / "VisualizationPage.tsx")
     client = _read(SERVICES / "visualization" / "client.ts")
-    assert re.search(r"honest 422", page) is not None, (
+    # (r407 true-up: the Stage D copy pass rephrased the original
+    # "honest 422" literal to "the backend's own 422" — the surfaced-
+    # verbatim behavior is unchanged; the pin now matches the page's
+    # current words in both spellings (JSX &apos; and the plain ASCII
+    # apostrophe of the comment lanes) so neither encoding drift nor
+    # a rephrase can pass it silently)
+    assert re.search(
+        r"the backend(?:&apos;|&#39;|')s own 422", page
+    ) is not None, (
         "the page stopped surfacing the route's honest 422s"
+    )
+    assert re.search(r"422[^\n]{0,40}verbatim", page) is not None, (
+        "the page's 422s stopped being surfaced verbatim"
     )
     assert re.search(r"never a client-side guess", page) is not None, (
         "the catalog's no-guess note vanished from the page"
