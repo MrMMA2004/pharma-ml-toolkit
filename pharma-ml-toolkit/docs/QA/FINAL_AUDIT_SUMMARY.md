@@ -98,3 +98,12 @@ tree of the named round.
    honest-unavailable lane is what this host can pin; no GitHub
    hosted runner carries a GPU either — stays BLOCKED until owner
    hardware).
+
+---
+
+> **r411 reconciliation note (2026-12-02, part25 Phase 0):** this r406
+> snapshot is the part23 record and stands as such. Rounds r407–r410
+> (part24: the v1.2.276 release ladder, the AMR-ML lanes, the G-7/G-8/G-9
+> lanes, source 1.2.277→1.2.279) post-date it. Current truth:
+> `ROUND_411_BASELINE_AND_RESULTS.md` + `worklog.md`. The published
+> release remains v1.2.276 (re-verified via API at r411).

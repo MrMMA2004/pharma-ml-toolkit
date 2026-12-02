@@ -223,3 +223,11 @@ r406 — the collection imported + manifest-guarded + routed (the
   half; the version pin holds the line meanwhile).
 - P3 — the 19 "other" reviewable duplicate groups (census §2.2) remain
   case-by-case candidates for a future consolidation batch.
+
+---
+
+> **r411 reconciliation note (2026-12-02, part25 Phase 0):** this r396
+> standing layer predates part23 Stages A–E and the part24 lanes; several
+> of its gap rows have since closed (the per-row evidence lives in
+> `worklog.md` r397–r410). The current gap/traceability truth is the
+> R01–R25 matrix in `ROUND_411_BASELINE_AND_RESULTS.md`.

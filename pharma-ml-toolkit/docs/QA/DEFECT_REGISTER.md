@@ -114,3 +114,12 @@ own gates: tsc 0 + vitest 796/796 (no frontend changes this round).
 
 No new defects seeded by Stage E (the ECC manifest + routing suites
 green at import; the census classes all dispositioned).
+
+---
+
+> **r411 reconciliation note (2026-12-02, part25 Phase 0):** D-4/D-5's
+> "compile-blocked" status is superseded — the release ladder compiled
+> and tested the Rust host green on windows-2022 (runs `46811710943` /
+> `46819855953`; the RELEASE_BLOCKERS r408 B-1 clearing). No open defect
+> rows remain in this register; new defects register per part25's phase
+> program with fail-first evidence.

@@ -460,3 +460,15 @@ terminal fix, 126/126 post). No assertion was weakened, no failing test
 deleted (§7 rule).
 
 — reported round 342 (the 134th recorded run).
+
+---
+
+> **r411 reconciliation note (2026-12-02, part25 Phase 0):** the current
+> executed set: r410 — api rc=0 616 s, doctests rc=0 93 s, vitest
+> 807/807 over 119 files, collection 9,113 (8,182 + 931), mypy 331
+> clean, tsc 0; r411 (this round, bounded baseline) — chunk-m-p rc=0
+> 117 s, chunk-r-z rc=0 354 s (both r410 re-run-ledger rides closed),
+> census 9,113 exact, doctests rc=0, mypy 331 clean, ruff green after
+> the mode drill + one EXE001 source fix, web re-verification green
+> (GET / 200, zip-size API exact, zero panics). vitest/tsc not re-run
+> (no frontend change). Full ledger: `ROUND_411_BASELINE_AND_RESULTS.md` §4.

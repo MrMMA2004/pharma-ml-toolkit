@@ -1937,3 +1937,11 @@ every row from DS-1 through VIZ-5 executed end-to-end over the REAL
 engines, each with its own acceptance pins, honest-refusal lanes, and
 drift guards. No next row — the continuation instruction has no
 further rows to execute.
+
+---
+
+> **r411 reconciliation note (2026-12-02, part25 Phase 0):** completion
+> re-verified live — all 42 rows Implemented, closed r394/v1.2.265, "No
+> next row". This roadmap is COMPLETE and retired from the per-round
+> form; the forward program is part25's phase sequence
+> (`ROUND_411_BASELINE_AND_RESULTS.md`).

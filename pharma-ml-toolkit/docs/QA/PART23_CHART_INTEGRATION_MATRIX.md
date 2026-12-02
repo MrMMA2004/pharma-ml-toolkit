@@ -152,3 +152,9 @@ inline affinity profile (closed — real bar chart beside the table); the evalua
 charts existed but answered no click (closed — the §5.3 contract); the Grid Box 3D
 viewer rendered blank without receptor atoms (closed — §4.1's box-renders-always rule
 + the WebGL fallback).
+
+---
+
+> **r411 reconciliation note (2026-12-02, part25 Phase 0):** no
+> chart-contract changes since Stage C (r404) — part24 touched no chart
+> lanes. The matrix stands as the current chart contract of record.

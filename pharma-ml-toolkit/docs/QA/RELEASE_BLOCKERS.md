@@ -59,3 +59,11 @@ register.
 
 — reconciled round 408 at the part24 baseline (`4f0b6eac` → this
 round's tree).
+
+---
+
+> **r411 reconciliation note (2026-12-02, part25 Phase 0):** verdict
+> re-verified live — `releases/latest` = v1.2.276, five assets, no
+> re-publish since r408's reconciliation. B-4 (certificate), B-5
+> (PySide6 retirement by design), B-6 (low-disk lane) and the
+> owner-desktop legs remain the honest residue.
