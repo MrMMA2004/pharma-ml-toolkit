@@ -127,6 +127,58 @@ def _worker_death_exceptions() -> tuple[type[BaseException], ...]:
 _WORKER_DEATH = _worker_death_exceptions()
 
 
+def _available_memory_probe() -> tuple[int, int] | None:
+    """``(available_bytes, total_bytes)`` from psutil, or ``None`` when
+    the instrument is absent (part25 Phase 2 item 16 — the evidence the
+    worker-death forensics classify on)."""
+    try:
+        import psutil
+    except ImportError:  # pragma: no cover -- psutil is a pinned dep
+        return None
+    mem = psutil.virtual_memory()
+    return int(mem.available), int(mem.total)
+
+
+def _peak_rss_bytes() -> int | None:
+    """The MAIN-process memory high-water mark in bytes
+    (``resource.ru_maxrss``), or ``None`` where the platform does not
+    provide the instrument.  Honestly scoped: loky/joblib worker
+    pools are separate processes — this mark does NOT see them (the
+    sampled mark below is the companion that does, at one instant)."""
+    try:
+        import resource
+    except ImportError:  # pragma: no cover -- Windows has no resource
+        return None
+    peak = getattr(resource.getrusage(resource.RUSAGE_SELF), "ru_maxrss", 0)
+    if not peak:
+        return None
+    # Linux reports KiB; macOS reports bytes.
+    import sys
+
+    return int(peak if sys.platform == "darwin" else peak * 1024)
+
+
+def _sampled_rss_bytes() -> int | None:
+    """One post-fit RSS sample: this process plus its live children
+    (the loky pool is visible here), or ``None`` without psutil.  A
+    SAMPLE at fit end, not a peak — labeled as such in the report."""
+    try:
+        import psutil
+    except ImportError:  # pragma: no cover -- psutil is a pinned dep
+        return None
+    try:
+        proc = psutil.Process()
+        total = int(proc.memory_info().rss)
+        for child in proc.children(recursive=True):
+            try:
+                total += int(child.memory_info().rss)
+            except psutil.Error:  # pragma: no cover -- raced exit
+                continue
+        return total
+    except psutil.Error:  # pragma: no cover -- raced exit
+        return None
+
+
 def _translate_worker_death(exc: BaseException, n_jobs: int) -> ModelError:
     """Turn a raw worker termination into the typed, actionable error.
 
@@ -134,11 +186,41 @@ def _translate_worker_death(exc: BaseException, n_jobs: int) -> ModelError:
     message ride the chain (``raise ... from exc``), the guidance names
     the three real retry levers, and the parallelism setting that was
     in effect is reported so the user can correlate cause and lever.
+
+    part25 Phase 2 item 16 — the two mechanisms are separated by
+    EVIDENCE, not guessed: an available-memory probe at translation
+    time classifies the death (a hint riding the message, never a
+    verdict), and when the probe is unavailable the message says so
+    instead of inventing a branch.  No automatic retry exists: the
+    sequential lever stays the user's explicit choice (identical
+    ``random_state``/params by construction — the caller resubmits the
+    same configuration).
     """
+    probe = _available_memory_probe()
+    if probe is None:
+        forensics = (
+            "memory probe unavailable (psutil not importable) -- cannot "
+            "separate memory pressure from a native-library crash"
+        )
+    else:
+        available, total = probe
+        if total > 0 and available < 0.10 * total:
+            forensics = (
+                f"evidence at translation time: {available:,} of "
+                f"{total:,} bytes available -- memory-pressure is the "
+                "likely cause (OOM kill); a native-library crash is "
+                "the less likely branch"
+            )
+        else:
+            forensics = (
+                f"evidence at translation time: {available:,} of "
+                f"{total:,} bytes available -- memory pressure at "
+                "translation time: low; a native-library crash or an "
+                "external kill is the more likely branch"
+            )
     return ModelError(
         f"the parallel training workers were terminated by the operating "
-        f"system mid-fit (the usual cause is excessive memory use, a "
-        f"native-library crash is rarer; original error: "
+        f"system mid-fit ({forensics}; original error: "
         f"{type(exc).__name__}: {exc}). Retry levers, in order of "
         f"effectiveness: train with n_jobs=1 (sequential execution, "
         f"identical results, longer wall-clock), reduce the number of "
@@ -179,7 +261,13 @@ class TrainingResult:
         worker counts, the estimator-internal parameter the policy
         set (``n_jobs`` / ``thread_count``), the native-thread budget
         applied during the fit, and the memory advisory — the clamp
-        is never silent.
+        is never silent.  part25 Phase 2 item 13 extends the report
+        with the task's resource facts (``cpu_cores``, ``matrix_bytes``,
+        ``matrix_kind``, ``matrix_dtype``, ``folds``) and the memory
+        high-water marks (``peak_rss_bytes`` — the main-process
+        ru_maxrss, the loky pool invisible to it; ``sampled_rss_bytes``
+        — one post-fit RSS sample over the process plus its live
+        children; ``None`` where the platform lacks the instrument).
     """
 
     model: Any
@@ -505,6 +593,14 @@ def train_model(
         cv_mean, cv_std = float(cv_scores.mean()), float(cv_scores.std())
     else:
         cv_mean = cv_std = None
+
+    # part25 Phase 2 item 13 — the memory high-water marks, honestly
+    # scoped: the main-process peak (ru_maxrss) plus one post-fit RSS
+    # sample over the process AND its live children (the loky pool is
+    # only visible in the sample).  ``None`` when the platform lacks
+    # the instrument — never a fabricated number.
+    parallelism_advisory["peak_rss_bytes"] = _peak_rss_bytes()
+    parallelism_advisory["sampled_rss_bytes"] = _sampled_rss_bytes()
 
     return TrainingResult(
         model=fitted,

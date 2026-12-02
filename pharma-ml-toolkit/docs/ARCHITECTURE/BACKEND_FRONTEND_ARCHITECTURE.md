@@ -79,3 +79,10 @@ structural view above it.
 5. The skill layers (skills/, .agents/skills/) are agent-facing
    documentation/tooling — never shipped in release zips, never imported
    by application code.
+
+## r412 note (part25 Phase 1)
+
+The end-to-end lane-level trace (UI → typed client → route → domain →
+JobManager → artifact → export, with verified file:line evidence) now
+lives in `DATA_FLOW.md` (same directory). The drift guards named under
+"The contracts between layers" were re-run green at r412 (14/14, rc=0).

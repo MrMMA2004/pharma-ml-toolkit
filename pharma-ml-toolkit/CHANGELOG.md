@@ -1,3 +1,41 @@
+## [1.2.280] — 2026-12-02 — round 412 (MASTER_PROMPT part25 Phases 1+2: the data-flow doc + the ML worker-termination lanes)
+
+- **Phase 1 (architecture)**: `docs/ARCHITECTURE/DATA_FLOW.md` — the
+  end-to-end lane trace (UI → typed client → FastAPI route → domain
+  service → JobManager → result/artifact → visualization/export) with
+  live-verified file:line evidence for the ML-training, dataset-upload
+  and figure lanes; the OpenAPI ↔ TypeScript drift guards re-run green
+  (14/14, rc=0); items 7–10 verified (science stays in
+  `pharmaml/<domain>/`, no file moves, the two programs stay separate).
+- **Phase 2 item 11 (the reproduction)**: the user's reported settings
+  class (`n_jobs=14`, CV, HPO on) reproduced on a seeded fixture across
+  random-forest/extra-trees/XGBoost/LightGBM/CatBoost — the honest
+  limitation (the original dataset/configuration absent from the repo)
+  recorded in the test module and the round doc.
+- **Phase 2 item 13 (telemetry)**: every training run's `parallelism`
+  report now carries `cpu_cores`, `matrix_bytes`, `matrix_kind`
+  (dense/sparse), `matrix_dtype`, `folds`, and the memory high-water
+  marks `peak_rss_bytes` (main-process ru_maxrss — the loky pool is
+  invisible to it) and `sampled_rss_bytes` (one post-fit RSS sample
+  over the process plus its live children); `None` where the platform
+  lacks the instrument, never a fabricated number.
+- **Phase 2 item 16 (forensics)**: the worker-death translation now
+  separates OOM from native-crash/external-kill by EVIDENCE — an
+  available-memory probe at translation time classifies the death and
+  the hint rides the message ("memory probe unavailable" when psutil
+  is absent); no automatic retry exists — the sequential lever stays
+  the user's explicit choice with identical seed/params.
+- **Phase 2 item 17 (stress)**: 13 new regression tests
+  (`tests/test_ml_parallelism_reproduction.py`) — telemetry fields,
+  the five-family internal-parameter application (user pins win), the
+  native-thread budget at 14 workers, the forensic classification
+  branches, and the n_jobs=14/CV=3/HPO reproduction lanes; the
+  neighboring pin suites stay green (69 tests, rc=0), the contract
+  guard stays green (additive free-form keys), ruff/mypy clean.
+- The pen-test run `46921860735` still `in_progress` at round close —
+  **NOT TESTED**, rides the next round. **NO release/tag** (the part25
+  rule; v1.2.276 stands).
+
 ## [1.2.279] — 2026-12-02 — round 410 (MASTER_PROMPT part24 closed out: the Batch-6 G-8 audit + the Batch-7/8 ledger)
 
 - **The G-8 keyboard-only accessibility audit of the new AMR

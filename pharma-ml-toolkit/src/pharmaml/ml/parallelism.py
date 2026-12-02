@@ -83,7 +83,33 @@ def _virtual_memory_available() -> int | None:
 def _matrix_bytes(X: pd.DataFrame | Any) -> int:
     if isinstance(X, pd.DataFrame):
         return int(X.memory_usage(deep=True).sum())
+    sparse = getattr(X, "format", None)  # scipy.sparse matrices/csr_matrix
+    if sparse is not None and hasattr(X, "data"):
+        parts = [X.data.nbytes]
+        for attr in ("indices", "indptr"):
+            value = getattr(X, attr, None)
+            if value is not None:
+                parts.append(value.nbytes)
+        return int(sum(parts))
     return int(getattr(X, "nbytes", 0))
+
+
+def _matrix_kind(X: pd.DataFrame | Any) -> str:
+    """``'sparse'`` for scipy.sparse containers, ``'dense'`` otherwise."""
+    return "sparse" if getattr(X, "format", None) is not None else "dense"
+
+
+def _matrix_dtype(X: pd.DataFrame | Any) -> str | None:
+    """The primary dtype of the feature matrix (honestly ``None`` when
+    no single dtype describes it)."""
+    dtype = getattr(X, "dtype", None)
+    if dtype is not None:
+        return str(dtype)
+    if isinstance(X, pd.DataFrame):
+        dtypes = {str(dt) for dt in X.dtypes}
+        if len(dtypes) == 1:
+            return dtypes.pop()
+    return None
 
 
 def resolve_training_parallelism(
@@ -103,16 +129,26 @@ def resolve_training_parallelism(
     """
     workers = 1 if requested == 0 else requested
     est_workers = workers
-    if requested == -1:
-        import os
+    import os
 
+    if requested == -1:
         est_workers = os.cpu_count() or 1
+    matrix = _matrix_bytes(X)
     advisory: dict[str, Any] = {
         "requested": requested,
         "executed": est_workers,
         "reason": None,
         "estimated_bytes": None,
         "available_bytes": None,
+        # part25 Phase 2 item 13 — the resource facts of THIS task:
+        # the core count, the matrix footprint/kind/dtype, and the
+        # fold count the memory estimate used (never a reason to
+        # reduce folds).
+        "cpu_cores": os.cpu_count() or 1,
+        "matrix_bytes": matrix,
+        "matrix_kind": _matrix_kind(X),
+        "matrix_dtype": _matrix_dtype(X),
+        "folds": max(1, int(cv)),
     }
     available = _virtual_memory_available()
     if available is None:
@@ -121,7 +157,6 @@ def resolve_training_parallelism(
         )
         return workers, advisory
     advisory["available_bytes"] = available
-    matrix = _matrix_bytes(X)
     # CV folds multiply the pipeline buffers inside each worker lane
     # (the folds run concurrently under joblib); the fold factor is
     # part of the estimate, never a reason to reduce folds.
