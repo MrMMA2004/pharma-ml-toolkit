@@ -38,14 +38,21 @@ softening, exactly as the reference implementation does:
     made.  See :data:`SA_SCORE_LIMITATIONS`.
 
 **Provenance of the fragment model**: the ~617-entry bit->score table
-is *not vendored* into this package.  It is read, on first use, from
-the ``fpscores.pkl.gz`` database that ships inside the RDKit wheel
+is *not vendored* into this package.  It is read, on first use, from the
+``fpscores.pkl.gz`` database that ships inside the RDKit wheel
 itself (``rdkit/Contrib/SA_Score/``) -- the same data file the official
-``sascorer.py`` Contrib script loads.  When the file is absent (an
-RDKit build without Contrib), a :class:`~pharmaml.exceptions.DependencyError`
-names the exact path that was tried.  The fingerprint generation uses
-RDKit's own ``rdFingerprintGenerator.GetMorganGenerator(radius=2)`` so
-bit ids match the model exactly.
+``sascorer.py`` Contrib script loads.  Since part25 Phase 4 the file is
+resolved and digest-verified by :mod:`pharmaml.chem.sa_score_data`: the
+lookup is relative to the ``rdkit`` package itself (identical in source,
+PyInstaller-frozen and installed-Tauri trees -- no ``_internal`` path is
+hardcoded), the bytes are SHA-256-checked against the official pin
+BEFORE the pickle is read, and a missing or modified file is a loud
+:class:`~pharmaml.exceptions.DependencyError` -- never a silent
+complexity-only fallback.  When the file is absent (an RDKit build
+without Contrib), the error names every path that was tried.  The
+fingerprint generation uses RDKit's own
+``rdFingerprintGenerator.GetMorganGenerator(radius=2)`` so bit ids match
+the model exactly.
 
 Public surface (part3 section 24.2-24.4):
 
@@ -82,16 +89,14 @@ True
 
 from __future__ import annotations
 
-import gzip
 import math
-import pickle
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
-from pathlib import Path
 from typing import Any
 
 import pandas as pd
 
+from pharmaml.chem.sa_score_data import fpscores_provenance, load_fragment_table
 from pharmaml.exceptions import DataValidationError, DependencyError
 from pharmaml.logger import get_logger
 
@@ -102,6 +107,7 @@ __all__ = [
     "SAScoreBatch",
     "SAScoreResult",
     "filter_by_sa",
+    "fpscores_provenance",
     "sa_score",
     "sa_score_frame",
     "sa_score_summary",
@@ -132,44 +138,38 @@ _RAW_MAX = 2.5
 #: Fragment-score floor for fingerprint bits missing from the model.
 _UNKNOWN_BIT_SCORE = -4.0
 
-#: Lazy caches: {bit_id: fragment score} and the loaded marker.
+#: Lazy cache: {bit_id: fragment score} and where it was loaded from.
 _FRAGMENT_SCORES: dict[int, float] | None = None
+_FRAGMENT_SOURCE: str | None = None
 
 
 def _fragment_scores() -> dict[int, float]:
-    """Load (and cache) the Ertl fragment model from the RDKit wheel.
+    """Load (and cache) the Ertl fragment model from the official database.
 
     The database is RDKit's own ``Contrib/SA_Score/fpscores.pkl.gz`` --
-    the gzip pickle the official ``sascorer.py`` reads.  The pickle is a
-    list of ``[score, bit_id, bit_id, ...]`` rows which this loader
-    flattens into the ``{bit_id: score}`` mapping the scorer needs.
+    the gzip pickle the official ``sascorer.py`` reads (a list of
+    ``[score, bit_id, bit_id, ...]`` rows flattened into the
+    ``{bit_id: score}`` mapping the scorer needs).  Resolution and the
+    SHA-256 gate live in :mod:`pharmaml.chem.sa_score_data` (part25
+    Phase 4): the file is located relative to the ``rdkit`` package, so
+    source, frozen and installed trees resolve identically, and the
+    pickle is read only after the bytes match the official pin.
     """
-    global _FRAGMENT_SCORES
+    global _FRAGMENT_SCORES, _FRAGMENT_SOURCE
     if _FRAGMENT_SCORES is not None:
         return _FRAGMENT_SCORES
     try:
-        import rdkit
+        import rdkit  # noqa: F401 - presence check for the install hint
     except ImportError as exc:
         raise DependencyError(
             "RDKit is required for SA scoring. From the toolkit package root, run: "
             "python -m pip install -e '.[chem]'"
         ) from exc
-    data_path = Path(rdkit.__file__).parent / "Contrib" / "SA_Score" / "fpscores.pkl.gz"
-    if not data_path.exists():
-        raise DependencyError(
-            "The RDKit Contrib SA_Score database was not found at "
-            f"'{data_path}'. This RDKit build ships without the Contrib "
-            "tree; install the full 'rdkit' wheel to enable SA scoring."
-        )
-    with gzip.open(data_path, "rb") as handle:
-        rows = pickle.load(handle)
-    table: dict[int, float] = {}
-    for row in rows:
-        score = float(row[0])
-        for bit in row[1:]:
-            table[int(bit)] = score
+    table = load_fragment_table()
+    located = fpscores_provenance()["located"]
+    _FRAGMENT_SOURCE = str(located["path"]) if located else None
     _FRAGMENT_SCORES = table
-    _LOG.debug("loaded %d SA fragment constants from %s", len(table), data_path)
+    _LOG.debug("loaded %d SA fragment constants from %s", len(table), _FRAGMENT_SOURCE)
     return table
 
 

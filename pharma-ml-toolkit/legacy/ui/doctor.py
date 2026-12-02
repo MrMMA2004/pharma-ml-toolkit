@@ -269,6 +269,48 @@ def _import_check(
     return Check(name, OK, f"{version}{f' -- {note}' if note else ''}")
 
 
+def check_sa_score_data() -> Check:
+    """part25 Phase 4 -- the SA Score database: located + digest-verified.
+
+    rdkit is optional for the Studio (its row above only warns), so a
+    missing database is a WARN in a source checkout; inside a frozen
+    bundle it is a FAIL (both packaging specs collect the official
+    ``Contrib/SA_Score/fpscores.pkl.gz`` and the build guard refuses to
+    freeze without it -- absence here means the bundle is broken).  A
+    MODIFIED file is always a FAIL: the scorer refuses to unpickle bytes
+    that do not match the official SHA-256 pin.
+    """
+    try:
+        from pharmaml.chem.sa_score_data import locate_fpscores
+    except Exception as exc:  # noqa: BLE001 - report whatever broke
+        return Check("SA score data", WARN, f"resolver unavailable ({type(exc).__name__})")
+    located = locate_fpscores()
+    if located is None:
+        if getattr(sys, "frozen", False):
+            return Check(
+                "SA score data", FAIL,
+                "fpscores.pkl.gz is missing from the frozen bundle",
+                "rebuild with packaging/windows/pharmaml.spec -- the build guard must pass",
+            )
+        return Check(
+            "SA score data", WARN,
+            "fpscores.pkl.gz not found -- SA scoring unavailable",
+            _pip("install rdkit"),
+        )
+    if not located.verified:
+        return Check(
+            "SA score data", FAIL,
+            f"integrity check failed (sha256 {located.sha256[:12]}..., "
+            f"{located.size_bytes} B) -- refusing to load it",
+            "reinstall the official rdkit wheel; a modified fpscores.pkl.gz is never loaded",
+        )
+    return Check(
+        "SA score data", OK,
+        f"official fpscores.pkl.gz ({located.source.value}, sha256 "
+        f"{located.sha256[:12]}...) verified",
+    )
+
+
 # -- assembly, formatting, exit -------------------------------------------
 
 
@@ -299,6 +341,7 @@ def collect_checks() -> list[Check]:
             "rdkit", "rdkit", warn=True, fix=_pip("install rdkit"),
             note="optional -- chemistry pages need it",
         ),
+        check_sa_score_data(),
         _import_check(
             "matplotlib", "matplotlib", warn=True, fix=_pip("install matplotlib"),
             note="optional -- report/export figures need it",

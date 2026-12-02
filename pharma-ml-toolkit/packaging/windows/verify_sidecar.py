@@ -10,6 +10,12 @@ pins), then exercises the live server:
 * ``GET /api/v1/health`` with the session token (expect 200);
 * the same request WITHOUT the token (expect 401/403 — the guard
   works in the frozen bundle too);
+* ``POST /api/v1/chemistry/sa-score`` with the reference molecules plus
+  an invalid SMILES (part25 Phase 4: the official RDKit
+  ``Contrib/SA_Score/fpscores.pkl.gz`` must have ridden the bundle —
+  aspirin/caffeine reproduce the source-tree values, the batch
+  accounts the invalid row, and the payload reports the database as
+  digest-verified; a bundle that lost the file answers 422 here);
 * a graceful SIGTERM-equivalent shutdown (CTRL_BREAK on Windows is
   the subprocess-equivalent of the tested SIGTERM path where the
   shutdown envelope reaches WS clients before close).
@@ -37,6 +43,16 @@ from pathlib import Path
 
 HANDSHAKE_PREFIX = "PHARMAML-READY "
 STARTUP_TIMEOUT_S = 180.0
+
+# part25 Phase 4 reference lane: the SMILES and the source-tree SA values
+# (tests/test_sa_score.py pins the same numbers against the official
+# sascorer.py on this stack); the tolerance absorbs the 3-decimal rounding.
+SA_REFERENCE = (
+    ("aspirin", "CC(=O)Oc1ccccc1C(=O)O", 1.580),
+    ("caffeine", "Cn1cnc2c1c(=O)n(C)c(=O)n2C", 2.298),
+)
+SA_INVALID = "not-a-smiles"
+SA_TOLERANCE = 0.01
 
 
 def main() -> int:
@@ -130,6 +146,59 @@ def main() -> int:
         else:
             print("FAIL: the unauthenticated probe was NOT refused",
                   file=sys.stderr)
+            return 1
+
+        # 2b. part25 Phase 4 -- SA scoring on the FROZEN sidecar (the
+        #     reference molecules, a batch with an invalid SMILES, and the
+        #     database provenance -- all through the live installed API).
+        sa_body = json.dumps(
+            {"smiles": [smiles for _, smiles, _ in SA_REFERENCE] + [SA_INVALID]}
+        ).encode("utf-8")
+        sa_req = urllib.request.Request(
+            f"{base}/api/v1/chemistry/sa-score",
+            data=sa_body,
+            method="POST",
+            headers={"X-Session-Token": token,
+                     "Content-Type": "application/json"},
+        )
+        try:
+            with urllib.request.urlopen(sa_req, timeout=120) as response:
+                sa = json.loads(response.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            print(
+                f"FAIL: frozen SA score lane answered {exc.code}: "
+                f"{exc.read().decode('utf-8', 'replace')[:300]} -- the "
+                "official fpscores.pkl.gz did not ride the bundle intact",
+                file=sys.stderr,
+            )
+            return 1
+        scores = [row.get("score") for row in sa.get("results", [])]
+        located = (sa.get("provenance") or {}).get("located") or {}
+        reference_ok = all(
+            scores[i] is not None and abs(scores[i] - expected) <= SA_TOLERANCE
+            for i, (_, _, expected) in enumerate(SA_REFERENCE)
+        )
+        if (
+            reference_ok
+            and sa.get("n_scored") == len(SA_REFERENCE)
+            and sa.get("n_invalid") == 1
+            and scores[len(SA_REFERENCE)] is None
+            and located.get("verified") is True
+        ):
+            print(
+                "OK sa-score (frozen): "
+                + ", ".join(
+                    f"{name}={scores[i]}" for i, (name, _, _) in enumerate(SA_REFERENCE)
+                )
+                + f", invalid=1, database={located.get('source')} "
+                f"sha256={str(located.get('sha256', ''))[:12]} verified"
+            )
+        else:
+            print(
+                "FAIL: the frozen SA score lane drifted from the reference "
+                f"values / accounting / provenance: {json.dumps(sa)[:400]}",
+                file=sys.stderr,
+            )
             return 1
 
         # 3. graceful shutdown: on Windows CTRL_BREAK_EVENT reaches the

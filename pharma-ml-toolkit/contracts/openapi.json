@@ -7834,6 +7834,51 @@
         "title": "RunComparisonRequest",
         "type": "object"
       },
+      "SAScoreRequest": {
+        "description": "``POST /chemistry/sa-score`` body (part25 Phase 4).\n\nThe score is synchronous (sub-millisecond per molecule once the\nfragment table has loaded); the batch cap keeps one request bounded.\n``min_sa``/``max_sa`` enable the part3 \u00a724.4 filter -- both ``None``\nmeans no filtering, and nothing is ever discarded: rejected rows\ncome back alongside the kept indices.",
+        "properties": {
+          "max_sa": {
+            "anyOf": [
+              {
+                "maximum": 10.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Sa"
+          },
+          "min_sa": {
+            "anyOf": [
+              {
+                "maximum": 10.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Sa"
+          },
+          "smiles": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Smiles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "smiles"
+        ],
+        "title": "SAScoreRequest",
+        "type": "object"
+      },
       "SampleRequest": {
         "properties": {
           "max_length": {
@@ -11011,6 +11056,50 @@
           }
         },
         "summary": "Frames Register",
+        "tags": [
+          "chemistry"
+        ]
+      }
+    },
+    "/api/v1/chemistry/sa-score": {
+      "post": {
+        "description": "Ertl-Schuffenhauer SA scores over the official RDKit fragment database.\n\nThe reference lane for the installed-app acceptance test (part25\nPhase 4: reference molecules, batch accounting and invalid SMILES\non the frozen/installed sidecar -- ``packaging/windows/\nverify_sidecar.py`` exercises exactly this route).  The payload\ncarries the method, the direction and the limitations copy, the\n\u00a724.4 filter's kept AND rejected indices, and the fragment\ndatabase's provenance (source, SHA-256, verified flag, license) so\nno interface can present a bare number or an unverified database.\nA missing or modified database is a typed 422 -- never a degraded\nscore.",
+        "operationId": "sa_score_route_api_v1_chemistry_sa_score_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SAScoreRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Sa Score Route Api V1 Chemistry Sa Score Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sa Score Route",
         "tags": [
           "chemistry"
         ]

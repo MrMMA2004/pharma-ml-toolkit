@@ -45,13 +45,20 @@ from pharmaml.chem.descriptor_catalog import (
     rdkit_descriptor_names,
     search_catalog,
 )
+from pharmaml.chem.sa_scoring import (
+    SA_SCORE_LIMITATIONS,
+    SA_SCORE_METHOD,
+    filter_by_sa,
+    fpscores_provenance,
+    sa_scores,
+)
 from pharmaml.chem.standardize import (
     canonicalize_tautomer,
     reinvent_standardize_smiles,
     require_rdkit_standardize,
 )
 from pharmaml.data import load_dataset
-from pharmaml.exceptions import DataValidationError
+from pharmaml.exceptions import DataValidationError, DependencyError
 
 from ..events import EventType
 from ..jobs import CancelledJob, JobManager
@@ -878,3 +885,87 @@ def frames_register(req: FramesRegisterRequest, request: Request) -> dict:
         store=store,
     )
     return {"mode": "job", "job": job.public()}
+
+
+# -- part25 Phase 4: Synthetic Accessibility scoring -----------------------
+
+
+class SAScoreRequest(BaseModel):
+    """``POST /chemistry/sa-score`` body (part25 Phase 4).
+
+    The score is synchronous (sub-millisecond per molecule once the
+    fragment table has loaded); the batch cap keeps one request bounded.
+    ``min_sa``/``max_sa`` enable the part3 §24.4 filter -- both ``None``
+    means no filtering, and nothing is ever discarded: rejected rows
+    come back alongside the kept indices.
+    """
+
+    smiles: list[str] = Field(min_length=1, max_length=500)
+    min_sa: float | None = Field(default=None, ge=1.0, le=10.0)
+    max_sa: float | None = Field(default=None, ge=1.0, le=10.0)
+
+    @field_validator("smiles")
+    @classmethod
+    def _bounded_rows(cls, value: list[str]) -> list[str]:
+        if any(len(s) > 2000 for s in value):
+            raise ValueError("each SMILES must be at most 2000 characters")
+        return value
+
+
+def _sa_statistics(scores: list[float]) -> dict[str, float] | None:
+    """Direction-aware statistics over the VALID subset only."""
+    if not scores:
+        return None
+    arr = np.asarray(scores, dtype=float)
+    return {
+        "min": round(float(arr.min()), 3),
+        "max": round(float(arr.max()), 3),
+        "mean": round(float(arr.mean()), 3),
+        "median": round(float(np.median(arr)), 3),
+        "std": round(float(arr.std(ddof=1)) if len(scores) > 1 else 0.0, 3),
+    }
+
+
+@router.post("/sa-score")
+def sa_score_route(req: SAScoreRequest) -> dict:
+    """Ertl-Schuffenhauer SA scores over the official RDKit fragment database.
+
+    The reference lane for the installed-app acceptance test (part25
+    Phase 4: reference molecules, batch accounting and invalid SMILES
+    on the frozen/installed sidecar -- ``packaging/windows/
+    verify_sidecar.py`` exercises exactly this route).  The payload
+    carries the method, the direction and the limitations copy, the
+    §24.4 filter's kept AND rejected indices, and the fragment
+    database's provenance (source, SHA-256, verified flag, license) so
+    no interface can present a bare number or an unverified database.
+    A missing or modified database is a typed 422 -- never a degraded
+    score.
+    """
+    try:
+        batch = sa_scores(req.smiles)
+        filtered = filter_by_sa(batch.results, min_sa=req.min_sa, max_sa=req.max_sa)
+        provenance = fpscores_provenance()
+    except (DataValidationError, DependencyError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    kept_ids = {id(r) for r in filtered.kept}
+    return {
+        "results": [r.as_dict() for r in batch.results],
+        "n_total": len(batch.results),
+        "n_scored": batch.n_scored,
+        "n_invalid": batch.n_invalid,
+        "filter": {
+            "min_sa": req.min_sa,
+            "max_sa": req.max_sa,
+            "active": req.min_sa is not None or req.max_sa is not None,
+            "kept_indices": [i for i, r in enumerate(batch.results) if id(r) in kept_ids],
+            "rejected_indices": [
+                i for i, r in enumerate(batch.results) if id(r) not in kept_ids
+            ],
+        },
+        "statistics": _sa_statistics(batch.valid_scores),
+        "method": SA_SCORE_METHOD,
+        "direction": "lower = estimated easier to synthesise",
+        "limitations": SA_SCORE_LIMITATIONS,
+        "provenance": provenance,
+        "elapsed_seconds": batch.elapsed_seconds,
+    }

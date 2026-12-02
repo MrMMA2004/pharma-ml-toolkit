@@ -45,6 +45,16 @@ BUNDLED_ENGINE_SHA256 = {
 }
 BUNDLED_ENGINE_MACHINE = {"vina.exe": 0x8664, "autogrid4.exe": 0x14C, "autodock4.exe": 0x14C}
 
+# part25 Phase 4: the official RDKit Contrib SA_Score database the frozen
+# bundle MUST carry (the resolver's rdkit.__file__ math depends on the
+# file sitting under the rdkit package dir).  Mirrors
+# pharmaml/chem/sa_score_data.py's KNOWN_FSCORES; static check 8 trues it.
+SA_FSCORES_NAME = "fpscores.pkl.gz"
+SA_FSCORES_BUNDLE_REL = Path("rdkit") / "Contrib" / "SA_Score" / SA_FSCORES_NAME
+SA_FSCORES_SHA256 = {
+    "10dcef9340c873e7b987924461b0af5365eb8dd96be607203debe8ddf80c1e73": 3_848_394,
+}
+
 SECRET_PATTERNS = (
     re.compile(rb"github_pat_[A-Za-z0-9_]{20,}"),
     re.compile(rb"ghp_[A-Za-z0-9]{20,}"),
@@ -247,6 +257,44 @@ def validate_static() -> int:
     else:
         r.ok(f"all {len(pins)} pinned runtime packages import in this venv")
 
+    # 8. part25 Phase 4 -- the SA Score database: both specs call the
+    #    build guard + collect its row, the guard's row targets the
+    #    rdkit package dir, and this file's pin table mirrors the
+    #    source's KNOWN_FSCORES (the engines-table precedent).
+    for spec_name in ("pharmaml.spec", "pharmaml_backend.spec"):
+        text = (SPEC_DIR / spec_name).read_text(encoding="utf-8")
+        if "build_guard()" in text and "*_sa_score_datas," in text:
+            r.ok(f"{spec_name} guards + collects the SA Score database")
+        else:
+            r.fail(f"{spec_name} lost the SA Score build guard / data row")
+    data_src = (TOOLKIT / "src" / "pharmaml" / "chem" / "sa_score_data.py").read_text(
+        encoding="utf-8"
+    )
+    src_pins = {
+        m.group(1): int(m.group(2))
+        for m in re.finditer(r'sha256="([0-9a-f]{64})",\s*size_bytes=([\d_]+)', data_src)
+    }
+    if src_pins and src_pins == SA_FSCORES_SHA256:
+        r.ok("SA Score pin table mirrors sa_score_data.py")
+    else:
+        r.fail("SA Score pin table DRIFTED from sa_score_data.py (update this script)")
+    sys.path.insert(0, str(TOOLKIT / "src"))
+    try:
+        from pharmaml.chem.sa_score_data import FSCORES_BUNDLE_DEST, build_guard
+    except Exception as exc:  # noqa: BLE001 - the probe reports any failure
+        r.fail(f"sa_score_data import failed: {type(exc).__name__}: {exc}")
+    else:
+        try:
+            rows = build_guard()
+        except SystemExit as exc:
+            r.fail(f"SA Score build guard refuses this environment: {exc}")
+        else:
+            dests = {dest for _, dest in rows}
+            if rows and dests == {FSCORES_BUNDLE_DEST}:
+                r.ok(f"SA Score build guard passes (row -> {FSCORES_BUNDLE_DEST})")
+            else:
+                r.fail(f"SA Score build guard returned unexpected rows: {rows}")
+
     print(f"== static: {r.checks - len(r.failures)}/{r.checks} checks passed")
     return 1 if r.failures else 0
 
@@ -303,6 +351,20 @@ def validate_dist(dist: Path, frozen_smoke: bool) -> int:
             r.fail(f"frozen engine {name} sha drift ({got[:12]})")
         else:
             r.ok(f"frozen engine {name} sha-pinned ({got[:12]})")
+
+    # part25 Phase 4 -- the SA Score database landed under the rdkit
+    # package dir with the pinned digest (chem.sa_score_data resolves it
+    # relative to rdkit.__file__, so this exact location is load-bearing).
+    sa_file = internal / SA_FSCORES_BUNDLE_REL
+    if not sa_file.is_file():
+        r.fail(f"SA Score database missing from the bundle: {sa_file}")
+    else:
+        got = sha256_file(sa_file)
+        size = sa_file.stat().st_size
+        if SA_FSCORES_SHA256.get(got) == size:
+            r.ok(f"SA Score database sha-pinned at {SA_FSCORES_BUNDLE_REL} ({got[:12]})")
+        else:
+            r.fail(f"SA Score database sha/size drift ({got[:12]}, {size} B)")
 
     # dev/test leakage + secrets (part9 §12/§15):
     leaked = [

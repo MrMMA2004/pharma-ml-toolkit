@@ -1,3 +1,56 @@
+## [1.2.282] — 2026-12-03 — round 414 (MASTER_PROMPT part25 Phase 4: the RDKit SA Score database, packaged + pinned)
+
+- **The rollback recovery first**: the sandbox wiped the repo layer to
+  the round-186 commit (no remote, no credential file), the venv's
+  rdkit, the root `dist-archive/` home and the offsite. PAT re-spliced
+  (masked, 600-mode), `origin` re-added, a mixed reset proved the
+  working tree byte-identical to `origin/main` (`5fbaa19c`, the r413
+  fix-2 pass the 04:30 cron had pushed in its own session), the homes
+  restored (offsite rebuilt from the surviving zips — 10, not 44),
+  the venv repaired in the foreground, the dev daemon up.
+- **Item 25 — the data file with provenance + SHA-256**:
+  `pharmaml/chem/sa_score_data.py` pins the official
+  `rdkit/Contrib/SA_Score/fpscores.pkl.gz` bytes (`10dcef9340c8…`,
+  3,848,394 B, rdkit 2026.9.1 PyPI wheel) and carries the upstream
+  path, the Ertl & Schuffenhauer citation, the Contrib authors and the
+  BSD-3-Clause license; `fpscores_provenance()` reports the live
+  resolution (path, source, size, digest, verified, matched pin).
+- **Item 26 — never unpickle untrusted input**: the SINGLE unpickle
+  site (`load_fragment_table`) checks the digest FIRST; a modified file
+  is a loud `DependencyError` naming the digest it saw — a test pins
+  that `pickle.load` never runs on such bytes. No silent complexity-only
+  fallback exists anywhere on the path.
+- **Item 27 — one resolver for source, frozen and installed trees**:
+  the file is located relative to the `rdkit` package directory
+  (`rdkit.__file__` math) — identical in a checkout, a PyInstaller
+  onedir bundle and the installed Tauri sidecar; `_internal` is never
+  hardcoded (test-pinned). An explicit `PHARMAML_SA_FSCORES` override is
+  digest-verified exactly like the wheel's copy.
+- **Item 28 — the build fails loudly**: both packaging specs call
+  `build_guard()` before their datas list and consume its row
+  (`rdkit/Contrib/SA_Score`); the guard exits the build when the file
+  is absent or not the official bytes. `packaging_validation.py` grew
+  four static checks (31/31) and one dist check (the landed file's
+  sha+size).
+- **Item 29 — the reference lane**: `POST /api/v1/chemistry/sa-score`
+  (aspirin 1.580 / ethanol 1.980 / caffeine 2.298; batch order +
+  canonical SMILES; invalid rows accounted with `score: null`; the
+  filter's kept AND rejected indices; statistics over the valid subset;
+  method/direction/limitations; provenance; missing or untrusted
+  database = typed 422). `verify_sidecar.py` leg 2b exercises the same
+  route on the frozen / INSTALLED sidecar; the Studio doctor gained
+  `check_sa_score_data`; the Tauri frontend client gained `saScoreApi`.
+- **The frozen proof on Linux**: `tools/freeze_sa_score_probe.py --all`
+  built a real onedir from the specs' own guarded row and scored from
+  inside it — the file landed under the frozen rdkit package directory,
+  verified, reference values reproduced — **PASS 7/7**, evidence
+  `packaging/windows/evidence/freeze-sa-score-r414.json`. The installed
+  Windows app stays **NOT TESTED** here (rides the Windows CI lanes).
+- Gates: 44 new backend tests + 3 vitest (814/814 over 121 files);
+  contract **194 paths / 148 schemas** (pins trued); ten-chunk gate
+  green; tsc 0; ruff/mypy clean; the twelve-carrier bump 1.2.281 →
+  1.2.282. NO release/tag (the part25 rule; v1.2.276 stands).
+
 ## [1.2.281] — 2026-12-02 — round 413 (MASTER_PROMPT part25 Phase 3: explicit descriptors/fingerprints + the leakage-safe Top-K lane)
 
 - **The r412 CI repair first** (run 46955845248's Studio-frontend guard

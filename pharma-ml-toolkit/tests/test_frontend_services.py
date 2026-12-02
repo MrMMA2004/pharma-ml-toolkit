@@ -416,6 +416,10 @@ def test_chemistry_rest_surface_covered() -> None:
         # 46964397806's Studio-frontend guard step).
         "/api/v1/chemistry/descriptor-catalog": {"GET"},
         "/api/v1/chemistry/descriptor-estimate": {"POST"},
+        # part25 Phase 4 (r414): the SA-score reference lane over the
+        # official RDKit fpscores database (the installed-sidecar
+        # acceptance leg in packaging/windows/verify_sidecar.py).
+        "/api/v1/chemistry/sa-score": {"POST"},
     }
     assert backend == expected, f"the backend chemistry routes moved: {backend}"
 

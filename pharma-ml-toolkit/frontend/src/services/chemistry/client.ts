@@ -45,6 +45,7 @@ type DescriptorsRequest = components["schemas"]["DescriptorsRequest"];
 type FingerprintsRequest = components["schemas"]["FingerprintsRequest"];
 type StandardizeRequestDto = components["schemas"]["StandardizeRequest"];
 type FramesRegisterRequestDto = components["schemas"]["FramesRegisterRequest"];
+type SAScoreRequestDto = components["schemas"]["SAScoreRequest"];
 
 /** The descriptor engine's own request cap (chemistry.py's max_length). */
 export const CHEMISTRY_MAX_SMILES = 500;
@@ -624,5 +625,78 @@ export const catalogApi = {
       estimated_bytes: Number(raw["estimated_bytes"]),
       note: String(raw["note"] ?? ""),
     };
+  },
+};
+
+/** One scored row of the SA batch (mirrors pharmaml.chem.sa_scoring.SAScoreResult). */
+export interface SAScoreRow {
+  smiles: string;
+  score: number | null;
+  valid: boolean;
+  error: string | null;
+  canonicalSmiles: string | null;
+  method: string;
+  direction: string;
+}
+
+/** The fragment database's live resolution (part25 Phase 4 provenance). */
+export interface SAScoreDatabase {
+  path: string;
+  source: "rdkit-wheel" | "env-override" | string;
+  size_bytes: number;
+  sha256: string;
+  verified: boolean;
+  matched_pin: string | null;
+}
+
+export interface SAScoreResponse {
+  results: SAScoreRow[];
+  n_total: number;
+  n_scored: number;
+  n_invalid: number;
+  filter: {
+    min_sa: number | null;
+    max_sa: number | null;
+    active: boolean;
+    kept_indices: number[];
+    rejected_indices: number[];
+  };
+  statistics: Record<string, number> | null;
+  method: string;
+  direction: string;
+  limitations: string;
+  provenance: {
+    file: string;
+    path: string;
+    upstream: string;
+    license: string;
+    known_sha256: string[];
+    located: SAScoreDatabase | null;
+  };
+  elapsed_seconds: number;
+}
+
+/**
+ * part25 Phase 4 -- Synthetic Accessibility scoring over the official
+ * RDKit Contrib SA_Score database.  The backend refuses to score when the
+ * database is missing or fails its SHA-256 pin (a typed 422, never a
+ * degraded estimate), so a resolved response always carries
+ * `provenance.located.verified === true`.
+ */
+export const saScoreApi = {
+  async score(
+    smiles: readonly string[],
+    bounds?: { minSa?: number; maxSa?: number },
+  ): Promise<SAScoreResponse> {
+    const request: SAScoreRequestDto = {
+      smiles: [...smiles],
+      ...(bounds?.minSa !== undefined ? { min_sa: bounds.minSa } : {}),
+      ...(bounds?.maxSa !== undefined ? { max_sa: bounds.maxSa } : {}),
+    };
+    const raw = (await api.post("/api/v1/chemistry/sa-score", request)) as Record<
+      string,
+      unknown
+    >;
+    return raw as unknown as SAScoreResponse;
   },
 };

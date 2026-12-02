@@ -26,6 +26,7 @@ the toolkit root) — reproducible from any checkout, no
 developer-specific absolute paths.
 """
 
+import sys
 from pathlib import Path
 
 from PyInstaller.utils.hooks import (
@@ -86,6 +87,19 @@ hiddenimports = [
     "uvicorn.lifespan.on",
 ]
 
+# part25 Phase 4 -- the official RDKit Contrib SA_Score fragment database
+# (fpscores.pkl.gz).  PyInstaller ships NO rdkit hook that collects
+# Contrib/, so without this row the frozen app's SA scoring dies with
+# DependencyError.  build_guard() FAILS THE BUILD when the file is absent
+# or is not the official bytes (a silent complexity-only fallback is
+# forbidden); the row lands the file under rdkit/Contrib/SA_Score so
+# pharmaml.chem.sa_score_data's rdkit.__file__-relative resolver finds it
+# in the frozen tree exactly as in source -- no hardcoded _internal path.
+sys.path.insert(0, str(TOOLKIT / "src"))
+from pharmaml.chem.sa_score_data import build_guard  # noqa: E402
+
+_sa_score_datas = build_guard()
+
 datas = [
     # the engines' pinned AutoDock trio (docking routes locate them
     # through Path(__file__).parents[1] / "engines" — the datas
@@ -103,6 +117,8 @@ datas = [
     (str(TOOLKIT / "VERSION"), "."),
     # meeko's forcefield/verification data (docking preparation).
     *collect_data_files("meeko"),
+    # part25 Phase 4: the official SA Score database (guarded above).
+    *_sa_score_datas,
 ]
 
 binaries = [

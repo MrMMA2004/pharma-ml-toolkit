@@ -1,0 +1,31 @@
+{
+  "frozen": true,
+  "meipass": "/tmp/freeze-sa-score/dist/sa-probe/_internal",
+  "rdkit_dir": "/tmp/freeze-sa-score/dist/sa-probe/_internal/rdkit",
+  "scores": {
+    "aspirin": 1.58,
+    "ethanol": 1.98,
+    "caffeine": 2.298
+  },
+  "n_scored": 3,
+  "n_invalid": 1,
+  "invalid_score": null,
+  "located": {
+    "path": "/tmp/freeze-sa-score/dist/sa-probe/_internal/rdkit/Contrib/SA_Score/fpscores.pkl.gz",
+    "source": "rdkit-wheel",
+    "size_bytes": 3848394,
+    "sha256": "10dcef9340c873e7b987924461b0af5365eb8dd96be607203debe8ddf80c1e73",
+    "verified": true,
+    "matched_pin": "rdkit 2026.9.1 (PyPI wheel, rdkit-pypi build)"
+  },
+  "checks": {
+    "probe_ran_frozen": true,
+    "rdkit_dir_inside_bundle": true,
+    "database_under_rdkit_package_dir": true,
+    "digest_verified": true,
+    "source_is_rdkit_wheel": true,
+    "reference_values": true,
+    "invalid_accounted": true
+  },
+  "verdict": "PASS"
+}

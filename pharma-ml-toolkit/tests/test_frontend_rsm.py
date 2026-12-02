@@ -104,7 +104,7 @@ def test_the_contract_carries_the_seven_new_paths() -> None:
     # rl-optimize path); 152 -> 153 by the r385 GEN-4 mcts-optimize path
     # 153 -> 155 by the r385 sixth 3-item set (the DOCK-2 campaign pair: the
     # POST /api/v1/docking/campaign run path + the GET census read path)
-    assert len(paths) == 193, f"the contract drifted: {len(paths)} paths "  # trued r413: +3 the part25 Phase-3 lanes (190 at r410); trued r410: +2 the part24 Batch-1 G-7/G-9 lanes (188 at r409); trued r409: +3 the part24 Batch-5 AMR ML lanes (185 at r408); trued r403: +2 the part23 Stage-B pair (the /docking/import multipart + the /ml/report PDF lane; 170 at r402)
+    assert len(paths) == 194, f"the contract drifted: {len(paths)} paths "  # trued r414: +1 the part25 Phase-4 chemistry/sa-score POST (193 at r413); trued r413: +3 the part25 Phase-3 lanes (190 at r410); trued r410: +2 the part24 Batch-1 G-7/G-9 lanes (188 at r409); trued r409: +3 the part24 Batch-5 AMR ML lanes (185 at r408); trued r403: +2 the part23 Stage-B pair (the /docking/import multipart + the /ml/report PDF lane; 170 at r402)
     # 87 by the r365 part18 lanes; 87 -> 96 by the r367 part18 §5
     # DL architecture expansion (the four pairs' request DTOs)
     # 96 -> 97 by the r375 ML-3 train-lane split section (the
@@ -120,7 +120,7 @@ def test_the_contract_carries_the_seven_new_paths() -> None:
     # 107 -> 108 by the r385 GEN-4 MctsOptimizeRequest DTO
     # 108 -> 110 by the r385 sixth 3-item set (the DOCK-2 CampaignRequest +
     # PdbqtLigand DTOs; MctsOptimizeRequest rode the 107 -> 108 GEN-4 export)
-    assert len(schema["components"]["schemas"]) == 147  # trued r413: +2 the DescriptorEstimateRequest + FeatureSelectionRequest Phase-3 DTOs (145 at r410); trued r410: +1 the RunComparisonRequest G-7 DTO (144 at r409); trued r403: +2 the part23 Stage-B DTOs (MLReportRequest for the /ml/report PDF lane; 129 at r402)
+    assert len(schema["components"]["schemas"]) == 148  # trued r414: +1 the SAScoreRequest Phase-4 DTO (147 at r413); trued r413: +2 the DescriptorEstimateRequest + FeatureSelectionRequest Phase-3 DTOs (145 at r410); trued r410: +1 the RunComparisonRequest G-7 DTO (144 at r409); trued r403: +2 the part23 Stage-B DTOs (MLReportRequest for the /ml/report PDF lane; 129 at r402)
     for path in (
         "/api/v1/rsm/registry",
         "/api/v1/rsm/design",
