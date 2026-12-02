@@ -1,3 +1,56 @@
+## [1.2.281] — 2026-12-02 — round 413 (MASTER_PROMPT part25 Phase 3: explicit descriptors/fingerprints + the leakage-safe Top-K lane)
+
+- **The r412 CI repair first** (run 46955845248's Studio-frontend guard
+  step): the r412 twelve-carrier sed matched the dotted `1.2.279`
+  strings but missed the comma-form `filevers/prodvers (1, 2, 279, 0)`
+  quadruple in `packaging/windows/version_info.txt` — the lockstep
+  guard red on exactly this; trued to 280, the full 65-test guard lane
+  green, the same-version re-ship (30,775,099 B `0613f963…`), and the
+  repair push's own CI run **completed success** at `a899c2f9`.
+- **Item 18 — the descriptor catalog**: `pharmaml/chem/descriptor_catalog.py`
+  — stable IDs (`rdkit.<name>` over the 217 RDKit 2D descriptors,
+  `fp.morgan`/`fp.rdkit`/`fp.atom_pair`/`fp.avalon`, `maccs`,
+  `mordred.all`), kind/family/description (upstream RDKit docstrings,
+  never invented), units ONLY where chemically documented (everything
+  else honestly "undocumented"), cost class, missing behavior; the
+  search/filter lane; `GET /api/v1/chemistry/descriptor-catalog`;
+  the exact-column compute lane (`columns` on the descriptors route →
+  engine names; unknown/non-rdkit ids are typed 422s); the frontend
+  `DescriptorCatalogPanel` (search + family/kind filters + checkbox
+  selection + the live estimate) wired into the Datasets workspace.
+- **Item 19 — family-specific controls declared per family**: radius is
+  declared ONLY for Morgan (the family where it has meaning), counts
+  only for Morgan/Avalon, chirality only for Morgan, MACCS fixed at 166
+  keys — an undeclared control on a family is a typed 422 (the
+  estimate request validates `params` against the declared controls).
+- **Item 20 — the pre-run estimate**: `POST /api/v1/chemistry/descriptor-estimate`
+  — honest columns × rows × itemsize arithmetic (float64 descriptors,
+  uint8 bits, uint32 counts), no fabricated wall-clock numbers.
+- **Items 21/22 — the leakage-safe Top-K lane**:
+  `pharmaml/ml/feature_selection.py` — `FoldAwareTopK` (a fold-fit
+  sklearn pipeline step: inside a Pipeline, cross_val_score/GridSearchCV
+  refits it per train fold by construction) and `top_k_report` (the
+  explicit per-fold selection with each fold's chosen set + scores; the
+  two-halves leakage probe pins that fold 0 and fold 1 select DIFFERENT
+  features where a global prefit would launder both signals into one
+  ranking); without a target ONLY unsupervised methods (`variance`,
+  `redundancy` — honest fewer-than-k reporting) and
+  `claims_predictive_relevance: False`; supervised-with-no-target is a
+  typed rejection. `POST /api/v1/ml/feature-selection` over the
+  registered dataset.
+- **Item 23 — provenance persists**: method, k, cv, seed, the full
+  feature-id list, selected columns, per-fold scores (supervised) or
+  full scores (unsupervised), engine version, dataset id.
+- **The gates**: catalog 17 + engine-subset 5 + feature-selection 13 +
+  the two API files 14 = 49 new tests green; the contract regenerated
+  (193 paths / 147 schemas; the six count pins trued 190→193,
+  145→147) with the drift guards 14/14; the pin suites 53 rc=0; full
+  vitest **811/811 over 120 files**; tsc 0; ruff/mypy clean; doctests
+  rc=0. One real catch during the frontend wiring: the page's
+  side-effecting `resolveComputeLines` invoked during render caused a
+  re-render loop — fixed to the pure state values before merge.
+- **NO release/tag** (the part25 rule; v1.2.276 stands).
+
 ## [1.2.280] — 2026-12-02 — round 412 (MASTER_PROMPT part25 Phases 1+2: the data-flow doc + the ML worker-termination lanes)
 
 - **Phase 1 (architecture)**: `docs/ARCHITECTURE/DATA_FLOW.md` — the

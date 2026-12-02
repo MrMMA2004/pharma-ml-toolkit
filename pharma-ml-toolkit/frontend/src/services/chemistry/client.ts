@@ -147,6 +147,12 @@ export type DescriptorsResponse = DescriptorsSyncResponse | ChemistryJobResponse
 
 export interface DescriptorsOptions {
   readonly descriptorSet: "rdkit_all" | "morgan" | "mordred";
+  /**
+   * part25 Phase 3 item 18 — exact-column selection by catalog id
+   * (rdkit.* descriptor ids only; the backend maps them to engine
+   * names and 422s unknown/non-rdkit ids).
+   */
+  readonly columns?: readonly string[];
   readonly mode?: "job" | "sync";
 }
 
@@ -210,6 +216,7 @@ export const chemistryApi = {
     const request: DescriptorsRequest = {
       smiles: [...smiles],
       descriptor_set: options.descriptorSet,
+      ...(options.columns ? { columns: [...options.columns] } : {}),
       mode: options.mode ?? "job",
     };
     const raw = (await api.post("/api/v1/chemistry/descriptors", request)) as Record<
@@ -528,3 +535,94 @@ export function parseFramesRegisterReport(
     },
   };
 }
+
+// ---------------------------------------------------------------------------
+// part25 Phase 3 items 18/20 — the descriptor catalog + pre-run estimate.
+// ---------------------------------------------------------------------------
+
+/** One catalog entry (the stable-ID selection contract). */
+export interface CatalogEntryView {
+  readonly id: string;
+  readonly kind: "descriptor" | "fingerprint";
+  readonly family: string;
+  readonly label: string;
+  readonly description: string;
+  readonly unit: string | null;
+  readonly cost: "cheap" | "moderate" | "expensive";
+  readonly missing_behavior: string;
+  readonly controls: Readonly<Record<string, unknown>>;
+}
+
+/** `GET /api/v1/chemistry/descriptor-catalog`'s answer. */
+export interface CatalogResponse {
+  readonly total: number;
+  readonly entries: readonly CatalogEntryView[];
+}
+
+function parseCatalogEntry(raw: unknown): CatalogEntryView {
+  const record = raw as Record<string, unknown>;
+  return {
+    id: String(record["id"]),
+    kind: record["kind"] === "fingerprint" ? "fingerprint" : "descriptor",
+    family: String(record["family"]),
+    label: String(record["label"]),
+    description: String(record["description"]),
+    unit: record["unit"] === null ? null : String(record["unit"]),
+    cost:
+      record["cost"] === "cheap" || record["cost"] === "expensive"
+        ? record["cost"]
+        : "moderate",
+    missing_behavior: String(record["missing_behavior"]),
+    controls: (record["controls"] as Record<string, unknown>) ?? {},
+  };
+}
+
+function parseCatalog(raw: unknown): CatalogResponse {
+  const record = raw as Record<string, unknown>;
+  const entries = Array.isArray(record["entries"])
+    ? record["entries"].map(parseCatalogEntry)
+    : [];
+  return { total: Number(record["total"] ?? entries.length), entries };
+}
+
+/** `POST /api/v1/chemistry/descriptor-estimate`'s answer. */
+export interface EstimateResponse {
+  readonly columns: number;
+  readonly n_rows: number;
+  readonly estimated_bytes: number;
+  readonly note: string;
+}
+
+/** The catalog + estimate lane (part25 Phase 3). */
+export const catalogApi = {
+  async search(params: {
+    family?: string;
+    kind?: string;
+    q?: string;
+  }): Promise<CatalogResponse> {
+    const query = new URLSearchParams();
+    if (params.family) query.set("family", params.family);
+    if (params.kind) query.set("kind", params.kind);
+    if (params.q) query.set("q", params.q);
+    const suffix = query.toString() ? `?${query.toString()}` : "";
+    return parseCatalog(
+      await api.get(`/api/v1/chemistry/descriptor-catalog${suffix}`),
+    );
+  },
+
+  async estimate(
+    selection: readonly string[],
+    nRows: number,
+  ): Promise<EstimateResponse> {
+    const raw = (await api.post("/api/v1/chemistry/descriptor-estimate", {
+      selection: [...selection],
+      n_rows: nRows,
+    })) as Record<string, unknown>;
+    return {
+      columns: Number(raw["columns"]),
+      n_rows: Number(raw["n_rows"]),
+      estimated_bytes: Number(raw["estimated_bytes"]),
+      note: String(raw["note"] ?? ""),
+    };
+  },
+};

@@ -12,6 +12,7 @@ import {
   Upload,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DescriptorCatalogPanel } from "./DescriptorCatalogPanel";
 import { DemoDataSection } from "@/components/demo/DemoDataSection";
 import { SuggestedValueInput } from "@/components/inputs/SuggestedValueInput";
 import { DataQualityCard } from "@/components/quality/DataQualityCard";
@@ -514,6 +515,9 @@ export function DatasetsPage({
   const [column, setColumn] = useState<ColumnValues | null>(null);
   const [columnError, setColumnError] = useState<string | null>(null);
   const [descriptorSet, setDescriptorSet] = useState<"rdkit_all" | "morgan" | "mordred">("morgan");
+  // part25 Phase 3 item 18 — the catalog's exact-column selection
+  // (rdkit.* ids; applied to the compute lane only for rdkit_all)
+  const [catalogColumns, setCatalogColumns] = useState<readonly string[] | null>(null);
   const [fpKind, setFpKind] = useState<"morgan" | "rdkit" | "atom_pair" | "avalon">("morgan");
   // part23 Stage D §6.3 — the fingerprint knobs ride the shared
   // SuggestedValueInput: the bit-width suggestions (512/1024/2048/
@@ -1014,6 +1018,9 @@ export function DatasetsPage({
     try {
       const response = await chemistryApi.descriptors(lines, {
         descriptorSet,
+        ...(descriptorSet === "rdkit_all" && catalogColumns && catalogColumns.length > 0
+          ? { columns: catalogColumns }
+          : {}),
         mode: "job",
       });
       if (response.mode === "job") {
@@ -1024,7 +1031,7 @@ export function DatasetsPage({
     } finally {
       setDescriptorBusy(false);
     }
-  }, [resolveComputeLines, descriptorSet, descriptorBusy]);
+  }, [resolveComputeLines, descriptorSet, descriptorBusy, catalogColumns]);
 
   const [fingerprintBusy, setFingerprintBusy] = useState(false);
   const handleFingerprints = useCallback(async () => {
@@ -2231,6 +2238,28 @@ export function DatasetsPage({
                     <span className="text-xs text-[var(--color-muted-foreground)]">
                       Descriptor set: {descriptorSet}
                     </span>
+                  </div>
+                  <div className="mt-3">
+                    <DescriptorCatalogPanel
+                      nRows={
+                        smilesSource === "column" ? smiles.length : directCount
+                      }
+                      onApplyColumns={(ids) => setCatalogColumns(ids)}
+                    />
+                    {catalogColumns !== null ? (
+                      <p className="mt-2 text-xs text-[var(--color-muted-foreground)]" role="status">
+                        {catalogColumns.length} catalog column(s) applied to the next
+                        RDKit descriptors run
+                        {" "}
+                        <button
+                          type="button"
+                          className="underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
+                          onClick={() => setCatalogColumns(null)}
+                        >
+                          clear
+                        </button>
+                      </p>
+                    ) : null}
                   </div>
                   {descriptorFrame !== null ? (
                     <div className="mt-3">

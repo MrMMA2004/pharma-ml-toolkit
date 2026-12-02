@@ -251,7 +251,7 @@ def test_the_contract_carries_the_two_new_paths() -> None:
     # 155 -> 157 by the r387 seventh 3-item set (the glossary path +
     # the system presets path); 157 -> 158 by the r388 DS-5 endpoint
     # preparation path
-    assert len(paths) == 190, (  # trued r410: +2 the part24 Batch-1 G-7/G-9 lanes (the runs/compare POST + the runs/{run_id}/environment-card GET; 188 at r409)
+    assert len(paths) == 193, (  # trued r413: +3 the part25 Phase-3 lanes (descriptor-catalog GET + descriptor-estimate POST + ml/feature-selection POST; 190 at r410); trued r410: +2 the part24 Batch-1 G-7/G-9 lanes (the runs/compare POST + the runs/{run_id}/environment-card GET; 188 at r409)
         "the contract must pin 190 paths (112 + the runs pair + the r351 "
         "quality path + the r352 diagnostics pair + the r358 part17 §5 "
         "multiresponse quartet + the r359 part17 §6 rsm septet + the "

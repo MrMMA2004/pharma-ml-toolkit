@@ -81,6 +81,7 @@ from pharmaml.ml.autoencoder import TabularAutoencoder
 from pharmaml.ml.cnn import SequenceCNNClassifier, SequenceCNNRegressor
 from pharmaml.ml.drift import detect_drift
 from pharmaml.ml.explain import shap_summary
+from pharmaml.ml.feature_selection import top_k_report
 from pharmaml.ml.gnn import GraphClassifier
 from pharmaml.ml.models import (
     MODEL_REGISTRY,
@@ -168,6 +169,24 @@ class PredictRequest(BaseModel):
             raise ValueError(
                 "give either rows=[...] or dataset_id=..., not both/neither"
             )
+
+
+class FeatureSelectionRequest(BaseModel):
+    """part25 Phase 3 items 21-23 — POST /api/v1/ml/feature-selection.
+
+    Supervised methods (``f_classif`` / ``mutual_info``) select INSIDE
+    each CV fold (never on the full dataset); unsupervised methods
+    (``variance`` / ``redundancy``) are legal without a target and
+    never claim predictive relevance.  ``k`` is validated, never
+    clamped.
+    """
+
+    dataset_id: str
+    k: int = Field(gt=0)
+    method: Literal["f_classif", "mutual_info", "variance", "redundancy"]
+    cv: int = Field(default=5, ge=2, le=10)
+    random_state: int | None = None
+    mode: Literal["job", "sync"] = "job"
 
 
 class MLReportRequest(BaseModel):
@@ -1320,3 +1339,69 @@ def drift(req: DriftRequest, request: Request) -> dict:
         "drifted": [_feature_drift_row(f) for f in report.drifted],
         "summary": str(report),
     }
+
+
+def _feature_selection_body(
+    dataset_id: str,
+    dataset_X: pd.DataFrame,
+    dataset_y: pd.Series | None,
+    k: int,
+    method: str,
+    cv: int,
+    random_state: int | None,
+    cancel_event=None,
+) -> dict:
+    """part25 Phase 3 items 21-23 — the real top_k_report call over the
+    registered dataset's numeric feature matrix (supervised methods
+    consume the dataset target; unsupervised methods never do)."""
+    if cancel_event is not None and cancel_event.is_set():
+        raise CancelledJob("Cancelled before the selection stage.")
+    report = top_k_report(
+        dataset_X,
+        dataset_y if method in ("f_classif", "mutual_info") else None,
+        k=k,
+        method=method,
+        cv=cv,
+        random_state=random_state,
+    )
+    report["dataset_id"] = dataset_id
+    return report
+
+
+@router.post("/feature-selection")
+def feature_selection(
+    req: FeatureSelectionRequest, request: Request
+) -> dict:
+    """part25 Phase 3 — the leakage-safe Top-K selection lane."""
+    store = request.app.state.dataset_store
+    dataset = store.get(req.dataset_id)
+    if dataset is None:
+        raise HTTPException(status_code=404, detail="Unknown dataset_id.")
+    manager = request.app.state.job_manager
+    if req.mode == "sync":
+        return {
+            "mode": "sync",
+            "report": _feature_selection_body(
+                req.dataset_id, dataset.X, dataset.y,
+                req.k, req.method, req.cv, req.random_state,
+            ),
+        }
+    record = manager.submit(
+        "ml.feature_selection",
+        "ml",
+        _feature_selection_body,
+        configuration={
+            "dataset_id": req.dataset_id,
+            "k": req.k,
+            "method": req.method,
+            "cv": req.cv,
+        },
+        dataset_id=req.dataset_id,
+        dataset_X=dataset.X,
+        dataset_y=dataset.y,
+        k=req.k,
+        method=req.method,
+        cv=req.cv,
+        random_state=req.random_state,
+    )
+    return {"mode": "job", "job": record.public()}

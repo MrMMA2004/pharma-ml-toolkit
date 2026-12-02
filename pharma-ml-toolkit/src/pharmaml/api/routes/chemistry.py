@@ -40,6 +40,11 @@ from pydantic import BaseModel, Field, field_validator
 
 from pharmaml.chem import descriptors as chem_descriptors
 from pharmaml.chem.csv_standardize import detect_smiles_column
+from pharmaml.chem.descriptor_catalog import (
+    estimate_selection,
+    rdkit_descriptor_names,
+    search_catalog,
+)
 from pharmaml.chem.standardize import (
     canonicalize_tautomer,
     reinvent_standardize_smiles,
@@ -61,6 +66,9 @@ StrictInt = Annotated[int, Field(strict=True)]
 class DescriptorsRequest(BaseModel):
     smiles: list[str] = Field(min_length=1, max_length=500)
     descriptor_set: Literal["rdkit_all", "morgan", "mordred"] = "rdkit_all"
+    # part25 Phase 3 item 18 — exact-column selection by catalog id
+    # (rdkit.* descriptor ids only; the body maps them to engine names)
+    columns: list[str] | None = None
     mode: Literal["job", "sync"] = "job"
 
     @field_validator("smiles")
@@ -69,6 +77,13 @@ class DescriptorsRequest(BaseModel):
         if any(not isinstance(s, str) or not s.strip() for s in v):
             raise ValueError("Every SMILES must be a non-empty string.")
         return v
+
+
+class DescriptorEstimateRequest(BaseModel):
+    """Item 20 — the pre-run column/memory estimate."""
+
+    selection: list[str | dict[str, object]] = Field(min_length=1)
+    n_rows: int = Field(gt=0)
 
 
 class FingerprintsRequest(BaseModel):
@@ -549,6 +564,7 @@ def _frames_register_body(
 def _descriptors_body(
     smiles: list[str],
     descriptor_set: str,
+    columns: list[str] | None = None,
     cancel_event=None,
     job_id: str | None = None,
     manager: JobManager | None = None,
@@ -567,12 +583,16 @@ def _descriptors_body(
         )
     if cancel_event is not None and cancel_event.is_set():
         raise CancelledJob("Cancelled between descriptor stages.")
+    # part25 Phase 3 item 18 — catalog ids -> engine names at the
+    # boundary (unknown / non-rdkit ids are typed 422s here)
+    engine_columns = rdkit_descriptor_names(columns) if columns else None
     df = chem_descriptors.compute_descriptors(
         smiles,
         descriptor_set=cast(
             "Literal['rdkit_all', 'morgan', 'mordred']", descriptor_set
         ),
         progress=False,
+        columns=engine_columns,
     )
     payload = _frame_to_payload(df)
     # part23 §2.1 — the compute lane's own reject accounting (the
@@ -614,13 +634,37 @@ def _fingerprints_body(
     )
 
 
+@router.get("/descriptor-catalog")
+def descriptor_catalog(
+    family: str | None = None,
+    kind: str | None = None,
+    q: str | None = None,
+) -> dict:
+    """part25 Phase 3 item 18 — the stable-ID descriptor catalog with
+    family/kind filters and free-text search."""
+    entries = search_catalog(family=family, kind=kind, query=q)
+    return {
+        "total": len(entries),
+        "entries": [e.public() for e in entries],
+    }
+
+
+@router.post("/descriptor-estimate")
+def descriptor_estimate(req: DescriptorEstimateRequest) -> dict:
+    """part25 Phase 3 item 20 — the pre-run column/memory estimate
+    (typed 422 on unknown ids or undeclared family controls)."""
+    return estimate_selection(req.selection, req.n_rows)
+
+
 @router.post("/descriptors")
 def descriptors(req: DescriptorsRequest, request: Request) -> dict:
     manager: JobManager = request.app.state.job_manager
     if req.mode == "sync":
         return {
             "mode": "sync",
-            "result": _descriptors_body(req.smiles, req.descriptor_set),
+            "result": _descriptors_body(
+                req.smiles, req.descriptor_set, req.columns
+            ),
         }
     record = manager.submit(
         "chemistry.descriptors",
@@ -629,9 +673,11 @@ def descriptors(req: DescriptorsRequest, request: Request) -> dict:
         configuration={
             "smiles_count": len(req.smiles),
             "descriptor_set": req.descriptor_set,
+            "columns": req.columns,
         },
         smiles=req.smiles,
         descriptor_set=req.descriptor_set,
+        columns=req.columns,
         manager=manager,
     )
     return {"mode": "job", "job": record.public()}

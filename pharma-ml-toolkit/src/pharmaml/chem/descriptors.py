@@ -187,6 +187,7 @@ def compute_descriptors(
     smiles: pd.Series | list[str],
     descriptor_set: Literal["rdkit_all", "morgan", "mordred"] = "rdkit_all",
     progress: bool = True,
+    columns: list[str] | None = None,
 ) -> pd.DataFrame:
     """Compute molecular descriptors for a list of SMILES.
 
@@ -213,6 +214,14 @@ def compute_descriptors(
         Error/Missing-to-NaN conversion.
     progress:
         Show a tqdm progress bar for large batches.
+    columns:
+        part25 Phase 3 item 18 — compute ONLY the named RDKit
+        descriptors (exact-column selection; the catalog's
+        :func:`~pharmaml.chem.descriptor_catalog.rdkit_descriptor_names`
+        maps stable IDs to these engine names).  ``None`` keeps the
+        full-set behavior byte-identical.  Only valid with
+        ``descriptor_set='rdkit_all'``; unknown names are a typed
+        rejection naming them.
 
     Returns
     -------
@@ -235,9 +244,10 @@ def compute_descriptors(
         If RDKit (or Mordred when selected) is not installed.
     DataValidationError
         If ``smiles`` is a bare string or empty, ``descriptor_set`` is
-        unknown, no SMILES parses to a valid molecule, or (for
-        ``'rdkit_all'``) descriptor computation fails for every valid
-        molecule.
+        unknown, ``columns`` names an unknown descriptor or is combined
+        with a non-``rdkit_all`` set, no SMILES parses to a valid
+        molecule, or (for ``'rdkit_all'``) descriptor computation fails
+        for every valid molecule.
     """
     smiles_list = _as_smiles_list(smiles, "smiles")
     # Cheap validation BEFORE the parse loop (and before any progress-bar
@@ -251,6 +261,34 @@ def compute_descriptors(
             "descriptor_set must be one of 'rdkit_all', 'morgan' or 'mordred', "
             f"got {descriptor_set!r}"
         )
+    # part25 Phase 3 item 18 — the exact-column subset contract:
+    # rdkit_all only, known names only, never a silent ignore.
+    selected_descs = None
+    if columns is not None:
+        if descriptor_set != "rdkit_all":
+            raise DataValidationError(
+                "columns (exact-column selection) is only supported with "
+                f"descriptor_set='rdkit_all', got {descriptor_set!r}"
+            )
+        from rdkit.Chem import Descriptors
+
+        known = {name for name, _ in Descriptors.descList}
+        unknown = [c for c in columns if c not in known]
+        if unknown:
+            raise DataValidationError(
+                f"unknown rdkit descriptor name(s): {', '.join(unknown)} "
+                "-- use the descriptor catalog's stable ids to select columns"
+            )
+        if not columns:
+            raise DataValidationError(
+                "columns is empty -- pass descriptor names or None for the "
+                "full set"
+            )
+        selected_descs = [
+            (name, func)
+            for name, func in Descriptors.descList
+            if name in set(columns)
+        ]
     molecules, valid_idx, failures = _smiles_to_molecules(smiles_list)
     if failures:
         _LOG.warning("Dropping %d invalid SMILES: %s", len(failures), failures[:5])
@@ -335,7 +373,12 @@ def compute_descriptors(
         kept_idx: list[int] = []
         for orig_idx, mol in zip(valid_idx, iterator):
             try:
-                rows.append({name: func(mol) for name, func in Descriptors.descList})
+                desc_iter = (
+                    selected_descs
+                    if selected_descs is not None
+                    else Descriptors.descList
+                )
+                rows.append({name: func(mol) for name, func in desc_iter})
             except Exception as exc:  # noqa: BLE001 — RDKit raises a zoo per molecule
                 _LOG.warning(
                     "Dropping molecule at index %d (%r): descriptor computation "
