@@ -4033,8 +4033,26 @@ export interface components {
             /** Times */
             times: number[];
         };
+        /**
+         * BindingSiteSpec
+         * @description part25 Phase 5 -- the reference site for bad-residue proximity.
+         *
+         *     ``center`` is the docking grid-box center (angstrom, exactly three
+         *     finite values); ``radius`` the proximity radius around it.
+         */
+        BindingSiteSpec: {
+            /** Center */
+            center: number[];
+            /** Radius */
+            radius: number;
+        };
         /** Body_import_structures_api_v1_docking_import_post */
         Body_import_structures_api_v1_docking_import_post: {
+            /**
+             * Allow Bad Res
+             * @default false
+             */
+            allow_bad_res: boolean;
             /** Ligand */
             ligand?: string | null;
             /** Receptor */
@@ -7101,8 +7119,19 @@ export interface components {
         };
         /** ReceptorPrepareRequest */
         ReceptorPrepareRequest: {
+            /**
+             * Allow Bad Res
+             * @default false
+             */
+            allow_bad_res: boolean;
+            binding_site?: components["schemas"]["BindingSiteSpec"] | null;
             /** Chain */
             chain?: string | null;
+            /**
+             * Confirm Bad Res
+             * @default false
+             */
+            confirm_bad_res: boolean;
             /**
              * Filename
              * @default receptor.pdbqt

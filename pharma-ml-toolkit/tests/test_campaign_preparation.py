@@ -229,3 +229,76 @@ def test_ligand_change_during_review_is_refused(tmp_path, monkeypatch):
     with pytest.raises(DataValidationError, match="changed during review"):
         build_preparation_plan(receptor, table, output)
     assert not output.exists()
+
+
+# -- part25 Phase 5: the allow_bad_res opt-in rides the campaign lane ------
+from pharmaml.docking.receptor import _parse_resseq_key
+
+
+def _broken_receptor(tmp_path):
+    """1CRN with its first residue truncated (template-unmatchable)."""
+    atoms = [l for l in RECEPTOR.read_text().splitlines() if l.startswith(("ATOM", "HETATM"))]
+    groups, order = {}, []
+    for line in atoms:
+        key = _parse_resseq_key(line)
+        if key not in groups:
+            groups[key] = []
+            order.append(key)
+        groups[key].append(line)
+    out = groups[order[0]][:1]  # one atom of residue 1 = broken THR
+    out.extend(groups[k] for k in order[1:] for _ in [0])  # placeholder, replaced below
+    # rebuild honestly: first residue truncated, the rest intact
+    out = groups[order[0]][:1]
+    for key in order[1:]:
+        out.extend(groups[key])
+    receptor = tmp_path / "broken.pdb"
+    receptor.write_text("\n".join(out) + "\nTER\nEND\n", encoding="utf-8")
+    return receptor, order[0]
+
+
+def test_campaign_defaults_strict_and_the_option_rides_the_plan(tmp_path):
+    receptor, table, output = inputs(tmp_path)
+    plan = build_preparation_plan(receptor, table, output)
+    assert plan["options"]["allow_bad_res"] is False
+    strict = build_preparation_plan(receptor, table, output, allow_bad_res=True)
+    assert strict["options"]["allow_bad_res"] is True
+    non_bool = pytest.raises(DataValidationError)
+    with non_bool:
+        build_preparation_plan(receptor, table, output, allow_bad_res="yes")
+
+
+def test_campaign_strict_run_fails_honestly_on_broken_residues(tmp_path):
+    import pharmaml.exceptions as exc_mod
+
+    receptor, _key = _broken_receptor(tmp_path)
+    table = tmp_path / "library.csv"
+    table.write_text("name,SMILES\nethanol,CCO\n", encoding="utf-8")
+    plan = build_preparation_plan(receptor, table, tmp_path / "prepared")
+    with pytest.raises(exc_mod.DockingError):
+        prepare_reviewed_inputs(plan)
+
+
+def test_campaign_allow_bad_res_preparares_with_the_audit(tmp_path):
+    receptor, _key = _broken_receptor(tmp_path)
+    table = tmp_path / "library.csv"
+    table.write_text("name,SMILES\nethanol,CCO\n", encoding="utf-8")
+    plan = build_preparation_plan(receptor, table, tmp_path / "prepared", allow_bad_res=True)
+    record = prepare_reviewed_inputs(plan)
+    audit = record["receptor"]["audit"]
+    assert record["receptor"]["allow_bad_res"] is True
+    assert audit["bad_residues_removed"] == 1
+    assert audit["bad_residue_ids"] == ["A:1"]
+    assert audit["bad_residue_atoms"]["A:1"] == 1
+    # the snapshot of the ORIGINAL source is intact (never overwritten)
+    snapshot = tmp_path / "prepared" / "inputs" / "receptor_source.pdb"
+    assert snapshot.read_text().startswith("ATOM")
+
+
+def test_old_plans_without_the_key_stay_strict(tmp_path):
+    """Backward compatibility: plans written before part25 Phase 5
+    (no allow_bad_res key in options) still prepare strictly."""
+    receptor, table, output = inputs(tmp_path)
+    plan = build_preparation_plan(receptor, table, output)
+    del plan["options"]["allow_bad_res"]
+    record = prepare_reviewed_inputs(plan)
+    assert record["receptor"]["allow_bad_res"] is False

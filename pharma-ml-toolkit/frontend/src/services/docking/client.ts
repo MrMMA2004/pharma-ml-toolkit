@@ -148,6 +148,12 @@ export interface ReceptorReportView {
   readonly altloc_removed: number;
   readonly hydrogens_removed: number;
   readonly bad_residues_removed: number;
+  /** part25 Phase 5 -- the removed `chain:resseq` identifiers, in order. */
+  readonly bad_residue_ids: readonly string[];
+  /** part25 Phase 5 -- atom records removed per bad residue (id -> count). */
+  readonly bad_residue_atoms: Readonly<Record<string, number>>;
+  /** The removed residues whose centroid fell inside binding_site. */
+  readonly bad_residues_near_site: readonly string[];
   readonly chains: readonly string[];
   readonly residues: number;
   readonly output_atoms: number;
@@ -414,6 +420,26 @@ export interface ReceptorPrepareOptions {
   readonly keepHetatm: boolean;
   readonly chain: string | null;
   readonly stripHydrogens: boolean;
+  /**
+   * part25 Phase 5 -- the opt-in bad-residue fallback, OFF by default:
+   * the strict refusal (a typed 422 naming the residues) is the honest
+   * default; the residues a strict run names are exactly the ones a
+   * user must consciously decide to drop.  Only meaningful for the
+   * `"pdb"` (Meeko) lane.
+   */
+  readonly allowBadRes: boolean;
+  /**
+   * The reference site (the docking grid-box center, angstrom) removed
+   * residues are proximity-checked against.  When a removal falls
+   * inside the radius the backend refuses with a typed
+   * `confirmation_required` 422 until `confirmBadRes` is sent.
+   */
+  readonly bindingSite?: {
+    readonly center: readonly [number, number, number];
+    readonly radius: number;
+  };
+  /** The explicit acceptance of near-binding-site removals. */
+  readonly confirmBadRes?: boolean;
 }
 
 export interface LigandPdbqtOptions {
@@ -622,6 +648,14 @@ export const dockingApi = {
       keep_hetatm: options.keepHetatm,
       chain: options.chain,
       strip_hydrogens: options.stripHydrogens,
+      allow_bad_res: options.allowBadRes,
+      binding_site: options.bindingSite
+        ? {
+            center: [...options.bindingSite.center],
+            radius: options.bindingSite.radius,
+          }
+        : null,
+      confirm_bad_res: options.confirmBadRes === true,
     };
     const raw = (await api.post(
       "/api/v1/docking/receptor/prepare",
@@ -1197,6 +1231,17 @@ export function parseReceptorReport(
     altloc_removed: asNumber(r["altloc_removed"]) ?? 0,
     hydrogens_removed: asNumber(r["hydrogens_removed"]) ?? 0,
     bad_residues_removed: asNumber(r["bad_residues_removed"]) ?? 0,
+    bad_residue_ids: Array.isArray(r["bad_residue_ids"])
+      ? r["bad_residue_ids"].map((v) => String(v))
+      : [],
+    bad_residue_atoms:
+      typeof r["bad_residue_atoms"] === "object" &&
+      r["bad_residue_atoms"] !== null
+        ? (r["bad_residue_atoms"] as Record<string, number>)
+        : {},
+    bad_residues_near_site: Array.isArray(r["bad_residues_near_site"])
+      ? r["bad_residues_near_site"].map((v) => String(v))
+      : [],
     chains: Array.isArray(chains) ? chains.map((v) => String(v)) : [],
     residues: asNumber(r["residues"]) ?? 0,
     output_atoms: asNumber(r["output_atoms"]) ?? 0,

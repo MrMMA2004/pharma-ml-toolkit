@@ -433,8 +433,39 @@
         "title": "BatemanRequest",
         "type": "object"
       },
+      "BindingSiteSpec": {
+        "description": "part25 Phase 5 -- the reference site for bad-residue proximity.\n\n``center`` is the docking grid-box center (angstrom, exactly three\nfinite values); ``radius`` the proximity radius around it.",
+        "properties": {
+          "center": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Center",
+            "type": "array"
+          },
+          "radius": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 100.0,
+            "title": "Radius",
+            "type": "number"
+          }
+        },
+        "required": [
+          "center",
+          "radius"
+        ],
+        "title": "BindingSiteSpec",
+        "type": "object"
+      },
       "Body_import_structures_api_v1_docking_import_post": {
         "properties": {
+          "allow_bad_res": {
+            "default": false,
+            "title": "Allow Bad Res",
+            "type": "boolean"
+          },
           "ligand": {
             "anyOf": [
               {
@@ -7223,6 +7254,21 @@
       },
       "ReceptorPrepareRequest": {
         "properties": {
+          "allow_bad_res": {
+            "default": false,
+            "title": "Allow Bad Res",
+            "type": "boolean"
+          },
+          "binding_site": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BindingSiteSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "chain": {
             "anyOf": [
               {
@@ -7233,6 +7279,11 @@
               }
             ],
             "title": "Chain"
+          },
+          "confirm_bad_res": {
+            "default": false,
+            "title": "Confirm Bad Res",
+            "type": "boolean"
           },
           "filename": {
             "default": "receptor.pdbqt",

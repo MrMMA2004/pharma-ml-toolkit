@@ -38,6 +38,7 @@ def build_preparation_plan(
     receptor: str | Path, ligand_table: str | Path, output_dir: str | Path, *,
     smiles_col: str | None = None, name_col: str | None = None, chain: str | None = None,
     remove_waters: bool = True, keep_hetatm: bool = False, seed: int = 0,
+    allow_bad_res: bool = False,
 ) -> dict[str, Any]:
     """Review source hashes, syntax counts, dependencies and fixed preparation choices.
 
@@ -64,6 +65,8 @@ def build_preparation_plan(
         raise DataValidationError("chain must be one alphanumeric PDB chain character or omitted")
     if not isinstance(remove_waters, bool) or not isinstance(keep_hetatm, bool):
         raise DataValidationError("receptor cleaning options must be boolean")
+    if not isinstance(allow_bad_res, bool):
+        raise DataValidationError("allow_bad_res must be boolean")
     if isinstance(seed, bool) or not isinstance(seed, int) or not 0 <= seed <= 2_147_483_647:
         raise DataValidationError("ligand seed must be an integer from 0 to 2147483647")
     if receptor_path == table_path:
@@ -83,13 +86,14 @@ def build_preparation_plan(
             "ligand_table_path": str(table_path), "output_dir": str(output),
             "receptor": receptor_hash, "ligand_table": before, "dependencies": dependencies,
             "options": {"smiles_col": smiles_col, "name_col": name_col, "chain": chain,
-                        "remove_waters": remove_waters, "keep_hetatm": keep_hetatm, "seed": seed},
+                        "remove_waters": remove_waters, "keep_hetatm": keep_hetatm, "seed": seed,
+                        "allow_bad_res": allow_bad_res},
             "review": {"rows": len(library), "syntactically_valid": valid_count,
                        "invalid_smiles": len(library.invalid_frame), "smiles_column": library.smiles_column,
                        "name_column": library.name_column, "validated_by_rdkit": library.validated},
             "notices": ["No docking, box selection, or scientific validation is performed.",
                         "PDB/PDBQT cleaning removes waters and non-protein HETATM by default; review these choices.",
-                        "First model and first alternate location are used; bad residues are not silently deleted.",
+                        "First model and first alternate location are used; broken residues fail the run unless allow_bad_res is opted in (every removal is named and counted in the audit).",
                         "Ligand 3D embedding is a single seeded conformer, not a protonation or tautomer workflow.",
                         "Source snapshots and partial results remain in the new output folder; no resume or stop.",
                         "Assumes a trusted quiescent filesystem; not crash-atomic or power-loss durable."]}
@@ -118,6 +122,11 @@ def prepare_reviewed_inputs(plan: dict[str, Any]) -> dict[str, Any]:
     """
     if not isinstance(plan, dict) or plan.get("schema") != "pharmaml-preparation-plan/1":
         raise DataValidationError("a reviewed preparation plan is required")
+    # part25 Phase 5 backward compatibility: plans reviewed before the
+    # allow_bad_res option existed carry no key -- they normalise to the
+    # strict default (False), so the re-verification below compares
+    # equal and the run stays exactly as strict as when it was reviewed.
+    plan["options"].setdefault("allow_bad_res", False)
     fresh = build_preparation_plan(plan["receptor_path"], plan["ligand_table_path"], plan["output_dir"],
                                    **plan["options"])
     if fresh != plan:
@@ -139,11 +148,16 @@ def prepare_reviewed_inputs(plan: dict[str, Any]) -> dict[str, Any]:
         _snapshot(Path(plan["receptor_path"]), receptor, plan["receptor"])
         _snapshot(Path(plan["ligand_table_path"]), ligands, plan["ligand_table"])
         opts = plan["options"]
+        # part25 Phase 5: allow_bad_res is the plan's own opt-in (OFF by
+        # default; old plans without the key stay strict) and every
+        # removal the fallback makes rides the audit below.
         protein = prepare_protein(receptor, output / "receptor.pdbqt", remove_waters=opts["remove_waters"],
                                   keep_hetatm=opts["keep_hetatm"], chain=opts["chain"],
-                                  default_altloc="first", strip_hydrogens=True, allow_bad_res=False)
+                                  default_altloc="first", strip_hydrogens=True,
+                                  allow_bad_res=bool(opts.get("allow_bad_res", False)))
         receptor_out = output / "receptor.pdbqt"
         record["receptor"] = {"audit": protein.as_dict(), "output": "receptor.pdbqt",
+                              "allow_bad_res": bool(opts.get("allow_bad_res", False)),
                               "fingerprint": fingerprint_file(receptor_out)}
         _manifest(output, record)
         prepared = prepare_ligand_library(ligands, output / "ligands", smiles_col=opts["smiles_col"],

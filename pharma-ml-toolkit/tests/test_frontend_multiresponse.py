@@ -115,7 +115,7 @@ def test_the_contract_carries_the_four_new_paths() -> None:
     # 107 -> 108 by the r385 GEN-4 MctsOptimizeRequest DTO
     # 108 -> 110 by the r385 sixth 3-item set (the DOCK-2 CampaignRequest +
     # PdbqtLigand DTOs; MctsOptimizeRequest rode the 107 -> 108 GEN-4 export)
-    assert len(schema["components"]["schemas"]) == 148  # trued r414: +1 the SAScoreRequest Phase-4 DTO (147 at r413); trued r413: +2 the Phase-3 DTOs (145 at r410); trued r410: +1 the RunComparisonRequest G-7 DTO (144 at r409); trued r394: +1 the InteractiveFigureRequest DTO (128 at r393 -- the honest re-true); trued r404: +2 the DockingImportRequest + MLReportRequest Stage-B DTOs (the r403 re-export outran this pin)
+    assert len(schema["components"]["schemas"]) == 149  # trued r415: +1 the BindingSiteSpec Phase-5 DTO (148 at r414); trued r414: +1 the SAScoreRequest Phase-4 DTO (147 at r413); trued r413: +2 the Phase-3 DTOs (145 at r410); trued r410: +1 the RunComparisonRequest G-7 DTO (144 at r409); trued r394: +1 the InteractiveFigureRequest DTO (128 at r393 -- the honest re-true); trued r404: +2 the DockingImportRequest + MLReportRequest Stage-B DTOs (the r403 re-export outran this pin)
     for path in (
         "/api/v1/multiresponse/registry",
         "/api/v1/multiresponse/train",

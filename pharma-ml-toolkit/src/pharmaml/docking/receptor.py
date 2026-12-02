@@ -95,10 +95,12 @@ pharmaml.exceptions.DataValidationError: receptor file not found: /tmp/pharmaml_
 
 from __future__ import annotations
 
+import math
 import re
 import shutil
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import TypedDict
 
 from pharmaml.exceptions import DataValidationError, DependencyError, DockingError
 from pharmaml.logger import get_logger
@@ -113,6 +115,15 @@ __all__ = [
     "distribute_receptor",
     "prepare_protein",
 ]
+
+class _RemovalDetail(TypedDict):
+    """One removed bad residue's audit row (part25 Phase 5)."""
+
+    id: str
+    atom_records: int
+    centroid: tuple[float, float, float] | None
+    near_site: bool
+
 
 # Residue names recognised as water across the common PDB dialects.
 WATER_RESIDUES = {"HOH", "WAT", "H2O", "DOD", "TIP", "TIP3", "SOL", "SPC"}
@@ -149,6 +160,14 @@ class ProteinReport:
         residues Meeko's templates could not match).
     bad_residue_ids:
         The ``chain:resseq`` identifiers of those residues.
+    bad_residue_atoms:
+        Atom records removed per bad residue (``{"A:972": 3, ...}``) --
+        part25 Phase 5's audit trail: every removed residue is named
+        AND counted.
+    bad_residues_near_site:
+        The removed residues whose centroid fell inside ``binding_site``
+        (center + radius, in angstrom) when one was given -- the residues
+        a docking run would feel the absence of.
     chains:
         Chain identifiers kept in the receptor.
     residues:
@@ -174,6 +193,8 @@ class ProteinReport:
     hydrogens_removed: int = 0
     bad_residues_removed: int = 0
     bad_residue_ids: list[str] = field(default_factory=list)
+    bad_residue_atoms: dict[str, int] = field(default_factory=dict)
+    bad_residues_near_site: list[str] = field(default_factory=list)
     chains: list[str] = field(default_factory=list)
     residues: int = 0
     output_atoms: int = 0
@@ -197,6 +218,8 @@ class ProteinReport:
             "hydrogens_removed": self.hydrogens_removed,
             "bad_residues_removed": self.bad_residues_removed,
             "bad_residue_ids": list(self.bad_residue_ids),
+            "bad_residue_atoms": dict(self.bad_residue_atoms),
+            "bad_residues_near_site": list(self.bad_residues_near_site),
             "chains": list(self.chains),
             "residues": self.residues,
             "output_atoms": self.output_atoms,
@@ -216,7 +239,11 @@ class ProteinReport:
             f"{self.hydrogens_removed} input H"
         )
         if self.bad_residues_removed:
-            dropped += f", {self.bad_residues_removed} bad residue(s)"
+            counted = ", ".join(
+                f"{rid}({self.bad_residue_atoms.get(rid, '?')} atoms)"
+                for rid in self.bad_residue_ids
+            )
+            dropped += f", {self.bad_residues_removed} bad residue(s) [{counted}]"
         return "\n".join(
             [
                 "Protein preparation audit",
@@ -387,6 +414,7 @@ def prepare_protein(
     default_altloc: str | None = "first",
     strip_hydrogens: bool = True,
     allow_bad_res: bool = False,
+    binding_site: tuple[float, float, float, float] | None = None,
 ) -> ProteinReport:
     """Import a protein and prepare a docking-ready receptor PDBQT.
 
@@ -426,13 +454,31 @@ def prepare_protein(
         When Meeko's templates cannot match a residue (broken density,
         non-standard chemistry), delete that residue automatically and
         retry instead of failing -- the library twin of Meeko CLI's
-        ``--delete_bad_res``.  Removed residues are named in the
-        report (``bad_residue_ids``) and counted per atom record.
+        ``--delete_bad_res``.  Opt-in and OFF by default (part25
+        Phase 5): the residues a strict run refuses are exactly the ones
+        a user must consciously decide to drop.  Removed residues are
+        named in the report (``bad_residue_ids``), counted per atom
+        record (``bad_residue_atoms``) and flagged against
+        ``binding_site`` (``bad_residues_near_site``).
+    binding_site:
+        ``(center_x, center_y, center_z, radius)`` in angstrom -- the
+        reference site (a grid-box center) removed residues are checked
+        against.  When a removed residue's centroid lies within the
+        radius, the report names it in ``bad_residues_near_site`` and a
+        warning note is added: deleting structure inside the docking
+        site changes the physics of every pose scored there.  Callers
+        should require an explicit confirmation before accepting such a
+        receptor (the API lane does; see ``routes/docking.py``).
 
     Returns
     -------
     ProteinReport
         Full accounting of atoms in, atoms out and cleaning decisions.
+        The cleaned receptor is written to ``output_pdbqt`` -- the
+        ORIGINAL input file is never modified (a ``.pdb`` source keeps
+        its own name; a same-path output is rerouted to
+        ``<stem>_clean.pdbqt``), so the cleaned structure is always a
+        separate artifact with the full provenance above.
 
     Raises
     ------
@@ -459,6 +505,24 @@ def prepare_protein(
         )
     if chain is not None:
         chain = chain.strip() or None
+    if binding_site is not None:
+        if (
+            len(binding_site) != 4
+            or not all(isinstance(v, (int, float)) for v in binding_site)
+        ):
+            raise DataValidationError(
+                "binding_site must be (center_x, center_y, center_z, radius) "
+                f"in angstrom, got {binding_site!r}"
+            )
+        if not all(math.isfinite(float(v)) for v in binding_site):
+            raise DataValidationError(
+                f"binding_site coordinates must be finite, got {binding_site!r}"
+            )
+        if float(binding_site[3]) <= 0:
+            raise DataValidationError(
+                "binding_site radius must be positive (angstrom), got "
+                f"{binding_site[3]!r}"
+            )
     text = src.read_text(encoding="utf-8-sig", errors="ignore")
     if src.suffix.lower() in (".cif", ".mmcif"):
         text = _cif_to_pdb_text(src, text)
@@ -510,18 +574,38 @@ def prepare_protein(
             "(no Meeko step, charges kept)"
         )
     else:
-        pdbqt_text, bad_ids = _meeko_receptor_pdbqt(
-            "\n".join(cleaned) + "\nTER\nEND\n", allow_bad_res=allow_bad_res
+        pdbqt_text, bad_ids, bad_details = _meeko_receptor_pdbqt(
+            "\n".join(cleaned) + "\nTER\nEND\n",
+            allow_bad_res=allow_bad_res,
+            binding_site=binding_site,
         )
         pdbqt_lines = pdbqt_text.splitlines()
         if bad_ids:
             report.bad_residues_removed = len(bad_ids)
             report.bad_residue_ids = bad_ids
+            report.bad_residue_atoms = {
+                d["id"]: d["atom_records"] for d in bad_details
+            }
+            near = [d["id"] for d in bad_details if d["near_site"]]
+            report.bad_residues_near_site = near
             report.notes.append(
                 "allow_bad_res: removed "
-                + ", ".join(bad_ids)
+                + ", ".join(
+                    f"{d['id']} ({d['atom_records']} atom records)"
+                    for d in bad_details
+                )
                 + " (Meeko template matching failed for these residues)"
             )
+            if near and binding_site is not None:
+                report.notes.append(
+                    "WARNING: removed "
+                    + ", ".join(near)
+                    + " near the binding site (centroid within "
+                    + f"{float(binding_site[3]):.1f} A of the site center) -- "
+                    "deleting structure inside the docking site changes "
+                    "the physics of every pose scored there; confirm this "
+                    "is intended"
+                )
 
     out.write_text("\n".join(pdbqt_lines) + "\n", encoding="utf-8")
 
@@ -610,35 +694,60 @@ def _extract_bad_residues(message: str) -> list[tuple[str, str, str]]:
     return found
 
 
+def _residue_centroid(lines: list[str]) -> tuple[float, float, float] | None:
+    """Mean (x, y, z) of ATOM/HETATM records' coordinate columns."""
+    xs: list[float] = []
+    ys: list[float] = []
+    zs: list[float] = []
+    for line in lines:
+        try:
+            xs.append(float(line[30:38]))
+            ys.append(float(line[38:46]))
+            zs.append(float(line[46:54]))
+        except ValueError:
+            continue
+    if not xs:
+        return None
+    return (sum(xs) / len(xs), sum(ys) / len(ys), sum(zs) / len(zs))
+
+
 def _strip_residue_records(
     pdb_text: str, residues: list[tuple[str, str, str]]
-) -> tuple[str, int]:
+) -> tuple[str, int, dict[tuple[str, str, str], list[str]]]:
     """Delete the ATOM/HETATM records of ``residues`` from PDB text.
 
-    Returns the pruned text and the number of atom records removed.
+    Returns the pruned text, the number of atom records removed, and the
+    removed records themselves grouped by residue key (part25 Phase 5:
+    the per-residue atom counts and centroids ride the audit).
     """
     targets = set(residues)
     kept: list[str] = []
-    removed = 0
+    removed: dict[tuple[str, str, str], list[str]] = {}
     for line in pdb_text.splitlines():
         if line.startswith(("ATOM", "HETATM")) and _parse_resseq_key(line) in targets:
-            removed += 1
+            removed.setdefault(_parse_resseq_key(line), []).append(line)
             continue
         kept.append(line)
-    return "\n".join(kept), removed
+    return "\n".join(kept), sum(len(v) for v in removed.values()), removed
 
 
 def _meeko_receptor_pdbqt(
-    pdb_text: str, allow_bad_res: bool = False
-) -> tuple[str, list[str]]:
-    """Run the Meeko polymer pipeline; return (PDBQT text, bad-residue ids).
+    pdb_text: str,
+    allow_bad_res: bool = False,
+    binding_site: tuple[float, float, float, float] | None = None,
+) -> tuple[str, list[str], list[_RemovalDetail]]:
+    """Run the Meeko polymer pipeline; return (PDBQT text, bad-residue
+    ids, per-residue removal details).
 
     With ``allow_bad_res`` the build retries: every Meeko
     ``PolymerCreationError`` names the residues its templates could not
     match; those records are stripped from the input and the build
     retried (Meeko CLI's ``--delete_bad_res``, library edition).  The
     returned list carries the removed ``chain:resseq`` identifiers so
-    the report can name them.
+    the report can name them; the details list adds each residue's
+    atom-record count, its centroid, and -- when ``binding_site`` is
+    given -- whether that centroid lies within the site radius (the
+    part25 Phase 5 warning inputs).
 
     Raises :class:`DependencyError` when Meeko is absent and
     :class:`DockingError` when the polymer cannot be built.
@@ -652,6 +761,7 @@ def _meeko_receptor_pdbqt(
         ) from exc
 
     removed_ids: list[str] = []
+    removed_details: dict[tuple[str, str, str], _RemovalDetail] = {}
     current = pdb_text
     last_error: Exception | None = None
     attempts = _MAX_BAD_RES_ROUNDS if allow_bad_res else 1
@@ -683,7 +793,7 @@ def _meeko_receptor_pdbqt(
                     "ones first." + hint
                 ) from exc
             named_list = [f"{c}:{r}{i}" for c, r, i in bad]
-            pruned, dropped_atoms = _strip_residue_records(current, bad)
+            pruned, dropped_atoms, removed = _strip_residue_records(current, bad)
             remaining_atoms = sum(
                 1 for line in pruned.splitlines()
                 if line.startswith(("ATOM", "HETATM"))
@@ -704,6 +814,24 @@ def _meeko_receptor_pdbqt(
                 dropped_atoms,
             )
             removed_ids.extend(named_list)
+            for key, records in removed.items():
+                centroid = _residue_centroid(records)
+                near = False
+                if binding_site is not None and centroid is not None:
+                    cx, cy, cz, radius = (
+                        float(v) for v in binding_site
+                    )
+                    distance = math.dist(centroid, (cx, cy, cz))
+                    near = distance <= radius
+                removed_details.setdefault(
+                    key,
+                    {
+                        "id": f"{key[0]}:{key[1]}{key[2]}",
+                        "atom_records": len(records),
+                        "centroid": centroid,
+                        "near_site": near,
+                    },
+                )
             if not current.endswith("END\n"):
                 current = pruned + "\nTER\nEND\n"
             else:
@@ -721,7 +849,8 @@ def _meeko_receptor_pdbqt(
             "rigid receptor was written (flexible residues are out of scope)",
             len(flex),
         )
-    return rigid, removed_ids
+    details = [removed_details[key] for key in removed_details]
+    return rigid, removed_ids, details
 
 
 def distribute_receptor(

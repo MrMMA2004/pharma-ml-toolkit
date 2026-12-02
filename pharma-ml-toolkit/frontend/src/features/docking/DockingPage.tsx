@@ -249,6 +249,37 @@ type DockMode = "job" | "sync";
 
 type ExportSource = "vina-poses" | "dock-rows";
 
+/**
+ * part25 Phase 5 -- read the backend's confirmation-required refusal
+ * (the typed 422 `allow_bad_res` answers when a removal falls inside
+ * binding_site): the near-site residue ids, every removed id and the
+ * per-residue atom counts, or null when the error is something else.
+ */
+function badResConfirmation(error: unknown): {
+  near: string[];
+  removed: string[];
+  counts: Record<string, number>;
+  message: string;
+} | null {
+  if (!(error instanceof ApiError) || typeof error.detail !== "object" || error.detail === null) {
+    return null;
+  }
+  const detail = error.detail as Record<string, unknown>;
+  if (detail["confirmation_required"] !== true) {
+    return null;
+  }
+  return {
+    near: Array.isArray(detail["near_residues"]) ? detail["near_residues"].map(String) : [],
+    removed: Array.isArray(detail["removed_residues"]) ? detail["removed_residues"].map(String) : [],
+    counts:
+      typeof detail["removed_atom_counts"] === "object" &&
+      detail["removed_atom_counts"] !== null
+        ? (detail["removed_atom_counts"] as Record<string, number>)
+        : {},
+    message: typeof detail["message"] === "string" ? detail["message"] : "confirmation required",
+  };
+}
+
 function describeError(error: unknown): string {
   if (error instanceof ApiError) {
     const detail = error.detail;
@@ -992,6 +1023,15 @@ export function DockingPage() {
   const [keepHetatm, setKeepHetatm] = useState(false);
   const [receptorChain, setReceptorChain] = useState<string>("");
   const [stripHydrogens, setStripHydrogens] = useState(true);
+  // part25 Phase 5 — the opt-in bad-residue fallback: OFF by default;
+  // the strict refusal (the 422 naming the residues) is the honest
+  // default.  Only the Meeko (pdb) lane can hit broken templates.
+  const [allowBadRes, setAllowBadRes] = useState(false);
+  const [badResConfirm, setBadResConfirm] = useState<{
+    readonly near: readonly string[];
+    readonly removed: readonly string[];
+    readonly counts: Readonly<Record<string, number>>;
+  } | null>(null);
   const [receptorResult, setReceptorResult] = useState<ReceptorPrepareResponse | null>(null);
   const [receptorError, setReceptorError] = useState<string | null>(null);
   const [receptorBusy, setReceptorBusy] = useState(false);
@@ -1264,31 +1304,64 @@ export function DockingPage() {
   }, [selectedSmiles, ligName, ligCharge, ligSeed]);
 
   // stage 3: the receptor preparation lane
-  const handleReceptorPrepare = useCallback(async () => {
+  const runReceptorPrepare = useCallback(
+    async (confirmBadRes: boolean) => {
+      setReceptorBusy(true);
+      setReceptorError(null);
+      setBadResConfirm(null);
+      try {
+        const response = await dockingApi.receptorPrepare({
+          pdbqtText: receptorText,
+          format: receptorFormat,
+          filename: receptorFilename.trim() === "" ? "receptor.pdbqt" : receptorFilename.trim(),
+          removeWaters,
+          keepHetatm,
+          chain: receptorChain.trim() === "" ? null : receptorChain.trim(),
+          stripHydrogens,
+          // part25 Phase 5: the opt-in fallback + the grid-box center of
+          // stage 4 as the proximity reference (radius = half the box's
+          // largest dimension).
+          allowBadRes: receptorFormat === "pdb" && allowBadRes,
+          bindingSite: {
+            center: [centerX, centerY, centerZ],
+            radius: Math.max(sizeX, sizeY, sizeZ) / 2,
+          },
+          confirmBadRes,
+        });
+        setReceptorResult(response);
+        setReceptorDigest(null);
+      } catch (error) {
+        const confirmation = badResConfirmation(error);
+        if (confirmation !== null) {
+          // the near-site gate: show exactly what would be lost and let
+          // the user consciously accept or cancel -- never silently
+          // proceed (part25 Phase 5's confirmation requirement).
+          setBadResConfirm({
+            near: confirmation.near,
+            removed: confirmation.removed,
+            counts: confirmation.counts,
+          });
+        } else {
+          setReceptorError(describeError(error));
+        }
+      } finally {
+        setReceptorBusy(false);
+      }
+    },
+    [
+      receptorText, receptorFormat, receptorFilename, removeWaters, keepHetatm,
+      receptorChain, stripHydrogens, allowBadRes, centerX, centerY, centerZ,
+      sizeX, sizeY, sizeZ,
+    ],
+  );
+
+  const handleReceptorPrepare = useCallback(() => {
     if (receptorText.trim() === "") {
       return;
     }
-    setReceptorBusy(true);
-    setReceptorError(null);
     setReceptorResult(null);
-    setReceptorDigest(null);
-    try {
-      const response = await dockingApi.receptorPrepare({
-        pdbqtText: receptorText,
-        format: receptorFormat,
-        filename: receptorFilename.trim() === "" ? "receptor.pdbqt" : receptorFilename.trim(),
-        removeWaters,
-        keepHetatm,
-        chain: receptorChain.trim() === "" ? null : receptorChain.trim(),
-        stripHydrogens,
-      });
-      setReceptorResult(response);
-    } catch (error) {
-      setReceptorError(describeError(error));
-    } finally {
-      setReceptorBusy(false);
-    }
-  }, [receptorText, receptorFormat, receptorFilename, removeWaters, keepHetatm, receptorChain, stripHydrogens]);
+    void runReceptorPrepare(false);
+  }, [receptorText, runReceptorPrepare]);
 
   // part23 §3.1 — stage the import lane's own suffix validation (the
   // honest client-side mirror of the route's 415 whitelist; the route
@@ -2539,6 +2612,22 @@ export function DockingPage() {
                   />
                   strip hydrogens
                 </label>
+                <label
+                  className="flex items-center gap-2"
+                  title={
+                    receptorFormat === "pdb"
+                      ? "Opt-in (part25 Phase 5): residues Meeko's templates cannot match are deleted and the retry continues. OFF by default -- every removal is named and atom-counted in the report; removals near the stage-4 grid center require an explicit confirmation."
+                      : "Only the pdb (Meeko) lane can hit broken residue templates."
+                  }
+                >
+                  <input
+                    type="checkbox"
+                    checked={allowBadRes}
+                    disabled={receptorFormat !== "pdb"}
+                    onChange={(event) => setAllowBadRes(event.target.checked)}
+                  />
+                  auto-remove bad residues (audited)
+                </label>
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-3">
                 <Button
@@ -2548,13 +2637,47 @@ export function DockingPage() {
                   {receptorBusy ? "preparing…" : "Prepare receptor"}
                 </Button>
                 <span className="text-xs text-[var(--color-muted-foreground)]">
-                  POST /api/v1/docking/receptor/prepare — the five
-                  request fields are the route&apos;s own
-                  `ReceptorPrepareRequest` fields, verbatim; `format:
-                  pdb` writes the text as &lt;stem&gt;.pdb so the engine&apos;s
-                  Meeko pipeline runs (AD4 typing, Gasteiger charges)
+                  POST /api/v1/docking/receptor/prepare — the request
+                  fields are the route&apos;s own `ReceptorPrepareRequest`
+                  fields, verbatim; `format: pdb` writes the text as
+                  &lt;stem&gt;.pdb so the engine&apos;s Meeko pipeline runs (AD4
+                  typing, Gasteiger charges)
                 </span>
               </div>
+              {badResConfirm !== null ? (
+                <div
+                  role="alert"
+                  className="mt-3 rounded-md border border-[var(--color-border)] bg-[var(--color-muted)] p-3 text-xs"
+                >
+                  <p className="font-medium">
+                    Confirm removal near the binding site
+                  </p>
+                  <p className="mt-1 text-[var(--color-muted-foreground)]">
+                    The bad-residue fallback would remove residues whose
+                    centroid falls inside the stage-4 grid box (
+                    {badResConfirm.near.map((rid) => `${rid} (${badResConfirm.counts[rid] ?? "?"} atoms)`).join(", ")}
+                    ). Deleting structure inside the docking site changes the
+                    physics of every pose scored there.
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <Button
+                      size="sm"
+                      onClick={() => void runReceptorPrepare(true)}
+                      disabled={receptorBusy}
+                    >
+                      Confirm removal and prepare
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setBadResConfirm(null)}
+                      disabled={receptorBusy}
+                    >
+                      Cancel
+                    </Button>
+                  </div>
+                </div>
+              ) : null}
             </CardContent>
           </Card>
           {receptorResult !== null ? (
@@ -2579,6 +2702,26 @@ export function DockingPage() {
                   {receptorResult.report.residues} residues ·{" "}
                   {receptorResult.artifact.size_bytes} B
                 </p>
+                {receptorResult.report.bad_residues_removed > 0 ? (
+                  <div className="mt-2 text-xs">
+                    <p className="font-medium">
+                      {receptorResult.report.bad_residues_removed} bad
+                      residue(s) removed (audited)
+                    </p>
+                    <ul className="mt-1 list-disc pl-4 text-[var(--color-muted-foreground)]">
+                      {receptorResult.report.bad_residue_ids.map((rid) => (
+                        <li key={rid}>
+                          {rid} —{" "}
+                          {receptorResult.report.bad_residue_atoms[rid] ?? "?"}{" "}
+                          atom records
+                          {receptorResult.report.bad_residues_near_site.includes(rid)
+                            ? " — NEAR the binding site"
+                            : ""}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
                 <div className="mt-2 flex items-center gap-3">
                   <Button
                     size="sm"

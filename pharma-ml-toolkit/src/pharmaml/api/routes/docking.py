@@ -50,6 +50,7 @@ REAL backend (part10's row four).
 
 from __future__ import annotations
 
+import math
 import re
 import sys
 import tempfile
@@ -58,8 +59,8 @@ from pathlib import Path
 from typing import Any, Literal
 
 import pandas as pd
-from fastapi import APIRouter, HTTPException, Request, UploadFile
-from pydantic import BaseModel, Field
+from fastapi import APIRouter, Form, HTTPException, Request, UploadFile
+from pydantic import BaseModel, Field, field_validator
 from rdkit import Chem
 
 from pharmaml.docking.contacts import (
@@ -169,6 +170,41 @@ class ReceptorPrepareRequest(BaseModel):
     keep_hetatm: bool = False
     chain: str | None = None
     strip_hydrogens: bool = True
+    # part25 Phase 5 -- the opt-in bad-residue fallback (OFF by
+    # default: the strict refusal is the honest default; the residues a
+    # strict run names are exactly the ones a user must consciously
+    # decide to drop).
+    allow_bad_res: bool = False
+    # the reference site removed residues are checked against (the
+    # grid-box center the docking stage will use); None skips the
+    # proximity check.
+    binding_site: BindingSiteSpec | None = None
+    # the explicit confirmation the near-site refusal demands: the
+    # route answers 422 (confirmation_required, naming the residues)
+    # whenever allow_bad_res removed something near binding_site and
+    # this flag is not set.
+    confirm_bad_res: bool = False
+
+
+class BindingSiteSpec(BaseModel):
+    """part25 Phase 5 -- the reference site for bad-residue proximity.
+
+    ``center`` is the docking grid-box center (angstrom, exactly three
+    finite values); ``radius`` the proximity radius around it.
+    """
+
+    center: list[float] = Field(min_length=3, max_length=3)
+    radius: float = Field(gt=0, le=100)
+
+    @field_validator("center")
+    @classmethod
+    def _finite_center(cls, value: list[float]) -> list[float]:
+        if not all(math.isfinite(v) for v in value):
+            raise ValueError("binding-site center coordinates must be finite")
+        return value
+
+    def as_tuple(self) -> tuple[float, float, float, float]:
+        return (self.center[0], self.center[1], self.center[2], self.radius)
 
 
 class LigandPdbqtRequest(BaseModel):
@@ -329,11 +365,49 @@ def receptor_prepare(req: ReceptorPrepareRequest, request: Request) -> dict:
                 keep_hetatm=req.keep_hetatm,
                 chain=req.chain,
                 strip_hydrogens=req.strip_hydrogens,
+                allow_bad_res=req.allow_bad_res,
+                binding_site=(
+                    req.binding_site.as_tuple()
+                    if req.binding_site is not None else None
+                ),
             )
             payload = report.as_dict()
             data = output.read_bytes()
     except (DockingError, DependencyError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+    # part25 Phase 5 -- the confirmation gate: when the opt-in fallback
+    # removed residues whose centroid lies inside binding_site, the
+    # receptor is NOT handed over until the caller explicitly confirms
+    # (deleting structure inside the docking site changes the physics of
+    # every pose scored there).  The refusal is a typed 422 carrying the
+    # residue names + their atom counts so the UI can show exactly what
+    # would be lost.
+    if (
+        req.allow_bad_res
+        and report.bad_residues_near_site
+        and not req.confirm_bad_res
+    ):
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "confirmation_required": True,
+                "message": (
+                    "The bad-residue fallback would remove residues near "
+                    "the binding site: "
+                    + ", ".join(
+                        f"{rid} ({report.bad_residue_atoms.get(rid, '?')} atoms)"
+                        for rid in report.bad_residues_near_site
+                    )
+                    + ". Deleting structure inside the docking site changes "
+                    "the physics of every pose scored there. Re-send with "
+                    "confirm_bad_res=true to accept, or move the binding "
+                    "site."
+                ),
+                "near_residues": list(report.bad_residues_near_site),
+                "removed_residues": list(report.bad_residue_ids),
+                "removed_atom_counts": dict(report.bad_residue_atoms),
+            },
+        )
     # the ephemeral tempdir paths are dead after the request: report
     # the caller's filename instead (no sandbox paths in payloads)
     payload["source"] = source_name
@@ -351,6 +425,13 @@ def receptor_prepare(req: ReceptorPrepareRequest, request: Request) -> dict:
             # "pdbqt" for the passthrough)
             "format": req.format,
             "mode": report.mode,
+            # part25 Phase 5 — the removal provenance rides the artifact
+            # (source + fallback flag + every removed residue + count).
+            "source": source_name,
+            "allow_bad_res": req.allow_bad_res,
+            "bad_residue_ids": list(report.bad_residue_ids),
+            "bad_residue_atoms": dict(report.bad_residue_atoms),
+            "bad_residues_near_site": list(report.bad_residues_near_site),
         },
     )
     return {"report": json_safe(payload), "artifact": record.view()}
@@ -538,6 +619,10 @@ async def import_structures(
     request: Request,
     receptor: UploadFile | None = None,
     ligand: UploadFile | None = None,
+    # part25 Phase 5: the same opt-in the paste lane rides (OFF by
+    # default); no binding site here -- the upload lane has no grid box
+    # yet, so removals are only reported, never proximity-checked.
+    allow_bad_res: bool = Form(False),
 ) -> dict:
     """The real structure file import lane (part23 §3.1).
 
@@ -597,7 +682,7 @@ async def import_structures(
                 source = Path(tmp) / source_name
                 source.write_bytes(data)
                 output = Path(tmp) / "receptor-clean.pdbqt"
-                report = prepare_protein(source, output)
+                report = prepare_protein(source, output, allow_bad_res=allow_bad_res)
                 payload = report.as_dict()
                 cleaned = output.read_bytes()
         except (DockingError, DependencyError, DataValidationError) as exc:

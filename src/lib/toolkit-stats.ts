@@ -221,7 +221,10 @@
     tests+api collected live + 932 doctests = 9,220 (+107 over the
     r410 pin: r413's 49 Phase-3 tests, r414's 44 Phase-4 tests, the
     r413 fix-2 pin true and the round-412 lanes). */
-export const SHIPPED_TEST_COUNT = 9220;
+/*  r415 re-true (measurement-last): 8,320 tests+api collected live
+    + 932 doctests = 9,252 (+32 = the part25 Phase-5 bad-residue
+    lanes: engine 15, campaign 4, API 13). */
+export const SHIPPED_TEST_COUNT = 9252;
 
 /*  r366 (the part18 all-phases verification pass, the owner-directed
     firing): the collection re-measured LIVE at the r365 terminal
@@ -390,7 +393,10 @@ export const SHIPPED_TEST_COUNT = 9220;
     vitest run at the r414 terminal -- 814/814 over 121 files (807/119
     at r410 + r413's four DescriptorCatalogPanel tests + r414's three
     sa-score client tests). */
-export const SHIPPED_COMPONENT_TEST_COUNT = 814;
+/*  r415 re-true (measurement-last): the full vitest run at the r415
+    terminal -- 819/819 over 122 files (+5 = the BadResidueLane
+    suite). */
+export const SHIPPED_COMPONENT_TEST_COUNT = 819;
 
 /*  r366 re-true: the vitest suite re-measured live at the r365
     terminal -- 346/346 over 39 files (54.36s). The r361-era pin 337
@@ -678,7 +684,10 @@ export const SHIPPED_COMPONENT_TEST_COUNT = 814;
     replica (scratch/walk_replica_r399.py) at the r414 terminal AFTER
     the old-zip sweep -- 2,117 (2,094 at r410 + r413's and r414's
     source/test/doc/evidence files, the stale home zips gone). */
-export const SHIPPED_FILE_COUNT = 2117;  /* r410 re-true (the live terminal fixed point): the retired 277/278 zips swept from the tracked homes, the two homes carrying the shipped v1.2.279 zip (the walk counts 4 zips total: the 279 pair + the ancient tracked 209/210 pair at the toolkit root); the walk replica re-measured twice at the r410 terminal */
+/*  r415 re-true (measurement-last): the walk replica at the r415
+    terminal AFTER the old-zip sweep -- 2,121 (+4 = the QA doc, the
+    two test files, the vitest suite, the zip swap). */
+export const SHIPPED_FILE_COUNT = 2121;  /* r410 re-true (the live terminal fixed point): the retired 277/278 zips swept from the tracked homes, the two homes carrying the shipped v1.2.279 zip (the walk counts 4 zips total: the 279 pair + the ancient tracked 209/210 pair at the toolkit root); the walk replica re-measured twice at the r410 terminal */
 
 /*  r405 close-out re-true (measurement-last, the same-version re-ship):
     the concurrent-writer session's walk (2,057) ran BEFORE the eight
@@ -1089,7 +1098,11 @@ export const SHIPPED_FILE_COUNT = 2117;  /* r410 re-true (the live terminal fixe
     r413 descriptor-catalog / Top-K / DATA_FLOW lanes, the r414 SA
     Score data module + tests + tools + QA doc, the notebooks
     re-executed at 1.2.282). */
-export const SHIPPED_SOURCE_LINES = 661769;  /* r410 re-true: the walk replica re-measured at the r410 terminal (+1,112 the G-7/G-9 lanes, the G-8 guard block, the r410 QA/report docs, the notebook re-executions) */
+/*  r415 re-true (measurement-last): the walk replica at the r415
+    terminal -- 662,769 (+1,000 = the Phase-5 engine/API/campaign
+    additions, the 37 new tests, the client + page wiring, the QA
+    doc + ledger, the notebooks re-executed at 1.2.283). */
+export const SHIPPED_SOURCE_LINES = 662769;  /* r410 re-true: the walk replica re-measured at the r410 terminal (+1,112 the G-7/G-9 lanes, the G-8 guard block, the r410 QA/report docs, the notebook re-executions) */
 
 /*  r407 final re-true (measurement-last, the same-version v1.2.276
     re-ship, fourth fixed point = the terminal):

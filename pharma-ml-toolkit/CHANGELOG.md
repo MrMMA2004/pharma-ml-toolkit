@@ -1,3 +1,48 @@
+## [1.2.283] — 2026-12-03 — round 415 (MASTER_PROMPT part25 Phase 5: the Meeko bad-residue lane, wired end to end and gated)
+
+- **The r414 CI repair first** (run 46987145346, the github-page job):
+  the r414 carrier bump hit the toolkit README (which carries no
+  version string) and missed the ROOT `README.md` — the landing-page
+  carrier r412/r413 both bumped; the badge + the source-version
+  statement trued to 1.2.282, the guard green, no re-ship (the root
+  README does not ride the zip). The pen-test `46921860735` resolved
+  cancelled after 8 days in progress (= still NOT TESTED); a fresh
+  dispatch fired (run `46988803498`).
+- **Item 30 — the wire**: `allowBadRes` (client) → `allow_bad_res`
+  (contract, default False) → `prepare_protein` (engine, default
+  False) → `build_preparation_plan`/`prepare_reviewed_inputs`
+  (campaign) + the import lane's multipart twin (`Form(False)`).
+- **Item 31 — opt-in, OFF by default at every layer**; the UI checkbox
+  is disabled on the pdbqt passthrough (the fallback only exists on the
+  Meeko lane); the chain/altloc/hetero/hydrogen/water policy untouched.
+- **Item 32 — the removal audit**: `ProteinReport.bad_residue_atoms`
+  (id → atom records) beside `bad_residue_ids`; the audit note, the
+  API artifact meta, the import report, the campaign record and the UI
+  result panel all persist them.
+- **Item 33 — the binding-site gate**: `prepare_protein(binding_site=
+  (cx, cy, cz, radius))` distance-checks each removed residue's
+  centroid; `bad_residues_near_site` + a WARNING note; the API refuses
+  with a typed 422 `confirmation_required` (near/removed ids + atom
+  counts) until `confirm_bad_res=true`; the UI renders the confirm card
+  (Confirm/Cancel) and only Confirm re-sends accepted; the site is the
+  stage-4 grid center.
+- **Item 34 — never overwrite the original**: test-pinned byte identity
+  of the source; the cleaned receptor is a separate artifact (the API's
+  `receptor-clean.pdbqt`, the campaign's `receptor.pdbqt` beside the
+  `inputs/receptor_source.pdb` snapshot) carrying the removal
+  provenance.
+- **Item 35 — the A:972/A:973/A:976/A:992/A:1014 tests**: the engine /
+  API / UI fixtures are the real 1CRN with five template-unmatchable
+  truncated residues renumbered to the user report's own identifiers
+  (1/1/3/3/3 kept atoms); old plans normalize to the strict default
+  (backward compatibility, test-pinned).
+- Gates: 32 new backend tests + 5 vitest (**819/819 over 122 files**);
+  neighbors 153 rc=0; contract **194 paths / 149 schemas** (pins
+  trued); drift guards 85 rc=0; tsc 0; ruff/mypy clean; doctests rc=0;
+  the thirteen-carrier bump 1.2.282 → 1.2.283 (the root README
+  included — the r414 lesson). NO release/tag (the part25 rule;
+  v1.2.276 stands).
+
 ## [1.2.282] — 2026-12-03 — round 414 (MASTER_PROMPT part25 Phase 4: the RDKit SA Score database, packaged + pinned)
 
 - **The rollback recovery first**: the sandbox wiped the repo layer to
