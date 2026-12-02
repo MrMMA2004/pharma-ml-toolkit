@@ -66,3 +66,40 @@ build check, and the reference-molecule tests. The pen-test verdict
 rides again.
 
 — recorded round 413, the 206th run, at the 1.2.281 tree
+
+## Addendum — the second session (the verification pass + the CI catch, same run number per the r410 precedent)
+
+The round's own push-trigger CI caught what the local gates missed:
+**run `46964397806` (CI at `e33be118`) completed FAILURE** — the
+Studio-frontend "Run frontend and workspace contract guards" step, all
+13 sibling jobs green. The single red:
+`tests/test_frontend_services.py::test_chemistry_rest_surface_covered`
+— the chemistry REST-surface pin still expected the pre-Phase-3 route
+set; the two new lanes (`GET /api/v1/chemistry/descriptor-catalog`,
+`POST /api/v1/chemistry/descriptor-estimate`) moved the surface and
+the pin was not trued (the six trued count pins covered paths/schemas,
+not this route-inventory pin).
+
+The repair (second session): the pin trued with the two routes +
+provenance comment; the exact CI lane re-run locally
+(`test_frontend_foundation + test_frontend_services +
+test_frontend_startup + test_*_workspace + test_windows_pipeline`):
+**137 dots, rc=0**. Because `tests/` rides the zip (324 entries), the
+same-version re-ship rule applied (the r413-fix precedent): the
+1.2.281 zip rebuilt at the corrected tree = **30,805,013 B
+`11b30471…`**, six homes byte-identical + offsite; the web console
+re-verified after the node_modules reaper struck AGAIN (third strike
+this round; the daemon restart window): GET / **200**, zip-size API
+**30,805,013 B exact:true v1.2.281**.
+
+Everything else re-verified live from this session: the 49 new Phase 3
+tests rc=0; the combined guard lane (contract + foundation + lockstep
++ notebook-variants + runs/rsm/registry/multiresponse pins) **195 dots
+rc=0**; vitest **811/811 over 120 files rc=0** (the first attempt's
+rc=1 was the `--reporter=basic` flag — not a test failure, zero tests
+ran — honestly recorded); tsc 0; ruff/mypy clean on the Phase 3 files;
+the pen-test `46921860735` still **in_progress** at this session's
+API check — **NOT TESTED**, rides. **NO release/tag** (the part25
+rule; v1.2.276 stands).
+
+— addendum recorded by the second session of the 206th run

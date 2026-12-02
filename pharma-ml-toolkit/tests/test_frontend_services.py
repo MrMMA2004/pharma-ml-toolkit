@@ -410,6 +410,12 @@ def test_chemistry_rest_surface_covered() -> None:
         "/api/v1/chemistry/fingerprints": {"POST"},
         "/api/v1/chemistry/standardize": {"POST"},  # DS-2 (row 6)
         "/api/v1/chemistry/frames/register": {"POST"},  # DS-3 (row 7)
+        # part25 §6 Phase 3 (r413): the stable-ID catalog + the honest
+        # pre-run estimate lane (items 18/20) — the surface pin rides
+        # every route move (the CI catch at e33be118, run
+        # 46964397806's Studio-frontend guard step).
+        "/api/v1/chemistry/descriptor-catalog": {"GET"},
+        "/api/v1/chemistry/descriptor-estimate": {"POST"},
     }
     assert backend == expected, f"the backend chemistry routes moved: {backend}"
 
