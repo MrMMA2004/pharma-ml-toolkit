@@ -38,6 +38,249 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/amr": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Status
+         * @description The honest module board + the research boundary statement.
+         */
+        get: operations["status_api_v1_amr_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/amr/antibiogram": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Antibiogram */
+        post: operations["antibiogram_api_v1_amr_antibiogram_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/amr/antibiotics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Antibiotics */
+        get: operations["antibiotics_api_v1_amr_antibiotics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/amr/ast/interpret": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Interpret Ast
+         * @description Interpret raw observations through the versioned engine.
+         *
+         *     Every observation is validated first (honest 422s), matched to its
+         *     isolate's organism scope chain, and interpreted against the ONE
+         *     requested provider table — no cross-standard fallback.
+         */
+        post: operations["interpret_ast_api_v1_amr_ast_interpret_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/amr/breakpoints/providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Breakpoint Providers */
+        get: operations["breakpoint_providers_api_v1_amr_breakpoints_providers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/amr/export/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Export Report
+         * @description The analysis export: full manifest + sha256 digest (module 10).
+         *
+         *     The JSON payload carries the session's isolates, raw observations +
+         *     interpretations (both sides — reproducibility), resistance calls,
+         *     genomics imports and the antibiogram, each section stating its
+         *     engine/table versions. The sha256 is over the canonical JSON bytes.
+         */
+        post: operations["export_report_api_v1_amr_export_report_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/amr/genomics/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Import Genomics */
+        post: operations["import_genomics_api_v1_amr_genomics_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/amr/isolates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Isolates */
+        get: operations["list_isolates_api_v1_amr_isolates_get"];
+        put?: never;
+        /** Register Isolate */
+        post: operations["register_isolate_api_v1_amr_isolates_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/amr/isolates/demo-cohort": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Load Demo Cohort
+         * @description Load the clearly-labelled SYNTHETIC demo cohort + AST panel.
+         */
+        post: operations["load_demo_cohort_api_v1_amr_isolates_demo_cohort_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/amr/organisms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Organisms */
+        get: operations["organisms_api_v1_amr_organisms_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/amr/organisms/{tax_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Organism */
+        get: operations["organism_api_v1_amr_organisms__tax_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/amr/resistance/classify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Classify Resistance */
+        post: operations["classify_resistance_api_v1_amr_resistance_classify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/amr/surveillance/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Import Surveillance */
+        post: operations["import_surveillance_api_v1_amr_surveillance_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/applicability-domain/analyze": {
         parameters: {
             query?: never;
@@ -3424,6 +3667,16 @@ export interface components {
             /** X Test */
             x_test: number[][];
         };
+        /**
+         * ASTMethod
+         * @enum {string}
+         */
+        ASTMethod: "broth_microdilution" | "disk_diffusion";
+        /**
+         * ASTValueUnit
+         * @enum {string}
+         */
+        ASTValueUnit: "mg/L" | "mm";
         /** AdmetScoreRequest */
         AdmetScoreRequest: {
             /** Smiles */
@@ -3457,6 +3710,23 @@ export interface components {
              * @default 42
              */
             seed: number;
+        };
+        /** AntibiogramRequest */
+        AntibiogramRequest: {
+            /**
+             * Min Denominator
+             * @default 30
+             */
+            min_denominator: number;
+            /**
+             * Suppress Small Cells
+             * @default true
+             */
+            suppress_small_cells: boolean;
+            /** Window End */
+            window_end?: string | null;
+            /** Window Start */
+            window_start?: string | null;
         };
         /** ArtifactTableRequest */
         ArtifactTableRequest: {
@@ -5093,6 +5363,15 @@ export interface components {
             /** Reference */
             reference?: string[] | null;
         };
+        /** GenomicsIn */
+        GenomicsIn: {
+            /** Format */
+            format: string;
+            /** Isolate Id */
+            isolate_id: string;
+            /** Text */
+            text: string;
+        };
         /**
          * GnnExplainRequest
          * @description POST /api/v1/dl/gnn-explain — DL-2's edge-attribution body.
@@ -5370,6 +5649,41 @@ export interface components {
             x?: string | null;
             /** Y */
             y?: string | null;
+        };
+        /** InterpretRequest */
+        InterpretRequest: {
+            /** Observations */
+            observations: components["schemas"]["ObservationIn"][];
+            /** @default EUCAST */
+            provider: components["schemas"]["StandardProvider"];
+            /** Table Version */
+            table_version?: string | null;
+        };
+        /** IsolateIn */
+        IsolateIn: {
+            /**
+             * Accession
+             * @default
+             */
+            accession: string;
+            /**
+             * Genome Assembly
+             * @default
+             */
+            genome_assembly: string;
+            /**
+             * Lab Id
+             * @default
+             */
+            lab_id: string;
+            specimen: components["schemas"]["SpecimenIn"];
+            /**
+             * Subject Label
+             * @default
+             */
+            subject_label: string;
+            /** Tax Id */
+            tax_id: number;
         };
         /** IvBolusRequest */
         IvBolusRequest: {
@@ -5843,6 +6157,29 @@ export interface components {
             scores?: {
                 [key: string]: number;
             };
+        };
+        /** ObservationIn */
+        ObservationIn: {
+            /** Antimicrobial */
+            antimicrobial: string;
+            /**
+             * Instrument
+             * @default
+             */
+            instrument: string;
+            /** Isolate Id */
+            isolate_id: string;
+            method: components["schemas"]["ASTMethod"];
+            /**
+             * Operator
+             * @default
+             */
+            operator: string;
+            /** Performed At */
+            performed_at?: string | null;
+            unit: components["schemas"]["ASTValueUnit"];
+            /** Value */
+            value: number;
         };
         /**
          * OdeEvent
@@ -6730,6 +7067,16 @@ export interface components {
              */
             top_k: number;
         };
+        /** ResistanceRequest */
+        ResistanceRequest: {
+            /**
+             * Include Mdr
+             * @default true
+             */
+            include_mdr: boolean;
+            /** Isolate Id */
+            isolate_id: string;
+        };
         /** RestoreRequest */
         RestoreRequest: {
             /** Artifact Id */
@@ -7012,6 +7359,23 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** SpecimenIn */
+        SpecimenIn: {
+            /** Collected At */
+            collected_at?: string | null;
+            /**
+             * Geography
+             * @default
+             */
+            geography: string;
+            /** Kind */
+            kind: string;
+            /**
+             * Source Site
+             * @default
+             */
+            source_site: string;
+        };
         /**
          * SplitRequest
          * @description The split lane's knobs (DS-1: the engine's strategy vocabulary).
@@ -7060,6 +7424,11 @@ export interface components {
             /** Val Size */
             val_size?: number | null;
         };
+        /**
+         * StandardProvider
+         * @enum {string}
+         */
+        StandardProvider: "EUCAST" | "CLSI" | "FDA";
         /**
          * StandardizeRequest
          * @description DS-2 -- the Clean stage's missing verb, over the REAL engine.
@@ -7250,6 +7619,11 @@ export interface components {
             tau: number;
             /** Times */
             times: number[];
+        };
+        /** SurveillanceIn */
+        SurveillanceIn: {
+            /** Csv Text */
+            csv_text: string;
         };
         /** SyntheticRequest */
         SyntheticRequest: {
@@ -7604,6 +7978,440 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["AdmetScoreRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    status_api_v1_amr_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    antibiogram_api_v1_amr_antibiogram_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AntibiogramRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    antibiotics_api_v1_amr_antibiotics_get: {
+        parameters: {
+            query?: {
+                query?: string;
+                aware?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    interpret_ast_api_v1_amr_ast_interpret_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InterpretRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    breakpoint_providers_api_v1_amr_breakpoints_providers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    export_report_api_v1_amr_export_report_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    import_genomics_api_v1_amr_genomics_import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GenomicsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_isolates_api_v1_amr_isolates_get: {
+        parameters: {
+            query?: {
+                tax_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    register_isolate_api_v1_amr_isolates_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IsolateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    load_demo_cohort_api_v1_amr_isolates_demo_cohort_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    organisms_api_v1_amr_organisms_get: {
+        parameters: {
+            query?: {
+                query?: string;
+                gram?: string;
+                group?: string;
+                bppl?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    organism_api_v1_amr_organisms__tax_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tax_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    classify_resistance_api_v1_amr_resistance_classify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResistanceRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_surveillance_api_v1_amr_surveillance_import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SurveillanceIn"];
             };
         };
         responses: {

@@ -1,3 +1,81 @@
+## [1.2.277] — 2026-12-02 — round 408 (MASTER_PROMPT part24: the Bacteriology & AMR workspace — the tenth workspace)
+
+- **The ninth-class rollback recovery** (the codified drill): PAT
+  re-spliced never-printed, token-free remote re-added, fetch clean,
+  mixed reset to the part24-verified baseline `4f0b6eac` with ZERO
+  modified tracked files, 20 ghost entries swept (six retired zips,
+  the ancient evidence PNGs, the nested `.github/`, the playground
+  pair), the root `dist-archive/` home restored, the offsite rebuilt
+  from git history — **39 zips, the 276 byte-pinned `f8cb6f6c…`** —
+  and the venv + frontend stacks repaired foreground.
+- **The tenth workspace `bacteriology-amr` ships** (part24's mission):
+  the `pharmaml.amr` engine package — 14 typed domain models with
+  provenance machinery, the organism taxonomy catalog (part24 §2.2
+  families, NCBI TaxID-keyed, WHO BPPL tiers as separate
+  public-health-priority fields), the antibiotic catalog with AWaRe
+  classes, the isolate registry with duplicate FLAGGING (never
+  merging) and the deterministic clearly-labelled synthetic demo
+  cohort, raw AST/MIC validation with censoring operators
+  (MIC-only; zones never censored), the **versioned EUCAST/CLSI/FDA
+  breakpoint interpretation engine** (EUCAST I = *Susceptible,
+  increased exposure*, never mapped to CLSI Intermediate;
+  NO_BREAKPOINT with no cross-standard fallback; censored bounds that
+  cannot decide are honest INSUFFICIENT_DATA; version pinning keeps
+  old interpretations byte-reproducible; full audit trails), the
+  **resistance phenotype engine** (organism-gated MRSA/VRE/ESBL/AmpC/
+  CRE/CRAB/CRPA/FQ rules with genotype evidence kept separate;
+  MDR/XDR/PDR by the Magiorakos 2012 category framework with
+  coverage arithmetic — **PDR forbidden on incomplete coverage**),
+  the **AMR genomics adapters** (AMRFinderPlus TSV + ResFinder JSON
+  with provenance capture, the NOT_ASSESSED scope gate, the
+  never-auto-resolved discordance report), the **antibiogram/surveillance
+  lane** (first-isolate policy stated, Wilson 95% CIs, small-cell
+  suppression, aggregation level preserved, no incidence fabrication)
+  and the manifest+sha256 export. The AMR-ML training lane is the
+  honest QUEUED state (the task declaration fixed; no fabricated
+  results).
+- **License-honest reference data**: NO licensed breakpoint content
+  ships — the provider tables carry clearly-labelled SYNTHETIC DEMO
+  rows and the owner-managed `load_table` lane requires checksummed
+  provenance; the catalogs are provenance-tagged seed summaries
+  flagged for the NCBI/BacDive + AWaRe verification sync; CARD/RGI
+  stay license-gated and unbundled.
+- **The frontend workspace**: `BacteriologyPage` with the ten-stage
+  sequential workflow (Overview → Organisms → Isolates → Antibiotics
+  → AST → Resistance → Genomics → Epidemiology → ML → Reports) over
+  the real `/api/v1/amr/*` lanes, the research-boundary banner on
+  every screen, accessible tables, and honest loading/error/empty
+  states; the registry appends the tenth workspace AFTER
+  Visualization with the nine §10.1 IDs exactly stable (the
+  §10.1-order guards updated to the ten-entry contract).
+- **Skill routing** (part24 Stage 14): the deterministic
+  `bacteriology-amr` lane in `scripts/skill_router.py` (word-scoped
+  ` ast `/` mic `/` amr ` keywords — no "dynamic"-class false
+  positives), the mandatory project skill
+  `skills/microbiology-amr/SKILL.md`, the AGENTS.md routing-table
+  row, and the routing-test extensions (the AMR lane selects the 14
+  part24-named ECC skills + the project skill).
+- **Batch-1 docs reconciliation** (part24 §1.2): RELEASE_BLOCKERS.md's
+  r340 snapshot marked superseded row-by-row with the r407 run
+  evidence (B-1/B-2 cleared on the hosted lane; B-3 cleared in the
+  runner scope with the owner-desktop legs NOT TESTED; B-4/B-5/B-6
+  honestly unchanged) — the stale blockers are marked, never
+  re-executed.
+- **The round's report set**: the baseline + batch ledger
+  (`docs/QA/PART24_BASELINE_AND_BATCH_REPORT.md` — the part24
+  vocabulary PASS/PARTIAL/NOT TESTED on every batch), the ADR + the
+  source/data inventory (`docs/ARCHITECTURE/AMR_WORKSPACE_ADR.md`).
+- **The gates**: +82 pytest (five AMR domain/engine suites + the API
+  suite; the collection re-measured this round), vitest 802/802
+  (+6), mypy 330 files clean, tsc 0, ruff whole-tree green after the
+  746-file mode drill, the OpenAPI contract re-exported (185 paths /
+  142 schemas) with the regenerated `api.d.ts`.
+- **The honest residue**: no GitHub release/tag for v1.2.277 (the
+  part24 no-release-without-authorization rule — v1.2.276 stands);
+  the licensed-table known-answer suite, the AMR-ML lane, G-7/G-8/G-9
+  and the AMR surface's runner legs are the documented follow-ups;
+  GPU/owner-desktop/signing/low-disk blockers unchanged.
+
 ## [1.2.276] — 2026-12-02 — round 407 re-ship (MASTER_PROMPT part23: Stage F opens — the CI honesty-pin true-up + the GitHub Actions release ladder)
 
 - **The eighth-class rollback recovery** (the codified drill, fifth

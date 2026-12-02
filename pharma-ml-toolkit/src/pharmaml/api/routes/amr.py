@@ -1,0 +1,565 @@
+"""The Bacteriology & AMR API lanes — part24 Stages 4-8 + module 10.
+
+One router, prefix ``/api/v1/amr``, projecting the ``pharmaml.amr``
+engine over the session store (``app.state.amr_store``, attached fresh
+per app by ``create_app`` — the same session contract every other
+workspace store follows).
+
+The boundary statement rides the status lane and every report: this is
+a RESEARCH / LABORATORY DATA-ANALYSIS surface — not a clinical
+diagnosis, treatment-selection or dosing system.
+
+Scientific honesty pins the tests enforce:
+
+* interpretations are produced ONLY by the breakpoint engine (versioned
+  provider tables; ``NO_BREAKPOINT`` stays ``NO_BREAKPOINT`` — no
+  cross-standard fallback, ever);
+* raw observations are stored immutable alongside their
+  interpretations (reproducibility);
+* the export lane carries a manifest (row counts, exclusions, engine +
+  table versions, seed, timestamp) and a sha256 digest.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from datetime import date, datetime, timezone
+from typing import Any
+
+from fastapi import APIRouter, HTTPException, Request
+from pydantic import BaseModel, Field
+
+from pharmaml.amr import AMR_ENGINE_VERSION, MODULE_STATUS
+from pharmaml.amr.antibiotics import search_antimicrobials
+from pharmaml.amr.ast import ASTValidationError, parse_operator, validate_or_raise
+from pharmaml.amr.breakpoints import default_registry
+from pharmaml.amr.breakpoints import interpret as interpret_observation
+from pharmaml.amr.epidemiology import (
+    AntibiogramPolicy,
+    EpidemiologyError,
+    build_antibiogram,
+    parse_surveillance_csv,
+    surveillance_summary,
+)
+from pharmaml.amr.genomics import (
+    GenomicsImportError,
+    assess_scope,
+    discordance_report,
+    parse_amrfinder_tsv,
+    parse_resfinder_json,
+)
+from pharmaml.amr.isolates import DEMO_AST_PANEL, IsolateRegistry, IsolateRegistryError
+from pharmaml.amr.models import (
+    ASTInterpretation,
+    ASTMethod,
+    ASTObservation,
+    ASTValueUnit,
+    Specimen,
+    StandardProvider,
+)
+from pharmaml.amr.resistance import (
+    PhenotypeEvidenceInput,
+    classify_mdr,
+    classify_phenotypes,
+    organism_categories_for,
+)
+from pharmaml.amr.taxonomy import get_organism, search_organisms
+
+router = APIRouter(prefix="/amr", tags=["amr"])
+
+RESEARCH_BOUNDARY = (
+    "Bacteriology & AMR is a research and laboratory data-analysis "
+    "workspace. It is NOT a clinical diagnosis, treatment-selection or "
+    "dosing system, and it does not replace an accredited laboratory or "
+    "an infectious-diseases specialist (part24 §2.4)."
+)
+
+
+# ---------------------------------------------------------------------------
+# The session store
+# ---------------------------------------------------------------------------
+
+
+class AmrSessionStore:
+    """Per-app session state: the isolate registry, the accumulated
+    raw observations + interpretations, and per-isolate genotype calls."""
+
+    def __init__(self) -> None:
+        self.isolates = IsolateRegistry()
+        self.breakpoints = default_registry()
+        self.interpretations: dict[str, list[ASTInterpretation]] = {}
+        self.gene_calls: dict[str, tuple] = {}
+
+    def reset(self) -> None:
+        self.isolates.clear()
+        self.breakpoints = default_registry()
+        self.interpretations.clear()
+        self.gene_calls.clear()
+
+
+def _store(request: Request) -> AmrSessionStore:
+    return request.app.state.amr_store
+
+
+# ---------------------------------------------------------------------------
+# Request models
+# ---------------------------------------------------------------------------
+
+
+class SpecimenIn(BaseModel):
+    kind: str = Field(min_length=1)
+    source_site: str = ""
+    collected_at: date | None = None
+    geography: str = ""
+
+
+class IsolateIn(BaseModel):
+    tax_id: int
+    specimen: SpecimenIn
+    subject_label: str = ""
+    lab_id: str = ""
+    accession: str = ""
+    genome_assembly: str = ""
+
+
+class ObservationIn(BaseModel):
+    isolate_id: str = Field(min_length=1)
+    antimicrobial: str = Field(min_length=1)
+    method: ASTMethod
+    value: float = Field(gt=0)
+    unit: ASTValueUnit
+    operator: str = ""
+    performed_at: date | None = None
+    instrument: str = ""
+
+
+class InterpretRequest(BaseModel):
+    observations: list[ObservationIn] = Field(min_length=1)
+    provider: StandardProvider = StandardProvider.EUCAST
+    table_version: str | None = None
+
+
+class ResistanceRequest(BaseModel):
+    isolate_id: str
+    include_mdr: bool = True
+
+
+class GenomicsIn(BaseModel):
+    format: str = Field(pattern="^(amrfinder_tsv|resfinder_json)$")
+    text: str = Field(min_length=1)
+    isolate_id: str = Field(min_length=1)
+
+
+class AntibiogramRequest(BaseModel):
+    window_start: date | None = None
+    window_end: date | None = None
+    min_denominator: int = Field(default=30, ge=1)
+    suppress_small_cells: bool = True
+
+
+class SurveillanceIn(BaseModel):
+    csv_text: str = Field(min_length=1)
+
+
+# ---------------------------------------------------------------------------
+# Status + catalogs (modules 1, 3)
+# ---------------------------------------------------------------------------
+
+
+@router.get("")
+def status() -> dict:
+    """The honest module board + the research boundary statement."""
+    return {
+        "engine_version": AMR_ENGINE_VERSION,
+        "modules": MODULE_STATUS,
+        "boundary": RESEARCH_BOUNDARY,
+    }
+
+
+@router.get("/organisms")
+def organisms(
+    query: str = "",
+    gram: str = "",
+    group: str = "",
+    bppl: str = "",
+) -> dict:
+    rows = search_organisms(query=query, gram=gram, group=group, bppl=bppl)
+    return {
+        "total": len(rows),
+        "organisms": [o.as_dict() for o in rows],
+        "bppl_note": (
+            "the WHO BPPL tier is a PUBLIC-HEALTH priority label on the "
+            "organism family — it is never an isolate susceptibility result"
+        ),
+    }
+
+
+@router.get("/organisms/{tax_id}")
+def organism(tax_id: int) -> dict:
+    org = get_organism(tax_id)
+    if org is None:
+        raise HTTPException(404, f"tax_id {tax_id} is not in the catalog")
+    return org.as_dict()
+
+
+@router.get("/antibiotics")
+def antibiotics(query: str = "", aware: str = "") -> dict:
+    rows = search_antimicrobials(query=query, aware=aware)
+    return {"total": len(rows), "antimicrobials": [a.as_dict() for a in rows]}
+
+
+# ---------------------------------------------------------------------------
+# Isolate registry (module 2)
+# ---------------------------------------------------------------------------
+
+
+@router.post("/isolates")
+def register_isolate(body: IsolateIn, request: Request) -> dict:
+    store = _store(request)
+    try:
+        iso, duplicate = store.isolates.register(
+            tax_id=body.tax_id,
+            specimen=Specimen(
+                kind=body.specimen.kind,
+                source_site=body.specimen.source_site,
+                collected_at=body.specimen.collected_at,
+                geography=body.specimen.geography,
+            ),
+            subject_label=body.subject_label,
+            lab_id=body.lab_id,
+            accession=body.accession,
+            genome_assembly=body.genome_assembly,
+        )
+    except IsolateRegistryError as exc:
+        raise HTTPException(422, exc.reason) from exc
+    return {
+        "isolate": iso.as_dict(),
+        "duplicate_flagged": duplicate,
+        "duplicate_note": (
+            "an earlier registration shares the natural key (organism + "
+            "specimen + subject + date) — records are NEVER silently merged"
+        ) if duplicate else "",
+    }
+
+
+@router.get("/isolates")
+def list_isolates(request: Request, tax_id: int | None = None) -> dict:
+    store = _store(request)
+    rows = store.isolates.list(tax_id=tax_id)
+    return {"total": len(rows), "isolates": [i.as_dict() for i in rows]}
+
+
+@router.post("/isolates/demo-cohort")
+def load_demo_cohort(request: Request) -> dict:
+    """Load the clearly-labelled SYNTHETIC demo cohort + AST panel."""
+    store = _store(request)
+    summary = store.isolates.load_demo_cohort()
+    warnings: list[str] = []
+    loaded = 0
+    for isolate_id, antimicrobial, method, reported, unit in DEMO_AST_PANEL:
+        value, operator = _parse_reported(reported)
+        obs = ASTObservation(
+            isolate_id=isolate_id,
+            antimicrobial=antimicrobial,
+            method=ASTMethod(method),
+            value=value,
+            unit=ASTValueUnit(unit),
+            operator=operator,
+        )
+        try:
+            validate_or_raise(obs)
+        except ASTValidationError as exc:
+            warnings.append(f"{isolate_id}/{antimicrobial}: {exc.reason}")
+            continue
+        demo_iso = store.isolates.get(isolate_id)
+        if demo_iso is None:
+            warnings.append(f"{isolate_id}: isolate vanished from the registry")
+            continue
+        organism = get_organism(demo_iso.tax_id)
+        if organism is None:
+            warnings.append(f"{isolate_id}: unknown tax_id {demo_iso.tax_id}")
+            continue
+        scope = ";".join(
+            s for s in (organism.scientific_name, organism.organism_group) if s
+        )
+        interp = interpret_observation(
+            obs, scope, store.breakpoints, provider=StandardProvider.EUCAST
+        )
+        store.interpretations.setdefault(isolate_id, []).append(interp)
+        loaded += 1
+    return {
+        **summary,
+        "ast_panel_loaded": loaded,
+        "warnings": warnings,
+        "provider_used": "EUCAST 16.1 (SYNTHETIC DEMO rows)",
+    }
+
+
+def _parse_reported(reported: str):
+    from pharmaml.amr.ast import parse_reported_value
+
+    try:
+        return parse_reported_value(reported)
+    except ASTValidationError:
+        return float(reported.strip()), parse_operator("")
+
+
+# ---------------------------------------------------------------------------
+# Breakpoints (module 5)
+# ---------------------------------------------------------------------------
+
+
+@router.get("/breakpoints/providers")
+def breakpoint_providers(request: Request) -> dict:
+    store = _store(request)
+    return {
+        "tables": store.breakpoints.summary(),
+        "license_note": (
+            "the shipped tables are SYNTHETIC DEMO structure references — "
+            "licensed verified EUCAST/CLSI/FDA data imports through the "
+            "owner-managed load_table lane; no licensed content is "
+            "redistributed by this toolkit"
+        ),
+    }
+
+
+@router.post("/ast/interpret")
+def interpret_ast(body: InterpretRequest, request: Request) -> dict:
+    """Interpret raw observations through the versioned engine.
+
+    Every observation is validated first (honest 422s), matched to its
+    isolate's organism scope chain, and interpreted against the ONE
+    requested provider table — no cross-standard fallback.
+    """
+    store = _store(request)
+    interpretations = []
+    warnings: list[str] = []
+    for i, obs_in in enumerate(body.observations):
+        iso = store.isolates.get(obs_in.isolate_id)
+        if iso is None:
+            raise HTTPException(
+                422,
+                f"observation {i}: unknown isolate_id {obs_in.isolate_id!r} "
+                "— register the isolate first",
+            )
+        organism = get_organism(iso.tax_id)
+        if organism is None:
+            raise HTTPException(422, f"isolate {iso.isolate_id}: unknown tax_id")
+        try:
+            operator = parse_operator(obs_in.operator)
+        except ASTValidationError as exc:
+            raise HTTPException(422, f"observation {i}: {exc.reason}") from exc
+        obs = ASTObservation(
+            isolate_id=obs_in.isolate_id,
+            antimicrobial=obs_in.antimicrobial,
+            method=obs_in.method,
+            value=obs_in.value,
+            unit=obs_in.unit,
+            operator=operator,
+            performed_at=obs_in.performed_at,
+            instrument=obs_in.instrument,
+        )
+        try:
+            validate_or_raise(obs)
+        except ASTValidationError as exc:
+            raise HTTPException(422, f"observation {i}: {exc.reason}") from exc
+        if obs_in.method == ASTMethod.BROTH_MICRODILUTION and operator.value and obs.value != round(obs.value):
+            # a censored bound off the dilution ladder is a report-reading
+            # suspect — warn, never block, never silently round
+            warnings.append(
+                f"observation {i}: censored bound {operator.value}{obs.value:g} "
+                "is off the two-fold dilution ladder — check the reported value"
+            )
+        scope = ";".join(
+            s for s in (organism.scientific_name, organism.organism_group) if s
+        )
+        try:
+            interp = interpret_observation(
+                obs, scope, store.breakpoints,
+                provider=body.provider, table_version=body.table_version,
+            )
+        except KeyError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        store.interpretations.setdefault(obs_in.isolate_id, []).append(interp)
+        interpretations.append(interp.as_dict())
+    return {
+        "total": len(interpretations),
+        "interpretations": interpretations,
+        "warnings": warnings,
+        "boundary": RESEARCH_BOUNDARY,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Resistance classification (module 6)
+# ---------------------------------------------------------------------------
+
+
+@router.post("/resistance/classify")
+def classify_resistance(body: ResistanceRequest, request: Request) -> dict:
+    store = _store(request)
+    iso = store.isolates.get(body.isolate_id)
+    if iso is None:
+        raise HTTPException(404, f"unknown isolate_id {body.isolate_id!r}")
+    organism = get_organism(iso.tax_id)
+    if organism is None:
+        raise HTTPException(422, f"isolate {iso.isolate_id}: unknown tax_id {iso.tax_id}")
+    interps = tuple(store.interpretations.get(body.isolate_id, ()))
+    genes = store.gene_calls.get(body.isolate_id, ())
+    evidence = PhenotypeEvidenceInput(
+        interpretations=interps, genotype_genes=tuple(genes)
+    )
+    calls = classify_phenotypes(iso, organism.scientific_name, evidence)
+    out = [c.as_dict() for c in calls]
+    if body.include_mdr:
+        cats = organism_categories_for(organism.scientific_name)
+        mdr, xdr, pdr = classify_mdr(iso, evidence, cats)
+        out.extend([mdr.as_dict(), xdr.as_dict(), pdr.as_dict()])
+    return {
+        "isolate_id": body.isolate_id,
+        "organism": organism.scientific_name,
+        "calls": out,
+        "boundary": RESEARCH_BOUNDARY,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Genomics import (module 7)
+# ---------------------------------------------------------------------------
+
+
+@router.post("/genomics/import")
+def import_genomics(body: GenomicsIn, request: Request) -> dict:
+    store = _store(request)
+    iso = store.isolates.get(body.isolate_id)
+    if iso is None:
+        raise HTTPException(404, f"unknown isolate_id {body.isolate_id!r}")
+    organism = get_organism(iso.tax_id)
+    if organism is None:
+        raise HTTPException(422, f"isolate {iso.isolate_id}: unknown tax_id {iso.tax_id}")
+    try:
+        if body.format == "amrfinder_tsv":
+            result = parse_amrfinder_tsv(body.text)
+        else:
+            result = parse_resfinder_json(body.text)
+    except GenomicsImportError as exc:
+        raise HTTPException(422, exc.reason) from exc
+    result = assess_scope(result, organism.scientific_name)
+    store.gene_calls[body.isolate_id] = tuple(
+        g.gene_symbol for g in result.gene_calls
+    )
+    discordance = discordance_report(
+        result.gene_calls,
+        tuple(store.interpretations.get(body.isolate_id, ())),
+    )
+    return {
+        "isolate_id": body.isolate_id,
+        "organism": organism.scientific_name,
+        "import": result.as_dict(),
+        "discordance": discordance,
+        "boundary": RESEARCH_BOUNDARY,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Antibiogram + surveillance (module 8)
+# ---------------------------------------------------------------------------
+
+
+@router.post("/antibiogram")
+def antibiogram(body: AntibiogramRequest, request: Request) -> dict:
+    store = _store(request)
+    isolates = store.isolates.list()
+    all_interps: list[ASTInterpretation] = []
+    for rows in store.interpretations.values():
+        all_interps.extend(rows)
+    organism_names = {}
+    for iso in isolates:
+        org = get_organism(iso.tax_id)
+        organism_names[iso.tax_id] = org.scientific_name if org else f"taxid:{iso.tax_id}"
+    try:
+        result = build_antibiogram(
+            tuple(isolates), tuple(all_interps), organism_names,
+            AntibiogramPolicy(
+                window_start=body.window_start,
+                window_end=body.window_end,
+                min_denominator=body.min_denominator,
+                suppress_small_cells=body.suppress_small_cells,
+            ),
+        )
+    except EpidemiologyError as exc:
+        raise HTTPException(422, exc.reason) from exc
+    return result
+
+
+@router.post("/surveillance/import")
+def import_surveillance(body: SurveillanceIn) -> dict:
+    try:
+        records = parse_surveillance_csv(body.csv_text)
+    except EpidemiologyError as exc:
+        raise HTTPException(422, exc.reason) from exc
+    return {
+        "records": [r.as_dict() for r in records],
+        "summary": surveillance_summary(records),
+    }
+
+
+# ---------------------------------------------------------------------------
+# Export (module 10)
+# ---------------------------------------------------------------------------
+
+
+@router.post("/export/report")
+def export_report(request: Request) -> dict:
+    """The analysis export: full manifest + sha256 digest (module 10).
+
+    The JSON payload carries the session's isolates, raw observations +
+    interpretations (both sides — reproducibility), resistance calls,
+    genomics imports and the antibiogram, each section stating its
+    engine/table versions. The sha256 is over the canonical JSON bytes.
+    """
+    store = _store(request)
+    now = datetime.now(timezone.utc).isoformat()
+    isolates = store.isolates.list()
+    sections: dict[str, Any] = {
+        "isolates": [i.as_dict() for i in isolates],
+        "interpretations": {
+            k: [x.as_dict() for x in v] for k, v in store.interpretations.items()
+        },
+        "gene_calls": {k: list(v) for k, v in store.gene_calls.items()},
+    }
+    payload = {
+        "report_type": "bacteriology-amr-session-export",
+        "schema_version": "1",
+        "generated_at": now,
+        "engine_version": AMR_ENGINE_VERSION,
+        "boundary": RESEARCH_BOUNDARY,
+        "manifest": {
+            "n_isolates": len(isolates),
+            "n_interpretations": sum(
+                len(v) for v in store.interpretations.values()
+            ),
+            "n_gene_call_sets": len(store.gene_calls),
+            "software_version": AMR_ENGINE_VERSION,
+            "config_hash": hashlib.sha256(
+                json.dumps(MODULE_STATUS, sort_keys=True).encode()
+            ).hexdigest(),
+            "exclusions": (
+                "no isolates excluded from this export; the antibiogram "
+                "policy's first-isolate exclusions are stated in its own "
+                "methodology block"
+            ),
+        },
+        "sections": sections,
+    }
+    canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"))
+    digest = hashlib.sha256(canonical.encode()).hexdigest()
+    return {
+        "payload": payload,
+        "sha256": digest,
+        "note": (
+            "the digest is over the canonical JSON (sorted keys, compact "
+            "separators) — verify the exact downloaded bytes"
+        ),
+    }

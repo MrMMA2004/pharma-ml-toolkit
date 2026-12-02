@@ -434,11 +434,14 @@ def test_workspace_flipped_to_workflow() -> None:
         "the Visualization page file vanished"
     )
     # the §10.1 sequence stays exactly as test_frontend_foundation pins it
+    # r408: + the part24 tenth workspace appended after Visualization —
+    # the nine §10.1 labels keep their exact order
     labels = re.findall(r'label:\s*"([^"]+)"', workspaces)
     assert labels == [
         "Introduction", "Datasets", "Machine Learning", "Deep Learning",
         "Generative AI", "Molecular Docking", "PK/PD",
         "Molecular Dynamics Analysis", "Visualization",
+        "Bacteriology & AMR",
     ], f"the workspace registry order drifted: {labels}"
     assert "WORKSPACE_ORDER" in workspaces, (
         "the exported order constant vanished from the registry"

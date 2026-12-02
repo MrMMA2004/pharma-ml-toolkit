@@ -49,7 +49,7 @@ import {
  */
 
 /**
- * part23 Stage D §6.4 — the nine workspaces' one-line scientific
+ * part23 Stage D §6.4 — the workspaces' one-line scientific
  * purposes: what each workspace computes and what its main output
  * means (the directory's arrow-sequence summary states the lane
  * order; this line states the science). One sentence each, no
@@ -74,6 +74,8 @@ const WORKSPACE_PURPOSE: Record<WorkspaceId, string> = {
     "Post-simulation trajectory analysis — RMSD, RMSF, radius of gyration, hydrogen bonds — over an existing topology/trajectory (analysis, not simulation).",
   visualization:
     "General-purpose figures over pasted data or the session's registered artifacts: descriptive statistics, interactive HTML figures, table exports and HTML reports.",
+  "bacteriology-amr":
+    "Bacteriology & antimicrobial resistance: organism taxonomy and isolate registries, AST/MIC with versioned EUCAST/CLSI/FDA breakpoint interpretation, resistance phenotypes with MDR/XDR/PDR coverage, genomics adapters, antibiograms with Wilson 95% CIs, and manifest exports — research analysis, never clinical diagnosis.",
 };
 
 export function IntroductionPage() {
@@ -139,7 +141,7 @@ export function IntroductionPage() {
 
       <div className="mt-12">
         <h2 className="text-xl font-semibold text-[var(--color-foreground)]">
-          The nine workspaces
+          The ten workspaces
         </h2>
         <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[var(--color-muted-foreground)]">
           Navigation runs left-to-right in a fixed order — the workflow

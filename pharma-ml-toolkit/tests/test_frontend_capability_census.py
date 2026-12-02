@@ -111,8 +111,9 @@ def test_the_page_mounts_the_card_beside_the_directory() -> None:
     src = PAGE.read_text(encoding="utf-8")
     assert 'import { CapabilityCensusCard } from' in src
     assert "<CapabilityCensusCard />" in src
-    # beside the static directory (the roadmap's own placement)
-    assert "The nine workspaces" in src
+    # beside the static directory (the roadmap's own placement;
+    # r408: the part24 tenth workspace made it ten)
+    assert "The ten workspaces" in src
 
 
 def test_the_vitest_pair_exists() -> None:

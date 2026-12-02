@@ -236,7 +236,7 @@ def test_the_contract_carries_the_registry_deletion_path() -> None:
         # 148 -> 152 by the r384 fifth 3-item set (the DL-3 efficiency
     # path + the DL-4 mpnn-train/mpnn-predict pair + the GEN-3
     # rl-optimize path); 152 -> 153 by the r385 GEN-4 mcts-optimize path
-    assert len(paths) == 172, (  # trued r394: +1 the VIZ-5 visualization/interactive path (169 at r393 -- the honest re-true); trued r404: +2 the /docking/import + /ml/report Stage-B pair (the r403 re-export outran this pin -- the r403 gate-discovered rsm/runs trues missed this file, honestly closed here)
+    assert len(paths) == 185, (  # trued r408: +13 the part24 AMR lanes (172 at r404); trued r394: +1 the VIZ-5 visualization/interactive path (169 at r393 -- the honest re-true); trued r404: +2 the /docking/import + /ml/report Stage-B pair (the r403 re-export outran this pin -- the r403 gate-discovered rsm/runs trues missed this file, honestly closed here)
         "the contract must pin 148 paths (the registry's DELETE rides the "
         "existing trained-model path — no new path this lane; the r358 "
         "multiresponse quartet and the r359 rsm septet are their own "

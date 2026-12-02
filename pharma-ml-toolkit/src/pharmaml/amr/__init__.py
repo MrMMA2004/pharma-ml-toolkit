@@ -1,0 +1,151 @@
+"""pharmaml.amr — the Bacteriology & Antimicrobial Resistance workspace
+engine (part24, the tenth workspace ``bacteriology-amr``).
+
+A research/laboratory data-analysis engine — explicitly NOT a clinical
+diagnosis, treatment-selection or dosing system (the boundary is stated
+in the ADR, the SKILL and every report).
+
+Module map (part24's ten workflow modules):
+
+* module 1  Organism & Taxonomy      → ``taxonomy``
+* module 2  Isolate Registry         → ``isolates``
+* module 3  Antibiotic Catalog       → ``antibiotics``
+* module 4  AST & MIC                → ``ast`` (raw validation)
+* module 5  Breakpoint Engine        → ``breakpoints`` (EUCAST/CLSI/FDA
+  providers, versioned, audit-trailed)
+* module 6  Resistance Phenotype     → ``resistance`` (incl. the
+  Magiorakos-framework MDR/XDR/PDR coverage arithmetic)
+* module 7  AMR Genomics             → ``genomics`` (AMRFinderPlus /
+  ResFinder adapters, NOT_ASSESSED gate, discordance report)
+* module 8  Epidemiology             → ``epidemiology`` (antibiograms,
+  surveillance import)
+* module 9  AMR ML                   → ``models.AMRModelRunSpec`` (the
+  task declaration; the training lane is the honest next-batch item)
+* module 10 Reports & Export         → the API layer's export lanes
+  (JSON/CSV with manifest + sha256)
+"""
+
+from __future__ import annotations
+
+from . import antibiotics, ast, breakpoints, epidemiology, genomics, isolates, resistance, taxonomy
+from .models import (
+    AMRGeneCall,
+    AMRModelRunSpec,
+    AMRVariantCall,
+    AntibiogramRow,
+    Antimicrobial,
+    ASTCategory,
+    ASTInterpretation,
+    ASTMethod,
+    ASTObservation,
+    ASTValueUnit,
+    AWaReGroup,
+    BPPLTier,
+    BreakpointRow,
+    CensoringOperator,
+    EvidenceOrigin,
+    GenomicsImportResult,
+    GramStain,
+    Isolate,
+    Organism,
+    PhenotypeStatus,
+    ProvenanceRecord,
+    ResistanceCall,
+    ResistanceEvidence,
+    Specimen,
+    StandardProvider,
+    SurveillanceRecord,
+)
+
+AMR_ENGINE_VERSION = "1.0.0-part24"
+
+#: The honest per-module status board the /amr/status lane projects —
+#: statuses are the part24 vocabulary (PASS/PARTIAL/... are for audit
+#: rows; the module board uses implemented/queued/blocked honestly).
+MODULE_STATUS: dict[str, dict] = {
+    "organism_taxonomy": {
+        "state": "implemented",
+        "scope": "seed catalog + search; NCBI/BacDive sync lane queued",
+    },
+    "isolate_registry": {
+        "state": "implemented",
+        "scope": "in-memory session registry + duplicate flagging + demo cohort; persistence lane queued",
+    },
+    "antibiotic_catalog": {
+        "state": "implemented",
+        "scope": "seed catalog with AWaRe provenance; sync lane queued",
+    },
+    "ast_mic": {
+        "state": "implemented",
+        "scope": "raw observation validation incl. censoring operators",
+    },
+    "breakpoint_engine": {
+        "state": "implemented (synthetic demo tables)",
+        "scope": (
+            "EUCAST/CLSI/FDA provider architecture with versioning and "
+            "audit trails; tables ship SYNTHETIC DEMO rows only — licensed "
+            "verified tables import via the owner-managed lane; known-answer "
+            "suite against official tables is the acceptance gate before "
+            "any clinical-validation claim"
+        ),
+    },
+    "resistance_phenotype": {
+        "state": "implemented",
+        "scope": "MRSA/VRE/ESBL/AmpC/CRE/CRAB/CRPA/FQ + MDR/XDR/PDR coverage; seed ruleset — expert review gate",
+    },
+    "amr_genomics": {
+        "state": "implemented",
+        "scope": "AMRFinderPlus TSV + ResFinder JSON output adapters, NOT_ASSESSED gate, discordance report; assembly/FASTQ pipeline NOT implemented (no fabricated support)",
+    },
+    "epidemiology_antibiogram": {
+        "state": "implemented",
+        "scope": "first-isolate policy, Wilson CI, small-cell suppression, surveillance CSV import",
+    },
+    "amr_machine_learning": {
+        "state": "queued (next batch)",
+        "scope": "the AMRModelRunSpec task declaration is fixed; the leakage-controlled training lane is the part24 Batch 5 follow-up",
+    },
+    "reports_export": {
+        "state": "implemented (JSON/CSV)",
+        "scope": "manifest + sha256 exports; PDF report lane queued (rides the artifact pipeline)",
+    },
+}
+
+__all__ = [
+    "AMR_ENGINE_VERSION",
+    "MODULE_STATUS",
+    "AMRGeneCall",
+    "AMRModelRunSpec",
+    "AMRVariantCall",
+    "ASTCategory",
+    "ASTInterpretation",
+    "ASTMethod",
+    "ASTObservation",
+    "ASTValueUnit",
+    "AWaReGroup",
+    "AntibiogramRow",
+    "Antimicrobial",
+    "BPPLTier",
+    "BreakpointRow",
+    "CensoringOperator",
+    "EvidenceOrigin",
+    "GenomicsImportResult",
+    "GramStain",
+    "Isolate",
+    "Organism",
+    "PhenotypeStatus",
+    "ProvenanceRecord",
+    "ResistanceCall",
+    "ResistanceEvidence",
+    "Specimen",
+    "StandardProvider",
+    "SurveillanceRecord",
+    "antibiotics",
+    "ast",
+    "breakpoints",
+    "epidemiology",
+    "genomics",
+    "isolates",
+    "resistance",
+    "taxonomy",
+]

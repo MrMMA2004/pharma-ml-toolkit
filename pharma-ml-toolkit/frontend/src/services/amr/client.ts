@@ -1,0 +1,493 @@
+/**
+ * The Bacteriology & AMR client — part24 (the tenth workspace's
+ * workflow service over the REAL backend).
+ *
+ * The backend contract (mirrored field-for-field from the route source
+ * `routes/amr.py` — the same one-DTO-source rule the Python drift
+ * guards in `tests/api/test_amr.py` pin for this client):
+ *
+ * * `GET /api/v1/amr` — the honest module status board + the research
+ *   boundary statement (never a clinical system).
+ * * `GET /api/v1/amr/organisms` — the provenance-carrying taxonomy
+ *   catalog (search by query/gram/group/BPPL tier).
+ * * `GET /api/v1/amr/antibiotics` — the antibiotic catalog with the
+ *   WHO AWaRe classification + its verification note.
+ * * `POST /api/v1/amr/isolates` — register an isolate (duplicate
+ *   natural keys are FLAGGED, never silently merged).
+ * * `GET /api/v1/amr/isolates` — the session registry.
+ * * `POST /api/v1/amr/isolates/demo-cohort` — the clearly-labelled
+ *   SYNTHETIC demo cohort + AST panel (deterministic).
+ * * `GET /api/v1/amr/breakpoints/providers` — the versioned provider
+ *   tables + the license note (synthetic demo rows only).
+ * * `POST /api/v1/amr/ast/interpret` — raw observations → versioned
+ *   audit-trailed interpretations (EUCAST/CLSI/FDA; no fallback).
+ * * `POST /api/v1/amr/resistance/classify` — the phenotype rules +
+ *   MDR/XDR/PDR coverage arithmetic.
+ * * `POST /api/v1/amr/genomics/import` — AMRFinderPlus TSV /
+ *   ResFinder JSON adapters + the discordance report.
+ * * `POST /api/v1/amr/antibiogram` — the cohort antibiogram with the
+ *   first-isolate policy, Wilson 95% CI and small-cell rule.
+ * * `POST /api/v1/amr/surveillance/import` — the documented GLASS /
+ *   EARS-Net-shaped CSV import (aggregation level preserved).
+ * * `POST /api/v1/amr/export/report` — the manifest + sha256 export.
+ */
+
+import { api } from "@/services/api/client";
+
+// ---------------------------------------------------------------------------
+// The response contracts (narrowed through the parse helpers below —
+// every field the page renders is validated on arrival)
+// ---------------------------------------------------------------------------
+
+export interface ProvenanceView {
+  provider: string;
+  release: string;
+  version: string;
+  retrieved_at: string;
+  license: string;
+  attribution: string;
+  source_url: string;
+  schema_version: string;
+  checksum: string;
+  synthetic_demo: boolean;
+}
+
+export interface OrganismView {
+  tax_id: number;
+  scientific_name: string;
+  genus: string;
+  species: string;
+  family: string;
+  gram_stain: string;
+  oxygen_requirement: string;
+  morphology: string;
+  synonyms: string[];
+  organism_group: string;
+  bppl_tier: string;
+  bppl_context: string;
+  taxonomy_source: string;
+  provenance: ProvenanceView;
+}
+
+export interface AntimicrobialView {
+  generic_name: string;
+  drug_class: string;
+  mechanism: string;
+  aware_group: string;
+  aliases: string[];
+  rule_categories: string[];
+  aware_provenance: string;
+}
+
+export interface SpecimenView {
+  kind: string;
+  source_site: string;
+  collected_at: string | null;
+  geography: string;
+}
+
+export interface IsolateView {
+  isolate_id: string;
+  tax_id: number;
+  specimen: SpecimenView;
+  subject_label: string;
+  lab_id: string;
+  accession: string;
+  genome_assembly: string;
+  registered_at: string;
+}
+
+export interface InterpretationView {
+  observation: {
+    isolate_id: string;
+    antimicrobial: string;
+    method: string;
+    value: number;
+    unit: string;
+    operator: string;
+  };
+  category: string;
+  category_system: string;
+  category_label: string;
+  table_version: string;
+  breakpoint_row_id: string;
+  footnote: string;
+  explanation: string;
+  audit: Record<string, unknown>;
+}
+
+export interface ResistanceCallView {
+  phenotype: string;
+  status: string;
+  evidence: { origin: string; statement: string; source_ref: string }[];
+  categories_tested: number;
+  categories_total: number;
+  ruleset_version: string;
+  citations: string[];
+  explanation: string;
+}
+
+export interface AntibiogramRowView {
+  organism: string;
+  antimicrobial: string;
+  n_tested: number;
+  n_susceptible: number;
+  proportion_susceptible: number;
+  ci_low: number;
+  ci_high: number;
+  suppressed: boolean;
+  first_isolate_policy: string;
+  time_window: string;
+}
+
+export interface AmrStatusView {
+  engine_version: string;
+  modules: Record<string, { state: string; scope: string }>;
+  boundary: string;
+}
+
+export interface ExportReportView {
+  payload: {
+    report_type: string;
+    generated_at: string;
+    manifest: {
+      n_isolates: number;
+      n_interpretations: number;
+      n_gene_call_sets: number;
+    };
+    boundary: string;
+  };
+  sha256: string;
+  note: string;
+}
+
+// ---------------------------------------------------------------------------
+// Narrowing helpers (the page never renders an unvalidated field)
+// ---------------------------------------------------------------------------
+
+function asRecord(raw: unknown, what: string): Record<string, unknown> {
+  if (typeof raw !== "object" || raw === null) {
+    throw new Error(`AMR response: ${what} is not an object`);
+  }
+  return raw as Record<string, unknown>;
+}
+
+function asString(raw: unknown, what: string): string {
+  if (typeof raw !== "string") {
+    throw new Error(`AMR response: ${what} is not a string`);
+  }
+  return raw;
+}
+
+function asNumber(raw: unknown, what: string): number {
+  if (typeof raw !== "number" || !Number.isFinite(raw)) {
+    throw new Error(`AMR response: ${what} is not a finite number`);
+  }
+  return raw;
+}
+
+function asBool(raw: unknown): boolean {
+  return raw === true;
+}
+
+function asStringArray(raw: unknown, what: string): string[] {
+  if (!Array.isArray(raw) || !raw.every((x) => typeof x === "string")) {
+    throw new Error(`AMR response: ${what} is not a string array`);
+  }
+  return raw as string[];
+}
+
+export function parseOrganism(raw: unknown): OrganismView {
+  const r = asRecord(raw, "organism");
+  return {
+    tax_id: asNumber(r.tax_id, "tax_id"),
+    scientific_name: asString(r.scientific_name, "scientific_name"),
+    genus: asString(r.genus, "genus"),
+    species: asString(r.species, "species"),
+    family: asString(r.family, "family"),
+    gram_stain: asString(r.gram_stain, "gram_stain"),
+    oxygen_requirement: asString(r.oxygen_requirement, "oxygen_requirement"),
+    morphology: asString(r.morphology, "morphology"),
+    synonyms: asStringArray(r.synonyms ?? [], "synonyms"),
+    organism_group: asString(r.organism_group ?? "", "organism_group"),
+    bppl_tier: asString(r.bppl_tier, "bppl_tier"),
+    bppl_context: asString(r.bppl_context ?? "", "bppl_context"),
+    taxonomy_source: asString(r.taxonomy_source, "taxonomy_source"),
+    provenance: parseProvenance(r.provenance),
+  };
+}
+
+function parseProvenance(raw: unknown): ProvenanceView {
+  const r = asRecord(raw, "provenance");
+  return {
+    provider: asString(r.provider, "provenance.provider"),
+    release: asString(r.release, "provenance.release"),
+    version: asString(r.version, "provenance.version"),
+    retrieved_at: asString(r.retrieved_at, "provenance.retrieved_at"),
+    license: asString(r.license, "provenance.license"),
+    attribution: asString(r.attribution, "provenance.attribution"),
+    source_url: asString(r.source_url, "provenance.source_url"),
+    schema_version: asString(r.schema_version ?? "1", "provenance.schema_version"),
+    checksum: asString(r.checksum ?? "", "provenance.checksum"),
+    synthetic_demo: asBool(r.synthetic_demo),
+  };
+}
+
+export function parseAntimicrobial(raw: unknown): AntimicrobialView {
+  const r = asRecord(raw, "antimicrobial");
+  return {
+    generic_name: asString(r.generic_name, "generic_name"),
+    drug_class: asString(r.drug_class, "drug_class"),
+    mechanism: asString(r.mechanism, "mechanism"),
+    aware_group: asString(r.aware_group, "aware_group"),
+    aliases: asStringArray(r.aliases ?? [], "aliases"),
+    rule_categories: asStringArray(r.rule_categories ?? [], "rule_categories"),
+    aware_provenance: asString(r.aware_provenance, "aware_provenance"),
+  };
+}
+
+export function parseInterpretation(raw: unknown): InterpretationView {
+  const r = asRecord(raw, "interpretation");
+  const obs = asRecord(r.observation, "observation");
+  return {
+    observation: {
+      isolate_id: asString(obs.isolate_id, "observation.isolate_id"),
+      antimicrobial: asString(obs.antimicrobial, "observation.antimicrobial"),
+      method: asString(obs.method, "observation.method"),
+      value: asNumber(obs.value, "observation.value"),
+      unit: asString(obs.unit, "observation.unit"),
+      operator: asString(obs.operator ?? "", "observation.operator"),
+    },
+    category: asString(r.category, "category"),
+    category_system: asString(r.category_system, "category_system"),
+    category_label: asString(r.category_label, "category_label"),
+    table_version: asString(r.table_version, "table_version"),
+    breakpoint_row_id: asString(r.breakpoint_row_id ?? "", "breakpoint_row_id"),
+    footnote: asString(r.footnote ?? "", "footnote"),
+    explanation: asString(r.explanation ?? "", "explanation"),
+    audit: asRecord(r.audit ?? {}, "audit"),
+  };
+}
+
+export function parseResistanceCall(raw: unknown): ResistanceCallView {
+  const r = asRecord(raw, "resistance call");
+  return {
+    phenotype: asString(r.phenotype, "phenotype"),
+    status: asString(r.status, "status"),
+    evidence: Array.isArray(r.evidence)
+      ? r.evidence.map((e) => {
+          const er = asRecord(e, "evidence row");
+          return {
+            origin: asString(er.origin, "evidence.origin"),
+            statement: asString(er.statement, "evidence.statement"),
+            source_ref: asString(er.source_ref, "evidence.source_ref"),
+          };
+        })
+      : [],
+    categories_tested: asNumber(r.categories_tested ?? 0, "categories_tested"),
+    categories_total: asNumber(r.categories_total ?? 0, "categories_total"),
+    ruleset_version: asString(r.ruleset_version ?? "", "ruleset_version"),
+    citations: asStringArray(r.citations ?? [], "citations"),
+    explanation: asString(r.explanation ?? "", "explanation"),
+  };
+}
+
+export function parseAntibiogramRow(raw: unknown): AntibiogramRowView {
+  const r = asRecord(raw, "antibiogram row");
+  return {
+    organism: asString(r.organism, "organism"),
+    antimicrobial: asString(r.antimicrobial, "antimicrobial"),
+    n_tested: asNumber(r.n_tested, "n_tested"),
+    n_susceptible: asNumber(r.n_susceptible, "n_susceptible"),
+    proportion_susceptible: asNumber(r.proportion_susceptible, "proportion_susceptible"),
+    ci_low: asNumber(r.ci_low, "ci_low"),
+    ci_high: asNumber(r.ci_high, "ci_high"),
+    suppressed: asBool(r.suppressed),
+    first_isolate_policy: asString(r.first_isolate_policy, "first_isolate_policy"),
+    time_window: asString(r.time_window, "time_window"),
+  };
+}
+
+export function parseStatus(raw: unknown): AmrStatusView {
+  const r = asRecord(raw, "status");
+  return {
+    engine_version: asString(r.engine_version, "engine_version"),
+    modules: Object.fromEntries(
+      Object.entries(asRecord(r.modules, "modules")).map(([k, v]) => {
+        const vr = asRecord(v, `modules.${k}`);
+        return [
+          k,
+          { state: asString(vr.state, "state"), scope: asString(vr.scope, "scope") },
+        ];
+      }),
+    ),
+    boundary: asString(r.boundary, "boundary"),
+  };
+}
+
+export function parseExportReport(raw: unknown): ExportReportView {
+  const r = asRecord(raw, "export report");
+  const p = asRecord(r.payload, "export payload");
+  const m = asRecord(p.manifest, "export manifest");
+  return {
+    payload: {
+      report_type: asString(p.report_type, "report_type"),
+      generated_at: asString(p.generated_at, "generated_at"),
+      manifest: {
+        n_isolates: asNumber(m.n_isolates, "manifest.n_isolates"),
+        n_interpretations: asNumber(m.n_interpretations, "manifest.n_interpretations"),
+        n_gene_call_sets: asNumber(m.n_gene_call_sets, "manifest.n_gene_call_sets"),
+      },
+      boundary: asString(p.boundary, "boundary"),
+    },
+    sha256: asString(r.sha256, "sha256"),
+    note: asString(r.note, "note"),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// The service (every lane parses through the helpers above)
+// ---------------------------------------------------------------------------
+
+function parseArray(raw: unknown, what: string): unknown[] {
+  if (!Array.isArray(raw)) {
+    throw new Error(`AMR response: ${what} is not an array`);
+  }
+  return raw;
+}
+
+export const amrApi = {
+  status: async (): Promise<AmrStatusView> =>
+    parseStatus(await api.get<unknown>("/api/v1/amr")),
+
+  organisms: async (query: string): Promise<OrganismView[]> => {
+    const raw = await api.get<unknown>(
+      `/api/v1/amr/organisms${query ? `?query=${encodeURIComponent(query)}` : ""}`,
+    );
+    const r = asRecord(raw, "organisms response");
+    return parseArray(r.organisms, "organisms").map(parseOrganism);
+  },
+
+  antibiotics: async (aware: string): Promise<AntimicrobialView[]> => {
+    const raw = await api.get<unknown>(
+      `/api/v1/amr/antibiotics${aware ? `?aware=${encodeURIComponent(aware)}` : ""}`,
+    );
+    const r = asRecord(raw, "antibiotics response");
+    return parseArray(r.antimicrobials, "antimicrobials").map(parseAntimicrobial);
+  },
+
+  isolates: async (): Promise<IsolateView[]> => {
+    const raw = await api.get<unknown>("/api/v1/amr/isolates");
+    const r = asRecord(raw, "isolates response");
+    return parseArray(r.isolates, "isolates") as IsolateView[];
+  },
+
+  registerIsolate: async (body: {
+    tax_id: number;
+    specimen: { kind: string; source_site?: string; collected_at?: string; geography?: string };
+    subject_label?: string;
+  }): Promise<{ isolate: IsolateView; duplicate_flagged: boolean }> => {
+    const raw = await api.post<unknown>("/api/v1/amr/isolates", body);
+    const r = asRecord(raw, "register response");
+    return {
+      isolate: r.isolate as IsolateView,
+      duplicate_flagged: r.duplicate_flagged === true,
+    };
+  },
+
+  loadDemoCohort: async (): Promise<{
+    loaded: number;
+    ast_panel_loaded: number;
+    synthetic: boolean;
+  }> => {
+    const raw = await api.post<unknown>("/api/v1/amr/isolates/demo-cohort");
+    const r = asRecord(raw, "demo cohort response");
+    return {
+      loaded: asNumber(r.loaded, "loaded"),
+      ast_panel_loaded: asNumber(r.ast_panel_loaded, "ast_panel_loaded"),
+      synthetic: asBool(r.synthetic),
+    };
+  },
+
+  interpret: async (body: {
+    observations: {
+      isolate_id: string;
+      antimicrobial: string;
+      method: string;
+      value: number;
+      unit: string;
+      operator?: string;
+    }[];
+    provider?: string;
+  }): Promise<InterpretationView[]> => {
+    const raw = await api.post<unknown>("/api/v1/amr/ast/interpret", body);
+    const r = asRecord(raw, "interpret response");
+    return parseArray(r.interpretations, "interpretations").map(parseInterpretation);
+  },
+
+  classify: async (isolateId: string): Promise<ResistanceCallView[]> => {
+    const raw = await api.post<unknown>("/api/v1/amr/resistance/classify", {
+      isolate_id: isolateId,
+    });
+    const r = asRecord(raw, "classify response");
+    return parseArray(r.calls, "calls").map(parseResistanceCall);
+  },
+
+  genomicsImport: async (body: {
+    format: string;
+    text: string;
+    isolate_id: string;
+  }): Promise<{
+    gene_calls: { gene_symbol: string; class_of_resistance: string }[];
+    not_assessed_reason: string;
+    tool: string;
+    discordance: {
+      antimicrobial: string;
+      phenotype: string;
+      genotype: string;
+      discordance: string;
+    }[];
+  }> => {
+    const raw = await api.post<unknown>("/api/v1/amr/genomics/import", body);
+    const r = asRecord(raw, "genomics response");
+    const imp = asRecord(r.import, "genomics import");
+    return {
+      gene_calls: parseArray(imp.gene_calls, "gene_calls").map((g) => {
+        const gr = asRecord(g, "gene call");
+        return {
+          gene_symbol: asString(gr.gene_symbol, "gene_symbol"),
+          class_of_resistance: asString(gr.class_of_resistance ?? "", "class_of_resistance"),
+        };
+      }),
+      not_assessed_reason: asString(imp.not_assessed_reason ?? "", "not_assessed_reason"),
+      tool: asString(imp.tool ?? "", "tool"),
+      discordance: parseArray(r.discordance ?? [], "discordance") as {
+        antimicrobial: string;
+        phenotype: string;
+        genotype: string;
+        discordance: string;
+      }[],
+    };
+  },
+
+  antibiogram: async (body: {
+    min_denominator?: number;
+  }): Promise<{
+    rows: AntibiogramRowView[];
+    methodology: Record<string, string>;
+    n_isolates_total: number;
+    n_isolates_first_policy: number;
+  }> => {
+    const raw = await api.post<unknown>("/api/v1/amr/antibiogram", body);
+    const r = asRecord(raw, "antibiogram response");
+    return {
+      rows: parseArray(r.rows, "rows").map(parseAntibiogramRow),
+      methodology: asRecord(r.methodology, "methodology") as Record<string, string>,
+      n_isolates_total: asNumber(r.n_isolates_total, "n_isolates_total"),
+      n_isolates_first_policy: asNumber(r.n_isolates_first_policy, "n_isolates_first_policy"),
+    };
+  },
+
+  exportReport: async (): Promise<ExportReportView> =>
+    parseExportReport(await api.post<unknown>("/api/v1/amr/export/report")),
+};

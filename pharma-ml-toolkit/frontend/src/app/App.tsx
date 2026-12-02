@@ -13,6 +13,7 @@ import { DockingPage } from "@/features/docking/DockingPage";
 import { PKPDPage } from "@/features/pkpd/PKPDPage";
 import { MDPage } from "@/features/md/MDPage";
 import { VisualizationPage } from "@/features/visualization/VisualizationPage";
+import { BacteriologyPage } from "@/features/bacteriology/BacteriologyPage";
 import { StartupGate } from "@/app/StartupGate";
 import { MineralMark } from "@/components/brand/MineralMark";
 import { INITIAL_WORKSPACE, WORKSPACES, type WorkspaceId } from "@/app/workspaces";
@@ -97,6 +98,8 @@ export function App() {
             <MDPage />
           ) : entry.id === "visualization" ? (
             <VisualizationPage />
+          ) : entry.id === "bacteriology-amr" ? (
+            <BacteriologyPage />
           ) : (
             <WorkspaceShell entry={entry} />
           )}

@@ -127,13 +127,13 @@ systemResourcesMock.mockResolvedValue({
 } satisfies ResourceSnapshot);
 
 describe("the application shell (§10)", () => {
-  it("renders Introduction first with the nine-entry nav in §10.1 order", async () => {
+  it("renders Introduction first with the ten-entry nav (§10.1 order + the part24 tenth)", async () => {
     render(<App />);
 
     await screen.findByTestId("page-introduction");
     const nav = screen.getByRole("navigation", { name: "Workspaces" });
     const entries = nav.querySelectorAll("button");
-    expect(entries).toHaveLength(9);
+    expect(entries).toHaveLength(10);
     expect([...entries].map((b) => b.textContent)).toEqual([
       "Introduction",
       "Datasets",
@@ -144,6 +144,7 @@ describe("the application shell (§10)", () => {
       "PK/PD",
       "Molecular Dynamics Analysis",
       "Visualization",
+      "Bacteriology & AMR",
     ]);
     expect(screen.getByRole("button", { name: "Introduction" })).toHaveAttribute(
       "aria-current",

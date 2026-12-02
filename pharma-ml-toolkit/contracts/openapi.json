@@ -85,6 +85,22 @@
         "title": "ADAnalyzeRequest",
         "type": "object"
       },
+      "ASTMethod": {
+        "enum": [
+          "broth_microdilution",
+          "disk_diffusion"
+        ],
+        "title": "ASTMethod",
+        "type": "string"
+      },
+      "ASTValueUnit": {
+        "enum": [
+          "mg/L",
+          "mm"
+        ],
+        "title": "ASTValueUnit",
+        "type": "string"
+      },
       "AdmetScoreRequest": {
         "properties": {
           "smiles": {
@@ -148,6 +164,47 @@
           "dataset_id"
         ],
         "title": "AnomalyRequest",
+        "type": "object"
+      },
+      "AntibiogramRequest": {
+        "properties": {
+          "min_denominator": {
+            "default": 30,
+            "minimum": 1.0,
+            "title": "Min Denominator",
+            "type": "integer"
+          },
+          "suppress_small_cells": {
+            "default": true,
+            "title": "Suppress Small Cells",
+            "type": "boolean"
+          },
+          "window_end": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Window End"
+          },
+          "window_start": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Window Start"
+          }
+        },
+        "title": "AntibiogramRequest",
         "type": "object"
       },
       "ArtifactTableRequest": {
@@ -3815,6 +3872,32 @@
         "title": "GenerationMetricsRequest",
         "type": "object"
       },
+      "GenomicsIn": {
+        "properties": {
+          "format": {
+            "pattern": "^(amrfinder_tsv|resfinder_json)$",
+            "title": "Format",
+            "type": "string"
+          },
+          "isolate_id": {
+            "minLength": 1,
+            "title": "Isolate Id",
+            "type": "string"
+          },
+          "text": {
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "format",
+          "text",
+          "isolate_id"
+        ],
+        "title": "GenomicsIn",
+        "type": "object"
+      },
       "GnnExplainRequest": {
         "description": "POST /api/v1/dl/gnn-explain \u2014 DL-2's edge-attribution body.",
         "properties": {
@@ -4516,6 +4599,75 @@
           }
         },
         "title": "InteractiveFigureRequest",
+        "type": "object"
+      },
+      "InterpretRequest": {
+        "properties": {
+          "observations": {
+            "items": {
+              "$ref": "#/components/schemas/ObservationIn"
+            },
+            "minItems": 1,
+            "title": "Observations",
+            "type": "array"
+          },
+          "provider": {
+            "$ref": "#/components/schemas/StandardProvider",
+            "default": "EUCAST"
+          },
+          "table_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Table Version"
+          }
+        },
+        "required": [
+          "observations"
+        ],
+        "title": "InterpretRequest",
+        "type": "object"
+      },
+      "IsolateIn": {
+        "properties": {
+          "accession": {
+            "default": "",
+            "title": "Accession",
+            "type": "string"
+          },
+          "genome_assembly": {
+            "default": "",
+            "title": "Genome Assembly",
+            "type": "string"
+          },
+          "lab_id": {
+            "default": "",
+            "title": "Lab Id",
+            "type": "string"
+          },
+          "specimen": {
+            "$ref": "#/components/schemas/SpecimenIn"
+          },
+          "subject_label": {
+            "default": "",
+            "title": "Subject Label",
+            "type": "string"
+          },
+          "tax_id": {
+            "title": "Tax Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "tax_id",
+          "specimen"
+        ],
+        "title": "IsolateIn",
         "type": "object"
       },
       "IvBolusRequest": {
@@ -5525,6 +5677,62 @@
           "qed"
         ],
         "title": "ObjectiveRequest",
+        "type": "object"
+      },
+      "ObservationIn": {
+        "properties": {
+          "antimicrobial": {
+            "minLength": 1,
+            "title": "Antimicrobial",
+            "type": "string"
+          },
+          "instrument": {
+            "default": "",
+            "title": "Instrument",
+            "type": "string"
+          },
+          "isolate_id": {
+            "minLength": 1,
+            "title": "Isolate Id",
+            "type": "string"
+          },
+          "method": {
+            "$ref": "#/components/schemas/ASTMethod"
+          },
+          "operator": {
+            "default": "",
+            "title": "Operator",
+            "type": "string"
+          },
+          "performed_at": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Performed At"
+          },
+          "unit": {
+            "$ref": "#/components/schemas/ASTValueUnit"
+          },
+          "value": {
+            "exclusiveMinimum": 0.0,
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "isolate_id",
+          "antimicrobial",
+          "method",
+          "value",
+          "unit"
+        ],
+        "title": "ObservationIn",
         "type": "object"
       },
       "OdeEvent": {
@@ -7260,6 +7468,24 @@
         "title": "RepurposingScreenRequest",
         "type": "object"
       },
+      "ResistanceRequest": {
+        "properties": {
+          "include_mdr": {
+            "default": true,
+            "title": "Include Mdr",
+            "type": "boolean"
+          },
+          "isolate_id": {
+            "title": "Isolate Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "isolate_id"
+        ],
+        "title": "ResistanceRequest",
+        "type": "object"
+      },
       "RestoreRequest": {
         "properties": {
           "artifact_id": {
@@ -7720,6 +7946,42 @@
         "title": "SpaceDimension",
         "type": "object"
       },
+      "SpecimenIn": {
+        "properties": {
+          "collected_at": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Collected At"
+          },
+          "geography": {
+            "default": "",
+            "title": "Geography",
+            "type": "string"
+          },
+          "kind": {
+            "minLength": 1,
+            "title": "Kind",
+            "type": "string"
+          },
+          "source_site": {
+            "default": "",
+            "title": "Source Site",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "SpecimenIn",
+        "type": "object"
+      },
       "SplitRequest": {
         "description": "The split lane's knobs (DS-1: the engine's strategy vocabulary).\n\n``strategy=None`` keeps the legacy ``split_table`` path exactly as\nit has always answered (the ``stratify`` boolean decides random vs\nstratified, with target auto-detection). Setting ``strategy``\nroutes the split through :func:`pharmaml.ml.splits.split_indices`\n-- the same engine the CLI and the ML templates already use --\nadding the scaffold (Bemis-Murcko groups held out whole), group\n(explicit labels), kennard_stone and temporal strategies the\nlegacy lane cannot express. ``smiles_column`` is the scaffold\nlane's input (auto-detected when omitted); ``group_column`` is the\ngroup lane's input (required there, never guessed).",
         "properties": {
@@ -7817,6 +8079,15 @@
         },
         "title": "SplitRequest",
         "type": "object"
+      },
+      "StandardProvider": {
+        "enum": [
+          "EUCAST",
+          "CLSI",
+          "FDA"
+        ],
+        "title": "StandardProvider",
+        "type": "string"
       },
       "StandardizeRequest": {
         "description": "DS-2 -- the Clean stage's missing verb, over the REAL engine.\n\n``ops`` is the ordered list of standardization passes, each a real\n:mod:`pharmaml.chem.standardize` callable applied in sequence:\n\n* ``\"canonical_tautomer\"`` -- the REINVENT ligprep pipeline's\n  TautomerEnumerator pass (keto/enol forms collapse to one);\n* ``\"reinvent\"`` -- the REINVENT4 ``default`` chain (largest\n  fragment -> RemoveHs -> salt removal -> neutralisation -> cleanup\n  -> unwanted-pattern/size/element gates).\n\n``neutralize`` toggles the chain's own step-4 pass (the engine's\ndocumented knob; honoured only when ``\"reinvent\"`` rides ``ops``).\nThe standardized frame registers as a NEW dataset with full\nprovenance (``derived`` block: source id + column + ops); the\nsource record is never mutated. Rows the engine rejects are NOT\nsilently dropped: they leave the derived frame but ride the\nresponse's ``rejected`` list (row, input, reason).",
@@ -8302,6 +8573,20 @@
           "tau"
         ],
         "title": "SuperpositionRequest",
+        "type": "object"
+      },
+      "SurveillanceIn": {
+        "properties": {
+          "csv_text": {
+            "minLength": 1,
+            "title": "Csv Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "csv_text"
+        ],
+        "title": "SurveillanceIn",
         "type": "object"
       },
       "SyntheticRequest": {
@@ -8995,6 +9280,583 @@
         "summary": "Score",
         "tags": [
           "admet"
+        ]
+      }
+    },
+    "/api/v1/amr": {
+      "get": {
+        "description": "The honest module board + the research boundary statement.",
+        "operationId": "status_api_v1_amr_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Status Api V1 Amr Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Status",
+        "tags": [
+          "amr"
+        ]
+      }
+    },
+    "/api/v1/amr/antibiogram": {
+      "post": {
+        "operationId": "antibiogram_api_v1_amr_antibiogram_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AntibiogramRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Antibiogram Api V1 Amr Antibiogram Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Antibiogram",
+        "tags": [
+          "amr"
+        ]
+      }
+    },
+    "/api/v1/amr/antibiotics": {
+      "get": {
+        "operationId": "antibiotics_api_v1_amr_antibiotics_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "query",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Query",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "aware",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Aware",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Antibiotics Api V1 Amr Antibiotics Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Antibiotics",
+        "tags": [
+          "amr"
+        ]
+      }
+    },
+    "/api/v1/amr/ast/interpret": {
+      "post": {
+        "description": "Interpret raw observations through the versioned engine.\n\nEvery observation is validated first (honest 422s), matched to its\nisolate's organism scope chain, and interpreted against the ONE\nrequested provider table \u2014 no cross-standard fallback.",
+        "operationId": "interpret_ast_api_v1_amr_ast_interpret_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InterpretRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Interpret Ast Api V1 Amr Ast Interpret Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Interpret Ast",
+        "tags": [
+          "amr"
+        ]
+      }
+    },
+    "/api/v1/amr/breakpoints/providers": {
+      "get": {
+        "operationId": "breakpoint_providers_api_v1_amr_breakpoints_providers_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Breakpoint Providers Api V1 Amr Breakpoints Providers Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Breakpoint Providers",
+        "tags": [
+          "amr"
+        ]
+      }
+    },
+    "/api/v1/amr/export/report": {
+      "post": {
+        "description": "The analysis export: full manifest + sha256 digest (module 10).\n\nThe JSON payload carries the session's isolates, raw observations +\ninterpretations (both sides \u2014 reproducibility), resistance calls,\ngenomics imports and the antibiogram, each section stating its\nengine/table versions. The sha256 is over the canonical JSON bytes.",
+        "operationId": "export_report_api_v1_amr_export_report_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Export Report Api V1 Amr Export Report Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Export Report",
+        "tags": [
+          "amr"
+        ]
+      }
+    },
+    "/api/v1/amr/genomics/import": {
+      "post": {
+        "operationId": "import_genomics_api_v1_amr_genomics_import_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenomicsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Import Genomics Api V1 Amr Genomics Import Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Import Genomics",
+        "tags": [
+          "amr"
+        ]
+      }
+    },
+    "/api/v1/amr/isolates": {
+      "get": {
+        "operationId": "list_isolates_api_v1_amr_isolates_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "tax_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tax Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response List Isolates Api V1 Amr Isolates Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Isolates",
+        "tags": [
+          "amr"
+        ]
+      },
+      "post": {
+        "operationId": "register_isolate_api_v1_amr_isolates_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IsolateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Register Isolate Api V1 Amr Isolates Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Register Isolate",
+        "tags": [
+          "amr"
+        ]
+      }
+    },
+    "/api/v1/amr/isolates/demo-cohort": {
+      "post": {
+        "description": "Load the clearly-labelled SYNTHETIC demo cohort + AST panel.",
+        "operationId": "load_demo_cohort_api_v1_amr_isolates_demo_cohort_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Load Demo Cohort Api V1 Amr Isolates Demo Cohort Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Load Demo Cohort",
+        "tags": [
+          "amr"
+        ]
+      }
+    },
+    "/api/v1/amr/organisms": {
+      "get": {
+        "operationId": "organisms_api_v1_amr_organisms_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "query",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Query",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "gram",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Gram",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "group",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Group",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "bppl",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Bppl",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Organisms Api V1 Amr Organisms Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Organisms",
+        "tags": [
+          "amr"
+        ]
+      }
+    },
+    "/api/v1/amr/organisms/{tax_id}": {
+      "get": {
+        "operationId": "organism_api_v1_amr_organisms__tax_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tax_id",
+            "required": true,
+            "schema": {
+              "title": "Tax Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Organism Api V1 Amr Organisms  Tax Id  Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Organism",
+        "tags": [
+          "amr"
+        ]
+      }
+    },
+    "/api/v1/amr/resistance/classify": {
+      "post": {
+        "operationId": "classify_resistance_api_v1_amr_resistance_classify_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResistanceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Classify Resistance Api V1 Amr Resistance Classify Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Classify Resistance",
+        "tags": [
+          "amr"
+        ]
+      }
+    },
+    "/api/v1/amr/surveillance/import": {
+      "post": {
+        "operationId": "import_surveillance_api_v1_amr_surveillance_import_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SurveillanceIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Import Surveillance Api V1 Amr Surveillance Import Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Import Surveillance",
+        "tags": [
+          "amr"
         ]
       }
     },

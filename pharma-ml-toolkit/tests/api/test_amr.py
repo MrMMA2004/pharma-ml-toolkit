@@ -1,0 +1,294 @@
+"""The Bacteriology & AMR API tests — part24 Stage 13 (API layer).
+
+The full REST surface over the session store: auth guard, catalog
+projections, isolate registration + duplicate flagging, the demo
+cohort, interpretation with honest 422s, resistance classification,
+genomics import, antibiogram, surveillance import, the manifest
+export — and the boundary statement riding the status lane.
+"""
+
+from __future__ import annotations
+
+import pytest
+from fastapi.testclient import TestClient
+
+from pharmaml.api import create_app
+
+TEST_TOKEN = "test-session-token-0123456789"
+
+
+@pytest.fixture()
+def client():
+    app = create_app(token=TEST_TOKEN)
+    with TestClient(app, base_url="http://127.0.0.1") as tc:
+        tc.headers.update({"X-Session-Token": TEST_TOKEN})
+        yield tc
+
+
+AMRFINDER_TEXT = (
+    "## AMRFinderPlus version 4.0.3, database 2024-01-31.1\n"
+    "Protein identifier\tContig id\tStart\tStop\tStrand\tGene symbol\t"
+    "Sequence name\tElement type\tElement symbol\tClass\tSubclass\tMethod\t"
+    "Target length\tReference length\tCoverage\tIdentity\n"
+    "WP_1\tc1\t100\t200\t+\tTEM-1\tTEM-1\tAMR\tblaTEM-1\tBETA-LACTAM\t"
+    "BETA-LACTAM\tEXACTX\t296\t296\t100.0\t100.0\n"
+)
+
+
+# ---------------------------------------------------------------------------
+# Auth + status
+# ---------------------------------------------------------------------------
+
+
+def test_amr_lanes_require_the_session_token():
+    app = create_app(token=TEST_TOKEN)
+    with TestClient(app, base_url="http://127.0.0.1") as tc:
+        for path in ("/api/v1/amr", "/api/v1/amr/organisms",
+                     "/api/v1/amr/antibiotics", "/api/v1/amr/isolates",
+                     "/api/v1/amr/breakpoints/providers"):
+            assert tc.get(path).status_code == 401, path
+
+
+def test_status_lane_carries_the_module_board_and_boundary(client):
+    r = client.get("/api/v1/amr")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["engine_version"].startswith("1.0.0")
+    assert len(body["modules"]) == 10
+    assert body["modules"]["breakpoint_engine"]["state"].startswith("implemented")
+    assert body["modules"]["amr_machine_learning"]["state"].startswith("queued")
+    assert "NOT a clinical diagnosis" in body["boundary"]
+
+
+# ---------------------------------------------------------------------------
+# Catalogs
+# ---------------------------------------------------------------------------
+
+
+def test_organism_search_and_single_lookup(client):
+    r = client.get("/api/v1/amr/organisms", params={"query": "aureus"})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["total"] == 1
+    assert body["organisms"][0]["scientific_name"] == "Staphylococcus aureus"
+    assert body["organisms"][0]["provenance"]["synthetic_demo"] is True
+    assert "never an isolate susceptibility result" in body["bppl_note"]
+
+    r = client.get("/api/v1/amr/organisms/562")
+    assert r.status_code == 200
+    assert r.json()["scientific_name"] == "Escherichia coli"
+
+    assert client.get("/api/v1/amr/organisms/999999").status_code == 404
+
+
+def test_antibiotic_catalog_with_aware_filter(client):
+    r = client.get("/api/v1/amr/antibiotics", params={"aware": "Reserve"})
+    assert r.status_code == 200
+    names = {a["generic_name"] for a in r.json()["antimicrobials"]}
+    assert "linezolid" in names or "colistin" in names
+    for a in r.json()["antimicrobials"]:
+        assert a["aware_group"] == "Reserve"
+
+
+# ---------------------------------------------------------------------------
+# Isolate registry + demo cohort
+# ---------------------------------------------------------------------------
+
+
+def test_isolate_registration_flags_duplicates_without_merging(client):
+    payload = {
+        "tax_id": 562,
+        "specimen": {"kind": "urine", "source_site": "catheter",
+                     "collected_at": "2026-03-02", "geography": "region X"},
+        "subject_label": "SUBJ-1",
+    }
+    r1 = client.post("/api/v1/amr/isolates", json=payload)
+    assert r1.status_code == 200
+    assert r1.json()["duplicate_flagged"] is False
+    r2 = client.post("/api/v1/amr/isolates", json=payload)
+    assert r2.status_code == 200
+    assert r2.json()["duplicate_flagged"] is True
+    assert "NEVER silently merged" in r2.json()["duplicate_note"]
+    ids = {r1.json()["isolate"]["isolate_id"], r2.json()["isolate"]["isolate_id"]}
+    assert len(ids) == 2
+    # the unknown organism is an honest 422
+    bad = dict(payload, tax_id=999999)
+    assert client.post("/api/v1/amr/isolates", json=bad).status_code == 422
+
+
+def test_demo_cohort_loads_isolates_and_ast_panel(client):
+    r = client.post("/api/v1/amr/isolates/demo-cohort")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["loaded"] == 12
+    assert body["ast_panel_loaded"] == 16
+    assert body["synthetic"] is True
+
+    listing = client.get("/api/v1/amr/isolates").json()
+    assert listing["total"] == 12
+
+
+# ---------------------------------------------------------------------------
+# Interpretation + resistance
+# ---------------------------------------------------------------------------
+
+
+def test_interpret_route_end_to_end_with_audit_trail(client):
+    client.post("/api/v1/amr/isolates/demo-cohort")
+    r = client.post("/api/v1/amr/ast/interpret", json={
+        "observations": [
+            {"isolate_id": "ISO-000001", "antimicrobial": "ciprofloxacin",
+             "method": "broth_microdilution", "value": 0.06, "unit": "mg/L"},
+            {"isolate_id": "ISO-000002", "antimicrobial": "ceftriaxone",
+             "method": "broth_microdilution", "value": 64, "unit": "mg/L",
+             "operator": ">"},
+        ],
+        "provider": "EUCAST",
+    })
+    assert r.status_code == 200
+    body = r.json()
+    assert body["total"] == 2
+    cats = [i["category"] for i in body["interpretations"]]
+    assert cats == ["S", "R"]
+    audit = body["interpretations"][0]["audit"]
+    assert audit["standard"] == "EUCAST"
+    assert audit["standard_version"] == "16.1"
+    assert audit["software_version"].startswith("pharmaml-amr-engine")
+
+
+def test_interpret_route_honest_422s(client):
+    client.post("/api/v1/amr/isolates/demo-cohort")
+    # unknown isolate
+    r = client.post("/api/v1/amr/ast/interpret", json={
+        "observations": [
+            {"isolate_id": "ISO-999999", "antimicrobial": "ciprofloxacin",
+             "method": "broth_microdilution", "value": 1, "unit": "mg/L"},
+        ],
+    })
+    assert r.status_code == 422 and "unknown isolate" in r.json()["detail"]
+    # censored zone — MIC-only semantics
+    r = client.post("/api/v1/amr/ast/interpret", json={
+        "observations": [
+            {"isolate_id": "ISO-000001", "antimicrobial": "cefoxitin",
+             "method": "disk_diffusion", "value": 20, "unit": "mm",
+             "operator": ">"},
+        ],
+    })
+    assert r.status_code == 422 and "MIC-only" in r.json()["detail"]
+    # unit/method mismatch
+    r = client.post("/api/v1/amr/ast/interpret", json={
+        "observations": [
+            {"isolate_id": "ISO-000001", "antimicrobial": "ciprofloxacin",
+             "method": "disk_diffusion", "value": 20, "unit": "mg/L"},
+        ],
+    })
+    assert r.status_code == 422
+
+
+def test_resistance_route_with_coverage_honesty(client):
+    client.post("/api/v1/amr/isolates/demo-cohort")
+    # ISO-000003 = E. coli with meropenem 16 -> R (CRE yes, PDR honest)
+    r = client.post("/api/v1/amr/resistance/classify", json={
+        "isolate_id": "ISO-000003",
+    })
+    assert r.status_code == 200
+    calls = {c["phenotype"]: c["status"] for c in r.json()["calls"]}
+    assert calls["CRE"] == "yes"
+    assert calls["PDR"] == "insufficient_coverage"
+    assert calls["MDR"] in ("insufficient_coverage", "no")
+    assert client.post("/api/v1/amr/resistance/classify",
+                       json={"isolate_id": "ISO-999999"}).status_code == 404
+
+
+# ---------------------------------------------------------------------------
+# Genomics + discordance
+# ---------------------------------------------------------------------------
+
+
+def test_genomics_import_with_discordance(client):
+    client.post("/api/v1/amr/isolates/demo-cohort")
+    # ISO-000001: ciprofloxacin S (0.06) — importing blaTEM-1
+    # (beta-lactam class) should NOT discord on ciprofloxacin; ISO-2
+    # ceftriaxone > 64 R WITH blaTEM-1 is the concordant side. Use
+    # ISO-000002 (ceftriaxone R) for the concordance check.
+    r = client.post("/api/v1/amr/genomics/import", json={
+        "format": "amrfinder_tsv", "text": AMRFINDER_TEXT,
+        "isolate_id": "ISO-000002",
+    })
+    assert r.status_code == 200
+    body = r.json()
+    assert body["import"]["tool"] == "AMRFinderPlus 4.0.3"
+    assert [g["gene_symbol"] for g in body["import"]["gene_calls"]] == ["blaTEM-1"]
+    # out-of-scope organism (M. tuberculosis isolate) → NOT_ASSESSED
+    reg_payload = {
+        "tax_id": 1773,
+        "specimen": {"kind": "sputum", "collected_at": "2026-03-05"},
+        "subject_label": "SUBJ-TB",
+    }
+    iso = client.post("/api/v1/amr/isolates", json=reg_payload).json()["isolate"]
+    r2 = client.post("/api/v1/amr/genomics/import", json={
+        "format": "amrfinder_tsv", "text": AMRFINDER_TEXT,
+        "isolate_id": iso["isolate_id"],
+    })
+    assert r2.status_code == 200
+    assert r2.json()["import"]["not_assessed_reason"]
+    assert r2.json()["import"]["gene_calls"] == []
+
+
+def test_genomics_bad_format_is_422(client):
+    client.post("/api/v1/amr/isolates/demo-cohort")
+    r = client.post("/api/v1/amr/genomics/import", json={
+        "format": "amrfinder_tsv", "text": "not\ta\tvalid\ttable\n",
+        "isolate_id": "ISO-000001",
+    })
+    assert r.status_code == 422
+
+
+# ---------------------------------------------------------------------------
+# Antibiogram + surveillance + export
+# ---------------------------------------------------------------------------
+
+
+def test_antibiogram_route_with_methodology_block(client):
+    client.post("/api/v1/amr/isolates/demo-cohort")
+    r = client.post("/api/v1/amr/antibiogram", json={"min_denominator": 1})
+    assert r.status_code == 200
+    body = r.json()
+    assert len(body["rows"]) >= 5
+    assert body["methodology"]["confidence_interval"].startswith("Wilson")
+    assert body["n_isolates_first_policy"] <= body["n_isolates_total"]
+    # bad policy is an honest 422
+    assert client.post("/api/v1/amr/antibiogram",
+                       json={"min_denominator": 0}).status_code == 422
+
+
+def test_surveillance_import_route(client):
+    csv_text = (
+        "source,region,period,organism,antimicrobial,n_isolates_tested,"
+        "n_nonsusceptible,proportion_nonsusceptible,denominator_note,"
+        "aggregation_level\n"
+        "GLASS,CountryA,2024,Escherichia coli,ciprofloxacin,1200,540,0.45,"
+        "national reference laboratory,country-year\n"
+    )
+    r = client.post("/api/v1/amr/surveillance/import", json={"csv_text": csv_text})
+    assert r.status_code == 200
+    assert r.json()["records"][0]["region"] == "CountryA"
+    bad = csv_text.replace("540", "99999")
+    assert client.post("/api/v1/amr/surveillance/import",
+                       json={"csv_text": bad}).status_code == 422
+
+
+def test_export_report_carries_manifest_and_digest(client):
+    client.post("/api/v1/amr/isolates/demo-cohort")
+    r = client.post("/api/v1/amr/export/report")
+    assert r.status_code == 200
+    body = r.json()
+    assert len(body["sha256"]) == 64
+    payload = body["payload"]
+    assert payload["report_type"] == "bacteriology-amr-session-export"
+    assert payload["manifest"]["n_isolates"] == 12
+    assert payload["manifest"]["n_interpretations"] >= 16
+    assert "NOT a clinical diagnosis" in payload["boundary"]
+    # digest verifiability: the same session re-exported is deterministic
+    # up to the timestamp; the digest lane documents canonical JSON
+    assert body["note"].startswith("the digest is over the canonical JSON")

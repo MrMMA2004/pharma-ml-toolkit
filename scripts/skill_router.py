@@ -88,6 +88,23 @@ LANES: dict[str, dict] = {
         "project": ["docx", "pdf", "xlsx", "pptx", "charts", "image-generation",
                     "image-search", "ASR", "TTS", "LLM", "VLM"],
     },
+    # part24 Stage 14 — the tenth workspace's dedicated lane. Keywords
+    # use space-padded short forms (" ast ", " mic ", " amr ") so the
+    # substring match stays word-scoped (no "dynamic"-style false
+    # positives on the mic/ast abbreviations).
+    "bacteriology-amr": {
+        "keywords": ["bacteriology", "microbiology", "organism", "isolate",
+                     "antibiotic", " antibiogram", "antibiogram", "breakpoint",
+                     "resistome", "amrfinder", "resfinder", "mdr", "xdr", "pdr",
+                     "mrsa", "vre", "esbl", "cre", "crab", "crpa",
+                     " ast ", " mic ", " amr ", "eucast", "clsi"],
+        "ecc": ["python-patterns", "python-testing", "fastapi-patterns",
+                "api-design", "mle-workflow", "ai-regression-testing",
+                "benchmark-methodology", "react-patterns", "react-testing",
+                "frontend-a11y", "security-review", "verification-loop",
+                "repo-scan", "living-docs-governance"],
+        "project": ["microbiology-amr"],
+    },
 }
 
 WORKFLOW_REMINDER = (

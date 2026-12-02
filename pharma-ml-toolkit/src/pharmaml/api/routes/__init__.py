@@ -13,6 +13,7 @@ from fastapi import APIRouter
 
 from . import (
     admet,
+    amr,
     applicability_domain,
     artifacts,
     capabilities,
@@ -58,6 +59,12 @@ api_router.include_router(capabilities.router)
 # tooltips and the web HelpTerm popover can never drift apart).
 api_router.include_router(glossary.router)
 api_router.include_router(jobs.router)
+# part24 (the tenth workspace) — the Bacteriology & AMR lanes over the
+# pharmaml.amr engine (taxonomy/isolate/antibiotic catalogs, the
+# versioned EUCAST/CLSI/FDA breakpoint interpretation engine, the
+# resistance-phenotype rules with MDR/XDR/PDR coverage, the genomics
+# adapters, the antibiogram/surveillance lane and the manifest export).
+api_router.include_router(amr.router)
 api_router.include_router(chemistry.router)
 api_router.include_router(datasets.router)
 api_router.include_router(ml.router)

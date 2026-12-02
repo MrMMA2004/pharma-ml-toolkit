@@ -1,11 +1,15 @@
 /**
- * The nine-workspace registry — part11 §10.1.
+ * The workspace registry — part11 §10.1 (the nine §10.1 workspaces,
+ * order EXACT and never changing) + the part24 tenth workspace
+ * (bacteriology-amr, appended after Visualization — the nine existing
+ * IDs stay stable per the part24 Stage 3 rule).
  *
- * The left-to-right order is EXACT and never changes; Introduction is
- * selected at startup and the initial page is Introduction ONLY (the
- * old nine-card dashboard must not return as the home page). All nine
- * rows are now `workflow` state — each workspace's §11 sequential
- * workflow is connected to the real backend API.
+ * Introduction is selected at startup and the initial page is
+ * Introduction ONLY. All §10.1 rows are `workflow` state — each
+ * workspace's sequential workflow is connected to the real backend
+ * API; the tenth workspace is `workflow` over its implemented lanes
+ * (the AMR-ML lane inside it reports its honest queued state on the
+ * module board).
  */
 
 export type WorkspaceId =
@@ -17,7 +21,8 @@ export type WorkspaceId =
   | "molecular-docking"
   | "pkpd"
   | "molecular-dynamics"
-  | "visualization";
+  | "visualization"
+  | "bacteriology-amr";
 
 export interface WorkspaceEntry {
   readonly id: WorkspaceId;
@@ -95,6 +100,13 @@ export const WORKSPACES: readonly WorkspaceEntry[] = [
     label: "Visualization",
     summary:
       "Select Dataset/Analysis Result → Visualization → Variables → Generate → Inspect → Compare → Export.",
+    state: "workflow",
+  },
+  {
+    id: "bacteriology-amr",
+    label: "Bacteriology & AMR",
+    summary:
+      "Organisms → Isolates → Antibiotics → AST/MIC → Breakpoint Interpretation → Resistance (MDR/XDR/PDR) → Genomics → Epidemiology → ML → Reports.",
     state: "workflow",
   },
 ] as const;

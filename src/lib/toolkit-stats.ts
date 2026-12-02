@@ -207,7 +207,12 @@
     terminal) -- part23 Stage C added vitest-only coverage (+46 over
     103 files); the two modified pytest parity files changed anchors,
     not counts. */
-export const SHIPPED_TEST_COUNT = 9006;
+/*  r408 re-true (measurement-last, the part24 AMR round): +82 the
+    five AMR engine suites (test_amr_domain/breakpoints/resistance/
+    genomics/epi) + the tests/api/test_amr.py lane + the two routing
+    extensions; the collection re-measured live at the r408 terminal
+    (9,079). */
+export const SHIPPED_TEST_COUNT = 9079;
 
 /*  r366 (the part18 all-phases verification pass, the owner-directed
     firing): the collection re-measured LIVE at the r365 terminal
@@ -360,7 +365,14 @@ export const SHIPPED_TEST_COUNT = 9006;
     ML/DL/Docking/Generative/Datasets/Introduction with their
     label-assertion updates) over 118 files -- the full suite
     re-measured live at the r405 terminal (796/796). */
-export const SHIPPED_COMPONENT_TEST_COUNT = 796;
+/*  r408 re-true (measurement-last, the part24 AMR round): 796 -> 802
+    (+6 = the BacteriologyPage suite: the registry-stability pin, the
+    boundary banner + stepper, the organisms catalog lane, the
+    interpretation rendering with the EUCAST labels, the honest
+    INSUFFICIENT_COVERAGE resistance status, the error surfaces) over
+    119 files -- the full suite re-measured live at the r408 terminal
+    (802/802). */
+export const SHIPPED_COMPONENT_TEST_COUNT = 802;
 
 /*  r366 re-true: the vitest suite re-measured live at the r365
     terminal -- 346/346 over 39 files (54.36s). The r361-era pin 337
@@ -636,7 +648,15 @@ export const SHIPPED_COMPONENT_TEST_COUNT = 796;
     + suite, the per-workspace Stage-D test lanes, the Stage-D width
     guard, and the favicon.svg identity carrier); the replica walk
     re-measured live at the r405 terminal (2,057 / 647,348). */
-export const SHIPPED_FILE_COUNT = 2070;
+/*  r408 re-true (measurement-last, the part24 AMR round): the tenth
+    workspace's tree -- the pharmaml.amr engine package (10 modules),
+    the AMR API route + the six test suites, the frontend workspace
+    (the service client, the page, the page suite), the re-exported
+    OpenAPI contract + the regenerated api.d.ts, the ADR + the part24
+    baseline/batch report + the RELEASE_BLOCKERS reconciliation, the
+    CHANGELOG entry; the replica walk re-measured live at the r408
+    terminal (2,092 / 654,863). */
+export const SHIPPED_FILE_COUNT = 2092;
 
 /*  r405 close-out re-true (measurement-last, the same-version re-ship):
     the concurrent-writer session's walk (2,057) ran BEFORE the eight
@@ -1032,7 +1052,17 @@ export const SHIPPED_FILE_COUNT = 2070;
     per-workspace wiring with its explanations, the CHANGELOG entry, the
     trued pins, the census regeneration); the replica walk re-measured
     live at the r405 terminal. */
-export const SHIPPED_SOURCE_LINES = 648059;
+/*  r408 re-true (measurement-last, the part24 AMR round): +6,804
+    the tenth workspace's viewable content -- the pharmaml.amr engine
+    package (models/taxonomy/antibiotics/isolates/ast/breakpoints/
+    resistance/genomics/epidemiology + the package init), the AMR API
+    route, the six AMR test suites, the frontend service client + the
+    BacteriologyPage + its suite, the re-exported OpenAPI contract +
+    the regenerated api.d.ts, the ADR, the part24 baseline/batch
+    report, the RELEASE_BLOCKERS reconciliation, the CHANGELOG entry;
+    the replica walk re-measured live at the r408 terminal
+    (2,092 / 654,863). */
+export const SHIPPED_SOURCE_LINES = 654863;
 
 /*  r407 final re-true (measurement-last, the same-version v1.2.276
     re-ship, fourth fixed point = the terminal):

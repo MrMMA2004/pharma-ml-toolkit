@@ -54,6 +54,14 @@ CASES = {
     "docs": ("repository census audit and living documentation traceability",
              ["repo-scan", "codebase-onboarding", "living-docs-governance",
               "architecture-decision-records"]),
+    "bacteriology-amr": (
+        "interpret the MIC AST breakpoint for an E. coli isolate and rule MDR/XDR/PDR with an antibiogram",
+        ["python-patterns", "python-testing", "fastapi-patterns", "api-design",
+         "mle-workflow", "ai-regression-testing", "benchmark-methodology",
+         "react-patterns", "react-testing", "frontend-a11y",
+         "security-review", "verification-loop", "repo-scan",
+         "living-docs-governance"],
+    ),
 }
 
 
@@ -61,8 +69,21 @@ def test_router_module_lanes_cover_named_lanes() -> None:
     router = _load_router()
     expected = {"python-backend", "ml-scientific", "react-frontend", "tauri-rust",
                 "testing-qa", "security", "release-packaging", "docs-repository",
-                "content"}
+                "content", "bacteriology-amr"}
     assert expected == set(router.LANES), "routing table lanes drifted"
+
+
+def test_bacteriology_amr_lane_selects_the_project_skill() -> None:
+    """part24 Stage 14: the AMR lane must route to the project skill
+    skills/microbiology-amr/SKILL.md (the mandatory scientific skill)."""
+    router = _load_router()
+    rendered = router.render(CASES["bacteriology-amr"][0])
+    assert "microbiology-amr" in rendered
+    assert "skills/microbiology-amr/SKILL.md" in rendered
+    assert "READY" in rendered
+    # the word-scoped short forms must NOT fire on lookalike words
+    assert "bacteriology-amr" not in router.render("the dynamic forecast model")
+    assert "bacteriology-amr" not in router.render("the last round of testing")
 
 
 def test_router_selects_expected_skills_per_lane() -> None:

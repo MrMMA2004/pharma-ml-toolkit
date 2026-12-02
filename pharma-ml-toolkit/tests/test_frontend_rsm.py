@@ -104,7 +104,7 @@ def test_the_contract_carries_the_seven_new_paths() -> None:
     # rl-optimize path); 152 -> 153 by the r385 GEN-4 mcts-optimize path
     # 153 -> 155 by the r385 sixth 3-item set (the DOCK-2 campaign pair: the
     # POST /api/v1/docking/campaign run path + the GET census read path)
-    assert len(paths) == 172, f"the contract drifted: {len(paths)} paths "  # trued r403: +2 the part23 Stage-B pair (the /docking/import multipart + the /ml/report PDF lane; 170 at r402)
+    assert len(paths) == 185, f"the contract drifted: {len(paths)} paths "  # trued r408: +13 the part24 AMR lanes (172 at r403); trued r403: +2 the part23 Stage-B pair (the /docking/import multipart + the /ml/report PDF lane; 170 at r402)
     # 87 by the r365 part18 lanes; 87 -> 96 by the r367 part18 §5
     # DL architecture expansion (the four pairs' request DTOs)
     # 96 -> 97 by the r375 ML-3 train-lane split section (the
@@ -120,7 +120,7 @@ def test_the_contract_carries_the_seven_new_paths() -> None:
     # 107 -> 108 by the r385 GEN-4 MctsOptimizeRequest DTO
     # 108 -> 110 by the r385 sixth 3-item set (the DOCK-2 CampaignRequest +
     # PdbqtLigand DTOs; MctsOptimizeRequest rode the 107 -> 108 GEN-4 export)
-    assert len(schema["components"]["schemas"]) == 131  # trued r403: +2 the part23 Stage-B DTOs (MLReportRequest for the /ml/report PDF lane; 129 at r402)
+    assert len(schema["components"]["schemas"]) == 142  # trued r408: +11 the part24 AMR DTOs (131 at r403); trued r403: +2 the part23 Stage-B DTOs (MLReportRequest for the /ml/report PDF lane; 129 at r402)
     for path in (
         "/api/v1/rsm/registry",
         "/api/v1/rsm/design",

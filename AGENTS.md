@@ -61,6 +61,7 @@ The router implements this table (run `scripts/skill_router.py --list`):
 | Release / packaging | deployment-patterns, generating-python-installer, windows-desktop-e2e | — |
 | Docs / repository | repo-scan, codebase-onboarding, living-docs-governance, architecture-decision-records | — |
 | Content (documents, charts, media) | — | docx, pdf, xlsx, pptx, charts, image-generation, image-search, ASR, TTS, LLM, VLM |
+| Bacteriology / AMR (part24 tenth workspace) | python-patterns, python-testing, fastapi-patterns, api-design, mle-workflow, ai-regression-testing, benchmark-methodology, react-patterns, react-testing, frontend-a11y, security-review, verification-loop, repo-scan, living-docs-governance | microbiology-amr |
 
 The full 328-skill ECC collection remains available for lookup at
 `skills/ecc/<name>/` when a task falls outside the curated lanes (find one:

@@ -142,7 +142,7 @@ describe("part23 Stage D — the Introduction page's width, directory and live s
     await screen.findByText(/Durable — pharmaml\.sqlite3/);
   });
 
-  it("the nine-workspace directory is a responsive 1/2/3-column grid of nine entries", async () => {
+  it("the workspace directory is a responsive 1/2/3-column grid of ten entries", async () => {
     const { container } = render(<IntroductionPage />);
     const directory = container.querySelector("ol");
     expect(directory).not.toBeNull();
@@ -152,16 +152,18 @@ describe("part23 Stage D — the Introduction page's width, directory and live s
       "md:grid-cols-2",
       "xl:grid-cols-3",
     );
-    // all nine registry entries render, numbered 1–9
+    // all ten registry entries render, numbered 1–10 (the part24
+    // tenth appended after Visualization)
     const entries = directory?.querySelectorAll("li") ?? [];
-    expect(entries).toHaveLength(9);
+    expect(entries).toHaveLength(10);
     expect(
       directory?.textContent?.includes("Molecular Dynamics Analysis"),
     ).toBe(true);
+    expect(directory?.textContent?.includes("Bacteriology & AMR")).toBe(true);
     await screen.findByText(/Durable — pharmaml\.sqlite3/);
   });
 
-  // §6.4 — the nine one-line scientific purposes
+  // §6.4 — the one-line scientific purposes
   it("each workspace entry carries its one-line scientific purpose", async () => {
     render(<IntroductionPage />);
     // spot checks across the nine lanes (each lane's own line)

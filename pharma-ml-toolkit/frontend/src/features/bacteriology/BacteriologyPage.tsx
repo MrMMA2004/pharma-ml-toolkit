@@ -1,0 +1,1034 @@
+/**
+ * The Bacteriology & AMR workspace page — part24 (the tenth workspace).
+ *
+ * The sequential workflow (part24 Stage 10):
+ *   Overview → Organisms → Isolates → Antibiotics → AST → Resistance →
+ *   Genomics → Epidemiology → ML → Reports
+ *
+ * Everything renders from the REAL backend lanes (the `amrApi` service
+ * over `/api/v1/amr/*`); the honest states rule: loading skeletons,
+ * verbatim error surfaces, empty-state guidance — never fabricated
+ * values. The research boundary banner rides the page top (part24
+ * §2.4: research/laboratory analysis, NOT clinical diagnosis or
+ * dosing). The ML lane is the honest queued state (the module board
+ * says so); Reports is the manifest + sha256 export.
+ */
+
+import { useCallback, useEffect, useState } from "react";
+import {
+  AlertTriangle,
+  Atom,
+  Beaker,
+  Biohazard,
+  Boxes,
+  Database,
+  FileDown,
+  FlaskConical,
+  LineChart,
+  Microscope,
+  Search,
+  ShieldAlert,
+} from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { amrApi } from "@/services/amr/client";
+import type {
+  AmrStatusView,
+  AntimicrobialView,
+  AntibiogramRowView,
+  IsolateView,
+  InterpretationView,
+  OrganismView,
+  ResistanceCallView,
+} from "@/services/amr/client";
+
+/** The workflow stages — the part24 Stage 10 sequence, in order. */
+const STAGES = [
+  { id: "overview", label: "Overview" },
+  { id: "organisms", label: "Organisms" },
+  { id: "isolates", label: "Isolates" },
+  { id: "antibiotics", label: "Antibiotics" },
+  { id: "ast", label: "AST & Breakpoints" },
+  { id: "resistance", label: "Resistance" },
+  { id: "genomics", label: "Genomics" },
+  { id: "epidemiology", label: "Epidemiology" },
+  { id: "ml", label: "AMR ML" },
+  { id: "reports", label: "Reports" },
+] as const;
+
+type StageId = (typeof STAGES)[number]["id"];
+
+const CATEGORY_STYLES: Record<string, string> = {
+  S: "border-[var(--color-border)] bg-[var(--color-muted)] text-[var(--color-foreground)]",
+  I: "border-[var(--color-border)] bg-[var(--color-muted)] text-[var(--color-foreground)] font-semibold",
+  R: "border-[var(--color-border)] bg-[var(--color-card)] text-[var(--color-foreground)] font-semibold",
+  NO_BREAKPOINT: "border-dashed border-[var(--color-border)] text-[var(--color-muted-foreground)]",
+  NOT_APPLICABLE: "border-dashed border-[var(--color-border)] text-[var(--color-muted-foreground)]",
+  NOT_TESTED: "border-dashed border-[var(--color-border)] text-[var(--color-muted-foreground)]",
+  INSUFFICIENT_DATA: "border-dashed border-[var(--color-border)] text-[var(--color-muted-foreground)]",
+};
+
+const STATUS_STYLES: Record<string, string> = {
+  yes: "font-semibold",
+  no: "text-[var(--color-muted-foreground)]",
+  indeterminate: "italic",
+  insufficient_coverage: "italic",
+  not_applicable: "text-[var(--color-muted-foreground)]",
+};
+
+export function BacteriologyPage() {
+  const [stage, setStage] = useState<StageId>("overview");
+
+  return (
+    <div className="mx-auto max-w-screen-2xl px-4 py-8 sm:px-6 lg:px-8">
+      {/* the research boundary banner — part24 §2.4, on every screen */}
+      <div className="mb-4 flex items-start gap-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] px-4 py-3">
+        <ShieldAlert aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-primary)]" />
+        <p className="text-sm leading-relaxed text-[var(--color-muted-foreground)]">
+          <span className="font-medium text-[var(--color-foreground)]">
+            Research &amp; laboratory data analysis only.
+          </span>{" "}
+          Bacteriology &amp; AMR is not a clinical diagnosis,
+          treatment-selection or dosing system, and does not replace an
+          accredited laboratory or an infectious-diseases specialist.
+          Breakpoint tables ship as clearly-labelled synthetic demo rows
+          until licensed verified data is imported.
+        </p>
+      </div>
+
+      <header className="mb-5">
+        <h1 className="text-2xl font-bold tracking-tight text-[var(--color-foreground)]">
+          Bacteriology &amp; Antimicrobial Resistance
+        </h1>
+        <p className="mt-1 max-w-3xl text-sm text-[var(--color-muted-foreground)]">
+          Organisms → Isolates → Antibiotics → AST/MIC → versioned
+          breakpoint interpretation (EUCAST / CLSI / FDA) → resistance
+          phenotypes with MDR/XDR/PDR coverage → genomics adapters →
+          antibiograms with Wilson 95% CIs → manifest exports.
+        </p>
+      </header>
+
+      {/* the stage stepper — a sequential workflow (§10.1 pattern) */}
+      <nav aria-label="Bacteriology workflow stages" className="mb-6 flex flex-wrap gap-2">
+        {STAGES.map((s, i) => (
+          <button
+            key={s.id}
+            type="button"
+            onClick={() => setStage(s.id)}
+            aria-current={stage === s.id ? "step" : undefined}
+            className={`rounded-full border px-3 py-1.5 text-sm transition-colors ${
+              stage === s.id
+                ? "border-[var(--color-primary)] bg-[var(--color-primary)] font-medium text-[var(--color-primary-foreground)]"
+                : "border-[var(--color-border)] bg-[var(--color-card)] text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)]"
+            }`}
+          >
+            <span className="mr-1.5 text-xs tabular-nums opacity-70">{i + 1}</span>
+            {s.label}
+          </button>
+        ))}
+      </nav>
+
+      {stage === "overview" && <OverviewStage onGo={setStage} />}
+      {stage === "organisms" && <OrganismsStage />}
+      {stage === "isolates" && <IsolatesStage />}
+      {stage === "antibiotics" && <AntibioticsStage />}
+      {stage === "ast" && <AstStage />}
+      {stage === "resistance" && <ResistanceStage />}
+      {stage === "genomics" && <GenomicsStage />}
+      {stage === "epidemiology" && <EpidemiologyStage />}
+      {stage === "ml" && <MlStage />}
+      {stage === "reports" && <ReportsStage />}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Shared subcomponents
+// ---------------------------------------------------------------------------
+
+function ErrorSurface({ error, retry }: { error: string; retry?: () => void }) {
+  return (
+    <Card>
+      <CardContent className="flex flex-col gap-3 p-6">
+        <div className="flex items-center gap-2 text-[var(--color-foreground)]">
+          <AlertTriangle aria-hidden className="h-5 w-5 text-[var(--color-primary)]" />
+          <p className="text-sm">{error}</p>
+        </div>
+        {retry && (
+          <Button onClick={retry} variant="outline" className="self-start">
+            Retry
+          </Button>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function LoadingCard({ label }: { label: string }) {
+  return (
+    <Card>
+      <CardContent className="p-6">
+        <div className="flex items-center gap-3 text-[var(--color-muted-foreground)]">
+          <span
+            aria-hidden
+            className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-[var(--color-border)] border-t-[var(--color-primary)]"
+          />
+          <span className="text-sm">{label}</span>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+/** An accessible data table (caption + scope'd headers). */
+function DataTable({
+  caption,
+  headers,
+  rows,
+  empty,
+}: {
+  caption: string;
+  headers: string[];
+  rows: React.ReactNode[][];
+  empty: string;
+}) {
+  if (rows.length === 0) {
+    return (
+      <p className="rounded-lg border border-dashed border-[var(--color-border)] px-4 py-6 text-center text-sm text-[var(--color-muted-foreground)]">
+        {empty}
+      </p>
+    );
+  }
+  return (
+    <div className="max-h-96 overflow-y-auto rounded-lg border border-[var(--color-border)]">
+      <table className="w-full text-left text-sm">
+        <caption className="sr-only">{caption}</caption>
+        <thead className="sticky top-0 bg-[var(--color-card)]">
+          <tr>
+            {headers.map((h) => (
+              <th key={h} scope="col" className="border-b border-[var(--color-border)] px-3 py-2 font-medium">
+                {h}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row, i) => (
+            <tr key={i} className="border-b border-[var(--color-border)] last:border-0">
+              {row.map((cell, j) => (
+                <td key={j} className="px-3 py-2 align-top">
+                  {cell}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Stage 1 — Overview
+// ---------------------------------------------------------------------------
+
+function OverviewStage({ onGo }: { onGo: (s: StageId) => void }) {
+  const [status, setStatus] = useState<AmrStatusView | null>(null);
+  const [error, setError] = useState("");
+
+  const load = useCallback(() => {
+    setError("");
+    amrApi
+      .status()
+      .then(setStatus)
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
+  }, []);
+
+  useEffect(load, [load]);
+
+  if (error) return <ErrorSurface error={error} retry={load} />;
+  if (!status) return <LoadingCard label="Loading the module status board…" />;
+
+  return (
+    <div className="grid gap-4">
+      <Card>
+        <CardHeader>
+          <FlaskConical aria-hidden className="h-5 w-5 text-[var(--color-primary)]" />
+          <CardTitle className="text-base">
+            The AMR engine {status.engine_version}
+          </CardTitle>
+          <CardDescription>
+            Ten workflow modules over one Python backend — the honest
+            state of each lane, straight from the module board.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <DataTable
+            caption="The AMR module status board"
+            headers={["Module", "State", "Scope"]}
+            rows={Object.entries(status.modules).map(([name, m]) => [
+              name.replace(/_/g, " "),
+              m.state,
+              m.scope,
+            ])}
+            empty="No modules reported."
+          />
+        </CardContent>
+      </Card>
+      <div className="grid gap-4 md:grid-cols-3">
+        <Card>
+          <CardHeader>
+            <Microscope aria-hidden className="h-5 w-5 text-[var(--color-primary)]" />
+            <CardTitle className="text-base">Start with the catalogs</CardTitle>
+            <CardDescription>
+              Browse the provenance-carrying organism taxonomy (WHO BPPL
+ tiers as public-health labels) and the antibiotic catalog with AWaRe
+ classes.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button variant="outline" size="sm" onClick={() => onGo("organisms")}>
+              <Search aria-hidden className="mr-1.5 h-4 w-4" />
+              Browse organisms
+            </Button>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <Beaker aria-hidden className="h-5 w-5 text-[var(--color-primary)]" />
+            <CardTitle className="text-base">Load the demo cohort</CardTitle>
+            <CardDescription>
+              The clearly-labelled SYNTHETIC demo cohort (12 isolates +
+              a 16-observation AST panel) makes every downstream stage
+              explorable offline.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button variant="outline" size="sm" onClick={() => onGo("isolates")}>
+              <Database aria-hidden className="mr-1.5 h-4 w-4" />
+              Go to isolates
+            </Button>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <Biohazard aria-hidden className="h-5 w-5 text-[var(--color-primary)]" />
+            <CardTitle className="text-base">Interpret with versioned standards</CardTitle>
+            <CardDescription>
+              EUCAST I means Susceptible, increased exposure — never
+              mapped to CLSI Intermediate. Missing rows are honest
+              NO_BREAKPOINT; nothing falls back across standards.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button variant="outline" size="sm" onClick={() => onGo("ast")}>
+              <Atom aria-hidden className="mr-1.5 h-4 w-4" />
+              Open AST interpretation
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Stage 2 — Organisms
+// ---------------------------------------------------------------------------
+
+function OrganismsStage() {
+  const [query, setQuery] = useState("");
+  const [rows, setRows] = useState<OrganismView[] | null>(null);
+  const [error, setError] = useState("");
+
+  const load = useCallback(
+    (q: string) => {
+      setError("");
+      amrApi
+        .organisms(q)
+        .then(setRows)
+        .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
+    },
+    [],
+  );
+
+  useEffect(() => {
+    load("");
+  }, [load]);
+
+  return (
+    <Card>
+      <CardHeader>
+        <Microscope aria-hidden className="h-5 w-5 text-[var(--color-primary)]" />
+        <CardTitle className="text-base">Organism &amp; taxonomy catalog</CardTitle>
+        <CardDescription>
+          Searchable seed catalog (part24 §2.2 families) — every row
+          carries NCBI TaxID, lineage, gram/morphology metadata and
+          provenance. The WHO BPPL tier is a public-health priority
+          label, never an isolate susceptibility result.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="grid gap-4">
+        <form
+          className="flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            load(query);
+          }}
+        >
+          <label className="sr-only" htmlFor="organism-search">
+            Search organisms
+          </label>
+          <input
+            id="organism-search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="e.g. aureus, Enterobacterales, gonorrhoeae"
+            className="w-full max-w-md rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2 text-sm text-[var(--color-foreground)] placeholder:text-[var(--color-muted-foreground)]"
+          />
+          <Button type="submit" size="sm">
+            Search
+          </Button>
+        </form>
+        {error ? (
+          <ErrorSurface error={error} retry={() => load(query)} />
+        ) : rows === null ? (
+          <LoadingCard label="Loading the organism catalog…" />
+        ) : (
+          <DataTable
+            caption={`Organism catalog — ${rows.length} result(s)`}
+            headers={["Scientific name", "TaxID", "Gram", "Oxygen", "Group", "BPPL tier"]}
+            rows={rows.map((o) => [
+              <span key="n">
+                <span className="font-medium italic">{o.scientific_name}</span>
+                {o.synonyms.length > 0 && (
+                  <span className="block text-xs text-[var(--color-muted-foreground)]">
+                    {o.synonyms.join(", ")}
+                  </span>
+                )}
+              </span>,
+              String(o.tax_id),
+              o.gram_stain,
+              o.oxygen_requirement,
+              o.organism_group || "—",
+              o.bppl_tier === "not_listed" ? (
+                <span className="text-[var(--color-muted-foreground)]">—</span>
+              ) : (
+                <span>
+                  {o.bppl_tier}
+                  <span className="block text-xs text-[var(--color-muted-foreground)]">
+                    {o.bppl_context}
+                  </span>
+                </span>
+              ),
+            ])}
+            empty="No organisms matched — try a shorter query."
+          />
+        )}
+        <p className="text-xs text-[var(--color-muted-foreground)]">
+          Seed summary catalog — every row is provenance-tagged and must
+          be re-verified against NCBI Taxonomy / BacDive on the
+          documented sync lane. Not an exhaustive taxonomy.
+        </p>
+      </CardContent>
+    </Card>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Stage 3 — Isolates
+// ---------------------------------------------------------------------------
+
+function IsolatesStage() {
+  const [rows, setRows] = useState<IsolateView[] | null>(null);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  const load = useCallback(() => {
+    setError("");
+    amrApi
+      .isolates()
+      .then(setRows)
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
+  }, []);
+
+  useEffect(load, [load]);
+
+  const loadDemo = () => {
+    setNotice("");
+    amrApi
+      .loadDemoCohort()
+      .then((r) => {
+        setNotice(
+          `Loaded the SYNTHETIC demo cohort: ${r.loaded} isolates + ${r.ast_panel_loaded} AST observations (clearly labelled, deterministic — no real patient data).`,
+        );
+        load();
+      })
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <Database aria-hidden className="h-5 w-5 text-[var(--color-primary)]" />
+        <CardTitle className="text-base">Isolate registry</CardTitle>
+        <CardDescription>
+          Stable IDs, specimen metadata, de-identified subject labels.
+          Duplicate natural keys (organism + specimen + subject + date)
+          are flagged — never silently merged.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="grid gap-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <Button size="sm" variant="outline" onClick={loadDemo}>
+            Load the synthetic demo cohort
+          </Button>
+          <Button size="sm" variant="ghost" onClick={load}>
+            Refresh
+          </Button>
+          {notice && (
+            <p className="text-sm text-[var(--color-muted-foreground)]">{notice}</p>
+          )}
+        </div>
+        {error ? (
+          <ErrorSurface error={error} retry={load} />
+        ) : rows === null ? (
+          <LoadingCard label="Loading the isolate registry…" />
+        ) : (
+          <DataTable
+            caption={`Isolate registry — ${rows.length} isolate(s)`}
+            headers={["Isolate ID", "TaxID", "Specimen", "Subject", "Collected"]}
+            rows={rows.map((i) => [
+              i.isolate_id,
+              String(i.tax_id),
+              `${i.specimen.kind}${i.specimen.source_site ? ` (${i.specimen.source_site})` : ""}`,
+              i.subject_label || "—",
+              i.specimen.collected_at ?? "—",
+            ])}
+            empty="No isolates registered yet — load the demo cohort or register isolates through the API."
+          />
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Stage 4 — Antibiotics
+// ---------------------------------------------------------------------------
+
+function AntibioticsStage() {
+  const [rows, setRows] = useState<AntimicrobialView[] | null>(null);
+  const [error, setError] = useState("");
+
+  const load = useCallback(() => {
+    setError("");
+    amrApi
+      .antibiotics("")
+      .then(setRows)
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
+  }, []);
+
+  useEffect(load, [load]);
+
+  if (error) return <ErrorSurface error={error} retry={load} />;
+  if (rows === null) return <LoadingCard label="Loading the antibiotic catalog…" />;
+
+  return (
+    <Card>
+      <CardHeader>
+        <Beaker aria-hidden className="h-5 w-5 text-[var(--color-primary)]" />
+        <CardTitle className="text-base">Antibiotic reference catalog</CardTitle>
+        <CardDescription>
+          Generic name, class, mechanism and the WHO AWaRe
+          classification (Access / Watch / Reserve) with its
+          verification note.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="grid gap-4">
+        <DataTable
+          caption={`Antibiotic catalog — ${rows.length} agent(s)`}
+          headers={["Agent", "Class", "Mechanism", "AWaRe", "Rule categories"]}
+          rows={rows.map((a) => [
+            <span key="n">
+              <span className="font-medium">{a.generic_name}</span>
+              {a.aliases.length > 0 && (
+                <span className="block text-xs text-[var(--color-muted-foreground)]">
+                  {a.aliases.join(", ")}
+                </span>
+              )}
+            </span>,
+            a.drug_class,
+            a.mechanism,
+            a.aware_group === "NotClassified" ? "—" : a.aware_group,
+            a.rule_categories.join(", ") || "—",
+          ])}
+          empty="The catalog is empty."
+        />
+        <p className="text-xs text-[var(--color-muted-foreground)]">
+          {rows.length > 0 ? (rows[0]?.aware_provenance ?? "") : ""}
+        </p>
+      </CardContent>
+    </Card>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Stage 5 — AST & breakpoints
+// ---------------------------------------------------------------------------
+
+function AstStage() {
+  const [rows, setRows] = useState<IsolateView[] | null>(null);
+  const [interps, setInterps] = useState<InterpretationView[]>([]);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(() => {
+    setError("");
+    amrApi
+      .isolates()
+      .then(setRows)
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
+  }, []);
+
+  useEffect(load, [load]);
+
+  const runDemoPanel = () => {
+    setBusy(true);
+    setError("");
+    amrApi
+      .loadDemoCohort()
+      .then(() => amrApi.isolates())
+      .then((isos) => {
+        setRows(isos);
+        return amrApi.interpret({
+          observations: isos.slice(0, 4).map((iso, idx) => ({
+            isolate_id: iso.isolate_id,
+            antimicrobial:
+              idx % 2 === 0 ? "ciprofloxacin" : "ceftriaxone",
+            method: "broth_microdilution",
+            value: idx % 2 === 0 ? 0.06 : 64,
+            unit: "mg/L",
+            operator: idx % 2 === 0 ? "" : ">",
+          })),
+          provider: "EUCAST",
+        });
+      })
+      .then(setInterps)
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
+      .finally(() => setBusy(false));
+  };
+
+  return (
+    <div className="grid gap-4">
+      <Card>
+        <CardHeader>
+          <Atom aria-hidden className="h-5 w-5 text-[var(--color-primary)]" />
+          <CardTitle className="text-base">AST / MIC interpretation</CardTitle>
+          <CardDescription>
+            Raw observations (MIC with censoring operators, zones in mm)
+            interpreted against ONE versioned provider table — EUCAST,
+            CLSI or FDA-recognized. EUCAST I = Susceptible, increased
+            exposure. Missing rows stay NO_BREAKPOINT; no cross-standard
+            fallback, ever. Every interpretation carries its audit trail.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-4">
+          <div className="flex flex-wrap gap-3">
+            <Button size="sm" onClick={runDemoPanel} disabled={busy}>
+              {busy ? "Interpreting…" : "Run the demo panel (EUCAST 16.1)"}
+            </Button>
+          </div>
+          {error && <ErrorSurface error={error} retry={load} />}
+          <DataTable
+            caption="Interpreted observations"
+            headers={["Isolate", "Agent", "Reported", "Category", "Standard", "Row", "Explanation"]}
+            rows={interps.map((it) => [
+              it.observation.isolate_id,
+              it.observation.antimicrobial,
+              `${it.observation.operator}${it.observation.value} ${it.observation.unit}`,
+              <span
+                key="c"
+                className={`inline-block rounded border px-2 py-0.5 text-xs ${CATEGORY_STYLES[it.category] ?? ""}`}
+              >
+                {it.category}
+                <span className="sr-only">
+                  {" "}
+                  — {it.category_label}
+                </span>
+              </span>,
+              `${it.category_system} ${it.table_version}`,
+              it.breakpoint_row_id || "—",
+              <span key="e" className="text-xs text-[var(--color-muted-foreground)]">
+                {it.explanation}
+              </span>,
+            ])}
+            empty={
+              rows !== null && rows.length === 0
+                ? "No isolates yet — load the demo cohort first (Isolates stage)."
+                : "Run the demo panel to interpret a batch of raw observations."
+            }
+          />
+          <p className="text-xs text-[var(--color-muted-foreground)]">
+            The shipped tables are synthetic demo structure references —
+            licensed verified EUCAST/CLSI/FDA data imports through the
+            owner-managed load_table lane. Values shown are demo-row
+            arithmetic, not published breakpoints.
+          </p>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Stage 6 — Resistance
+// ---------------------------------------------------------------------------
+
+function ResistanceStage() {
+  const [calls, setCalls] = useState<ResistanceCallView[] | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const run = () => {
+    setBusy(true);
+    setError("");
+    amrApi
+      .loadDemoCohort()
+      .then(() => amrApi.isolates())
+      .then((isos) => amrApi.classify(isos[2]?.isolate_id ?? "ISO-000003"))
+      .then(setCalls)
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
+      .finally(() => setBusy(false));
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <Biohazard aria-hidden className="h-5 w-5 text-[var(--color-primary)]" />
+        <CardTitle className="text-base">Resistance phenotypes &amp; MDR/XDR/PDR</CardTitle>
+        <CardDescription>
+          Organism-gated rules (MRSA, VRE, ESBL, AmpC, CRE, CRAB, CRPA,
+          fluoroquinolone resistance) with evidence provenance —
+          genotype evidence stays separate from phenotype AST. MDR/XDR/
+          PDR follow the Magiorakos category-coverage framework; PDR is
+          forbidden on incomplete coverage (honest
+          INSUFFICIENT_COVERAGE instead).
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="grid gap-4">
+        <Button size="sm" onClick={run} disabled={busy} className="self-start">
+          {busy ? "Classifying…" : "Classify the demo E. coli isolate (ISO-000003)"}
+        </Button>
+        {error && <ErrorSurface error={error} retry={run} />}
+        <DataTable
+          caption="Resistance phenotype calls"
+          headers={["Phenotype", "Status", "Coverage", "Evidence"]}
+          rows={(calls ?? []).map((c) => [
+            c.phenotype,
+            <span key="s" className={STATUS_STYLES[c.status] ?? ""}>
+              {c.status}
+            </span>,
+            c.categories_total > 0
+              ? `${c.categories_tested}/${c.categories_total} categories`
+              : "—",
+            <ul key="e" className="list-disc pl-4 text-xs text-[var(--color-muted-foreground)]">
+              {c.evidence.map((e, i) => (
+                <li key={i}>{e.statement}</li>
+              ))}
+              {c.evidence.length === 0 && <li>{c.explanation}</li>}
+            </ul>,
+          ])}
+          empty="Run the classifier to see the honest calls with their evidence."
+        />
+      </CardContent>
+    </Card>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Stage 7 — Genomics
+// ---------------------------------------------------------------------------
+
+const DEMO_AMRFINDER = `## AMRFinderPlus version 4.0.3, database 2024-01-31.1
+Protein identifier\tContig id\tStart\tStop\tStrand\tGene symbol\tSequence name\tElement type\tElement symbol\tClass\tSubclass\tMethod\tTarget length\tReference length\tCoverage\tIdentity
+WP_1\tc1\t100\t200\t+\tTEM-1\tTEM-1\tAMR\tblaTEM-1\tBETA-LACTAM\tBETA-LACTAM\tEXACTX\t296\t296\t100.0\t100.0`;
+
+function GenomicsStage() {
+  const [text, setText] = useState(DEMO_AMRFINDER);
+  const [format, setFormat] = useState("amrfinder_tsv");
+  const [result, setResult] = useState<{
+    gene_calls: { gene_symbol: string; class_of_resistance: string }[];
+    not_assessed_reason: string;
+    tool: string;
+    discordance: { antimicrobial: string; phenotype: string; genotype: string; discordance: string }[];
+  } | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const run = () => {
+    setBusy(true);
+    setError("");
+    amrApi
+      .loadDemoCohort()
+      .then(() =>
+        amrApi.genomicsImport({ format, text, isolate_id: "ISO-000002" }),
+      )
+      .then(setResult)
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
+      .finally(() => setBusy(false));
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <Boxes aria-hidden className="h-5 w-5 text-[var(--color-primary)]" />
+        <CardTitle className="text-base">AMR genomics import</CardTitle>
+        <CardDescription>
+          Paste an AMRFinderPlus result table (TSV) or ResFinder result
+          JSON. Tool + database versions are captured as provenance.
+          Genotype calls are separate evidence — never shown as
+          laboratory AST; discordance is reported with both sides and
+          stays OPEN for expert review.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="grid gap-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="text-sm" htmlFor="genomics-format">
+            Format
+          </label>
+          <select
+            id="genomics-format"
+            value={format}
+            onChange={(e) => setFormat(e.target.value)}
+            className="rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2 text-sm"
+          >
+            <option value="amrfinder_tsv">AMRFinderPlus TSV</option>
+            <option value="resfinder_json">ResFinder JSON</option>
+          </select>
+        </div>
+        <label className="sr-only" htmlFor="genomics-text">
+          Tool output
+        </label>
+        <textarea
+          id="genomics-text"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          rows={8}
+          spellCheck={false}
+          className="w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] p-3 font-mono text-xs text-[var(--color-foreground)]"
+        />
+        <Button size="sm" onClick={run} disabled={busy} className="self-start">
+          {busy ? "Importing…" : "Import against ISO-000002 (demo cohort)"}
+        </Button>
+        {error && <ErrorSurface error={error} retry={run} />}
+        {result && (
+          <div className="grid gap-3">
+            {result.not_assessed_reason && (
+              <p className="rounded-lg border border-dashed border-[var(--color-border)] px-3 py-2 text-sm italic text-[var(--color-muted-foreground)]">
+                NOT ASSESSED — {result.not_assessed_reason}
+              </p>
+            )}
+            <DataTable
+              caption="Imported gene calls"
+              headers={["Gene", "Class"]}
+              rows={result.gene_calls.map((g) => [g.gene_symbol, g.class_of_resistance || "—"])}
+              empty="No gene calls parsed."
+            />
+            <DataTable
+              caption="Genotype–phenotype discordance (open, never auto-resolved)"
+              headers={["Antimicrobial", "Phenotype", "Genotype", "Discordance"]}
+              rows={result.discordance.map((d) => [d.antimicrobial, d.phenotype, d.genotype, d.discordance])}
+              empty="No discordance in the current evidence set."
+            />
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Stage 8 — Epidemiology
+// ---------------------------------------------------------------------------
+
+function EpidemiologyStage() {
+  const [data, setData] = useState<{
+    rows: AntibiogramRowView[];
+    methodology: Record<string, string>;
+    n_isolates_total: number;
+    n_isolates_first_policy: number;
+  } | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const run = () => {
+    setBusy(true);
+    setError("");
+    amrApi
+      .loadDemoCohort()
+      .then(() => amrApi.antibiogram({ min_denominator: 1 }))
+      .then(setData)
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
+      .finally(() => setBusy(false));
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <LineChart aria-hidden className="h-5 w-5 text-[var(--color-primary)]" />
+        <CardTitle className="text-base">Antibiogram (cohort epidemiology)</CardTitle>
+        <CardDescription>
+          Cohort aggregate with the first-isolate policy stated, Wilson
+          95% confidence intervals on the susceptible proportion and the
+          small-cell rule. Proportions are among TESTED isolates only —
+          not prevalence, not incidence.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="grid gap-4">
+        <Button size="sm" onClick={run} disabled={busy} className="self-start">
+          {busy ? "Building…" : "Build the antibiogram (demo cohort, min denominator 1)"}
+        </Button>
+        {error && <ErrorSurface error={error} retry={run} />}
+        {data && (
+          <>
+            <p className="text-sm text-[var(--color-muted-foreground)]">
+              {data.n_isolates_first_policy} of {data.n_isolates_total} isolates
+              included — {data.methodology.first_isolate_policy}
+            </p>
+            <DataTable
+              caption="Antibiogram rows"
+              headers={["Organism", "Agent", "n tested", "S (n)", "S %", "Wilson 95% CI"]}
+              rows={data.rows.map((r) => [
+                r.organism,
+                r.antimicrobial,
+                String(r.n_tested),
+                String(r.n_susceptible),
+                r.suppressed ? (
+                  <em key="s" className="text-[var(--color-muted-foreground)]">
+                    suppressed (n &lt; min denominator)
+                  </em>
+                ) : (
+                  `${(r.proportion_susceptible * 100).toFixed(1)}%`
+                ),
+                r.suppressed ? "—" : `${(r.ci_low * 100).toFixed(1)}–${(r.ci_high * 100).toFixed(1)}%`,
+              ])}
+              empty="No tested organism × agent cells in the current session."
+            />
+          </>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Stage 9 — AMR ML (the honest queued state)
+// ---------------------------------------------------------------------------
+
+function MlStage() {
+  return (
+    <Card>
+      <CardHeader>
+        <LineChart aria-hidden className="h-5 w-5 text-[var(--color-primary)]" />
+        <CardTitle className="text-base">AMR machine learning — queued (next batch)</CardTitle>
+        <CardDescription>
+          The prediction-task declaration is fixed (AMRModelRunSpec:
+          organism-specific, isolate/patient/clone/site/time-aware
+          splits, external validation separate from random holdout). The
+          leakage-controlled training lane is the part24 Batch 5
+          follow-up — this stage will never render fabricated model
+          results before it exists.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <p className="rounded-lg border border-dashed border-[var(--color-border)] px-4 py-6 text-center text-sm text-[var(--color-muted-foreground)]">
+          No ML lane is implemented yet — the module board reports it
+          honestly as queued. Metrics will include AUROC, AUPRC,
+          sensitivity/specificity, PPV/NPV, balanced accuracy, MCC and
+          calibration, with out-of-domain abstention.
+        </p>
+      </CardContent>
+    </Card>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Stage 10 — Reports
+// ---------------------------------------------------------------------------
+
+function ReportsStage() {
+  const [report, setReport] = useState<{
+    payload: {
+      report_type: string;
+      generated_at: string;
+      manifest: { n_isolates: number; n_interpretations: number; n_gene_call_sets: number };
+      boundary: string;
+    };
+    sha256: string;
+  } | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const run = () => {
+    setBusy(true);
+    setError("");
+    amrApi
+      .exportReport()
+      .then(setReport)
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
+      .finally(() => setBusy(false));
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <FileDown aria-hidden className="h-5 w-5 text-[var(--color-primary)]" />
+        <CardTitle className="text-base">Reports &amp; export</CardTitle>
+        <CardDescription>
+          The session analysis export with its manifest (row counts,
+          exclusions, engine versions, config hash) and the sha256
+          digest over the canonical JSON.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="grid gap-4">
+        <Button size="sm" onClick={run} disabled={busy} className="self-start">
+          {busy ? "Exporting…" : "Generate the session report"}
+        </Button>
+        {error && <ErrorSurface error={error} retry={run} />}
+        {report && (
+          <div className="grid gap-2 text-sm">
+            <p>
+              <span className="font-medium">{report.payload.report_type}</span>{" "}
+              — generated {new Date(report.payload.generated_at).toLocaleString()}
+            </p>
+            <dl className="grid grid-cols-3 gap-2">
+              <div className="rounded-lg border border-[var(--color-border)] p-3">
+                <dt className="text-xs text-[var(--color-muted-foreground)]">Isolates</dt>
+                <dd className="text-lg font-semibold tabular-nums">
+                  {report.payload.manifest.n_isolates}
+                </dd>
+              </div>
+              <div className="rounded-lg border border-[var(--color-border)] p-3">
+                <dt className="text-xs text-[var(--color-muted-foreground)]">Interpretations</dt>
+                <dd className="text-lg font-semibold tabular-nums">
+                  {report.payload.manifest.n_interpretations}
+                </dd>
+              </div>
+              <div className="rounded-lg border border-[var(--color-border)] p-3">
+                <dt className="text-xs text-[var(--color-muted-foreground)]">sha256</dt>
+                <dd className="truncate font-mono text-xs" title={report.sha256}>
+                  {report.sha256}
+                </dd>
+              </div>
+            </dl>
+            <p className="text-xs text-[var(--color-muted-foreground)]">
+              {report.payload.boundary}
+            </p>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}

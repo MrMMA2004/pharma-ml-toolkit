@@ -136,6 +136,12 @@ def create_app(
     # part16 §15.2 (Phase 12) — the experiment-run registry (run
     # lineage recorded at the ml.train completion/failure points).
     app.state.run_store = RunStore(persistence=persistence)
+    # part24 (the tenth workspace) — the Bacteriology & AMR session
+    # state: the isolate registry, the versioned breakpoint tables and
+    # the accumulated raw observations + interpretations.
+    from .routes.amr import AmrSessionStore
+
+    app.state.amr_store = AmrSessionStore()
 
     recovery_report: dict | None = None
     if persistence is not None:
