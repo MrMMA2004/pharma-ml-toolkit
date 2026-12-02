@@ -663,7 +663,7 @@ export const SHIPPED_COMPONENT_TEST_COUNT = 803;
     baseline/batch report + the RELEASE_BLOCKERS reconciliation, the
     CHANGELOG entry; the replica walk re-measured live at the r408
     terminal (2,092 / 654,863). */
-export const SHIPPED_FILE_COUNT = 2095;  /* r409 re-true: +3 (amr/ml.py, test_amr_ml.py, amr_engine_smoke.py) */
+export const SHIPPED_FILE_COUNT = 2097;  /* r409 re-true (the live terminal fixed point): +3 sources (amr/ml.py, test_amr_ml.py, amr_engine_smoke.py) + the two in-toolkit zip homes (download/ + dist-archive/ carry the shipped v1.2.278 zip; the live buildTree walk counts them as files -- the pre-zip replica reads 2,095, the page's terminal walk 2,097) */
 
 /*  r405 close-out re-true (measurement-last, the same-version re-ship):
     the concurrent-writer session's walk (2,057) ran BEFORE the eight
