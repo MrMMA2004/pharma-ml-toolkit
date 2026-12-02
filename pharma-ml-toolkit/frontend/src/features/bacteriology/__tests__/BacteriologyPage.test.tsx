@@ -11,7 +11,9 @@
  *   the boundary   — the research-not-clinical banner renders on the
  *                    page (part24 §2.4);
  *   the overview   — the module board loads from the status lane and
- *                    states the AMR-ML lane's honest queued state;
+ *                    states the AMR-ML lane's implemented (synthetic)
+ *                    state; the ML stage runs the real
+ *                    cohort→train flow with the leakage report.
  *   the organisms  — search renders the provenance-carrying catalog
  *                    rows and the BPPL public-health note;
  *   the AST lane   — the demo interpretation batch renders categories
@@ -42,6 +44,9 @@ vi.mock("@/services/amr/client", () => ({
     genomicsImport: vi.fn(),
     antibiogram: vi.fn(),
     exportReport: vi.fn(),
+    mlTasks: vi.fn(),
+    generateMlCohort: vi.fn(),
+    trainMl: vi.fn(),
   },
 }));
 
@@ -51,14 +56,17 @@ const isolatesMock = vi.mocked(amrApi.isolates);
 const demoMock = vi.mocked(amrApi.loadDemoCohort);
 const interpretMock = vi.mocked(amrApi.interpret);
 const classifyMock = vi.mocked(amrApi.classify);
+const mlTasksMock = vi.mocked(amrApi.mlTasks);
+const mlCohortMock = vi.mocked(amrApi.generateMlCohort);
+const mlTrainMock = vi.mocked(amrApi.trainMl);
 
 const STATUS = {
   engine_version: "1.0.0-part24",
   modules: {
     organism_taxonomy: { state: "implemented", scope: "seed catalog + search" },
     amr_machine_learning: {
-      state: "queued (next batch)",
-      scope: "the AMRModelRunSpec declaration is fixed",
+      state: "implemented (synthetic cohorts)",
+      scope: "the leakage-controlled genotype→phenotype training lane",
     },
   },
   boundary:
@@ -201,7 +209,9 @@ describe("the BacteriologyPage", () => {
       await screen.findAllByText(/organism taxonomy/i).then((els) => els.length),
     ).toBeGreaterThanOrEqual(1);
     expect(screen.getByText(/seed catalog \+ search/i)).toBeInTheDocument();
-    expect(screen.getByText(/queued \(next batch\)/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/implemented \(synthetic cohorts\)/i),
+    ).toBeInTheDocument();
   });
 
   it("renders the organisms catalog with the BPPL public-health note", async () => {
@@ -292,12 +302,77 @@ describe("the BacteriologyPage", () => {
     expect(await screen.findByText("insufficient_coverage")).toBeInTheDocument();
     // BOTH coverage cells print the same tested/total line — count them
     expect(screen.getAllByText(/3\/9 categories/i)).toHaveLength(2);
-    // the AMR ML stage stays the honest queued state — no fabricated results
+  });
+
+  it("runs the ML stage cohort→train flow with the leakage report", async () => {
+    mlTasksMock.mockResolvedValue([
+      {
+        tax_id: 1280,
+        organism: "Staphylococcus aureus",
+        antimicrobial: "oxacillin",
+        feature_genes: ["mecA", "mecC"],
+        label_rule: "any feature gene present -> non-susceptible",
+      },
+    ]);
+    mlCohortMock.mockResolvedValue({
+      task: "Staphylococcus aureus + oxacillin",
+      tax_id: 1280,
+      antimicrobial: "oxacillin",
+      feature_genes: ["mecA", "mecC"],
+      n_rows: 70,
+      n_subjects: 40,
+      n_internal_subjects: 30,
+      n_external_subjects: 10,
+      n_discordant: 5,
+      seed: 20261202,
+      synthetic: true,
+      note: "SYNTHETIC ML cohort — deterministic, clearly labelled.",
+    });
+    mlTrainMock.mockResolvedValue({
+      run_index: 1,
+      decision_threshold: 0.5,
+      metrics: [
+        { split: "train", n_isolates: 43, n_subjects: 24, n_positive: 30, accuracy: 0.911, balanced_accuracy: 0.91, sensitivity: 0.9, specificity: 0.92, ppv: 0.9, npv: 0.92, auroc: 0.889 },
+        { split: "holdout", n_isolates: 8, n_subjects: 6, n_positive: 4, accuracy: 0.875, balanced_accuracy: 0.875, sensitivity: 0.75, specificity: 1.0, ppv: 1.0, npv: 0.8, auroc: 0.938 },
+        { split: "external-site-B", n_isolates: 19, n_subjects: 10, n_positive: 9, accuracy: 1.0, balanced_accuracy: 1.0, sensitivity: 1.0, specificity: 1.0, ppv: 1.0, npv: 1.0, auroc: 1.0 },
+      ],
+      leakage_report: {
+        n_train_subjects: 24,
+        n_holdout_subjects: 6,
+        n_external_subjects: 10,
+        subject_overlap_empty: true,
+        external_in_train: false,
+        repeat_isolates_grouped: true,
+        n_discordant_rows: 5,
+        split_policy: "subject-grouped; site-B external, never trained",
+        label_source: "deterministic synthetic rule (demo)",
+        feature_set: "resistance gene presence",
+      },
+      hyperparameters: { learning_rate: 0.5, iterations: 3000, l2: 0.5 },
+      caveat: "SYNTHETIC cohort metrics — demo mode only; no clinical claim.",
+      boundary: "research, not clinical",
+    });
+    render(<BacteriologyPage />);
     await userEvent.click(screen.getByRole("button", { name: /AMR ML/ }));
+    await waitFor(() => expect(mlTasksMock).toHaveBeenCalled());
+    expect(await screen.findByText(/features: mecA, mecC/i)).toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole("button", { name: /Generate the synthetic cohort/i }),
+    );
+    await waitFor(() => expect(mlCohortMock).toHaveBeenCalled());
     expect(
-      screen.getByText(/queued \(next batch\)/i),
+      await screen.findByText(/SYNTHETIC cohort loaded/i),
     ).toBeInTheDocument();
-    expect(screen.getByText(/never render fabricated model results/i)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /Train the model/i }));
+    await waitFor(() => expect(mlTrainMock).toHaveBeenCalled());
+    // the three split rows render with their metrics
+    expect(await screen.findByText("external-site-B")).toBeInTheDocument();
+    expect(screen.getAllByText(/0\.875/).length).toBeGreaterThanOrEqual(2);
+    // the leakage report renders its verified lines
+    expect(screen.getByText(/repeat isolates grouped/i)).toBeInTheDocument();
+    // "no clinical claim" rides BOTH the stage description and the run
+    // caveat — assert the pair so the caveat's presence is pinned
+    expect(screen.getAllByText(/no clinical claim/i).length).toBeGreaterThanOrEqual(2);
   });
 
   it("surfaces the service error verbatim with a retry", async () => {

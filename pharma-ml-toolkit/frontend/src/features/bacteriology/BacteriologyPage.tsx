@@ -10,8 +10,9 @@
  * verbatim error surfaces, empty-state guidance — never fabricated
  * values. The research boundary banner rides the page top (part24
  * §2.4: research/laboratory analysis, NOT clinical diagnosis or
- * dosing). The ML lane is the honest queued state (the module board
- * says so); Reports is the manifest + sha256 export.
+ * dosing). The ML lane is the part24 Batch 5 training lane (the
+ * leakage-controlled genotype→phenotype predictor over clearly-labelled
+ * SYNTHETIC cohorts); Reports is the manifest + sha256 export.
  */
 
 import { useCallback, useEffect, useState } from "react";
@@ -924,31 +925,196 @@ function EpidemiologyStage() {
 }
 
 // ---------------------------------------------------------------------------
-// Stage 9 — AMR ML (the honest queued state)
+// Stage 9 — AMR ML (the part24 Batch 5 training lane)
 // ---------------------------------------------------------------------------
 
 function MlStage() {
+  const [tasks, setTasks] = useState<
+    { tax_id: number; organism: string; antimicrobial: string; feature_genes: string[] }[]
+  >([]);
+  const [taskIndex, setTaskIndex] = useState(0);
+  const [cohort, setCohort] = useState<{
+    task: string;
+    n_rows: number;
+    n_subjects: number;
+    n_internal_subjects: number;
+    n_external_subjects: number;
+    n_discordant: number;
+    synthetic: boolean;
+    note: string;
+  } | null>(null);
+  const [run, setRun] = useState<{
+    run_index: number;
+    decision_threshold: number;
+    metrics: {
+      split: string;
+      n_isolates: number;
+      accuracy: number;
+      balanced_accuracy: number;
+      sensitivity: number;
+      specificity: number;
+      auroc: number | null;
+    }[];
+    leakage_report: {
+      n_train_subjects: number;
+      n_holdout_subjects: number;
+      n_external_subjects: number;
+      subject_overlap_empty: boolean;
+      external_in_train: boolean;
+      repeat_isolates_grouped: boolean;
+      n_discordant_rows: number;
+    };
+    caveat: string;
+  } | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState("");
+
+  useEffect(() => {
+    amrApi
+      .mlTasks()
+      .then(setTasks)
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
+  }, []);
+
+  const task = tasks[taskIndex];
+
+  const generate = () => {
+    if (!task) return;
+    setBusy("cohort");
+    setError("");
+    amrApi
+      .generateMlCohort({
+        tax_id: task.tax_id,
+        antimicrobial: task.antimicrobial,
+      })
+      .then((c) => {
+        setCohort(c);
+        setRun(null);
+      })
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
+      .finally(() => setBusy(""));
+  };
+
+  const train = () => {
+    if (!task) return;
+    setBusy("train");
+    setError("");
+    amrApi
+      .trainMl({ organism: task.organism, antimicrobial: task.antimicrobial })
+      .then(setRun)
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
+      .finally(() => setBusy(""));
+  };
+
   return (
     <Card>
       <CardHeader>
         <LineChart aria-hidden className="h-5 w-5 text-[var(--color-primary)]" />
-        <CardTitle className="text-base">AMR machine learning — queued (next batch)</CardTitle>
+        <CardTitle className="text-base">AMR machine learning — leakage-controlled training</CardTitle>
         <CardDescription>
-          The prediction-task declaration is fixed (AMRModelRunSpec:
-          organism-specific, isolate/patient/clone/site/time-aware
-          splits, external validation separate from random holdout). The
-          leakage-controlled training lane is the part24 Batch 5
-          follow-up — this stage will never render fabricated model
-          results before it exists.
+          The organism-gated genotype→phenotype prediction lane: the split
+          is grouped by subject (repeat isolates never span sides), the
+          external site-B cohort is held out of training, and the decision
+          threshold is calibrated on the training split only. Cohorts are
+          clearly-labelled SYNTHETIC demo data — no clinical claim.
         </CardDescription>
       </CardHeader>
-      <CardContent>
-        <p className="rounded-lg border border-dashed border-[var(--color-border)] px-4 py-6 text-center text-sm text-[var(--color-muted-foreground)]">
-          No ML lane is implemented yet — the module board reports it
-          honestly as queued. Metrics will include AUROC, AUPRC,
-          sensitivity/specificity, PPV/NPV, balanced accuracy, MCC and
-          calibration, with out-of-domain abstention.
-        </p>
+      <CardContent className="grid gap-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="text-sm" htmlFor="ml-task">
+            Task
+          </label>
+          <select
+            id="ml-task"
+            value={taskIndex}
+            onChange={(e) => setTaskIndex(Number(e.target.value))}
+            className="rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2 text-sm"
+          >
+            {tasks.map((t, i) => (
+              <option key={`${t.tax_id}-${t.antimicrobial}`} value={i}>
+                {t.organism} + {t.antimicrobial}
+              </option>
+            ))}
+          </select>
+          {task && (
+            <span className="text-xs text-[var(--color-muted-foreground)]">
+              features: {task.feature_genes.join(", ")}
+            </span>
+          )}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" onClick={generate} disabled={!task || busy !== ""}>
+            {busy === "cohort" ? "Generating…" : "Generate the synthetic cohort"}
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={train}
+            disabled={!task || !cohort || busy !== ""}
+          >
+            {busy === "train" ? "Training…" : "Train the model"}
+          </Button>
+        </div>
+        {error && <ErrorSurface error={error} retry={generate} />}
+        {cohort && (
+          <div className="grid gap-2 text-sm">
+            <p className="font-medium">{cohort.task} — SYNTHETIC cohort loaded</p>
+            <dl className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+              <div className="rounded-lg border border-[var(--color-border)] p-3">
+                <dt className="text-xs text-[var(--color-muted-foreground)]">Isolates</dt>
+                <dd className="text-lg font-semibold tabular-nums">{cohort.n_rows}</dd>
+              </div>
+              <div className="rounded-lg border border-[var(--color-border)] p-3">
+                <dt className="text-xs text-[var(--color-muted-foreground)]">Subjects</dt>
+                <dd className="text-lg font-semibold tabular-nums">{cohort.n_subjects}</dd>
+              </div>
+              <div className="rounded-lg border border-[var(--color-border)] p-3">
+                <dt className="text-xs text-[var(--color-muted-foreground)]">Internal</dt>
+                <dd className="text-lg font-semibold tabular-nums">{cohort.n_internal_subjects}</dd>
+              </div>
+              <div className="rounded-lg border border-[var(--color-border)] p-3">
+                <dt className="text-xs text-[var(--color-muted-foreground)]">External</dt>
+                <dd className="text-lg font-semibold tabular-nums">{cohort.n_external_subjects}</dd>
+              </div>
+              <div className="rounded-lg border border-[var(--color-border)] p-3">
+                <dt className="text-xs text-[var(--color-muted-foreground)]">Discordant</dt>
+                <dd className="text-lg font-semibold tabular-nums">{cohort.n_discordant}</dd>
+              </div>
+            </dl>
+            <p className="text-xs text-[var(--color-muted-foreground)]">{cohort.note}</p>
+          </div>
+        )}
+        {run && (
+          <div className="grid gap-3 text-sm">
+            <DataTable
+              caption="Per-split model metrics (train / holdout / external site-B)"
+              headers={["Split", "Isolates", "Accuracy", "Balanced acc.", "Sens.", "Spec.", "AUROC"]}
+              rows={run.metrics.map((m) => [
+                m.split,
+                String(m.n_isolates),
+                m.accuracy.toFixed(3),
+                m.balanced_accuracy.toFixed(3),
+                m.sensitivity.toFixed(3),
+                m.specificity.toFixed(3),
+                m.auroc === null ? "—" : m.auroc.toFixed(3),
+              ])}
+              empty="no metrics"
+            />
+            <p className="text-xs text-[var(--color-muted-foreground)]">
+              Leakage report — train/holdout subject overlap:{" "}
+              {run.leakage_report.subject_overlap_empty ? "none (verified)" : "LEAKED"}; external
+              site in training:{" "}
+              {run.leakage_report.external_in_train ? "yes (LEAK)" : "no (held out)"}; repeat
+              isolates grouped:{" "}
+              {run.leakage_report.repeat_isolates_grouped ? "yes (verified)" : "no"}; subjects
+              train/holdout/external: {run.leakage_report.n_train_subjects}/
+              {run.leakage_report.n_holdout_subjects}/
+              {run.leakage_report.n_external_subjects}; decision threshold (train-calibrated):{" "}
+              {run.decision_threshold.toFixed(3)}.
+            </p>
+            <p className="text-xs text-[var(--color-muted-foreground)]">{run.caveat}</p>
+          </div>
+        )}
       </CardContent>
     </Card>
   );

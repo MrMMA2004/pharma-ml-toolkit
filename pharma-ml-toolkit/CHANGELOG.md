@@ -1,3 +1,57 @@
+## [1.2.278] — 2026-12-02 — round 409 (MASTER_PROMPT part24 continued: the Batch-5 AMR-ML training lane + the Batch-7 runner legs)
+
+- **The tenth-class rollback recovery** (the codified drill, the
+  second this part): PAT re-spliced never-printed (93 chars), the
+  token-free remote re-added, the 580 s fetch clean, mixed reset to
+  the r408 durable tip `87376a34` with ZERO modified tracked files,
+  22 ghost entries swept (the retired 103/105/106/275/276 zips, the
+  ancient evidence PNGs, the nested `.github/`, the playground pair,
+  the stale scratch extraction), the root `dist-archive/` home
+  restored, the offsite rebuilt from git history — **40 zips
+  byte-pinned (277 = 30,827,986 B `c32e41ff…`)** — the venv repaired
+  foreground (numpy 1.26.4 / torch 2.14.1+cpu / pharmaml 1.2.277
+  editable / PySide6 6.8.3 headless after a corrupted-wheel cache
+  catch — the `--no-cache-dir` clean reinstall) and the frontend
+  node_modules re-fought through the reaper's mid-round wipes.
+- **Batch 5 closed — the AMR-ML leakage-controlled training lane**
+  (part24 module 9, the honest queued state retired): the
+  `pharmaml.amr.ml` engine — six supported organism×antimicrobial
+  tasks with the feature gene sets taken verbatim from the resistance
+  engine's genotype vocabulary, deterministic clearly-labelled
+  SYNTHETIC cohorts (subject-grouped repeat isolates, the external
+  site-B, the documented every-13th-isolate discordance flip,
+  gene-count-aware prevalence so both classes survive every split),
+  the organism gate (mixed cohorts + spec mismatches refused), the
+  subject-grouped label-stratified split (no RNG; repeat isolates
+  never span sides — CHECKED, not assumed), the external site held
+  out of training, the train-split-only decision-threshold
+  calibration (leakage-free), the documented fixed-hyperparameter L2
+  logistic regression (pure stdlib), per-split
+  accuracy/balanced-accuracy/sens/spec/PPV/NPV/AUROC + the leakage
+  report; the known-answer floor pinned on all six tasks (holdout
+  accuracy ≥ 0.75, non-train balanced accuracy ≥ 0.70). Three new
+  API lanes (`/api/v1/amr/ml/tasks|cohort|train`, the contract
+  re-exported **188 paths / 144 schemas**), the BacteriologyPage ML
+  stage flipped from the queued card to the real cohort→train flow
+  with the leakage report render, +10 engine tests + 3 API tests
+  + 1 page test.
+- **Batch 7 executed through GitHub Actions** (the carried owner
+  directive): the CI trigger corruption found and fixed —
+  `branches: ain]` since the FIRST CI commit meant push/PR triggers
+  never fired (now `[main]`, so the r397 "the proof rides the next
+  live CI runs on main" limit is finally actionable); the AMR suite
+  added to the CI python job (ubuntu-latest × py 3.10/3.11/3.12) and
+  the new `tools/amr_engine_smoke.py` wired as a windows-latest step
+  (demo cohort + one versioned interpretation + the ML lane with the
+  known-answer floor); the security-scan + penetration-test
+  workflows dispatched at the r409 tree. The release ladder stays
+  owner-gated (part24's no-release-without-explicit-authorization
+  rule — NO GitHub release/tag for v1.2.278; v1.2.276 stands).
+- The honest residue: the licensed-table known-answer suite (the
+  clinical-validation gate), G-7/G-8/G-9, the taxonomy/AWaRe
+  verification sync and the AMR PDF report lane stay queued; the
+  windows installer build rides the next AUTHORIZED ladder fire.
+
 ## [1.2.277] — 2026-12-02 — round 408 (MASTER_PROMPT part24: the Bacteriology & AMR workspace — the tenth workspace)
 
 - **The ninth-class rollback recovery** (the codified drill): PAT

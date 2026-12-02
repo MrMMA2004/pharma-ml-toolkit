@@ -19,15 +19,26 @@ Module map (part24's ten workflow modules):
   ResFinder adapters, NOT_ASSESSED gate, discordance report)
 * module 8  Epidemiology             → ``epidemiology`` (antibiograms,
   surveillance import)
-* module 9  AMR ML                   → ``models.AMRModelRunSpec`` (the
-  task declaration; the training lane is the honest next-batch item)
+* module 9  AMR ML                   → ``ml`` (the leakage-controlled
+  genotype→phenotype training lane over clearly-labelled SYNTHETIC
+  cohorts) + ``models.AMRModelRunSpec`` (the task declaration)
 * module 10 Reports & Export         → the API layer's export lanes
   (JSON/CSV with manifest + sha256)
 """
 
 from __future__ import annotations
 
-from . import antibiotics, ast, breakpoints, epidemiology, genomics, isolates, resistance, taxonomy
+from . import (
+    antibiotics,
+    ast,
+    breakpoints,
+    epidemiology,
+    genomics,
+    isolates,
+    ml,
+    resistance,
+    taxonomy,
+)
 from .models import (
     AMRGeneCall,
     AMRModelRunSpec,
@@ -102,8 +113,16 @@ MODULE_STATUS: dict[str, dict] = {
         "scope": "first-isolate policy, Wilson CI, small-cell suppression, surveillance CSV import",
     },
     "amr_machine_learning": {
-        "state": "queued (next batch)",
-        "scope": "the AMRModelRunSpec task declaration is fixed; the leakage-controlled training lane is the part24 Batch 5 follow-up",
+        "state": "implemented (synthetic cohorts)",
+        "scope": (
+            "the leakage-controlled genotype→phenotype training lane: "
+            "organism-gated, subject-grouped splits (repeat isolates never "
+            "span sides), the external site-B held out of training, "
+            "deterministic L2 logistic regression with documented "
+            "hyperparameters; cohorts are clearly-labelled SYNTHETIC "
+            "demo data — no clinical claim; the licensed-table "
+            "known-answer suite remains the clinical-validation gate"
+        ),
     },
     "reports_export": {
         "state": "implemented (JSON/CSV)",
@@ -146,6 +165,7 @@ __all__ = [
     "epidemiology",
     "genomics",
     "isolates",
+    "ml",
     "resistance",
     "taxonomy",
 ]

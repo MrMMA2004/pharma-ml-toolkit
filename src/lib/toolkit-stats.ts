@@ -212,7 +212,11 @@
     genomics/epi) + the tests/api/test_amr.py lane + the two routing
     extensions; the collection re-measured live at the r408 terminal
     (9,079). */
-export const SHIPPED_TEST_COUNT = 9079;
+/*  r409 re-true (measurement-last, the part24 Batch-5 round): +13
+    exactly the AMR-ML lane (test_amr_ml.py 10 + the three tests/api
+    ML lane tests); the collection re-measured live at the r409
+    terminal (8,161 tests+api + 931 doctests = 9,092). */
+export const SHIPPED_TEST_COUNT = 9092;
 
 /*  r366 (the part18 all-phases verification pass, the owner-directed
     firing): the collection re-measured LIVE at the r365 terminal
@@ -372,7 +376,10 @@ export const SHIPPED_TEST_COUNT = 9079;
     INSUFFICIENT_COVERAGE resistance status, the error surfaces) over
     119 files -- the full suite re-measured live at the r408 terminal
     (802/802). */
-export const SHIPPED_COMPONENT_TEST_COUNT = 802;
+/*  r409 re-true (measurement-last, the part24 Batch-5 round): +1 the
+    BacteriologyPage ML-stage cohort->train flow test; the full suite
+    re-measured live at the r409 terminal (803/803 over 119 files). */
+export const SHIPPED_COMPONENT_TEST_COUNT = 803;
 
 /*  r366 re-true: the vitest suite re-measured live at the r365
     terminal -- 346/346 over 39 files (54.36s). The r361-era pin 337
@@ -656,7 +663,7 @@ export const SHIPPED_COMPONENT_TEST_COUNT = 802;
     baseline/batch report + the RELEASE_BLOCKERS reconciliation, the
     CHANGELOG entry; the replica walk re-measured live at the r408
     terminal (2,092 / 654,863). */
-export const SHIPPED_FILE_COUNT = 2092;
+export const SHIPPED_FILE_COUNT = 2095;  /* r409 re-true: +3 (amr/ml.py, test_amr_ml.py, amr_engine_smoke.py) */
 
 /*  r405 close-out re-true (measurement-last, the same-version re-ship):
     the concurrent-writer session's walk (2,057) ran BEFORE the eight
@@ -1062,7 +1069,7 @@ export const SHIPPED_FILE_COUNT = 2092;
     report, the RELEASE_BLOCKERS reconciliation, the CHANGELOG entry;
     the replica walk re-measured live at the r408 terminal
     (2,092 / 654,863). */
-export const SHIPPED_SOURCE_LINES = 654863;
+export const SHIPPED_SOURCE_LINES = 656223;  /* r409 re-true: the walk replica re-measured at the r409 terminal */
 
 /*  r407 final re-true (measurement-last, the same-version v1.2.276
     re-ship, fourth fixed point = the terminal):

@@ -5208,6 +5208,84 @@
         "title": "MdSeriesRequest",
         "type": "object"
       },
+      "MlCohortIn": {
+        "properties": {
+          "antimicrobial": {
+            "minLength": 1,
+            "title": "Antimicrobial",
+            "type": "string"
+          },
+          "n_subjects": {
+            "default": 40,
+            "maximum": 400.0,
+            "minimum": 8.0,
+            "title": "N Subjects",
+            "type": "integer"
+          },
+          "seed": {
+            "default": 20261202,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "tax_id": {
+            "title": "Tax Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "tax_id",
+          "antimicrobial"
+        ],
+        "title": "MlCohortIn",
+        "type": "object"
+      },
+      "MlTrainIn": {
+        "properties": {
+          "antimicrobial": {
+            "minLength": 1,
+            "title": "Antimicrobial",
+            "type": "string"
+          },
+          "feature_set": {
+            "default": "resistance gene presence (task vocabulary)",
+            "title": "Feature Set",
+            "type": "string"
+          },
+          "holdout_fraction": {
+            "default": 0.25,
+            "maximum": 0.5,
+            "minimum": 0.1,
+            "title": "Holdout Fraction",
+            "type": "number"
+          },
+          "label_source": {
+            "default": "deterministic synthetic rule (demo)",
+            "title": "Label Source",
+            "type": "string"
+          },
+          "notes": {
+            "default": "",
+            "title": "Notes",
+            "type": "string"
+          },
+          "organism": {
+            "minLength": 1,
+            "title": "Organism",
+            "type": "string"
+          },
+          "split_policy": {
+            "default": "subject-grouped; site-B external, never trained",
+            "title": "Split Policy",
+            "type": "string"
+          }
+        },
+        "required": [
+          "organism",
+          "antimicrobial"
+        ],
+        "title": "MlTrainIn",
+        "type": "object"
+      },
       "ModelArtifactRequest": {
         "properties": {
           "filename": {
@@ -9650,6 +9728,118 @@
           }
         },
         "summary": "Load Demo Cohort",
+        "tags": [
+          "amr"
+        ]
+      }
+    },
+    "/api/v1/amr/ml/cohort": {
+      "post": {
+        "description": "Generate + load the clearly-labelled SYNTHETIC ML cohort.",
+        "operationId": "generate_cohort_api_v1_amr_ml_cohort_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MlCohortIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Generate Cohort Api V1 Amr Ml Cohort Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Generate Cohort",
+        "tags": [
+          "amr"
+        ]
+      }
+    },
+    "/api/v1/amr/ml/tasks": {
+      "get": {
+        "description": "The supported organism \u00d7 antimicrobial training tasks.",
+        "operationId": "ml_tasks_api_v1_amr_ml_tasks_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Ml Tasks Api V1 Amr Ml Tasks Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Ml Tasks",
+        "tags": [
+          "amr"
+        ]
+      }
+    },
+    "/api/v1/amr/ml/train": {
+      "post": {
+        "description": "Train the leakage-controlled genotype\u2192phenotype model per spec.",
+        "operationId": "train_ml_api_v1_amr_ml_train_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MlTrainIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Train Ml Api V1 Amr Ml Train Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Train Ml",
         "tags": [
           "amr"
         ]

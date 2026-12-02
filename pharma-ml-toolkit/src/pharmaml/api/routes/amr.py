@@ -50,7 +50,15 @@ from pharmaml.amr.genomics import (
     parse_resfinder_json,
 )
 from pharmaml.amr.isolates import DEMO_AST_PANEL, IsolateRegistry, IsolateRegistryError
+from pharmaml.amr.ml import (
+    AMRCohortRow,
+    AMRMLError,
+    generate_ml_cohort,
+    supported_tasks,
+    train_resistance_model,
+)
 from pharmaml.amr.models import (
+    AMRModelRunSpec,
     ASTInterpretation,
     ASTMethod,
     ASTObservation,
@@ -83,19 +91,26 @@ RESEARCH_BOUNDARY = (
 
 class AmrSessionStore:
     """Per-app session state: the isolate registry, the accumulated
-    raw observations + interpretations, and per-isolate genotype calls."""
+    raw observations + interpretations, per-isolate genotype calls, and
+    the ML lane's cohort + run history."""
 
     def __init__(self) -> None:
         self.isolates = IsolateRegistry()
         self.breakpoints = default_registry()
         self.interpretations: dict[str, list[ASTInterpretation]] = {}
         self.gene_calls: dict[str, tuple] = {}
+        self.ml_cohort: tuple[AMRCohortRow, ...] = ()
+        self.ml_cohort_summary: dict = {}
+        self.ml_runs: list[dict] = []
 
     def reset(self) -> None:
         self.isolates.clear()
         self.breakpoints = default_registry()
         self.interpretations.clear()
         self.gene_calls.clear()
+        self.ml_cohort = ()
+        self.ml_cohort_summary = {}
+        self.ml_runs = []
 
 
 def _store(request: Request) -> AmrSessionStore:
@@ -160,6 +175,23 @@ class AntibiogramRequest(BaseModel):
 
 class SurveillanceIn(BaseModel):
     csv_text: str = Field(min_length=1)
+
+
+class MlCohortIn(BaseModel):
+    tax_id: int
+    antimicrobial: str = Field(min_length=1)
+    n_subjects: int = Field(default=40, ge=8, le=400)
+    seed: int = 20261202
+
+
+class MlTrainIn(BaseModel):
+    organism: str = Field(min_length=1)
+    antimicrobial: str = Field(min_length=1)
+    feature_set: str = "resistance gene presence (task vocabulary)"
+    split_policy: str = "subject-grouped; site-B external, never trained"
+    label_source: str = "deterministic synthetic rule (demo)"
+    notes: str = ""
+    holdout_fraction: float = Field(default=0.25, ge=0.1, le=0.5)
 
 
 # ---------------------------------------------------------------------------
@@ -503,6 +535,82 @@ def import_surveillance(body: SurveillanceIn) -> dict:
         "records": [r.as_dict() for r in records],
         "summary": surveillance_summary(records),
     }
+
+
+# ---------------------------------------------------------------------------
+# Machine learning (module 9 — the part24 Batch 5 training lane)
+# ---------------------------------------------------------------------------
+
+
+@router.get("/ml/tasks")
+def ml_tasks() -> dict:
+    """The supported organism × antimicrobial training tasks."""
+    tasks = supported_tasks()
+    return {
+        "total": len(tasks),
+        "tasks": tasks,
+        "note": (
+            "the feature gene sets come verbatim from the resistance "
+            "engine's genotype marker vocabulary; cohorts are SYNTHETIC "
+            "demo data (seeded, clearly labelled) — no clinical claim"
+        ),
+        "boundary": RESEARCH_BOUNDARY,
+    }
+
+
+@router.post("/ml/cohort")
+def generate_cohort(body: MlCohortIn, request: Request) -> dict:
+    """Generate + load the clearly-labelled SYNTHETIC ML cohort."""
+    store = _store(request)
+    try:
+        cohort, summary = generate_ml_cohort(
+            tax_id=body.tax_id,
+            antimicrobial=body.antimicrobial,
+            n_subjects=body.n_subjects,
+            seed=body.seed,
+        )
+    except AMRMLError as exc:
+        raise HTTPException(422, exc.reason) from exc
+    store.ml_cohort = cohort
+    store.ml_cohort_summary = summary
+    return {
+        **summary,
+        "cohort_loaded": True,
+        "n_ml_runs_so_far": len(store.ml_runs),
+    }
+
+
+@router.post("/ml/train")
+def train_ml(body: MlTrainIn, request: Request) -> dict:
+    """Train the leakage-controlled genotype→phenotype model per spec."""
+    store = _store(request)
+    if not store.ml_cohort:
+        raise HTTPException(
+            404,
+            "no ML cohort in this session — generate one via "
+            "/api/v1/amr/ml/cohort first",
+        )
+    spec = AMRModelRunSpec(
+        organism=body.organism,
+        antimicrobial=body.antimicrobial,
+        feature_set=body.feature_set,
+        split_policy=body.split_policy,
+        label_source=body.label_source,
+        notes=body.notes,
+    )
+    try:
+        result = train_resistance_model(
+            spec, store.ml_cohort,
+            holdout_fraction=body.holdout_fraction,
+        )
+    except AMRMLError as exc:
+        raise HTTPException(422, exc.reason) from exc
+    payload = result.as_dict()
+    payload["cohort"] = store.ml_cohort_summary
+    payload["run_index"] = len(store.ml_runs) + 1
+    payload["boundary"] = RESEARCH_BOUNDARY
+    store.ml_runs.append(payload)
+    return payload
 
 
 # ---------------------------------------------------------------------------

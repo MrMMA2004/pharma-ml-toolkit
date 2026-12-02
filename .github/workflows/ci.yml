@@ -158,6 +158,11 @@ jobs:
           tests/test_cli_split_audit.py
           tests/test_file_split_audit.py
           tests/test_evaluation_auc_integrity.py
+          tests/test_amr_domain.py
+          tests/test_amr_breakpoints.py
+          tests/test_amr_resistance.py
+          tests/test_amr_epi.py
+          tests/test_amr_ml.py
           -o addopts="-q --tb=short"
 
       - name: Smoke-test chart exports
@@ -201,6 +206,9 @@ jobs:
           python -m pip install --no-deps -e .
       - name: Exercise bundled engines via toolkit workflows
         run: python tools/windows_engine_integration.py
+
+      - name: AMR engine smoke (the part24 module through Windows)
+        run: python tools/amr_engine_smoke.py
 
   generative-sa:
     name: Generative SA

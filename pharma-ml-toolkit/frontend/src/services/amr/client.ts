@@ -161,6 +161,64 @@ export interface ExportReportView {
   note: string;
 }
 
+export interface MlTaskView {
+  tax_id: number;
+  organism: string;
+  antimicrobial: string;
+  feature_genes: string[];
+  label_rule: string;
+}
+
+export interface MlCohortView {
+  task: string;
+  tax_id: number;
+  antimicrobial: string;
+  feature_genes: string[];
+  n_rows: number;
+  n_subjects: number;
+  n_internal_subjects: number;
+  n_external_subjects: number;
+  n_discordant: number;
+  seed: number;
+  synthetic: boolean;
+  note: string;
+}
+
+export interface MlSplitMetricsView {
+  split: string;
+  n_isolates: number;
+  n_subjects: number;
+  n_positive: number;
+  accuracy: number;
+  balanced_accuracy: number;
+  sensitivity: number;
+  specificity: number;
+  ppv: number;
+  npv: number;
+  auroc: number | null;
+}
+
+export interface MlRunView {
+  run_index: number;
+  decision_threshold: number;
+  metrics: MlSplitMetricsView[];
+  leakage_report: {
+    n_train_subjects: number;
+    n_holdout_subjects: number;
+    n_external_subjects: number;
+    subject_overlap_empty: boolean;
+    external_in_train: boolean;
+    repeat_isolates_grouped: boolean;
+    n_discordant_rows: number;
+    split_policy: string;
+    label_source: string;
+    feature_set: string;
+  };
+  hyperparameters: Record<string, number>;
+  caveat: string;
+  boundary: string;
+}
+
 // ---------------------------------------------------------------------------
 // Narrowing helpers (the page never renders an unvalidated field)
 // ---------------------------------------------------------------------------
@@ -345,6 +403,79 @@ export function parseExportReport(raw: unknown): ExportReportView {
   };
 }
 
+function parseMlTask(raw: unknown): MlTaskView {
+  const r = asRecord(raw, "ml task");
+  return {
+    tax_id: asNumber(r.tax_id, "tax_id"),
+    organism: asString(r.organism, "organism"),
+    antimicrobial: asString(r.antimicrobial, "antimicrobial"),
+    feature_genes: asStringArray(r.feature_genes, "feature_genes"),
+    label_rule: asString(r.label_rule, "label_rule"),
+  };
+}
+
+function parseMlCohort(raw: unknown): MlCohortView {
+  const r = asRecord(raw, "ml cohort");
+  return {
+    task: asString(r.task, "task"),
+    tax_id: asNumber(r.tax_id, "tax_id"),
+    antimicrobial: asString(r.antimicrobial, "antimicrobial"),
+    feature_genes: asStringArray(r.feature_genes, "feature_genes"),
+    n_rows: asNumber(r.n_rows, "n_rows"),
+    n_subjects: asNumber(r.n_subjects, "n_subjects"),
+    n_internal_subjects: asNumber(r.n_internal_subjects, "n_internal_subjects"),
+    n_external_subjects: asNumber(r.n_external_subjects, "n_external_subjects"),
+    n_discordant: asNumber(r.n_discordant, "n_discordant"),
+    seed: asNumber(r.seed, "seed"),
+    synthetic: asBool(r.synthetic),
+    note: asString(r.note, "note"),
+  };
+}
+
+function parseMlRun(raw: unknown): MlRunView {
+  const r = asRecord(raw, "ml run");
+  const lr = asRecord(r.leakage_report, "leakage_report");
+  const hp = asRecord(r.hyperparameters, "hyperparameters");
+  const metrics = parseArray(r.metrics, "metrics").map((m) => {
+    const mr = asRecord(m, "metrics row");
+    return {
+      split: asString(mr.split, "split"),
+      n_isolates: asNumber(mr.n_isolates, "n_isolates"),
+      n_subjects: asNumber(mr.n_subjects, "n_subjects"),
+      n_positive: asNumber(mr.n_positive, "n_positive"),
+      accuracy: asNumber(mr.accuracy, "accuracy"),
+      balanced_accuracy: asNumber(mr.balanced_accuracy, "balanced_accuracy"),
+      sensitivity: asNumber(mr.sensitivity, "sensitivity"),
+      specificity: asNumber(mr.specificity, "specificity"),
+      ppv: asNumber(mr.ppv, "ppv"),
+      npv: asNumber(mr.npv, "npv"),
+      auroc: typeof mr.auroc === "number" ? mr.auroc : null,
+    };
+  });
+  return {
+    run_index: asNumber(r.run_index, "run_index"),
+    decision_threshold: asNumber(r.decision_threshold, "decision_threshold"),
+    metrics,
+    leakage_report: {
+      n_train_subjects: asNumber(lr.n_train_subjects, "n_train_subjects"),
+      n_holdout_subjects: asNumber(lr.n_holdout_subjects, "n_holdout_subjects"),
+      n_external_subjects: asNumber(lr.n_external_subjects, "n_external_subjects"),
+      subject_overlap_empty: asBool(lr.subject_overlap_empty),
+      external_in_train: asBool(lr.external_in_train),
+      repeat_isolates_grouped: asBool(lr.repeat_isolates_grouped),
+      n_discordant_rows: asNumber(lr.n_discordant_rows, "n_discordant_rows"),
+      split_policy: asString(lr.split_policy, "split_policy"),
+      label_source: asString(lr.label_source, "label_source"),
+      feature_set: asString(lr.feature_set, "feature_set"),
+    },
+    hyperparameters: Object.fromEntries(
+      Object.entries(hp).map(([k, v]) => [k, asNumber(v, `hyperparameters.${k}`)]),
+    ),
+    caveat: asString(r.caveat, "caveat"),
+    boundary: asString(r.boundary, "boundary"),
+  };
+}
+
 // ---------------------------------------------------------------------------
 // The service (every lane parses through the helpers above)
 // ---------------------------------------------------------------------------
@@ -490,4 +621,31 @@ export const amrApi = {
 
   exportReport: async (): Promise<ExportReportView> =>
     parseExportReport(await api.post<unknown>("/api/v1/amr/export/report")),
+
+  mlTasks: async (): Promise<MlTaskView[]> => {
+    const raw = await api.get<unknown>("/api/v1/amr/ml/tasks");
+    const r = asRecord(raw, "ml tasks response");
+    return parseArray(r.tasks, "tasks").map(parseMlTask);
+  },
+
+  generateMlCohort: async (body: {
+    tax_id: number;
+    antimicrobial: string;
+    n_subjects?: number;
+    seed?: number;
+  }): Promise<MlCohortView> =>
+    parseMlCohort(
+      await api.post<unknown>("/api/v1/amr/ml/cohort", body),
+    ),
+
+  trainMl: async (body: {
+    organism: string;
+    antimicrobial: string;
+    feature_set?: string;
+    split_policy?: string;
+    label_source?: string;
+    notes?: string;
+    holdout_fraction?: number;
+  }): Promise<MlRunView> =>
+    parseMlRun(await api.post<unknown>("/api/v1/amr/ml/train", body)),
 };

@@ -56,7 +56,7 @@ def test_status_lane_carries_the_module_board_and_boundary(client):
     assert body["engine_version"].startswith("1.0.0")
     assert len(body["modules"]) == 10
     assert body["modules"]["breakpoint_engine"]["state"].startswith("implemented")
-    assert body["modules"]["amr_machine_learning"]["state"].startswith("queued")
+    assert body["modules"]["amr_machine_learning"]["state"].startswith("implemented")
     assert "NOT a clinical diagnosis" in body["boundary"]
 
 
@@ -292,3 +292,78 @@ def test_export_report_carries_manifest_and_digest(client):
     # digest verifiability: the same session re-exported is deterministic
     # up to the timestamp; the digest lane documents canonical JSON
     assert body["note"].startswith("the digest is over the canonical JSON")
+
+
+# ---------------------------------------------------------------------------
+# Machine learning (module 9 — the part24 Batch 5 training lane)
+# ---------------------------------------------------------------------------
+
+
+def test_ml_tasks_lane_lists_the_supported_tasks(client):
+    r = client.get("/api/v1/amr/ml/tasks")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["total"] == 6
+    pairs = {(t["tax_id"], t["antimicrobial"]) for t in body["tasks"]}
+    assert (1280, "oxacillin") in pairs
+    assert (562, "ceftriaxone") in pairs
+    assert "SYNTHETIC" in body["note"]
+
+
+def test_ml_cohort_and_train_end_to_end(client):
+    r = client.post("/api/v1/amr/ml/cohort",
+                    json={"tax_id": 1280, "antimicrobial": "oxacillin",
+                          "n_subjects": 40, "seed": 20261202})
+    assert r.status_code == 200
+    cohort = r.json()
+    assert cohort["cohort_loaded"] is True
+    assert cohort["synthetic"] is True
+    assert cohort["n_rows"] > cohort["n_subjects"]  # repeat isolates exist
+
+    r = client.post("/api/v1/amr/ml/train", json={
+        "organism": "Staphylococcus aureus",
+        "antimicrobial": "oxacillin",
+        "feature_set": "mecA/mecC presence",
+        "split_policy": "subject-grouped; site-B external, never trained",
+        "label_source": "deterministic synthetic rule (demo)",
+    })
+    assert r.status_code == 200
+    body = r.json()
+    by_split = {m["split"]: m for m in body["metrics"]}
+    assert set(by_split) == {"train", "holdout", "external-site-B"}
+    assert by_split["holdout"]["accuracy"] >= 0.75
+    assert by_split["external-site-B"]["balanced_accuracy"] >= 0.70
+    report = body["leakage_report"]
+    assert report["subject_overlap_empty"] is True
+    assert report["external_in_train"] is False
+    assert report["repeat_isolates_grouped"] is True
+    assert body["run_index"] == 1
+    assert "no clinical claim" in body["caveat"]
+    assert "NOT a clinical diagnosis" in body["boundary"]
+
+    # a second run increments the honest run history
+    r = client.post("/api/v1/amr/ml/train", json={
+        "organism": "Staphylococcus aureus", "antimicrobial": "oxacillin"})
+    assert r.json()["run_index"] == 2
+
+
+def test_ml_train_honest_404_and_422s(client):
+    # no cohort in this session yet
+    r = client.post("/api/v1/amr/ml/train", json={
+        "organism": "Staphylococcus aureus", "antimicrobial": "oxacillin"})
+    assert r.status_code == 404
+    assert "no ML cohort" in r.json()["detail"]
+
+    # unsupported task
+    r = client.post("/api/v1/amr/ml/cohort",
+                    json={"tax_id": 562, "antimicrobial": "oxacillin"})
+    assert r.status_code == 422
+    assert "no supported ML task" in r.json()["detail"]
+
+    # spec/cohort organism mismatch
+    client.post("/api/v1/amr/ml/cohort",
+                json={"tax_id": 1280, "antimicrobial": "oxacillin"})
+    r = client.post("/api/v1/amr/ml/train", json={
+        "organism": "Klebsiella pneumoniae", "antimicrobial": "oxacillin"})
+    assert r.status_code == 422
+    assert "does not match the cohort" in r.json()["detail"]

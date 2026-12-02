@@ -213,6 +213,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/amr/ml/cohort": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Generate Cohort
+         * @description Generate + load the clearly-labelled SYNTHETIC ML cohort.
+         */
+        post: operations["generate_cohort_api_v1_amr_ml_cohort_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/amr/ml/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ml Tasks
+         * @description The supported organism × antimicrobial training tasks.
+         */
+        get: operations["ml_tasks_api_v1_amr_ml_tasks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/amr/ml/train": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Train Ml
+         * @description Train the leakage-controlled genotype→phenotype model per spec.
+         */
+        post: operations["train_ml_api_v1_amr_ml_train_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/amr/organisms": {
         parameters: {
             query?: never;
@@ -5915,6 +5975,55 @@ export interface components {
             /** Y Label */
             y_label?: string | null;
         };
+        /** MlCohortIn */
+        MlCohortIn: {
+            /** Antimicrobial */
+            antimicrobial: string;
+            /**
+             * N Subjects
+             * @default 40
+             */
+            n_subjects: number;
+            /**
+             * Seed
+             * @default 20261202
+             */
+            seed: number;
+            /** Tax Id */
+            tax_id: number;
+        };
+        /** MlTrainIn */
+        MlTrainIn: {
+            /** Antimicrobial */
+            antimicrobial: string;
+            /**
+             * Feature Set
+             * @default resistance gene presence (task vocabulary)
+             */
+            feature_set: string;
+            /**
+             * Holdout Fraction
+             * @default 0.25
+             */
+            holdout_fraction: number;
+            /**
+             * Label Source
+             * @default deterministic synthetic rule (demo)
+             */
+            label_source: string;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /** Organism */
+            organism: string;
+            /**
+             * Split Policy
+             * @default subject-grouped; site-B external, never trained
+             */
+            split_policy: string;
+        };
         /** ModelArtifactRequest */
         ModelArtifactRequest: {
             /** Filename */
@@ -8294,6 +8403,98 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    generate_cohort_api_v1_amr_ml_cohort_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MlCohortIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ml_tasks_api_v1_amr_ml_tasks_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    train_ml_api_v1_amr_ml_train_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MlTrainIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
