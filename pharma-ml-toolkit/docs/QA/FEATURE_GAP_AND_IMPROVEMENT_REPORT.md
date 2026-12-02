@@ -161,6 +161,12 @@ this report is the Phase-7 standing layer.
   complexity medium (a comparison lane over the runs registry's own
   records — no new backend authority needed).
 * **References**: MLflow comparison views — https://mlflow.org/docs/latest/
+* **Status**: IMPLEMENTED (r410, part24 Batch 1) — the lane covers
+  the runs-registry records (`POST /api/v1/runs/compare`) with the
+  part24 compatibility gate (task/metric/dataset/fingerprint
+  mismatches refused, dimension named). The frontend comparison CARD
+  (a dedicated UI surface over the same lane) remains the open UX
+  residue.
 
 ### G-8 (P3, DX) — Systematic keyboard-accessibility audit
 
@@ -177,6 +183,13 @@ this report is the Phase-7 standing layer.
   with artifacts (versions live in `/system/diagnostics`).
 * **Complexity**: low-medium; **Implementable in-sandbox** (a future
   roadmap-style row).
+* **Status**: IMPLEMENTED (r410, part24 Batch 1) — the typed
+  `pharmaml-environment-card/1` (`build_environment_card` /
+  `card_from_environment`), served per run at
+  `GET /api/v1/runs/{run_id}/environment-card` and riding every model
+  artifact's meta; secrets/hostnames excluded and the derived-not-
+  re-sampled direction pinned by test. The one-click frontend button
+  over the card endpoint remains the open UX residue.
 
 ## 3. P0 assessment
 

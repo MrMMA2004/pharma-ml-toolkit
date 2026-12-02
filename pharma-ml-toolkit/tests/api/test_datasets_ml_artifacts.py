@@ -21,6 +21,7 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import platform
 import time
 
 import pandas as pd
@@ -1356,6 +1357,27 @@ class TestArtifactModel:
                            {"x1": 1.1, "x2": 0.5}]},
         ).json()["predictions"]
         assert estimator.predict(probe).tolist() == session_predictions
+
+    def test_model_bundle_carries_the_environment_card(self, client):
+        # part24 G-9 — the artifact's meta carries the environment card
+        # so the download reproduces its build machine's versions,
+        # capability and config hash (never secrets or hostnames)
+        ds = _upload(client)
+        model = _train(client, ds["dataset_id"])
+        r = client.post(
+            "/api/v1/artifacts/model", headers=auth_headers(),
+            json={"model_id": model["model_id"]},
+        )
+        assert r.status_code == 200, r.text
+        card = r.json()["artifact"]["meta"]["environment_card"]
+        assert card["schema"] == "pharmaml-environment-card/1"
+        assert card["app_version"]
+        assert card["config_hash"]
+        assert "packages" in card and card["packages"]["numpy"]
+        assert platform.node() not in json.dumps(card)
+        for key in card["numeric_environment"]:
+            assert "TOKEN" not in key.upper()
+            assert "SECRET" not in key.upper()
 
     def test_model_artifact_unknown_404(self, client):
         r = client.post(

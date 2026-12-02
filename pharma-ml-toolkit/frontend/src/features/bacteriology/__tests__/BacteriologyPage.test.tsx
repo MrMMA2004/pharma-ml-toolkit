@@ -23,7 +23,7 @@
  *                    verbatim (PDR never fires on incomplete coverage).
  */
 
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -380,5 +380,79 @@ describe("the BacteriologyPage", () => {
     render(<BacteriologyPage />);
     expect(await screen.findByText("API 401")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Retry/i })).toBeInTheDocument();
+  });
+});
+
+describe("the G-8 keyboard accessibility guard (part24 Batch-6 follow-up, r410)", () => {
+  // The r410 keyboard-only browser audit's automated counterpart (part24
+  // §G-8: "Add automated accessibility checks plus manual evidence" —
+  // the manual evidence is download/r410-a11y-0*.png; these tests pin
+  // the structural invariants the audit walked so they cannot drift).
+
+  it("exposes the stage nav by name with exactly one aria-current step", () => {
+    render(<BacteriologyPage />);
+    const nav = screen.getByRole("navigation", {
+      name: "Bacteriology workflow stages",
+    });
+    const stages = within(nav).getAllByRole("button");
+    expect(stages).toHaveLength(10);
+    const current = stages.filter(
+      (b) => b.getAttribute("aria-current") === "step",
+    );
+    expect(current).toHaveLength(1);
+    expect(current[0]?.textContent).toMatch(/Overview/);
+    // every stage button carries the visible keyboard focus ring class
+    // (the audit verified the painted 2px --color-ring at :focus-visible)
+    for (const b of stages) {
+      expect(b.className).toMatch(/focus-visible:ring/);
+    }
+  });
+
+  it("switches stages by keyboard: Enter on the Organisms stage button", async () => {
+    const user = userEvent.setup();
+    render(<BacteriologyPage />);
+    const organisms = screen.getByRole("button", { name: /2Organisms/ });
+    organisms.focus();
+    await user.keyboard("{Enter}");
+    expect(
+      await screen.findByLabelText(/Search organisms/i),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /2Organisms/ })).toHaveAttribute(
+      "aria-current",
+      "step",
+    );
+  });
+
+  it("labels the organism search input and tabs it before its submit", async () => {
+    const user = userEvent.setup();
+    render(<BacteriologyPage />);
+    await user.click(screen.getByRole("button", { name: /2Organisms/ }));
+    const input = await screen.findByLabelText(/Search organisms/i);
+    input.focus();
+    await user.tab();
+    expect(screen.getByRole("button", { name: "Search" })).toHaveFocus();
+    // the tab order is natural: no positive tabindex anywhere on the page
+    const positive = document.querySelectorAll(
+      '[tabindex]:not([tabindex="0"]):not([tabindex="-1"])',
+    );
+    expect(positive).toHaveLength(0);
+  });
+
+  it("gives every rendered table an sr-only caption and column-scoped headers", async () => {
+    render(<BacteriologyPage />);
+    await waitFor(() => expect(statusMock).toHaveBeenCalled());
+    const tables = screen.getAllByRole("table");
+    expect(tables.length).toBeGreaterThan(0);
+    for (const t of tables) {
+      const caption = t.querySelector("caption");
+      expect(caption).not.toBeNull();
+      expect(caption?.className).toContain("sr-only");
+      expect((caption?.textContent ?? "").length).toBeGreaterThan(0);
+      const ths = t.querySelectorAll("th");
+      expect(ths.length).toBeGreaterThan(0);
+      for (const th of ths) {
+        expect(th.getAttribute("scope")).toBe("col");
+      }
+    }
   });
 });

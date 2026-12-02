@@ -30,18 +30,26 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any
 
+from pharmaml.exceptions import DataValidationError
+
 from .stores import json_safe
 
 __all__ = [
+    "MAX_COMPARE_RUNS",
     "MAX_RUNS",
     "ExperimentRunRecord",
     "RunStore",
     "build_ml_train_failed_run",
     "build_ml_train_run",
+    "compare_run_records",
 ]
 
 #: Bounded in-memory registry (the sibling-store convention).
 MAX_RUNS = 64
+
+#: The comparison lane's per-request bound (part24 G-7) — a readable
+#: table, not a dump.
+MAX_COMPARE_RUNS = 8
 
 #: The §15.2 preprocessing description — the fitted estimator embeds
 #: the toolkit's ``build_preprocessor`` when ``preprocess`` is on.
@@ -401,6 +409,149 @@ def training_result_primary_metric(task: str) -> str:
     if task == "classification":
         return "roc_auc_ovo (balanced_accuracy without predict_proba)"
     return "neg_root_mean_squared_error"
+
+
+def compare_run_records(records: list[dict[str, Any]]) -> dict[str, Any]:
+    """The part24 G-7 cross-workflow comparison — valid rows only.
+
+    Comparability gate (the part24 rule: never compare heterogeneous
+    schemas/metrics): every record must be a completed ``ml.train`` run
+    over the SAME dataset (identity + shape + target — the stored
+    lineage block), the SAME task type, and therefore the SAME primary
+    metric definition.  Any mismatch raises ``DataValidationError``
+    naming the offending dimension; nothing is silently coerced.
+
+    The verdict is descriptive (``cv_mean`` is stored in the
+    higher-is-better convention for both task types: ROC-AUC-OVO and
+    neg-RMSE) — matching metric names are not proof of scientific
+    superiority; seeds/hyperparameters ride each row so the reader
+    judges.
+    """
+    if len(records) < 2:
+        raise DataValidationError(
+            "cross-workflow comparison needs at least 2 runs "
+            f"(got {len(records)})"
+        )
+    rows: list[dict[str, Any]] = []
+    for record in records:
+        if record.get("status") != "completed":
+            raise DataValidationError(
+                "cannot compare run "
+                f"{record.get('run_id')}: status is "
+                f"{record.get('status')!r}, only completed runs carry "
+                "CV metrics"
+            )
+        if record.get("family") != "ml.train":
+            raise DataValidationError(
+                "cannot compare run "
+                f"{record.get('run_id')}: family is "
+                f"{record.get('family')!r}, the lane only covers "
+                "ml.train records"
+            )
+        rows.append(record)
+
+    first = rows[0]
+    task = first.get("task")
+    metric = (first.get("evaluation") or {}).get("primary_metric")
+    dataset_id = first.get("dataset_id")
+    shape = first.get("dataset", {}).get("shape")
+    target = first.get("dataset", {}).get("target")
+
+    for record in rows[1:]:
+        if record.get("task") != task:
+            raise DataValidationError(
+                f"incomparable task types: {task!r} vs "
+                f"{record.get('task')!r} (run {record.get('run_id')}) "
+                "— classification and regression metrics are not "
+                "commensurable"
+            )
+        if (record.get("evaluation") or {}).get("primary_metric") != metric:
+            raise DataValidationError(
+                f"incomparable metric definitions: {metric!r} vs "
+                f"{(record.get('evaluation') or {}).get('primary_metric')!r} "
+                f"(run {record.get('run_id')})"
+            )
+        if record.get("dataset_id") != dataset_id:
+            raise DataValidationError(
+                f"incomparable datasets: {dataset_id!r} vs "
+                f"{record.get('dataset_id')!r} (run "
+                f"{record.get('run_id')}) — different datasets measure "
+                "different questions"
+            )
+        if record.get("dataset", {}).get("shape") != shape or (
+            record.get("dataset", {}).get("target")
+        ) != target:
+            raise DataValidationError(
+                f"incomparable dataset fingerprint (shape/target) for "
+                f"run {record.get('run_id')}: {shape}/{target!r} vs "
+                f"{record.get('dataset', {}).get('shape')}/"
+                f"{record.get('dataset', {}).get('target')!r}"
+            )
+
+    compared = [
+        {
+            "run_id": record.get("run_id"),
+            "model_name": record.get("model_name"),
+            "mode": record.get("mode"),
+            "random_seed": record.get("random_seed"),
+            "cv_mean": (record.get("evaluation") or {}).get("cv_mean"),
+            "cv_std": (record.get("evaluation") or {}).get("cv_std"),
+            "cv_scores": (record.get("evaluation") or {}).get("cv_scores"),
+            "tuned": (record.get("hyperparameters") or {}).get("tuned"),
+            "best_params": (record.get("hyperparameters") or {}).get(
+                "best_params"
+            ),
+            "preprocessing": (record.get("preprocessing") or {}).get(
+                "pipeline"
+            ),
+            "created_at": record.get("created_at"),
+        }
+        for record in rows
+    ]
+    measured = [row for row in compared if row["cv_mean"] is not None]
+    best = (
+        max(measured, key=lambda row: (row["cv_mean"], row["created_at"] or ""))
+        if measured
+        else None
+    )
+    return {
+        "schema": "pharmaml-run-comparison/1",
+        "task": task,
+        "primary_metric": metric,
+        "metric_semantics": (
+            "higher is better (stored cv convention: roc_auc_ovo for "
+            "classification, neg-RMSE for regression)"
+        ),
+        "dataset_id": dataset_id,
+        "dataset_shape": shape,
+        "dataset_target": target,
+        "runs": compared,
+        "best_run_id": best["run_id"] if best else None,
+        "notice": (
+            "descriptive comparison only — identical metric names do "
+            "not prove scientific superiority; judge the seeds, "
+            "hyperparameters and split provenance on the rows"
+        ),
+    }
+
+
+def training_result_config(record: dict[str, Any]) -> dict[str, Any]:
+    """The run's effective configuration echo (the G-9 card's hashed block)."""
+    return {
+        "family": record.get("family"),
+        "mode": record.get("mode"),
+        "task": record.get("task"),
+        "model_name": record.get("model_name"),
+        "preprocessing": record.get("preprocessing"),
+        "hyperparameters": record.get("hyperparameters"),
+        "random_seed": record.get("random_seed"),
+        "cross_validation": {
+            k: v
+            for k, v in (record.get("cross_validation") or {}).items()
+            if k != "split"  # the carve is data, not config
+        },
+        "feature_configuration": record.get("feature_configuration"),
+    }
 
 
 def uuid_hex12() -> str:

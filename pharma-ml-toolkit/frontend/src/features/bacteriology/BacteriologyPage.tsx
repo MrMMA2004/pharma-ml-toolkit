@@ -118,7 +118,7 @@ export function BacteriologyPage() {
             type="button"
             onClick={() => setStage(s.id)}
             aria-current={stage === s.id ? "step" : undefined}
-            className={`rounded-full border px-3 py-1.5 text-sm transition-colors ${
+            className={`rounded-full border px-3 py-1.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] ${
               stage === s.id
                 ? "border-[var(--color-primary)] bg-[var(--color-primary)] font-medium text-[var(--color-primary-foreground)]"
                 : "border-[var(--color-border)] bg-[var(--color-card)] text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)]"

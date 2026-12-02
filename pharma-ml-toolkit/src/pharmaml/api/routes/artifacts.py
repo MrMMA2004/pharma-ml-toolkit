@@ -35,6 +35,7 @@ from pydantic import BaseModel, Field, field_validator
 
 from pharmaml.exceptions import DataValidationError
 from pharmaml.ml.persistence import save_model
+from pharmaml.ml.provenance import build_environment_card
 from pharmaml.utils.io import safe_filename, write_table
 from pharmaml.viz.export import export_figure
 from pharmaml.viz.figures import (
@@ -252,6 +253,19 @@ def _register_model(req: ModelArtifactRequest, store, model_record) -> dict:
             "metrics": json_safe(metrics),
             "target": model_record.target,
             "n_train_rows": model_record.n_train_rows,
+            # part24 G-9 — the environment card rides the artifact so
+            # the download reproduces the machine it was built on
+            # (versions, capability, seed/config hash; never secrets)
+            "environment_card": build_environment_card(
+                config={
+                    "model_name": model_record.name,
+                    "task": model_record.task,
+                    "features": list(model_record.features or []),
+                    "best_params": json_safe(model_record.best_params),
+                    "target": model_record.target,
+                    "n_train_rows": model_record.n_train_rows,
+                },
+            ),
         },
     )
     return record.view()

@@ -212,11 +212,12 @@
     genomics/epi) + the tests/api/test_amr.py lane + the two routing
     extensions; the collection re-measured live at the r408 terminal
     (9,079). */
-/*  r409 re-true (measurement-last, the part24 Batch-5 round): +13
-    exactly the AMR-ML lane (test_amr_ml.py 10 + the three tests/api
-    ML lane tests); the collection re-measured live at the r409
-    terminal (8,161 tests+api + 931 doctests = 9,092). */
-export const SHIPPED_TEST_COUNT = 9092;
+/*  r410 re-true (measurement-last, the part24 Batch-1 close-out
+    round): +21 exactly the G-7/G-9 lanes (test_runs.py 20 + the one
+    artifacts-test environment-card leg); the collection re-measured
+    live at the r410 terminal (8,182 tests+api + 931 doctests =
+    9,113). */
+export const SHIPPED_TEST_COUNT = 9113;
 
 /*  r366 (the part18 all-phases verification pass, the owner-directed
     firing): the collection re-measured LIVE at the r365 terminal
@@ -376,10 +377,12 @@ export const SHIPPED_TEST_COUNT = 9092;
     INSUFFICIENT_COVERAGE resistance status, the error surfaces) over
     119 files -- the full suite re-measured live at the r408 terminal
     (802/802). */
-/*  r409 re-true (measurement-last, the part24 Batch-5 round): +1 the
-    BacteriologyPage ML-stage cohort->train flow test; the full suite
-    re-measured live at the r409 terminal (803/803 over 119 files). */
-export const SHIPPED_COMPONENT_TEST_COUNT = 803;
+/*  r410 re-true (measurement-last, the part24 Batch-1 close-out
+    round): +4 the G-8 keyboard-accessibility guard block in the
+    BacteriologyPage suite; the full suite re-measured live at the
+    r410 terminal (807/807 over 119 files, the outside-tree escape
+    copy after the reaper's mid-run sweeps). */
+export const SHIPPED_COMPONENT_TEST_COUNT = 807;
 
 /*  r366 re-true: the vitest suite re-measured live at the r365
     terminal -- 346/346 over 39 files (54.36s). The r361-era pin 337
@@ -663,7 +666,7 @@ export const SHIPPED_COMPONENT_TEST_COUNT = 803;
     baseline/batch report + the RELEASE_BLOCKERS reconciliation, the
     CHANGELOG entry; the replica walk re-measured live at the r408
     terminal (2,092 / 654,863). */
-export const SHIPPED_FILE_COUNT = 2097;  /* r409 re-true (the live terminal fixed point): +3 sources (amr/ml.py, test_amr_ml.py, amr_engine_smoke.py) + the two in-toolkit zip homes (download/ + dist-archive/ carry the shipped v1.2.278 zip; the live buildTree walk counts them as files -- the pre-zip replica reads 2,095, the page's terminal walk 2,097) */
+export const SHIPPED_FILE_COUNT = 2094;  /* r410 re-true (the live terminal fixed point): the retired 277/278 zips swept from the tracked homes, the two homes carrying the shipped v1.2.279 zip (the walk counts 4 zips total: the 279 pair + the ancient tracked 209/210 pair at the toolkit root); the walk replica re-measured twice at the r410 terminal */
 
 /*  r405 close-out re-true (measurement-last, the same-version re-ship):
     the concurrent-writer session's walk (2,057) ran BEFORE the eight
@@ -1069,7 +1072,7 @@ export const SHIPPED_FILE_COUNT = 2097;  /* r409 re-true (the live terminal fixe
     report, the RELEASE_BLOCKERS reconciliation, the CHANGELOG entry;
     the replica walk re-measured live at the r408 terminal
     (2,092 / 654,863). */
-export const SHIPPED_SOURCE_LINES = 656223;  /* r409 re-true: the walk replica re-measured at the r409 terminal */
+export const SHIPPED_SOURCE_LINES = 657335;  /* r410 re-true: the walk replica re-measured at the r410 terminal (+1,112 the G-7/G-9 lanes, the G-8 guard block, the r410 QA/report docs, the notebook re-executions) */
 
 /*  r407 final re-true (measurement-last, the same-version v1.2.276
     re-ship, fourth fixed point = the terminal):

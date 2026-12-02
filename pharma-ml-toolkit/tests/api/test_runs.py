@@ -29,6 +29,8 @@ configuration:
 
 from __future__ import annotations
 
+import json
+import platform
 import time
 
 import pytest
@@ -443,3 +445,298 @@ class TestPart23ProvenanceCompleteness:
         _train_sync(client, dataset["dataset_id"])
         record = _run(client, _runs(client)["runs"][0]["run_id"]).json()
         assert record["hyperparameters"]["search_space"] is None
+
+
+# ---------------------------------------------------------------------------
+# the part24 Batch-1 lanes: the G-9 environment card + the G-7 comparison
+
+
+class TestEnvironmentCard:
+    """G-9 — the environment card rebuilt FROM the stored record."""
+
+    def test_card_is_derived_from_the_stored_record(self, client):
+        dataset = _load_demo(client)
+        _train_sync(client, dataset["dataset_id"])
+        run_id = _runs(client)["runs"][0]["run_id"]
+        record = _run(client, run_id).json()
+        r = client.get(
+            f"/api/v1/runs/{run_id}/environment-card",
+            headers=auth_headers(),
+        )
+        assert r.status_code == 200, r.text
+        card = r.json()["card"]
+        # the schema tag and the provenance direction
+        assert card["schema"] == "pharmaml-environment-card/1"
+        assert card["source"] == "stored run record (not re-sampled)"
+        # the card describes the RUN's environment, not the reader's
+        assert card["app_version"] == record["environment"]["toolkit"]
+        assert card["python"]["version"] == record["environment"]["python"]
+        assert card["packages"] == record["environment"]["packages"]
+        assert card["numeric_environment"] == (
+            record["environment"]["numeric_environment"]
+        )
+        # the seed and the hashed config echo ride the record
+        assert card["seed"] == record["random_seed"]
+        assert card["config_hash"]
+        # the blocks the stored snapshot predates stay honestly null
+        assert card["gpu"] is None
+        assert card["cpu"] is None
+        assert "null" in card["derived_nulls"]
+
+    def test_card_config_hash_is_deterministic(self, client):
+        dataset = _load_demo(client)
+        _train_sync(client, dataset["dataset_id"])
+        run_id = _runs(client)["runs"][0]["run_id"]
+        first = client.get(
+            f"/api/v1/runs/{run_id}/environment-card",
+            headers=auth_headers(),
+        ).json()["card"]["config_hash"]
+        second = client.get(
+            f"/api/v1/runs/{run_id}/environment-card",
+            headers=auth_headers(),
+        ).json()["card"]["config_hash"]
+        assert first == second
+
+    def test_unknown_run_card_404(self, client):
+        r = client.get(
+            "/api/v1/runs/run-nonexistent/environment-card",
+            headers=auth_headers(),
+        )
+        assert r.status_code == 404
+
+
+class TestRunComparison:
+    """G-7 — the compatibility-gated cross-workflow comparison."""
+
+    def test_two_runs_compare(self, client):
+        dataset = _load_demo(client)
+        _train_sync(client, dataset["dataset_id"], tune=True)
+        _train_sync(client, dataset["dataset_id"], model="random_forest",
+                    tune=True)
+        runs = _runs(client, status="completed")["runs"]
+        assert len(runs) >= 2
+        ids = [runs[0]["run_id"], runs[1]["run_id"]]
+        r = client.post(
+            "/api/v1/runs/compare", headers=auth_headers(),
+            json={"run_ids": ids},
+        )
+        assert r.status_code == 200, r.text
+        body = r.json()
+        assert body["schema"] == "pharmaml-run-comparison/1"
+        assert body["task"] == "classification"
+        assert body["dataset_id"] == dataset["dataset_id"]
+        assert body["dataset_shape"] == dataset["shape"]
+        assert body["dataset_target"] == dataset["target"]
+        assert body["primary_metric"] == (
+            "roc_auc_ovo (balanced_accuracy without predict_proba)"
+        )
+        assert len(body["runs"]) == 2
+        for row in body["runs"]:
+            assert row["cv_mean"] is not None
+            assert "random_seed" in row
+            assert "model_name" in row
+        assert body["best_run_id"] in ids
+        assert "not prove" in body["notice"]
+
+    def test_unknown_run_404(self, client):
+        r = client.post(
+            "/api/v1/runs/compare", headers=auth_headers(),
+            json={"run_ids": ["run-nope", "run-nope2"]},
+        )
+        assert r.status_code == 404
+        assert "run-nope" in r.json()["detail"]
+
+    def test_single_run_is_422(self, client):
+        r = client.post(
+            "/api/v1/runs/compare", headers=auth_headers(),
+            json={"run_ids": ["run-only-one"]},
+        )
+        assert r.status_code == 422
+
+    def test_over_bound_is_422(self, client):
+        r = client.post(
+            "/api/v1/runs/compare", headers=auth_headers(),
+            json={"run_ids": [f"run-{i}" for i in range(9)]},
+        )
+        assert r.status_code == 422
+
+    def test_different_datasets_are_refused(self, client):
+        first = _load_demo(client)  # walkthrough-classification
+        second = _load_demo(client, "walkthrough-multiclass")
+        _train_sync(client, first["dataset_id"], tune=True)
+        _train_sync(client, second["dataset_id"], tune=True)
+        runs = _runs(client, status="completed")["runs"]
+        ids = [runs[0]["run_id"], runs[-1]["run_id"]]
+        r = client.post(
+            "/api/v1/runs/compare", headers=auth_headers(),
+            json={"run_ids": ids},
+        )
+        # the typed rejection rides the honest-422 client-error handler
+        assert r.status_code == 422
+        assert "incomparable datasets" in r.json()["detail"]
+
+
+class TestCompareRunRecordsUnit:
+    """The comparison gate itself — every rejection dimension named."""
+
+    @staticmethod
+    def _record(**overrides):
+        base = {
+            "run_id": "run-a",
+            "family": "ml.train",
+            "status": "completed",
+            "task": "classification",
+            "dataset_id": "ds-1",
+            "model_name": "logistic_regression",
+            "mode": "sync",
+            "random_seed": 42,
+            "created_at": "2026-12-03T00:00:00+00:00",
+            "dataset": {"shape": [100, 5], "target": "y"},
+            "evaluation": {
+                "primary_metric": "roc_auc_ovo (balanced_accuracy"
+                " without predict_proba)",
+                "cv_mean": 0.9,
+                "cv_std": 0.02,
+                "cv_scores": [0.9, 0.9],
+            },
+            "hyperparameters": {"tuned": False, "best_params": None},
+            "preprocessing": {"pipeline": "none (raw features)"},
+        }
+        base.update(overrides)
+        return base
+
+    def test_two_compatible_records_compare(self):
+        from pharmaml.api.runs import compare_run_records
+
+        out = compare_run_records(
+            [self._record(), self._record(run_id="run-b", cv_mean=0.95,
+                                          created_at=(
+                                              "2026-12-03T01:00:00+00:00"))]
+        )
+        assert out["best_run_id"] == "run-b"
+        assert out["task"] == "classification"
+        assert len(out["runs"]) == 2
+
+    def test_failed_run_refused(self):
+        from pharmaml.api.runs import compare_run_records
+        from pharmaml.exceptions import DataValidationError
+
+        with pytest.raises(DataValidationError, match="status"):
+            compare_run_records([
+                self._record(),
+                self._record(run_id="run-f", status="failed"),
+            ])
+
+    def test_task_mismatch_refused(self):
+        from pharmaml.api.runs import compare_run_records
+        from pharmaml.exceptions import DataValidationError
+
+        with pytest.raises(DataValidationError, match="task types"):
+            compare_run_records([
+                self._record(),
+                self._record(run_id="run-r", task="regression"),
+            ])
+
+    def test_metric_mismatch_refused(self):
+        from pharmaml.api.runs import compare_run_records
+        from pharmaml.exceptions import DataValidationError
+
+        with pytest.raises(DataValidationError, match="metric definitions"):
+            compare_run_records([
+                self._record(),
+                self._record(run_id="run-m",
+                             evaluation={"primary_metric": "neg_mse"}),
+            ])
+
+    def test_dataset_mismatch_refused(self):
+        from pharmaml.api.runs import compare_run_records
+        from pharmaml.exceptions import DataValidationError
+
+        with pytest.raises(DataValidationError, match="datasets"):
+            compare_run_records([
+                self._record(),
+                self._record(run_id="run-d", dataset_id="ds-2"),
+            ])
+
+    def test_fingerprint_mismatch_refused(self):
+        from pharmaml.api.runs import compare_run_records
+        from pharmaml.exceptions import DataValidationError
+
+        with pytest.raises(DataValidationError, match="fingerprint"):
+            compare_run_records([
+                self._record(),
+                self._record(run_id="run-f2",
+                             dataset={"shape": [100, 7], "target": "y"}),
+            ])
+
+    def test_family_mismatch_refused(self):
+        from pharmaml.api.runs import compare_run_records
+        from pharmaml.exceptions import DataValidationError
+
+        with pytest.raises(DataValidationError, match="family"):
+            compare_run_records([
+                self._record(),
+                self._record(run_id="run-x", family="amr.train"),
+            ])
+
+    def test_single_record_refused(self):
+        from pharmaml.api.runs import compare_run_records
+        from pharmaml.exceptions import DataValidationError
+
+        with pytest.raises(DataValidationError, match="at least 2"):
+            compare_run_records([self._record()])
+
+
+class TestEnvironmentCardBuilder:
+    """The live G-9 builder — honest capability, zero secrets."""
+
+    def test_card_schema_and_privacy(self):
+        from pharmaml.ml.provenance import build_environment_card
+
+        card = build_environment_card(seed=7, config={"model": "rf"})
+        assert card["schema"] == "pharmaml-environment-card/1"
+        assert card["app_version"] == TOOLKIT_VERSION
+        assert card["seed"] == 7
+        assert card["config_hash"]
+        # the privacy rule: no hostname, no user paths, no env dump
+        flat = json.dumps(card)
+        assert "hostname" not in card["platform"]
+        assert platform.node() not in flat
+        for key in card["numeric_environment"]:
+            assert "TOKEN" not in key.upper()
+            assert "SECRET" not in key.upper()
+            assert "KEY" not in key.upper()
+
+    def test_config_hash_deterministic_and_canonical(self):
+        from pharmaml.ml.provenance import config_hash
+
+        assert config_hash({"a": 1, "b": [2, 3]}) == config_hash(
+            {"b": [2, 3], "a": 1}
+        )
+        assert config_hash(None) == config_hash({})
+
+    def test_gpu_block_is_observed_only(self):
+        from pharmaml.ml.provenance import _gpu_capability
+
+        gpu = _gpu_capability()
+        # the venv ships CPU torch: available must be a real bool,
+        # never a fabricated true
+        assert gpu["available"] in (True, False, None)
+        if gpu["available"] is False:
+            assert gpu["device_name"] is None
+
+    def test_card_from_environment_names_its_nulls(self):
+        from pharmaml.ml.provenance import card_from_environment
+
+        card = card_from_environment(
+            {"toolkit": "1.2.278", "python": "3.12.0",
+             "packages": {"numpy": "1.26.4"}, "numeric_environment": {}},
+            seed=3,
+            config={"a": 1},
+            collected_at="2026-12-03T00:00:00+00:00",
+        )
+        assert card["app_version"] == "1.2.278"
+        assert card["packages"] == {"numpy": "1.26.4"}
+        assert card["gpu"] is None and card["cpu"] is None
+        assert card["collected_at"] == "2026-12-03T00:00:00+00:00"
+        assert "not re-sampled" in card["source"]

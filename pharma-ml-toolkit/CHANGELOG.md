@@ -1,3 +1,86 @@
+## [1.2.279] — 2026-12-02 — round 410 (MASTER_PROMPT part24 closed out: the Batch-6 G-8 audit + the Batch-7/8 ledger)
+
+- **The G-8 keyboard-only accessibility audit of the new AMR
+  workspace** (part24 §G-8's queued follow-up, closed with manual
+  browser evidence + automated guards): the live walk over the real
+  backend chain (the r404 handshake-server + Vite dev-proxy pattern)
+  verified the tab sequence (the ten stage buttons in DOM order, the
+  named status-board region, the stage action buttons, the 42-tab
+  full-document cycle — no keyboard trap), focus visibility (the 2px
+  `--color-ring` #076f73 ring painted at `:focus-visible`), keyboard
+  activation end-to-end (workspace entry by Enter, stage switches,
+  the organism search submit, the ML cohort→train flow, the session
+  report export), the combobox lane (ArrowDown opens the six-task
+  listbox, arrows move, Enter selects), the table semantics (sr-only
+  captions with live counts, `scope="col"` on every header),
+  `aria-current="step"` on the active stage, and the sr-only labels
+  surfacing as accessible names. Six ink-verified evidence captures
+  (desktop + 390 px), zero console/page errors.
+- **The automated accessibility guard** (4 new vitest in the
+  BacteriologyPage suite — the part24 §G-8 "automated checks plus
+  manual evidence" clause): the nav/aria-current pin, the
+  keyboard-driven stage switch, the labelled search input + the
+  natural tab order (no positive `tabindex` anywhere), and the
+  caption/scope table invariant. **The guard caught one real
+  defect**: the stage stepper's raw `<button>`s carried no
+  `focus-visible:ring` classes (browser-default outline only —
+  inconsistent with the design system's brand ring every shadcn
+  Button paints). Fixed at source (the stepper now carries
+  `focus-visible:outline-none focus-visible:ring-2
+  focus-visible:ring-[var(--color-ring)]`) and live-re-verified in
+  the browser (the painted ring confirmed in the computed style).
+  The suite grows 803 → **807 over 119 files**.
+- **Batch 1 fully closed — the G-7/G-9 code lanes shipped** (the
+  part24 gap register's two remaining implementable rows; the gap
+  register and the batch report updated in place):
+  - **G-9 the environment card** — the typed
+    `pharmaml-environment-card/1` (`build_environment_card` +
+    `card_from_environment` in `ml/provenance.py`): app version, the
+    CI-injectable git revision, Python implementation, OS, CPU, the
+    observed-only CUDA capability (CPU torch answers
+    `available: false` — never fabricated), the eight pinned package
+    versions, the requirements lock hash when resolvable, the seed,
+    the canonical-JSON config hash and the UTC stamp; NO hostname,
+    NO user paths, NO environment dump (pinned by test). Served per
+    run at `GET /api/v1/runs/{run_id}/environment-card` — built FROM
+    the stored record, never re-sampled (the reproducibility
+    direction named in the payload) — and riding every model
+    artifact's `meta.environment_card`.
+  - **G-7 the comparison lane** —
+    `compare_run_records` + `POST /api/v1/runs/compare`
+    (`pharmaml-run-comparison/1`): the part24 compatibility gate
+    enforced — completed `ml.train` runs only, same task type, same
+    primary-metric definition, same dataset identity AND
+    shape/target fingerprint; every mismatch a typed refusal naming
+    the dimension, never a silent coercion. 2–8 runs, 404 per
+    unknown id, one honest row per run (model, mode, seed,
+    cv_mean/std/scores, tuned, best_params, preprocessing) and the
+    descriptive best-run verdict with the not-proof notice.
+  - **Tests**: 21 new (12 unit + 9 API including the end-to-end
+    two-run comparison and the artifact card); the contract
+    re-exported 190 paths / 145 schemas (+2/+1) with `api.d.ts`
+    regenerated and the four count pins trued.
+- **The Batch-7 live-run ledger trued**: CI run 46923436572 SUCCESS
+  at `1d5d4b8d` (the first fully-green push-triggered CI run in the
+  repo's history) re-confirmed at the r409 close commit (46924385997);
+  security-scan 46921852652 SUCCESS; the penetration-test run
+  46921860735 honestly still scanning at the r410 close (its verdict
+  rides the next round — the resume map's first item).
+- **The part24 final round report + the next-round resume map**
+  appended to `docs/QA/PART24_BASELINE_AND_BATCH_REPORT.md` (the
+  batch ledger closed: 0/2/3/4/5/6/8 PASS, 1 PASS after the
+  G-7/G-9 lanes landed r410, 7 PARTIAL with the honest residues
+  named; NO release/tag — the v1.2.276 release stands per the part24
+  authorization rule).
+- **The environment fought back, honestly recorded**: the round ran
+  the frontend suite against a node_modules the sandbox reaper swept
+  on a seconds cadence (the vitest package vanishing mid-run) — the
+  full 119-file run landed from an outside-the-tree copy
+  (`~/fe-r410`), the isolation pattern recorded for the next round;
+  the two Docking DOCK-3 flakes were the local 5 s fast-fail lane
+  under the concurrent pytest gate (the r404 heavy-mount class) —
+  green in the quiet window.
+
 ## [1.2.278] — 2026-12-02 — round 409 (MASTER_PROMPT part24 continued: the Batch-5 AMR-ML training lane + the Batch-7 runner legs)
 
 - **The tenth-class rollback recovery** (the codified drill, the
