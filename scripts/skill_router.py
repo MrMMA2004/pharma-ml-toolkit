@@ -131,12 +131,16 @@ def render(task: str) -> str:
         p = REPO / ".agents" / "skills" / s / "SKILL.md"
         src = REPO / "skills" / "ecc" / s
         status = "READY" if p.is_file() else f"MISSING ({p})"
-        out.append(f"ECC skill: {s} — read completely: {p.relative_to(REPO)} "
-                   f"[{status}] (verbatim source: {src.relative_to(REPO)})")
+        # (r407: .as_posix() — pathlib's str() renders backslashes on
+        # Windows, and the CLI end-to-end guard pins the forward-slash
+        # path contract; the runner-caught Windows defect, fixed at
+        # source. Output identical on POSIX.)
+        out.append(f"ECC skill: {s} — read completely: {p.relative_to(REPO).as_posix()} "
+                   f"[{status}] (verbatim source: {src.relative_to(REPO).as_posix()})")
     for s in proj_seen:
         p = REPO / "skills" / s / "SKILL.md"
         status = "READY" if p.is_file() else f"MISSING ({p})"
-        out.append(f"project skill: {s} — read completely: {p.relative_to(REPO)} [{status}]")
+        out.append(f"project skill: {s} — read completely: {p.relative_to(REPO).as_posix()} [{status}]")
     out.append(WORKFLOW_REMINDER)
     return "\n".join(out)
 

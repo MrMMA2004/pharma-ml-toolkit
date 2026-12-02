@@ -1,4 +1,4 @@
-## [1.2.276 re-ship] — 2026-12-02 — round 407 (MASTER_PROMPT part23: Stage F opens — the CI honesty-pin true-up + the GitHub Actions release ladder)
+## [1.2.276] — 2026-12-02 — round 407 re-ship (MASTER_PROMPT part23: Stage F opens — the CI honesty-pin true-up + the GitHub Actions release ladder)
 
 - **The eighth-class rollback recovery** (the codified drill, fifth
   full recovery of its lineage): the PAT re-spliced from
@@ -54,6 +54,21 @@
   (no GPU on hosted runners) and the owner-desktop interactive legs
   (the smoke lane's own scope note) remain BLOCKED/NOT TESTED,
   never converted to passes by omission.
+
+- **The ladder's first fire caught three runner-side defects, fixed at
+  source (the pipeline doing exactly its Stage-F job — catching what
+  the local gate cannot see)**: run `46811710943` (tag build #1)
+  failed the Windows backend-unit leg on (1)+(2) the re-ship heading
+  `[1.2.276 re-ship]` breaking the two version-carrier lockstep
+  guards (`test_changelog_leads_with_the_current_version` +
+  `test_version_carriers_agree` — the lead bracket must carry the
+  bare version; the re-ship marker moved outside the bracket), and
+  (3) `skill_router.py` rendering pathlib `str()` backslashes on
+  Windows (`.agents\skills\…`) against the CLI guard's forward-slash
+  path contract — fixed with `.as_posix()` at all three render sites
+  (output byte-identical on POSIX, all 8 affected tests green). The
+  tag re-pins at this second fixed tree (the r367 precedent) and the
+  ladder re-fires.
 
 ## [1.2.276] — 2026-12-02 — round 406 (MASTER_PROMPT part23: Stage E — the ECC skills import + repository maintainability round)
 

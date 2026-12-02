@@ -1032,16 +1032,22 @@ export const SHIPPED_FILE_COUNT = 2070;
     per-workspace wiring with its explanations, the CHANGELOG entry, the
     trued pins, the census regeneration); the replica walk re-measured
     live at the r405 terminal. */
-export const SHIPPED_SOURCE_LINES = 647992;
+export const SHIPPED_SOURCE_LINES = 648007;
 
-/*  r407 re-true (measurement-last, the same-version v1.2.276 re-ship):
-    647,924 -> 647,992 (+68 = the CI honesty-pin true-up in
-    tests/test_visualization_workspace.py (+12: the Stage D copy pass
-    rephrased the page's 422 note; the pin now matches the current
-    words in both spellings + a second surfaced-verbatim leg) + the
-    CHANGELOG re-ship entry (+56)); files 2,070 unchanged (the
+/*  r407 re-true (measurement-last, the same-version v1.2.276 re-ship,
+    second fixed point): 647,924 -> 647,992 -> 648,007. The first
+    delta (+68) = the CI honesty-pin true-up (+12: the Stage D copy
+    pass rephrased the page's 422 note; the pin now matches the
+    current words in both spellings + a second surfaced-verbatim leg)
+    + the CHANGELOG re-ship entry (+56). The second delta (+15) =
+    the ladder's first fire catching three runner-side defects
+    (run 46811710943: the re-ship heading broke the two lockstep
+    guards -- the marker moved outside the version bracket; the
+    skill_router's pathlib str() rendered backslashes on Windows --
+    fixed with .as_posix() at all three render sites) + the CHANGELOG
+    addendum recording the catches; files 2,070 unchanged (the
     276-superseding-276 re-ship keeps the in-tree zip count stable);
-    the replica walk re-measured live at the r407 terminal. */
+    the replica walk re-measured live at the r407 second terminal. */
 
 /*  r405 close-out re-true (measurement-last, the same-version re-ship):
     the census walk re-measured at the final fixed point -- 647,385
