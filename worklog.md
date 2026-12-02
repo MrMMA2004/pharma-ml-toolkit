@@ -20635,3 +20635,5 @@ This entry + the counter 206 → 207 ride the R414 commit.
 **THE RESUME MAP (next round, part25 Phase 6 — auto grid)**: define the valid auto sources (co-crystal/reference ligand, known ligand coordinates, selected residues, a documented pocket detector); never call the protein centroid a binding site for an arbitrary apo PDB; preview center, XYZ size, margin, Å units, chain, source, method, confidence and atom coverage; preserve the manual override, the ambiguity confirmation, the GridBoxViewer sync and the run provenance. The pen-test verdict rides again.
 
 This entry + the counter 207 → 208 ride the R415 commit.
+
+**THE CLOSE-OUT VERDICTS (live GitHub API, after the push)**: the repair push `4d0e8935`'s CI run **46988836029 completed success**; the round's own push `ff7b0050`'s CI run **46997697008 completed success** — the r414 github-page failure is closed at both commits; the Push-on-main lane was still in progress at close (46997696060, the release-verification lane; rides); the pen-test **46988803498 still in_progress = NOT TESTED**, rides. Tree clean, HEAD == origin/main == ff7b0050.
