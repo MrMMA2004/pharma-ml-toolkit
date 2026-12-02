@@ -1032,25 +1032,21 @@ export const SHIPPED_FILE_COUNT = 2070;
     per-workspace wiring with its explanations, the CHANGELOG entry, the
     trued pins, the census regeneration); the replica walk re-measured
     live at the r405 terminal. */
-export const SHIPPED_SOURCE_LINES = 648027;
+export const SHIPPED_SOURCE_LINES = 648059;
 
-/*  r407 re-true (measurement-last, the same-version v1.2.276 re-ship,
-    third fixed point): 647,924 -> 647,992 -> 648,007 -> 648,027.
-    First delta (+68) = the CI honesty-pin true-up (+12: the Stage D
-    copy pass rephrased the page's 422 note; the pin now matches the
-    current words in both spellings + a second surfaced-verbatim leg)
-    + the CHANGELOG re-ship entry (+56). Second (+15) = the ladder's
-    first fire catching three runner-side defects (run 46811710943:
-    the re-ship heading broke the two lockstep guards -- the marker
-    moved outside the version bracket; the skill_router's pathlib
-    str() rendered backslashes on Windows -- fixed with .as_posix())
-    + the CHANGELOG addendum. Third (+20) = the ladder's second fire
-    catching the Rust host's first-ever compile (run 46813808446:
-    the JobHandle *mut c_void not Send/Sync against tauri 2.13's
-    manage bound -- fixed with the SAFETY-argued unsafe impls) + the
-    CHANGELOG addendum; files 2,070 unchanged throughout (the
-    276-superseding-276 re-ship keeps the in-tree zip count stable);
-    the replica walk re-measured live at each fixed point. */
+/*  r407 final re-true (measurement-last, the same-version v1.2.276
+    re-ship, fourth fixed point = the terminal):
+    647,924 -> 647,992 -> 648,007 -> 648,027 -> 648,059. The three
+    ladder-fire deltas (+68 the CI honesty-pin true-up + the re-ship
+    CHANGELOG entry; +15 fire #1's three runner catches — the
+    lockstep heading + the skill_router .as_posix() fix; +20 fire
+    #2's JobHandle Send/Sync fix + addendum) + the close-out (+32 =
+    the FINAL_AUDIT_SUMMARY Stage-F truing + the CHANGELOG ladder-
+    green record). Files 2,070 unchanged throughout; the replica
+    walk re-measured live at each fixed point. The release v1.2.276
+    was published by run 46819855953 from the third fixed tree; this
+    terminal tree carries the evidence docs (the r367 fixed-tree
+    precedent: fixes ride the tag, evidence docs trail to main). */
 
 /*  r405 close-out re-true (measurement-last, the same-version re-ship):
     the census walk re-measured at the final fixed point -- 647,385

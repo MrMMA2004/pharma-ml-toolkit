@@ -90,6 +90,29 @@
   aliased use is possible). The windows-pipeline guard 9/9 green;
   the `#[cfg(windows)]` gate keeps the impls off non-Windows builds.
 
+- **THE LADDER GREEN — v1.2.276 PUBLISHED (fire #3, run
+  `46819855953`, all 30 steps)**: the Send/Sync fix held through the
+  Tauri host compile; the NSIS EXE + WiX MSI validated, the
+  RELEASE_MANIFEST + SHA256SUMS + the CycloneDX 1.6 SBOM generated,
+  and the **GitHub Release v1.2.276 published** — five assets:
+  `PharmaML_Studio_Setup_v1.2.276.exe` 560,039,425 B (sha
+  `3729911a…`), `PharmaML_Studio_v1.2.276.msi` 712,612,048 B (sha
+  `02f5c705…`), RELEASE_MANIFEST.json (commit `18bfcbbe`, runner
+  windows-2022, python 3.12 / node 22 / rust 1.92.0 / pyinstaller
+  6.22.3 / WebView2 offlineInstaller), sbom.cdx.json, SHA256SUMS.txt.
+  **The BLK-1 clean-machine smoke lane green on every step (dispatch
+  `46825073855`)**: the per-asset digest verification, the manifest
+  cross-check, the Defender scan, the silent MSI install + installed
+  tree + the INSTALLED sidecar's live handshake/health/guard/
+  shutdown, the host launch + graceful close + no-orphan legs, the
+  MSI uninstall verify, the silent NSIS install + tree + launch +
+  uninstall verify, and the v1.2.265→v1.2.276 in-place upgrade with
+  user-data retention. **v1.2.276 supersedes v1.2.265 as the
+  published release.** The FINAL_AUDIT_SUMMARY Stage-F row + the
+  three Windows blocker rows trued to PASS with the run evidence;
+  the real-GPU + owner-desktop interactive legs stay honestly
+  BLOCKED.
+
 ## [1.2.276] — 2026-12-02 — round 406 (MASTER_PROMPT part23: Stage E — the ECC skills import + repository maintainability round)
 
 - **§8.1 the ECC skill collection imported, complete and verbatim**: the

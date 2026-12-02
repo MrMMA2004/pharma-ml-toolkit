@@ -15,7 +15,7 @@ tree of the named round.
 | C — Visualization correctness | grid-box 3D repair, spacing honesty, workflow-specific plots, numbers-vs-shapes closure, interaction contract | **PASS** (r404, v1.2.274) | +46 vitest; the chart-integration matrix doc; two live browser sessions, 8 evidence captures |
 | D — UI/UX and branding | the Mineral identity (verbatim bowtie mark, hex-exact theme, offline fonts, icon set), whitespace repair, SuggestedValueInput across nine workspaces | **PASS** (r405, v1.2.275) | vitest 796/796; the live identity probes; the five-viewport sweep with hScroll=false at 390 px |
 | E — ECC + repository maintainability | the ECC import, AGENTS.md, Codex skill routing, skill manifest, repository organization, documentation reconciliation | **PASS** (this round, r406, v1.2.276) | 328 skills / 660 files imported verbatim, upstream-pinned; manifest + routing suites (15 tests) green; census regenerated 4,288 files / 87 dup groups (all classes dispositioned); the ten named §9.3 documents trued/created |
-| F — Release validation | all tests, sidecar + frontend + Tauri builds, EXE/MSI, installer inspection, clean-machine, release publishing | **BLOCKED — NOT AUTHORIZED** | Stage F requires explicit owner authorization; v1.2.265 remains the published release. The Windows-only legs additionally lack a Windows runner (the exact evidence needed is named in RELEASE_READINESS.md) |
+| F — Release validation | all tests, sidecar + frontend + Tauri builds, EXE/MSI, installer inspection, clean-machine, release publishing | **PASS (the runner-provable scope) — r407, v1.2.276 published** | the owner's explicit "do the blocked items through GitHub actions" directive (the Stage-F authorization): release run `46819855953` green end-to-end (the full test battery on windows-2022, the PyInstaller sidecar freeze + its live handshake/health/guard/shutdown verification, the React/Vite build, the Tauri 2.13 host compile, the NSIS EXE + WiX MSI with the WebView2 offline bundle, the installer validation + RELEASE_MANIFEST + SHA256SUMS + the CycloneDX 1.6 SBOM, the release published — 5 assets, EXE 560,039,425 B / MSI 712,612,048 B, commit `18bfcbbe`); the clean-machine smoke run `46825073855` green on every step (SHA256SUMS verified per asset, the manifest cross-check, the Defender scan, the silent MSI + NSIS installs, the INSTALLED sidecar's live verification, the host launch + lifecycle + no-orphan legs, both uninstalls verified, the v1.2.265→v1.2.276 in-place upgrade with user-data retention). Two earlier fires caught real defects at source (run `46811710943`: the CHANGELOG re-ship heading breaking the two lockstep guards + the skill_router Windows backslash rendering; run `46813808446`: the JobHandle `*mut c_void` Send/Sync against tauri 2.13's `manage` bound — the Rust host's first-ever compile). **The honest residue stays BLOCKED**: the real-GPU legs (no GPU hardware on hosted runners) and the owner-desktop interactive legs (§10 leg 3 click-through, offline WebView2 bootstrap, sleep/resume, DPI/multi-monitor, the 45–60-min stability lane — the smoke lane's own scope note) |
 
 ## The specific release-blocker set (part23's list, current state)
 
@@ -24,8 +24,8 @@ tree of the named round.
 | Demo Dataset entries in the packaged app | PASS (Stage A: the frozen-aware `_samples_root()` + the manifest + per-file sha256 validation) |
 | ML training on default safe parallelism | PASS (Stage A: the one parallelism policy; factories safe-sequential) |
 | No estimator-internal unbounded parallelism | PASS (Stage A audit table + the threadpoolctl native budget) |
-| Resource Monitor real CPU/RAM/process/disk on Windows | PARTIAL — the psutil lane is implemented + tested incl. the installed-app simulation; the live Windows reading rides Stage F |
-| GPU telemetry honest | PASS on this host (the honest unavailable lane); real-GPU legs BLOCKED (no hardware) |
+| Resource Monitor real CPU/RAM/process/disk on Windows | PARTIAL — the psutil lane is implemented + tested incl. the installed-app simulation; the installed-app resource sample ran green in the smoke lane's host-launch leg (run `46825073855`); the owner-desktop reading remains NOT TESTED |
+| GPU telemetry honest | PASS on this host (the honest unavailable lane); real-GPU legs BLOCKED (no hardware — and none on GitHub's hosted runners either; stays honestly BLOCKED) |
 | Digest verification for every artifact type | PASS (Stage A RC-4 + the §10.2 artifact suite) |
 | Charts render real scientific plots | PASS (Stage C) |
 | Point hover/click inspection | PASS (Stage C interaction contract) |
@@ -33,9 +33,9 @@ tree of the named round.
 | Docking and MD file imports | PASS (Stage B, real fixtures) |
 | Grid Box visible + synchronized | PASS (Stage C §4.1/§4.2) |
 | ML/DL complete results + PDF reports | PASS (Stage B §2.3/§2.4) |
-| EXE and MSI branding verified | BLOCKED (no Windows runner; the icon carriers rebuilt + 7-layer ICO verified at Stage D — the installer inspection rides Stage F) |
-| Startup/recovery + sidecar lifecycle, Windows evidence | BLOCKED (Windows runner) |
-| Clean-machine install/uninstall tested | BLOCKED (Windows runner) |
+| EXE and MSI branding verified | PASS — both installers built by run `46819855953` from the Stage-D icon carriers (the 7-layer ICO / logo_1024 master), the installer contents validated on the runner (step 20: the NSIS EXE + WiX MSI present, `packaging_validation.py --static` green), the installed trees verified (the host exe + its version resource) in the smoke lane; the visual icon-on-desktop inspection remains the owner's eye |
+| Startup/recovery + sidecar lifecycle, Windows evidence | PASS — the frozen sidecar's live handshake/health/guard/shutdown verified on the build host (release step 13) AND on the INSTALLED bundle (smoke step 7, run `46825073855`); the host launch + graceful close + the no-orphan check green for BOTH installers (smoke steps 8 + 11) |
+| Clean-machine install/uninstall tested | PASS — the BLK-1 lane on fresh windows-2022 runners (immutable image, no toolkit residue): silent MSI install + tree verify + uninstall-removal verify, silent NSIS install + tree verify + uninstall-removal verify, the Defender scan, the SHA256SUMS per-asset digest verification, and the v1.2.265→v1.2.276 in-place upgrade with user-data retention — all green (run `46825073855`); the consumer Windows 10/11 desktop legs remain the owner's pass (the lane's honest scope note) |
 
 ## ECC skills import details (Stage E, §8.1)
 
@@ -83,9 +83,18 @@ tree of the named round.
 
 ## Remaining blockers and the exact evidence needed to close them
 
-1. **Stage F authorization** — the owner's explicit release go-ahead.
-2. **A Windows runner/machine** — for the frozen-sidecar logs, the
-   EXE/MSI installer inspection, and the clean-machine install/uninstall
-   tests.
+1. ~~Stage F authorization~~ — **CLOSED r407**: the owner's explicit
+   "do the blocked items through GitHub actions" directive; the
+   release `v1.2.276` published (run `46819855953`, five assets).
+2. ~~A Windows runner/machine~~ — **CLOSED for the runner-provable
+   scope r407** (the hosted windows-2022 lanes: the release build +
+   the clean-machine smoke, run `46825073855`); the residue — the
+   owner's interactive desktop pass over `MANUAL_TEST_CHECKLIST.md`
+   (§10 leg 3 click-through, offline WebView2 bootstrap,
+   sleep/resume, DPI/multi-monitor, the 45–60-min stability lane,
+   third-party AV) — still needs a human on a consumer Windows
+   desktop.
 3. **Real NVIDIA hardware** — for the real-GPU telemetry legs (the
-   honest-unavailable lane is what this host can pin).
+   honest-unavailable lane is what this host can pin; no GitHub
+   hosted runner carries a GPU either — stays BLOCKED until owner
+   hardware).
