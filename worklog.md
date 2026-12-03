@@ -20732,4 +20732,6 @@ This entry + the counter 210 → 211 ride the R418 commit.
 
 **THE RESUME MAP (next round, part25 Phase 12 — the scientific and statistical libraries)**: the absorption/validation lanes per the phase text; the pen-test verdict rides again.
 
+**THE CLOSE-OUT CI VERDICTS (recorded live via the GitHub API)**: the round's main push `d96331d4` rode **CI 47164851683 = FAILURE** — the GitHub-page job's "Validate landing page and citation metadata" step, the tracked zip homes EMPTY at that commit (the 286 pair staged-deleted by the ship's sweep, the 287 pair not yet staged — the r418 gitignore class's sibling); the close-out push `0512e6e0`'s CI 47169739838 = **cancelled** (superseded mid-flight); the evidence-completion push `841d8930` (the 287 pair staged into the four tracked homes — the zips ARE tracked, the close-out's `??` reading was the not-yet-staged state — plus the desktop + 390px screenshots completing the web evidence: the 2,160 / 670,370 / 902 pins painting, zero page errors) rode **CI 47169930218 = SUCCESS** — the terminal HEAD's verdict green; its Push-on-main 47169929742 in flight at recording. The pen-test 47106354119 still in_progress = **NOT TESTED** (the sixth ride). **NO release/tag** — v1.2.276 stands.
+
 This entry + the counter 211 → 212 ride the R419 commit.
