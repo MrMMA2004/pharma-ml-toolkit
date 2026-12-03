@@ -1,3 +1,46 @@
+## [1.2.285] — 2026-12-05 — round 417 (MASTER_PROMPT part25 Phase 7: the PK/PD Stage-4 chart contract, mapped from the response's own arrays)
+
+- **The reproduction first** (items 40/41): `tools/pkpd_stage4_probe.py`
+  traces every chart family's raw API JSON through the real app — the
+  evidence: the iv-bolus / bateman / superposition / population answers
+  carried NO time grid (the UI charted its own mutable request-side
+  grid with an array-index fallback), the PD lane fabricated a missing
+  effect as `0`, and the axes stated no units.
+- **The chart's own X rides the answer**: `POST /iv-bolus`, `/bateman`,
+  `/superposition` and the population body (sync + the job REST relay)
+  now carry `times` — the exact grid the backend evaluated; the strict
+  client parsers require it and refuse mismatched series lengths as
+  transport errors (the chart draws exact pairs only).
+- **The no-fabrication rules** (item 44): the page's `pairsFromSeries`
+  zipper builds exact (x, y) pairs from the response's own arrays —
+  never the request-side grid, never an array index (`grid?.[i] ?? i`
+  retired everywhere), never a zero-fill (`effect[i] ?? 0` retired);
+  pairs sort ascending by X for the line (a presentation order — every
+  point keeps its own measured Y, nothing recomputed); a single-point
+  answer draws the honest two-point-minimum message.
+- **Units and model on every chart** (item 42): `time (h)`,
+  `concentration (mg/L)`, `C_plasma (mg/L)`, `effect (model units)` on
+  the axes; each caption names the model family + endpoint.
+- **The population envelope**: the response's OWN three series chart
+  (mean solid, p5/p95 dashed, legend on) over the response's OWN grid
+  — the p5/p95 table and the subject-profile chart ride the same grid.
+- **The sensitivity tornado** (item 43): the signed elasticity on X
+  with the dimensionless axis title, the `zeroline` + an explicit
+  full-height zero-baseline line at elasticity 0, and the |Value|
+  ranking (biggest at the top) — pinned by the strengthened vitest
+  stub (layout probes).
+- **The registered chart contract** (item 45):
+  `docs/QA/PKPD_CHART_CONTRACT.md` — endpoint, field mapping, units,
+  series, scale and expected chart type per lane, with the
+  unit-convention statement; pinned by
+  `tests/api/test_pkpd_chart_contract.py` (12 API-side tests: every
+  family, unsorted grids, single-point, empty 422, the signed
+  elasticity anchors CL→−1/V→0 and the bateman mixed signs),
+  `tests/test_pkpd_chart_contract.py` (7 bridge drift guards) and the
+  vitest `ConcentrationTimeCharts.test.tsx` (6: the response-grid
+  proof, the PD sort, the three-series envelope, the single-point
+  minimum, the strict-parser refusals).
+
 ## [1.2.284] — 2026-12-04 — round 416 (MASTER_PROMPT part25 Phase 6: the automatic binding-site / grid-box lane, sourced and provenance-carrying)
 
 - **The rollback recovery first** (the third drill): the repo layer sat

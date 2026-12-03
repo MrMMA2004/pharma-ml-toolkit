@@ -277,10 +277,17 @@ def steady_state(req: SteadyStateRequest, request: Request) -> dict:
 def iv_bolus(req: IvBolusRequest, request: Request) -> dict:
     times = np.asarray(req.times, dtype=float)
     values = iv_bolus_concentration(req.c0, req.ke, times)
+    # part25 Phase 7 — the chart's OWN X rides the answer: the
+    # concentration-time contract draws time (h) on X against
+    # concentration (mg/L, the c0 = dose/V convention) on Y, and the
+    # times the backend actually evaluated are the only honest grid
+    # (the UI's request-side grid may have drifted while the call was
+    # in flight; an array index is never a time).
     return {
         "c0": req.c0,
         "ke": req.ke,
         "n_points": len(times),
+        "times": json_safe([float(t) for t in np.atleast_1d(times)]),
         "concentration": json_safe([float(v) for v in np.atleast_1d(values)]),
     }
 
@@ -289,11 +296,14 @@ def iv_bolus(req: IvBolusRequest, request: Request) -> dict:
 def bateman_route(req: BatemanRequest, request: Request) -> dict:
     times = np.asarray(req.times, dtype=float)
     values = bateman(req.dose_per_volume, req.ka, req.ke, times)
+    # part25 Phase 7 — the chart's OWN X rides the answer (the same
+    # time (h) -> concentration (mg/L) contract as the IV lane)
     return {
         "dose_per_volume": req.dose_per_volume,
         "ka": req.ka,
         "ke": req.ke,
         "n_points": len(times),
+        "times": json_safe([float(t) for t in np.atleast_1d(times)]),
         "concentration": json_safe([float(v) for v in np.atleast_1d(values)]),
     }
 
@@ -311,10 +321,13 @@ def superposition_route(req: SuperpositionRequest, request: Request) -> dict:
         )
 
     values = superposition(times, unit_response, req.tau, req.n_doses)
+    # part25 Phase 7 — the chart's OWN X rides the answer (time (h)
+    # on X, the superposed concentration (mg/L) on Y)
     return {
         "tau": req.tau,
         "n_doses": req.n_doses,
         "n_points": len(times),
+        "times": json_safe([float(t) for t in np.atleast_1d(times)]),
         "concentration": json_safe([float(v) for v in np.asarray(values)]),
     }
 
@@ -967,10 +980,16 @@ def _population_body(
     mean = matrix.mean(axis=0)
     p5 = np.percentile(matrix, 5, axis=0)
     p95 = np.percentile(matrix, 95, axis=0)
+    # part25 Phase 7 — the chart's OWN X rides the body: the job lane
+    # completes long after the UI's request-side grid may have been
+    # edited, so the REST relay carries the exact evaluation grid the
+    # three summary series (mean/p5/p95, concentration in mg/L) were
+    # computed on; the array index is never a time.
     return {
         "n_subjects": n_subjects,
         "n_times": len(grid),
         "seed": seed,
+        "times": json_safe([float(t) for t in grid]),
         "summary": {
             "mean": json_safe([float(v) for v in mean]),
             "p5": json_safe([float(v) for v in p5]),

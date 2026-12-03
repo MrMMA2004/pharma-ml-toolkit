@@ -66,6 +66,10 @@ vi.mock("@/components/charts/PlotlyFigure", () => ({
       readonly y?: readonly string[];
       readonly name?: string;
     }[];
+    readonly layout?: {
+      readonly xaxis?: { readonly title?: { readonly text?: string }; readonly zeroline?: boolean };
+      readonly shapes?: readonly Record<string, unknown>[];
+    };
     readonly ariaLabel: string;
   }) => (
     <div
@@ -76,6 +80,12 @@ vi.mock("@/components/charts/PlotlyFigure", () => ({
       data-trace-orientation={props.data[0]?.orientation ?? ""}
       data-values={JSON.stringify(props.data.map((trace) => trace.x ?? []))}
       data-parameters={JSON.stringify(props.data.map((trace) => trace.y ?? []))}
+      data-xaxis-title={props.layout?.xaxis?.title?.text ?? ""}
+      data-zeroline={String(props.layout?.xaxis?.zeroline ?? false)}
+      data-shape-count={String(props.layout?.shapes?.length ?? 0)}
+      data-shape-zero={JSON.stringify(
+        (props.layout?.shapes ?? []).map((shape) => [shape["x0"], shape["x1"]]),
+      )}
     />
   ),
 }));
@@ -244,8 +254,20 @@ describe("the PK-4 parameter-sensitivity tornado card", () => {
       ["V"],
       ["CL"],
     ]);
+    // part25 Phase 7 — the signed-effect contract: the X axis names
+    // the elasticity (dimensionless) and carries the zero baseline
+    // (zeroline + an explicit full-height line at x = 0)
+    expect(stub.getAttribute("data-xaxis-title")).toBe(
+      "elasticity d ln(AUC_inf) / d ln(p) — dimensionless",
+    );
+    expect(stub.getAttribute("data-zeroline")).toBe("true");
+    expect(stub.getAttribute("data-shape-count")).toBe("1");
+    expect(JSON.parse(stub.getAttribute("data-shape-zero") ?? "[]")).toEqual(
+      [[0, 0]],
+    );
     expect(stub.getAttribute("data-aria-label")).toBe(
-      "the AUC_inf sensitivity tornado over 2 parameters",
+      "the AUC_inf sensitivity tornado over 2 parameters " +
+        "(signed elasticity on X, zero baseline at 0)",
     );
   });
 

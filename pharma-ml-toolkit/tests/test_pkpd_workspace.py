@@ -446,8 +446,11 @@ def test_response_view_keys_mirror_the_backend() -> None:
     pop_keys = set(
         re.findall(r'^\s{8}"(\w+)":', pop_block_src.group(1), re.MULTILINE)
     )
+    # part25 Phase 7 — the body carries its own time grid (the chart's
+    # X): the job relay's grid, never the UI's request-side grid
     assert pop_keys == {
-        "n_subjects", "n_times", "seed", "summary", "subject_profiles",
+        "n_subjects", "n_times", "seed", "times", "summary",
+        "subject_profiles",
     }, f"the population body keys drifted: {sorted(pop_keys)}"
     body_view = _interface_keys(client, "PopulationBodyView")
     assert pop_keys <= body_view, (

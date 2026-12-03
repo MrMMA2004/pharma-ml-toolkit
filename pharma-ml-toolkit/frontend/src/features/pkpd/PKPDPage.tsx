@@ -592,41 +592,91 @@ function numericCell(
 }
 
 /**
+ * part25 Phase 7 — the honest series zipper: exact (x, y) pairs
+ * from two parallel RESPONSE arrays, keeping only the positions
+ * where BOTH entries are finite numbers (a missing Y is never
+ * fabricated as 0, a missing X is never an array index), sorted
+ * ascending by X so the line never zigzags over an unsorted grid —
+ * every point keeps its own measured Y, nothing is recomputed.
+ */
+function pairsFromSeries(
+  xs: readonly number[],
+  ys: readonly number[],
+): { x: number; y: number }[] {
+  const n = Math.min(xs.length, ys.length);
+  const pairs: { x: number; y: number }[] = [];
+  for (let i = 0; i < n; i += 1) {
+    const x = xs[i];
+    const y = ys[i];
+    if (
+      x !== undefined && y !== undefined &&
+      Number.isFinite(x) && Number.isFinite(y)
+    ) {
+      pairs.push({ x, y });
+    }
+  }
+  pairs.sort((a, b) => a.x - b.x);
+  return pairs;
+}
+
+/** One named line of a multi-series figure (the population envelope). */
+interface FigureSeries {
+  readonly name: string;
+  readonly points: readonly { x: number; y: number }[];
+  /** The percentile bands draw dashed (same real points). */
+  readonly dashed?: boolean;
+}
+
+/**
  * The inline curve — a real Plotly line chart drawn ONLY from the
  * points that actually arrived (no interpolation the data does not
  * own, no fabricated axes: the domain/range labels state the real
  * min/max; §22.2's curve form, §22.4's per-point hover without any
  * mouse-following crosshair).
+ *
+ * part25 Phase 7 — the optional `series` lane renders the response's
+ * OWN named series set (the population mean/p5/p95 envelope) with a
+ * legend; the single `points` lane stays the default. Axis labels
+ * carry units — the chart contract's own statement.
  */
 function CurveFigure({
   points,
   xLabel,
   yLabel,
   height = 220,
+  series,
 }: {
   points: readonly { x: number; y: number }[];
   xLabel: string;
   yLabel: string;
   height?: number;
+  series?: readonly FigureSeries[];
 }) {
+  const lanes: readonly FigureSeries[] =
+    series ?? [{ name: yLabel, points }];
+  const palette = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)"];
   const traces = useMemo<readonly PlotTrace[]>(
-    () => [
-      {
+    () =>
+      lanes.map((lane, index) => ({
         type: "scatter",
         mode: "lines+markers",
-        name: yLabel,
-        x: points.map((p) => p.x),
-        y: points.map((p) => p.y),
-        customdata: points.map((p) => [p.x, p.y]),
-        hovertemplate: `${xLabel}: %{customdata[0]:.4g}<br>${yLabel}: %{customdata[1]:.4g}<extra></extra>`,
-        line: { color: "var(--chart-1)", width: 2, shape: "linear" },
+        name: lane.name,
+        x: lane.points.map((p) => p.x),
+        y: lane.points.map((p) => p.y),
+        customdata: lane.points.map((p) => [p.x, p.y]),
+        hovertemplate: `${xLabel}: %{customdata[0]:.4g}<br>${lane.name}: %{customdata[1]:.4g}<extra></extra>`,
+        line: {
+          color: palette[index % palette.length],
+          width: 2,
+          shape: "linear",
+          ...(lane.dashed === true ? { dash: "dash" } : {}),
+        },
         marker: { size: 4 },
-        showlegend: false,
-      },
-    ],
-    [points, xLabel, yLabel],
+        showlegend: series !== undefined,
+      })),
+    [lanes, xLabel, series, points, yLabel],
   );
-  if (points.length < 2) {
+  if (lanes.every((lane) => lane.points.length < 2)) {
     return (
       <p className="text-xs text-[var(--color-muted-foreground)]">
         the curve draws only from points that actually arrived — two
@@ -634,8 +684,17 @@ function CurveFigure({
       </p>
     );
   }
-  const xs = points.map((p) => p.x);
-  const ys = points.map((p) => p.y);
+  const primary = lanes.reduce((best, lane) =>
+    lane.points.length > best.points.length ? lane : best,
+  );
+  const xs = primary.points.map((p) => p.x);
+  const ys = primary.points.map((p) => p.y);
+  const captionCounts =
+    lanes.length === 1
+      ? `${primary.points.length} real points`
+      : lanes
+          .map((lane) => `${lane.name} ${lane.points.length}`)
+          .join(" · ") + " real points each";
   return (
     <figure className="mt-2">
       <PlotlyFigure
@@ -646,10 +705,12 @@ function CurveFigure({
           margin: { l: 56, r: 12, t: 8, b: 40 },
         }}
         height={height}
-        ariaLabel={`${yLabel} versus ${xLabel} curve over ${points.length} real points`}
+        ariaLabel={`${lanes
+          .map((lane) => lane.name)
+          .join("/")} versus ${xLabel} curve over ${primary.points.length} real points`}
       />
       <figcaption className="mt-1 text-[11px] text-[var(--color-muted-foreground)]">
-        {points.length} real points · {xLabel} {formatValue(Math.min(...xs))}–{formatValue(Math.max(...xs))} ·{" "}
+        {captionCounts} · {xLabel} {formatValue(Math.min(...xs))}–{formatValue(Math.max(...xs))} ·{" "}
         {yLabel} {formatValue(Math.min(...ys))}–{formatValue(Math.max(...ys))}
       </figcaption>
     </figure>
@@ -1715,37 +1776,32 @@ export function PKPDPage() {
     [],
   );
 
-  // stage 7: the exposure figure — the curve the backend computed
+  // stage 7: the exposure figure — the curve the backend computed.
+  // part25 Phase 7 — every lane charts the RESPONSE's own X (the
+  // times the backend actually evaluated), never the UI's mutable
+  // request-side grid and never an array index; the PD lane's Y is
+  // never fabricated as 0.
   const activeCurve = useMemo((): { x: number; y: number }[] | null => {
     if (ivResult !== null) {
-      return ivResult.concentration.map((c, i) => ({
-        x: grid?.[i] ?? i,
-        y: c,
-      }));
+      return pairsFromSeries(ivResult.times, ivResult.concentration);
     }
     if (batResult !== null) {
-      return batResult.concentration.map((c, i) => ({
-        x: grid?.[i] ?? i,
-        y: c,
-      }));
+      return pairsFromSeries(batResult.times, batResult.concentration);
     }
     if (supResult !== null) {
-      return supResult.concentration.map((c, i) => ({
-        x: grid?.[i] ?? i,
-        y: c,
-      }));
+      return pairsFromSeries(supResult.times, supResult.concentration);
     }
     if (pbResult !== null) {
-      return pbResult.rows.map((row) => ({ x: row.time, y: row["C_plasma"] }));
+      return pairsFromSeries(
+        pbResult.rows.map((row) => row.time),
+        pbResult.rows.map((row) => row["C_plasma"]),
+      );
     }
     if (popBody !== null) {
-      return popBody.summary.mean.map((c, i) => ({
-        x: grid?.[i] ?? i,
-        y: c,
-      }));
+      return pairsFromSeries(popBody.times, popBody.summary.mean);
     }
     return null;
-  }, [ivResult, batResult, supResult, pbResult, popBody, grid]);
+  }, [ivResult, batResult, supResult, pbResult, popBody]);
 
   const handleExposureFigure = useCallback(async () => {
     setFigureError(null);
@@ -2582,14 +2638,34 @@ export function PKPDPage() {
                   layout={{
                     xaxis: {
                       title: {
-                        text: `d ln(${sensResult.pk_parameter}) / d ln(p)`,
+                        text: `elasticity d ln(${sensResult.pk_parameter}) / d ln(p) — dimensionless`,
                       },
+                      // part25 Phase 7 — the signed-effect contract's
+                      // zero baseline: elasticity 0 is the no-effect
+                      // line every bar is read against
+                      zeroline: true,
+                      zerolinewidth: 1,
                     },
                     yaxis: { title: { text: "parameter" } },
                     margin: { l: 56, r: 12, t: 8, b: 40 },
+                    // part25 Phase 7 — the explicit zero baseline the
+                    // tornado schema requires (a full-height line at
+                    // elasticity 0, drawn under the bars)
+                    shapes: [
+                      {
+                        type: "line",
+                        xref: "x",
+                        yref: "paper",
+                        x0: 0,
+                        x1: 0,
+                        y0: 0,
+                        y1: 1,
+                        line: { color: "var(--chart-5)", width: 1 },
+                      },
+                    ],
                   }}
                   height={240}
-                  ariaLabel={`the ${sensResult.pk_parameter} sensitivity tornado over ${sensResult.rows.length} parameters`}
+                  ariaLabel={`the ${sensResult.pk_parameter} sensitivity tornado over ${sensResult.rows.length} parameters (signed elasticity on X, zero baseline at 0)`}
                 />
                 <div className="mt-2 max-h-64 overflow-auto rounded-md border border-[var(--color-border)]">
                   <table className="w-full border-collapse text-[11px]">
@@ -2717,54 +2793,61 @@ export function PKPDPage() {
             {ivResult !== null ? (
               <div className="mt-3">
                 <p className="text-xs text-[var(--color-muted-foreground)]">
-                  c0 {formatValue(ivResult.c0)} · ke {formatValue(ivResult.ke)} ·{" "}
-                  {ivResult.n_points} points · POST /api/v1/pkpd/iv-bolus
+                  one-compartment IV bolus · c0 {formatValue(ivResult.c0)} mg/L · ke{" "}
+                  {formatValue(ivResult.ke)} 1/h · {ivResult.n_points} points · time (h)
+                  → concentration (mg/L) · POST /api/v1/pkpd/iv-bolus
                 </p>
                 <CurveFigure
-                  points={ivResult.concentration.map((c, i) => ({ x: grid?.[i] ?? i, y: c }))}
-                  xLabel="time"
-                  yLabel="concentration"
+                  points={pairsFromSeries(ivResult.times, ivResult.concentration)}
+                  xLabel="time (h)"
+                  yLabel="concentration (mg/L)"
                 />
               </div>
             ) : null}
             {batResult !== null ? (
               <div className="mt-3">
                 <p className="text-xs text-[var(--color-muted-foreground)]">
-                  dose/V {formatValue(batResult.dose_per_volume)} · ka{" "}
-                  {formatValue(batResult.ka)} · ke {formatValue(batResult.ke)} ·{" "}
-                  {batResult.n_points} points · POST /api/v1/pkpd/bateman
+                  one-compartment oral (bateman) · dose/V {formatValue(batResult.dose_per_volume)} mg/L ·
+                  ka {formatValue(batResult.ka)} 1/h · ke {formatValue(batResult.ke)} 1/h ·{" "}
+                  {batResult.n_points} points · time (h) → concentration (mg/L) ·
+                  POST /api/v1/pkpd/bateman
                 </p>
                 <CurveFigure
-                  points={batResult.concentration.map((c, i) => ({ x: grid?.[i] ?? i, y: c }))}
-                  xLabel="time"
-                  yLabel="concentration"
+                  points={pairsFromSeries(batResult.times, batResult.concentration)}
+                  xLabel="time (h)"
+                  yLabel="concentration (mg/L)"
                 />
               </div>
             ) : null}
             {supResult !== null ? (
               <div className="mt-3">
                 <p className="text-xs text-[var(--color-muted-foreground)]">
-                  τ {formatValue(supResult.tau)} · {supResult.n_doses} doses ·{" "}
-                  {supResult.n_points} points · POST /api/v1/pkpd/superposition
+                  oral superposition · τ {formatValue(supResult.tau)} h · {supResult.n_doses} doses ·{" "}
+                  {supResult.n_points} points · time (h) → concentration (mg/L) ·
+                  POST /api/v1/pkpd/superposition
                 </p>
                 <CurveFigure
-                  points={supResult.concentration.map((c, i) => ({ x: grid?.[i] ?? i, y: c }))}
-                  xLabel="time"
-                  yLabel="concentration"
+                  points={pairsFromSeries(supResult.times, supResult.concentration)}
+                  xLabel="time (h)"
+                  yLabel="concentration (mg/L)"
                 />
               </div>
             ) : null}
             {pbResult !== null ? (
               <div className="mt-3">
                 <p className="text-xs text-[var(--color-muted-foreground)]">
-                  {pbResult.route} · {formatValue(pbResult.dose_mg)} mg ·{" "}
+                  minimal PBPK ({pbResult.route}) · {formatValue(pbResult.dose_mg)} mg ·{" "}
                   {pbResult.compartments.join(" ")} + C_plasma ·{" "}
-                  {pbResult.n_points} rows · POST /api/v1/pkpd/pbpk
+                  {pbResult.n_points} rows · time (h) → C_plasma (mg/L) ·
+                  POST /api/v1/pkpd/pbpk
                 </p>
                 <CurveFigure
-                  points={pbResult.rows.map((row) => ({ x: row.time, y: row["C_plasma"] }))}
-                  xLabel="time"
-                  yLabel="C_plasma"
+                  points={pairsFromSeries(
+                    pbResult.rows.map((row) => row.time),
+                    pbResult.rows.map((row) => row["C_plasma"]),
+                  )}
+                  xLabel="time (h)"
+                  yLabel="C_plasma (mg/L)"
                 />
                 <div className="mt-2 max-h-64 overflow-auto rounded-md border border-[var(--color-border)]">
                   <table className="w-full border-collapse text-[11px]">
@@ -2795,31 +2878,49 @@ export function PKPDPage() {
             {pdResult !== null ? (
               <div className="mt-3">
                 <p className="text-xs text-[var(--color-muted-foreground)]">
-                  e0 {formatValue(pdResult.e0)} · emax {formatValue(pdResult.emax)} ·
+                  sigmoid Emax · e0 {formatValue(pdResult.e0)} · emax {formatValue(pdResult.emax)} ·
                   ec50 {formatValue(pdResult.ec50)} · hill {formatValue(pdResult.hill)} ·{" "}
-                  {pdResult.n_points} points · POST /api/v1/pkpd/pd
+                  {pdResult.n_points} points · concentration (mg/L) → effect (model units) ·
+                  POST /api/v1/pkpd/pd
                 </p>
                 <CurveFigure
-                  points={pdResult.concentration.map((c, i) => ({
-                    x: c,
-                    y: pdResult.effect[i] ?? 0,
-                  }))}
-                  xLabel="concentration"
-                  yLabel="effect"
+                  points={pairsFromSeries(pdResult.concentration, pdResult.effect)}
+                  xLabel="concentration (mg/L)"
+                  yLabel="effect (model units)"
                 />
               </div>
             ) : null}
             {popBody !== null ? (
               <div className="mt-3">
                 <p className="text-xs text-[var(--color-muted-foreground)]">
-                  {popBody.n_subjects} subjects · {popBody.n_times} grid points ·
+                  population simulation · {popBody.n_subjects} subjects · {popBody.n_times} grid points ·
                   seed {popBody.seed} · mean/p5/p95 +{" "}
-                  {popBody.subject_profiles.length} subject profiles
+                  {popBody.subject_profiles.length} subject profiles · time (h) →
+                  concentration (mg/L)
                 </p>
+                {/* part25 Phase 7 — the response's OWN three series over
+                    the response's OWN grid (mean solid, the percentile
+                    bands dashed); never the mutable request-side grid */}
                 <CurveFigure
-                  points={popBody.summary.mean.map((c, i) => ({ x: grid?.[i] ?? i, y: c }))}
-                  xLabel="time"
-                  yLabel="mean concentration"
+                  points={pairsFromSeries(popBody.times, popBody.summary.mean)}
+                  series={[
+                    {
+                      name: "mean",
+                      points: pairsFromSeries(popBody.times, popBody.summary.mean),
+                    },
+                    {
+                      name: "p5",
+                      dashed: true,
+                      points: pairsFromSeries(popBody.times, popBody.summary.p5),
+                    },
+                    {
+                      name: "p95",
+                      dashed: true,
+                      points: pairsFromSeries(popBody.times, popBody.summary.p95),
+                    },
+                  ]}
+                  xLabel="time (h)"
+                  yLabel="concentration (mg/L)"
                 />
                 <div className="mt-2 grid gap-2 md:grid-cols-2">
                   <div className="rounded-md border border-[var(--color-border)] p-3">
@@ -2839,7 +2940,7 @@ export function PKPDPage() {
                         {popBody.summary.mean.map((mean, i) =>
                           i % Math.max(1, Math.floor(popBody.n_times / 12)) === 0 ? (
                             <tr key={i}>
-                              <td>{formatValue(grid?.[i] ?? i)}</td>
+                              <td>{formatValue(popBody.times[i] ?? Number.NaN)}</td>
                               <td className="text-right">
                                 {formatValue(popBody.summary.p5[i])}
                               </td>
@@ -2859,13 +2960,15 @@ export function PKPDPage() {
                     </p>
                     <CurveFigure
                       points={
-                        popBody.subject_profiles[0]?.map((c, i) => ({
-                          x: grid?.[i] ?? i,
-                          y: c,
-                        })) ?? []
+                        popBody.subject_profiles[0] !== undefined
+                          ? pairsFromSeries(
+                              popBody.times,
+                              popBody.subject_profiles[0],
+                            )
+                          : []
                       }
-                      xLabel="time"
-                      yLabel="subject 1 concentration"
+                      xLabel="time (h)"
+                      yLabel="subject 1 concentration (mg/L)"
                       height={160}
                     />
                   </div>
@@ -2954,18 +3057,17 @@ export function PKPDPage() {
                   · {odeResult.n_points} points · POST /api/v1/pkpd/ode
                 </p>
                 <CurveFigure
-                  points={odeResult.times.map((t, i) => ({
-                    x: t,
-                    y:
-                      odeResult.outputs?.[odeResult.nca?.column ?? ""]?.[i] ??
-                      odeResult.profiles[odeResult.states[0] ?? ""]?.[i] ??
-                      Number.NaN,
-                  }))}
-                  xLabel="time"
+                  points={pairsFromSeries(
+                    odeResult.times,
+                    (odeResult.outputs?.[odeResult.nca?.column ?? ""] ??
+                      odeResult.profiles[odeResult.states[0] ?? ""] ??
+                      []).map((v) => (Number.isFinite(v) ? v : Number.NaN)),
+                  )}
+                  xLabel="time (h)"
                   yLabel={
                     odeResult.nca !== null
-                      ? odeResult.nca.column
-                      : (odeResult.states[0] ?? "state")
+                      ? `${odeResult.nca.column} (model units)`
+                      : `${odeResult.states[0] ?? "state"} (model units)`
                   }
                 />
                 {odeResult.nca !== null ? (
@@ -3074,7 +3176,7 @@ export function PKPDPage() {
                   {popBody.summary.mean.map((mean, i) =>
                     i === Math.floor(popBody.n_times / 2) ? (
                       <li key={i}>
-                        the grid midpoint (t = {formatValue(grid?.[i] ?? i)}):
+                        the grid midpoint (t = {formatValue(popBody.times[i] ?? Number.NaN)}):
                         p5 {formatValue(popBody.summary.p5[i])} · mean{" "}
                         {formatValue(mean)} · p95{" "}
                         {formatValue(popBody.summary.p95[i])} — the real
@@ -3732,7 +3834,11 @@ export function PKPDPage() {
                 <p className="text-xs text-[var(--color-muted-foreground)]">
                   the live inline curve (the figure&apos;s own data):
                 </p>
-                <CurveFigure points={activeCurve} xLabel="time" yLabel="concentration" />
+                <CurveFigure
+                  points={activeCurve}
+                  xLabel="time (h)"
+                  yLabel="concentration (mg/L)"
+                />
               </div>
             ) : null}
           </CardContent>

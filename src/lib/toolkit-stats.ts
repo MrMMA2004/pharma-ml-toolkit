@@ -229,7 +229,11 @@
     engine 48, API 25, the drift guard 8, +5 grid_sites doctests; the
     collection also proved the r304-retired playground pair stayed
     out after the rollback's zombie resurrection was swept). */
-export const SHIPPED_TEST_COUNT = 9338;
+/*  r417 re-true (measurement-last): 8,420 tests+api collected live
+    + 937 doctests = 9,357 (+19 = the part25 Phase-7 chart-contract
+    lanes: API 12 + the bridge drift guard 7; the doctests unchanged
+    at 937, run rc=0). */
+export const SHIPPED_TEST_COUNT = 9357;
 
 /*  r366 (the part18 all-phases verification pass, the owner-directed
     firing): the collection re-measured LIVE at the r365 terminal
@@ -404,7 +408,13 @@ export const SHIPPED_TEST_COUNT = 9338;
 /*  r416 re-true (measurement-last): the full vitest run at the r416
     terminal -- 839/839 over 123 files (+20 = the gridSite provenance
     builders + parsers suite). */
-export const SHIPPED_COMPONENT_TEST_COUNT = 839;
+/*  r417 re-true (measurement-last): the consolidated full vitest run
+    at the r417 terminal -- 845/845 over 124 files (+6 = the
+    ConcentrationTimeCharts chart-contract suite; the first run's 2
+    ReceptorFormatLane timeouts decoded as load contention against
+    the concurrent notebook re-exec + pytest legs, the isolated +
+    consolidated re-runs green). */
+export const SHIPPED_COMPONENT_TEST_COUNT = 845;
 
 /*  r366 re-true: the vitest suite re-measured live at the r365
     terminal -- 346/346 over 39 files (54.36s). The r361-era pin 337
@@ -700,7 +710,7 @@ export const SHIPPED_COMPONENT_TEST_COUNT = 839;
     the grid_sites engine module, the three backend test files, the
     gridSite pure lane + its vitest suite, the QA doc, the notebooks
     re-executed at 1.2.284 + the docs-index regen +9 symbols). */
-export const SHIPPED_FILE_COUNT = 2129;  /* r410 re-true (the live terminal fixed point): the retired 277/278 zips swept from the tracked homes, the two homes carrying the shipped v1.2.279 zip (the walk counts 4 zips total: the 279 pair + the ancient tracked 209/210 pair at the toolkit root); the walk replica re-measured twice at the r410 terminal */
+export const SHIPPED_FILE_COUNT = 2134;  /* r417 re-true (measurement-last): the walk replica re-measured twice at the r417 terminal (+5 = the part25 Phase-7 lanes: the chart-contract doc, the stage-4 probe, the two backend test files, the ConcentrationTimeCharts vitest suite; the walk counts 4 zips: the 284 pair + the ancient tracked 209/210 pair at the toolkit root) */
 
 /*  r405 close-out re-true (measurement-last, the same-version re-ship):
     the concurrent-writer session's walk (2,057) ran BEFORE the eight
@@ -1120,7 +1130,7 @@ export const SHIPPED_FILE_COUNT = 2129;  /* r410 re-true (the live terminal fixe
     the three backend test files, the client/pure-lane/page wiring,
     the QA doc + the register/FEATURES/CHANGELOG trues, the notebooks
     re-executed at 1.2.284 + the docs-index regen +9 symbols). */
-export const SHIPPED_SOURCE_LINES = 665231;  /* r410 re-true: the walk replica re-measured at the r410 terminal (+1,112 the G-7/G-9 lanes, the G-8 guard block, the r410 QA/report docs, the notebook re-executions) */
+export const SHIPPED_SOURCE_LINES = 666178;  /* r417 re-true (measurement-last, the terminal AFTER the §7.3 verdict table + the ship): the walk replica re-measured at the r417 terminal (+947 = the part25 Phase-7 chart-contract lanes: the route/client/page corrections, the contract doc, the probe, the three test files + the strengthened tornado stub, the notebooks re-executed at 1.2.285, the QA/worklog/CHANGELOG/FEATURES trues); the pre-§7.3 measurement read 666,172 — the pin trued to the terminal, never the intermediate */
 
 /*  r407 final re-true (measurement-last, the same-version v1.2.276
     re-ship, fourth fixed point = the terminal):

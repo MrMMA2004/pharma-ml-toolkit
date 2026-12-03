@@ -166,6 +166,10 @@ export interface IvBolusResponse {
   readonly c0: number;
   readonly ke: number;
   readonly n_points: number;
+  /** part25 Phase 7 — the chart's OWN X: the exact time grid (h) the
+   * backend evaluated `concentration` on (never the UI's mutable
+   * request-side grid). */
+  readonly times: readonly number[];
   readonly concentration: readonly number[];
 }
 
@@ -175,6 +179,8 @@ export interface BatemanResponse {
   readonly ka: number;
   readonly ke: number;
   readonly n_points: number;
+  /** part25 Phase 7 — the chart's OWN X (time, h). */
+  readonly times: readonly number[];
   readonly concentration: readonly number[];
 }
 
@@ -183,6 +189,8 @@ export interface SuperpositionResponse {
   readonly tau: number;
   readonly n_doses: number;
   readonly n_points: number;
+  /** part25 Phase 7 — the chart's OWN X (time, h). */
+  readonly times: readonly number[];
   readonly concentration: readonly number[];
 }
 
@@ -278,6 +286,11 @@ export interface PopulationBodyView {
   readonly n_subjects: number;
   readonly n_times: number;
   readonly seed: number;
+  /** part25 Phase 7 — the chart's OWN X: the exact time grid (h) the
+   * summary series were computed on. The job lane completes long
+   * after the UI's request-side grid may have been edited, so the
+   * REST relay carries the grid the backend actually used. */
+  readonly times: readonly number[];
   readonly summary: PopulationSummaryView;
   readonly subject_profiles: readonly (readonly number[])[];
 }
@@ -1227,12 +1240,17 @@ export function parseIvBolusResponse(
   if (c0 === null || ke === null || n === null) {
     throw new Error(`${what}: c0/ke/n_points is not a finite number`);
   }
-  return {
-    c0,
-    ke,
-    n_points: n,
-    concentration: numberArray(r["concentration"], `${what} concentration`, 1, 10000),
-  };
+  const times = numberArray(r["times"], `${what} times`, 1, 10000);
+  const concentration = numberArray(
+    r["concentration"], `${what} concentration`, 1, 10000,
+  );
+  if (times.length !== concentration.length) {
+    throw new Error(
+      `${what}: times carries ${times.length} points but concentration ` +
+        `carries ${concentration.length} — the chart draws exact pairs only`,
+    );
+  }
+  return { c0, ke, n_points: n, times, concentration };
 }
 
 /** Narrow a named number-array record (the ODE profiles/outputs). */
@@ -1312,13 +1330,17 @@ export function parseBatemanResponse(
   if (dpv === null || ka === null || ke === null || n === null) {
     throw new Error(`${what}: dose_per_volume/ka/ke/n_points is not finite`);
   }
-  return {
-    dose_per_volume: dpv,
-    ka,
-    ke,
-    n_points: n,
-    concentration: numberArray(r["concentration"], `${what} concentration`, 1, 10000),
-  };
+  const times = numberArray(r["times"], `${what} times`, 1, 10000);
+  const concentration = numberArray(
+    r["concentration"], `${what} concentration`, 1, 10000,
+  );
+  if (times.length !== concentration.length) {
+    throw new Error(
+      `${what}: times carries ${times.length} points but concentration ` +
+        `carries ${concentration.length} — the chart draws exact pairs only`,
+    );
+  }
+  return { dose_per_volume: dpv, ka, ke, n_points: n, times, concentration };
 }
 
 /** Narrow the `POST /superposition` answer. */
@@ -1333,12 +1355,17 @@ export function parseSuperpositionResponse(
   if (tau === null || nd === null || n === null) {
     throw new Error(`${what}: tau/n_doses/n_points is not a finite number`);
   }
-  return {
-    tau,
-    n_doses: nd,
-    n_points: n,
-    concentration: numberArray(r["concentration"], `${what} concentration`, 1, 10000),
-  };
+  const times = numberArray(r["times"], `${what} times`, 1, 10000);
+  const concentration = numberArray(
+    r["concentration"], `${what} concentration`, 1, 10000,
+  );
+  if (times.length !== concentration.length) {
+    throw new Error(
+      `${what}: times carries ${times.length} points but concentration ` +
+        `carries ${concentration.length} — the chart draws exact pairs only`,
+    );
+  }
+  return { tau, n_doses: nd, n_points: n, times, concentration };
 }
 
 /** Narrow the `POST /pbpk` answer. */
@@ -1440,6 +1467,13 @@ export function parsePopulationBody(
       `${what}: summary carries ${mean.length} points, the grid is ${nTimes}`,
     );
   }
+  const times = numberArray(r["times"], `${what} times`, 1, 2000);
+  if (times.length !== nTimes) {
+    throw new Error(
+      `${what}: times carries ${times.length} points, the grid is ` +
+        `${nTimes} — the chart draws exact pairs only`,
+    );
+  }
   const profilesRaw = r["subject_profiles"];
   if (!Array.isArray(profilesRaw)) {
     throw new Error(`${what}: subject_profiles is not an array`);
@@ -1451,6 +1485,7 @@ export function parsePopulationBody(
     n_subjects: nSubjects,
     n_times: nTimes,
     seed,
+    times,
     summary: { mean, p5, p95 },
     subject_profiles: subjectProfiles,
   };
