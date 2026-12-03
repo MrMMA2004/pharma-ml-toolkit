@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pharmaml"
-version = "1.2.287"
+version = "1.2.288"
 description = "Research-oriented Python toolkit for QSAR, pharmaceutical calculations, cheminformatics, and molecular-docking workflows."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -96,6 +96,50 @@ reports = [
     # controlled JPEGs. Importing the toolkit stays dependency-free;
     # only exporting needs it (same contract as matplotlib).
     "Pillow>=10.0",
+]
+# (part25 Phase-12, items 70-72) The evaluated optional extras: each is
+# lazy-imported inside its calling surface, answers the typed
+# DependencyError with its pip hint when absent, and carries its
+# admission gate in ml/dependency_policy.py (the policy module).  None
+# of these may ever migrate into [project.dependencies] (the core
+# stays the six reused foundations of item 69).
+polars = [
+    # item 70: lazy/streaming frames for datasets too large for the
+    # pandas path -- the admission bar is a workload benchmark on a
+    # REAL oversized dataset (the pandas path failing where the lazy
+    # path succeeds), recorded before the surface lands.  Migrating
+    # the toolkit's DataFrames to polars is FORBIDDEN; pandas stays
+    # the table layer everywhere else.  Build size note: the wheel is
+    # ~30 MB installed (the Rust engine, platform-specific).
+    "polars>=1.0,<2",
+]
+numba = [
+    # item 71: JIT-compiled hot loops ONLY -- profiled first, then
+    # benchmarked before/after, never a speculative speedup.  The
+    # first-run JIT compile cost is stated in the surface's docs and
+    # the Windows packaging note (the frozen app warms the cache at
+    # startup).  Already in the release SBOM as a shap runtime
+    # dependency (numba + llvmlite); this extra covers DIRECT toolkit
+    # use.  Build size note: numba + llvmlite add ~80 MB installed.
+    "numba>=0.59,<0.63",
+]
+statsmodels = [
+    # item 72: inferential statistics, diagnostics, GLM, time series --
+    # the admission bar is a statistical surface the scipy-based
+    # modules genuinely lack (a GLM family, an ACF/PACF diagnostic).
+    # The existing scipy surfaces (ml/stats, ml/inferential,
+    # ml/formula) are never rewritten on statsmodels.  Build size
+    # note: ~25 MB installed (patsy + the compiled extensions ride in).
+    "statsmodels>=0.14,<0.16",
+]
+cvxpy = [
+    # item 72: REAL constrained optimization only -- the admission bar
+    # is a workload where scipy.optimize is the wrong tool AND a
+    # recorded solver/license review (the bundled solvers' licenses
+    # checked before the surface ships).  The solver must be
+    # selectable.  Build size note: heavy (~150 MB with the default
+    # solver stack; the review records the minimal set).
+    "cvxpy>=1.4,<2",
 ]
 # Offscreen tests for the retired PySide6 UI; install only when reproducing
 # its legacy test suite. This does not test the React/Tauri frontend or install

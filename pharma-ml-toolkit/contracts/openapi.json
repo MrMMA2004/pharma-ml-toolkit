@@ -2802,6 +2802,149 @@
         "title": "DihedralSelection",
         "type": "object"
       },
+      "DistributionDiagnosticsRequest": {
+        "properties": {
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Params",
+            "type": "object"
+          },
+          "values": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 100000,
+            "minItems": 2,
+            "title": "Values",
+            "type": "array"
+          }
+        },
+        "required": [
+          "kind",
+          "values"
+        ],
+        "title": "DistributionDiagnosticsRequest",
+        "type": "object"
+      },
+      "DistributionEvaluateRequest": {
+        "properties": {
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Params",
+            "type": "object"
+          },
+          "points": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 5000,
+            "minItems": 1,
+            "title": "Points",
+            "type": "array"
+          }
+        },
+        "required": [
+          "kind",
+          "points"
+        ],
+        "title": "DistributionEvaluateRequest",
+        "type": "object"
+      },
+      "DistributionQuantilesRequest": {
+        "properties": {
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Params",
+            "type": "object"
+          },
+          "probabilities": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 5000,
+            "minItems": 1,
+            "title": "Probabilities",
+            "type": "array"
+          }
+        },
+        "required": [
+          "kind",
+          "probabilities"
+        ],
+        "title": "DistributionQuantilesRequest",
+        "type": "object"
+      },
+      "DistributionSampleRequest": {
+        "properties": {
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Params",
+            "type": "object"
+          },
+          "seed": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "size": {
+            "maximum": 100000.0,
+            "minimum": 1.0,
+            "title": "Size",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "size"
+        ],
+        "title": "DistributionSampleRequest",
+        "type": "object"
+      },
+      "DistributionSummaryRequest": {
+        "properties": {
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Params",
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "DistributionSummaryRequest",
+        "type": "object"
+      },
       "DockFigureRequest": {
         "description": "One figure render across the six docking families.\n\nThe family-specific fields ride one request model (the unused\nfields are ignored per family); the summary-frame families take\nthe rows the dock/parse routes answer (``folder`` + the energy\ncolumn vocabulary :func:`plot_energy_distribution` pins), the\ncontact families take the SAME atom-spec rows the ``/contacts``\nroute takes (contacts are recomputed through the REAL\n``compute_contacts`` \u2014 the engine's own empty-map 422 surfaces\nverbatim), and ``receptor-atom-types`` takes the ``atom_types``\nmapping the receptor/prepare report answers.",
         "properties": {
@@ -12807,6 +12950,250 @@
         "summary": "Split Dataset",
         "tags": [
           "datasets"
+        ]
+      }
+    },
+    "/api/v1/distributions": {
+      "get": {
+        "description": "The nine families with their parameters, support and units.",
+        "operationId": "catalog_api_v1_distributions_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Catalog Api V1 Distributions Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Catalog",
+        "tags": [
+          "distributions"
+        ]
+      }
+    },
+    "/api/v1/distributions/diagnostics": {
+      "post": {
+        "description": "A sample against its population: moments + the GOF verdict.",
+        "operationId": "diagnostics_api_v1_distributions_diagnostics_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DistributionDiagnosticsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Diagnostics Api V1 Distributions Diagnostics Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Diagnostics",
+        "tags": [
+          "distributions"
+        ]
+      }
+    },
+    "/api/v1/distributions/evaluate": {
+      "post": {
+        "description": "The density/mass + CDF at caller points (the measure named).",
+        "operationId": "evaluate_api_v1_distributions_evaluate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DistributionEvaluateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Evaluate Api V1 Distributions Evaluate Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Evaluate",
+        "tags": [
+          "distributions"
+        ]
+      }
+    },
+    "/api/v1/distributions/quantiles": {
+      "post": {
+        "description": "The PPF (inverse CDF) at caller probabilities.",
+        "operationId": "quantiles_endpoint_api_v1_distributions_quantiles_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DistributionQuantilesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Quantiles Endpoint Api V1 Distributions Quantiles Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Quantiles Endpoint",
+        "tags": [
+          "distributions"
+        ]
+      }
+    },
+    "/api/v1/distributions/sample": {
+      "post": {
+        "description": "Seeded random variates + the light moment comparison.",
+        "operationId": "sample_api_v1_distributions_sample_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DistributionSampleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Sample Api V1 Distributions Sample Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sample",
+        "tags": [
+          "distributions"
+        ]
+      }
+    },
+    "/api/v1/distributions/summary": {
+      "post": {
+        "description": "The family's moments (honest null where none exist).",
+        "operationId": "summary_api_v1_distributions_summary_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DistributionSummaryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Summary Api V1 Distributions Summary Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Summary",
+        "tags": [
+          "distributions"
         ]
       }
     },

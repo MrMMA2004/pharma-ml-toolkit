@@ -1,3 +1,94 @@
+## [1.2.288] — 2026-12-04 — round 421 (MASTER_PROMPT part25 Phases 12 + 13: the dependency policy — reuse first; the statistical distributions toolbox)
+
+- **Phase 12 — the dependency policy, made executable (items 69-75)**
+  (`pharmaml/ml/dependency_policy.py` + `tests/test_dependency_policy.py`,
+  34 tests): the reuse-first governance the phase text demands, as
+  code. **Item 69** — the six reused foundations (NumPy, pandas,
+  SciPy, scikit-learn, matplotlib, PyTorch) declared with their
+  import-name -> distribution mappings, roles and licenses, each
+  verified importable, versioned, and resolving to EXACTLY ONE
+  installed distribution (the no-duplicate-install proof — a vendored
+  second copy or shadowing fork would show as two providers).
+  **Items 70-72** — the four evaluated optional extras
+  (`polars` for lazy/streaming large data with the migration
+  FORBIDDEN; `numba` for profiled hot loops only, benchmark-gated,
+  with the first-run compile + Windows packaging caveats;
+  `statsmodels` for the inferential/diagnostic surfaces scipy lacks;
+  `cvxpy` for REAL constrained optimization behind a solver/license
+  review) — each declared in `pyproject [project.optional-dependencies]`
+  with its admission gate + scoping rule, and the lazy-import
+  contract enforced: `require_optional_extra` imports inside the
+  calling function and raises the typed `DependencyError` carrying
+  the exact pip command when the wheel is absent (the test simulates
+  absence — never environment-dependent). **Item 73** — arch,
+  PyPortfolioOpt and vectorbt are the forbidden-core list
+  (finance/econometrics domains), scanned across the three durable
+  surfaces (the pyproject core dependencies, the Windows installer
+  requirements, the shipped SBOM) with the scanner proven to CATCH a
+  poisoned fixture. **Item 74** — the existing XGBoost / LightGBM /
+  CatBoost surface reused, never re-installed: the native thread
+  policy (every engine's thread control honours the resolved
+  effective count; `-1` only as the user's explicit choice) + the
+  tiny-fit DLL smoke at one thread per engine (the run is the claim,
+  never the accuracy of a one-round two-row fit; the Windows CI lane
+  is the full DLL matrix). **Item 75** — the five-gate admission
+  checklist every future dependency name must pass (optional extra,
+  lazy import, license/SBOM, measured build size, missing-dependency
+  tests), returned unproven-by-default (an unproven gate is never a
+  pass — the honest-ledger rule).
+- **Phase 13 — the statistical distributions toolbox (items 76-79)**
+  (`pharmaml/ml/distributions.py` + `tests/test_distributions.py`,
+  78 tests + the API family `routes/distributions.py` +
+  `tests/api/test_distributions.py`, 14 tests): the nine families
+  over `scipy.stats` — the continuous **Normal, Student t,
+  Chi-square, F, Uniform, Exponential, Log-normal** (density
+  functions) and the discrete **Binomial, Poisson** (probability
+  masses). **Item 77** — every family carries its honest parameter
+  validation (each invalid shape named: `sigma must be positive`,
+  `binomial.n must be a positive integer`, `poisson.mu (lambda) must
+  be positive`, ...), its exact support, the PDF/PMF, the CDF, the
+  PPF/quantiles and the seeded random variates
+  (`numpy.random.default_rng(seed)`; the `size` parameter is
+  scipy's own name so the binomial family's `n` never collides with
+  the draw count). **Item 78** — the density/mass separation is the
+  API's own shape: every response names its `measure` ("density" or
+  "mass") and carries the family's units/scale statement (the
+  exponential's mean-vs-rate duality; the log-normal's multiplicative
+  reading with the mean always above the median); the property tests
+  prove the PDF integrates to 1 (numerically, all seven continuous
+  families), the PMF sums to exactly 1 (both discrete families), the
+  CDF/PPF round-trips for continuous families and holds the honest
+  step-function inequalities for discrete ones, and the PPF is
+  monotone. **Item 79** — `distribution_summary` (the moments with
+  honest `None` where the family defines none: a t with `df<=1` has
+  NO mean, an F with `dfd<=2` has NO mean — never a silent nan);
+  `sample_diagnostics` (the moment comparison + the goodness-of-fit
+  verdict: Kolmogorov-Smirnov for continuous families, the pooled
+  chi-square for discrete ones with the expected-count rule honoured
+  and an insufficient sample the honest "insufficient" verdict,
+  never a fabricated p-value); `plot_distribution` (the sample
+  histogram against the theoretical curve / the mass stems against
+  the sample frequencies, rendered through the lazy headless layer,
+  byte-reproducible at the path).
+- **The API family** (`/api/v1/distributions`): the catalog (GET) +
+  evaluate / quantiles / sample / summary / diagnostics (POST), the
+  OpenAPI contract re-exported (210 paths / 161 schemas) with the
+  hash-seed instability the `SampleRequest` name collision caused
+  fixed by the unique-prefix rule (`Distribution*Request`), verified
+  stable across repeated exports.
+- **The frontend lane** (`features/ml/DistributionsLane.tsx` + the
+  `services/ml/distributions.ts` client + the vitest suite, 7 tests):
+  the nine-family catalog grouped continuous/discrete, the dynamic
+  parameter inputs with the rules stated, the evaluation table with
+  the density/mass column header painted per family (the item-78
+  separation as the lane's visual language), the PPF quantile line,
+  the seeded sample with its moment comparison + GOF verdict, and the
+  honest "not defined" rendering for missing moments; the backend's
+  422s surface verbatim in the banner.
+- The web console pins re-trued measurement-last; **NO release/tag**
+  (the part25 rule; **v1.2.276 stands**) — 1.2.288 is a dev-only
+  carrier bump.
+
 ## [1.2.287] — 2026-12-05 — round 419 (MASTER_PROMPT part25 Phases 10 + 11: the active Tauri uninstaller's data choice; the navigation/themes/suggested-values/resource-monitor completion)
 
 - **Phase 10 — the uninstaller data policy (items 58-62)**: the

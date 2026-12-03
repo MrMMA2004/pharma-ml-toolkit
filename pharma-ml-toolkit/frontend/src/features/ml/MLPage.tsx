@@ -28,6 +28,7 @@ import {
   ReinforceLane,
   UnsupervisedLearningLane,
 } from "@/features/ml/UnsupervisedLearningLane";
+import { DistributionsLane } from "@/features/ml/DistributionsLane";
 import { RunLineage } from "@/components/runs/RunLineage";
 import { ModelRegistry } from "@/components/registry/ModelRegistry";
 import {
@@ -9442,6 +9443,12 @@ export function MLPage() {
         backend through the generated-contract clients. */}
       <UnsupervisedLearningLane selected={selected} />
       <ReinforceLane />
+
+      {/* part25 Phase 13 — the statistical distributions lane (the
+        nine scipy-backed families over /api/v1/distributions): the
+        density/mass + CDF evaluation, the PPF quantiles, the seeded
+        sampling with its goodness-of-fit diagnostics. */}
+      <DistributionsLane />
     </div>
   );
 }

@@ -21,6 +21,7 @@ from . import (
     chemistry,
     database,
     datasets,
+    distributions,
     dl,
     docking,
     drugresponse,
@@ -68,6 +69,7 @@ api_router.include_router(jobs.router)
 api_router.include_router(amr.router)
 api_router.include_router(chemistry.router)
 api_router.include_router(datasets.router)
+api_router.include_router(distributions.router)
 api_router.include_router(ml.router)
 api_router.include_router(artifacts.router)
 api_router.include_router(dl.router)
