@@ -20683,3 +20683,5 @@ This entry + the counter 208 → 209 ride the R416 commit.
 **THE RESUME MAP (next round, part25 Phase 8 — per-workflow visualization and real download)**: result cards under their producing calculations; the generic Visualization keeps only unowned/cross-workflow charts; every artifact carries run/job + dataset/model + filename + MIME + size + SHA-256 + timestamp; after bytes + digest verification a REAL browser download or Tauri save dialog (status text is not a download); filename sanitize, object-URL revoke, mismatch failure, audit log; end-to-end click-to-file tests. The pen-test verdict rides again.
 
 This entry + the counter 209 → 210 ride the R417 commit.
+
+**THE R417 CLOSE-OUT (live GitHub API, after the push `a2c383ff`)**: the CI run **47077900531 completed success** + the Push-on-main lane **47077900306 completed success** + both dependabot graph runs green — the round's push is fully closed. **The pen-test 47050352463 still in_progress = NOT TESTED** (the standing verdict; every completed predecessor cancelled). Tree clean, HEAD == origin/main == a2c383ff.
