@@ -180,7 +180,7 @@ re-exec at 1.2.287 double-forked (their verdicts in §5).
   root-node_modules zustand reap — both repaired in-round and
   re-verified: the freshness test green on the re-run after the
   notebook re-exec completed; the zustand resolution restored via the
-  ancestor-level `/home/z/node_modules` install after the sandbox
+  ancestor-level `~/node_modules` install after the sandbox
   reaper proved to delete the project-root node_modules contents
   within 10 s while leaving empty dirs — the r412 lesson sharpened).
 - **The notebooks**: re-executed at 1.2.287, stripped, the variants
@@ -194,13 +194,29 @@ re-exec at 1.2.287 double-forked (their verdicts in §5).
 ## 6. The ship
 
 The carrier bump **1.2.286 → 1.2.287**; the shipped
-`pharma-ml-toolkit-v1.2.287.zip` = **31,028,870 B sha256
-`251a7c498c9967cc71a6b8a87df270fef3e6598555bf12f36f992032bfb3add1`**,
-six homes byte-identical (the root dist-archive recreated after the
+`pharma-ml-toolkit-v1.2.287.zip` = **31,030,082 B** — six homes
+byte-identical (the root dist-archive recreated after the
 rollback wipe — the ship script's first pass caught the missing home
 loudly, the MISMATCH repaired in-round). The offsite honestly at
 **3 zips** (the ancient tracked 209/210 pair + the 287 — the
 pre-rollback 13-zip history was lost with the sandbox rollback, and
 this round's sweep consumed the rollback-resurrected old zips; nothing
-is padded to pretend otherwise). **NO release/tag** (the part25 rule;
-**v1.2.276 stands**).
+is padded to pretend otherwise). The full sha256 of the shipped bytes
+lives in the round's worklog + the counter — **outside this archive**,
+per the self-reference rule (a sha claimed inside its own container
+can never converge: writing the digest changes the bytes the digest
+names; this doc therefore carries the size — which converges at fixed
+width — and defers the digest). **The re-ship (the close-out's own
+truthing)**: the firing's first ship (31,028,870 B, sha `251a7c49…`
+in the worklog) rode the pre-§5/§6 tree — the docs it zipped were
+older than the ones it committed seconds later — and its six published
+copies were then deliberately removed by the CONCURRENT 2h-sync
+firing's close-out (its own rebuild was first REFUSED by the builder's
+overwrite guard against the stale 17:32Z artifact, the six copies were
+removed as pre-terminal, its second attempt was stopped by the leak
+gate on the results doc's home-absolute node_modules mention (the same
+`~/node_modules` form this paragraph itself must use) — and its third built the
+terminal-tree bytes above); the re-ship is the shipped bytes above, the
+claims trued to the measurement (the walk re-verified 2,160 files /
+670,370 lines at the same terminal). **NO
+release/tag** (the part25 rule; **v1.2.276 stands**).
