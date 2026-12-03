@@ -32,6 +32,16 @@ data/
 !tests/data/
 !tests/data/**
 artifacts/
+# ...except the frontend's source dirs (the bare `artifacts/` rule
+# above would otherwise swallow src/components/artifacts/ and
+# src/services/artifacts/ at any depth — the r418 CI build caught the
+# untracked component: the checkout lacked WorkflowArtifactsCard while
+# the local tree had it; the negations below re-include both, the
+# data/ fixtures' own convention mirrored).
+!frontend/src/components/artifacts/
+!frontend/src/components/artifacts/**
+!frontend/src/services/artifacts/
+!frontend/src/services/artifacts/**
 *.joblib
 *.xlsx
 
