@@ -157,15 +157,15 @@ escape precedent; tsc 0).
   family 14 + the two module doctests).
 - The vitest: **909 over 131 files** (+7, the DistributionsLane
   suite).
-- The census walk replica at the terminal: **2,170 files / 673,768
+- The census walk replica at the terminal: **2,170 files / 673,782
   lines** (measured after every tree change landed; the same-width
   rule held for the §6 size truthing below).
 
 ## 6. The ship
 
 The carrier bump **1.2.287 → 1.2.288**; the shipped
-`pharma-ml-toolkit-v1.2.288.zip` = **31,080,475 B** — six homes
-byte-identical and the offsite (the 288 joining the 285/286 survivors,
+`pharma-ml-toolkit-v1.2.288.zip` = **31,082,018 B** — six homes
+byte-identical + the offsite (the 288 joining the 285/286 survivors,
 nothing padded). The full sha256 of the shipped bytes lives in the
 round's worklog + the counter — outside this archive, per the
 self-reference rule (a sha claimed inside its own container can
