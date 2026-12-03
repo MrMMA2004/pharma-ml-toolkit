@@ -110,3 +110,26 @@ tqdm==4.67.1
 #                         # verified alternative dark provider (via qtpy)
 # pytest-qt==4.5.0
 #                         # GUI test harness (qapp/qtbot fixtures)
+
+# (part25 Phase-12, items 70-72) The evaluated optional extras — the
+# dependency-policy admission gates (ml/dependency_policy.py) govern
+# their use: polars lazy/streaming large data ONLY (the DataFrame
+# migration is forbidden); numba for profiled hot loops only, after
+# the before/after benchmark (numba + llvmlite already ride the
+# release SBOM as shap runtime dependencies — this pin covers DIRECT
+# toolkit use); statsmodels for the inferential/diagnostic surfaces
+# scipy lacks; cvxpy for REAL constrained optimization behind a
+# solver/license review. polars/cvxpy are declared-not-exercised: no
+# workload has passed its admission gate yet, so their pins carry the
+# pyproject range floors (the honest state, recorded in the r421 QA
+# doc):
+# polars: the pyproject range FLOOR as the pin (declared-not-
+# exercised: no workload has passed the admission gate; not runtime-
+# verified on this stack):
+# polars==1.0.0
+# numba==0.61.0
+# statsmodels==0.14.5
+# cvxpy: the pyproject range FLOOR as the pin (declared-not-exercised:
+# the solver/license review is the admission gate; not runtime-
+# verified on this stack):
+# cvxpy==1.4.0
