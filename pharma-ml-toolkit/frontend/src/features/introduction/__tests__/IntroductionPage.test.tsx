@@ -113,6 +113,7 @@ const BACKUP_ARTIFACT: ArtifactView = {
   sha256: "c".repeat(64),
   created_at: "2026-12-02T09:00:00Z",
   meta: {},
+  provenance: {},
   download_url: "/api/v1/artifacts/art-backup-0001/download",
 };
 

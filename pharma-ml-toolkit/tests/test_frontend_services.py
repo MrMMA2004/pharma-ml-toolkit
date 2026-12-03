@@ -287,6 +287,12 @@ def test_dataset_rest_surface_covered() -> None:
         # DS-5 (r388): the pIC50 endpoint-preparation lane — the
         # potency-target verb over the REAL prepare_pic50_dataset engine
         "/api/v1/datasets/{dataset_id}/endpoint": {"POST"},
+        # part25 Phase 9 — the managed bulk lifecycle: the trash view,
+        # the dependency preview, and the bulk delete/restore pair
+        "/api/v1/datasets/trash": {"GET"},
+        "/api/v1/datasets/bulk-delete": {"POST"},
+        "/api/v1/datasets/bulk-restore": {"POST"},
+        "/api/v1/datasets/{dataset_id}/dependencies": {"GET"},
     }
     assert backend == expected | quality_lane, (
         f"the backend dataset routes moved: {backend}"

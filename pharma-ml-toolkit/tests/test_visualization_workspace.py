@@ -367,9 +367,18 @@ def test_cross_workspace_outputs_ride_the_shared_registry() -> None:
     page = _read(FEATURES / "visualization" / "VisualizationPage.tsx")
     client = _read(SERVICES / "visualization" / "client.ts")
     artifacts_client = _read(SERVICES / "artifacts" / "client.ts")
-    assert re.search(r"artifactsApi\s*\.\s*list\(\)", page) is not None, (
-        "the page stopped reading the session's artifact registry"
-    )
+    # part25 Phase 8 trued the call: the page still rides the SHARED
+    # registry client, now with the ownership filter (the generic
+    # surface keeps only the UNOWNED artifacts; the owned ones live
+    # under their producing workflows' result cards)
+    assert (
+        re.search(r"artifactsApi\s*\.\s*list\(\)", page) is not None
+        or re.search(
+            r"artifactsApi\s*\.\s*list\(\s*\{\s*unowned:\s*true\s*\}\s*\)",
+            page,
+        )
+        is not None
+    ), "the page stopped reading the session's artifact registry"
     assert "/api/v1/artifacts" not in client, (
         "the visualization client re-declared the registry lane — the "
         "artifacts client owns it"
@@ -377,10 +386,12 @@ def test_cross_workspace_outputs_ride_the_shared_registry() -> None:
     assert "/api/v1/artifacts" in artifacts_client, (
         "the shared artifacts client lost its registry lane"
     )
-    # the page states the cross-workspace provenance honestly
-    assert "outputs other workspaces" in page or "other workspaces" in page, (
-        "the page lost its cross-workspace provenance note"
-    )
+    # the page states the cross-workflow ownership honestly
+    assert (
+        "other workspaces" in page
+        or "producing workflows" in page
+        or "workflow-owned artifacts" in page
+    ), "the page lost its cross-workflow provenance note"
 
 
 def test_export_rides_the_rows_table_lane() -> None:
@@ -461,6 +472,10 @@ def test_stage_order_matches_the_spec_chain() -> None:
         "Generate",
         "Inspect",
         "Filter/Compare",
+        # part25 Phase 8 — the ownership rule's other half: the
+        # cross-workflow rollup (the generic surface compares the
+        # workflow-owned outputs it does NOT own)
+        "Cross-workflow",
         "Export",
     ]
     assert titles == expected, f"the §11.8 stage order drifted: {titles}"

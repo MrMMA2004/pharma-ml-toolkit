@@ -42,7 +42,37 @@ export interface ArtifactView {
   readonly sha256: string;
   readonly created_at: string;
   readonly meta: Readonly<Record<string, unknown>>;
+  /**
+   * part25 Phase 8 — the structured ownership block: the producing
+   * workflow (`null`/absent = unowned) + the run/job/dataset/model
+   * references (all optional strings).
+   */
+  readonly provenance: Readonly<Record<string, unknown>>;
   readonly download_url: string;
+}
+
+/**
+ * The ownership filters (part25 Phase 8): `unowned` serves the
+ * generic Visualization surface; `workflow` / the references narrow
+ * to one producing calculation (the workflow result cards).
+ */
+export interface ArtifactListFilters {
+  readonly workflow?: string;
+  readonly run_id?: string;
+  readonly job_id?: string;
+  readonly dataset_id?: string;
+  readonly model_id?: string;
+  readonly unowned?: boolean;
+  readonly limit?: number;
+}
+
+/** One row of the cross-workflow rollup (`/artifacts/workflow-summary`). */
+export interface WorkflowSummaryRow {
+  readonly workflow: string | null;
+  readonly count: number;
+  readonly kinds: Readonly<Record<string, number>>;
+  readonly total_bytes: number;
+  readonly newest_created_at: string | null;
 }
 
 interface ArtifactsResponse {
@@ -105,6 +135,17 @@ function _meta(raw: unknown, label: string): Readonly<Record<string, unknown>> {
   return value as Readonly<Record<string, unknown>>;
 }
 
+function _provenance(
+  raw: unknown,
+  label: string,
+): Readonly<Record<string, unknown>> {
+  const value = _field(raw, "provenance", label);
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new Error(`${label}.provenance is not an object`);
+  }
+  return value as Readonly<Record<string, unknown>>;
+}
+
 /**
  * Narrow one untrusted payload to `ArtifactView` (§8.1: runtime
  * validation — the label names the lane in the thrown error).
@@ -119,8 +160,26 @@ export function parseArtifactView(raw: unknown, label: string): ArtifactView {
     sha256: _string(raw, "sha256", label),
     created_at: _string(raw, "created_at", label),
     meta: _meta(raw, label),
+    provenance: _provenance(raw, label),
     download_url: _string(raw, "download_url", label),
   };
+}
+
+/** Build the query string for the ownership filters ("" when none). */
+function _filterQuery(filters?: ArtifactListFilters): string {
+  if (filters === undefined) {
+    return "";
+  }
+  const params = new URLSearchParams();
+  if (filters.workflow !== undefined) params.set("workflow", filters.workflow);
+  if (filters.run_id !== undefined) params.set("run_id", filters.run_id);
+  if (filters.job_id !== undefined) params.set("job_id", filters.job_id);
+  if (filters.dataset_id !== undefined) params.set("dataset_id", filters.dataset_id);
+  if (filters.model_id !== undefined) params.set("model_id", filters.model_id);
+  if (filters.unowned === true) params.set("unowned", "true");
+  if (filters.limit !== undefined) params.set("limit", String(filters.limit));
+  const query = params.toString();
+  return query === "" ? "" : `?${query}`;
 }
 
 async function _sha256Hex(buffer: ArrayBuffer): Promise<string> {
@@ -134,13 +193,57 @@ async function _sha256Hex(buffer: ArrayBuffer): Promise<string> {
 }
 
 export const artifactsApi = {
-  /** `GET /api/v1/artifacts` — the session's registry (newest-first). */
-  async list(): Promise<readonly ArtifactView[]> {
-    const raw = await api.get<ArtifactsResponse>("/api/v1/artifacts");
+  /**
+   * `GET /api/v1/artifacts` — the session's registry (newest-first),
+   * with the part25 Phase-8 ownership filters: no filters = the whole
+   * registry (the legacy behavior); `{unowned: true}` = the generic
+   * Visualization surface; `{workflow}` / references = one producing
+   * calculation's result card.
+   */
+  async list(filters?: ArtifactListFilters): Promise<readonly ArtifactView[]> {
+    const raw = await api.get<ArtifactsResponse>(
+      `/api/v1/artifacts${_filterQuery(filters)}`,
+    );
     const items = _field(raw, "artifacts", "the artifact registry") as unknown[];
     return items.map((item, index) =>
       parseArtifactView(item, `the registry's row ${index}`),
     );
+  },
+
+  /**
+   * `GET /api/v1/artifacts/workflow-summary` — the cross-workflow
+   * rollup (the generic Visualization's comparison lane): per family,
+   * the count / kinds / bytes / newest timestamp; unowned rolls up
+   * under `workflow: null`.
+   */
+  async workflowSummary(): Promise<readonly WorkflowSummaryRow[]> {
+    const raw = await api.get<unknown>(
+      "/api/v1/artifacts/workflow-summary",
+    );
+    const rows = _field(
+      raw,
+      "workflows",
+      "the workflow summary",
+    ) as unknown[];
+    return rows.map((row, index) => {
+      const workflow = _field(row, "workflow", `the summary row ${index}`);
+      if (workflow !== null && typeof workflow !== "string") {
+        throw new Error(`the summary row ${index}.workflow is not a string`);
+      }
+      return {
+        workflow,
+        count: _number(row, "count", `the summary row ${index}`),
+        kinds: _meta(row, `the summary row ${index}`) as Readonly<
+          Record<string, number>
+        >,
+        total_bytes: _number(row, "total_bytes", `the summary row ${index}`),
+        newest_created_at:
+          _field(row, "newest_created_at", `the summary row ${index}`) ===
+          null
+            ? null
+            : _string(row, "newest_created_at", `the summary row ${index}`),
+      };
+    });
   },
 
   /** `GET /api/v1/artifacts/{artifact_id}` — one registry row. */

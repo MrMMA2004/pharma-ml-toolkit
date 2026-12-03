@@ -26,6 +26,7 @@ import { ApiError } from "@/services/api/client";
 import {
   artifactsApi,
   type ArtifactView,
+  type WorkflowSummaryRow,
 } from "@/services/artifacts/client";
 import { getEventStream } from "@/services/websocket/client";
 import { PlotlyFigure, type PlotLayout, type PlotTrace } from "@/components/charts/PlotlyFigure";
@@ -692,6 +693,10 @@ export function VisualizationPage() {
   // stage 1: the source lanes
   const [registry, setRegistry] = useState<readonly ArtifactView[] | null>(null);
   const [registryError, setRegistryError] = useState<string | null>(null);
+  // part25 Phase 8 — the cross-workflow rollup (the comparison lane)
+  const [workflowSummary, setWorkflowSummary] = useState<
+    readonly WorkflowSummaryRow[]
+  >([]);
   const [selectedArtifact, setSelectedArtifact] = useState<ArtifactView | null>(null);
   const [selectedDigest, setSelectedDigest] = useState<string | null>(null);
   // part17 §3.2 (the G1 lane) — the view/delete consumers the
@@ -801,13 +806,21 @@ export function VisualizationPage() {
   const [generated, setGenerated] = useState<readonly ArtifactView[]>([]);
   const [digests, setDigests] = useState<Record<string, string | null>>({});
 
-  // stage 1: the registry fetch (the cross-workspace outputs)
+  // stage 1: the registry fetch — part25 Phase 8's ownership rule:
+  // the GENERIC visualization keeps only the UNOWNED artifacts (the
+  // Image Lab's own outputs + the raw artifacts surface); the
+  // workflow-owned outputs live under their producing workflows'
+  // result cards, and the cross-workflow rollup below compares them.
   const refreshRegistry = useCallback(() => {
     setRegistryError(null);
     artifactsApi
-      .list()
+      .list({ unowned: true })
       .then((items) => setRegistry(items))
       .catch((error) => setRegistryError(describeError(error)));
+    artifactsApi
+      .workflowSummary()
+      .then((rows) => setWorkflowSummary(rows))
+      .catch(() => setWorkflowSummary([]));
   }, []);
   useEffect(() => {
     refreshRegistry();
@@ -2498,9 +2511,80 @@ export function VisualizationPage() {
         </Card>
       </StageHeader>
 
-      {/* stage 7: Export */}
+      {/* part25 Phase 8 — the cross-workflow comparison (the other
+          half of the generic surface's ownership rule) */}
       <StageHeader
         index={7}
+        title="Cross-workflow"
+        hint="the rollup of every workflow's artifacts — the outputs this page does NOT own"
+        icon={<Columns2 className="h-4 w-4 text-[var(--color-muted-foreground)]" />}
+      >
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Cross-workflow comparison</CardTitle>
+            <CardDescription>
+              Workflow-owned artifacts live under their producing
+              workflows&apos; result cards (the ML, deep-learning,
+              docking and MD pages); this rollup compares them across
+              families. Unowned artifacts (this page&apos;s own
+              outputs) roll up under &quot;unowned&quot;.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {workflowSummary.length === 0 ? (
+              <p className="text-xs text-[var(--color-muted-foreground)]">
+                no workflow-owned artifacts yet — train a model, run a
+                dock or load a trajectory, and its outputs appear in
+                that workflow&apos;s card and in this rollup.
+              </p>
+            ) : (
+              <div className="max-h-72 overflow-y-auto">
+                <table className="w-full text-xs">
+                  <caption className="sr-only">
+                    The cross-workflow artifact rollup
+                  </caption>
+                  <thead>
+                    <tr className="border-b text-left text-[var(--color-muted-foreground)]">
+                      <th scope="col" className="py-2 pr-2 font-medium">Workflow</th>
+                      <th scope="col" className="py-2 pr-2 font-medium">Artifacts</th>
+                      <th scope="col" className="py-2 pr-2 font-medium">Kinds</th>
+                      <th scope="col" className="py-2 pr-2 font-medium">Bytes</th>
+                      <th scope="col" className="py-2 pr-2 font-medium">Newest</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {workflowSummary.map((row) => (
+                      <tr key={row.workflow ?? "unowned"} className="border-b">
+                        <td className="py-2 pr-2 font-mono">
+                          {row.workflow ?? "unowned (this page)"}
+                        </td>
+                        <td className="py-2 pr-2">{row.count}</td>
+                        <td className="py-2 pr-2">
+                          {Object.entries(row.kinds)
+                            .map(([kind, n]) => `${kind} ×${n}`)
+                            .join(", ")}
+                        </td>
+                        <td className="py-2 pr-2 whitespace-nowrap">
+                          {(row.total_bytes / 1024).toFixed(1)} KiB
+                        </td>
+                        <td className="py-2 pr-2 whitespace-nowrap">
+                          {row.newest_created_at === null
+                            ? "—"
+                            : row.newest_created_at.slice(0, 19).replace("T", " ")}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </StageHeader>
+
+      {/* stage 8: Export */}
+      <StageHeader
+        index={8}
         title="Export"
         hint="the digest-verified download lane + the rows-based table export"
         icon={<ArrowDownToLine className="h-4 w-4 text-[var(--color-muted-foreground)]" />}

@@ -72,6 +72,7 @@ import {
 } from "@/services/dl/client";
 import type { components } from "@/types/api.d";
 
+import { WorkflowArtifactsCard } from "@/components/artifacts/WorkflowArtifactsCard";
 /**
  * The Deep Learning workspace — part11 §11.3's complete sequential
  * workflow:
@@ -5006,6 +5007,10 @@ function CnnModelCard({ result }: { result: CnnTrainResult }) {
           ? ` · classes ${result.classes.map((c) => formatValue(c)).join(" / ")}`
           : ""}
       </p>
+      {/* part25 Phase 8 — the workflow's own artifacts under the
+          workflow (the ownership rule: this card, not the generic
+          Visualization, owns the dl-tagged outputs) */}
+      <WorkflowArtifactsCard workflow="dl" title="Deep-learning workflow artifacts" />
     </div>
   );
 }

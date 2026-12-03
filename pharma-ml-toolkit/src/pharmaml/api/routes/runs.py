@@ -14,10 +14,11 @@ heterogeneous runs are refused, never coerced).
 from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException, Request
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from pharmaml.ml.provenance import card_from_environment
 
+from ..audit import AuditStore
 from ..runs import MAX_COMPARE_RUNS, compare_run_records, training_result_config
 
 __all__ = ["router"]
@@ -25,6 +26,10 @@ __all__ = ["router"]
 router = APIRouter(prefix="/runs", tags=["runs"])
 
 _STATUSES = ("completed", "failed", "cancelled")
+
+#: part25 Phase 9 — the bulk lane's per-request bound (the datasets
+#: route's own cap, mirrored).
+MAX_BULK_RUN_IDS = 100
 
 
 class RunComparisonRequest(BaseModel):
@@ -65,6 +70,152 @@ def list_runs(
         limit=limit,
     )
     return {"runs": summaries, "count": len(summaries)}
+
+
+# ----------------------------------------------------------------------
+# part25 Phase 9 — the analysis-result lifecycle (soft delete / trash
+# / restore / the two-step purge) + the dependency preview.
+# ----------------------------------------------------------------------
+
+
+class BulkRunDeleteRequest(BaseModel):
+    """The analysis-result bulk delete (the datasets' contract,
+    mirrored): ``soft`` to trash, ``purge`` (second-confirmed) for
+    the permanent removal of TRASHED runs."""
+
+    run_ids: list[str] = Field(min_length=1, max_length=MAX_BULK_RUN_IDS)
+    mode: str = "soft"
+    confirm_purge: bool = False
+
+    @field_validator("mode")
+    @classmethod
+    def _mode(cls, v: str) -> str:
+        if v not in ("soft", "purge"):
+            raise ValueError("mode must be 'soft' or 'purge'")
+        return v
+
+
+class BulkRunRestoreRequest(BaseModel):
+    run_ids: list[str] = Field(min_length=1, max_length=MAX_BULK_RUN_IDS)
+
+
+def _run_dependencies(request: Request, view: dict) -> dict:
+    """What one run references and therefore SURVIVES its deletion:
+    the model artifact (an independent copy in the artifact
+    registry), the job history, the dataset.  Nothing cascades."""
+    model_artifact = view.get("model_artifact") or {}
+    artifact_id = model_artifact.get("artifact_id")
+    artifact = (
+        request.app.state.artifact_store.get(artifact_id)
+        if artifact_id
+        else None
+    )
+    return {
+        "model_artifact": (
+            {
+                "artifact_id": artifact_id,
+                "filename": artifact.filename if artifact else None,
+                "still_registered": artifact is not None,
+            }
+            if artifact_id
+            else None
+        ),
+        "job_id": view.get("job_id"),
+        "dataset_id": (view.get("dataset") or {}).get("dataset_id"),
+        "cascade_policy": (
+            "deleting this run never deletes the model artifact, the "
+            "job history or the dataset — the references stay honest"
+        ),
+    }
+
+
+@router.get("/trash")
+def list_run_trash(request: Request) -> dict:
+    """The trashed analysis results (restorable)."""
+    store = request.app.state.run_store
+    items = store.list_trash()
+    return {"runs": items, "count": len(items)}
+
+
+@router.post("/bulk-delete")
+def bulk_delete_runs(req: BulkRunDeleteRequest, request: Request) -> dict:
+    """The validated, idempotent, per-ID-outcome analysis-result
+    bulk delete (duplicates collapsed + reported; unknown IDs in the
+    per-ID outcomes; every action audited; nothing cascades)."""
+    if req.mode == "purge" and not req.confirm_purge:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "the permanent purge requires the explicit second "
+                "confirmation (confirm_purge=true)"
+            ),
+        )
+    store = request.app.state.run_store
+    audit: AuditStore = request.app.state.audit_store
+    seen: dict[str, int] = {}
+    for run_id in req.run_ids:
+        seen[run_id] = seen.get(run_id, 0) + 1
+    duplicates = sorted(k for k, n in seen.items() if n > 1)
+    unique_ids = list(seen.keys())
+    dependencies = {
+        run_id: _run_dependencies(request, view)
+        for run_id in unique_ids
+        if (view := store.get_any(run_id)) is not None
+    }
+    action = "soft_delete" if req.mode == "soft" else "purge"
+    outcomes = store.bulk_lifecycle(unique_ids, action)
+    for row in outcomes:
+        audit.record(
+            f"run.{req.mode}_delete",
+            "run",
+            row["run_id"],
+            detail={
+                "outcome": row["outcome"],
+                "mode": req.mode,
+                "dependencies": dependencies.get(row["run_id"]),
+            },
+        )
+    counts: dict[str, int] = {}
+    for row in outcomes:
+        counts[row["outcome"]] = counts.get(row["outcome"], 0) + 1
+    return {
+        "action": "bulk-delete",
+        "mode": req.mode,
+        "outcomes": outcomes,
+        "duplicates": duplicates,
+        "summary": counts,
+        "dependencies": dependencies,
+    }
+
+
+@router.post("/bulk-restore")
+def bulk_restore_runs(req: BulkRunRestoreRequest, request: Request) -> dict:
+    """The undo lane for analysis results (idempotent, per-ID
+    outcomes, audited)."""
+    store = request.app.state.run_store
+    audit: AuditStore = request.app.state.audit_store
+    seen: dict[str, int] = {}
+    for run_id in req.run_ids:
+        seen[run_id] = seen.get(run_id, 0) + 1
+    duplicates = sorted(k for k, n in seen.items() if n > 1)
+    unique_ids = list(seen.keys())
+    outcomes = store.bulk_lifecycle(unique_ids, "restore")
+    for row in outcomes:
+        audit.record(
+            "run.restore",
+            "run",
+            row["run_id"],
+            detail={"outcome": row["outcome"]},
+        )
+    counts: dict[str, int] = {}
+    for row in outcomes:
+        counts[row["outcome"]] = counts.get(row["outcome"], 0) + 1
+    return {
+        "action": "bulk-restore",
+        "outcomes": outcomes,
+        "duplicates": duplicates,
+        "summary": counts,
+    }
 
 
 @router.get("/{run_id}")

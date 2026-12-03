@@ -123,6 +123,7 @@ const EXPORT_ARTIFACT = {
   sha256: "0f0f0f0f0f0f0f0f",
   created_at: "2025-06-01T10:01:00+00:00",
   meta: {},
+  provenance: {},
   download_url: "/api/v1/artifacts/art-20250601-0001/download",
 };
 

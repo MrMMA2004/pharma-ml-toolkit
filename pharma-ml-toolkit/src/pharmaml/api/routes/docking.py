@@ -493,6 +493,7 @@ def receptor_prepare(req: ReceptorPrepareRequest, request: Request) -> dict:
             "bad_residue_atoms": dict(report.bad_residue_atoms),
             "bad_residues_near_site": list(report.bad_residues_near_site),
         },
+        provenance={"workflow": "docking"},
     )
     return {"report": json_safe(payload), "artifact": record.view()}
 
@@ -515,6 +516,7 @@ def ligand_pdbqt(req: LigandPdbqtRequest, request: Request) -> dict:
         content_type="text/plain; charset=utf-8",
         data=data,
         meta={"smiles": req.smiles, "seed": req.seed},
+        provenance={"workflow": "docking"},
     )
     return {
         "smiles": req.smiles,
@@ -761,6 +763,7 @@ async def import_structures(
                 "filename": name,
                 "size_bytes": len(data),
             },
+            provenance={"workflow": "docking"},
         )
         cleaned_record = store.register(
             kind="receptor-pdbqt",
@@ -774,6 +777,7 @@ async def import_structures(
                 "mode": report.mode,
                 "imported_from_artifact_id": original.artifact_id,
             },
+            provenance={"workflow": "docking"},
         )
         receptor_payload = {
             "report": json_safe(payload),
@@ -817,6 +821,7 @@ async def import_structures(
                 "n_molecules": len(smiles),
                 "n_rejected": len(rejected),
             },
+            provenance={"workflow": "docking"},
         )
         ligand_payload = {
             "smiles": smiles,
@@ -1138,6 +1143,7 @@ def docking_figure(family: str, req: DockFigureRequest, request: Request) -> dic
             "dpi": req.dpi,
             "export_warnings": list(result.warnings or []),
         },
+        provenance={"workflow": "docking"},
     )
     return {"family": family, "artifact": record.view()}
 

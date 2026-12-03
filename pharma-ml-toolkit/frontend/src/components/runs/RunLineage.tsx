@@ -29,6 +29,7 @@ import {
 } from "react";
 import { History, LoaderCircle, RotateCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { BulkActionBar, type BulkResults } from "@/components/datasets/BulkActionBar";
 import {
   Card,
   CardContent,
@@ -292,6 +293,15 @@ export function RunLineage({ className }: RunLineageProps) {
   const [details, setDetails] = useState<Readonly<Record<string, ExperimentRun>>>({});
   const [detailBusyRunId, setDetailBusyRunId] = useState<string | null>(null);
   const [detailError, setDetailError] = useState<string | null>(null);
+  // part25 Phase 9 — the analysis-result lifecycle (the checkbox
+  // selection + the trash-first flow, the datasets' convention)
+  const [bulkSelected, setBulkSelected] = useState<readonly string[]>([]);
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkError, setBulkError] = useState<string | null>(null);
+  const [bulkResults, setBulkResults] = useState<BulkResults | null>(null);
+  const [trash, setTrash] = useState<readonly RunSummary[]>([]);
+  const [trashSelected, setTrashSelected] = useState<readonly string[]>([]);
+  const [trashMode, setTrashMode] = useState<"restore" | "purge">("restore");
 
   const refresh = useCallback(async () => {
     setBusy(true);
@@ -304,6 +314,11 @@ export function RunLineage({ className }: RunLineageProps) {
       setError(describeError(err));
     } finally {
       setBusy(false);
+    }
+    try {
+      setTrash(await runsApi.trash());
+    } catch {
+      setTrash([]);
     }
   }, []);
 
@@ -335,6 +350,68 @@ export function RunLineage({ className }: RunLineageProps) {
       }
     },
     [openRunId, details],
+  );
+
+  // part25 Phase 9 — the bulk lifecycle handlers
+  const toggleBulkRow = useCallback((runId: string) => {
+    setBulkSelected((prev) =>
+      prev.includes(runId) ? prev.filter((id) => id !== runId) : [...prev, runId],
+    );
+  }, []);
+
+  const toggleTrashRow = useCallback((runId: string) => {
+    setTrashSelected((prev) =>
+      prev.includes(runId) ? prev.filter((id) => id !== runId) : [...prev, runId],
+    );
+  }, []);
+
+  const confirmBulk = useCallback(
+    async (action: "delete" | "restore" | "purge") => {
+      setBulkBusy(true);
+      setBulkError(null);
+      setBulkResults(null);
+      try {
+        if (action === "delete") {
+          const response = await runsApi.bulkDelete(bulkSelected, "soft");
+          setBulkResults({
+            action: "bulk-delete (trash)",
+            mode: "soft",
+            outcomes: response.outcomes.map((row) => ({
+              id: row.run_id,
+              outcome: row.outcome,
+            })),
+            duplicates: response.duplicates,
+            summary: response.summary,
+          });
+          if (openRunId !== null && bulkSelected.includes(openRunId)) {
+            setOpenRunId(null);
+          }
+          setBulkSelected([]);
+        } else {
+          const response =
+            action === "restore"
+              ? await runsApi.bulkRestore(trashSelected)
+              : await runsApi.bulkDelete(trashSelected, "purge", true);
+          setBulkResults({
+            action: `bulk-${action}`,
+            mode: action,
+            outcomes: response.outcomes.map((row) => ({
+              id: row.run_id,
+              outcome: row.outcome,
+            })),
+            duplicates: response.duplicates,
+            summary: response.summary,
+          });
+          setTrashSelected([]);
+        }
+        await refresh();
+      } catch (err) {
+        setBulkError(describeError(err));
+      } finally {
+        setBulkBusy(false);
+      }
+    },
+    [bulkSelected, trashSelected, openRunId, refresh],
   );
 
   const detailCell = (runId: string): ReactNode => {
@@ -387,6 +464,28 @@ export function RunLineage({ className }: RunLineageProps) {
       </CardHeader>
       <CardContent>
         {error !== null ? <ErrorBanner message={error} /> : null}
+        {/* part25 Phase 9 — the analysis-result bulk lifecycle bar */}
+        <div className="mb-3">
+          <BulkActionBar
+            rowLabel="analysis result"
+            filteredCount={runs === null ? 0 : runs.length}
+            selectedIds={bulkSelected}
+            onSelectAll={() =>
+              setBulkSelected((runs ?? []).map((run) => run.run_id))
+            }
+            onClearSelection={() => setBulkSelected([])}
+            action="delete"
+            busy={bulkBusy}
+            results={bulkResults}
+            onConfirm={confirmBulk}
+            onDismissResults={() => setBulkResults(null)}
+          />
+          {bulkError !== null ? (
+            <div className="mt-2">
+              <ErrorBanner message={bulkError} />
+            </div>
+          ) : null}
+        </div>
         {runs === null ? (
           <p className="text-sm text-[var(--color-muted-foreground)]">
             <LoaderCircle aria-hidden className="mr-1 inline h-3.5 w-3.5 animate-spin" />
@@ -406,6 +505,13 @@ export function RunLineage({ className }: RunLineageProps) {
               >
                 <thead className="sticky top-0 bg-[var(--color-muted)]">
                   <tr>
+                    <th
+                      scope="col"
+                      className="px-3 py-2 text-left font-semibold text-[var(--color-foreground)]"
+                    >
+                      <span className="sr-only">Select for bulk actions</span>
+                      <span aria-hidden="true">Bulk</span>
+                    </th>
                     {["Status", "Model", "Dataset", "CV mean", "Mode", "Seed", "Created"].map(
                       (header) => (
                         <th
@@ -438,6 +544,17 @@ export function RunLineage({ className }: RunLineageProps) {
                             : "bg-[var(--color-card)] hover:bg-[var(--color-accent)]/50"
                         }`}
                       >
+                        <td
+                          className="px-3 py-1.5"
+                          onClick={(event) => event.stopPropagation()}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={bulkSelected.includes(run.run_id)}
+                            onChange={() => toggleBulkRow(run.run_id)}
+                            aria-label={`Select run ${run.run_id} for bulk actions`}
+                          />
+                        </td>
                         <td className="whitespace-nowrap px-3 py-1.5">
                           <span
                             className={`rounded-full border px-1.5 py-0.5 text-[10px] font-semibold ${STATUS_BADGE[run.status]}`}
@@ -466,7 +583,7 @@ export function RunLineage({ className }: RunLineageProps) {
                       </tr>
                       {openRunId === run.run_id ? (
                         <tr className="border-t border-[var(--color-border)] bg-[var(--color-card)]">
-                          <td colSpan={7} className="px-3 py-3">
+                          <td colSpan={8} className="px-3 py-3">
                             {detailCell(run.run_id)}
                           </td>
                         </tr>
@@ -484,6 +601,73 @@ export function RunLineage({ className }: RunLineageProps) {
             full record; failed runs carry their typed error, and the
             fit-only fields stay honestly absent.
           </p>
+        ) : null}
+        {/* part25 Phase 9 — the analysis-result trash (restorable +
+            the second-confirmed purge; never cascading) */}
+        {trash.length > 0 ? (
+          <div className="mt-4 rounded-lg border border-[var(--color-border)] p-3">
+            <p className="text-sm font-medium">
+              Trash — {trash.length} analysis result{trash.length === 1 ? "" : "s"}
+            </p>
+            <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
+              Bulk-deleted runs stay here, restorable; the permanent purge
+              never touches the model artifact, the job history or the
+              dataset they reference.
+            </p>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <Button
+                size="sm"
+                variant={trashMode === "restore" ? "default" : "outline"}
+                onClick={() => setTrashMode("restore")}
+                aria-pressed={trashMode === "restore"}
+              >
+                Restore mode
+              </Button>
+              <Button
+                size="sm"
+                variant={trashMode === "purge" ? "destructive" : "outline"}
+                onClick={() => setTrashMode("purge")}
+                aria-pressed={trashMode === "purge"}
+              >
+                Permanently-delete mode
+              </Button>
+            </div>
+            <div className="mt-3">
+              <BulkActionBar
+                rowLabel="trashed analysis result"
+                filteredCount={trash.length}
+                selectedIds={trashSelected}
+                onSelectAll={() =>
+                  setTrashSelected(trash.map((run) => run.run_id))
+                }
+                onClearSelection={() => setTrashSelected([])}
+                action={trashMode}
+                busy={bulkBusy}
+                results={bulkResults}
+                onConfirm={confirmBulk}
+                onDismissResults={() => setBulkResults(null)}
+              />
+            </div>
+            <ul className="mt-2 max-h-40 overflow-auto text-xs">
+              {trash.map((run) => (
+                <li
+                  key={run.run_id}
+                  className="flex items-center justify-between gap-2 border-b border-[var(--color-border)] py-1"
+                >
+                  <span className="font-mono">{run.run_id}</span>
+                  <span className="text-[var(--color-muted-foreground)]">
+                    {run.model_name} · {run.status}
+                  </span>
+                  <input
+                    type="checkbox"
+                    checked={trashSelected.includes(run.run_id)}
+                    onChange={() => toggleTrashRow(run.run_id)}
+                    aria-label={`Select trashed run ${run.run_id}`}
+                  />
+                </li>
+              ))}
+            </ul>
+          </div>
         ) : null}
       </CardContent>
     </Card>

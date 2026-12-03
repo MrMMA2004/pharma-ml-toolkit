@@ -78,6 +78,7 @@ import {
 import { LossCurveChart } from "@/components/training/LossCurveChart";
 import type { TrainingMetricsPoint } from "@/services/dl/client";
 
+import { WorkflowArtifactsCard } from "@/components/artifacts/WorkflowArtifactsCard";
 /**
  * The Generative AI workspace — part11 §11.4's complete sequential
  * workflow:
@@ -4575,6 +4576,10 @@ function FeatureSampleCard({ result }: { result: FeatureSampleResponse }) {
       <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
         {result.note}
       </p>
+      {/* part25 Phase 8 — the workflow's own artifacts under the
+          workflow (the ownership rule: this card, not the generic
+          Visualization, owns the generative-tagged outputs) */}
+      <WorkflowArtifactsCard workflow="generative" title="Generative workflow artifacts" />
     </div>
   );
 }

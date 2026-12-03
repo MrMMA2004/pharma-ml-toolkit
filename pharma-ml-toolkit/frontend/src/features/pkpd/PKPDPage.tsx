@@ -29,6 +29,7 @@ import {
   type ArtifactView,
 } from "@/services/artifacts/client";
 import { getEventStream } from "@/services/websocket/client";
+import { WorkflowArtifactsCard } from "@/components/artifacts/WorkflowArtifactsCard";
 import {
   PlotlyFigure,
   type PlotTrace,
@@ -3953,6 +3954,10 @@ export function PKPDPage() {
           </CardContent>
         </Card>
       </StageHeader>
+      {/* part25 Phase 8 — the workflow's own artifacts under the
+          workflow (the ownership rule: this card, not the generic
+          Visualization, owns the pkpd-tagged outputs) */}
+      <WorkflowArtifactsCard workflow="pkpd" title="PK/PD workflow artifacts" />
     </div>
   );
 }

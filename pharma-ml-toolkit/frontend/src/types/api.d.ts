@@ -433,7 +433,15 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Artifacts */
+        /**
+         * List Artifacts
+         * @description The registry with the Phase-8 ownership filters.
+         *
+         *     ``unowned=true`` serves the generic Visualization surface (the
+         *     artifacts with no workflow owner); ``workflow`` / the reference
+         *     filters serve the workflow result cards (the artifacts under
+         *     their producing calculation).  ``limit`` keeps the newest N.
+         */
         get: operations["list_artifacts_api_v1_artifacts_get"];
         put?: never;
         post?: never;
@@ -494,6 +502,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/artifacts/workflow-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Workflow Summary
+         * @description The cross-workflow rollup (the generic Visualization's
+         *     comparison lane): per workflow family — count, kinds, bytes,
+         *     newest timestamp; unowned artifacts roll up under ``null``.
+         */
+        get: operations["workflow_summary_api_v1_artifacts_workflow_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/artifacts/{artifact_id}": {
         parameters: {
             query?: never;
@@ -527,6 +557,26 @@ export interface paths {
         options?: never;
         /** Download Artifact Head */
         head: operations["download_artifact_head_api_v1_artifacts__artifact_id__download_head"];
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Audit Events
+         * @description The audit tail (newest first), filterable, bounded.
+         */
+        get: operations["list_audit_events_api_v1_audit_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
         patch?: never;
         trace?: never;
     };
@@ -846,6 +896,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/datasets/bulk-delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bulk Delete Datasets
+         * @description The validated, idempotent, per-ID-outcome bulk delete.
+         *
+         *     Duplicates in the request are collapsed (and reported); unknown
+         *     IDs are reported per-ID (never a blanket 404 — a batch is a
+         *     partial-success contract); the per-ID outcomes are explicit
+         *     (``deleted`` / ``already_deleted`` / ``blocked`` / ``unknown``).
+         *     Every action is audited per ID.  The dependency preview rides the
+         *     answer so the UI can show exactly what SURVIVED.
+         */
+        post: operations["bulk_delete_datasets_api_v1_datasets_bulk_delete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/datasets/bulk-restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bulk Restore Datasets
+         * @description The undo lane: bring trashed datasets back (idempotent,
+         *     per-ID outcomes, audited).
+         */
+        post: operations["bulk_restore_datasets_api_v1_datasets_bulk_restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/datasets/trash": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Dataset Trash
+         * @description The trashed datasets (restorable; the Phase-9 trash view).
+         */
+        get: operations["list_dataset_trash_api_v1_datasets_trash_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/datasets/{dataset_id}": {
         parameters: {
             query?: never;
@@ -882,6 +1000,29 @@ export interface paths {
          *     Values ride ``json_safe`` (NaN/Inf → ``null``).
          */
         get: operations["dataset_column_api_v1_datasets__dataset_id__column__column__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/datasets/{dataset_id}/dependencies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Dataset Dependencies
+         * @description The Phase-9 dependency preview for one dataset (live OR
+         *     trashed): the models trained on it, the runs that used it, the
+         *     artifacts derived from it and the source-file state — what will
+         *     SURVIVE its deletion (nothing cascades).
+         */
+        get: operations["dataset_dependencies_api_v1_datasets__dataset_id__dependencies_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3208,6 +3349,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/runs/bulk-delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bulk Delete Runs
+         * @description The validated, idempotent, per-ID-outcome analysis-result
+         *     bulk delete (duplicates collapsed + reported; unknown IDs in the
+         *     per-ID outcomes; every action audited; nothing cascades).
+         */
+        post: operations["bulk_delete_runs_api_v1_runs_bulk_delete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/runs/bulk-restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bulk Restore Runs
+         * @description The undo lane for analysis results (idempotent, per-ID
+         *     outcomes, audited).
+         */
+        post: operations["bulk_restore_runs_api_v1_runs_bulk_restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/runs/compare": {
         parameters: {
             query?: never;
@@ -3226,6 +3410,26 @@ export interface paths {
          *     dimension named (part24: never compare heterogeneous schemas).
          */
         post: operations["compare_runs_api_v1_runs_compare_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/runs/trash": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Run Trash
+         * @description The trashed analysis results (restorable).
+         */
+        get: operations["list_run_trash_api_v1_runs_trash_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3961,6 +4165,24 @@ export interface components {
             /** Window Start */
             window_start?: string | null;
         };
+        /**
+         * ArtifactProvenance
+         * @description The Phase-8 ownership block (mirrored by the store's
+         *     ``_normalize_provenance``): the producing workflow + the
+         *     references.  All optional — an absent block = unowned.
+         */
+        ArtifactProvenance: {
+            /** Dataset Id */
+            dataset_id?: string | null;
+            /** Job Id */
+            job_id?: string | null;
+            /** Model Id */
+            model_id?: string | null;
+            /** Run Id */
+            run_id?: string | null;
+            /** Workflow */
+            workflow?: string | null;
+        };
         /** ArtifactTableRequest */
         ArtifactTableRequest: {
             /** Dataset Id */
@@ -3973,6 +4195,7 @@ export interface components {
              * @enum {string}
              */
             format: "csv" | "tsv" | "xlsx";
+            provenance?: components["schemas"]["ArtifactProvenance"] | null;
         };
         /** AutoencoderEncodeRequest */
         AutoencoderEncodeRequest: {
@@ -4113,6 +4336,60 @@ export interface components {
             target?: string | null;
             /** Task */
             task?: string | null;
+        };
+        /**
+         * BulkDatasetDeleteRequest
+         * @description The bulk-delete request: validated, bounded, explicit.
+         *
+         *     ``mode="soft"`` moves each dataset to the trash (restorable; the
+         *     default).  ``mode="purge"`` permanently removes TRASHED datasets
+         *     and requires ``confirm_purge=true`` — the second confirmation
+         *     (the UI's double-confirm and the API's own guard).
+         */
+        BulkDatasetDeleteRequest: {
+            /**
+             * Confirm Purge
+             * @default false
+             */
+            confirm_purge: boolean;
+            /** Dataset Ids */
+            dataset_ids: string[];
+            /**
+             * Mode
+             * @default soft
+             * @enum {string}
+             */
+            mode: "soft" | "purge";
+        };
+        /** BulkDatasetRestoreRequest */
+        BulkDatasetRestoreRequest: {
+            /** Dataset Ids */
+            dataset_ids: string[];
+        };
+        /**
+         * BulkRunDeleteRequest
+         * @description The analysis-result bulk delete (the datasets' contract,
+         *     mirrored): ``soft`` to trash, ``purge`` (second-confirmed) for
+         *     the permanent removal of TRASHED runs.
+         */
+        BulkRunDeleteRequest: {
+            /**
+             * Confirm Purge
+             * @default false
+             */
+            confirm_purge: boolean;
+            /**
+             * Mode
+             * @default soft
+             */
+            mode: string;
+            /** Run Ids */
+            run_ids: string[];
+        };
+        /** BulkRunRestoreRequest */
+        BulkRunRestoreRequest: {
+            /** Run Ids */
+            run_ids: string[];
         };
         /**
          * CampaignRequest
@@ -5431,6 +5708,7 @@ export interface components {
              * @enum {string}
              */
             kind: "scatter" | "bar" | "histogram";
+            provenance?: components["schemas"]["ArtifactProvenance"] | null;
             /** Title */
             title?: string | null;
             /** X */
@@ -6341,6 +6619,7 @@ export interface components {
             } | null;
             /** Model Id */
             model_id: string;
+            provenance?: components["schemas"]["ArtifactProvenance"] | null;
         };
         /**
          * MpnnPredictRequest
@@ -9146,7 +9425,15 @@ export interface operations {
     };
     list_artifacts_api_v1_artifacts_get: {
         parameters: {
-            query?: never;
+            query?: {
+                workflow?: string | null;
+                run_id?: string | null;
+                job_id?: string | null;
+                dataset_id?: string | null;
+                model_id?: string | null;
+                unowned?: boolean;
+                limit?: number | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -9162,6 +9449,15 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -9267,6 +9563,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    workflow_summary_api_v1_artifacts_workflow_summary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };
@@ -9386,6 +9704,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_audit_events_api_v1_audit_get: {
+        parameters: {
+            query?: {
+                subject_type?: string | null;
+                subject_id?: string | null;
+                event_type?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */
@@ -10007,6 +10361,98 @@ export interface operations {
             };
         };
     };
+    bulk_delete_datasets_api_v1_datasets_bulk_delete_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkDatasetDeleteRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bulk_restore_datasets_api_v1_datasets_bulk_restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkDatasetRestoreRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_dataset_trash_api_v1_datasets_trash_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     dataset_view_api_v1_datasets__dataset_id__get: {
         parameters: {
             query?: never;
@@ -10082,6 +10528,39 @@ export interface operations {
             path: {
                 dataset_id: string;
                 column: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dataset_dependencies_api_v1_datasets__dataset_id__dependencies_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataset_id: string;
             };
             cookie?: never;
         };
@@ -13959,6 +14438,76 @@ export interface operations {
             };
         };
     };
+    bulk_delete_runs_api_v1_runs_bulk_delete_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkRunDeleteRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bulk_restore_runs_api_v1_runs_bulk_restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkRunRestoreRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     compare_runs_api_v1_runs_compare_post: {
         parameters: {
             query?: never;
@@ -13990,6 +14539,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_run_trash_api_v1_runs_trash_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };

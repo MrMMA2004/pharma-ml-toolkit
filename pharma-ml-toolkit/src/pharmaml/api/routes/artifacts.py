@@ -46,6 +46,7 @@ from pharmaml.viz.figures import (
     scatter_traces,
 )
 
+from ..audit import AuditStore
 from ..stores import ArtifactStore, json_safe
 
 router = APIRouter(prefix="/artifacts", tags=["artifacts"])
@@ -76,6 +77,29 @@ _FIGURE_EXTENSIONS = {
 }
 
 
+class ArtifactProvenance(BaseModel):
+    """The Phase-8 ownership block (mirrored by the store's
+    ``_normalize_provenance``): the producing workflow + the
+    references.  All optional — an absent block = unowned."""
+
+    workflow: str | None = Field(default=None, max_length=32)
+    run_id: str | None = Field(default=None, max_length=64)
+    job_id: str | None = Field(default=None, max_length=64)
+    dataset_id: str | None = Field(default=None, max_length=64)
+    model_id: str | None = Field(default=None, max_length=64)
+
+    def block(self) -> dict | None:
+        payload = {
+            "workflow": self.workflow,
+            "run_id": self.run_id,
+            "job_id": self.job_id,
+            "dataset_id": self.dataset_id,
+            "model_id": self.model_id,
+        }
+        cleaned = {k: v for k, v in payload.items() if v}
+        return cleaned or None
+
+
 class FigureRequest(BaseModel):
     kind: Literal["scatter", "bar", "histogram"] = "scatter"
     x: list[float | str] = Field(min_length=1, max_length=2000)
@@ -85,6 +109,7 @@ class FigureRequest(BaseModel):
     format: Literal["PNG", "SVG", "TIFF", "JPEG"] = "PNG"
     dpi: int = Field(default=150, ge=72, le=300)
     filename: str | None = None
+    provenance: ArtifactProvenance | None = None
 
     @field_validator("color")
     @classmethod
@@ -118,12 +143,14 @@ class ArtifactTableRequest(BaseModel):
     dataset_id: str
     format: Literal["csv", "tsv", "xlsx"] = "csv"
     filename: str | None = None
+    provenance: ArtifactProvenance | None = None
 
 
 class ModelArtifactRequest(BaseModel):
     model_id: str
     metrics: dict | None = None
     filename: str | None = None
+    provenance: ArtifactProvenance | None = None
 
 
 def _safe_stem(base: str, fallback: str) -> str:
@@ -190,6 +217,11 @@ def _register_figure(req: FigureRequest, store: ArtifactStore) -> dict:
             "n_points": len(req.x),
             "export_warnings": list(result.warnings or []),
         },
+        provenance=(
+            req.provenance.block()
+            if req.provenance is not None
+            else None
+        ),
     )
     return record.view()
 
@@ -213,6 +245,11 @@ def _register_table(
             "columns": int(frame.shape[1]),
             "column_names": [str(c) for c in frame.columns],
         },
+        provenance=(
+            {**(req.provenance.block() or {}), "dataset_id": req.dataset_id}
+            if req.provenance is not None
+            else {"dataset_id": req.dataset_id}
+        ),
     )
     return record.view()
 
@@ -267,6 +304,26 @@ def _register_model(req: ModelArtifactRequest, store, model_record) -> dict:
                 },
             ),
         },
+        provenance=(
+            {
+                **(req.provenance.block() or {}),
+                "model_id": model_record.model_id,
+                **(
+                    {"dataset_id": model_record.dataset_id}
+                    if model_record.dataset_id
+                    else {}
+                ),
+            }
+            if req.provenance is not None
+            else {
+                "model_id": model_record.model_id,
+                **(
+                    {"dataset_id": model_record.dataset_id}
+                    if model_record.dataset_id
+                    else {}
+                ),
+            }
+        ),
     )
     return record.view()
 
@@ -301,8 +358,50 @@ def create_model_artifact(
 
 
 @router.get("")
-def list_artifacts(request: Request) -> dict:
-    return {"artifacts": request.app.state.artifact_store.list()}
+def list_artifacts(
+    request: Request,
+    workflow: str | None = None,
+    run_id: str | None = None,
+    job_id: str | None = None,
+    dataset_id: str | None = None,
+    model_id: str | None = None,
+    unowned: bool = False,
+    limit: int | None = None,
+) -> dict:
+    """The registry with the Phase-8 ownership filters.
+
+    ``unowned=true`` serves the generic Visualization surface (the
+    artifacts with no workflow owner); ``workflow`` / the reference
+    filters serve the workflow result cards (the artifacts under
+    their producing calculation).  ``limit`` keeps the newest N.
+    """
+    if limit is not None and (limit < 1 or limit > 500):
+        raise HTTPException(
+            status_code=422, detail="limit must be between 1 and 500"
+        )
+    store: ArtifactStore = request.app.state.artifact_store
+    artifacts = store.list(
+        workflow=workflow,
+        run_id=run_id,
+        job_id=job_id,
+        dataset_id=dataset_id,
+        model_id=model_id,
+        unowned=unowned,
+        limit=limit,
+    )
+    return {"artifacts": artifacts, "count": len(artifacts)}
+
+
+@router.get("/workflow-summary")
+def workflow_summary(request: Request) -> dict:
+    """The cross-workflow rollup (the generic Visualization's
+    comparison lane): per workflow family — count, kinds, bytes,
+    newest timestamp; unowned artifacts roll up under ``null``."""
+    store: ArtifactStore = request.app.state.artifact_store
+    return {
+        "workflows": store.workflow_summary(),
+        "total_artifacts": len(store.list()),
+    }
 
 
 @router.get("/{artifact_id}")
@@ -334,6 +433,23 @@ def download_artifact(artifact_id: str, request: Request) -> Response:
     record = request.app.state.artifact_store.get(artifact_id)
     if record is None:
         raise HTTPException(status_code=404, detail="Unknown artifact_id.")
+    # part25 Phase 8 — every download is audited at the moment the
+    # bytes leave the store (the digest served + the filename + the
+    # provenance owner), so the trail answers "which artifact
+    # versions ever left this machine" even after eviction
+    audit: AuditStore = request.app.state.audit_store
+    audit.record(
+        "artifact.download",
+        "artifact",
+        artifact_id,
+        detail={
+            "filename": record.filename,
+            "sha256": record.sha256,
+            "size_bytes": record.size,
+            "kind": record.kind,
+            "workflow": record.workflow,
+        },
+    )
     return Response(
         content=record.data,
         media_type=record.content_type,
@@ -362,4 +478,11 @@ def download_artifact_head(
 def delete_artifact(artifact_id: str, request: Request) -> dict:
     if not request.app.state.artifact_store.evict(artifact_id):
         raise HTTPException(status_code=404, detail="Unknown artifact_id.")
+    audit: AuditStore = request.app.state.audit_store
+    audit.record(
+        "artifact.evict",
+        "artifact",
+        artifact_id,
+        detail={"reason": "registry eviction (user-requested)"},
+    )
     return {"evicted": True, "artifact_id": artifact_id}

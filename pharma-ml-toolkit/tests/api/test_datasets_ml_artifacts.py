@@ -1431,7 +1431,9 @@ class TestArtifactLifecycle:
             arts = tc.get(
                 "/api/v1/artifacts", headers=auth_headers()
             ).json()
-            assert arts == {"artifacts": []}
+            # part25 Phase 8 trued: the list lane answers the count
+            # beside the rows (the ownership filters' companion field)
+            assert arts == {"artifacts": [], "count": 0}
 
 
 # ------------------------------------------------------------- ml explain

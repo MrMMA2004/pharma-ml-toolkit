@@ -968,6 +968,7 @@ describe("the Experimental Design & Response Surface lane of the Machine Learnin
       sha256: "ab12cd34ef56ab12cd34ef56ab12cd34ef56ab12",
       created_at: "2026-01-01T00:00:00Z",
       meta: {},
+      provenance: {},
       download_url: "/api/v1/artifacts/art-rsm-1/download",
     });
     render(<MLPage />);

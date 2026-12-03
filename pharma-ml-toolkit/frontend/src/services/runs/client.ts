@@ -17,6 +17,7 @@ import {
   type ExperimentRun,
   type RunListResponse,
   type RunStatus,
+  type RunSummary,
 } from "./types";
 
 export type {
@@ -90,4 +91,85 @@ export const runsApi = {
     );
     return parseExperimentRun(raw, `run ${runId}`);
   },
+
+  // -- part25 Phase 9 — the analysis-result lifecycle -----------------
+
+  /** `GET /api/v1/runs/trash` — the restorable trash view. */
+  async trash(): Promise<readonly RunSummary[]> {
+    const raw = await api.get<Record<string, unknown>>(
+      "/api/v1/runs/trash",
+    );
+    const items = raw["runs"];
+    if (!Array.isArray(items)) {
+      return [];
+    }
+    return items.map((item, i) => parseRunSummary(item, `trash[${i}]`));
+  },
+
+  /**
+   * `POST /api/v1/runs/bulk-delete` — soft (restorable trash) or
+   * purge (permanent, TRASHED rows only, `confirmPurge` required).
+   * Never cascades: the model artifact / job history / dataset stay.
+   */
+  async bulkDelete(
+    runIds: readonly string[],
+    mode: "soft" | "purge",
+    confirmPurge: boolean = false,
+  ): Promise<RunBulkResponse> {
+    const raw = await api.post<Record<string, unknown>>(
+      "/api/v1/runs/bulk-delete",
+      { run_ids: runIds, mode, confirm_purge: confirmPurge },
+    );
+    return parseRunBulkResponse(raw);
+  },
+
+  /** `POST /api/v1/runs/bulk-restore` — the undo lane. */
+  async bulkRestore(runIds: readonly string[]): Promise<RunBulkResponse> {
+    const raw = await api.post<Record<string, unknown>>(
+      "/api/v1/runs/bulk-restore",
+      { run_ids: runIds },
+    );
+    return parseRunBulkResponse(raw);
+  },
 };
+
+/** One per-ID outcome row (the analysis-result bulk lanes). */
+export interface RunBulkOutcomeRow {
+  readonly run_id: string;
+  readonly outcome:
+    | "deleted"
+    | "already_deleted"
+    | "restored"
+    | "not_in_trash"
+    | "blocked"
+    | "purged"
+    | "unknown";
+}
+
+/** The runs bulk-delete/restore answer. */
+export interface RunBulkResponse {
+  readonly action: string;
+  readonly mode?: string;
+  readonly outcomes: readonly RunBulkOutcomeRow[];
+  readonly duplicates: readonly string[];
+  readonly summary: Readonly<Record<string, number>>;
+}
+
+function parseRunBulkResponse(
+  raw: Record<string, unknown>,
+): RunBulkResponse {
+  const outcomes = raw["outcomes"];
+  const duplicates = raw["duplicates"];
+  const summary = raw["summary"];
+  if (!Array.isArray(outcomes) || !Array.isArray(duplicates) ||
+      typeof summary !== "object" || summary === null) {
+    throw new Error("the runs bulk answer is malformed");
+  }
+  return {
+    action: typeof raw["action"] === "string" ? raw["action"] : "bulk",
+    mode: typeof raw["mode"] === "string" ? raw["mode"] : undefined,
+    outcomes: outcomes as readonly RunBulkOutcomeRow[],
+    duplicates: duplicates as readonly string[],
+    summary: summary as Readonly<Record<string, number>>,
+  };
+}

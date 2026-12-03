@@ -37,10 +37,15 @@ from pharmaml.exceptions import DataValidationError
 from pharmaml.ml.splits import SPLIT_STRATEGIES, scaffold_groups, split_indices
 from pharmaml.utils.io import safe_filename, write_table
 
+from ..audit import AuditStore
 from ..jobs import CancelledJob
 from ..stores import MAX_UPLOAD_BYTES, DatasetStore, frame_payload, json_safe
 
 router = APIRouter(prefix="/datasets", tags=["datasets"])
+
+#: part25 Phase 9 — the bulk lane's per-request bound (a readable
+#: batch, not a dump; mirrors the sibling caps).
+MAX_BULK_IDS = 100
 
 #: The reader's documented file families (load_dataset's own contract).
 ALLOWED_UPLOAD_SUFFIXES = {".csv", ".tsv", ".txt", ".xlsx", ".xls", ".xlsm"}
@@ -572,6 +577,176 @@ def list_datasets(request: Request) -> dict:
     return {"datasets": store.list()}
 
 
+# ----------------------------------------------------------------------
+# part25 Phase 9 — the managed bulk lifecycle (soft delete / trash /
+# restore / the two-step purge) + the dependency preview.
+# ----------------------------------------------------------------------
+
+
+class BulkDatasetDeleteRequest(BaseModel):
+    """The bulk-delete request: validated, bounded, explicit.
+
+    ``mode="soft"`` moves each dataset to the trash (restorable; the
+    default).  ``mode="purge"`` permanently removes TRASHED datasets
+    and requires ``confirm_purge=true`` — the second confirmation
+    (the UI's double-confirm and the API's own guard).
+    """
+
+    dataset_ids: list[str] = Field(min_length=1, max_length=MAX_BULK_IDS)
+    mode: Literal["soft", "purge"] = "soft"
+    confirm_purge: bool = False
+
+
+class BulkDatasetRestoreRequest(BaseModel):
+    dataset_ids: list[str] = Field(min_length=1, max_length=MAX_BULK_IDS)
+
+
+def _dataset_dependencies(request: Request, dataset_id: str) -> dict:
+    """The dependency preview for ONE dataset — what references it
+    and will therefore SURVIVE its deletion (the no-cascade rule:
+    deleting a dataset never deletes a model, a run, an artifact or
+    another dataset's derived frame)."""
+    model_store = request.app.state.model_store
+    run_store = request.app.state.run_store
+    artifact_store = request.app.state.artifact_store
+    models = [
+        {"model_id": m["model_id"], "name": m["name"]}
+        for m in model_store.list()
+        if m.get("dataset_id") == dataset_id
+    ]
+    runs = [
+        {"run_id": r["run_id"], "family": r["family"], "status": r["status"]}
+        for r in run_store.list(limit=200)
+        if r.get("dataset_id") == dataset_id
+    ]
+    artifacts = [
+        {"artifact_id": a["artifact_id"], "kind": a["kind"]}
+        for a in artifact_store.list(dataset_id=dataset_id)
+    ]
+    persistence = request.app.state.persistence
+    source_file = {
+        "present": (
+            persistence.load_dataset_source(dataset_id) is not None
+            if persistence is not None
+            else False
+        ),
+        "note": (
+            "the durable vault copy is removed only by the permanent "
+            "purge; the soft delete keeps it for the restore"
+        ),
+    }
+    return {
+        "models": models,
+        "runs": runs,
+        "artifacts": artifacts,
+        "source_file": source_file,
+        "cascade_policy": (
+            "deleting this dataset never deletes these records — they "
+            "keep their honest references (a restored dataset relinks)"
+        ),
+    }
+
+
+@router.get("/trash")
+def list_dataset_trash(request: Request) -> dict:
+    """The trashed datasets (restorable; the Phase-9 trash view)."""
+    store: DatasetStore = request.app.state.dataset_store
+    items = store.list_trash()
+    return {"datasets": items, "count": len(items)}
+
+
+@router.post("/bulk-delete")
+def bulk_delete_datasets(req: BulkDatasetDeleteRequest, request: Request) -> dict:
+    """The validated, idempotent, per-ID-outcome bulk delete.
+
+    Duplicates in the request are collapsed (and reported); unknown
+    IDs are reported per-ID (never a blanket 404 — a batch is a
+    partial-success contract); the per-ID outcomes are explicit
+    (``deleted`` / ``already_deleted`` / ``blocked`` / ``unknown``).
+    Every action is audited per ID.  The dependency preview rides the
+    answer so the UI can show exactly what SURVIVED.
+    """
+    if req.mode == "purge" and not req.confirm_purge:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "the permanent purge requires the explicit second "
+                "confirmation (confirm_purge=true)"
+            ),
+        )
+    store: DatasetStore = request.app.state.dataset_store
+    audit: AuditStore = request.app.state.audit_store
+    # duplicates: collapsed + reported (the caller sees them)
+    seen: dict[str, int] = {}
+    for dataset_id in req.dataset_ids:
+        seen[dataset_id] = seen.get(dataset_id, 0) + 1
+    duplicates = sorted(k for k, n in seen.items() if n > 1)
+    unique_ids = list(seen.keys())
+    # the dependency previews are computed BEFORE the mutation (the
+    # UI's confirmation dialog and the answer's summary share them)
+    dependencies = {
+        dataset_id: _dataset_dependencies(request, dataset_id)
+        for dataset_id in unique_ids
+        if store.get_any(dataset_id) is not None
+    }
+    action = "soft_delete" if req.mode == "soft" else "purge"
+    outcomes = store.bulk_lifecycle(unique_ids, action)
+    for row in outcomes:
+        audit.record(
+            f"dataset.{req.mode}_delete",
+            "dataset",
+            row["dataset_id"],
+            detail={
+                "outcome": row["outcome"],
+                "mode": req.mode,
+                "dependencies": dependencies.get(row["dataset_id"]),
+            },
+        )
+    counts: dict[str, int] = {}
+    for row in outcomes:
+        counts[row["outcome"]] = counts.get(row["outcome"], 0) + 1
+    return {
+        "action": "bulk-delete",
+        "mode": req.mode,
+        "outcomes": outcomes,
+        "duplicates": duplicates,
+        "summary": counts,
+        "dependencies": dependencies,
+    }
+
+
+@router.post("/bulk-restore")
+def bulk_restore_datasets(
+    req: BulkDatasetRestoreRequest, request: Request
+) -> dict:
+    """The undo lane: bring trashed datasets back (idempotent,
+    per-ID outcomes, audited)."""
+    store: DatasetStore = request.app.state.dataset_store
+    audit: AuditStore = request.app.state.audit_store
+    seen: dict[str, int] = {}
+    for dataset_id in req.dataset_ids:
+        seen[dataset_id] = seen.get(dataset_id, 0) + 1
+    duplicates = sorted(k for k, n in seen.items() if n > 1)
+    unique_ids = list(seen.keys())
+    outcomes = store.bulk_lifecycle(unique_ids, "restore")
+    for row in outcomes:
+        audit.record(
+            "dataset.restore",
+            "dataset",
+            row["dataset_id"],
+            detail={"outcome": row["outcome"]},
+        )
+    counts: dict[str, int] = {}
+    for row in outcomes:
+        counts[row["outcome"]] = counts.get(row["outcome"], 0) + 1
+    return {
+        "action": "bulk-restore",
+        "outcomes": outcomes,
+        "duplicates": duplicates,
+        "summary": counts,
+    }
+
+
 @router.get("/{dataset_id}")
 def dataset_view(dataset_id: str, request: Request) -> dict:
     store: DatasetStore = request.app.state.dataset_store
@@ -579,6 +754,23 @@ def dataset_view(dataset_id: str, request: Request) -> dict:
     if record is None:
         raise HTTPException(status_code=404, detail="Unknown dataset_id.")
     return record.view(preview_rows=10)
+
+
+@router.get("/{dataset_id}/dependencies")
+def dataset_dependencies(dataset_id: str, request: Request) -> dict:
+    """The Phase-9 dependency preview for one dataset (live OR
+    trashed): the models trained on it, the runs that used it, the
+    artifacts derived from it and the source-file state — what will
+    SURVIVE its deletion (nothing cascades)."""
+    store: DatasetStore = request.app.state.dataset_store
+    record = store.get_any(dataset_id)
+    if record is None:
+        raise HTTPException(status_code=404, detail="Unknown dataset_id.")
+    payload = _dataset_dependencies(request, dataset_id)
+    payload["dataset_id"] = dataset_id
+    payload["name"] = record.name
+    payload["in_trash"] = record.deleted_at is not None
+    return payload
 
 
 @router.get("/{dataset_id}/preview")

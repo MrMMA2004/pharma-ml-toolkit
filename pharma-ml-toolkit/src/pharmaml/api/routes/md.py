@@ -1297,6 +1297,7 @@ def _study_body(
                     content_type="image/png",
                     data=data,
                     meta={"panel": name, "n_frames": traj.n_frames, "seed": seed},
+                    provenance={"workflow": "md"},
                 )
                 artifacts.append(record.view())
     _report(95, "registering the artifacts")

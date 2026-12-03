@@ -9,10 +9,12 @@
 //! * the Python backend sidecar lifecycle (`backend_manager.rs`:
 //!   spawn -> PHARMAML-READY handshake -> supervision -> graceful
 //!   termination);
-//! * the two protected IPC bridges (`commands::backend_endpoint` +
+//! * the three protected IPC bridges (`commands::backend_endpoint` +
 //!   the user-initiated `commands::backend_restart` — part22's
-//!   D-12 lane) that hand the WebView the loopback endpoint +
-//!   session token;
+//!   D-12 lane + the user-initiated `commands::save_artifact` —
+//!   part25 Phase 8's one-file save broker) that hand the WebView
+//!   the loopback endpoint, the session token, and the verified
+//!   download lane;
 //! * no scientific domain logic (§3: Python stays the science; Rust
 //!   stays the host).
 
@@ -48,7 +50,8 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::backend_endpoint,
-            commands::backend_restart
+            commands::backend_restart,
+            commands::save_artifact
         ])
         .build(tauri::generate_context!())
         .expect("the Tauri context builds (tauri.conf.json is validated by the workflow's schema step)")

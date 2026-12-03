@@ -161,6 +161,10 @@ def create_backup(req: BackupRequest, request: Request) -> dict:
             "schema_version": persistence.schema_version(),
             "source": "sqlite3 online backup API + vault payloads",
         },
+        provenance={
+            "workflow": "database",
+            "context": {"lane": "backup"},
+        },
     )
     return {"artifact": record.view()}
 

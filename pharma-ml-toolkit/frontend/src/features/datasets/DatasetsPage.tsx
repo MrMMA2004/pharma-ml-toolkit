@@ -12,6 +12,7 @@ import {
   Upload,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { BulkActionBar, type BulkResults } from "@/components/datasets/BulkActionBar";
 import { DescriptorCatalogPanel } from "./DescriptorCatalogPanel";
 import { DemoDataSection } from "@/components/demo/DemoDataSection";
 import { SuggestedValueInput } from "@/components/inputs/SuggestedValueInput";
@@ -616,6 +617,19 @@ export function DatasetsPage({
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deleteNotice, setDeleteNotice] = useState<string | null>(null);
 
+  // part25 Phase 9 — the managed bulk lifecycle: the checkbox
+  // selection + the trash view (soft delete -> restorable undo ->
+  // the second-confirmed purge). The §3.1 single-row evict lane
+  // above stays the explicit permanent-remove-with-gate; the bulk
+  // lane is the phase's trash-first flow.
+  const [bulkSelected, setBulkSelected] = useState<readonly string[]>([]);
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkError, setBulkError] = useState<string | null>(null);
+  const [bulkResults, setBulkResults] = useState<BulkResults | null>(null);
+  const [trash, setTrash] = useState<readonly DatasetView[]>([]);
+  const [trashSelected, setTrashSelected] = useState<readonly string[]>([]);
+  const [trashMode, setTrashMode] = useState<"restore" | "purge">("restore");
+
   const refreshRegistry = useCallback(async () => {
     try {
       const response = await datasetsApi.list();
@@ -623,6 +637,13 @@ export function DatasetsPage({
       setRegistryError(null);
     } catch (error) {
       setRegistryError(describeError(error));
+    }
+    try {
+      setTrash(await datasetsApi.trash());
+    } catch {
+      // the trash view is best-effort beside the live registry; its
+      // failure never blocks the page (the live list already loaded)
+      setTrash([]);
     }
   }, []);
 
@@ -701,6 +722,87 @@ export function DatasetsPage({
   const cancelDelete = useCallback(() => {
     setDeletePending(null);
     setDeleteError(null);
+  }, []);
+
+  // part25 Phase 9 — the bulk lifecycle handlers (the typed client
+  // only; the per-ID outcomes render in the bar's summary panel)
+  const toggleBulkRow = useCallback((datasetId: string) => {
+    setBulkSelected((prev) =>
+      prev.includes(datasetId)
+        ? prev.filter((id) => id !== datasetId)
+        : [...prev, datasetId],
+    );
+  }, []);
+
+  const selectAllBulk = useCallback(() => {
+    setBulkSelected(datasets.map((entry) => entry.dataset_id));
+  }, [datasets]);
+
+  const confirmBulk = useCallback(
+    async (action: "delete" | "restore" | "purge") => {
+      setBulkBusy(true);
+      setBulkError(null);
+      setBulkResults(null);
+      try {
+        if (action === "delete") {
+          const ids = bulkSelected;
+          const response = await datasetsApi.bulkDelete(ids, "soft");
+          setBulkResults({
+            action: "bulk-delete (trash)",
+            mode: "soft",
+            outcomes: response.outcomes.map((row) => ({
+              id: row.dataset_id,
+              outcome: row.outcome,
+            })),
+            duplicates: response.duplicates,
+            summary: response.summary,
+          });
+          // a trashed dataset can no longer be the selection
+          const trashed = new Set(
+            response.outcomes
+              .filter((row) => row.outcome === "deleted")
+              .map((row) => row.dataset_id),
+          );
+          if (selectedId !== null && trashed.has(selectedId)) {
+            setSelectedId(null);
+            setSelected(null);
+            setPreview(null);
+          }
+          setBulkSelected([]);
+        } else {
+          const ids = trashSelected;
+          const response =
+            action === "restore"
+              ? await datasetsApi.bulkRestore(ids)
+              : await datasetsApi.bulkDelete(ids, "purge", true);
+          setBulkResults({
+            action: `bulk-${action}`,
+            mode: action,
+            outcomes: response.outcomes.map((row) => ({
+              id: row.dataset_id,
+              outcome: row.outcome,
+            })),
+            duplicates: response.duplicates,
+            summary: response.summary,
+          });
+          setTrashSelected([]);
+        }
+        await refreshRegistry();
+      } catch (error) {
+        setBulkError(describeError(error));
+      } finally {
+        setBulkBusy(false);
+      }
+    },
+    [bulkSelected, trashSelected, selectedId, refreshRegistry],
+  );
+
+  const toggleTrashRow = useCallback((datasetId: string) => {
+    setTrashSelected((prev) =>
+      prev.includes(datasetId)
+        ? prev.filter((id) => id !== datasetId)
+        : [...prev, datasetId],
+    );
   }, []);
 
   const confirmDelete = useCallback(
@@ -1656,11 +1758,37 @@ export function DatasetsPage({
         icon={<FileSearch aria-hidden className="h-4 w-4" />}
       >
         {registryError !== null ? <ErrorBanner message={registryError} /> : null}
+        {/* part25 Phase 9 — the bulk selection bar (the trash-first
+            flow: soft delete -> the trash view below -> the
+            second-confirmed purge) */}
+        <div className="mb-3">
+          <BulkActionBar
+            rowLabel="dataset"
+            filteredCount={datasets.length}
+            selectedIds={bulkSelected}
+            onSelectAll={selectAllBulk}
+            onClearSelection={() => setBulkSelected([])}
+            action="delete"
+            busy={bulkBusy}
+            results={bulkResults}
+            onConfirm={confirmBulk}
+            onDismissResults={() => setBulkResults(null)}
+          />
+          {bulkError !== null ? (
+            <div className="mt-2">
+              <ErrorBanner message={bulkError} />
+            </div>
+          ) : null}
+        </div>
         <div className="overflow-hidden rounded-lg border border-[var(--color-border)]">
           <div className="max-h-48 overflow-auto">
             <table className="w-full border-collapse text-xs">
               <thead className="sticky top-0 bg-[var(--color-muted)]">
                 <tr>
+                  <th scope="col" className="px-3 py-2 text-left font-semibold text-[var(--color-foreground)]">
+                    <span className="sr-only">Select for bulk actions</span>
+                    <span aria-hidden="true">Bulk</span>
+                  </th>
                   {["Name", "Rows", "Columns", "Target", "Task", "Created", "Actions"].map((header) => (
                     <th key={header} scope="col" className="whitespace-nowrap px-3 py-2 text-left font-semibold text-[var(--color-foreground)]">
                       {header}
@@ -1679,6 +1807,14 @@ export function DatasetsPage({
                         : "bg-[var(--color-card)] hover:bg-[var(--color-accent)]/50"
                     }`}
                   >
+                    <td className="px-3 py-1.5" onClick={(event) => event.stopPropagation()}>
+                      <input
+                        type="checkbox"
+                        checked={bulkSelected.includes(entry.dataset_id)}
+                        onChange={() => toggleBulkRow(entry.dataset_id)}
+                        aria-label={`Select ${entry.name} for bulk actions`}
+                      />
+                    </td>
                     <td className="whitespace-nowrap px-3 py-1.5 font-medium text-[var(--color-foreground)]">{entry.name}</td>
                     <td className="whitespace-nowrap px-3 py-1.5 text-[var(--color-muted-foreground)]">{entry.shape[0]}</td>
                     <td className="whitespace-nowrap px-3 py-1.5 text-[var(--color-muted-foreground)]">{entry.shape[1]}</td>
@@ -1707,7 +1843,7 @@ export function DatasetsPage({
                 ))}
                 {datasets.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-3 py-4 text-center text-[var(--color-muted-foreground)]">
+                    <td colSpan={8} className="px-3 py-4 text-center text-[var(--color-muted-foreground)]">
                       No datasets registered yet — import one above.
                     </td>
                   </tr>
@@ -1764,6 +1900,107 @@ export function DatasetsPage({
             </CardContent>
           </Card>
         ) : null}
+        {/* part25 Phase 9 — the trash view (the restorable undo lane +
+            the second-confirmed permanent purge) */}
+        <Card className="mt-4">
+          <CardHeader>
+            <CardTitle className="text-base">
+              Trash — {trash.length} dataset{trash.length === 1 ? "" : "s"}
+            </CardTitle>
+            <CardDescription>
+              Bulk-deleted datasets stay here, restorable, invisible to
+              every calculation until restored. The permanent purge
+              (the second confirmation) removes them and their own
+              source bytes forever — models, runs and artifacts are
+              never touched by either action.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {trash.length === 0 ? (
+              <p className="text-sm text-[var(--color-muted-foreground)]">
+                the trash is empty — bulk-deleted datasets appear here
+                with their restore and purge actions.
+              </p>
+            ) : (
+              <>
+                <div className="mb-3 flex flex-wrap items-center gap-2">
+                  <Button
+                    size="sm"
+                    variant={trashMode === "restore" ? "default" : "outline"}
+                    onClick={() => setTrashMode("restore")}
+                    aria-pressed={trashMode === "restore"}
+                  >
+                    Restore mode
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant={trashMode === "purge" ? "destructive" : "outline"}
+                    onClick={() => setTrashMode("purge")}
+                    aria-pressed={trashMode === "purge"}
+                  >
+                    Permanently-delete mode
+                  </Button>
+                </div>
+                <BulkActionBar
+                  rowLabel="trashed dataset"
+                  filteredCount={trash.length}
+                  selectedIds={trashSelected}
+                  onSelectAll={() =>
+                    setTrashSelected(trash.map((entry) => entry.dataset_id))
+                  }
+                  onClearSelection={() => setTrashSelected([])}
+                  action={trashMode}
+                  busy={bulkBusy}
+                  results={bulkResults}
+                  onConfirm={confirmBulk}
+                  onDismissResults={() => setBulkResults(null)}
+                />
+                <div className="mt-3 overflow-hidden rounded-lg border border-[var(--color-border)]">
+                  <div className="max-h-48 overflow-auto">
+                    <table className="w-full border-collapse text-xs">
+                      <caption className="sr-only">
+                        The trashed datasets (restorable)
+                      </caption>
+                      <thead className="sticky top-0 bg-[var(--color-muted)]">
+                        <tr>
+                          <th scope="col" className="px-3 py-2 text-left font-semibold text-[var(--color-foreground)]">
+                            <span className="sr-only">Select for trash actions</span>
+                            <span aria-hidden="true">Bulk</span>
+                          </th>
+                          {["Name", "Rows", "Columns", "Deleted"].map((header) => (
+                            <th key={header} scope="col" className="whitespace-nowrap px-3 py-2 text-left font-semibold text-[var(--color-foreground)]">
+                              {header}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {trash.map((entry) => (
+                          <tr key={entry.dataset_id} className="border-t border-[var(--color-border)] bg-[var(--color-card)]">
+                            <td className="px-3 py-1.5">
+                              <input
+                                type="checkbox"
+                                checked={trashSelected.includes(entry.dataset_id)}
+                                onChange={() => toggleTrashRow(entry.dataset_id)}
+                                aria-label={`Select trashed dataset ${entry.name}`}
+                              />
+                            </td>
+                            <td className="whitespace-nowrap px-3 py-1.5 font-medium text-[var(--color-foreground)]">{entry.name}</td>
+                            <td className="whitespace-nowrap px-3 py-1.5 text-[var(--color-muted-foreground)]">{entry.shape[0]}</td>
+                            <td className="whitespace-nowrap px-3 py-1.5 text-[var(--color-muted-foreground)]">{entry.shape[1]}</td>
+                            <td className="whitespace-nowrap px-3 py-1.5 text-[var(--color-muted-foreground)]">
+                              {(entry.deleted_at ?? "").slice(0, 19).replace("T", " ") || "—"}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </>
+            )}
+          </CardContent>
+        </Card>
         {selectionError !== null ? <div className="mt-3"><ErrorBanner message={selectionError} /></div> : null}
         {selected !== null ? (
           <Card className="mt-4">

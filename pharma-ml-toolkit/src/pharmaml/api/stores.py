@@ -21,8 +21,10 @@ evicting everything else.
 
 from __future__ import annotations
 
+import builtins
 import hashlib
 import pickle
+import threading
 import time
 import uuid
 from typing import TYPE_CHECKING, Any
@@ -154,6 +156,10 @@ class DatasetRecord:
         self.source_filename = source_filename
         self.derived = derived
         self.created_at = _now_iso()
+        # part25 Phase 9 — the soft-delete marker: ``None`` = live;
+        # an ISO timestamp = in the trash (restorable, invisible to
+        # every workflow computation until restored).
+        self.deleted_at: str | None = None
 
     def view(self, preview_rows: int = 0) -> dict:
         payload = {
@@ -173,6 +179,7 @@ class DatasetRecord:
             "categorical_columns": self.categorical_columns,
             "summary": json_safe(self.summary),
             "created_at": self.created_at,
+            "deleted_at": self.deleted_at,
         }
         if self.derived is not None:
             payload["derived"] = json_safe(self.derived)
@@ -182,7 +189,21 @@ class DatasetRecord:
 
 
 class DatasetStore:
-    """Bounded registry of the session's datasets (oldest-first evict)."""
+    """Bounded registry of the session's datasets (oldest-first evict).
+
+    part25 Phase 9 adds the managed lifecycle on top of the bounded
+    registry: ``soft_delete`` moves a record to the trash (it stays
+    restorable and stays in memory, but becomes invisible to every
+    ``get`` — no workflow can compute over trashed data), ``restore``
+    brings it back, and ``purge`` permanently removes a TRASHED
+    record (the two-step rule: a live record is never purged in one
+    hop — permanent deletion requires the explicit trash pass).
+    Eviction still bounds the registry; a trashed record is never the
+    eviction victim while a live record can be (the newest work
+    always wins — the retention rule), and the trash itself is
+    bounded by the same cap (the oldest trashed record is purged
+    when the trash alone exceeds it — an honest, documented bound).
+    """
 
     def __init__(
         self,
@@ -192,6 +213,10 @@ class DatasetStore:
         self._max_items = max_items
         self._items: dict[str, DatasetRecord] = {}
         self._persistence = persistence
+        # the Phase-9 lifecycle lock: one bulk batch mutates under a
+        # single hold, so a concurrent batch never interleaves
+        # per-ID state transitions
+        self._lifecycle_lock = threading.RLock()
 
     def register(
         self,
@@ -207,31 +232,157 @@ class DatasetStore:
             dataset_id, dataset, name, source_bytes, source_filename,
             derived=derived,
         )
-        self._items[dataset_id] = record
-        if self._persistence is not None and raw_bytes is not None:
-            self._persistence.save_dataset(record.view(), raw_bytes)
-        while len(self._items) > self._max_items:
-            oldest = next(iter(self._items))
-            self._forget(oldest)
+        with self._lifecycle_lock:
+            self._items[dataset_id] = record
+            if self._persistence is not None and raw_bytes is not None:
+                self._persistence.save_dataset(record.view(), raw_bytes)
+            self._evict_overflow()
         return record
+
+    def _evict_overflow(self) -> None:
+        """Bound the registry: live records evict oldest-first; the
+        trash is bounded by the same cap (oldest trashed purged)."""
+        while len(self._items) > self._max_items:
+            oldest_live = next(
+                (
+                    key
+                    for key, rec in self._items.items()
+                    if rec.deleted_at is None
+                ),
+                None,
+            )
+            if oldest_live is not None:
+                self._forget(oldest_live)
+                continue
+            oldest_trashed = next(
+                (
+                    key
+                    for key, rec in self._items.items()
+                    if rec.deleted_at is not None
+                ),
+                None,
+            )
+            if oldest_trashed is None:  # pragma: no cover - guard
+                break
+            self._purge_one(oldest_trashed)
 
     def _forget(self, dataset_id: str) -> None:
         record = self._items.pop(dataset_id, None)
         if record is not None and self._persistence is not None:
             self._persistence.delete_dataset(dataset_id)
 
+    def _purge_one(self, dataset_id: str) -> None:
+        """Permanent removal: the registry row + the persisted row +
+        the vault's source bytes (the dataset's OWN source file —
+        never another record's payload)."""
+        record = self._items.pop(dataset_id, None)
+        if record is not None and self._persistence is not None:
+            self._persistence.purge_dataset(dataset_id)
+
     def get(self, dataset_id: str) -> DatasetRecord | None:
+        """The LIVE record only — a trashed dataset is invisible to
+        every computation lane (the Phase-9 protection rule)."""
+        record = self._items.get(dataset_id)
+        if record is None or record.deleted_at is not None:
+            return None
+        return record
+
+    def get_any(self, dataset_id: str) -> DatasetRecord | None:
+        """Live OR trashed (the trash/restore/dependency lanes)."""
         return self._items.get(dataset_id)
 
     def list(self) -> list[dict]:
-        views = [r.view() for r in self._items.values()]
+        views = [
+            r.view()
+            for r in self._items.values()
+            if r.deleted_at is None
+        ]
         return sorted(views, key=lambda v: v["created_at"])
 
+    def list_trash(self) -> builtins.list[dict]:
+        """The trashed records (newest-deleted first), with the live
+        view shape plus the ``deleted_at`` marker."""
+        views = [
+            r.view()
+            for r in self._items.values()
+            if r.deleted_at is not None
+        ]
+        return sorted(
+            views, key=lambda v: v["deleted_at"], reverse=True
+        )
+
     def evict(self, dataset_id: str) -> bool:
-        if dataset_id not in self._items:
-            return False
-        self._forget(dataset_id)
-        return True
+        with self._lifecycle_lock:
+            if dataset_id not in self._items:
+                return False
+            self._forget(dataset_id)
+            return True
+
+    # -- the Phase-9 lifecycle lanes ---------------------------------
+
+    def soft_delete(self, dataset_id: str) -> str:
+        """Move one record to the trash.  Idempotent per ID.
+
+        Returns the per-ID outcome: ``deleted`` / ``already_deleted``
+        / ``unknown``.
+        """
+        with self._lifecycle_lock:
+            record = self._items.get(dataset_id)
+            if record is None:
+                return "unknown"
+            if record.deleted_at is not None:
+                return "already_deleted"
+            record.deleted_at = _now_iso()
+            if self._persistence is not None:
+                self._persistence.set_dataset_deleted(
+                    dataset_id, record.deleted_at
+                )
+            self._evict_overflow()
+            return "deleted"
+
+    def restore(self, dataset_id: str) -> str:
+        """Bring one trashed record back.  Idempotent per ID."""
+        with self._lifecycle_lock:
+            record = self._items.get(dataset_id)
+            if record is None:
+                return "unknown"
+            if record.deleted_at is None:
+                return "not_in_trash"
+            record.deleted_at = None
+            if self._persistence is not None:
+                self._persistence.set_dataset_deleted(dataset_id, None)
+            return "restored"
+
+    def purge(self, dataset_id: str) -> str:
+        """Permanently remove one TRASHED record (the two-step rule:
+        a live record is refused with ``blocked`` — permanent
+        deletion only ever happens from the trash)."""
+        with self._lifecycle_lock:
+            record = self._items.get(dataset_id)
+            if record is None:
+                return "unknown"
+            if record.deleted_at is None:
+                return "blocked"
+            self._purge_one(dataset_id)
+            return "purged"
+
+    def bulk_lifecycle(
+        self, dataset_ids: builtins.list[str], action: str
+    ) -> builtins.list[dict]:
+        """One batch under one lock — the per-ID outcome list.
+
+        ``action`` is one of ``soft_delete`` / ``restore`` / ``purge``.
+        The caller reports duplicates/unknowns; this method never
+        raises for a bad ID (the outcome carries it).
+        """
+        outcomes: list[dict] = []
+        with self._lifecycle_lock:
+            for dataset_id in dataset_ids:
+                outcome = getattr(self, action)(dataset_id)
+                outcomes.append(
+                    {"dataset_id": dataset_id, "outcome": outcome}
+                )
+        return outcomes
 
 
 class TrainedModelRecord:
@@ -476,7 +627,17 @@ class PriorStore:
 
 
 class ArtifactRecord:
-    """One downloadable artifact: exact bytes + digest + provenance."""
+    """One downloadable artifact: exact bytes + digest + provenance.
+
+    part25 Phase 8 adds the structured provenance block — the
+    workflow that owns the artifact (``workflow``, e.g. ``"ml"`` /
+    ``"docking"`` / ``"pkpd"``) and the references that produced it
+    (``run_id`` / ``job_id`` / ``dataset_id`` / ``model_id``), so the
+    workflow result cards can show each artifact under its producing
+    calculation while the generic Visualization keeps only the
+    unowned ones.  ``None``/empty provenance = unowned (the generic
+    Image Lab + the raw artifacts surface).
+    """
 
     def __init__(
         self,
@@ -486,6 +647,7 @@ class ArtifactRecord:
         content_type: str,
         data: bytes,
         meta: dict | None = None,
+        provenance: dict | None = None,
     ) -> None:
         self.artifact_id = artifact_id
         self.kind = kind
@@ -495,7 +657,14 @@ class ArtifactRecord:
         self.sha256 = hashlib.sha256(data).hexdigest()
         self.size = len(data)
         self.meta = json_safe(dict(meta or {}))
+        self.provenance = _normalize_provenance(provenance)
         self.created_at = _now_iso()
+
+    @property
+    def workflow(self) -> str | None:
+        """The owning workflow family (``None`` = unowned)."""
+        value = self.provenance.get("workflow")
+        return value if isinstance(value, str) and value else None
 
     def view(self) -> dict:
         return {
@@ -507,8 +676,29 @@ class ArtifactRecord:
             "sha256": self.sha256,
             "created_at": self.created_at,
             "meta": self.meta,
+            "provenance": dict(self.provenance),
             "download_url": f"/api/v1/artifacts/{self.artifact_id}/download",
         }
+
+
+def _normalize_provenance(provenance: dict | None) -> dict:
+    """Reduce the caller's block to the canonical keys (the schema
+    the workflow cards + the ownership filters read; unknown keys
+    are preserved under ``context`` — never dropped silently)."""
+    raw = dict(provenance or {})
+    known = ("workflow", "run_id", "job_id", "dataset_id", "model_id")
+    block: dict = {}
+    context: dict = {}
+    for key, value in raw.items():
+        if key in known:
+            if value is None or value == "":
+                continue  # an absent reference, not a falsy one
+            block[key] = str(value)
+        else:
+            context[key] = value
+    if context:
+        block["context"] = context
+    return block
 
 
 class ArtifactStore:
@@ -536,6 +726,7 @@ class ArtifactStore:
         content_type: str,
         data: bytes,
         meta: dict | None = None,
+        provenance: dict | None = None,
     ) -> ArtifactRecord:
         if len(data) > self._max_total_bytes:
             raise ValueError(
@@ -544,7 +735,8 @@ class ArtifactStore:
             )
         artifact_id = f"art-{uuid.uuid4().hex[:12]}"
         record = ArtifactRecord(
-            artifact_id, kind, filename, content_type, data, meta
+            artifact_id, kind, filename, content_type, data, meta,
+            provenance=provenance,
         )
         self._items[artifact_id] = record
         if self._persistence is not None:
@@ -569,9 +761,88 @@ class ArtifactStore:
     def get(self, artifact_id: str) -> ArtifactRecord | None:
         return self._items.get(artifact_id)
 
-    def list(self) -> list[dict]:
+    def list(
+        self,
+        workflow: str | None = None,
+        run_id: str | None = None,
+        job_id: str | None = None,
+        dataset_id: str | None = None,
+        model_id: str | None = None,
+        unowned: bool = False,
+        limit: int | None = None,
+    ) -> builtins.list[dict]:
+        """The registry views, newest-first, with the Phase-8
+        ownership filters.
+
+        ``unowned=True`` returns exactly the artifacts with no
+        workflow owner (the generic Visualization surface); the
+        reference filters narrow to one producing calculation (the
+        workflow result cards).  A filter for a field the artifact
+        does not carry excludes it (AND semantics).
+        """
         views = [r.view() for r in self._items.values()]
-        return sorted(views, key=lambda v: v["created_at"])
+        if unowned:
+            views = [v for v in views if not v["provenance"].get("workflow")]
+        if workflow is not None:
+            views = [v for v in views if v["provenance"].get("workflow") == workflow]
+        if run_id is not None:
+            views = [v for v in views if v["provenance"].get("run_id") == run_id]
+        if job_id is not None:
+            views = [v for v in views if v["provenance"].get("job_id") == job_id]
+        if dataset_id is not None:
+            views = [
+                v for v in views if v["provenance"].get("dataset_id") == dataset_id
+            ]
+        if model_id is not None:
+            views = [
+                v for v in views if v["provenance"].get("model_id") == model_id
+            ]
+        views = sorted(views, key=lambda v: v["created_at"])
+        if limit is not None:
+            views = views[-max(0, int(limit)) :]
+        return views
+
+    def workflow_summary(self) -> builtins.list[dict]:
+        """The cross-workflow rollup (the generic Visualization's
+        comparison lane): per workflow family — the artifact count,
+        the per-kind counts, the total bytes and the newest
+        timestamp.  Unowned artifacts roll up under ``workflow:
+        None`` — never fabricated into a pseudo-family."""
+        groups: dict[str | None, dict] = {}
+        for record in self._items.values():
+            owner = record.workflow
+            group = groups.setdefault(
+                owner,
+                {
+                    "workflow": owner,
+                    "count": 0,
+                    "kinds": {},
+                    "total_bytes": 0,
+                    "newest_created_at": None,
+                },
+            )
+            group["count"] += 1
+            group["kinds"][record.kind] = group["kinds"].get(record.kind, 0) + 1
+            group["total_bytes"] += record.size
+            if (
+                group["newest_created_at"] is None
+                or record.created_at > group["newest_created_at"]
+            ):
+                group["newest_created_at"] = record.created_at
+        summary = [
+            {
+                "workflow": key,
+                "count": group["count"],
+                "kinds": dict(sorted(group["kinds"].items())),
+                "total_bytes": group["total_bytes"],
+                "newest_created_at": group["newest_created_at"],
+            }
+            for key, group in groups.items()
+        ]
+        return sorted(
+            summary,
+            key=lambda row: (row["workflow"] is None, str(row["workflow"])),
+        )
 
     def evict(self, artifact_id: str) -> bool:
         if artifact_id not in self._items:

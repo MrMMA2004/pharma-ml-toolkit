@@ -178,11 +178,36 @@ _V3_SCHEMA = [
     "CREATE INDEX idx_experiment_runs_created ON experiment_runs (created_at)",
 ]
 
+#: Migration 4 — part25 Phase 8/9: the artifact provenance block
+#: (the workflow owner + the run/job/dataset/model references that
+#: produced each artifact), the soft-delete markers for the Phase-9
+#: lifecycle (``deleted_at`` on datasets + experiment_runs — the
+#: trash/restore/purge lane), and the append-only audit trail
+#: (every download, digest mismatch and lifecycle action).
+_V4_SCHEMA = [
+    """
+    CREATE TABLE audit_events (
+        event_id     TEXT PRIMARY KEY,
+        event_type   TEXT NOT NULL,
+        subject_type TEXT NOT NULL,
+        subject_id   TEXT NOT NULL,
+        actor        TEXT NOT NULL DEFAULT 'session',
+        detail_json  TEXT,
+        created_at   TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX idx_audit_events_subject ON audit_events (subject_type, subject_id)",
+    "ALTER TABLE datasets ADD COLUMN deleted_at TEXT",
+    "ALTER TABLE experiment_runs ADD COLUMN deleted_at TEXT",
+    "ALTER TABLE artifacts ADD COLUMN provenance_json TEXT",
+]
+
 #: The ordered, versioned migration ledger (§16.4).
 MIGRATIONS: list[tuple[int, list[str]]] = [
     (1, _V1_SCHEMA),
     (2, _V2_SCHEMA),
     (3, _V3_SCHEMA),
+    (4, _V4_SCHEMA),
 ]
 
 #: The highest migration version known to this build.
@@ -419,8 +444,9 @@ class Persistence:
             """
             INSERT OR REPLACE INTO datasets (
                 dataset_id, name, source_filename, size_bytes, sha256,
-                target, task, n_rows, n_columns, created_at, storage_rel
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                target, task, n_rows, n_columns, created_at, storage_rel,
+                deleted_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 view["dataset_id"],
@@ -434,6 +460,7 @@ class Persistence:
                 int(view["shape"][1]) if view.get("shape") else None,
                 view["created_at"],
                 ref["storage_rel"],
+                view.get("deleted_at"),
             ),
         )
         return ref
@@ -457,6 +484,19 @@ class Persistence:
         if not rows or not rows[0]["storage_rel"]:
             return None
         return self.vault.read(rows[0]["storage_rel"])
+
+    def set_dataset_deleted(
+        self, dataset_id: str, deleted_at: str | None
+    ) -> None:
+        """Phase-9 lifecycle: mark/restore one dataset row (no vault IO)."""
+        self._execute_write(
+            "UPDATE datasets SET deleted_at = ? WHERE dataset_id = ?",
+            (deleted_at, dataset_id),
+        )
+
+    def purge_dataset(self, dataset_id: str) -> None:
+        """Phase-9 lifecycle: permanently remove row + source bytes."""
+        self.delete_dataset(dataset_id)
 
     # -- trained models --------------------------------------------------
 
@@ -568,8 +608,8 @@ class Persistence:
             """
             INSERT OR REPLACE INTO artifacts (
                 artifact_id, kind, filename, content_type, size_bytes,
-                sha256, created_at, meta_json, storage_rel
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                sha256, created_at, meta_json, storage_rel, provenance_json
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 view["artifact_id"],
@@ -581,6 +621,7 @@ class Persistence:
                 view["created_at"],
                 json.dumps(json_safe(view.get("meta") or {})),
                 ref["storage_rel"],
+                json.dumps(json_safe(view.get("provenance") or {})),
             ),
         )
         return ref
@@ -666,8 +707,8 @@ class Persistence:
             INSERT OR REPLACE INTO experiment_runs (
                 run_id, family, status, job_id, mode, dataset_id,
                 model_id, model_name, created_at, completed_at,
-                payload_json
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                payload_json, deleted_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 view["run_id"],
@@ -681,8 +722,84 @@ class Persistence:
                 view["created_at"],
                 view.get("completed_at"),
                 json.dumps(json_safe(view)),
+                view.get("deleted_at"),
             ),
         )
+
+    def set_run_deleted(self, run_id: str, deleted_at: str | None) -> None:
+        """Phase-9 lifecycle: mark/restore one run row (payload intact)."""
+        self._execute_write(
+            "UPDATE experiment_runs SET deleted_at = ? WHERE run_id = ?",
+            (deleted_at, run_id),
+        )
+
+    def purge_run(self, run_id: str) -> None:
+        """Phase-9 lifecycle: permanently remove one run row."""
+        self._execute_write(
+            "DELETE FROM experiment_runs WHERE run_id = ?", (run_id,)
+        )
+
+    # -- audit events (part25 Phase 8/9) ----------------------------------
+
+    def record_audit(self, view: dict) -> None:
+        """Append one audit row (the append-only trail; no update lane)."""
+        self._execute_write(
+            """
+            INSERT OR REPLACE INTO audit_events (
+                event_id, event_type, subject_type, subject_id,
+                actor, detail_json, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                view["event_id"],
+                view["event_type"],
+                view["subject_type"],
+                view["subject_id"],
+                view.get("actor", "session"),
+                json.dumps(json_safe(view.get("detail") or {})),
+                view["created_at"],
+            ),
+        )
+
+    def list_audit_events(
+        self,
+        subject_type: str | None = None,
+        subject_id: str | None = None,
+        event_type: str | None = None,
+        limit: int = 100,
+    ) -> list[dict]:
+        """The durable audit tail (newest first), for recovery merges."""
+        clauses: list[str] = []
+        params: list[object] = []
+        if subject_type is not None:
+            clauses.append("subject_type = ?")
+            params.append(subject_type)
+        if subject_id is not None:
+            clauses.append("subject_id = ?")
+            params.append(subject_id)
+        if event_type is not None:
+            clauses.append("event_type = ?")
+            params.append(event_type)
+        sql = "SELECT * FROM audit_events"
+        if clauses:
+            sql += " WHERE " + " AND ".join(clauses)
+        sql += " ORDER BY created_at DESC, event_id DESC LIMIT ?"
+        params.append(max(0, int(limit)))
+        rows = self._execute(sql, tuple(params))
+        events: list[dict] = []
+        for row in rows:
+            events.append(
+                {
+                    "event_id": row["event_id"],
+                    "event_type": row["event_type"],
+                    "subject_type": row["subject_type"],
+                    "subject_id": row["subject_id"],
+                    "actor": row["actor"],
+                    "detail": json.loads(row["detail_json"] or "{}"),
+                    "created_at": row["created_at"],
+                }
+            )
+        return events
 
     def list_runs(
         self,
@@ -1110,6 +1227,7 @@ def recover_registry(
                 row["source_filename"],
             )
             record.created_at = row["created_at"]
+            record.deleted_at = row["deleted_at"]
             dataset_store._items[row["dataset_id"]] = record
             report["datasets"] += 1
         except Exception as exc:  # noqa: BLE001 - honest degradation
@@ -1199,6 +1317,7 @@ def recover_registry(
                 content_type=row["content_type"],
                 data=data,
                 meta=json.loads(row["meta_json"] or "{}"),
+                provenance=json.loads(row["provenance_json"] or "{}") or None,
             )
             artifact_record.created_at = row["created_at"]
             artifact_store._items[row["artifact_id"]] = artifact_record
@@ -1219,6 +1338,7 @@ def recover_registry(
             try:
                 payload = json.loads(row["payload_json"])
                 run_record = ExperimentRunRecord.from_payload(payload)
+                run_record.deleted_at = row["deleted_at"]
                 run_store._items[row["run_id"]] = run_record
                 report["runs"] += 1
             except Exception as exc:  # noqa: BLE001 - honest degradation

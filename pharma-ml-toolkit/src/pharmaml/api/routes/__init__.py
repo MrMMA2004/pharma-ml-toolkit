@@ -16,6 +16,7 @@ from . import (
     amr,
     applicability_domain,
     artifacts,
+    audit,
     capabilities,
     chemistry,
     database,
@@ -107,6 +108,8 @@ api_router.include_router(samples.router)
 # part16 §15.2 (Phase 12) — the experiment-tracking / run-lineage lane:
 # the query projection over the RunStore recorded at the training points.
 api_router.include_router(runs.router)
+# part25 Phase 8/9 — the append-only audit trail's read lane
+api_router.include_router(audit.router)
 
 ws_router = APIRouter(prefix="/api/v1")
 ws_router.include_router(events.router)

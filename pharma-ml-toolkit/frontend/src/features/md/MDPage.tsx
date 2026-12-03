@@ -68,6 +68,7 @@ import {
 } from "@/services/molecular3d/pdbqt";
 import { SuggestedValueInput } from "@/components/inputs/SuggestedValueInput";
 
+import { WorkflowArtifactsCard } from "@/components/artifacts/WorkflowArtifactsCard";
 /**
  * part23 Stage D §6.3 — the numeric analysis options keep their string
  * state (the execute handlers parse with `Number()` exactly as before);
@@ -4278,6 +4279,10 @@ export function MDPage() {
           </CardContent>
         </Card>
       </StageHeader>
+      {/* part25 Phase 8 — the workflow's own artifacts under the
+          workflow (the ownership rule: this card, not the generic
+          Visualization, owns the md-tagged outputs) */}
+      <WorkflowArtifactsCard workflow="md" title="Molecular-dynamics workflow artifacts" />
     </div>
   );
 }

@@ -1111,6 +1111,11 @@ def _explain_body(
                 content_type="image/png",
                 data=data,
                 meta={"model_id": model_record.model_id},
+                provenance={
+                    "workflow": "ml",
+                    "model_id": model_record.model_id,
+                    **({"job_id": job_id} if job_id else {}),
+                },
             )
             artifacts.append(record.view())
             close_figure(fig)

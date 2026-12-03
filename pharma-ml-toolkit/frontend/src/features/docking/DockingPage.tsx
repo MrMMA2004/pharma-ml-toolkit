@@ -66,6 +66,7 @@ import {
   type Molecule3DAtom,
 } from "@/components/molecular3d/Molecule3D";
 import { GridBoxViewer } from "@/components/docking/GridBoxViewer";
+import { WorkflowArtifactsCard } from "@/components/artifacts/WorkflowArtifactsCard";
 import {
   SUGGESTED_SPACINGS,
   spacingIssue,
@@ -5202,6 +5203,10 @@ export function DockingPage() {
           </p>
         )}
       </StageHeader>
+      {/* part25 Phase 8 — the workflow's own artifacts under the
+          workflow (the ownership rule: this card, not the generic
+          Visualization, owns the docking-tagged outputs) */}
+      <WorkflowArtifactsCard workflow="docking" title="Docking workflow artifacts" />
     </div>
   );
 }

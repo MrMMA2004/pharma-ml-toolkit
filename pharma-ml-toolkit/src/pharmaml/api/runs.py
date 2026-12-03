@@ -27,6 +27,8 @@ the same reason.
 """
 from __future__ import annotations
 
+import builtins
+import threading
 from datetime import datetime, timezone
 from typing import Any
 
@@ -88,6 +90,7 @@ class ExperimentRunRecord:
         completed_at: str,
         error: str | None = None,
         created_at: str | None = None,
+        deleted_at: str | None = None,
     ) -> None:
         self.run_id = run_id
         self.family = family
@@ -109,6 +112,10 @@ class ExperimentRunRecord:
         self.completed_at = completed_at
         self.error = error
         self.created_at = created_at or _now_iso()
+        # part25 Phase 9 — the soft-delete marker (``None`` = live,
+        # an ISO timestamp = in the trash; the analysis-result
+        # lifecycle mirrors the dataset lane).
+        self.deleted_at = deleted_at
 
     def summary(self) -> dict[str, Any]:
         """The list-view projection (the lineage table's row)."""
@@ -128,6 +135,7 @@ class ExperimentRunRecord:
             "created_at": self.created_at,
             "started_at": self.started_at,
             "completed_at": self.completed_at,
+            "deleted_at": self.deleted_at,
         }
         if self.error is not None:
             payload["error"] = self.error
@@ -178,6 +186,7 @@ class ExperimentRunRecord:
             completed_at=payload.get("completed_at") or payload["created_at"],
             error=payload.get("error"),
             created_at=payload.get("created_at"),
+            deleted_at=payload.get("deleted_at"),
         )
 
 
@@ -561,7 +570,16 @@ def uuid_hex12() -> str:
 
 
 class RunStore:
-    """Bounded registry of the session's experiment runs (the sibling shape)."""
+    """Bounded registry of the session's experiment runs (the sibling shape).
+
+    part25 Phase 9 adds the analysis-result lifecycle: ``soft_delete``
+    (the lineage table + detail lane hide a trashed run — it is
+    scientific history being retired, not retracted silently),
+    ``restore`` and the two-step ``purge`` (a live run is never
+    purged in one hop).  A purged run NEVER cascades: the model
+    artifact it references stays in the artifact registry (the
+    §15.2 lineage outlives the run — the ml route's own rule).
+    """
 
     def __init__(
         self,
@@ -571,16 +589,61 @@ class RunStore:
         self._max_items = max_items
         self._items: dict[str, ExperimentRunRecord] = {}
         self._persistence = persistence
+        # the Phase-9 lifecycle lock (the dataset store's convention)
+        self._lifecycle_lock = threading.RLock()
 
     def register(self, record: ExperimentRunRecord) -> None:
-        self._items[record.run_id] = record
-        if self._persistence is not None:
-            self._persistence.record_run(record.view())
+        with self._lifecycle_lock:
+            self._items[record.run_id] = record
+            if self._persistence is not None:
+                self._persistence.record_run(record.view())
+            self._evict_overflow()
+
+    def _evict_overflow(self) -> None:
+        """Live records evict oldest-first; the trash is bounded by
+        the same cap (the dataset store's rule, mirrored)."""
         while len(self._items) > self._max_items:
-            oldest = next(iter(self._items))
-            self._items.pop(oldest, None)
+            oldest_live = next(
+                (
+                    key
+                    for key, rec in self._items.items()
+                    if rec.deleted_at is None
+                ),
+                None,
+            )
+            if oldest_live is not None:
+                victim = self._items.pop(oldest_live, None)
+                if victim is not None and self._persistence is not None:
+                    self._persistence.purge_run(oldest_live)
+                continue
+            oldest_trashed = next(
+                (
+                    key
+                    for key, rec in self._items.items()
+                    if rec.deleted_at is not None
+                ),
+                None,
+            )
+            if oldest_trashed is None:  # pragma: no cover - guard
+                break
+            self._purge_one(oldest_trashed)
+
+    def _purge_one(self, run_id: str) -> None:
+        """Permanent removal of the run row ONLY — never the model
+        artifact, never the job history, never the dataset."""
+        self._items.pop(run_id, None)
+        if self._persistence is not None:
+            self._persistence.purge_run(run_id)
 
     def get(self, run_id: str) -> dict[str, Any] | None:
+        """The LIVE record only (a trashed run is invisible)."""
+        record = self._items.get(run_id)
+        if record is None or record.deleted_at is not None:
+            return None
+        return record.view()
+
+    def get_any(self, run_id: str) -> dict[str, Any] | None:
+        """Live OR trashed (the trash/restore/dependency lanes)."""
         record = self._items.get(run_id)
         return None if record is None else record.view()
 
@@ -592,7 +655,11 @@ class RunStore:
         status: str | None = None,
         limit: int = 100,
     ) -> list[dict[str, Any]]:
-        views = [r.summary() for r in self._items.values()]
+        views = [
+            r.summary()
+            for r in self._items.values()
+            if r.deleted_at is None
+        ]
         if family is not None:
             views = [v for v in views if v["family"] == family]
         if dataset_id is not None:
@@ -603,3 +670,66 @@ class RunStore:
             views = [v for v in views if v["status"] == status]
         views = sorted(views, key=lambda v: (v["created_at"], v["run_id"]))
         return list(reversed(views))[: int(limit)]
+
+    def list_trash(self) -> builtins.list[dict[str, Any]]:
+        """The trashed analysis results (newest-deleted first)."""
+        views = [
+            r.summary()
+            for r in self._items.values()
+            if r.deleted_at is not None
+        ]
+        return sorted(
+            views, key=lambda v: v["deleted_at"], reverse=True
+        )
+
+    # -- the Phase-9 lifecycle lanes (the dataset convention) --------
+
+    def soft_delete(self, run_id: str) -> str:
+        with self._lifecycle_lock:
+            record = self._items.get(run_id)
+            if record is None:
+                return "unknown"
+            if record.deleted_at is not None:
+                return "already_deleted"
+            record.deleted_at = _now_iso()
+            if self._persistence is not None:
+                self._persistence.set_run_deleted(
+                    run_id, record.deleted_at
+                )
+            self._evict_overflow()
+            return "deleted"
+
+    def restore(self, run_id: str) -> str:
+        with self._lifecycle_lock:
+            record = self._items.get(run_id)
+            if record is None:
+                return "unknown"
+            if record.deleted_at is None:
+                return "not_in_trash"
+            record.deleted_at = None
+            if self._persistence is not None:
+                self._persistence.set_run_deleted(run_id, None)
+            return "restored"
+
+    def purge(self, run_id: str) -> str:
+        """Permanently remove one TRASHED run (the two-step rule).
+        Never cascades: the referenced model artifact stays."""
+        with self._lifecycle_lock:
+            record = self._items.get(run_id)
+            if record is None:
+                return "unknown"
+            if record.deleted_at is None:
+                return "blocked"
+            self._purge_one(run_id)
+            return "purged"
+
+    def bulk_lifecycle(
+        self, run_ids: builtins.list[str], action: str
+    ) -> builtins.list[dict[str, Any]]:
+        """One batch under one lock — the per-ID outcome list."""
+        outcomes: list[dict[str, Any]] = []
+        with self._lifecycle_lock:
+            for run_id in run_ids:
+                outcome = getattr(self, action)(run_id)
+                outcomes.append({"run_id": run_id, "outcome": outcome})
+        return outcomes

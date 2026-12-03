@@ -128,6 +128,7 @@ import {
   parseWorkflowRunRecord,
 } from "@/services/ml/client";
 import type { components } from "@/types/api.d";
+import { WorkflowArtifactsCard } from "@/components/artifacts/WorkflowArtifactsCard";
 import {
   PlotlyFigure,
   type PlotPoint,
@@ -10820,6 +10821,10 @@ function ShapStrip({ result }: { result: ExplainResult }) {
         colour = the feature&apos;s own value, amber = low → teal =
         high). The beeswarm artifact carries the true figure.
       </p>
+      {/* part25 Phase 8 — the workflow's own artifacts under the
+          workflow (the ownership rule: this card, not the generic
+          Visualization, owns the ml-tagged outputs) */}
+      <WorkflowArtifactsCard workflow="ml" title="ML workflow artifacts" />
     </div>
   );
 }

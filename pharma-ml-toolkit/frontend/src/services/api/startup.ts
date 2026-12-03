@@ -90,8 +90,12 @@ interface HealthReport {
   readonly scientific_core: boolean;
 }
 
-/** The Tauri runtime injects this before any frontend code runs. */
-function isTauriRuntime(): boolean {
+/**
+ * The Tauri runtime injects `__TAURI_INTERNALS__` before any frontend
+ * code runs.  Exported since part25 Phase 8: the download lane picks
+ * the Tauri save-dialog broker vs the browser anchor by this probe.
+ */
+export function isTauriRuntime(): boolean {
   return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 }
 

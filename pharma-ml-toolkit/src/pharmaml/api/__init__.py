@@ -61,6 +61,7 @@ from pharmaml.exceptions import DataValidationError, ModelError
 
 _logger = logging.getLogger(__name__)
 
+from .audit import AuditStore
 from .events import EventBus
 from .jobs import JobManager
 from .persistence import Persistence, default_data_dir, recover_registry
@@ -77,6 +78,7 @@ from .stores import (
 
 __all__ = [
     "ArtifactStore",
+    "AuditStore",
     "DatasetStore",
     "EventBus",
     "JobManager",
@@ -125,6 +127,9 @@ def create_app(
     app.state.bus = bus
     app.state.job_manager = job_manager
     app.state.persistence = persistence
+    # part25 Phase 8/9 — the append-only audit trail (downloads,
+    # digest mismatches, and every lifecycle action)
+    app.state.audit_store = AuditStore(persistence=persistence)
     app.state.dataset_store = DatasetStore(persistence=persistence)
     app.state.model_store = ModelStore(persistence=persistence)
     app.state.artifact_store = ArtifactStore(persistence=persistence)
@@ -154,6 +159,12 @@ def create_app(
             app.state.run_store,
         )
     app.state.recovery_report = recovery_report
+    # part25 Phase 8/9 — the durable audit tail rehydrates into the
+    # ring (the trail survives restarts alongside the records)
+    if persistence is not None:
+        app.state.audit_store.load_events(
+            persistence.list_audit_events(limit=10_000)
+        )
 
     def guard(request: Request) -> None:
         secure.guard_request(request)

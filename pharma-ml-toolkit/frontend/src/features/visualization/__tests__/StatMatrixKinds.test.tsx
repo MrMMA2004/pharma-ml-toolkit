@@ -144,6 +144,7 @@ const artifact = (overrides: Partial<ArtifactView> = {}): ArtifactView => ({
   sha256: "c".repeat(64),
   created_at: "2026-11-30T09:00:00Z",
   meta: { family: "statplots", kind: "clustermap" },
+  provenance: {},
   download_url: "/api/v1/artifacts/art-0100/download",
   ...overrides,
 });

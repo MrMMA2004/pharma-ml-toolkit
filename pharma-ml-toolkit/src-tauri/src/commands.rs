@@ -14,6 +14,16 @@
 //!   the same tested spawn+handshake path under the supervisor lock
 //!   (terminate-then-spawn: no duplicate processes, no auto-restart
 //!   loops, every restart traces to a user click).
+//! * `save_artifact` — part25 Phase 8's download broker: the
+//!   USER-initiated save-to-disk for one verified artifact.  The
+//!   WebView still holds no filesystem or dialog capability (the
+//!   capability file stays `core:default`); this command is the
+//!   single privileged hop — it opens the platform save dialog (the
+//!   `rfd` crate, the same native dialog backend Tauri's own plugin
+//!   uses), pre-filled with the sanitized filename, and writes
+//!   exactly the bytes the frontend already digest-verified.  A
+//!   cancelled dialog answers `{saved: false, path: null}` — never an
+//!   error — and a write failure surfaces the OS error verbatim.
 
 use tauri::{AppHandle, State};
 
@@ -51,4 +61,62 @@ pub fn backend_restart(
     backend: State<'_, SharedBackend>,
 ) -> Result<BackendEndpoint, String> {
     restart(&app, &backend)
+}
+
+/// The `save_artifact` answer (part25 Phase 8): where the bytes
+/// landed, or an honest `saved: false` for a cancelled dialog.
+#[derive(serde::Serialize)]
+#[serde(rename_all = "snake_case")]
+pub struct SaveArtifactOutcome {
+    pub saved: bool,
+    pub path: Option<String>,
+    pub bytes_written: u64,
+}
+
+/// `invoke("save_artifact", { filename, bytes })` — the Phase-8
+/// download broker.  `bytes` is the artifact's byte array (the
+/// frontend fetched it through the token-guarded download lane and
+/// verified the SHA-256 before invoking); `filename` is the sanitized
+/// suggestion.  The dialog + the one-file write run on a blocking
+/// thread (`spawn_blocking` — the async command never stalls the
+/// runtime or the window's event loop); a cancelled dialog answers
+/// `{saved: false, path: null}`, never an error.
+#[tauri::command]
+pub async fn save_artifact(
+    filename: String,
+    bytes: Vec<u8>,
+) -> Result<SaveArtifactOutcome, String> {
+    // defense in depth: the suggested name is a bare file name (no
+    // path separators, no parent hops) even if a caller forgets the
+    // client-side sanitize
+    let suggestion: String = {
+        let bare = filename
+            .rsplit(['/', '\\'])
+            .next()
+            .unwrap_or("artifact")
+            .trim()
+            .to_string();
+        if bare.is_empty() { "artifact".to_string() } else { bare }
+    };
+    let prefill = suggestion.clone();
+    let picked = tauri::async_runtime::spawn_blocking(move || {
+        rfd::FileDialog::new().set_file_name(&prefill).save_file()
+    })
+    .await
+    .map_err(|err| format!("the save-dialog task failed: {err}"))?;
+    let Some(handle) = picked else {
+        return Ok(SaveArtifactOutcome {
+            saved: false,
+            path: None,
+            bytes_written: 0,
+        });
+    };
+    let path = handle.path().to_path_buf();
+    std::fs::write(&path, &bytes)
+        .map_err(|err| format!("writing {} failed: {err}", path.display()))?;
+    Ok(SaveArtifactOutcome {
+        saved: true,
+        path: Some(path.display().to_string()),
+        bytes_written: bytes.len() as u64,
+    })
 }

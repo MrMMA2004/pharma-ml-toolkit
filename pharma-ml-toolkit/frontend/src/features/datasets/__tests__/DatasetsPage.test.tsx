@@ -62,6 +62,12 @@ const datasetsMocks = vi.hoisted(() => ({
   column: vi.fn(),
   remove: vi.fn(),
   endpoint: vi.fn(),
+  // part25 Phase 9 — the bulk lifecycle lanes (trash / bulk-delete /
+  // bulk-restore / dependencies)
+  trash: vi.fn(),
+  bulkDelete: vi.fn(),
+  bulkRestore: vi.fn(),
+  dependencies: vi.fn(),
 }));
 
 vi.mock("@/services/datasets/client", () => ({
@@ -75,6 +81,10 @@ vi.mock("@/services/datasets/client", () => ({
     column: datasetsMocks.column,
     remove: datasetsMocks.remove,
     endpoint: datasetsMocks.endpoint,
+    trash: datasetsMocks.trash,
+    bulkDelete: datasetsMocks.bulkDelete,
+    bulkRestore: datasetsMocks.bulkRestore,
+    dependencies: datasetsMocks.dependencies,
   },
 }));
 
@@ -202,6 +212,11 @@ beforeEach(() => {
   datasetsMocks.view.mockReset();
   datasetsMocks.preview.mockReset();
   datasetsMocks.remove.mockReset();
+  datasetsMocks.trash.mockReset();
+  datasetsMocks.trash.mockResolvedValue([]);
+  datasetsMocks.bulkDelete.mockReset();
+  datasetsMocks.bulkRestore.mockReset();
+  datasetsMocks.dependencies.mockReset();
   jobsMocks.result.mockReset();
   chemistryMocks.standardize.mockReset();
   chemistryMocks.registerFrames.mockReset();

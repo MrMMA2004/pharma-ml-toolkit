@@ -85,6 +85,7 @@ def build_model_pdf_report(
     model_record: Any,
     dataset: Any | None,
     artifact_store: Any,
+    workflow: str = "ml",
 ) -> dict[str, Any]:
     """Render + register the PDF report; return the artifact view.
 
@@ -301,6 +302,18 @@ def build_model_pdf_report(
             "toolkit_version": _toolkit_version,
             "format": "pdf",
             "pages": 1 + len(tables) + len(figures),
+        },
+        # part25 Phase 8 — the ownership block: the producing
+        # workflow + the references (the workflow result cards read
+        # it; the generic Visualization filters it out)
+        provenance={
+            "workflow": workflow,
+            "model_id": model_record.model_id,
+            **(
+                {"dataset_id": getattr(dataset, "dataset_id", None)}
+                if getattr(dataset, "dataset_id", None)
+                else {}
+            ),
         },
     )
     return record.view()

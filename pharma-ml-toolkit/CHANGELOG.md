@@ -1,3 +1,49 @@
+## [1.2.286] — 2026-12-05 — round 418 (MASTER_PROMPT part25 Phases 8 + 9: the per-workflow visualization + the real download lane; the bulk deletion with dependency protection)
+
+- **Phase 8 — the artifact ownership architecture**: every artifact
+  carries a structured provenance block (the producing workflow + the
+  run/job/dataset/model references, migration v4); the ownership
+  filters (`?workflow=` / `?unowned=true` / the reference filters) and
+  the cross-workflow rollup (`/artifacts/workflow-summary`) serve the
+  workflow result cards and the generic Visualization's unowned
+  surface respectively.
+- **Phase 8 — the workflow result cards**: the shared
+  `WorkflowArtifactsCard` mounted in the six workflow pages (ML, DL,
+  docking, PK/PD, generative, MD) — filename, kind, MIME, size,
+  SHA-256, timestamp and the provenance line per row, with metadata
+  disclosure and the REAL download.
+- **Phase 8 — the REAL download lane**: fetch -> three-layer digest
+  verification (the registry view, the route's X-Artifact-SHA256, the
+  local re-computation) -> a mismatch REFUSES the save (no anchor, no
+  dialog, no bytes); the browser anchor click with the deferred
+  object-URL revoke, or the new Tauri `save_artifact` IPC broker (the
+  `rfd` native save dialog on a blocking thread; a cancelled dialog is
+  an honest no-op); the filename sanitized on both sides (basename
+  semantics, control characters stripped, capped).
+- **Phase 8 — the audit trail**: the append-only `AuditStore`
+  (migration v4) records every download (the digest served + the
+  provenance owner) and every lifecycle action per ID; the
+  `/api/v1/audit` read lane is filterable and bounded.
+- **Phase 9 — the lifecycle definition**: Dataset / Analysis result /
+  Artifact / Trained model / Job / Source file — the trash-first
+  lifecycle with restore and the two-step purge, registered in
+  `docs/QA/ROUND_418_PHASE8_PHASE9_RESULTS.md` §2.1 and pinned by the
+  bridge drift guards.
+- **Phase 9 — the bulk API**: `/datasets/bulk-delete` +
+  `/datasets/bulk-restore` + `/runs/bulk-delete` +
+  `/runs/bulk-restore` (+ the trash views + the dependency previews):
+  duplicates collapsed + reported, unknown IDs in the per-ID outcomes,
+  the batch limit 422, idempotent re-actions, the purge's second
+  confirmation (API + UI), the no-cascade rule (deleting a dataset
+  never deletes a model/run/artifact; deleting a run never deletes the
+  model artifact), per-store lifecycle locks (concurrent batches
+  consistent), everything audited, everything durable across restarts.
+- **Phase 9 — the GUI**: the Datasets page's checkbox selection +
+  `BulkActionBar` (the filtered select-all, the confirm panels, the
+  per-ID results summary) + the Trash card (restore / the
+  second-confirmed purge); the Experiment log's mirror for the
+  analysis results.
+
 ## [1.2.285] — 2026-12-05 — round 417 (MASTER_PROMPT part25 Phase 7: the PK/PD Stage-4 chart contract, mapped from the response's own arrays)
 
 - **The reproduction first** (items 40/41): `tools/pkpd_stage4_probe.py`

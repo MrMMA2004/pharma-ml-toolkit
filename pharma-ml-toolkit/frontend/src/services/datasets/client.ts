@@ -58,6 +58,8 @@ export interface DatasetView {
   readonly categorical_columns: readonly string[];
   readonly summary: Readonly<Record<string, unknown>>;
   readonly created_at: string;
+  /** part25 Phase 9 — null = live; an ISO timestamp = in the trash. */
+  readonly deleted_at?: string | null;
   readonly preview?: FramePreview;
 }
 
@@ -193,6 +195,72 @@ export type EndpointPrepareResponse =
   | EndpointPrepareSyncResponse
   | { mode: "job"; job: JobView };
 
+/** One per-ID outcome row (the bulk lanes' partial-success contract). */
+export interface BulkOutcomeRow {
+  readonly dataset_id: string;
+  readonly outcome:
+    | "deleted"
+    | "already_deleted"
+    | "restored"
+    | "not_in_trash"
+    | "blocked"
+    | "purged"
+    | "unknown";
+}
+
+/** The bulk-delete/restore answer (duplicates collapsed + reported). */
+export interface BulkLifecycleResponse {
+  readonly action: string;
+  readonly mode?: string;
+  readonly outcomes: readonly BulkOutcomeRow[];
+  readonly duplicates: readonly string[];
+  readonly summary: Readonly<Record<string, number>>;
+}
+
+/** One dataset's dependency preview (what SURVIVES its deletion). */
+export interface DatasetDependencies {
+  readonly dataset_id?: string;
+  readonly name?: string;
+  readonly in_trash?: boolean;
+  readonly models: readonly {
+    model_id: string;
+    name: string;
+  }[];
+  readonly runs: readonly {
+    run_id: string;
+    family: string;
+    status: string;
+  }[];
+  readonly artifacts: readonly {
+    artifact_id: string;
+    kind: string;
+  }[];
+  readonly source_file: {
+    present: boolean;
+    note: string;
+  };
+  readonly cascade_policy: string;
+}
+
+function parseBulkResponse(
+  raw: Record<string, unknown>,
+): BulkLifecycleResponse {
+  const outcomes = raw["outcomes"];
+  const duplicates = raw["duplicates"];
+  const summary = raw["summary"];
+  if (!Array.isArray(outcomes) || !Array.isArray(duplicates) ||
+      typeof summary !== "object" || summary === null) {
+    throw new Error("the bulk answer is malformed (outcomes/duplicates/summary)");
+  }
+  return {
+    action: typeof raw["action"] === "string" ? raw["action"] : "bulk",
+    mode: typeof raw["mode"] === "string" ? raw["mode"] : undefined,
+    outcomes: outcomes as readonly BulkOutcomeRow[],
+    duplicates: duplicates as readonly string[],
+    summary: summary as Readonly<Record<string, number>>,
+  };
+}
+
 export const datasetsApi = {
   /**
    * `POST /api/v1/datasets` — multipart streaming upload through the
@@ -283,6 +351,60 @@ export const datasetsApi = {
   /** `DELETE /api/v1/datasets/{id}` — evict from the session store. */
   async remove(datasetId: string): Promise<void> {
     await api.delete(`/api/v1/datasets/${encodeURIComponent(datasetId)}`);
+  },
+
+  // -- part25 Phase 9 — the managed bulk lifecycle -------------------
+
+  /** `GET /api/v1/datasets/trash` — the restorable trash view. */
+  async trash(): Promise<readonly DatasetView[]> {
+    const raw = await api.get<Record<string, unknown>>(
+      "/api/v1/datasets/trash",
+    );
+    const items = raw["datasets"];
+    if (!Array.isArray(items)) {
+      throw new Error("the trash answer's datasets field is not an array");
+    }
+    return items as readonly DatasetView[];
+  },
+
+  /** `GET /api/v1/datasets/{id}/dependencies` — the no-cascade preview. */
+  async dependencies(datasetId: string): Promise<DatasetDependencies> {
+    return (await api.get<Record<string, unknown>>(
+      `/api/v1/datasets/${encodeURIComponent(datasetId)}/dependencies`,
+    )) as unknown as DatasetDependencies;
+  },
+
+  /**
+   * `POST /api/v1/datasets/bulk-delete` — the validated, idempotent
+   * bulk delete: `soft` (the default, restorable trash) or `purge`
+   * (the permanent removal of TRASHED rows; requires
+   * `confirmPurge` — the second confirmation).
+   */
+  async bulkDelete(
+    datasetIds: readonly string[],
+    mode: "soft" | "purge",
+    confirmPurge: boolean = false,
+  ): Promise<BulkLifecycleResponse> {
+    const raw = await api.post<Record<string, unknown>>(
+      "/api/v1/datasets/bulk-delete",
+      {
+        dataset_ids: datasetIds,
+        mode,
+        confirm_purge: confirmPurge,
+      },
+    );
+    return parseBulkResponse(raw);
+  },
+
+  /** `POST /api/v1/datasets/bulk-restore` — the undo lane. */
+  async bulkRestore(
+    datasetIds: readonly string[],
+  ): Promise<BulkLifecycleResponse> {
+    const raw = await api.post<Record<string, unknown>>(
+      "/api/v1/datasets/bulk-restore",
+      { dataset_ids: datasetIds },
+    );
+    return parseBulkResponse(raw);
   },
 
   /** `POST /api/v1/datasets/{id}/profile` — the REAL profile_frame. */

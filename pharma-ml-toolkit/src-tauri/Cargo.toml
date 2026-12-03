@@ -1,6 +1,6 @@
 [package]
 name = "pharmaml-studio"
-version = "1.2.285"  # version-carrier alignment (part20 §7.1): tauri.conf.json/VERSION/pyproject all ship 1.2.244; the crate version was left at 1.2.229 across the r229→r243 releases
+version = "1.2.286"  # version-carrier alignment (part20 §7.1): tauri.conf.json/VERSION/pyproject all ship 1.2.244; the crate version was left at 1.2.229 across the r229→r243 releases
 description = "The PharmaML Studio desktop host (Tauri 2): the offline WebView2 shell, the Python backend sidecar supervisor, and nothing else — no scientific logic lives in Rust (part11 §3)."
 authors = ["PharmaML contributors"]
 license = "MIT"
@@ -15,6 +15,12 @@ rust-version = "1.90"  # tauri 2.12.x MSRV (r294; was 1.77 — predates the taur
 tauri = { version = "2", features = [] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+# part25 Phase 8 — the save_artifact broker's native save dialog (the
+# same backend Tauri's own dialog plugin uses; Windows: IFileDialog).
+# The WebView itself gains NO dialog/fs capability — the capability
+# file stays core:default; the dialog + the one-file write happen in
+# this host process, under the user's explicit choice.
+rfd = "0.15"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }

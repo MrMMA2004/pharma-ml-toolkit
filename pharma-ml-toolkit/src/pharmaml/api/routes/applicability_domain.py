@@ -257,6 +257,11 @@ def _analyze_body(
                 content_type="image/png",
                 data=data,
                 meta={"model_id": model_record.model_id, "k": k},
+                provenance={
+                    "workflow": "ml",
+                    "model_id": model_record.model_id,
+                    "context": {"lane": "applicability-domain"},
+                },
             )
             artifact = record.view()
         close_figure(fig)
@@ -407,6 +412,11 @@ def _williams_body(
                 content_type="image/png",
                 data=data,
                 meta={"model_id": model_record.model_id, "residual_limit": residual_limit},
+                provenance={
+                    "workflow": "ml",
+                    "model_id": model_record.model_id,
+                    "context": {"lane": "williams-plot"},
+                },
             )
             artifact = record.view()
         close_figure(fig)

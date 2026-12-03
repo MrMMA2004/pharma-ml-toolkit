@@ -207,6 +207,73 @@
         "title": "AntibiogramRequest",
         "type": "object"
       },
+      "ArtifactProvenance": {
+        "description": "The Phase-8 ownership block (mirrored by the store's\n``_normalize_provenance``): the producing workflow + the\nreferences.  All optional \u2014 an absent block = unowned.",
+        "properties": {
+          "dataset_id": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataset Id"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
+          "model_id": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Id"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
+          "workflow": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workflow"
+          }
+        },
+        "title": "ArtifactProvenance",
+        "type": "object"
+      },
       "ArtifactTableRequest": {
         "properties": {
           "dataset_id": {
@@ -233,6 +300,16 @@
             ],
             "title": "Format",
             "type": "string"
+          },
+          "provenance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ArtifactProvenance"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -564,6 +641,104 @@
           "file"
         ],
         "title": "Body_upload_dataset_api_v1_datasets_post",
+        "type": "object"
+      },
+      "BulkDatasetDeleteRequest": {
+        "description": "The bulk-delete request: validated, bounded, explicit.\n\n``mode=\"soft\"`` moves each dataset to the trash (restorable; the\ndefault).  ``mode=\"purge\"`` permanently removes TRASHED datasets\nand requires ``confirm_purge=true`` \u2014 the second confirmation\n(the UI's double-confirm and the API's own guard).",
+        "properties": {
+          "confirm_purge": {
+            "default": false,
+            "title": "Confirm Purge",
+            "type": "boolean"
+          },
+          "dataset_ids": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Dataset Ids",
+            "type": "array"
+          },
+          "mode": {
+            "default": "soft",
+            "enum": [
+              "soft",
+              "purge"
+            ],
+            "title": "Mode",
+            "type": "string"
+          }
+        },
+        "required": [
+          "dataset_ids"
+        ],
+        "title": "BulkDatasetDeleteRequest",
+        "type": "object"
+      },
+      "BulkDatasetRestoreRequest": {
+        "properties": {
+          "dataset_ids": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Dataset Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "dataset_ids"
+        ],
+        "title": "BulkDatasetRestoreRequest",
+        "type": "object"
+      },
+      "BulkRunDeleteRequest": {
+        "description": "The analysis-result bulk delete (the datasets' contract,\nmirrored): ``soft`` to trash, ``purge`` (second-confirmed) for\nthe permanent removal of TRASHED runs.",
+        "properties": {
+          "confirm_purge": {
+            "default": false,
+            "title": "Confirm Purge",
+            "type": "boolean"
+          },
+          "mode": {
+            "default": "soft",
+            "title": "Mode",
+            "type": "string"
+          },
+          "run_ids": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Run Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "run_ids"
+        ],
+        "title": "BulkRunDeleteRequest",
+        "type": "object"
+      },
+      "BulkRunRestoreRequest": {
+        "properties": {
+          "run_ids": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Run Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "run_ids"
+        ],
+        "title": "BulkRunRestoreRequest",
         "type": "object"
       },
       "CampaignRequest": {
@@ -3540,6 +3715,16 @@
             "title": "Kind",
             "type": "string"
           },
+          "provenance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ArtifactProvenance"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "title": {
             "anyOf": [
               {
@@ -5651,6 +5836,16 @@
           "model_id": {
             "title": "Model Id",
             "type": "string"
+          },
+          "provenance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ArtifactProvenance"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -10668,7 +10863,116 @@
     },
     "/api/v1/artifacts": {
       "get": {
+        "description": "The registry with the Phase-8 ownership filters.\n\n``unowned=true`` serves the generic Visualization surface (the\nartifacts with no workflow owner); ``workflow`` / the reference\nfilters serve the workflow result cards (the artifacts under\ntheir producing calculation).  ``limit`` keeps the newest N.",
         "operationId": "list_artifacts_api_v1_artifacts_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "workflow",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Workflow"
+            }
+          },
+          {
+            "in": "query",
+            "name": "run_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Run Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "job_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Job Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "dataset_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Dataset Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "model_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Model Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "unowned",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Unowned",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Limit"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -10681,6 +10985,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           }
         },
         "summary": "List Artifacts",
@@ -10813,6 +11127,30 @@
           }
         },
         "summary": "Create Table",
+        "tags": [
+          "artifacts"
+        ]
+      }
+    },
+    "/api/v1/artifacts/workflow-summary": {
+      "get": {
+        "description": "The cross-workflow rollup (the generic Visualization's\ncomparison lane): per workflow family \u2014 count, kinds, bytes,\nnewest timestamp; unowned artifacts roll up under ``null``.",
+        "operationId": "workflow_summary_api_v1_artifacts_workflow_summary_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Workflow Summary Api V1 Artifacts Workflow Summary Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Workflow Summary",
         "tags": [
           "artifacts"
         ]
@@ -10979,6 +11317,100 @@
         "summary": "Download Artifact Head",
         "tags": [
           "artifacts"
+        ]
+      }
+    },
+    "/api/v1/audit": {
+      "get": {
+        "description": "The audit tail (newest first), filterable, bounded.",
+        "operationId": "list_audit_events_api_v1_audit_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "subject_type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Subject Type"
+            }
+          },
+          {
+            "in": "query",
+            "name": "subject_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Subject Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "event_type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Event Type"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response List Audit Events Api V1 Audit Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Audit Events",
+        "tags": [
+          "audit"
         ]
       }
     },
@@ -11799,6 +12231,118 @@
         ]
       }
     },
+    "/api/v1/datasets/bulk-delete": {
+      "post": {
+        "description": "The validated, idempotent, per-ID-outcome bulk delete.\n\nDuplicates in the request are collapsed (and reported); unknown\nIDs are reported per-ID (never a blanket 404 \u2014 a batch is a\npartial-success contract); the per-ID outcomes are explicit\n(``deleted`` / ``already_deleted`` / ``blocked`` / ``unknown``).\nEvery action is audited per ID.  The dependency preview rides the\nanswer so the UI can show exactly what SURVIVED.",
+        "operationId": "bulk_delete_datasets_api_v1_datasets_bulk_delete_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkDatasetDeleteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Bulk Delete Datasets Api V1 Datasets Bulk Delete Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Bulk Delete Datasets",
+        "tags": [
+          "datasets"
+        ]
+      }
+    },
+    "/api/v1/datasets/bulk-restore": {
+      "post": {
+        "description": "The undo lane: bring trashed datasets back (idempotent,\nper-ID outcomes, audited).",
+        "operationId": "bulk_restore_datasets_api_v1_datasets_bulk_restore_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkDatasetRestoreRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Bulk Restore Datasets Api V1 Datasets Bulk Restore Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Bulk Restore Datasets",
+        "tags": [
+          "datasets"
+        ]
+      }
+    },
+    "/api/v1/datasets/trash": {
+      "get": {
+        "description": "The trashed datasets (restorable; the Phase-9 trash view).",
+        "operationId": "list_dataset_trash_api_v1_datasets_trash_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response List Dataset Trash Api V1 Datasets Trash Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Dataset Trash",
+        "tags": [
+          "datasets"
+        ]
+      }
+    },
     "/api/v1/datasets/{dataset_id}": {
       "delete": {
         "operationId": "delete_dataset_api_v1_datasets__dataset_id__delete",
@@ -11944,6 +12488,51 @@
           }
         },
         "summary": "Dataset Column",
+        "tags": [
+          "datasets"
+        ]
+      }
+    },
+    "/api/v1/datasets/{dataset_id}/dependencies": {
+      "get": {
+        "description": "The Phase-9 dependency preview for one dataset (live OR\ntrashed): the models trained on it, the runs that used it, the\nartifacts derived from it and the source-file state \u2014 what will\nSURVIVE its deletion (nothing cascades).",
+        "operationId": "dataset_dependencies_api_v1_datasets__dataset_id__dependencies_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dataset_id",
+            "required": true,
+            "schema": {
+              "title": "Dataset Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Dataset Dependencies Api V1 Datasets  Dataset Id  Dependencies Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Dataset Dependencies",
         "tags": [
           "datasets"
         ]
@@ -16802,6 +17391,94 @@
         ]
       }
     },
+    "/api/v1/runs/bulk-delete": {
+      "post": {
+        "description": "The validated, idempotent, per-ID-outcome analysis-result\nbulk delete (duplicates collapsed + reported; unknown IDs in the\nper-ID outcomes; every action audited; nothing cascades).",
+        "operationId": "bulk_delete_runs_api_v1_runs_bulk_delete_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkRunDeleteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Bulk Delete Runs Api V1 Runs Bulk Delete Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Bulk Delete Runs",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
+    "/api/v1/runs/bulk-restore": {
+      "post": {
+        "description": "The undo lane for analysis results (idempotent, per-ID\noutcomes, audited).",
+        "operationId": "bulk_restore_runs_api_v1_runs_bulk_restore_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkRunRestoreRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Bulk Restore Runs Api V1 Runs Bulk Restore Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Bulk Restore Runs",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
     "/api/v1/runs/compare": {
       "post": {
         "description": "The G-7 cross-workflow comparison \u2014 compatibility-gated.\n\nOnly completed ``ml.train`` runs over the same dataset, task type\nand metric definition compare; everything else is refused with the\ndimension named (part24: never compare heterogeneous schemas).",
@@ -16841,6 +17518,30 @@
           }
         },
         "summary": "Compare Runs",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
+    "/api/v1/runs/trash": {
+      "get": {
+        "description": "The trashed analysis results (restorable).",
+        "operationId": "list_run_trash_api_v1_runs_trash_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response List Run Trash Api V1 Runs Trash Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Run Trash",
         "tags": [
           "runs"
         ]
