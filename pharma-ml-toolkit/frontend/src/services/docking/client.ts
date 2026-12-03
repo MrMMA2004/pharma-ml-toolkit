@@ -73,6 +73,8 @@ type ContactAtomSpec = components["schemas"]["ContactAtomSpec"];
 type ContactsRequest = components["schemas"]["ContactsRequest"];
 type PoseRmsdRequest = components["schemas"]["PoseRmsdRequest"];
 type DockRequest = components["schemas"]["DockRequest"];
+type GridSiteRequest = components["schemas"]["GridSiteRequest"];
+type GridProvenanceRequest = components["schemas"]["GridProvenance"];
 type ObjectiveRequest = components["schemas"]["ObjectiveRequest"];
 type FigureRequest = components["schemas"]["FigureRequest"];
 type DockFigureRequest = components["schemas"]["DockFigureRequest"];
@@ -126,6 +128,62 @@ export interface DockstringTargetView {
   readonly center: readonly number[];
   readonly size: readonly number[];
   readonly config: string;
+}
+
+/** part25 Phase 6 — the four valid auto sources (the route's own
+ * Literal list; `protein_centroid` is not among them and never will
+ * be). */
+export type GridSiteMethod =
+  | "reference_ligand"
+  | "ligand_coordinates"
+  | "selected_residues"
+  | "pocket_scan";
+
+/** One previewable auto-grid candidate — every field the master
+ * prompt demands (center, size, margin, Å units, chain, source,
+ * method, confidence, atom coverage). */
+export interface GridSiteCandidate {
+  readonly method: string;
+  readonly source: string;
+  readonly chain: string | null;
+  readonly center: readonly number[];
+  readonly size: readonly number[];
+  readonly margin: number;
+  readonly units: string;
+  readonly confidence: number;
+  readonly atomCoverage: {
+    readonly receptorAtomsTotal: number;
+    readonly receptorAtomsInBox: number;
+    readonly liningResidues: number;
+    readonly liningResidueIds: readonly string[];
+  };
+  readonly notes: readonly string[];
+  readonly pocketId?: string;
+  readonly buriedPoints?: number;
+  readonly volumeA3?: number;
+}
+
+/** `POST /grid-site/preview` — the candidates + the honesty notes. */
+export interface GridSitePreviewResponse {
+  readonly units: string;
+  readonly method: string;
+  readonly receptorAtoms: number;
+  readonly padding: number;
+  readonly candidates: readonly GridSiteCandidate[];
+  readonly ambiguity: boolean;
+  readonly honestyNotes: readonly string[];
+}
+
+/** The auto-grid preview inputs (the method's own lane's payload). */
+export interface GridSitePreviewOptions {
+  readonly receptorPdbqt: string;
+  readonly method: GridSiteMethod;
+  readonly ligandText?: string | null;
+  readonly ligandCoordinates?: readonly (readonly number[])[] | null;
+  readonly residues?: readonly string[] | null;
+  readonly padding: number;
+  readonly scanStep: number;
+  readonly maxPockets: number;
 }
 
 /** `POST /dockstring/objective` — the benchmark objective's own answer. */
@@ -540,6 +598,40 @@ export interface PoseRmsdOptions {
   readonly poses: readonly (readonly (readonly number[])[])[];
 }
 
+/**
+ * part25 Phase 6 — the grid-box provenance the dock run records
+ * (where the submitted center/size came from).  The camelCase input
+ * the page tracks; `serializeGridProvenance` maps it onto the
+ * contract's snake_case `GridProvenance`.
+ */
+export interface GridProvenanceFields {
+  readonly method: string;
+  readonly source: string;
+  readonly chain?: string | null;
+  readonly confidence?: number | null;
+  readonly pocketId?: string | null;
+  readonly margin?: number | null;
+  readonly receptorAtomsInBox?: number | null;
+  readonly note?: string | null;
+}
+
+function serializeGridProvenance(
+  fields: GridProvenanceFields,
+): GridProvenanceRequest {
+  // explicit key-by-key (the r415 mirror lesson: never a spread that
+  // could hide a field from the extractor)
+  return {
+    method: fields.method,
+    source: fields.source,
+    chain: fields.chain ?? null,
+    confidence: fields.confidence ?? null,
+    pocket_id: fields.pocketId ?? null,
+    margin: fields.margin ?? null,
+    receptor_atoms_in_box: fields.receptorAtomsInBox ?? null,
+    note: fields.note ?? null,
+  };
+}
+
 export interface DockOptions {
   readonly smiles: readonly string[];
   readonly receptorPdbqt: string;
@@ -554,6 +646,9 @@ export interface DockOptions {
   readonly seed: number;
   readonly timeoutS: number;
   readonly mode?: "job" | "sync";
+  /** part25 Phase 6 — the grid-box provenance riding the run record
+   * (absent = the honest `manual` default the page always tracks). */
+  readonly gridProvenance?: GridProvenanceFields | null;
 }
 
 export interface TableExportOptions {
@@ -875,6 +970,13 @@ export const dockingApi = {
       seed: options.seed,
       timeout_s: options.timeoutS,
       mode: options.mode ?? "job",
+      // part25 Phase 6 — the grid provenance rides the run record;
+      // serialized explicitly (undefined when the page never tracked
+      // one — never fabricated here)
+      grid_provenance:
+        options.gridProvenance === null || options.gridProvenance === undefined
+          ? undefined
+          : serializeGridProvenance(options.gridProvenance),
     };
     const raw = (await api.post(
       "/api/v1/docking/dock",
@@ -884,6 +986,43 @@ export const dockingApi = {
       return { mode: "sync", ...parseDockRows(raw, "dock(sync)") };
     }
     return { mode: "job", job: parseJobView(raw["job"], "dock(job)") };
+  },
+
+  /**
+   * `POST /api/v1/docking/grid-site/preview` — part25 Phase 6's
+   * auto-grid preview over the four valid sources (the co-crystal
+   * ligand, known ligand coordinates, curated residues, or the
+   * documented LIGSITE-style pocket scan).  The answer carries every
+   * previewable field per candidate (center/size/margin/Å/chain/
+   * source/method/confidence/atom coverage) plus the pinned honesty
+   * notes; the multi-pocket ambiguity flag tells the UI to demand a
+   * pick.  The whole-protein centroid is not and never becomes a
+   * source (the refusal note rides every answer).
+   */
+  async gridSitePreview(
+    options: GridSitePreviewOptions,
+  ): Promise<GridSitePreviewResponse> {
+    const request: GridSiteRequest = {
+      receptor_pdbqt: options.receptorPdbqt,
+      method: options.method,
+      ligand_text: options.ligandText ?? null,
+      ligand_coordinates:
+        options.ligandCoordinates === null || options.ligandCoordinates === undefined
+          ? null
+          : options.ligandCoordinates.map((row) => [...row]),
+      residues:
+        options.residues === null || options.residues === undefined
+          ? null
+          : [...options.residues],
+      padding: options.padding,
+      scan_step: options.scanStep,
+      max_pockets: options.maxPockets,
+    };
+    const raw = (await api.post(
+      "/api/v1/docking/grid-site/preview",
+      request,
+    )) as Record<string, unknown>;
+    return parseGridSitePreviewResponse(raw, "grid-site preview");
   },
 
   /**
@@ -1098,6 +1237,72 @@ function asNumber(raw: unknown): number | null {
 
 function asString(raw: unknown): string {
   return typeof raw === "string" ? raw : "";
+}
+
+/** Narrow one grid-site candidate (part25 Phase 6's own answer shape). */
+function parseGridSiteCandidate(
+  raw: unknown,
+  what: string,
+): GridSiteCandidate {
+  const r = expectObject(raw, what);
+  const center = r["center"];
+  const size = r["size"];
+  const coverage = expectObject(
+    r["atom_coverage"],
+    `${what} atom_coverage`,
+  );
+  const notes = r["notes"];
+  const candidate: GridSiteCandidate = {
+    method: asString(r["method"]),
+    source: asString(r["source"]),
+    chain: typeof r["chain"] === "string" ? r["chain"] : null,
+    center: Array.isArray(center) ? center.map((v) => asNumber(v) ?? 0) : [],
+    size: Array.isArray(size) ? size.map((v) => asNumber(v) ?? 0) : [],
+    margin: asNumber(r["margin"]) ?? 0,
+    units: asString(r["units"]),
+    confidence: asNumber(r["confidence"]) ?? 0,
+    atomCoverage: {
+      receptorAtomsTotal: asNumber(coverage["receptor_atoms_total"]) ?? 0,
+      receptorAtomsInBox: asNumber(coverage["receptor_atoms_in_box"]) ?? 0,
+      liningResidues: asNumber(coverage["lining_residues"]) ?? 0,
+      liningResidueIds: Array.isArray(coverage["lining_residue_ids"])
+        ? coverage["lining_residue_ids"].map((v) => String(v))
+        : [],
+    },
+    notes: Array.isArray(notes) ? notes.map((v) => String(v)) : [],
+  };
+  if (typeof r["pocket_id"] === "string") {
+    return {
+      ...candidate,
+      pocketId: r["pocket_id"],
+      buriedPoints: asNumber(r["buried_points"]) ?? undefined,
+      volumeA3: asNumber(r["volume_a3"]) ?? undefined,
+    };
+  }
+  return candidate;
+}
+
+/** Narrow the grid-site preview answer (candidates + honesty notes). */
+export function parseGridSitePreviewResponse(
+  raw: unknown,
+  what: string,
+): GridSitePreviewResponse {
+  const r = expectObject(raw, what);
+  const candidates = r["candidates"];
+  const notes = r["honesty_notes"];
+  return {
+    units: asString(r["units"]),
+    method: asString(r["method"]),
+    receptorAtoms: asNumber(r["receptor_atoms"]) ?? 0,
+    padding: asNumber(r["padding"]) ?? 0,
+    candidates: Array.isArray(candidates)
+      ? candidates.map((row, i) =>
+          parseGridSiteCandidate(row, `${what} candidate ${i + 1}`),
+        )
+      : [],
+    ambiguity: r["ambiguity"] === true,
+    honestyNotes: Array.isArray(notes) ? notes.map((v) => String(v)) : [],
+  };
 }
 
 /** Narrow one `_engine_catalog()` row (the route's own keys). */

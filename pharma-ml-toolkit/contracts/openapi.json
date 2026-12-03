@@ -2826,6 +2826,16 @@
             "title": "Exhaustiveness",
             "type": "integer"
           },
+          "grid_provenance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GridProvenance"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "mode": {
             "default": "job",
             "enum": [
@@ -4401,6 +4411,198 @@
           "goal"
         ],
         "title": "GoalSpec",
+        "type": "object"
+      },
+      "GridProvenance": {
+        "description": "part25 Phase 6 -- where the submitted grid box came from.\n\nThe UI records it on every apply (auto candidate, DOCKSTRING\ntarget, or the honest ``manual`` fallback) and the dock route\nechoes it into the run's configuration -- the provenance the\nmaster prompt demands on the docking run.",
+        "properties": {
+          "chain": {
+            "anyOf": [
+              {
+                "maxLength": 8,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chain"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "margin": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin"
+          },
+          "method": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Method",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 400,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "pocket_id": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pocket Id"
+          },
+          "receptor_atoms_in_box": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Receptor Atoms In Box"
+          },
+          "source": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "method",
+          "source"
+        ],
+        "title": "GridProvenance",
+        "type": "object"
+      },
+      "GridSiteRequest": {
+        "description": "part25 Phase 6 -- the auto-grid preview request.\n\n``method`` is one of the four valid sources (the master prompt's\nown list); ``protein_centroid`` is not among them and never will\nbe (the pinned refusal note rides every answer).  Each method's\ninput is validated per-request: the typed 422 names what is\nmissing, never a silent default.",
+        "properties": {
+          "ligand_coordinates": {
+            "anyOf": [
+              {
+                "items": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "type": "array"
+                },
+                "maxItems": 500,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ligand Coordinates"
+          },
+          "ligand_text": {
+            "anyOf": [
+              {
+                "maxLength": 4000000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ligand Text"
+          },
+          "max_pockets": {
+            "default": 5,
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Max Pockets",
+            "type": "integer"
+          },
+          "method": {
+            "enum": [
+              "reference_ligand",
+              "ligand_coordinates",
+              "selected_residues",
+              "pocket_scan"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "padding": {
+            "default": 4.0,
+            "maximum": 30.0,
+            "minimum": 0.0,
+            "title": "Padding",
+            "type": "number"
+          },
+          "receptor_pdbqt": {
+            "maxLength": 4000000,
+            "minLength": 1,
+            "title": "Receptor Pdbqt",
+            "type": "string"
+          },
+          "residues": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 100,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Residues"
+          },
+          "scan_step": {
+            "default": 1.0,
+            "exclusiveMinimum": 0.25,
+            "maximum": 2.0,
+            "title": "Scan Step",
+            "type": "number"
+          }
+        },
+        "required": [
+          "receptor_pdbqt",
+          "method"
+        ],
+        "title": "GridSiteRequest",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -12878,6 +13080,50 @@
           }
         },
         "summary": "Docking Figure",
+        "tags": [
+          "docking"
+        ]
+      }
+    },
+    "/api/v1/docking/grid-site/preview": {
+      "post": {
+        "description": "part25 Phase 6 -- the auto-grid preview over the four valid\nsources (the master prompt's own list).\n\nEvery candidate carries the full preview the prompt demands:\ncenter, size X/Y/Z, margin, \u00c5 units, chain, input source, method,\nconfidence and atom coverage.  The pocket scan answers every\ncandidate it found (the multi-pocket ambiguity the UI makes the\nuser resolve); the ligand/residue lanes answer exactly one.\n\nThe whole-protein centroid is NOT a source and never becomes one:\n:data:`CENTROID_REFUSAL_NOTE` rides every answer verbatim (an apo\nstructure's centroid is a geometric average, not a pocket).",
+        "operationId": "grid_site_preview_api_v1_docking_grid_site_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GridSiteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Grid Site Preview Api V1 Docking Grid Site Preview Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Grid Site Preview",
         "tags": [
           "docking"
         ]

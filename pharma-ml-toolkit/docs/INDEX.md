@@ -733,11 +733,13 @@ after adding new public functions.
 | Symbol | Kind | Summary |
 |---|---|---|
 | `CARBOXYLATE_OXYGENS` | constant |  |
+| `CENTROID_REFUSAL_NOTE` | constant |  |
 | `DEFAULT_MGL_PYTHON` | constant |  |
 | `DEFAULT_PREPARE_LIGAND4` | constant |  |
 | `DOCKSTRING_OBJECTIVES` | constant |  |
 | `DOCKSTRING_TARGETS` | constant |  |
 | `INTERACTION_CLASSES` | constant |  |
+| `SITE_METHODS` | constant |  |
 | `UNSUPPORTED_LIGAND_ATOMS` | constant |  |
 | `AutomorphismCache` | class | spyrmsd's pose-list economy: enumerate the automorphisms once. |
 | `ContactAtom` | class | One ATOM/HETATM record, parsed for contact geometry. |
@@ -750,10 +752,13 @@ after adding new public functions.
 | `PocketReport` | class | The outcome of :func:`extract_pocket` / :func:`crop_beyond`. |
 | `PoseEvaluationReport` | class | DiffDock's ``evaluate.py`` per-complex metrics, one pose set. |
 | `ProteinReport` | class | Audit of one :func:`prepare_protein` run. |
+| `SiteCandidate` | class | One previewable auto-grid candidate (every field the UI shows). |
+| `StructureAtom` | class | One parsed ATOM/HETATM record (PDB/PDBQT fixed columns). |
 | `TorsionCheck` | class | Torsion-consistency audit of one prepared ligand PDBQT. |
 | `VinaBatchProgress` | class | Pre-flight resume census for :func:`run_vina_batch`. |
 | `batch_run_directories` | function | Dock every prepared ligand sub-directory in parallel. |
 | `best_pose_rmsd` | function | DiffDock's evaluation loop: one reference vs *many* poses. |
+| `box_from_coordinates` | function | The shared box geometry: midpoint centre, extent + 2*margin edges. |
 | `centroid_distance` | function | Euclidean distance between the two geometries' centroids. |
 | `check_docking_completion` | function | Audit a docking tree for missing/failed runs (upgrades checker.py). |
 | `check_torsion_consistency` | function | Compare TORSDOF, active REMARKs and BRANCH counts of a PDBQT. |
@@ -791,6 +796,7 @@ after adding new public functions.
 | `parse_dlg_cluster_table` | function | Parse the ``CLUSTERING HISTOGRAM`` table of an AutoDock4 DLG. |
 | `parse_dlg_summary` | function | Summarise one DLG: best cluster, most populated cluster, extremes. |
 | `parse_dockstring_search_box` | function | Parse a DOCKSTRING/Vina six-key config into an unnamed target box. |
+| `parse_structure_atoms` | function | Parse ATOM/HETATM records from PDB/PDBQT text. |
 | `parse_vina_config` | function | Parse an AutoDock Vina config file into a ``key -> value`` dict. |
 | `parse_vina_output` | function | Parse the mode table of a Vina output (stdout log or PDBQT REMARKs). |
 | `perturb_torsions` | function | Apply torsion updates to a geometry (``modify_conformer_torsion_angles``). |
@@ -817,9 +823,13 @@ after adding new public functions.
 | `run_vina_batch` | function | Dock every ``.pdbqt`` under a directory with one Vina config. |
 | `scan_docking_directory` | function | Build the docking summary table for every sub-directory. |
 | `scan_gpf_ligand_types` | function | Report the ``ligand_types`` of every sub-directory's ``r.gpf``. |
+| `scan_pockets` | function | The documented LIGSITE-style pocket scan (the module docstring). |
 | `scan_torsion_consistency` | function | Audit every ``.pdbqt`` under a tree for torsion consistency. |
 | `scan_vina_directory` | function | Summarise every Vina ``.log`` under a results tree. |
 | `selective_jak2_objective` | function | Corrected selective-JAK2 objective from upstream ``original.py``. |
+| `site_from_ligand_coordinates` | function | A site from raw ``[x, y, z]`` ligand rows (the known-coordinate lane). |
+| `site_from_ligand_text` | function | A site from pasted co-crystal ligand PDB/PDBQT text. |
+| `site_from_selected_residues` | function | A site from a curated residue selection (``A:972`` style ids). |
 | `smiles_to_pdbqt` | function | Convert one SMILES to a 3D PDBQT ligand (Meeko + RDKit). |
 | `symmetry_corrected_rmsd` | function | The symmetry-corrected RMSD (spyrmsd's ``symmrmsd``). |
 | `target_frame` | function | The target registry as a flat table suitable for export/display. |

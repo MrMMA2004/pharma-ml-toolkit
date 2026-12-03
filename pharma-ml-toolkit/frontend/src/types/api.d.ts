@@ -1433,6 +1433,37 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/docking/grid-site/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Grid Site Preview
+         * @description part25 Phase 6 -- the auto-grid preview over the four valid
+         *     sources (the master prompt's own list).
+         *
+         *     Every candidate carries the full preview the prompt demands:
+         *     center, size X/Y/Z, margin, Å units, chain, input source, method,
+         *     confidence and atom coverage.  The pocket scan answers every
+         *     candidate it found (the multi-pocket ambiguity the UI makes the
+         *     user resolve); the ligand/residue lanes answer exactly one.
+         *
+         *     The whole-protein centroid is NOT a source and never becomes one:
+         *     :data:`CENTROID_REFUSAL_NOTE` rides every answer verbatim (an apo
+         *     structure's centroid is a geometric average, not a pocket).
+         */
+        post: operations["grid_site_preview_api_v1_docking_grid_site_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/docking/import": {
         parameters: {
             query?: never;
@@ -5029,6 +5060,7 @@ export interface components {
              * @default 8
              */
             exhaustiveness: number;
+            grid_provenance?: components["schemas"]["GridProvenance"] | null;
             /**
              * Mode
              * @default job
@@ -5786,6 +5818,73 @@ export interface components {
              * @default 1
              */
             weight: number;
+        };
+        /**
+         * GridProvenance
+         * @description part25 Phase 6 -- where the submitted grid box came from.
+         *
+         *     The UI records it on every apply (auto candidate, DOCKSTRING
+         *     target, or the honest ``manual`` fallback) and the dock route
+         *     echoes it into the run's configuration -- the provenance the
+         *     master prompt demands on the docking run.
+         */
+        GridProvenance: {
+            /** Chain */
+            chain?: string | null;
+            /** Confidence */
+            confidence?: number | null;
+            /** Margin */
+            margin?: number | null;
+            /** Method */
+            method: string;
+            /** Note */
+            note?: string | null;
+            /** Pocket Id */
+            pocket_id?: string | null;
+            /** Receptor Atoms In Box */
+            receptor_atoms_in_box?: number | null;
+            /** Source */
+            source: string;
+        };
+        /**
+         * GridSiteRequest
+         * @description part25 Phase 6 -- the auto-grid preview request.
+         *
+         *     ``method`` is one of the four valid sources (the master prompt's
+         *     own list); ``protein_centroid`` is not among them and never will
+         *     be (the pinned refusal note rides every answer).  Each method's
+         *     input is validated per-request: the typed 422 names what is
+         *     missing, never a silent default.
+         */
+        GridSiteRequest: {
+            /** Ligand Coordinates */
+            ligand_coordinates?: number[][] | null;
+            /** Ligand Text */
+            ligand_text?: string | null;
+            /**
+             * Max Pockets
+             * @default 5
+             */
+            max_pockets: number;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "reference_ligand" | "ligand_coordinates" | "selected_residues" | "pocket_scan";
+            /**
+             * Padding
+             * @default 4
+             */
+            padding: number;
+            /** Receptor Pdbqt */
+            receptor_pdbqt: string;
+            /** Residues */
+            residues?: string[] | null;
+            /**
+             * Scan Step
+             * @default 1
+             */
+            scan_step: number;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -10862,6 +10961,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["DockFigureRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    grid_site_preview_api_v1_docking_grid_site_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GridSiteRequest"];
             };
         };
         responses: {

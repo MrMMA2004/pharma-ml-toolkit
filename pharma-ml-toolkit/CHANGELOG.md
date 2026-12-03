@@ -1,3 +1,59 @@
+## [1.2.284] — 2026-12-04 — round 416 (MASTER_PROMPT part25 Phase 6: the automatic binding-site / grid-box lane, sourced and provenance-carrying)
+
+- **The rollback recovery first** (the third drill): the repo layer sat
+  at round-186, the remote + credentials + venv rdkit + root
+  dist-archive + offsite wiped; the r414 ritual ran verbatim (PAT
+  re-splice, origin fetch, the mixed-reset byte-identity proof at
+  `5be7956d`, dist-archive rebuilt at 7 zips, offsite honestly at 10
+  not the pre-rollback 12, venv repaired, the rollback-resurrected
+  malformed nested ci.yml re-swept).
+- **The four valid auto sources** (the master prompt's own list):
+  `reference_ligand` (the co-crystal ligand's parsed records,
+  confidence 0.9), `ligand_coordinates` (raw x/y/z rows, 0.85),
+  `selected_residues` (curated `<chain>:<number>` ids with the
+  cross-chain ambiguity refusal, 0.75), and `pocket_scan` — the
+  documented LIGSITE-style detector (Hendlich et al., 1997): a
+  step-Å lattice, approximate vdW protein cells, a non-protein cell
+  buried when protein lies within reach on BOTH sides along all 7
+  scan directions, 6-connected clusters ranked by buried volume
+  (deterministic), a 12M-cell lattice guard, confidence =
+  `0.3 + 0.5·min(1, V/500 Å³)` with the formula riding every
+  candidate's notes.
+- **The centroid rule**: the whole-protein centroid is NEVER a site —
+  `CENTROID_REFUSAL_NOTE` pinned verbatim and riding every API answer
+  + pocket candidate + the UI card; a `protein_centroid` method is a
+  schema 422; an inspect-source test forbids any module function from
+  averaging atoms into a site; an empty scan answers honestly (the
+  flat-sheet fixture) with the no-fallback note.
+- **The API**: `POST /api/v1/docking/grid-site/preview` — the typed
+  `method_requires` 422s, the full per-candidate preview (center,
+  size X/Y/Z, margin, Å units, chain, input source, method,
+  confidence, atom coverage with lining residues; the scan adds
+  pocket id, buried cells, cavity volume), the multi-pocket
+  `ambiguity` flag.
+- **The provenance on the docking run**: `DockRequest.grid_provenance`
+  (the new `GridProvenance` DTO) rides the job configuration + the
+  sync answer verbatim (absent = null, never fabricated); the UI
+  tracks it live — the manual default, the auto apply, the DOCKSTRING
+  pick, and the honest manual-edit downgrade (an edited box never
+  claims its abandoned auto source).
+- **The UI** (stage 4): the "Auto grid" card — the accessible
+  four-source radiogroup, the per-method inputs with line-labeled
+  parse errors, the margin + scan knobs, per-candidate Apply (the
+  ambiguity banner when multiple), the candidate's own notes
+  disclosure, and the live provenance readout; the GridBoxViewer
+  stays in sync by construction (the same six state numbers); the
+  manual override preserved.
+- Gates: **81 new backend tests** (48 engine + 25 API + 8 drift
+  guard) + **20 vitest** (839/839 over 123 files); neighbors 161
+  rc=0; contract **195 paths / 151 schemas** (pins trued); tsc 0;
+  ruff/mypy clean; doctests rc=0. Docs: `ROUND_416_PHASE6_RESULTS.md`
+  (+ the R12 register row trued to PASS; the FEATURES docking rows
+  honestly re-measured: 16 files / 10,152 L).
+- The pen-test `46988803498` resolved cancelled = still **NOT
+  TESTED**; a fresh dispatch (47050352463) rides. **NO release/tag**
+  (the part25 rule; v1.2.276 stands).
+
 ## [1.2.283] — 2026-12-03 — round 415 (MASTER_PROMPT part25 Phase 5: the Meeko bad-residue lane, wired end to end and gated)
 
 - **The r414 CI repair first** (run 46987145346, the github-page job):

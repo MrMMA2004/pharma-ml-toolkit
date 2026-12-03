@@ -76,6 +76,15 @@ from pharmaml.docking.dockstring import (
     get_target,
     target_frame,
 )
+from pharmaml.docking.grid_sites import (
+    CENTROID_REFUSAL_NOTE,
+    SiteCandidate,
+    parse_structure_atoms,
+    scan_pockets,
+    site_from_ligand_coordinates,
+    site_from_ligand_text,
+    site_from_selected_residues,
+)
 from pharmaml.docking.parsing import (
     parse_dlg_cluster_table,
     parse_dlg_summary,
@@ -273,6 +282,52 @@ class PoseRmsdRequest(BaseModel):
                 )
 
 
+class GridProvenance(BaseModel):
+    """part25 Phase 6 -- where the submitted grid box came from.
+
+    The UI records it on every apply (auto candidate, DOCKSTRING
+    target, or the honest ``manual`` fallback) and the dock route
+    echoes it into the run's configuration -- the provenance the
+    master prompt demands on the docking run.
+    """
+
+    method: str = Field(min_length=1, max_length=80)
+    source: str = Field(min_length=1, max_length=200)
+    chain: str | None = Field(default=None, max_length=8)
+    confidence: float | None = Field(default=None, ge=0.0, le=1.0)
+    pocket_id: str | None = Field(default=None, max_length=40)
+    margin: float | None = Field(default=None, ge=0.0, le=100.0)
+    receptor_atoms_in_box: int | None = Field(default=None, ge=0)
+    note: str | None = Field(default=None, max_length=400)
+
+
+class GridSiteRequest(BaseModel):
+    """part25 Phase 6 -- the auto-grid preview request.
+
+    ``method`` is one of the four valid sources (the master prompt's
+    own list); ``protein_centroid`` is not among them and never will
+    be (the pinned refusal note rides every answer).  Each method's
+    input is validated per-request: the typed 422 names what is
+    missing, never a silent default.
+    """
+
+    receptor_pdbqt: str = Field(min_length=1, max_length=_MAX_RECEPTOR_TEXT)
+    method: Literal[
+        "reference_ligand", "ligand_coordinates", "selected_residues", "pocket_scan"
+    ]
+    ligand_text: str | None = Field(default=None, max_length=_MAX_RECEPTOR_TEXT)
+    ligand_coordinates: list[list[float]] | None = Field(
+        default=None, min_length=1, max_length=500
+    )
+    residues: list[str] | None = Field(
+        default=None, min_length=1, max_length=100
+    )
+    padding: float = Field(default=4.0, ge=0.0, le=30.0)
+    # the pocket-scan knobs (ignored by the other methods)
+    scan_step: float = Field(default=1.0, gt=0.25, le=2.0)
+    max_pockets: int = Field(default=5, ge=1, le=10)
+
+
 class DockRequest(BaseModel):
     smiles: list[str] = Field(min_length=1, max_length=_MAX_SMILES)
     receptor_pdbqt: str = Field(min_length=1, max_length=_MAX_RECEPTOR_TEXT)
@@ -295,6 +350,11 @@ class DockRequest(BaseModel):
     seed: int = Field(default=0, ge=0, le=2**31 - 1)
     timeout_s: float = Field(default=3600.0, gt=0.0, le=7200.0)
     mode: Literal["job", "sync"] = "job"
+    # part25 Phase 6 -- the grid-box provenance (where the submitted
+    # center/size came from); echoed into the run configuration so the
+    # docking run records it.  Optional and never validated against
+    # the numbers (an edited box is honestly "manual").
+    grid_provenance: GridProvenance | None = None
 
 
 @router.get("/engines")
@@ -1082,6 +1142,117 @@ def docking_figure(family: str, req: DockFigureRequest, request: Request) -> dic
     return {"family": family, "artifact": record.view()}
 
 
+@router.post("/grid-site/preview")
+def grid_site_preview(req: GridSiteRequest, request: Request) -> dict:
+    """part25 Phase 6 -- the auto-grid preview over the four valid
+    sources (the master prompt's own list).
+
+    Every candidate carries the full preview the prompt demands:
+    center, size X/Y/Z, margin, Å units, chain, input source, method,
+    confidence and atom coverage.  The pocket scan answers every
+    candidate it found (the multi-pocket ambiguity the UI makes the
+    user resolve); the ligand/residue lanes answer exactly one.
+
+    The whole-protein centroid is NOT a source and never becomes one:
+    :data:`CENTROID_REFUSAL_NOTE` rides every answer verbatim (an apo
+    structure's centroid is a geometric average, not a pocket).
+    """
+    try:
+        receptor_atoms = parse_structure_atoms(req.receptor_pdbqt)
+    except DataValidationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    def _require(condition: bool, message: str) -> None:
+        if not condition:
+            raise HTTPException(
+                status_code=422,
+                detail={
+                    "method_requires": True,
+                    "message": message,
+                    "method": req.method,
+                },
+            )
+
+    candidates: list[SiteCandidate]
+    if req.method == "reference_ligand":
+        _require(
+            req.ligand_text is not None and req.ligand_text.strip() != "",
+            "reference_ligand needs ligand_text -- the co-crystal "
+            "ligand's own PDB/PDBQT records (its experimental position "
+            "is the evidence; the receptor's centroid is not a site).",
+        )
+        assert req.ligand_text is not None and req.ligand_text.strip() != ""
+        try:
+            candidates = [
+                site_from_ligand_text(
+                    req.ligand_text, receptor_atoms, padding=req.padding
+                )
+            ]
+        except DataValidationError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+    elif req.method == "ligand_coordinates":
+        _require(
+            req.ligand_coordinates is not None,
+            "ligand_coordinates needs ligand_coordinates -- the known "
+            "ligand position as [x, y, z] rows (Å, the receptor's own "
+            "coordinate frame).",
+        )
+        assert req.ligand_coordinates is not None
+        try:
+            candidates = [
+                site_from_ligand_coordinates(
+                    req.ligand_coordinates, receptor_atoms, padding=req.padding
+                )
+            ]
+        except DataValidationError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+    elif req.method == "selected_residues":
+        _require(
+            req.residues is not None and len(req.residues) > 0,
+            "selected_residues needs residues -- the curated site "
+            "residues as <chain>:<number> ids (e.g. A:972).",
+        )
+        assert req.residues is not None and len(req.residues) > 0
+        try:
+            candidates = [
+                site_from_selected_residues(
+                    receptor_atoms, req.residues, padding=req.padding
+                )
+            ]
+        except DataValidationError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+    else:  # pocket_scan -- the documented LIGSITE-style detector
+        try:
+            candidates = scan_pockets(
+                receptor_atoms,
+                step=req.scan_step,
+                padding=req.padding,
+                max_pockets=req.max_pockets,
+            )
+        except DataValidationError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    notes = [CENTROID_REFUSAL_NOTE]
+    if req.method == "pocket_scan" and not candidates:
+        notes.append(
+            "No enclosed cavities were found at this step/reach -- the "
+            "scan is geometric (LIGSITE-style burial); shallow or "
+            "exposed depressions are invisible to it. Try a finer step, "
+            "or use one of the evidence-based sources; the protein "
+            "centroid is NOT offered as a fallback (it is not a binding "
+            "site)."
+        )
+    return {
+        "units": "angstrom",
+        "method": req.method,
+        "receptor_atoms": len(receptor_atoms),
+        "padding": req.padding,
+        "candidates": [c.as_dict() for c in candidates],
+        "ambiguity": len(candidates) > 1,
+        "honesty_notes": notes,
+    }
+
+
 def _dock_body(
     smiles: list[str],
     receptor_pdbqt: str,
@@ -1169,6 +1340,12 @@ def dock(req: DockRequest, request: Request) -> dict:
         ) from exc
     center = (float(req.center[0]), float(req.center[1]), float(req.center[2]))
     size = (float(req.size[0]), float(req.size[1]), float(req.size[2]))
+    # part25 Phase 6 -- the grid-box provenance rides the run record
+    # (job configuration / sync answer) verbatim; absent means the UI
+    # never recorded one (never fabricated here).
+    provenance = (
+        req.grid_provenance.model_dump() if req.grid_provenance is not None else None
+    )
     if req.mode == "sync":
         return {
             "mode": "sync",
@@ -1177,6 +1354,7 @@ def dock(req: DockRequest, request: Request) -> dict:
                 req.spacing, req.exhaustiveness, req.num_modes, req.workers,
                 req.seed, req.timeout_s,
             ),
+            "grid_provenance": provenance,
         }
     manager = request.app.state.job_manager
     record = manager.submit(
@@ -1194,6 +1372,7 @@ def dock(req: DockRequest, request: Request) -> dict:
             "workers": req.workers,
             "seed": req.seed,
             "timeout_s": req.timeout_s,
+            "grid_provenance": provenance,
         },
         smiles=req.smiles,
         receptor_pdbqt=req.receptor_pdbqt,

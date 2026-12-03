@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowDownToLine,
   Boxes,
+  Crosshair,
   Cpu,
   Dna,
   FileSearch,
@@ -45,6 +46,10 @@ import {
   type DockstringTargetRow,
   type DockstringTargetView,
   type EnginesResponse,
+  type GridProvenanceFields,
+  type GridSiteCandidate,
+  type GridSiteMethod,
+  type GridSitePreviewResponse,
   type JobProgressPayload,
   type LigandEfficiencyResponse,
   type LigandPdbqtResponse,
@@ -65,6 +70,15 @@ import {
   SUGGESTED_SPACINGS,
   spacingIssue,
 } from "@/services/docking/gridBox";
+import {
+  GRID_SITE_METHODS,
+  dockstringProvenance,
+  manualEditDowngrade,
+  manualProvenance,
+  parseCoordinatesText,
+  parseResiduesText,
+  provenanceFromCandidate,
+} from "@/services/docking/gridSite";
 import {
   BOND_INFERENCE_ATOM_LIMIT,
   inferDisplayBonds,
@@ -1061,6 +1075,29 @@ export function DockingPage() {
   const [sizeX, setSizeX] = useState(22.5);
   const [sizeY, setSizeY] = useState(22.5);
   const [sizeZ, setSizeZ] = useState(22.5);
+  // part25 Phase 6 — the auto-grid lane: where the submitted box came
+  // from (the provenance the dock run records) + the preview state.
+  // The provenance starts honest ("manual" — the stage-4 defaults);
+  // an auto apply or a DOCKSTRING pick replaces it; every manual edit
+  // afterwards downgrades it back (the numbers are then the manual
+  // ones and the run record must not claim otherwise).
+  const [gridProvenance, setGridProvenance] = useState<GridProvenanceFields>(() =>
+    manualProvenance(),
+  );
+  const markManual = useCallback(() => {
+    setGridProvenance((prior) => manualEditDowngrade(prior));
+  }, []);
+  const [autoMethod, setAutoMethod] = useState<GridSiteMethod>("pocket_scan");
+  const [autoLigandText, setAutoLigandText] = useState("");
+  const [autoCoordsText, setAutoCoordsText] = useState("");
+  const [autoResiduesText, setAutoResiduesText] = useState("");
+  const [autoPadding, setAutoPadding] = useState(4);
+  const [autoScanStep, setAutoScanStep] = useState(1);
+  const [autoMaxPockets, setAutoMaxPockets] = useState(5);
+  const [autoPreview, setAutoPreview] = useState<GridSitePreviewResponse | null>(null);
+  const [autoBusy, setAutoBusy] = useState(false);
+  const [autoError, setAutoError] = useState<string | null>(null);
+  const [appliedCandidateKey, setAppliedCandidateKey] = useState<string | null>(null);
   const [targets, setTargets] = useState<readonly DockstringTargetRow[]>([]);
   const [targetsError, setTargetsError] = useState<string | null>(null);
   const [targetsBusy, setTargetsBusy] = useState(true);
@@ -1497,12 +1534,103 @@ export function DockingPage() {
       setSizeX(view.size[0] ?? 22.5);
       setSizeY(view.size[1] ?? 22.5);
       setSizeZ(view.size[2] ?? 22.5);
+      // part25 Phase 6 — the catalog pick is a provenance of its own
+      setGridProvenance(dockstringProvenance(view.name));
+      setAppliedCandidateKey(null);
     } catch (error) {
       setTargetView(null);
       setTargetViewError(describeError(error));
     } finally {
       setTargetBusy(false);
     }
+  }, []);
+
+  // part25 Phase 6 — the auto-grid preview: the four valid sources
+  // (never a centroid), the client-side input narrowing with labeled
+  // errors, and the honest empty answer when the scan finds nothing.
+  const handleAutoPreview = useCallback(async () => {
+    if (receptorText.trim() === "") {
+      setAutoError("the auto grid needs the receptor (stage 3) — the scan, the coverage census and the residue lane all read its atoms");
+      return;
+    }
+    let ligandText: string | null = null;
+    let ligandCoordinates: readonly (readonly number[])[] | null = null;
+    let residues: readonly string[] | null = null;
+    if (autoMethod === "reference_ligand") {
+      if (autoLigandText.trim() === "") {
+        setAutoError("paste the co-crystal ligand's own PDB/PDBQT records — its experimental position is the evidence");
+        return;
+      }
+      ligandText = autoLigandText;
+    } else if (autoMethod === "ligand_coordinates") {
+      const parsed = parseCoordinatesText(autoCoordsText);
+      if (parsed.kind === "error") {
+        setAutoError(parsed.message);
+        return;
+      }
+      ligandCoordinates = parsed.rows;
+    } else if (autoMethod === "selected_residues") {
+      const parsed = parseResiduesText(autoResiduesText);
+      if (parsed.kind === "error") {
+        setAutoError(parsed.message);
+        return;
+      }
+      residues = parsed.ids;
+    }
+    setAutoBusy(true);
+    setAutoError(null);
+    try {
+      const response = await dockingApi.gridSitePreview({
+        receptorPdbqt: receptorText,
+        method: autoMethod,
+        ligandText,
+        ligandCoordinates,
+        residues,
+        padding: autoPadding,
+        scanStep: autoScanStep,
+        maxPockets: autoMaxPockets,
+      });
+      setAutoPreview(response);
+      setAppliedCandidateKey(null);
+    } catch (error) {
+      setAutoPreview(null);
+      setAutoError(describeError(error));
+    } finally {
+      setAutoBusy(false);
+    }
+  }, [
+    receptorText, autoMethod, autoLigandText, autoCoordsText,
+    autoResiduesText, autoPadding, autoScanStep, autoMaxPockets,
+  ]);
+
+  // applying a candidate only fills the six manual numbers (the
+  // viewer consumes the same state, so the 3D view syncs itself) and
+  // records the provenance; the manual inputs stay editable — the
+  // override is preserved, and any later edit downgrades the
+  // provenance honestly.
+  const applyAutoCandidate = useCallback((candidate: GridSiteCandidate) => {
+    const [cx, cy, cz] = candidate.center;
+    const [sx, sy, sz] = candidate.size;
+    if (
+      cx === undefined ||
+      cy === undefined ||
+      cz === undefined ||
+      sx === undefined ||
+      sy === undefined ||
+      sz === undefined
+    ) {
+      return;
+    }
+    setCenterX(cx);
+    setCenterY(cy);
+    setCenterZ(cz);
+    setSizeX(sx);
+    setSizeY(sy);
+    setSizeZ(sz);
+    setGridProvenance(provenanceFromCandidate(candidate));
+    setAppliedCandidateKey(
+      `${candidate.method}:${candidate.pocketId ?? candidate.source}`,
+    );
   }, []);
 
   // stage 5: the benchmark objective lane
@@ -1559,6 +1687,8 @@ export function DockingPage() {
         seed: dockSeed,
         timeoutS,
         mode: dockMode,
+        // part25 Phase 6 — the grid provenance rides the run record
+        gridProvenance,
       });
       if (response.mode === "sync") {
         setDockRowsView(response);
@@ -1574,7 +1704,7 @@ export function DockingPage() {
     spacingProblem,
     ligands, receptorText, dockEngine, centerX, centerY, centerZ,
     sizeX, sizeY, sizeZ, gridSpacing, exhaustiveness, numModes, workers, dockSeed,
-    timeoutS, dockMode,
+    timeoutS, dockMode, gridProvenance,
   ]);
 
   const handleDockResult = useCallback((result: unknown) => {
@@ -2801,6 +2931,7 @@ export function DockingPage() {
                   onChange={(next) => {
                     if (next !== null) {
                       setCenterX(next);
+                      markManual();
                     }
                   }}
                   suggestions={[0]}
@@ -2815,6 +2946,7 @@ export function DockingPage() {
                   onChange={(next) => {
                     if (next !== null) {
                       setCenterY(next);
+                      markManual();
                     }
                   }}
                   suggestions={[0]}
@@ -2829,6 +2961,7 @@ export function DockingPage() {
                   onChange={(next) => {
                     if (next !== null) {
                       setCenterZ(next);
+                      markManual();
                     }
                   }}
                   suggestions={[0]}
@@ -2843,6 +2976,7 @@ export function DockingPage() {
                   onChange={(next) => {
                     if (next !== null) {
                       setSizeX(next);
+                      markManual();
                     }
                   }}
                   suggestions={[18, 22.5, 30]}
@@ -2857,6 +2991,7 @@ export function DockingPage() {
                   onChange={(next) => {
                     if (next !== null) {
                       setSizeY(next);
+                      markManual();
                     }
                   }}
                   suggestions={[18, 22.5, 30]}
@@ -2871,6 +3006,7 @@ export function DockingPage() {
                   onChange={(next) => {
                     if (next !== null) {
                       setSizeZ(next);
+                      markManual();
                     }
                   }}
                   suggestions={[18, 22.5, 30]}
@@ -2879,6 +3015,29 @@ export function DockingPage() {
                   defaultValue={22.5}
                 />
               </div>
+              {/* part25 Phase 6 — the live provenance readout: what the
+                  stage-6 dock request will record as the box's origin.
+                  An auto apply or a DOCKSTRING pick names its source;
+                  any manual edit downgrades it to the honest "manual"
+                  label (the numbers are then the hand-set ones). */}
+              <p
+                className="mt-3 rounded-md border border-[var(--color-border)] bg-[var(--color-muted)] px-3 py-2 text-[11px] text-[var(--color-muted-foreground)]"
+                aria-label="grid provenance"
+              >
+                <span className="font-semibold text-[var(--color-foreground)]">
+                  Grid provenance (rides the dock run):
+                </span>{" "}
+                {gridProvenance.method}
+                {gridProvenance.pocketId !== null &&
+                gridProvenance.pocketId !== undefined
+                  ? ` (${gridProvenance.pocketId})`
+                  : ""}{" "}
+                — {gridProvenance.source}
+                {gridProvenance.note !== null &&
+                gridProvenance.note !== undefined
+                  ? `; ${gridProvenance.note}`
+                  : ""}
+              </p>
             </CardContent>
           </Card>
           <Card>
@@ -2975,6 +3134,326 @@ export function DockingPage() {
             </CardContent>
           </Card>
         </div>
+        {/* part25 Phase 6 — the auto-grid lane: the four VALID sources
+            (a co-crystal ligand, known ligand coordinates, curated
+            residues, or the documented LIGSITE-style pocket scan).  The
+            whole-protein centroid is not among them and never becomes
+            one (the refusal note rides every preview answer verbatim).
+            Applying a candidate only fills the six manual inputs above
+            — the GridBoxViewer below consumes the same state, so the
+            3D view syncs itself, and the manual override stays
+            preserved (any later edit downgrades the provenance to the
+            honest "manual" label). */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">
+              Auto grid — the four valid sources
+            </CardTitle>
+            <CardDescription>
+              A previewable box with a real source and a scientific
+              basis: the co-crystal ligand&apos;s experimental position,
+              known ligand coordinates, curated site residues, or the
+              documented pocket detector.  The protein centroid of an
+              apo structure is never offered — it is a geometric
+              average, not a pocket.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {autoError !== null ? (
+              <ErrorBanner message={autoError} />
+            ) : null}
+            <div
+              className="mt-1 grid gap-2 sm:grid-cols-2 xl:grid-cols-4"
+              role="radiogroup"
+              aria-label="auto grid source"
+            >
+              {GRID_SITE_METHODS.map((entry) => (
+                <button
+                  key={entry.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={autoMethod === entry.id}
+                  onClick={() => setAutoMethod(entry.id)}
+                  className={`rounded-lg border p-3 text-left text-xs transition-colors ${
+                    autoMethod === entry.id
+                      ? "border-[var(--color-primary)] bg-[var(--color-accent)]"
+                      : "border-[var(--color-border)] bg-[var(--color-card)] hover:bg-[var(--color-accent)]/50"
+                  }`}
+                >
+                  <span className="block font-semibold text-[var(--color-foreground)]">
+                    {entry.label}
+                  </span>
+                  <span className="mt-1 block text-[11px] leading-snug text-[var(--color-muted-foreground)]">
+                    {entry.description}
+                  </span>
+                </button>
+              ))}
+            </div>
+            <div className="mt-3 grid gap-3 lg:grid-cols-2">
+              {autoMethod === "reference_ligand" ? (
+                <label className="block text-xs lg:col-span-2">
+                  <span className="mb-1 block font-medium text-[var(--color-foreground)]">
+                    Co-crystal ligand records (PDB/PDBQT text)
+                  </span>
+                  <textarea
+                    value={autoLigandText}
+                    onChange={(event) => setAutoLigandText(event.target.value)}
+                    rows={4}
+                    placeholder="HETATM ... the reference ligand's own ATOM/HETATM records"
+                    className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 font-mono text-xs"
+                  />
+                </label>
+              ) : null}
+              {autoMethod === "ligand_coordinates" ? (
+                <label className="block text-xs lg:col-span-2">
+                  <span className="mb-1 block font-medium text-[var(--color-foreground)]">
+                    Known ligand coordinates — one &ldquo;x, y, z&rdquo; row per line (Å, the receptor&apos;s frame)
+                  </span>
+                  <textarea
+                    value={autoCoordsText}
+                    onChange={(event) => setAutoCoordsText(event.target.value)}
+                    rows={4}
+                    placeholder={"1.5 2.0 3.5\n2.5 2.0 4.0"}
+                    className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 font-mono text-xs"
+                  />
+                </label>
+              ) : null}
+              {autoMethod === "selected_residues" ? (
+                <label className="block text-xs lg:col-span-2">
+                  <span className="mb-1 block font-medium text-[var(--color-foreground)]">
+                    Site residues — &lt;chain&gt;:&lt;number&gt; ids, comma-separated
+                  </span>
+                  <input
+                    value={autoResiduesText}
+                    onChange={(event) => setAutoResiduesText(event.target.value)}
+                    placeholder="A:972, A:976, A:992"
+                    className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 text-sm"
+                  />
+                </label>
+              ) : null}
+              <SuggestedValueInput
+                label="Margin (padding)"
+                explanation="The symmetric margin added around the source's bounding box on every axis (Å)."
+                value={autoPadding}
+                onChange={(next) => {
+                  if (next !== null) {
+                    setAutoPadding(next);
+                  }
+                }}
+                suggestions={[4, 6, 8]}
+                step={0.5}
+                unit="Å"
+                defaultValue={4}
+              />
+              {autoMethod === "pocket_scan" ? (
+                <>
+                  <SuggestedValueInput
+                    label="Scan step"
+                    explanation="The pocket detector's lattice spacing (Å) — coarser is faster and blinder; 0.375-1 Å covers the useful range."
+                    value={autoScanStep}
+                    onChange={(next) => {
+                      if (next !== null) {
+                        setAutoScanStep(next);
+                      }
+                    }}
+                    suggestions={[0.375, 0.5, 1]}
+                    step={0.125}
+                    unit="Å"
+                    defaultValue={1}
+                  />
+                  <SuggestedValueInput
+                    label="Max pockets"
+                    explanation="The candidate cap — pockets are ranked by buried-cell volume, largest first."
+                    value={autoMaxPockets}
+                    onChange={(next) => {
+                      if (next !== null) {
+                        setAutoMaxPockets(next);
+                      }
+                    }}
+                    suggestions={[3, 5, 8]}
+                    step={1}
+                    unit=""
+                    defaultValue={5}
+                  />
+                </>
+              ) : null}
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <Button
+                size="sm"
+                onClick={() => void handleAutoPreview()}
+                disabled={autoBusy}
+              >
+                <Crosshair aria-hidden className="mr-1 h-3 w-3" />
+                {autoBusy ? "Detecting…" : "Preview the box"}
+              </Button>
+              {receptorText.trim() === "" ? (
+                <span className="text-[11px] text-[var(--color-muted-foreground)]">
+                  needs the receptor (stage 3) — the coverage census and the
+                  pocket scan read its atoms
+                </span>
+              ) : null}
+            </div>
+            {autoPreview !== null ? (
+              <div className="mt-3 space-y-3">
+                {autoPreview.ambiguity ? (
+                  <p className="rounded-md border border-[var(--color-border)] bg-[var(--color-muted)] px-3 py-2 text-xs text-[var(--color-foreground)]">
+                    {autoPreview.candidates.length} candidate pockets were
+                    found — pick one to apply (the ambiguity is yours to
+                    resolve; the manual inputs stay editable either way).
+                  </p>
+                ) : null}
+                {autoPreview.candidates.length === 0 ? (
+                  <p className="rounded-md border border-[var(--color-border)] bg-[var(--color-muted)] px-3 py-2 text-xs text-[var(--color-muted-foreground)]">
+                    No candidates — {autoPreview.honestyNotes[autoPreview.honestyNotes.length - 1]}
+                  </p>
+                ) : null}
+                <div className="grid gap-3 xl:grid-cols-2">
+                  {autoPreview.candidates.map((candidate) => {
+                    const candidateKey = `${candidate.method}:${candidate.pocketId ?? candidate.source}`;
+                    return (
+                      <div
+                        key={candidateKey}
+                        className={`rounded-lg border p-3 text-xs ${
+                          appliedCandidateKey === candidateKey
+                            ? "border-[var(--color-primary)] bg-[var(--color-accent)]"
+                            : "border-[var(--color-border)] bg-[var(--color-card)]"
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <p className="font-semibold text-[var(--color-foreground)]">
+                              {candidate.pocketId !== undefined
+                                ? candidate.pocketId
+                                : candidate.method}{" "}
+                              <span className="font-normal text-[var(--color-muted-foreground)]">
+                                ({candidate.method})
+                              </span>
+                            </p>
+                            <p className="mt-0.5 text-[11px] text-[var(--color-muted-foreground)]">
+                              {candidate.source}
+                            </p>
+                          </div>
+                          <Button
+                            size="sm"
+                            variant={
+                              appliedCandidateKey === candidateKey
+                                ? "default"
+                                : "outline"
+                            }
+                            onClick={() => applyAutoCandidate(candidate)}
+                            aria-label={`apply ${candidate.pocketId ?? candidate.method}`}
+                          >
+                            {appliedCandidateKey === candidateKey
+                              ? "Applied"
+                              : "Apply"}
+                          </Button>
+                        </div>
+                        <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] sm:grid-cols-3">
+                          <div>
+                            <dt className="text-[var(--color-muted-foreground)]">
+                              Center (Å)
+                            </dt>
+                            <dd className="font-mono text-[var(--color-foreground)]">
+                              {candidate.center
+                                .map((v) => formatValue(v))
+                                .join(", ")}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt className="text-[var(--color-muted-foreground)]">
+                              Size x/y/z (Å)
+                            </dt>
+                            <dd className="font-mono text-[var(--color-foreground)]">
+                              {candidate.size
+                                .map((v) => formatValue(v))
+                                .join(", ")}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt className="text-[var(--color-muted-foreground)]">
+                              Margin
+                            </dt>
+                            <dd className="font-mono text-[var(--color-foreground)]">
+                              {formatValue(candidate.margin)} Å
+                            </dd>
+                          </div>
+                          <div>
+                            <dt className="text-[var(--color-muted-foreground)]">
+                              Chain
+                            </dt>
+                            <dd className="text-[var(--color-foreground)]">
+                              {candidate.chain ?? "—"}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt className="text-[var(--color-muted-foreground)]">
+                              Confidence
+                            </dt>
+                            <dd className="text-[var(--color-foreground)]">
+                              {candidate.confidence.toFixed(2)}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt className="text-[var(--color-muted-foreground)]">
+                              Atoms in box
+                            </dt>
+                            <dd className="font-mono text-[var(--color-foreground)]">
+                              {candidate.atomCoverage.receptorAtomsInBox}/
+                              {candidate.atomCoverage.receptorAtomsTotal}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt className="text-[var(--color-muted-foreground)]">
+                              Lining residues
+                            </dt>
+                            <dd className="text-[var(--color-foreground)]">
+                              {candidate.atomCoverage.liningResidues}
+                            </dd>
+                          </div>
+                          {candidate.buriedPoints !== undefined ? (
+                            <div>
+                              <dt className="text-[var(--color-muted-foreground)]">
+                                Buried cells
+                              </dt>
+                              <dd className="font-mono text-[var(--color-foreground)]">
+                                {candidate.buriedPoints}
+                              </dd>
+                            </div>
+                          ) : null}
+                          {candidate.volumeA3 !== undefined ? (
+                            <div>
+                              <dt className="text-[var(--color-muted-foreground)]">
+                                Cavity volume (Å³)
+                              </dt>
+                              <dd className="font-mono text-[var(--color-foreground)]">
+                                {candidate.volumeA3.toFixed(0)}
+                              </dd>
+                            </div>
+                          ) : null}
+                        </dl>
+                        <details className="mt-2">
+                          <summary className="cursor-pointer text-[11px] text-[var(--color-muted-foreground)]">
+                            the candidate&apos;s own notes (method,
+                            confidence derivation, limits)
+                          </summary>
+                          <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[11px] text-[var(--color-muted-foreground)]">
+                            {candidate.notes.map((note, noteIndex) => (
+                              <li key={noteIndex}>{note}</li>
+                            ))}
+                          </ul>
+                        </details>
+                      </div>
+                    );
+                  })}
+                </div>
+                <p className="text-[11px] text-[var(--color-muted-foreground)]">
+                  {autoPreview.honestyNotes[0]}
+                </p>
+              </div>
+            ) : null}
+          </CardContent>
+        </Card>
         {/* part16 §12 (Phase 9): the synchronized protein + box + ligand
             3D view. The config prop carries the SAME six state variables
             the stage-6 dock request serializes (center [centerX, centerY,
