@@ -14,6 +14,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { DemoDataSection } from "@/components/demo/DemoDataSection";
 import { SuggestedValueInput } from "@/components/inputs/SuggestedValueInput";
+import { SuggestedTextValueInput } from "@/components/inputs/SuggestedTextValueInput"; // part25 Phase 11 item 66
 import {
   Card,
   CardContent,
@@ -2077,16 +2078,25 @@ export function GenerativePage() {
                 {/* part23 Stage D §6.3 — the prior's eight numeric knobs
                     ride the shared SuggestedValueInput (suggestions =
                     the conventional starting points, bounds = the
-                    route's own); the name stays the free-text field */}
+                    route's own). part25 Phase 11 item 66 — the name
+                    now rides the suggested-TEXT twin (freeform stays
+                    first-class; the chevron offers the three
+                    conventional prior labels). The backend enforces
+                    NOTHING on the name (generative.py
+                    PriorTrainRequest: `name: str = "smiles-prior"`,
+                    no length/pattern constraint), so maxLength 64 is
+                    a UI-only guard stated here — never an invented
+                    backend rule, and no validate prop either. */}
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <label className="flex flex-col gap-1">
-                    name
-                    <input
-                      value={priorName}
-                      onChange={(event) => setPriorName(event.target.value)}
-                      className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
-                    />
-                  </label>
+                  <SuggestedTextValueInput
+                    label="name"
+                    explanation="The label the trained prior registers under in the session registry."
+                    value={priorName}
+                    onChange={setPriorName}
+                    suggestions={["smiles-prior", "selfies-prior", "qed-prior"]}
+                    defaultValue="smiles-prior"
+                    maxLength={64}
+                  />
                   <SuggestedValueInput
                     label="Embedding dim"
                     explanation="The dimensionality of the token embeddings — the vocabulary's learned representation."
@@ -2281,25 +2291,36 @@ export function GenerativePage() {
                   {objectiveEntry?.description ?? ""}
                 </p>
                 <div className="mt-3 grid grid-cols-2 gap-3">
+                  {/* part25 Phase 11 item 66 — each objective-spec
+                      param rides the suggested-TEXT twin: suggestions
+                      = the registry's own example value (an honestly
+                      null example offers nothing — never a fabricated
+                      "null" string), placeholder identical to the
+                      raw field's, and the old `(e.g. ...)` label
+                      suffix folded into the explanation. No validate
+                      prop: the backend's own 422 at Generate is the
+                      honest validation (the card description says
+                      so) — never invented frontend rules. */}
                   {Object.entries(objectiveEntry?.params ?? {}).map(
                     ([param, example]) => (
-                      <label key={param} className="flex flex-col gap-1 text-xs">
-                        {param}
-                        {param in (objectiveEntry?.params ?? {})
-                          ? ` (e.g. ${formatValue(example)})`
-                          : ""}
-                        <input
-                          value={objectiveParams[param] ?? ""}
-                          onChange={(event) =>
-                            setObjectiveParams((prev) => ({
-                              ...prev,
-                              [param]: event.target.value,
-                            }))
-                          }
-                          placeholder={String(example ?? "")}
-                          className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
-                        />
-                      </label>
+                      <SuggestedTextValueInput
+                        key={param}
+                        label={param}
+                        explanation={`e.g. ${formatValue(example)} · freeform entry; the backend's honest 422 is the validation`}
+                        value={objectiveParams[param] ?? ""}
+                        onChange={(value) =>
+                          setObjectiveParams((prev) => ({
+                            ...prev,
+                            [param]: value,
+                          }))
+                        }
+                        suggestions={
+                          example === null || example === undefined
+                            ? []
+                            : [String(example)]
+                        }
+                        placeholder={String(example ?? "")}
+                      />
                     ),
                   )}
                 </div>

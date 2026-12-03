@@ -15,6 +15,27 @@
  * interval preference (the settings panel owns it), paused entirely
  * while closed and skipped while the document is hidden — no
  * aggressive polling, no monitoring overhead when nobody watches.
+ *
+ * part25 Phase 11 items 67/68 — the typographic and meter upgrade.
+ * (67) The expanded view now pairs each bounded percentage with an
+ * accessible progress meter (system CPU, memory, swap, disk
+ * used/total and process CPU) — the meter is ADDED visual hierarchy
+ * under the exact-value Rows, never a replacement for them, and an
+ * absent percentage renders the honest dash instead of a bar (never
+ * a fabricated zero-width fill, never a fabricated 0). Every numeric
+ * renderer carries `tabular-nums` so digits align in columns; the
+ * typographic scale is now formalized: section titles 10px semibold
+ * uppercase tracking-wide muted, row labels 11px muted, row values
+ * 11px tabular foreground, compact summary 11px tabular, meter
+ * captions 11px tabular muted. The panel body ends with a
+ * "last update HH:MM:SS" line — the wall-clock moment the panel
+ * RECEIVED its latest successful answer (the local clock at fetch
+ * resolution, NOT a backend-generated time; the snapshot DTO carries
+ * none) — stamped in UTC HH:MM:SS via an ISO-string slice so the
+ * format is locale-independent and deterministic under test.
+ * (68) Preserved verbatim underneath the upgrade: drag + keyboard
+ * move, the clamped resize, the settings-store polling interval and
+ * the hidden-document pause.
  */
 
 import {
@@ -64,7 +85,78 @@ function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-center justify-between gap-3 py-0.5">
       <span className="text-[11px] text-[var(--color-muted-foreground)]">{label}</span>
-      <span className="font-mono text-[11px] text-[var(--color-foreground)]">{value}</span>
+      <span className="font-mono text-[11px] tabular-nums text-[var(--color-foreground)]">{value}</span>
+    </div>
+  );
+}
+
+/**
+ * part25 Phase 11 item 67 — the "last update" stamp: UTC HH:MM:SS
+ * sliced straight out of the ISO string instead of
+ * toLocaleTimeString, because the slice is locale-independent and
+ * therefore deterministic under test. The stamped moment is the
+ * wall clock when the panel RECEIVED the answer — the local clock at
+ * fetch resolution, not a backend-generated time (the snapshot DTO
+ * carries none, and backend clock skew would otherwise lie about
+ * freshness).
+ */
+function formatWallClock(ms: number): string {
+  return new Date(ms).toISOString().slice(11, 19);
+}
+
+/**
+ * part25 Phase 11 item 67 — the private progress meter for one
+ * bounded percentage. The accessibility contract: role="progressbar"
+ * with the 0..100 bounds always stated and aria-valuenow rounded to
+ * the integer percent; the fill width is clamped into the same 0..100
+ * so a stray backend number can never overflow the track. HONESTY
+ * RULE: a null percent renders NO bar at all — no role, no
+ * aria-valuenow, no zero-width fill — because any of those would
+ * fabricate "0% used" out of a "not measured" answer (absent stays
+ * absent, the panel's founding rule); the null state renders the
+ * Row-style dash in the bar's place instead. The caption (the
+ * at-a-glance number with its unit, 11px tabular muted) is only read
+ * when the percent exists.
+ */
+function Meter({
+  label,
+  percent,
+  caption,
+}: {
+  label: string;
+  percent: number | null;
+  caption?: string;
+}) {
+  if (percent === null) {
+    return (
+      <div className="flex items-center justify-end py-0.5">
+        <span className="font-mono text-[11px] tabular-nums text-[var(--color-foreground)]">
+          —
+        </span>
+      </div>
+    );
+  }
+  const width = Math.min(100, Math.max(0, percent));
+  return (
+    <div
+      role="progressbar"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(percent)}
+      className="flex items-center gap-2 py-0.5"
+    >
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--color-muted)]">
+        <div
+          className="h-full rounded-full bg-[var(--color-primary)]"
+          style={{ width: `${width}%` }}
+        />
+      </div>
+      {caption !== undefined ? (
+        <span className="shrink-0 font-mono text-[11px] tabular-nums text-[var(--color-muted-foreground)]">
+          {caption}
+        </span>
+      ) : null}
     </div>
   );
 }
@@ -75,6 +167,10 @@ export function ResourceMonitorPanel() {
   const intervalMs = settings.resourceMonitor.updateIntervalMs;
   const [snapshot, setSnapshot] = useState<ResourceSnapshot | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // item 67 — the wall-clock moment of the last SUCCESSFUL fetch: null
+  // until the first answer arrives, and a failed poll never restamps
+  // it (a failure says nothing about when the shown numbers were true)
+  const [lastUpdateMs, setLastUpdateMs] = useState<number | null>(null);
   const [geometry, setGeometry] = useState<PanelGeometry>(() => loadPanelState());
   const asideRef = useRef<HTMLElement | null>(null);
 
@@ -96,6 +192,9 @@ export function ResourceMonitorPanel() {
           if (!cancelled) {
             setSnapshot(snap);
             setError(null);
+            // the local clock at the moment the answer arrived (item
+            // 67's last-update line — receipt time, not backend time)
+            setLastUpdateMs(Date.now());
           }
         } catch (e) {
           if (!cancelled) {
@@ -234,6 +333,18 @@ export function ResourceMonitorPanel() {
 
   const healthy = error === null && snapshot !== null;
   const system = snapshot?.system ?? null;
+  // item 67 — the bounded percentages that feed the meters; every null
+  // rides through as the honest dash, never a fabricated number
+  const cpuPercent = system?.cpu_percent ?? null;
+  const memoryPercent = system?.memory?.percent ?? null;
+  const swapPercent = system?.swap?.percent ?? null;
+  // the wire DTO has no disk percent — derive used/total (both fields
+  // are always present, but a zero total still means "unknown", not 0%)
+  const diskPercent =
+    system !== null && system.disk.total > 0
+      ? Math.round((system.disk.used / system.disk.total) * 1000) / 10
+      : null;
+  const processCpuPercent = snapshot?.process.cpu_percent ?? null;
 
   return (
     <aside
@@ -267,7 +378,7 @@ export function ResourceMonitorPanel() {
         />
         <span className="text-xs font-semibold">Resource monitor</span>
         <span className="ml-auto flex items-center gap-1.5">
-          <span className="rounded border border-[var(--color-border)] px-1 py-0.5 font-mono text-[10px] text-[var(--color-muted-foreground)]">
+          <span className="rounded border border-[var(--color-border)] px-1 py-0.5 font-mono text-[10px] tabular-nums text-[var(--color-muted-foreground)]">
             {Math.max(POLL_FLOOR_MS, intervalMs)}ms
           </span>
           {snapshot ? (
@@ -319,16 +430,16 @@ export function ResourceMonitorPanel() {
       ) : (
         <div className="px-3 py-2">
           <div className="grid grid-cols-2 gap-x-3 gap-y-0.5" aria-label="Compact summary">
-            <span className="font-mono text-[11px] text-[var(--color-foreground)]">
-              CPU {formatPercent(system?.cpu_percent ?? null)}
+            <span className="font-mono text-[11px] tabular-nums text-[var(--color-foreground)]">
+              CPU {formatPercent(cpuPercent)}
             </span>
-            <span className="font-mono text-[11px] text-[var(--color-foreground)]">
-              RAM {formatPercent(system?.memory?.percent ?? null)}
+            <span className="font-mono text-[11px] tabular-nums text-[var(--color-foreground)]">
+              RAM {formatPercent(memoryPercent)}
             </span>
-            <span className="font-mono text-[11px] text-[var(--color-foreground)]">
+            <span className="font-mono text-[11px] tabular-nums text-[var(--color-foreground)]">
               Jobs {snapshot.jobs.active}
             </span>
-            <span className="font-mono text-[11px] text-[var(--color-foreground)]">
+            <span className="font-mono text-[11px] tabular-nums text-[var(--color-foreground)]">
               v{snapshot.backend.version}
             </span>
           </div>
@@ -342,7 +453,8 @@ export function ResourceMonitorPanel() {
                   System — host
                 </div>
                 <Row label="CPU cores" value={system?.cpu_count === null || system?.cpu_count === undefined ? "—" : String(system.cpu_count)} />
-                <Row label="CPU utilization" value={formatPercent(system?.cpu_percent ?? null)} />
+                <Row label="CPU utilization" value={formatPercent(cpuPercent)} />
+                <Meter label="CPU utilization" percent={cpuPercent} caption={formatPercent(cpuPercent)} />
                 <Row
                   label="Load average (1/5/15)"
                   value={
@@ -359,6 +471,7 @@ export function ResourceMonitorPanel() {
                       : "—"
                   }
                 />
+                <Meter label="Memory usage" percent={memoryPercent} caption={formatPercent(memoryPercent)} />
                 <Row
                   label="Memory available"
                   value={system?.memory ? formatBytes(system.memory.available) : "—"}
@@ -371,6 +484,7 @@ export function ResourceMonitorPanel() {
                       : "—"
                   }
                 />
+                <Meter label="Swap usage" percent={swapPercent} caption={formatPercent(swapPercent)} />
                 <Row
                   label="Disk used / total"
                   value={
@@ -379,6 +493,7 @@ export function ResourceMonitorPanel() {
                       : "—"
                   }
                 />
+                <Meter label="Disk usage" percent={diskPercent} caption={formatPercent(diskPercent)} />
                 <Row label="Disk free" value={system ? formatBytes(system.disk.free) : "—"} />
               </section>
               <section aria-label="Application — backend process">
@@ -388,6 +503,7 @@ export function ResourceMonitorPanel() {
                 <Row label="Backend" value={`${snapshot.backend.name} v${snapshot.backend.version}`} />
                 <Row label="PID" value={String(snapshot.process.pid)} />
                 <Row label="Process CPU" value={formatPercent(snapshot.process.cpu_percent)} />
+                <Meter label="Process CPU" percent={processCpuPercent} caption={formatPercent(processCpuPercent)} />
                 <Row label="Memory (RSS)" value={formatBytes(snapshot.process.memory_rss_bytes)} />
                 <Row label="Threads" value={snapshot.process.num_threads === null ? "—" : String(snapshot.process.num_threads)} />
                 <Row label="Jobs (active)" value={String(snapshot.jobs.active)} />
@@ -395,7 +511,7 @@ export function ResourceMonitorPanel() {
                   {Object.entries(snapshot.jobs.by_state).map(([state, count]) => (
                     <div key={state} className="flex items-center justify-between">
                       <span className="text-[11px] text-[var(--color-muted-foreground)]">{state}</span>
-                      <span className="font-mono text-[11px] text-[var(--color-foreground)]">{count}</span>
+                      <span className="font-mono text-[11px] tabular-nums text-[var(--color-foreground)]">{count}</span>
                     </div>
                   ))}
                 </div>
@@ -439,6 +555,19 @@ export function ResourceMonitorPanel() {
                 </div>
               </div>
             </div>
+          ) : null}
+          {/* item 67 — the receipt stamp of the last SUCCESSFUL fetch,
+              at the bottom of the body in both the compact and the
+              expanded view; omitted entirely until the first answer
+              arrives (no snapshot yet — nothing honest to stamp) */}
+          {lastUpdateMs !== null ? (
+            <p
+              className="mt-2 text-[10px] text-[var(--color-muted-foreground)]"
+              data-testid="resmon-last-update"
+            >
+              last update{" "}
+              <span className="font-mono tabular-nums">{formatWallClock(lastUpdateMs)}</span>
+            </p>
           ) : null}
         </div>
       )}

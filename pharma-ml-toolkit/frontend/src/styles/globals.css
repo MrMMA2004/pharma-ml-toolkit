@@ -58,7 +58,12 @@
   --secondary-foreground: #eaf0f2;
   --accent: #263a45;
   --accent-foreground: #eaf0f2;
-  --destructive: #d24952;
+  /* part25 Phase 11 item 65: the canvas's dark destructive #d24952
+     measures 3.69:1 on the dark card (WCAG AA text needs 4.5:1) —
+     adjusted to #e56a71 (same red family): 5.08:1 card / 5.53:1 page /
+     4.55:1 muted, passing on every dark surface. The canvas value
+     stays recorded here as the provenance. */
+  --destructive: #e56a71;
   --border: #263a45;
   --input: #1b2c35;
   --ring: #79d9cf;
@@ -140,6 +145,17 @@ body {
   color: var(--color-foreground);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+}
+
+/* part25 Phase 11 item 65 — the global focus-visible baseline: every
+   focusable element gets a visible ring on keyboard focus. Components
+   that style their own focus (the Tailwind focus:outline-none +
+   focus-visible:ring utilities at specificity 0,2,0) override this
+   fallback cleanly; nothing that forgot its own ring is ever
+   invisible to the keyboard. */
+*:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {

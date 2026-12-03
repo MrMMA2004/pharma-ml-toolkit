@@ -1,5 +1,15 @@
 # PharmaML Studio — Windows installer packaging (MASTER_PROMPT part9)
 
+> **RETIRED LANE (r368 / part19 Phase 2; restated part25 Phase 10):** the
+> Inno Setup path below is the part9-era LEGACY installer builder for the
+> retired PySide6 GUI app. The supported production packaging is
+> `src-tauri/tauri.conf.json` (NSIS Setup EXE + WiX MSI through
+> `.github/workflows/windows-release.yml`), and the uninstaller's data
+> policy — including the NSIS data-choice hooks under `nsis/` — is
+> documented in `docs/QA/UNINSTALLER_DATA_POLICY.md`. This directory is
+> kept for archival/reproducibility only and is NOT part of any supported
+> release workflow.
+
 This directory is the complete, reproducible Windows-deployment pipeline for
 PharmaML Studio: **PyInstaller "onedir" + Inno Setup**, per the part9 §2
 evaluation (onedir keeps the scientific bundle inspectable and startup fast;

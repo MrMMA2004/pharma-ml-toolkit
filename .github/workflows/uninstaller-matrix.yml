@@ -1,0 +1,544 @@
+name: Uninstaller Matrix
+
+# part25 Phase 10 (item 62) — the clean-runner uninstaller data-choice
+# lane. Unlike windows-install-smoke.yml (which verifies the PUBLISHED
+# release assets), this lane builds the HEAD installers through the
+# same recipe as the release pipeline and exercises the DATA POLICY
+# (docs/QA/UNINSTALLER_DATA_POLICY.md) on a fresh windows-2022 runner:
+#
+#   A. the keep-default: silent uninstall (no flag) KEEPS the
+#      PharmaML-owned data homes;
+#   B. the opt-in purge: `uninstall.exe /S /DELETEAPPDATA` removes the
+#      owned homes ONLY — non-owned siblings and the OTHER user's
+#      PharmaML home survive (no cross-user deletion);
+#   C. the locked-file honesty: a file held open survives the purge,
+#      its unlocked siblings do not, and the uninstaller still exits 0
+#      (never force-killed, never reboot-scheduled);
+#   D. the GUI keep/delete: the real dialog flow via UI automation —
+#      the default (checkbox unchecked) keeps; the backup warning's
+#      Cancel downgrades to keep; its OK proceeds with the purge;
+#   E. the upgrade rule: install the published v1.2.276, seed data,
+#      upgrade to the HEAD build in place — the data survives;
+#   F. the MSI parity: the WiX uninstall keeps data unconditionally
+#      (the policy's honest constraint — no hooks exist for WiX);
+#   G. the Unicode profile: a real local user "ÜnïcodeÜser" + Unicode
+#      filenames — the purge resolves and removes the per-user homes
+#      under a Unicode profile, and the primary user's data survives.
+#
+# What this lane is NOT (the honest scope): no human GUI walkthrough
+# beyond the SendKeys-driven dialog flow; the runner's WebView2
+# runtime is preinstalled (the offline bootstrap never fires); the
+# NSIS self-copy semantics (uninstall.exe re-execs from %TEMP%) mean
+# every completion wait polls the FILESYSTEM, never the process exit;
+# the evidence bundle under smoke-evidence/ carries every leg's
+# filesystem + registry snapshots.
+#
+# The NSIS compile gate: `cargo tauri build` fails loudly on any
+# error in packaging/windows/nsis/uninstaller-hooks.nsh — this lane is
+# where the hook file proves it compiles (the authoring sandbox has
+# no NSIS compiler; tools/validate_uninstaller_hooks.py is the local
+# structural gate only).
+
+on:
+  workflow_dispatch:
+    inputs:
+      previous_release:
+        description: "The previous published release for the upgrade leg (E)"
+        required: false
+        default: "v1.2.276"
+
+permissions:
+  contents: read
+
+env:
+  TOOLKIT_ROOT: ${{ github.workspace }}/pharma-ml-toolkit
+  EVIDENCE_DIR: ${{ github.workspace }}/smoke-evidence
+  PYTHON_VERSION: "3.12"
+  NODE_VERSION: "22"
+  RUST_TOOLCHAIN: "1.92.0"
+
+jobs:
+  uninstaller-matrix:
+    name: Build HEAD + run the uninstaller data-choice matrix
+    runs-on: windows-2022
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: pharma-ml-toolkit
+
+    steps:
+      # ---- 1. checkout HEAD (the revision under test) ---------------
+      - name: "1. Checkout HEAD"
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      # ---- 2. the version + wiring preflight ------------------------
+      - name: "2. Preflight: version carriers + the hook wiring + the local structural gate"
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $version = (Get-Content VERSION -Raw).Trim()
+          $tauri = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json)
+          if (-not ($version -eq $tauri.version)) {
+            Write-Host "::error::VERSION ($version) != tauri.conf.json ($($tauri.version))"
+            exit 1
+          }
+          if ($tauri.bundle.windows.nsis.installerHooks -ne "../packaging/windows/nsis/uninstaller-hooks.nsh") {
+            Write-Host "::error::the NSIS installerHooks wiring is missing from tauri.conf.json"
+            exit 1
+          }
+          if (-not (Test-Path "packaging/windows/nsis/uninstaller-hooks.nsh")) {
+            Write-Host "::error::packaging/windows/nsis/uninstaller-hooks.nsh is missing"
+            exit 1
+          }
+          python tools/validate_uninstaller_hooks.py
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::the local structural gate failed on the hooks file"
+            exit 1
+          }
+          New-Item -ItemType Directory -Force "$env:EVIDENCE_DIR" | Out-Null
+          "uninstaller matrix at HEAD $env:GITHUB_SHA, version $version" |
+            Add-Content "$env:EVIDENCE_DIR/matrix-header.txt"
+
+      # ---- 3/4. Node + frontend deps --------------------------------
+      - name: "3. Set up Node.js"
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: pharma-ml-toolkit/frontend/package-lock.json
+
+      - name: "4. Restore frontend dependencies (npm ci)"
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          npm ci --prefix frontend
+          if ($LASTEXITCODE -ne 0) { Write-Host "::error::npm ci failed"; exit 1 }
+
+      # ---- 5. Python + the freeze stack ------------------------------
+      - name: "5. Set up Python"
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: "6. Install the pinned backend stack + the freeze tool"
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          python -m pip install --upgrade pip
+          pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cpu
+          pip install -r packaging/windows/installer-requirements.txt
+          pip install --no-deps shap==0.54.1
+          pip install pyinstaller==6.22.3
+          pip install --no-deps -e .
+
+      # ---- 7. Rust toolchain + cache ----------------------------------
+      - name: "7. Set up the Rust toolchain (MSVC)"
+        uses: dtolnay/rust-toolchain@1.92.0
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: "7b. Cache the Rust build"
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: pharma-ml-toolkit/src-tauri -> target
+
+      # ---- 8. frontend typecheck --------------------------------------
+      - name: "8. Frontend type check"
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          npm --prefix frontend run typecheck
+          if ($LASTEXITCODE -ne 0) { Write-Host "::error::tsc failed"; exit 1 }
+
+      # ---- 9. freeze the sidecar + verify -----------------------------
+      - name: "9. Freeze the backend sidecar (PyInstaller) + verify"
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          python -m PyInstaller packaging/windows/pharmaml_backend.spec `
+            --noconfirm --clean --distpath build/windows-backend
+          if ($LASTEXITCODE -ne 0) { Write-Host "::error::PyInstaller failed"; exit 1 }
+          python packaging/windows/verify_sidecar.py build/windows-backend/pharmaml-backend
+          if ($LASTEXITCODE -ne 0) { Write-Host "::error::the frozen sidecar failed verification"; exit 1 }
+
+      # ---- 10. stage the sidecar + build the frontend ------------------
+      - name: "10. Stage the sidecar + build the frontend"
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          New-Item -ItemType Directory -Force src-tauri/resources/backend | Out-Null
+          Copy-Item -Recurse -Force build/windows-backend/pharmaml-backend `
+            src-tauri/resources/backend/pharmaml-backend
+          npm --prefix frontend run build
+          if ($LASTEXITCODE -ne 0) { Write-Host "::error::the vite build failed"; exit 1 }
+
+      # ---- 11. the Tauri build (THE NSIS COMPILE GATE) ----------------
+      - name: "11. Build the Tauri app + NSIS EXE + MSI (compiles the uninstaller hooks)"
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          cargo install tauri-cli --version 2.12.6 --locked
+          cargo tauri build --target x86_64-pc-windows-msvc
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::the Tauri build failed (host compile, NSIS with the uninstaller hooks, or MSI)"
+            exit 1
+          }
+
+      # ---- 12. locate the artifacts -------------------------------------
+      - name: "12. Locate the built installers"
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $version = (Get-Content VERSION -Raw).Trim()
+          $nsis = "src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/PharmaML Studio_${version}_x64-setup.exe"
+          $msi  = "src-tauri/target/x86_64-pc-windows-msvc/release/bundle/msi/PharmaML Studio_${version}_x64_en-US.msi"
+          foreach ($f in @($nsis, $msi)) {
+            if (-not (Test-Path $f)) {
+              Write-Host "::error::missing installer artifact: $f"
+              Get-ChildItem "src-tauri/target/x86_64-pc-windows-msvc/release/bundle" -Recurse -File |
+                Select-Object -ExpandProperty FullName | Write-Host
+              exit 1
+            }
+          }
+          "NSIS_SETUP_PATH=$nsis" | Add-Content $env:GITHUB_ENV
+          "MSI_PATH=$msi" | Add-Content $env:GITHUB_ENV
+          "HEAD_VERSION=$version" | Add-Content $env:GITHUB_ENV
+          Get-Item $nsis, $msi | Select-Object Name, Length |
+            Format-Table | Out-String | Add-Content "$env:EVIDENCE_DIR/artifacts.txt"
+
+      # ---- 13. the shared matrix helpers (reused by every leg) ---------
+      - name: "13. Write the shared matrix helpers"
+        shell: pwsh
+        run: |
+          $helpers = @'
+          # part25 Phase 10 - the shared matrix helpers (dot-sourced by
+          # every leg). Seed-PharmaMLData creates the PharmaML-owned
+          # homes with a recognizable payload INCLUDING Unicode
+          # filenames; Wait-AppGone polls the FILESYSTEM (the NSIS
+          # uninstaller self-copy means process exit is not completion);
+          # Stop-LingeringUninstallers clears dialog copies between legs.
+          function Seed-PharmaMLData {
+            param([string]$Tag = "seed")
+            $dataHome = Join-Path $env:LOCALAPPDATA "PharmaML Studio"
+            $pharmamlHome = Join-Path $env:USERPROFILE ".pharmaml"
+            New-Item -ItemType Directory -Force (Join-Path $dataHome "files") | Out-Null
+            New-Item -ItemType Directory -Force (Join-Path $pharmamlHome "studio-runs") | Out-Null
+            Set-Content (Join-Path $dataHome "studio.db") "matrix-$Tag marker"
+            Set-Content (Join-Path $dataHome "files\vault-$Tag.bin") "vault payload $Tag"
+            Set-Content (Join-Path $dataHome "files\دادههای-آزمایش.json") "{`"unicode`": `"$Tag`"}"
+            Set-Content (Join-Path $pharmamlHome "studio-workspace.json") "{`"tag`": `"$Tag`"}"
+            Set-Content (Join-Path $pharmamlHome "studio-runs\run-$Tag.json") "{}"
+            Set-Content (Join-Path $pharmamlHome "desu.csv") "$Tag"
+            # non-owned decoys that must ALWAYS survive
+            New-Item -ItemType Directory -Force (Join-Path $env:LOCALAPPDATA "NotPharmaML-Decoy") | Out-Null
+            Set-Content (Join-Path $env:LOCALAPPDATA "NotPharmaML-Decoy\keep-me.txt") "decoy $Tag"
+          }
+          function Wait-AppGone {
+            param([string]$Root, [int]$Seconds = 240)
+            $deadline = (Get-Date).AddSeconds($Seconds)
+            while ((Get-Date) -lt $deadline) {
+              $appFiles = @(
+                (Join-Path $Root "pharmaml-studio.exe"),
+                (Join-Path $Root "uninstall.exe")
+              )
+              if (@($appFiles | Where-Object { Test-Path $_ }).Count -eq 0) { return $true }
+              Start-Sleep -Seconds 5
+            }
+            return $false
+          }
+          function Wait-AppPresent {
+            param([string]$Root, [int]$Seconds = 240)
+            $deadline = (Get-Date).AddSeconds($Seconds)
+            while ((Get-Date) -lt $deadline) {
+              if (Test-Path (Join-Path $Root "pharmaml-studio.exe")) { return $true }
+              Start-Sleep -Seconds 5
+            }
+            return $false
+          }
+          function Stop-LingeringUninstallers {
+            Get-Process -ErrorAction SilentlyContinue |
+              Where-Object { $_.Path -and ($_.Path -like "*uninstall*" -or $_.Path -like "*Un_*" -or $_.Path -like "~u*") } |
+              Stop-Process -Force -ErrorAction SilentlyContinue
+            Start-Sleep -Seconds 2
+          }
+          function Write-Evidence {
+            param([string]$Name, [string]$Line)
+            Add-Content (Join-Path $env:EVIDENCE_DIR $Name) $Line
+          }
+          '@
+          Set-Content -Path "$env:GITHUB_WORKSPACE\matrix-helpers.ps1" -Value $helpers -Encoding UTF8
+
+      # ---- LEG A: the keep-default (silent, no flag) -------------------
+      - name: "Leg A - silent install, seed, silent uninstall: data KEPT"
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          . "$env:GITHUB_WORKSPACE\matrix-helpers.ps1"
+          $root = Join-Path $env:LOCALAPPDATA "PharmaML Studio"
+          & $env:NSIS_SETUP_PATH /S | Out-Null
+          if (-not (Wait-AppPresent -Root $root)) { Write-Host "::error::leg A: the silent install did not land"; exit 1 }
+          Seed-PharmaMLData -Tag "legA"
+          & (Join-Path $root "uninstall.exe") /S
+          Write-Host "leg A uninstall exit: $LASTEXITCODE"
+          $null = Wait-AppGone -Root $root
+          if (Test-Path (Join-Path $root "pharmaml-studio.exe")) { Write-Host "::error::leg A: app exe survived"; exit 1 }
+          if (-not (Test-Path (Join-Path $root "studio.db"))) { Write-Host "::error::leg A: studio.db was deleted - the keep-default is broken"; exit 1 }
+          if (-not (Test-Path (Join-Path $root "files\vault-legA.bin"))) { Write-Host "::error::leg A: the vault file was deleted"; exit 1 }
+          if (-not (Test-Path (Join-Path $env:USERPROFILE ".pharmaml\studio-workspace.json"))) { Write-Host "::error::leg A: the workspace registry was deleted"; exit 1 }
+          if (-not (Test-Path (Join-Path $env:LOCALAPPDATA "NotPharmaML-Decoy\keep-me.txt"))) { Write-Host "::error::leg A: a NON-OWNED decoy was deleted"; exit 1 }
+          Write-Evidence "legA-keep-default.txt" "keep-default OK: studio.db + vault + workspace survived the flagless silent uninstall; app files gone"
+          # lane cleanup between legs (never the app's behavior)
+          Remove-Item $root -Recurse -Force -ErrorAction SilentlyContinue
+          Remove-Item (Join-Path $env:USERPROFILE ".pharmaml") -Recurse -Force -ErrorAction SilentlyContinue
+          Write-Host "LEG A OK: the keep-default verified (data kept, app files removed)"
+
+      # ---- LEG B: the opt-in purge + the no-cross-user rule -----------
+      - name: "Leg B - /DELETEAPPDATA purges the owned homes only"
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          . "$env:GITHUB_WORKSPACE\matrix-helpers.ps1"
+          $root = Join-Path $env:LOCALAPPDATA "PharmaML Studio"
+          & $env:NSIS_SETUP_PATH /S | Out-Null
+          if (-not (Wait-AppPresent -Root $root)) { Write-Host "::error::leg B: the silent install did not land"; exit 1 }
+          Seed-PharmaMLData -Tag "legB"
+          # a decoy PharmaML-looking home that is NOT ours (no cross-scope deletion)
+          $publicDecoy = "C:\Users\Public\Documents\PharmaML-CrossUser-Decoy"
+          New-Item -ItemType Directory -Force $publicDecoy | Out-Null
+          Set-Content (Join-Path $publicDecoy "not-mine.txt") "cross-user decoy"
+          & (Join-Path $root "uninstall.exe") /S /DELETEAPPDATA
+          Write-Host "leg B uninstall exit: $LASTEXITCODE"
+          $null = Wait-AppGone -Root $root
+          Start-Sleep -Seconds 10  # the purge runs after the app files
+          if (Test-Path $root) { Write-Host "::error::leg B: the owned data home survived the purge"; exit 1 }
+          if (Test-Path (Join-Path $env:USERPROFILE ".pharmaml")) { Write-Host "::error::leg B: the ~/.pharmaml home survived the purge"; exit 1 }
+          if (-not (Test-Path $publicDecoy)) { Write-Host "::error::leg B: a NON-OWNED decoy home was deleted (cross-scope!)"; exit 1 }
+          if (-not (Test-Path (Join-Path $env:LOCALAPPDATA "NotPharmaML-Decoy\keep-me.txt"))) { Write-Host "::error::leg B: a sibling decoy was deleted"; exit 1 }
+          Write-Evidence "legB-optin-purge.txt" "opt-in purge OK: both owned homes removed; the decoys intact"
+          Remove-Item (Join-Path $env:LOCALAPPDATA "NotPharmaML-Decoy") -Recurse -Force -ErrorAction SilentlyContinue
+          Remove-Item $publicDecoy -Recurse -Force -ErrorAction SilentlyContinue
+          Write-Host "LEG B OK: the opt-in purge verified (owned homes only)"
+
+      # ---- LEG C: the locked-file honesty ------------------------------
+      - name: "Leg C - a locked vault file survives, siblings do not, exit 0"
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          . "$env:GITHUB_WORKSPACE\matrix-helpers.ps1"
+          $root = Join-Path $env:LOCALAPPDATA "PharmaML Studio"
+          & $env:NSIS_SETUP_PATH /S | Out-Null
+          if (-not (Wait-AppPresent -Root $root)) { Write-Host "::error::leg C: the silent install did not land"; exit 1 }
+          Seed-PharmaMLData -Tag "legC"
+          $locked = Join-Path $root "files\locked-vault.bin"
+          Set-Content $locked "this handle stays open"
+          # hold the file open in a child PowerShell (FileShare None)
+          $holder = Start-Process powershell -ArgumentList "-NoProfile", "-Command", "`$fs=[System.IO.File]::Open('$locked', 'Open', 'Read', 'None'); Start-Sleep -Seconds 600" -PassThru -WindowStyle Hidden
+          Start-Sleep -Seconds 3
+          if ($holder.HasExited) { Write-Host "::error::leg C: the lock holder died early"; exit 1 }
+          & (Join-Path $root "uninstall.exe") /S /DELETEAPPDATA
+          $exit = $LASTEXITCODE
+          Write-Host "leg C uninstall exit: $exit"
+          $null = Wait-AppGone -Root $root
+          Start-Sleep -Seconds 10
+          if ($exit -ne 0) { Write-Host "::error::leg C: the uninstaller FAILED (exit $exit) on a locked data file - the honest report must not fail"; exit 1 }
+          if (-not (Test-Path $locked)) { Write-Host "::error::leg C: the locked file was deleted - the lock was not honored"; exit 1 }
+          if (Test-Path (Join-Path $root "files\vault-legC.bin")) { Write-Host "::error::leg C: an UNLOCKED sibling survived the purge"; exit 1 }
+          if (Test-Path (Join-Path $env:USERPROFILE ".pharmaml")) { Write-Host "::error::leg C: the ~/.pharmaml home survived (nothing locked it)"; exit 1 }
+          Write-Evidence "legC-locked-file.txt" "locked-file OK: the locked vault file remains, the unlocked siblings purged, uninstall exit 0"
+          Stop-Process -Id $holder.Id -Force -ErrorAction SilentlyContinue
+          Start-Sleep -Seconds 2
+          Remove-Item $root -Recurse -Force -ErrorAction SilentlyContinue
+          Remove-Item (Join-Path $env:LOCALAPPDATA "NotPharmaML-Decoy") -Recurse -Force -ErrorAction SilentlyContinue
+          Write-Host "LEG C OK: the locked-file honesty verified"
+
+      # ---- LEG D: the GUI keep/delete (UI automation) -------------------
+      - name: "Leg D - the GUI dialog flow: default keep, warning cancel, warning OK"
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          Add-Type -AssemblyName System.Windows.Forms
+          . "$env:GITHUB_WORKSPACE\matrix-helpers.ps1"
+          $root = Join-Path $env:LOCALAPPDATA "PharmaML Studio"
+
+          function Invoke-GuiUninstall {
+            param([string]$ExtraArgs, [string]$KeySequence)
+            & $env:NSIS_SETUP_PATH /S | Out-Null
+            if (-not (Wait-AppPresent -Root $root)) { Write-Host "::error::leg D: install did not land"; exit 1 }
+            Seed-PharmaMLData -Tag "legD"
+            # launch INTERACTIVE (no /S): the confirm page shows
+            $proc = Start-Process (Join-Path $root "uninstall.exe") -ArgumentList $ExtraArgs -PassThru
+            Start-Sleep -Seconds 6  # the confirm page renders (the NSIS self-copy relaunch included)
+            foreach ($keys in ($KeySequence -split "\|")) {
+              [System.Windows.Forms.SendKeys]::SendWait($keys)
+              Start-Sleep -Seconds 4
+            }
+            # the completion poll is the FILESYSTEM (the self-copy outlives the launcher)
+            $null = Wait-AppGone -Root $root -Seconds 300
+            Start-Sleep -Seconds 10
+          }
+
+          # D1: the default keep - no flags, checkbox unchecked, ENTER on confirm, ENTER to close instfiles
+          Invoke-GuiUninstall -ExtraArgs "" -KeySequence "{ENTER}|{ENTER}"
+          if (-not (Test-Path (Join-Path $root "studio.db"))) { Write-Host "::error::leg D1: the GUI default deleted data (checkbox must default to keep)"; exit 1 }
+          Write-Evidence "legD-gui.txt" "D1 OK: the interactive default kept the data"
+          Stop-LingeringUninstallers
+
+          # D2: the warning CANCELS - pre-checked via /DELETEAPPDATA, ENTER on confirm, ESC on the warning, ENTER to close
+          Invoke-GuiUninstall -ExtraArgs "/DELETEAPPDATA" -KeySequence "{ENTER}|{ESC}|{ENTER}"
+          if (-not (Test-Path (Join-Path $root "studio.db"))) { Write-Host "::error::leg D2: cancelling the warning must downgrade to keep"; exit 1 }
+          Write-Evidence "legD-gui.txt" "D2 OK: the warning's Cancel downgraded to keep"
+          Stop-LingeringUninstallers
+
+          # D3: the warning CONFIRMS - TAB to OK (Cancel is the default button), ENTER, ENTER to close
+          Invoke-GuiUninstall -ExtraArgs "/DELETEAPPDATA" -KeySequence "{ENTER}|{TAB}|{ENTER}|{ENTER}"
+          if (Test-Path $root) { Write-Host "::error::leg D3: confirming the warning must purge the owned home"; exit 1 }
+          if (Test-Path (Join-Path $env:USERPROFILE ".pharmaml")) { Write-Host "::error::leg D3: the ~/.pharmaml home must purge too"; exit 1 }
+          Write-Evidence "legD-gui.txt" "D3 OK: the warning's OK purged both owned homes"
+          Stop-LingeringUninstallers
+
+          Remove-Item (Join-Path $env:LOCALAPPDATA "NotPharmaML-Decoy") -Recurse -Force -ErrorAction SilentlyContinue
+          Write-Host "LEG D OK: the GUI keep/delete flow verified through the real dialogs"
+
+      # ---- LEG E: the upgrade rule ---------------------------------------
+      - name: "Leg E - install the published previous release, seed, upgrade to HEAD: data preserved"
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          . "$env:GITHUB_WORKSPACE\matrix-helpers.ps1"
+          $tag = "${{ inputs.previous_release }}".Trim()
+          $root = Join-Path $env:LOCALAPPDATA "PharmaML Studio"
+          $headers = @{ Authorization = "Bearer $env:GITHUB_TOKEN"; Accept = "application/vnd.github+json" }
+          $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/$env:GITHUB_REPOSITORY/releases/tags/$tag" -Headers $headers
+          $asset = $rel.assets | Where-Object { $_.name -like "*x64-setup.exe" } | Select-Object -First 1
+          if (-not $asset) { Write-Host "::error::leg E: no NSIS setup asset on $tag (assets: $($rel.assets.name -join ', '))"; exit 1 }
+          $prevExe = Join-Path $env:RUNNER_TEMP $asset.name
+          Invoke-WebRequest -Uri $asset.url -Headers @{ Authorization = "Bearer $env:GITHUB_TOKEN"; Accept = "application/octet-stream" } -OutFile $prevExe
+          & $prevExe /S | Out-Null
+          if (-not (Wait-AppPresent -Root $root -Seconds 300)) { Write-Host "::error::leg E: the previous release did not install"; exit 1 }
+          Seed-PharmaMLData -Tag "legE"
+          $beforeVersion = (Get-Item (Join-Path $root "pharmaml-studio.exe")).VersionInfo.ProductVersion
+          # the in-place upgrade: the HEAD setup over the existing install
+          & $env:NSIS_SETUP_PATH /S | Out-Null
+          $deadline = (Get-Date).AddSeconds(300)
+          do { Start-Sleep -Seconds 5 } until (
+            ((Get-Item (Join-Path $root "pharmaml-studio.exe") -ErrorAction SilentlyContinue).VersionInfo.ProductVersion -ne $beforeVersion) -or
+            ((Get-Date) -gt $deadline)
+          )
+          $afterVersion = (Get-Item (Join-Path $root "pharmaml-studio.exe") -ErrorAction SilentlyContinue).VersionInfo.ProductVersion
+          if (-not $afterVersion -or ($afterVersion -eq $beforeVersion)) { Write-Host "::error::leg E: the upgrade did not land (version $beforeVersion -> $afterVersion)"; exit 1 }
+          if (-not (Test-Path (Join-Path $root "studio.db"))) { Write-Host "::error::leg E: the upgrade DELETED user data"; exit 1 }
+          if (-not (Test-Path (Join-Path $env:USERPROFILE ".pharmaml\studio-workspace.json"))) { Write-Host "::error::leg E: the upgrade deleted the workspace registry"; exit 1 }
+          Write-Evidence "legE-upgrade.txt" "upgrade OK: $beforeVersion -> $afterVersion, studio.db + workspace preserved"
+          # cleanup for the MSI leg
+          $un = Join-Path $root "uninstall.exe"
+          if (Test-Path $un) { & $un /S | Out-Null; $null = Wait-AppGone -Root $root }
+          Stop-LingeringUninstallers
+          Remove-Item $root -Recurse -Force -ErrorAction SilentlyContinue
+          Remove-Item (Join-Path $env:USERPROFILE ".pharmaml") -Recurse -Force -ErrorAction SilentlyContinue
+          Remove-Item (Join-Path $env:LOCALAPPDATA "NotPharmaML-Decoy") -Recurse -Force -ErrorAction SilentlyContinue
+          Write-Host "LEG E OK: the upgrade preserved the user data ($beforeVersion -> $afterVersion)"
+
+      # ---- LEG F: the MSI parity -----------------------------------------
+      - name: "Leg F - the MSI uninstall keeps data unconditionally"
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          . "$env:GITHUB_WORKSPACE\matrix-helpers.ps1"
+          $installLog = "$env:EVIDENCE_DIR/legF-msi-install.log"
+          $p = Start-Process msiexec -ArgumentList "/i", "`"$env:MSI_PATH`"", "/qn", "/L*v", "`"$installLog`"" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { Write-Host "::error::leg F: msiexec install failed ($($p.ExitCode))"; exit 1 }
+          $machineRoot = "C:\Program Files\PharmaML Studio"
+          if (-not (Test-Path (Join-Path $machineRoot "pharmaml-studio.exe"))) {
+            $found = Get-ChildItem "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall" -ErrorAction SilentlyContinue |
+              Where-Object { $_.GetValue("DisplayName") -like "*PharmaML*" } | Select-Object -First 1
+            if ($found) { $machineRoot = $found.GetValue("InstallLocation") }
+          }
+          Write-Evidence "legF-msi.txt" "MSI installed at $machineRoot"
+          Seed-PharmaMLData -Tag "legF"
+          $p = Start-Process msiexec -ArgumentList "/x", "`"$env:MSI_PATH`"", "/qn" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { Write-Host "::error::leg F: msiexec uninstall failed ($($p.ExitCode))"; exit 1 }
+          if (-not (Test-Path (Join-Path $env:LOCALAPPDATA "PharmaML Studio\studio.db"))) { Write-Host "::error::leg F: the MSI uninstall deleted user data (must keep unconditionally)"; exit 1 }
+          if (-not (Test-Path (Join-Path $env:USERPROFILE ".pharmaml\studio-workspace.json"))) { Write-Host "::error::leg F: the MSI uninstall deleted the workspace home"; exit 1 }
+          Write-Evidence "legF-msi.txt" "MSI uninstall OK: user data kept unconditionally (the policy's parity constraint, live)"
+          Remove-Item (Join-Path $env:LOCALAPPDATA "PharmaML Studio") -Recurse -Force -ErrorAction SilentlyContinue
+          Remove-Item (Join-Path $env:USERPROFILE ".pharmaml") -Recurse -Force -ErrorAction SilentlyContinue
+          Remove-Item (Join-Path $env:LOCALAPPDATA "NotPharmaML-Decoy") -Recurse -Force -ErrorAction SilentlyContinue
+          Write-Host "LEG F OK: the MSI parity verified (data kept)"
+
+      # ---- LEG G: the Unicode profile + no cross-user ----------------------
+      - name: "Leg G - a Unicode-named user profile: the purge resolves, the primary user survives"
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          . "$env:GITHUB_WORKSPACE\matrix-helpers.ps1"
+          # a genuinely Unicode SAM name (no spaces, 12 chars, well
+          # within the 20-char limit): the profile directory
+          # C:\Users\<name> carries the Unicode into every path test
+          $uniUser = [char]0x00DC + "n" + [char]0x00EF + "code" + [char]0x00DC + "ser"
+          $pw = "PharmaML!Matrix2026"
+          net user $uniUser $pw /add /y | Out-Null
+          if ($LASTEXITCODE -ne 0) { Write-Host "::error::leg G: could not create the Unicode test user"; exit 1 }
+          # the child writes its verdict to ProgramData (world-creatable;
+          # the runner workspace may deny the standard user)
+          $resultDir = "C:\ProgramData\PharmaMLMatrix"
+          $resultPath = Join-Path $resultDir "legG-result.txt"
+          New-Item -ItemType Directory -Force $resultDir | Out-Null
+          Remove-Item $resultPath -Force -ErrorAction SilentlyContinue
+          try {
+            $sec = ConvertTo-SecureString $pw -AsPlainText -Force
+            $cred = New-Object System.Management.Automation.PSCredential("$env:USERDOMAIN\$uniUser", $sec)
+            $runAs = @'
+              param($SetupExe, $ResultPath)
+              $ErrorActionPreference = "Stop"
+              $root = Join-Path $env:LOCALAPPDATA "PharmaML Studio"
+              & $SetupExe /S | Out-Null
+              $deadline = (Get-Date).AddSeconds(300)
+              while (-not (Test-Path (Join-Path $root "pharmaml-studio.exe")) -and (Get-Date) -lt $deadline) { Start-Sleep -Seconds 5 }
+              if (-not (Test-Path (Join-Path $root "pharmaml-studio.exe"))) { "install=false" | Add-Content $ResultPath; exit 1 }
+              New-Item -ItemType Directory -Force (Join-Path $root "files") | Out-Null
+              Set-Content (Join-Path $root "studio.db") "unicode-profile marker"
+              Set-Content (Join-Path $root "files\データ-実験.json") "{}"
+              New-Item -ItemType Directory -Force (Join-Path $env:USERPROFILE ".pharmaml\studio-runs") | Out-Null
+              Set-Content (Join-Path $env:USERPROFILE ".pharmaml\studio-workspace.json") "{}"
+              & (Join-Path $root "uninstall.exe") /S /DELETEAPPDATA
+              $deadline = (Get-Date).AddSeconds(300)
+              while ((Test-Path (Join-Path $root "pharmaml-studio.exe")) -and ((Get-Date) -lt $deadline)) { Start-Sleep -Seconds 5 }
+              Start-Sleep -Seconds 10
+              "owned-home-gone=$(Test-Path $root)" | Add-Content $ResultPath
+              "pharmaml-home-gone=$(Test-Path (Join-Path $env:USERPROFILE '.pharmaml'))" | Add-Content $ResultPath
+              "profile=$env:USERPROFILE" | Add-Content $ResultPath
+          '@
+            Set-Content "$env:RUNNER_TEMP\legG-runas.ps1" $runAs -Encoding UTF8
+            # seed the PRIMARY user's data first (must survive the other user's purge)
+            & $env:NSIS_SETUP_PATH /S | Out-Null
+            if (-not (Wait-AppPresent -Root (Join-Path $env:LOCALAPPDATA "PharmaML Studio"))) { Write-Host "::error::leg G: the primary install did not land"; exit 1 }
+            Seed-PharmaMLData -Tag "legG-primary"
+            $p = Start-Process powershell -ArgumentList "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "$env:RUNNER_TEMP\legG-runas.ps1", "-SetupExe", "`"$env:NSIS_SETUP_PATH`"", "-ResultPath", "`"$resultPath`"" -Credential $cred -Wait -PassThru
+            if ($p.ExitCode -ne 0) { Write-Host "::error::leg G: the run-as leg failed ($($p.ExitCode))"; Get-Content $resultPath -ErrorAction SilentlyContinue | Write-Host; exit 1 }
+            $g = @(Get-Content $resultPath -ErrorAction SilentlyContinue)
+            $g | ForEach-Object { Write-Evidence "legG-unicode.txt" $_ }
+            if (-not ($g -contains "owned-home-gone=True")) { Write-Host "::error::leg G: the owned home under the Unicode-profile user was NOT purged"; exit 1 }
+            if (-not ($g -contains "pharmaml-home-gone=True")) { Write-Host "::error::leg G: the .pharmaml home under the Unicode-profile user was NOT purged"; exit 1 }
+            if (-not (Test-Path (Join-Path $env:LOCALAPPDATA "PharmaML Studio\studio.db"))) { Write-Host "::error::leg G: the PRIMARY user's data was deleted by the alternate user's purge (cross-user!)"; exit 1 }
+            Write-Evidence "legG-unicode.txt" "unicode-profile OK: the alternate user's owned homes purged; the primary user's data survived"
+          } finally {
+            net user $uniUser /delete /y | Out-Null
+          }
+          Stop-LingeringUninstallers
+          Remove-Item (Join-Path $env:LOCALAPPDATA "PharmaML Studio") -Recurse -Force -ErrorAction SilentlyContinue
+          Remove-Item (Join-Path $env:USERPROFILE ".pharmaml") -Recurse -Force -ErrorAction SilentlyContinue
+          Remove-Item (Join-Path $env:LOCALAPPDATA "NotPharmaML-Decoy") -Recurse -Force -ErrorAction SilentlyContinue
+          Write-Host "LEG G OK: the Unicode-profile purge + the no-cross-user rule verified"
+
+      # ---- 14. the evidence bundle ------------------------------------------
+      - name: "14. Upload the evidence bundle"
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: uninstaller-matrix-evidence
+          path: smoke-evidence/
+          if-no-files-found: warn

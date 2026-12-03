@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { BackToTop } from "@/components/layout/BackToTop";
 import { WorkspaceNav } from "@/components/layout/WorkspaceNav";
 import { WorkspaceShell } from "@/components/layout/WorkspaceShell";
 import { ResourceMonitorHost } from "@/components/system/ResourceMonitor";
@@ -104,6 +105,8 @@ export function App() {
             <WorkspaceShell entry={entry} />
           )}
         </main>
+        {/* part25 Phase 11 item 63 — the reusable back-to-top, mounted once for every workflow */}
+        <BackToTop />
         <JobCompletionToasts />
       </div>
     </StartupGate>

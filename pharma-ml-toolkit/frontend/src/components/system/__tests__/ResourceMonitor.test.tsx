@@ -11,6 +11,15 @@
  * stdlib-fallback numbers rendered as the dash — NEVER simulated —
  * and the polling cadence read from the settings store's interval
  * (the §10 preference the settings panel already owns).
+ *
+ * part25 Phase 11 items 67/68 — the upgrade lanes, added below: the
+ * accessible progress meters for the bounded percentages (with the
+ * honest no-bar-when-null rule — never a fabricated 0), tabular-nums
+ * on every numeric renderer, the "last update HH:MM:SS" line stamped
+ * only by successful fetches, and the item-68 preservation clauses —
+ * drag move, keyboard move, the clamped resize and the settings-store
+ * cadence were already pinned above; the hidden-document pause gets
+ * its own lane here.
  */
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -409,5 +418,176 @@ describe("the floating Resource Monitor (§8)", () => {
       ).not.toBeInTheDocument(),
     );
     expect(getSettingsStore().snapshot().resourceMonitor.visible).toBe(false);
+  });
+});
+
+describe("part25 Phase 11 items 67/68 — meters, tabular digits, last update (and the preserved clauses)", () => {
+  it("renders accessible progress meters for the five bounded percentages in the expanded view", async () => {
+    await renderPanel();
+    // wait for the first snapshot to commit before expanding (the
+    // panel mounts one beat ahead of its first answer)
+    await screen.findByText("CPU 23.5%");
+    await userEvent.click(screen.getByRole("button", { name: "Toggle detail" }));
+
+    // role + the stated 0..100 bounds + the rounded integer aria-valuenow
+    const cpu = screen.getByRole("progressbar", { name: "CPU utilization" });
+    expect(cpu).toHaveAttribute("aria-valuemin", "0");
+    expect(cpu).toHaveAttribute("aria-valuemax", "100");
+    expect(cpu).toHaveAttribute("aria-valuenow", "24"); // Math.round(23.5)
+    expect(screen.getByRole("progressbar", { name: "Memory usage" })).toHaveAttribute("aria-valuenow", "61");
+    // Math.round(12.5) rounds half up — pinned so a rounding change shows
+    expect(screen.getByRole("progressbar", { name: "Swap usage" })).toHaveAttribute("aria-valuenow", "13");
+    expect(screen.getByRole("progressbar", { name: "Disk usage" })).toHaveAttribute("aria-valuenow", "56");
+    expect(screen.getByRole("progressbar", { name: "Process CPU" })).toHaveAttribute("aria-valuenow", "4");
+
+    // the fill carries the exact clamped percent: 61.2 straight from the
+    // wire, 56.0 derived from 28 GB used of 50 GB total
+    const memory = screen.getByRole("progressbar", { name: "Memory usage" });
+    const memoryFill = memory.firstElementChild?.firstElementChild as HTMLElement | undefined;
+    expect(memoryFill?.style.width).toBe("61.2%");
+    const disk = screen.getByRole("progressbar", { name: "Disk usage" });
+    const diskFill = disk.firstElementChild?.firstElementChild as HTMLElement | undefined;
+    expect(diskFill?.style.width).toBe("56%");
+
+    // the caption rides next to the bar with its unit (11px, tabular)
+    expect(memory.querySelector("span")?.textContent).toBe("61.2%");
+    expect(disk.querySelector("span")?.textContent).toBe("56.0%");
+  });
+
+  it("renders NO bar and NO aria-valuenow for the fallback's absent percentages — never a fabricated 0", async () => {
+    resourcesMock.mockResolvedValue(fallbackSnapshot());
+    await renderPanel();
+    // the fallback snapshot committed once the compact dash shows
+    await screen.findByText("CPU —");
+    await userEvent.click(screen.getByRole("button", { name: "Toggle detail" }));
+
+    // the four absent lanes lose their progressbar role entirely — no
+    // aria-valuenow, no zero-width fill pretending the answer is 0%
+    expect(screen.queryByRole("progressbar", { name: "CPU utilization" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("progressbar", { name: "Memory usage" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("progressbar", { name: "Swap usage" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("progressbar", { name: "Process CPU" })).not.toBeInTheDocument();
+
+    // disk is known even under the stdlib fallback — the one honest bar,
+    // and no bar anywhere claims 0
+    const bars = screen.getAllByRole("progressbar");
+    expect(bars).toHaveLength(1);
+    expect(bars[0]).toHaveAttribute("aria-label", "Disk usage");
+    expect(bars[0]).not.toHaveAttribute("aria-valuenow", "0");
+  });
+
+  it("carries tabular-nums on every numeric renderer so digits align", async () => {
+    await renderPanel();
+    // the compact summary spans (findByText: the first cell doubles as
+    // the wait for the snapshot to commit)
+    expect(await screen.findByText("CPU 23.5%")).toHaveClass("tabular-nums");
+    expect(screen.getByText("RAM 61.2%")).toHaveClass("tabular-nums");
+    expect(screen.getByText("Jobs 2")).toHaveClass("tabular-nums");
+    expect(screen.getByText("v1.2.240")).toHaveClass("tabular-nums");
+
+    await userEvent.click(screen.getByRole("button", { name: "Toggle detail" }));
+    // the Row value spans (the exact values + units stay)
+    expect(screen.getByText("238.4 MB")).toHaveClass("tabular-nums");
+    expect(screen.getByText("12345")).toHaveClass("tabular-nums");
+    // the meter caption span
+    const cpu = screen.getByRole("progressbar", { name: "CPU utilization" });
+    expect(cpu.querySelector("span")).toHaveClass("tabular-nums");
+  });
+
+  it("stamps the last successful fetch as a UTC HH:MM:SS line and refreshes it on every poll", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2025-06-01T10:00:00.000Z"));
+    render(<ResourceMonitorHost />);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    // the ISO-string slice: locale-independent, deterministic (UTC)
+    expect(screen.getByTestId("resmon-last-update").textContent).toBe("last update 10:00:00");
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2_000);
+    });
+    // the second successful poll restamps — the fake clock reads 10:00:02
+    expect(screen.getByTestId("resmon-last-update").textContent).toBe("last update 10:00:02");
+  });
+
+  it("omits the last-update line until the first successful snapshot arrives", async () => {
+    resourcesMock.mockRejectedValue(new Error("endpoint down"));
+    await renderPanel();
+
+    await screen.findByText("Resource snapshot unavailable");
+    expect(screen.queryByTestId("resmon-last-update")).not.toBeInTheDocument();
+  });
+
+  it("keeps the previous stamp when a poll fails — only successful fetches restamp", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2025-06-01T12:00:00.000Z"));
+    resourcesMock
+      .mockResolvedValueOnce(psutilSnapshot())
+      .mockRejectedValueOnce(new Error("transient backend hiccup"));
+    render(<ResourceMonitorHost />);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(screen.getByTestId("resmon-last-update").textContent).toBe("last update 12:00:00");
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2_000);
+    });
+    // the failed poll neither blanks the snapshot nor restamps the line
+    expect(screen.getByTestId("resmon-last-update").textContent).toBe("last update 12:00:00");
+    expect(screen.getByText("CPU 23.5%")).toBeInTheDocument();
+  });
+
+  it("keeps the compact summary untouched — meters stay expanded-only, the stamp rides below", async () => {
+    await renderPanel();
+
+    // the four compact cells stay exactly as §8 pinned them (findByText
+    // doubles as the wait for the snapshot's commit)
+    expect(await screen.findByText("CPU 23.5%")).toBeInTheDocument();
+    expect(screen.getByText("RAM 61.2%")).toBeInTheDocument();
+    expect(screen.getByText("Jobs 2")).toBeInTheDocument();
+    expect(screen.getByText("v1.2.240")).toBeInTheDocument();
+    // no meter leaks into the compact body
+    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+    // the last-update line closes the compact body too
+    expect(screen.getByTestId("resmon-last-update")).toBeInTheDocument();
+  });
+
+  it("pauses every fetch while the document is hidden and resumes when it returns (item 68)", async () => {
+    vi.useFakeTimers();
+    render(<ResourceMonitorHost />);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(resourcesMock).toHaveBeenCalledTimes(1);
+
+    const setHidden = (hidden: boolean): void => {
+      Object.defineProperty(document, "hidden", {
+        configurable: true,
+        get: () => hidden,
+      });
+    };
+    try {
+      // hidden: the loop keeps its cadence but never fetches — nobody
+      // is watching, so there is no monitoring overhead
+      setHidden(true);
+      fireEvent(document, new Event("visibilitychange"));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(10_000);
+      });
+      expect(resourcesMock).toHaveBeenCalledTimes(1);
+
+      // visible again: the running loop resumes the fetches
+      setHidden(false);
+      fireEvent(document, new Event("visibilitychange"));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(2_000);
+      });
+      expect(resourcesMock.mock.calls.length).toBeGreaterThan(1);
+    } finally {
+      // restore jsdom's own prototype getter for the rest of the file
+      delete (document as { hidden?: boolean }).hidden;
+    }
   });
 });

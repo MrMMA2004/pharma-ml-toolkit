@@ -1,3 +1,62 @@
+## [1.2.287] — 2026-12-05 — round 419 (MASTER_PROMPT part25 Phases 10 + 11: the active Tauri uninstaller's data choice; the navigation/themes/suggested-values/resource-monitor completion)
+
+- **Phase 10 — the uninstaller data policy (items 58-62)**: the
+  production packaging audit (NSIS EXE + WiX MSI via `src-tauri`; the
+  Inno Setup lane stays the retired reference) with the documented
+  policy — **uninstall defaults to KEEP** everywhere; the delete
+  option is opt-in only (the Tauri-built-in checkbox +
+  `/DELETEAPPDATA`), backed by the exact-paths backup warning whose
+  default button CANCELS; only the PharmaML-owned homes
+  (`%LOCALAPPDATA%\PharmaML Studio` + `%USERPROFILE%\.pharmaml`, plus
+  the stock bundle-id/WebView2 and registry cleanup) are ever purged;
+  upgrades never delete; locked files are left on disk and named in
+  the uninstall log (never force-killed, never reboot-scheduled); the
+  MSI/NSIS parity constraint stated honestly (WiX supports no hooks —
+  the MSI uninstall keeps unconditionally). The NSIS hooks
+  (`packaging/windows/nsis/uninstaller-hooks.nsh`, verified against
+  the tauri-v2.13.0 bundler template) + the local structural gate
+  (`tools/validate_uninstaller_hooks.py`) + the cross-pin suite
+  (`tests/test_uninstaller_policy.py`, 10 tests) + the clean-runner
+  matrix lane (`.github/workflows/uninstaller-matrix.yml`: keep-default,
+  opt-in purge, locked-file, GUI keep/delete via the real dialogs,
+  upgrade preservation, MSI parity, the Unicode-profile + no-cross-user
+  leg) — the `cargo tauri build` in that lane is the .nsh compile gate.
+- **Phase 11 item 63 — the reusable BackToTop**: mounted once in the
+  App shell for every workflow/stage; scroll-threshold visibility,
+  keyboard accessible, reduced-motion honored (instant scroll), the
+  bottom-left placement clear of the floating panels.
+- **Phase 11 item 64 — the tracked-SVG token audit**: the brand mark +
+  favicon verified token-pure (`--primary`); the GitHub hero
+  re-colored from its drifted mint palette to exact Mineral tokens
+  (the mapping table in `docs/QA/TRACKED_SVG_TOKEN_AUDIT.md`); the
+  RDKit legend exempt as a program output (evidence never re-colored);
+  the ABSENCE of a tracked design-system reference recorded (the
+  canvas stays upload/-only) — `tools/audit_tracked_svgs.py` +
+  `tests/test_design_system_guards.py`.
+- **Phase 11 item 65 — contrast + focus-visible**: the WCAG 2.1 guard
+  suite (both themes' text pairs >= 4.5:1, rings >= 3:1) surfaced one
+  genuine find — the dark destructive `#d24952` measured 3.69:1 on the
+  dark card and was adjusted to `#e56a71` (5.08:1 card / 5.53:1 page /
+  4.55:1 muted; the canvas value recorded as provenance); the global
+  `:focus-visible` baseline added; the Okabe-Ito chart palette pinned
+  in both themes + the CVD lane.
+- **Phase 11 item 66 — the text twin of SuggestedValueInput**:
+  `SuggestedTextValueInput` (dropdown suggestions + freeform + honest
+  validation, the numeric twin's six requirements mirrored); the
+  Generative stage 3 wired (the prior-name field with the lane
+  conventions as suggestions + a UI-only maxLength stated as such; the
+  objective-spec params with the registry's own examples).
+- **Phase 11 items 67+68 — the Resource Monitor upgrade**: the
+  accessible progress meters (CPU/memory/swap/disk/process; null = the
+  honest dash, never a fabricated 0), tabular numbers on every value,
+  the last-update line (the receipt timestamp, deterministic UTC
+  format), the typographic scale formalized; the drag/resize/keyboard/
+  polling-preference/hidden-document-pause clauses preserved and now
+  fully pinned.
+- The web console pins re-trued measurement-last; **NO release/tag**
+  (the part25 rule; **v1.2.276 stands**) — 1.2.287 is a dev-only
+  carrier bump.
+
 ## [1.2.286] — 2026-12-05 — round 418 (MASTER_PROMPT part25 Phases 8 + 9: the per-workflow visualization + the real download lane; the bulk deletion with dependency protection)
 
 - **Phase 8 — the artifact ownership architecture**: every artifact
