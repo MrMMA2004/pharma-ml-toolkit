@@ -20,6 +20,17 @@ const nextConfig: NextConfig = {
   output: "standalone",
   /* config options here */
   allowedDevOrigins: ["*.space-z.ai"],
+  /* r422 recovery repair (the r420 rev-2 discipline, applied to the
+     BUILD OUTPUT): the reaper wipes ~/my-project/.next on a
+     sub-minute cadence (the r398 escalation class, hit at its worst
+     this round -- the dev server wedged mid-recompile every window),
+     while /tmp survives for hours (the gate/battery state files
+     live there).  The distDir therefore moves OUT of the reaped tree
+     ONLY when the ancestor layout is present (this sandbox); CI and
+     any normal checkout keep Next's default .next -- the same
+     conditional that made the root pin safe (the runner has no
+     /home/z, so ancestorHoldsNext is false there). */
+  ...(ancestorHoldsNext ? { distDir: "/tmp/pharmaml-next-dist" } : {}),
   typescript: {
     ignoreBuildErrors: true,
   },
