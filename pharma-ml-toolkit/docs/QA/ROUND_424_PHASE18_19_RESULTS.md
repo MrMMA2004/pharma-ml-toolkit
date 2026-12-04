@@ -136,7 +136,7 @@ headless browser after the ship (dev server live, GET / 200):
 | The zip | built by the canonical `tools/build_zip.py` (the re-build at the true terminal -- the first build had swept the rollback-resurrected retired twin; the four fires' findings are in §8): **31,262,806 B, sha256 `7239647d0cbf4f06f99bf9611e827e1c529652c996963f9c41fac66a7f16be22`** |
 | Six homes byte-identical | the repo download/ + dist-archive/ (restored — the rollback had gutted it) + the toolkit download/ + dist-archive/ + upload/ + the offsite (rebuilt — the rollback had wiped it); the 289 pair retired everywhere, the 290 + 291 pairs standing |
 | No self-reference | no size or sha claim rides inside the archive (the r419 rule — the CHANGELOG's ship line stays size-free; the sha lives in the worklog + the counter, outside the archive) |
-| The release | **v1.2.291 tagged** — the windows-release pipeline builds the NSIS EXE + WiX MSI on windows-2022 and attaches them (with RELEASE_MANIFEST + SBOM + SHA256SUMS) to the GitHub release; UNSIGNED (code signing BLOCKED until a certificate), authorized by the owner's explicit directive |
+| The release | **PUBLISHED — v1.2.291, run `47371966361` (fire 5), all steps green**: the NSIS EXE 564,651,012 B + the WiX MSI 717,191,597 B + RELEASE_MANIFEST + SBOM + SHA256SUMS attached; the release body carries the UNSIGNED disclosure + the notes; authorized by the owner's explicit directive |
 | The census | the walk replica at the terminal tree (the pins trued measurement-last from it) |
 
 ## §8 The release fires (the honest record — every casualty found and fixed)
@@ -162,3 +162,26 @@ recorded: the windows-release pipeline remains the ONLY compile gate
 for those lanes, and every future lane that touches `src-tauri/` or
 the NSIS hooks must fire (or explicitly defer) a release build in the
 same round it lands.
+
+## §9 The published release (fire 5 — the verdict)
+
+Run `47371966361` at `da722922` completed **success** on
+windows-2022 (all 26 steps: the version validation, the pinned stack,
+the frontend typecheck + contract guards, the backend unit + api
+gates, the PyInstaller freeze + the live sidecar verification, the
+Tauri host compile, the NSIS EXE + WiX MSI with the WebView2 offline
+bootstrapper, the installer validation, the manifest, SHA256SUMS, the
+SBOM, the artifact upload, and the release attach):
+
+| Asset | Bytes |
+| --- | ---: |
+| PharmaML_Studio_Setup_v1.2.291.exe | 564,651,012 |
+| PharmaML_Studio_v1.2.291.msi | 717,191,597 |
+| RELEASE_MANIFEST.json | 510 |
+| sbom.cdx.json | 24,103 |
+| SHA256SUMS.txt | 368 |
+
+The install-smoke + uninstaller-matrix lanes were dispatched over the
+published release at the close (their verdicts ride the worklog's
+close-out commits). The pen-test dispatch's final verdict is recorded
+in the worklog the moment it resolves — in_progress is never PASS.
