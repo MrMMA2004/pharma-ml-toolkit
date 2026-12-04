@@ -1,3 +1,75 @@
+## [1.2.290] — 2026-12-06 — round 423 (MASTER_PROMPT part25 Phases 16 + 17: the Bacteriology/AMR workspace audit; the UI/UX ecosystem review)
+
+- **Phase 16 — the existing-workspace audit, executable (part25
+  Phase 16, items 93–102)** (`pharmaml/amr/workspace_audit.py` +
+  `pharmaml/amr/taxonomy_sources.py` +
+  `tests/test_amr_workspace_audit.py` + 
+  `tests/test_amr_taxonomy_sources.py`): the master prompt's Phase 16
+  demands the existing `api/routes/amr.py`, the
+  `frontend/src/features/bacteriology/` lane, the
+  `bacteriology-amr` router lane and the project skill be AUDITED,
+  extended WITHOUT duplication. The audit is code: one live finding
+  per item 93–102, each citing executing evidence (the router
+  imported and counted, the no-mixing breakpoint check really
+  calling the engine, the NOT_ASSESSED gate really firing, the
+  item-96 organism coverage really resolving) — and reading the
+  engine's own MODULE_STATUS board instead of re-declaring it.
+  Verdicts: 9 pass + 1 pass_with_notes (item 100 records the
+  license-gated CARD/RGI adapter and the honestly-unsupported FASTQ
+  lane), zero gaps, the honest limitations (synthetic demo
+  breakpoint tables, the queued PDF export lane) surfaced in the
+  summary never laundered.
+- **Phase 16 — the data-driven taxonomy lane (item 95's queued sync,
+  now implemented)** (`pharmaml/amr/taxonomy_sources.py`): the NCBI
+  taxdump `names.dmp`/`nodes.dmp` parser + the BacDive-style JSON
+  loader — offline owner-supplied extracts only (byte/record/field
+  caps enforced, malformed lines refused with the line stated,
+  per-record BacDive rejects with reasons, never silent), license
+  records per source (NCBI public domain; BacDive CC BY 4.0 with the
+  attribution string enforced on exports), the merge reporting
+  name conflicts for the operator instead of overwriting the seed,
+  and imported rows arriving WHO-BPPL-free — the priority tier is a
+  public-health annotation that can never ride a taxonomy import.
+  The item-96 coverage registry (the named gram-negatives,
+  gram-positives and other clinically-important organisms) resolves
+  live against the catalog by name or synonym.
+- **Phase 16 — the API + frontend lanes**: `GET
+  /api/v1/amr/workspace-audit` (the items board + honest gaps +
+  boundary), `POST /api/v1/amr/taxonomy/import` (both source lanes,
+  caps + 422s with stated reasons), `GET
+  /api/v1/amr/taxonomy/imports` (the session history + source
+  licenses) — the contract re-exported (223 paths / 167 schemas),
+  `api.d.ts` regenerated; the Bacteriology page gains the eleventh
+  stage (the Workspace Audit board with verdict chips, the
+  honest-gaps panel and the per-item evidence rows) plus the
+  data-driven taxonomy import card inside the Organisms stage (the
+  source select, the payload editors, the license record and the
+  import report with conflicts/rejects surfaced).
+- **Phase 17 — the UI/UX ecosystem review, executable (part25 Phase
+  17, items 103–108)** (`frontend/src/lib/uiuxEcosystem.ts` + the
+  vitest suite): the governance clause as code — the six foundations
+  that stay (the shadcn/Radix pattern: cva + clsx + tailwind-merge +
+  the Radix primitives, Motion for React, lucide) verified LIVE
+  against the shipped runtime dependency map; the scoped admissions
+  (mapcn ONLY for the AMR epidemiology map; anime.js and
+  motion-primitives prohibited as duplicate animation runtimes while
+  Motion is present); the marketing-only rule for Spline and
+  liquid-glass-studio (lazy-loaded, static fallback, never the core
+  scientific workflow); the four-part gallery review
+  (license/a11y/reduced-motion/bundle) for Uiverse/React
+  Bits/Aceternity/Magic UI/21st.dev; the illustration sets
+  (Open Peeps/3dicons/unDraw) as empty-state assets with a per-asset
+  license ledger; and the six research references
+  (getdesign.md/Refero/Mobbin/Httpster/Land-book/Component Gallery)
+  that can never be vendored. The live report over the real
+  package.json: all six foundations present, every conditional
+  admission honestly absent, zero duplicate runtimes, zero untracked
+  UI dependencies — the platform/scientific-viz scope boundary
+  (react, plotly, three, tauri, the fontsource base) stated and
+  pinned so it cannot silently shrink.
+- **The ship**: 1.2.289 -> 1.2.290 across every carrier (the
+  quadruples bumped FIRST — the r417/r421/r422 lesson standing).
+
 ## [1.2.289] — 2026-12-05 — round 422 (MASTER_PROMPT part25 Phases 14 + 15: the auditable cleaning pipeline + survey sampling; the algorithm taxonomy)
 
 - **Phase 14 — data cleaning and sampling, auditable (part25 Phase 14)**

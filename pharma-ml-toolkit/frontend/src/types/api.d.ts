@@ -401,6 +401,79 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/amr/taxonomy/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Taxonomy Import
+         * @description Import an owner-supplied taxonomy extract (item 95, offline).
+         *
+         *     Two lanes: NCBI taxdump (``names_dmp`` + ``nodes_dmp`` — the
+         *     public-domain reference format) or BacDive-style JSON (``content``
+         *     — CC BY 4.0, attribution required).  Both enforce the byte/record
+         *     caps; malformed payloads are refused with 422 and the stated
+         *     reason; name conflicts against the seed catalog are REPORTED for
+         *     the operator, never silently overwritten.  Imported rows arrive
+         *     WHO-BPPL-free: the priority tier never rides a taxonomy import.
+         */
+        post: operations["taxonomy_import_api_v1_amr_taxonomy_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/amr/taxonomy/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Taxonomy Imports
+         * @description The session's taxonomy-import history (newest last).
+         */
+        get: operations["taxonomy_imports_api_v1_amr_taxonomy_imports_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/amr/workspace-audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Workspace Audit
+         * @description The executable part25 Phase-16 audit — items 93–102, live.
+         *
+         *     One finding per item with its verdict, live evidence and honest
+         *     gaps; the summary counts the verdicts and surfaces the limitations
+         *     (CARD/RGI license gate, unsupported FASTQ, synthetic demo tables)
+         *     so nothing is laundered into a silent pass.
+         */
+        get: operations["get_workspace_audit_api_v1_amr_workspace_audit_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/applicability-domain/analyze": {
         parameters: {
             query?: never;
@@ -8871,6 +8944,34 @@ export interface components {
             seed: number;
         };
         /**
+         * TaxonomyImportIn
+         * @description The data-driven taxonomy import (part25 Phase 16, item 95).
+         *
+         *     ``source`` selects the lane: ``ncbi_taxdump`` needs BOTH
+         *     ``names_dmp`` and ``nodes_dmp``; ``bacdive_json`` needs ``content``.
+         *     Payloads are owner-supplied offline extracts — the byte/record caps
+         *     reject whole-database dumps with 422.
+         */
+        TaxonomyImportIn: {
+            /**
+             * Content
+             * @default
+             */
+            content: string;
+            /**
+             * Names Dmp
+             * @default
+             */
+            names_dmp: string;
+            /**
+             * Nodes Dmp
+             * @default
+             */
+            nodes_dmp: string;
+            /** Source */
+            source: string;
+        };
+        /**
          * TrainMultiResponseRequest
          * @description The §5.4 input contract over a real frame.
          *
@@ -9839,6 +9940,85 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    taxonomy_import_api_v1_amr_taxonomy_import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaxonomyImportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    taxonomy_imports_api_v1_amr_taxonomy_imports_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    get_workspace_audit_api_v1_amr_workspace_audit_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };

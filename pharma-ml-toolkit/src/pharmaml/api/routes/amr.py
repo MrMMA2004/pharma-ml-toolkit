@@ -73,6 +73,16 @@ from pharmaml.amr.resistance import (
     organism_categories_for,
 )
 from pharmaml.amr.taxonomy import get_organism, search_organisms
+from pharmaml.amr.taxonomy_sources import (
+    IMPORT_LIMITS,
+    SOURCE_LICENSES,
+    BacdiveRecordError,
+    NcbiTaxdumpError,
+    import_bacdive_json,
+    import_ncbi_taxdump,
+    merge_imported_organisms,
+)
+from pharmaml.amr.workspace_audit import workspace_audit_report
 
 router = APIRouter(prefix="/amr", tags=["amr"])
 
@@ -98,6 +108,9 @@ class AmrSessionStore:
         self.isolates = IsolateRegistry()
         self.breakpoints = default_registry()
         self.interpretations: dict[str, list[ASTInterpretation]] = {}
+        #: the taxonomy-import lane's history (phase 16, item 95) — one
+        #: report dict per accepted import, newest last.
+        self.taxonomy_imports: list[dict] = []
         self.gene_calls: dict[str, tuple] = {}
         self.ml_cohort: tuple[AMRCohortRow, ...] = ()
         self.ml_cohort_summary: dict = {}
@@ -192,6 +205,21 @@ class MlTrainIn(BaseModel):
     label_source: str = "deterministic synthetic rule (demo)"
     notes: str = ""
     holdout_fraction: float = Field(default=0.25, ge=0.1, le=0.5)
+
+
+class TaxonomyImportIn(BaseModel):
+    """The data-driven taxonomy import (part25 Phase 16, item 95).
+
+    ``source`` selects the lane: ``ncbi_taxdump`` needs BOTH
+    ``names_dmp`` and ``nodes_dmp``; ``bacdive_json`` needs ``content``.
+    Payloads are owner-supplied offline extracts — the byte/record caps
+    reject whole-database dumps with 422.
+    """
+
+    source: str = Field(pattern="^(ncbi_taxdump|bacdive_json)$")
+    content: str = ""
+    names_dmp: str = ""
+    nodes_dmp: str = ""
 
 
 # ---------------------------------------------------------------------------
@@ -670,4 +698,84 @@ def export_report(request: Request) -> dict:
             "the digest is over the canonical JSON (sorted keys, compact "
             "separators) — verify the exact downloaded bytes"
         ),
+    }
+
+
+# ---------------------------------------------------------------------------
+# The part25 Phase-16 lanes: the workspace audit + the data-driven
+# taxonomy import (items 93–102 / 95)
+# ---------------------------------------------------------------------------
+
+
+@router.get("/workspace-audit")
+def get_workspace_audit() -> dict:
+    """The executable part25 Phase-16 audit — items 93–102, live.
+
+    One finding per item with its verdict, live evidence and honest
+    gaps; the summary counts the verdicts and surfaces the limitations
+    (CARD/RGI license gate, unsupported FASTQ, synthetic demo tables)
+    so nothing is laundered into a silent pass.
+    """
+    report = workspace_audit_report()
+    report["boundary"] = RESEARCH_BOUNDARY
+    return report
+
+
+@router.post("/taxonomy/import")
+def taxonomy_import(body: TaxonomyImportIn, request: Request) -> dict:
+    """Import an owner-supplied taxonomy extract (item 95, offline).
+
+    Two lanes: NCBI taxdump (``names_dmp`` + ``nodes_dmp`` — the
+    public-domain reference format) or BacDive-style JSON (``content``
+    — CC BY 4.0, attribution required).  Both enforce the byte/record
+    caps; malformed payloads are refused with 422 and the stated
+    reason; name conflicts against the seed catalog are REPORTED for
+    the operator, never silently overwritten.  Imported rows arrive
+    WHO-BPPL-free: the priority tier never rides a taxonomy import.
+    """
+    store = _store(request)
+    rejects: list[dict] = []
+    try:
+        if body.source == "ncbi_taxdump":
+            if not body.names_dmp or not body.nodes_dmp:
+                raise HTTPException(
+                    422,
+                    "the ncbi_taxdump lane needs both names_dmp and "
+                    "nodes_dmp (the pair describes the same taxa)",
+                )
+            rows = import_ncbi_taxdump(body.names_dmp, body.nodes_dmp)
+        else:
+            if not body.content:
+                raise HTTPException(422, "the bacdive_json lane needs content")
+            rows, rejects = import_bacdive_json(body.content)
+    except (NcbiTaxdumpError, BacdiveRecordError) as exc:
+        raise HTTPException(422, str(exc)) from exc
+    report = merge_imported_organisms(rows, body.source, rejects=rejects)
+    payload = report.as_dict()
+    payload["import_index"] = len(store.taxonomy_imports) + 1
+    payload["boundary"] = RESEARCH_BOUNDARY
+    payload["caps"] = {
+        "max_bytes": IMPORT_LIMITS.max_bytes,
+        "max_records": IMPORT_LIMITS.max_records,
+        "note": "offline owner-supplied extracts only — never a live fetch",
+    }
+    store.taxonomy_imports.append(payload)
+    return payload
+
+
+@router.get("/taxonomy/imports")
+def taxonomy_imports(request: Request) -> dict:
+    """The session's taxonomy-import history (newest last)."""
+    store = _store(request)
+    return {
+        "n_imports": len(store.taxonomy_imports),
+        "imports": store.taxonomy_imports,
+        "sources": {
+            key: {
+                "license": rec.license,
+                "attribution": rec.attribution,
+                "source_url": rec.source_url,
+            }
+            for key, rec in sorted(SOURCE_LICENSES.items())
+        },
     }

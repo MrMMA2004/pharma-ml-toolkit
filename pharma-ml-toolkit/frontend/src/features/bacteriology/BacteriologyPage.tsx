@@ -3,7 +3,11 @@
  *
  * The sequential workflow (part24 Stage 10):
  *   Overview → Organisms → Isolates → Antibiotics → AST → Resistance →
- *   Genomics → Epidemiology → ML → Reports
+ *   Genomics → Epidemiology → ML → Reports → Workspace Audit
+ *
+ * The part25 Phase-16 lane adds the Workspace Audit stage (the live
+ * items-93–102 board) and the data-driven taxonomy import card in the
+ * Organisms stage (NCBI taxdump / BacDive JSON, offline, BPPL-free).
  *
  * Everything renders from the REAL backend lanes (the `amrApi` service
  * over `/api/v1/amr/*`); the honest states rule: loading skeletons,
@@ -22,6 +26,7 @@ import {
   Beaker,
   Biohazard,
   Boxes,
+  ClipboardCheck,
   Database,
   FileDown,
   FlaskConical,
@@ -29,6 +34,7 @@ import {
   Microscope,
   Search,
   ShieldAlert,
+  Upload,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -42,6 +48,8 @@ import type {
   InterpretationView,
   OrganismView,
   ResistanceCallView,
+  TaxonomyImportView,
+  WorkspaceAuditView,
 } from "@/services/amr/client";
 
 /** The workflow stages — the part24 Stage 10 sequence, in order. */
@@ -56,6 +64,7 @@ const STAGES = [
   { id: "epidemiology", label: "Epidemiology" },
   { id: "ml", label: "AMR ML" },
   { id: "reports", label: "Reports" },
+  { id: "audit", label: "Workspace Audit" },
 ] as const;
 
 type StageId = (typeof STAGES)[number]["id"];
@@ -140,6 +149,7 @@ export function BacteriologyPage() {
       {stage === "epidemiology" && <EpidemiologyStage />}
       {stage === "ml" && <MlStage />}
       {stage === "reports" && <ReportsStage />}
+      {stage === "audit" && <WorkspaceAuditStage />}
     </div>
   );
 }
@@ -428,10 +438,11 @@ function OrganismsStage() {
           />
         )}
         <p className="text-xs text-[var(--color-muted-foreground)]">
-          Seed summary catalog — every row is provenance-tagged and must
-          be re-verified against NCBI Taxonomy / BacDive on the
-          documented sync lane. Not an exhaustive taxonomy.
+          Seed summary catalog — every row is provenance-tagged; the
+          data-driven import lane below re-verifies against NCBI
+          Taxonomy / BacDive extracts. Not an exhaustive taxonomy.
         </p>
+        <TaxonomyImportCard />
       </CardContent>
     </Card>
   );
@@ -1196,5 +1207,256 @@ function ReportsStage() {
         )}
       </CardContent>
     </Card>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Stage 11 — Workspace Audit (part25 Phase 16, items 93–102)
+// ---------------------------------------------------------------------------
+
+const VERDICT_STYLES: Record<string, string> = {
+  pass: "border-[var(--color-border)] bg-[var(--color-card)] text-[var(--color-foreground)]",
+  pass_with_notes:
+    "border-[var(--color-border)] bg-[var(--color-muted)] text-[var(--color-foreground)] font-semibold",
+  gap: "border-dashed border-[var(--color-border)] text-[var(--color-muted-foreground)]",
+};
+
+function WorkspaceAuditStage() {
+  const [report, setReport] = useState<WorkspaceAuditView | null>(null);
+  const [error, setError] = useState("");
+
+  const load = useCallback(() => {
+    setError("");
+    amrApi
+      .workspaceAudit()
+      .then(setReport)
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  return (
+    <Card>
+      <CardHeader>
+        <ClipboardCheck aria-hidden className="h-5 w-5 text-[var(--color-primary)]" />
+        <CardTitle className="text-base">Workspace audit — part25 Phase 16</CardTitle>
+        <CardDescription>
+          The executable audit of this workspace against the master
+          prompt&apos;s items 93–102: one finding per item, live evidence,
+          honest gaps. The audit reads the engine&apos;s own module board —
+          it never re-declares it.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="grid gap-4">
+        {error ? (
+          <ErrorSurface error={error} retry={load} />
+        ) : report === null ? (
+          <LoadingCard label="Running the workspace audit…" />
+        ) : (
+          <>
+            <div className="flex flex-wrap gap-2 text-xs" role="status">
+              <span className={`rounded-full border px-3 py-1 ${VERDICT_STYLES.pass}`}>
+                pass: {report.summary.verdicts.pass}
+              </span>
+              <span className={`rounded-full border px-3 py-1 ${VERDICT_STYLES.pass_with_notes}`}>
+                pass with notes: {report.summary.verdicts.pass_with_notes}
+              </span>
+              <span className={`rounded-full border px-3 py-1 ${VERDICT_STYLES.gap}`}>
+                gaps: {report.summary.verdicts.gap}
+              </span>
+              <span className="rounded-full border border-[var(--color-border)] px-3 py-1 text-[var(--color-muted-foreground)]">
+                items: {report.summary.items_total}
+              </span>
+            </div>
+            {report.summary.honest_gaps.length > 0 && (
+              <div className="rounded-lg border border-dashed border-[var(--color-border)] p-3">
+                <p className="text-xs font-medium text-[var(--color-foreground)]">
+                  Honest gaps (recorded, never laundered)
+                </p>
+                <ul className="mt-1 list-disc pl-5 text-xs text-[var(--color-muted-foreground)]">
+                  {report.summary.honest_gaps.map((gap, i) => (
+                    <li key={i}>{gap}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            <DataTable
+              caption="The items 93–102 audit board"
+              headers={["Item", "Verdict", "Finding"]}
+              rows={report.findings.map((f) => [
+                <span key="i" className="font-mono text-xs">{f.item}</span>,
+                <span
+                  key="v"
+                  className={`rounded-full border px-2 py-0.5 text-xs ${VERDICT_STYLES[f.verdict] ?? ""}`}
+                >
+                  {f.verdict}
+                </span>,
+                <span key="t" className="block">
+                  <span className="font-medium">{f.title}</span>
+                  {f.evidence.length > 0 && (
+                    <span className="mt-1 block text-xs text-[var(--color-muted-foreground)]">
+                      {f.evidence[0]}
+                    </span>
+                  )}
+                </span>,
+              ])}
+              empty="No findings — the audit lane returned nothing."
+            />
+            <p className="text-xs text-[var(--color-muted-foreground)]">
+              {report.boundary}
+            </p>
+          </>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// The data-driven taxonomy import card (part25 Phase 16, item 95)
+// ---------------------------------------------------------------------------
+
+function TaxonomyImportCard() {
+  const [source, setSource] = useState<"ncbi_taxdump" | "bacdive_json">("bacdive_json");
+  const [content, setContent] = useState("");
+  const [namesDmp, setNamesDmp] = useState("");
+  const [nodesDmp, setNodesDmp] = useState("");
+  const [result, setResult] = useState<TaxonomyImportView | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const run = () => {
+    setError("");
+    setBusy(true);
+    const body =
+      source === "ncbi_taxdump"
+        ? { source, names_dmp: namesDmp, nodes_dmp: nodesDmp }
+        : { source, content };
+    amrApi
+      .importTaxonomy(body)
+      .then((r) => {
+        setResult(r);
+        setError("");
+      })
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
+      .finally(() => setBusy(false));
+  };
+
+  return (
+    <div className="rounded-lg border border-[var(--color-border)] p-4">
+      <div className="flex items-center gap-2">
+        <Upload aria-hidden className="h-4 w-4 text-[var(--color-primary)]" />
+        <h4 className="text-sm font-medium text-[var(--color-foreground)]">
+          Data-driven taxonomy import (NCBI taxdump / BacDive JSON)
+        </h4>
+      </div>
+      <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
+        Owner-supplied offline extracts only — the lane enforces byte/record
+        caps and never fetches live. NCBI Taxonomy is public domain; BacDive
+        is CC BY 4.0 (attribution required). Imported rows arrive
+        WHO-BPPL-free: the priority tier never rides a taxonomy import.
+        Name conflicts against the seed are reported for you to resolve —
+        nothing is overwritten silently.
+      </p>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <label className="sr-only" htmlFor="taxonomy-source">
+          Taxonomy source
+        </label>
+        <select
+          id="taxonomy-source"
+          value={source}
+          onChange={(e) => {
+            setSource(e.target.value as "ncbi_taxdump" | "bacdive_json");
+            setResult(null);
+          }}
+          className="rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2 text-sm text-[var(--color-foreground)]"
+        >
+          <option value="bacdive_json">BacDive-style JSON</option>
+          <option value="ncbi_taxdump">NCBI taxdump (names + nodes)</option>
+        </select>
+        <Button type="button" size="sm" onClick={run} disabled={busy}>
+          {busy ? "Importing…" : "Run import"}
+        </Button>
+      </div>
+      {source === "bacdive_json" ? (
+        <div className="mt-3">
+          <label className="sr-only" htmlFor="bacdive-content">
+            BacDive JSON payload
+          </label>
+          <textarea
+            id="bacdive-content"
+            value={content}
+            onChange={(e) => setContent(e.target.value)}
+            rows={4}
+            placeholder='[{"tax_id": 1280, "scientific_name": "Staphylococcus aureus", "gram_stain": "positive", "oxygen_requirement": "facultative_anaerobe"}]'
+            className="w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2 font-mono text-xs text-[var(--color-foreground)]"
+          />
+        </div>
+      ) : (
+        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+          <div>
+            <label htmlFor="names-dmp" className="text-xs text-[var(--color-muted-foreground)]">
+              names.dmp
+            </label>
+            <textarea
+              id="names-dmp"
+              value={namesDmp}
+              onChange={(e) => setNamesDmp(e.target.value)}
+              rows={4}
+              placeholder={"562\t|\tEscherichia coli\t|\t\t|\tscientific name\t|"}
+              className="w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2 font-mono text-xs text-[var(--color-foreground)]"
+            />
+          </div>
+          <div>
+            <label htmlFor="nodes-dmp" className="text-xs text-[var(--color-muted-foreground)]">
+              nodes.dmp
+            </label>
+            <textarea
+              id="nodes-dmp"
+              value={nodesDmp}
+              onChange={(e) => setNodesDmp(e.target.value)}
+              rows={4}
+              placeholder={"562\t|\t543\t|\tspecies\t|"}
+              className="w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2 font-mono text-xs text-[var(--color-foreground)]"
+            />
+          </div>
+        </div>
+      )}
+      {error && (
+        <p role="alert" className="mt-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] p-3 text-xs text-[var(--color-foreground)]">
+          {error}
+        </p>
+      )}
+      {result && (
+        <dl className="mt-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
+          <div className="rounded-lg border border-[var(--color-border)] p-2">
+            <dt className="text-[var(--color-muted-foreground)]">source</dt>
+            <dd className="font-mono">{result.source}</dd>
+          </div>
+          <div className="rounded-lg border border-[var(--color-border)] p-2">
+            <dt className="text-[var(--color-muted-foreground)]">rows imported</dt>
+            <dd className="font-semibold tabular-nums">{result.rows_imported}</dd>
+          </div>
+          <div className="rounded-lg border border-[var(--color-border)] p-2">
+            <dt className="text-[var(--color-muted-foreground)]">rejected</dt>
+            <dd className="tabular-nums">{result.rows_rejected}</dd>
+          </div>
+          <div className="rounded-lg border border-[var(--color-border)] p-2">
+            <dt className="text-[var(--color-muted-foreground)]">conflicts</dt>
+            <dd className="tabular-nums">{result.conflicts.length}</dd>
+          </div>
+          {result.license && (
+            <div className="col-span-2 rounded-lg border border-[var(--color-border)] p-2 sm:col-span-4">
+              <dt className="text-[var(--color-muted-foreground)]">license</dt>
+              <dd>
+                {result.license.license} — {result.license.attribution}
+              </dd>
+            </div>
+          )}
+        </dl>
+      )}
+    </div>
   );
 }

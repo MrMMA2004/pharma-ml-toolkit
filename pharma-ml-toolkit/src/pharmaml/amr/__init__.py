@@ -7,7 +7,9 @@ in the ADR, the SKILL and every report).
 
 Module map (part24's ten workflow modules):
 
-* module 1  Organism & Taxonomy      → ``taxonomy``
+* module 1  Organism & Taxonomy      → ``taxonomy`` (seed) +
+  ``taxonomy_sources`` (the part25 Phase-16 data-driven NCBI taxdump /
+  BacDive-JSON import lane, offline + license-recorded)
 * module 2  Isolate Registry         → ``isolates``
 * module 3  Antibiotic Catalog       → ``antibiotics``
 * module 4  AST & MIC                → ``ast`` (raw validation)
@@ -24,6 +26,10 @@ Module map (part24's ten workflow modules):
   cohorts) + ``models.AMRModelRunSpec`` (the task declaration)
 * module 10 Reports & Export         → the API layer's export lanes
   (JSON/CSV with manifest + sha256)
+
+The part25 Phase-16 audit (``workspace_audit``) verifies items 93–102
+against this engine live — it reads this board and never re-declares
+it.
 """
 
 from __future__ import annotations
@@ -38,6 +44,8 @@ from . import (
     ml,
     resistance,
     taxonomy,
+    taxonomy_sources,
+    workspace_audit,
 )
 from .models import (
     AMRGeneCall,
@@ -68,7 +76,7 @@ from .models import (
     SurveillanceRecord,
 )
 
-AMR_ENGINE_VERSION = "1.0.0-part24"
+AMR_ENGINE_VERSION = "1.1.0-part25-phase16"
 
 #: The honest per-module status board the /amr/status lane projects —
 #: statuses are the part24 vocabulary (PASS/PARTIAL/... are for audit
@@ -76,7 +84,11 @@ AMR_ENGINE_VERSION = "1.0.0-part24"
 MODULE_STATUS: dict[str, dict] = {
     "organism_taxonomy": {
         "state": "implemented",
-        "scope": "seed catalog + search; NCBI/BacDive sync lane queued",
+        "scope": (
+            "seed catalog + search + the part25 Phase-16 data-driven "
+            "import lane (NCBI taxdump names/nodes + BacDive-style JSON, "
+            "offline, license-recorded, BPPL-free by construction)"
+        ),
     },
     "isolate_registry": {
         "state": "implemented",
@@ -168,4 +180,6 @@ __all__ = [
     "ml",
     "resistance",
     "taxonomy",
+    "taxonomy_sources",
+    "workspace_audit",
 ]

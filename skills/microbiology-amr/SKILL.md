@@ -111,7 +111,9 @@ ResFinder, CARD/RGI (license-gated — see §6).
 | Resistance rules | `.../amr/resistance.py` (phenotypes + MDR/XDR/PDR) |
 | Genomics adapters | `.../amr/genomics.py` (AMRFinderPlus TSV, ResFinder JSON) |
 | Antibiogram/surveillance | `.../amr/epidemiology.py` |
-| API lanes | `.../api/routes/amr.py` (`/api/v1/amr/*`) |
+| Taxonomy sources (part25 §16) | `.../amr/taxonomy_sources.py` (NCBI taxdump + BacDive JSON import lanes, offline, license-recorded, BPPL-free by construction) |
+| Workspace audit (part25 §16) | `.../amr/workspace_audit.py` (the items-93–102 live audit board) |
+| API lanes | `.../api/routes/amr.py` (`/api/v1/amr/*` incl. `/workspace-audit` + `/taxonomy/import(s)`) |
 | Tests | `tests/test_amr_*.py` + `tests/api/test_amr.py` |
 
 ## 8. Required tests (a change is not done until these pass)
@@ -127,6 +129,14 @@ ResFinder, CARD/RGI (license-gated — see §6).
   discordance both-sides reporting.
 - `tests/test_amr_epi.py` — Wilson CI known answer, first-isolate
   policy, small-cell suppression, surveillance honesty.
+- `tests/test_amr_taxonomy_sources.py` (part25 §16) — the taxdump/
+  BacDive parsers (validated-input-or-loud-refusal), the BPPL-free
+  import invariant, the conflict-reporting merge, the item-96 coverage
+  registry.
+- `tests/test_amr_workspace_audit.py` (part25 §16) — the items-93–102
+  board: live evidence per item, honest gaps surfaced (CARD/RGI
+  license gate, unsupported FASTQ, synthetic demo tables), the
+  layout-honest skip contract.
 - `tests/api/test_amr.py` — the REST surface incl. the 401 guard and
   honest 422s.
 

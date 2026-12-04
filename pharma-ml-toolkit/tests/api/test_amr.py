@@ -53,7 +53,7 @@ def test_status_lane_carries_the_module_board_and_boundary(client):
     r = client.get("/api/v1/amr")
     assert r.status_code == 200
     body = r.json()
-    assert body["engine_version"].startswith("1.0.0")
+    assert body["engine_version"].startswith("1.1.0")
     assert len(body["modules"]) == 10
     assert body["modules"]["breakpoint_engine"]["state"].startswith("implemented")
     assert body["modules"]["amr_machine_learning"]["state"].startswith("implemented")
@@ -367,3 +367,123 @@ def test_ml_train_honest_404_and_422s(client):
         "organism": "Klebsiella pneumoniae", "antimicrobial": "oxacillin"})
     assert r.status_code == 422
     assert "does not match the cohort" in r.json()["detail"]
+
+
+# ---------------------------------------------------------------------------
+# The part25 Phase-16 lanes: the workspace audit + taxonomy import
+# ---------------------------------------------------------------------------
+
+
+def test_workspace_audit_requires_the_session_token():
+    app = create_app(token=TEST_TOKEN)
+    with TestClient(app, base_url="http://127.0.0.1") as tc:
+        for path in ("/api/v1/amr/workspace-audit",
+                     "/api/v1/amr/taxonomy/imports"):
+            assert tc.get(path).status_code == 401, path
+        r = tc.post("/api/v1/amr/taxonomy/import", json={"source": "bacdive_json"})
+        assert r.status_code == 401
+
+
+def test_workspace_audit_lane_carries_all_ten_items(client):
+    r = client.get("/api/v1/amr/workspace-audit")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["phase"].startswith("part25 Phase 16")
+    items = [f["item"] for f in body["findings"]]
+    assert items == ["93", "94", "95", "96", "97", "98", "99", "100", "101", "102"]
+    assert body["summary"]["verdicts"]["gap"] == 0
+    assert body["summary"]["verdicts"]["pass"] >= 9
+    assert "NOT a clinical diagnosis" in body["boundary"]
+
+
+def test_workspace_audit_lane_surfaces_the_honest_gaps(client):
+    r = client.get("/api/v1/amr/workspace-audit")
+    body = r.json()
+    gaps = " | ".join(body["summary"]["honest_gaps"])
+    assert "CARD/RGI" in gaps
+    assert "FASTQ" in gaps
+
+
+NAMES_DMP = (
+    "632\t|\tEscherichia coli\t|\t\t|\tscientific name\t|\n"
+    "632\t|\tE. coli\t|\t\t|\tsynonym\t|\n"
+)
+NODES_DMP = "632\t|\t561\t|\tspecies\t|\n"
+
+
+def test_taxonomy_import_ncbi_taxdump_lane(client):
+    r = client.post("/api/v1/amr/taxonomy/import", json={
+        "source": "ncbi_taxdump", "names_dmp": NAMES_DMP, "nodes_dmp": NODES_DMP,
+    })
+    assert r.status_code == 200
+    body = r.json()
+    assert body["source"] == "ncbi_taxdump"
+    assert body["rows_imported"] == 1
+    assert body["conflicts"] == []
+    assert body["license"]["license"] == "U.S. Government work — public domain"
+    assert body["import_index"] == 1
+    assert body["caps"]["max_records"] > 0
+    assert "never a live fetch" in body["caps"]["note"]
+
+
+def test_taxonomy_import_bacdive_lane_with_rejects_and_conflict(client):
+    payload = (
+        '[{"tax_id": 562, "scientific_name": "Conflictius maximus",'
+        ' "gram_stain": "negative", "oxygen_requirement": "aerobic"},'
+        '{"tax_id": 4242, "scientific_name": "Goodus organisimus",'
+        ' "gram_stain": "positive", "oxygen_requirement": "aerobic"},'
+        '{"tax_id": 5, "scientific_name": "Badus recordus",'
+        ' "gram_stain": "sparkly"}]'
+    )
+    r = client.post("/api/v1/amr/taxonomy/import", json={
+        "source": "bacdive_json", "content": payload,
+    })
+    assert r.status_code == 200
+    body = r.json()
+    assert body["rows_rejected"] == 1
+    assert "not recognized" in body["rejects"][0]["reason"]
+    assert body["conflicts"] and body["conflicts"][0]["tax_id"] == 562
+    assert body["conflicts"][0]["seed_name"] == "Escherichia coli"
+    assert "BPPL-free" in " ".join(body["notes"])
+    assert body["license"]["license"] == "CC BY 4.0"
+
+
+def test_taxonomy_import_history_lane(client):
+    client.post("/api/v1/amr/taxonomy/import", json={
+        "source": "ncbi_taxdump", "names_dmp": NAMES_DMP, "nodes_dmp": NODES_DMP,
+    })
+    r = client.get("/api/v1/amr/taxonomy/imports")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["n_imports"] == 1
+    assert body["imports"][0]["source"] == "ncbi_taxdump"
+    assert sorted(body["sources"]) == ["bacdive_json", "ncbi_taxdump"]
+    assert "CC BY 4.0" in body["sources"]["bacdive_json"]["attribution"]
+
+
+def test_taxonomy_import_honest_422s(client):
+    # missing pair member
+    r = client.post("/api/v1/amr/taxonomy/import", json={
+        "source": "ncbi_taxdump", "names_dmp": NAMES_DMP,
+    })
+    assert r.status_code == 422
+    # missing content
+    r = client.post("/api/v1/amr/taxonomy/import", json={"source": "bacdive_json"})
+    assert r.status_code == 422
+    # malformed payload refused with the stated reason
+    r = client.post("/api/v1/amr/taxonomy/import", json={
+        "source": "bacdive_json", "content": "{not json",
+    })
+    assert r.status_code == 422
+    assert "not valid JSON" in r.json()["detail"]
+    # malformed dmp line
+    r = client.post("/api/v1/amr/taxonomy/import", json={
+        "source": "ncbi_taxdump", "names_dmp": "garbage\n",
+        "nodes_dmp": NODES_DMP,
+    })
+    assert r.status_code == 422
+    # unknown source rejected by the pattern guard
+    r = client.post("/api/v1/amr/taxonomy/import", json={
+        "source": "green_genes", "content": "[]",
+    })
+    assert r.status_code == 422

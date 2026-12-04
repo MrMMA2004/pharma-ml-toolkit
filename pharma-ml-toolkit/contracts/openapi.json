@@ -9880,6 +9880,36 @@
         "title": "SyntheticRequest",
         "type": "object"
       },
+      "TaxonomyImportIn": {
+        "description": "The data-driven taxonomy import (part25 Phase 16, item 95).\n\n``source`` selects the lane: ``ncbi_taxdump`` needs BOTH\n``names_dmp`` and ``nodes_dmp``; ``bacdive_json`` needs ``content``.\nPayloads are owner-supplied offline extracts \u2014 the byte/record caps\nreject whole-database dumps with 422.",
+        "properties": {
+          "content": {
+            "default": "",
+            "title": "Content",
+            "type": "string"
+          },
+          "names_dmp": {
+            "default": "",
+            "title": "Names Dmp",
+            "type": "string"
+          },
+          "nodes_dmp": {
+            "default": "",
+            "title": "Nodes Dmp",
+            "type": "string"
+          },
+          "source": {
+            "pattern": "^(ncbi_taxdump|bacdive_json)$",
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "title": "TaxonomyImportIn",
+        "type": "object"
+      },
       "TrainMultiResponseRequest": {
         "description": "The \u00a75.4 input contract over a real frame.\n\n``dataset_id`` selects a registered typed dataset; leaving it None\nrides the seeded SYNTHETIC demo frame (labelled).  Features and\n>=2 numeric targets are the request's own column selections.  The\nmissing-value strategy, the split/CV configuration, per-target\nscaling, preprocessing, the strategy key + its hyperparameters,\nthe sample-weight column, and the target-weight vector all ride\nthis one body -- each validated by the backend's own typed errors.",
         "properties": {
@@ -11345,6 +11375,98 @@
           }
         },
         "summary": "Import Surveillance",
+        "tags": [
+          "amr"
+        ]
+      }
+    },
+    "/api/v1/amr/taxonomy/import": {
+      "post": {
+        "description": "Import an owner-supplied taxonomy extract (item 95, offline).\n\nTwo lanes: NCBI taxdump (``names_dmp`` + ``nodes_dmp`` \u2014 the\npublic-domain reference format) or BacDive-style JSON (``content``\n\u2014 CC BY 4.0, attribution required).  Both enforce the byte/record\ncaps; malformed payloads are refused with 422 and the stated\nreason; name conflicts against the seed catalog are REPORTED for\nthe operator, never silently overwritten.  Imported rows arrive\nWHO-BPPL-free: the priority tier never rides a taxonomy import.",
+        "operationId": "taxonomy_import_api_v1_amr_taxonomy_import_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaxonomyImportIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Taxonomy Import Api V1 Amr Taxonomy Import Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Taxonomy Import",
+        "tags": [
+          "amr"
+        ]
+      }
+    },
+    "/api/v1/amr/taxonomy/imports": {
+      "get": {
+        "description": "The session's taxonomy-import history (newest last).",
+        "operationId": "taxonomy_imports_api_v1_amr_taxonomy_imports_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Taxonomy Imports Api V1 Amr Taxonomy Imports Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Taxonomy Imports",
+        "tags": [
+          "amr"
+        ]
+      }
+    },
+    "/api/v1/amr/workspace-audit": {
+      "get": {
+        "description": "The executable part25 Phase-16 audit \u2014 items 93\u2013102, live.\n\nOne finding per item with its verdict, live evidence and honest\ngaps; the summary counts the verdicts and surfaces the limitations\n(CARD/RGI license gate, unsupported FASTQ, synthetic demo tables)\nso nothing is laundered into a silent pass.",
+        "operationId": "get_workspace_audit_api_v1_amr_workspace_audit_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Get Workspace Audit Api V1 Amr Workspace Audit Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Workspace Audit",
         "tags": [
           "amr"
         ]

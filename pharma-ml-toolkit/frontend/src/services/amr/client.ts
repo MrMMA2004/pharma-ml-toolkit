@@ -255,6 +255,52 @@ function asStringArray(raw: unknown, what: string): string[] {
   return raw as string[];
 }
 
+export interface WorkspaceFindingView {
+  item: string;
+  title: string;
+  verdict: string;
+  evidence: string[];
+  notes: string[];
+  skipped: string[];
+}
+
+export interface WorkspaceAuditView {
+  engine_version: string;
+  phase: string;
+  findings: WorkspaceFindingView[];
+  summary: {
+    items_total: number;
+    verdicts: { pass: number; pass_with_notes: number; gap: number };
+    skipped_checks: string[];
+    honest_gaps: string[];
+  };
+  boundary: string;
+}
+
+export interface TaxonomyImportView {
+  source: string;
+  rows_imported: number;
+  rows_rejected: number;
+  rejects: { record: number; reason: string }[];
+  conflicts: {
+    tax_id: number;
+    seed_name: string;
+    imported_name: string;
+    resolution: string;
+  }[];
+  merged_catalog_size: number;
+  license: {
+    license: string;
+    redistribution: string;
+    attribution: string;
+    source_url: string;
+  } | null;
+  notes: string[];
+  import_index: number;
+  caps: { max_bytes: number; max_records: number; note: string };
+  boundary: string;
+}
+
 export function parseOrganism(raw: unknown): OrganismView {
   const r = asRecord(raw, "organism");
   return {
@@ -487,6 +533,85 @@ function parseArray(raw: unknown, what: string): unknown[] {
   return raw;
 }
 
+function parseWorkspaceFinding(raw: unknown): WorkspaceFindingView {
+  const r = asRecord(raw, "workspace finding");
+  return {
+    item: asString(r.item, "item"),
+    title: asString(r.title, "title"),
+    verdict: asString(r.verdict, "verdict"),
+    evidence: asStringArray(r.evidence ?? [], "evidence"),
+    notes: asStringArray(r.notes ?? [], "notes"),
+    skipped: asStringArray(r.skipped ?? [], "skipped"),
+  };
+}
+
+function parseWorkspaceAudit(raw: unknown): WorkspaceAuditView {
+  const r = asRecord(raw, "workspace audit");
+  const s = asRecord(r.summary, "summary");
+  const v = asRecord(s.verdicts, "summary.verdicts");
+  return {
+    engine_version: asString(r.engine_version, "engine_version"),
+    phase: asString(r.phase, "phase"),
+    findings: parseArray(r.findings, "findings").map(parseWorkspaceFinding),
+    summary: {
+      items_total: asNumber(s.items_total, "items_total"),
+      verdicts: {
+        pass: asNumber(v.pass, "verdicts.pass"),
+        pass_with_notes: asNumber(v.pass_with_notes, "verdicts.pass_with_notes"),
+        gap: asNumber(v.gap, "verdicts.gap"),
+      },
+      skipped_checks: asStringArray(s.skipped_checks ?? [], "skipped_checks"),
+      honest_gaps: asStringArray(s.honest_gaps ?? [], "honest_gaps"),
+    },
+    boundary: asString(r.boundary ?? "", "boundary"),
+  };
+}
+
+function parseTaxonomyImport(raw: unknown): TaxonomyImportView {
+  const r = asRecord(raw, "taxonomy import");
+  const caps = asRecord(r.caps, "caps");
+  const license = r.license == null ? null : (() => {
+    const l = asRecord(r.license, "license");
+    return {
+      license: asString(l.license, "license.license"),
+      redistribution: asString(l.redistribution, "license.redistribution"),
+      attribution: asString(l.attribution, "license.attribution"),
+      source_url: asString(l.source_url, "license.source_url"),
+    };
+  })();
+  return {
+    source: asString(r.source, "source"),
+    rows_imported: asNumber(r.rows_imported, "rows_imported"),
+    rows_rejected: asNumber(r.rows_rejected, "rows_rejected"),
+    rejects: parseArray(r.rejects ?? [], "rejects").map((x) => {
+      const d = asRecord(x, "reject");
+      return {
+        record: asNumber(d.record, "reject.record"),
+        reason: asString(d.reason, "reject.reason"),
+      };
+    }),
+    conflicts: parseArray(r.conflicts ?? [], "conflicts").map((x) => {
+      const c = asRecord(x, "conflict");
+      return {
+        tax_id: asNumber(c.tax_id, "conflict.tax_id"),
+        seed_name: asString(c.seed_name, "conflict.seed_name"),
+        imported_name: asString(c.imported_name, "conflict.imported_name"),
+        resolution: asString(c.resolution, "conflict.resolution"),
+      };
+    }),
+    merged_catalog_size: asNumber(r.merged_catalog_size, "merged_catalog_size"),
+    license,
+    notes: asStringArray(r.notes ?? [], "notes"),
+    import_index: asNumber(r.import_index, "import_index"),
+    caps: {
+      max_bytes: asNumber(caps.max_bytes, "caps.max_bytes"),
+      max_records: asNumber(caps.max_records, "caps.max_records"),
+      note: asString(caps.note, "caps.note"),
+    },
+    boundary: asString(r.boundary ?? "", "boundary"),
+  };
+}
+
 export const amrApi = {
   status: async (): Promise<AmrStatusView> =>
     parseStatus(await api.get<unknown>("/api/v1/amr")),
@@ -648,4 +773,16 @@ export const amrApi = {
     holdout_fraction?: number;
   }): Promise<MlRunView> =>
     parseMlRun(await api.post<unknown>("/api/v1/amr/ml/train", body)),
+  workspaceAudit: async (): Promise<WorkspaceAuditView> =>
+    parseWorkspaceAudit(await api.get<unknown>("/api/v1/amr/workspace-audit")),
+
+  importTaxonomy: async (body: {
+    source: "ncbi_taxdump" | "bacdive_json";
+    content?: string;
+    names_dmp?: string;
+    nodes_dmp?: string;
+  }): Promise<TaxonomyImportView> =>
+    parseTaxonomyImport(
+      await api.post<unknown>("/api/v1/amr/taxonomy/import", body),
+    ),
 };

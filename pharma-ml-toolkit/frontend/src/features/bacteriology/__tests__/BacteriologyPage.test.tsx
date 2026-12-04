@@ -395,7 +395,9 @@ describe("the G-8 keyboard accessibility guard (part24 Batch-6 follow-up, r410)"
       name: "Bacteriology workflow stages",
     });
     const stages = within(nav).getAllByRole("button");
-    expect(stages).toHaveLength(10);
+    // 11 stages since part25 Phase 16 (the Workspace Audit lane joined
+    // the part24 ten)
+    expect(stages).toHaveLength(11);
     const current = stages.filter(
       (b) => b.getAttribute("aria-current") === "step",
     );
