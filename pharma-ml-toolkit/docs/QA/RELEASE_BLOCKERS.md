@@ -67,3 +67,13 @@ round's tree).
 > re-publish since r408's reconciliation. B-4 (certificate), B-5
 > (PySide6 retirement by design), B-6 (low-disk lane) and the
 > owner-desktop legs remain the honest residue.
+
+> **r424 reconciliation note (2026-12-06, part25 Phase 19):** B-4
+> (code-signing certificate) remains BLOCKED — the v1.2.291 release
+> ships UNSIGNED with that stated in its notes, on the owner's
+> explicit release directive ("Release new exe and msi files",
+> recorded verbatim in the r424 worklog). B-1 (Rust compile) stays
+> cleared. The Windows release pipeline (windows-release.yml) builds
+> the NSIS EXE + WiX MSI on windows-2022 with SHA256SUMS + SBOM; the
+> clean-machine install/uninstall/upgrade smoke stays with the
+> owner-side lanes (NOT TESTED here — no Windows environment).

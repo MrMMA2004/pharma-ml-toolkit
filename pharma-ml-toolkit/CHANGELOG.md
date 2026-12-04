@@ -1,3 +1,51 @@
+## [1.2.291] — 2026-12-06 — round 424 (MASTER_PROMPT part25 Phases 18 + 19: security/release/final acceptance; documentation/skills/traceability — plus the owner-directed v1.2.291 EXE/MSI release and the one-by-one backend-frontend connection audit)
+
+- **The connection audit, from the beginning (the owner's standing
+  directive)** (`tools/connection_audit.py` +
+  `docs/QA/BACKEND_FRONTEND_CONNECTION_AUDIT_R424.md` +
+  `tests/test_connection_audit.py`): every backend-to-frontend
+  connection checked ONE BY ONE, ignoring all previous reports — the
+  live app assembled in-memory (223 paths / 230 operations / 167
+  schemas), the committed contract byte-compared, all 249 frontend
+  call sites parsed (quoted, template, method-chained, and the
+  indirect variable-built lanes), and each operation verified for its
+  backend anchor, frontend caller, generated-type pin (api.d.ts
+  operationId + every schema), Python drift-guard, API-test coverage,
+  and UI consumers. Result: 217 CONNECTED, 13 backend-only lanes each
+  carrying its honest reason (the r423 'three client lanes' phrasing
+  corrected — the taxonomy-imports history GET was never called from
+  the SPA), ZERO contract gaps, ZERO orphans, contract parity
+  verified. Eight regression pins keep it red on drift.
+- **Phase 18 — security, release and final acceptance (items
+  109-116)**: the threat model's seven surfaces (imports, downloads,
+  paths, subprocess, datasets, model artifacts, deletion actions)
+  updated and LIVE-pinned (`tests/test_threat_model_surfaces.py`, 12
+  tests + THREAT_MODEL.md section 7 — the AST shell=True walk, the
+  vault ZIP-slip probe, the fpscores tamper pin, the bulk-delete
+  per-ID honesty); the performance baseline measured
+  (`tools/performance_benchmark.py` + PERFORMANCE_BASELINE_R424.md:
+  large CSV, the 5k x 512 matrix, sequential vs parallel fits, 150k
+  predictions, scatter + heatmap, with the disk/CPU/RAM context); the
+  GPU honesty pins (auto resolves CPU, explicit cuda raises the
+  actionable error, presets never claim a GPU); the responsive
+  390/768/1280/1920 + keyboard + reduced-motion browser walk; the
+  v1.2.291 Windows release (NSIS EXE + WiX MSI + manifest + SBOM +
+  SHA256SUMS via the windows-release pipeline, on the owner's
+  explicit directive — UNSIGNED, code signing BLOCKED until a
+  certificate); offline WebView2/DPI/multi-monitor/sleep-resume/AV/
+  long-stability + owner-side smoke recorded NOT TESTED (no
+  clean-Windows environment).
+- **Phase 19 — documentation, skills and traceability (items
+  117-122)**: ROUND_411_FINAL_AUDIT_SUMMARY.md (the program close-out
+  with the R01-R25 matrix refreshed at the terminal state — every
+  request connected to source, API, UI, tests, evidence, status); the
+  five reconciliation notes (DEFECT_REGISTER, the gap report,
+  RELEASE_BLOCKERS, the roadmap, the chart matrix); the
+  microbiology-amr skill verified present with its scientific
+  safeguards and routing/manifest tests; DRAFT_RELEASE_NOTES_v1.2.291
+  (the unsigned-build disclosure + the honest boundaries); the
+  part25 verdict vocabulary applied with zero exaggeration.
+
 ## [1.2.290] — 2026-12-06 — round 423 (MASTER_PROMPT part25 Phases 16 + 17: the Bacteriology/AMR workspace audit; the UI/UX ecosystem review)
 
 - **Phase 16 — the existing-workspace audit, executable (part25

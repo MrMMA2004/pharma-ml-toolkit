@@ -107,3 +107,31 @@ The living evidence for every row above: the automated suite
 the standing suites it complements — see
 `PENETRATION_TEST_PLAN.md` for the full test-ID map and
 `PENETRATION_TEST_REPORT.md` for the executed verdicts.
+
+## 7. The seven-surface update (part25 Phase 18 item 109 — round 424)
+
+Part25 Phase 18 requires the model updated for seven named surfaces:
+**imports, downloads, paths, subprocess, datasets, model artifacts,
+deletion actions**. Each row below names the control and the LIVE pin
+that falsifies it — `tests/test_threat_model_surfaces.py` (r424, 12
+tests) walks every surface against the real app/engine:
+
+| Surface | Control (source) | Live pin (r424) |
+| --- | --- | --- |
+| imports | the taxonomy import lanes' line-level validation + byte/record caps (`amr/taxonomy_sources.py`, routes `amr.py`) | malformed names.dmp line → 422 with the line stated; the 2 MiB cap lane refused (2 tests) |
+| downloads | the artifact download's digest header + streaming lane (`routes/artifacts.py`) | `X-Artifact-SHA256` == sha256 of the served body, live-probed through the register→download round-trip |
+| paths | the vault's resolve-and-contain + the restore-bundle member allowlist (`api/persistence.py::_resolve`, `restore_bundle`) | `../../` escapes raise; a ZIP-slip member (`files/../../evil.txt`) is refused (2 tests) |
+| subprocess | docking engines invoked as argument lists (never `shell=True`), PATH-probed with actionable errors, bundled engines sha256-pinned (`docking/workflow.py`) | an AST walk over every pharmaml source finds ZERO executable `shell=True`; `_BUNDLED_ENGINE_SHA256` pins vina/autogrid/autodock; an absent engine raises the honest DockingError (2 tests) |
+| datasets | the upload allowlist + the 64 MiB cap (`routes/datasets.py`, `stores.MAX_UPLOAD_BYTES`) | a `.exe` upload is refused 415 before any parse; the cap constant is pinned at exactly 64 MiB (2 tests) |
+| model artifacts | the SA-score digest-gated unpickle (`chem/sa_score_data.py`) + the bundle-envelope loader (`ml/persistence.py::load_model`) | tampered fpscores bytes never verify; a bare pickle is refused ("not a PharmaML model bundle") while the honest round-trip works (2 tests) |
+| deletion actions | the bulk lifecycle's per-request bound + per-ID outcomes (`routes/datasets.py::bulk_delete`, part25 Phase 9) | the 101-ID request is refused 422; mixed absent IDs answer per-ID outcomes, idempotent (1 test) |
+
+The pen-test lane (item 110): runs `46921860735` and `47176803009`
+both stand **cancelled = NOT TESTED** (the eleventh ride recorded at
+r423); the r424 dispatch rides this round's close-out with its final
+verdict recorded in the worklog. Offline WebView2/DPI/multi-monitor/
+sleep-resume/AV/long-stability and owner-side smoke stay **NOT TESTED**
+(item 115 — no clean-Windows environment exists here). Code signing
+stays **BLOCKED** until a certificate is provided (item 116); the
+v1.2.291 release ships unsigned with that stated, on the owner's
+explicit release directive recorded verbatim in the r424 worklog.

@@ -123,3 +123,13 @@ green at import; the census classes all dispositioned).
 > `46819855953`; the RELEASE_BLOCKERS r408 B-1 clearing). No open defect
 > rows remain in this register; new defects register per part25's phase
 > program with fail-first evidence.
+
+> **r424 reconciliation note (2026-12-06, part25 Phase 19):** no open
+> defect rows remain (the r411 state holds). The part25 program
+> (Phases 0–19, rounds r411–r424) seeded zero new register rows — every
+> phase landed with fail-first tests and its own results doc. The
+> r424 connection audit (`BACKEND_FRONTEND_CONNECTION_AUDIT_R424.md`)
+> swept all 230 live operations one by one: zero contract gaps, zero
+> frontend orphans, 13 classified backend-only lanes (no defects —
+> each carries its honest reason). Current truth: this register + the
+> R01–R25 matrix in `ROUND_411_FINAL_AUDIT_SUMMARY.md`.

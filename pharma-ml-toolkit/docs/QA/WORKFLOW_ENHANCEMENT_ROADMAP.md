@@ -1945,3 +1945,8 @@ further rows to execute.
 > next row". This roadmap is COMPLETE and retired from the per-round
 > form; the forward program is part25's phase sequence
 > (`ROUND_411_BASELINE_AND_RESULTS.md`).
+
+> **r424 reconciliation note (2026-12-06, part25 Phase 19):** the
+> roadmap remains closed (42/42 rows implemented at r394; the r411
+> note stands). No new roadmap rows were opened by part25 — the
+> program's work items rode the phase results docs.

@@ -231,3 +231,11 @@ r406 — the collection imported + manifest-guarded + routed (the
 > of its gap rows have since closed (the per-row evidence lives in
 > `worklog.md` r397–r410). The current gap/traceability truth is the
 > R01–R25 matrix in `ROUND_411_BASELINE_AND_RESULTS.md`.
+
+> **r424 reconciliation note (2026-12-06, part25 Phase 19):** the
+> part25 program closed the plan's remaining gap rows — Phases 1–17
+> (r412–r423) each shipped with its results doc; the r424 close-out
+> adds the seven-surface threat-model pins, the measured performance
+> baseline (`PERFORMANCE_BASELINE_R424.md`), the GPU honesty pins, and
+> the one-by-one connection audit. The current gap/traceability truth
+> is the R01–R25 matrix in `ROUND_411_FINAL_AUDIT_SUMMARY.md`.

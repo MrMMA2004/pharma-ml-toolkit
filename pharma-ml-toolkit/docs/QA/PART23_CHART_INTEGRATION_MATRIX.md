@@ -158,3 +158,8 @@ viewer rendered blank without receptor atoms (closed — §4.1's box-renders-alw
 > **r411 reconciliation note (2026-12-02, part25 Phase 0):** no
 > chart-contract changes since Stage C (r404) — part24 touched no chart
 > lanes. The matrix stands as the current chart contract of record.
+
+> **r424 reconciliation note (2026-12-06, part25 Phase 19):** no
+> chart-contract changes since the r411 note (part25's phases touched
+> no chart lanes; the r424 connection audit verified every
+> visualization lane's connection one by one). The matrix stands.
