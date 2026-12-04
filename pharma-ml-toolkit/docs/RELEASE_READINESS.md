@@ -633,3 +633,42 @@ deep-scan slot stands.
   R426 entry); signing BLOCKED and the clean-machine lanes NOT TESTED
   stand; the pen-test dispatch `47342443046` remains **in flight =
   untested** through this close-out.
+
+### Round 427 addendum (2026-12-05, the 220th recorded run) — the
+### CI-fire fixture fix + the pen-test final verdict
+
+- **The CI-fire find**: the r426 push fired CI and the **"Studio
+  frontend" leg FAILED with two TS2741 errors** the round's local
+  typecheck claim had not surfaced —
+  `src/components/runs/__tests__/RunLineage.g7g9.test.tsx` carried a
+  `RunSummary` fixture missing the required `error` field (line 44)
+  and an `ExperimentRun` fixture missing the required `schema`
+  discriminator (line 62). Both are mock-only fixtures (the suites
+  assert on rendered behavior, not object shape — all 30 runs-suite
+  tests passed), but CI's strict full-deps typecheck is the authority
+  and the fix landed at source: `error: null` on the summary fixture,
+  `schema: "pharmaml-experiment-run/1"` on the full-run fixture.
+- **The verified local reproduction**: the sandbox janitor's mid-run
+  wipes of the frontend `node_modules` (the class the r425/r426 logs
+  already carry) made plain re-installs race-lose; the durable
+  pattern is the **janitor-safe staging home**
+  (`~/frontend-nm-staging` — the frontend dep set installed
+  from its own lockfile, symlinked in as the suite's `node_modules`),
+  the descendant of the r426 ancestor trick. With it: **`tsc
+  --noEmit` rc=0** and **the full frontend suite 144 files / 999
+  tests green** (the r426 baseline exactly, no regressions from the
+  fixture fix).
+- **The pen-test final verdict (the honest-ledger touch)**: the
+  dispatch `47342443046` (the r424 item-110 ZAP openapi-import scan,
+  head `82233d7c`) reached its **FINAL GitHub verdict: completed /
+  cancelled (2026-12-04T19:19:04Z) = NOT TESTED** — the
+  thirteenth concluded-dispatch ride; the r425/r426 "in flight"
+  carriers above are trued by this addendum, and every concluded
+  dispatch in the ledger remains cancelled = NOT TESTED (the
+  fourteenth ride will be recorded only when a future dispatch
+  actually runs its scan).
+- **Release standing (unchanged)**: the same-version re-ship of the
+  v1.2.291 zip follows this addendum (digest in the worklog R427
+  entry); signing BLOCKED and the clean-machine lanes NOT TESTED
+  stand; the MB_DEFBUTTON2 Cancel-default fix still rides the next
+  release fire (the published v1.2.291 EXE predates it).

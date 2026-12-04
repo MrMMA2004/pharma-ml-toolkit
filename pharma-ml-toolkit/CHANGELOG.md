@@ -147,6 +147,28 @@
   committed contract is unchanged, `tests/api` untouched — the
   same-version re-ship follows this addendum.
 
+- **Round 427 (the 220th recorded run) — the same-version addendum:
+  the CI-fire fixture fix + the pen-test final verdict.** The push of
+  the r426 HEAD fired CI and the **"Studio frontend" leg caught two
+  TS2741 fixture defects the round's local typecheck claim had not
+  surfaced**: `RunLineage.g7g9.test.tsx`'s `RunSummary` fixture
+  omitted the required `error` field and its `ExperimentRun` fixture
+  omitted the required `schema` discriminator — both mock-only
+  fixtures (no key-enumeration assertions ride them), so all 30 runs
+  suites passed while the types were incomplete; CI is the authority
+  and the fix is at source (`error: null`,
+  `schema: "pharmaml-experiment-run/1"`). The local reproduction now
+  rides a janitor-safe frontend dep home (`~/frontend-nm-staging`
+  symlinked as the suite's `node_modules` — the durable descendant of
+  the r426 ancestor trick, surviving the mid-run wipe storms):
+  **`tsc --noEmit` rc=0 and the full suite 144 files / 999 tests
+  green**. **The pen-test dispatch `47342443046` reached its FINAL
+  verdict: completed / cancelled (2026-12-04T19:19:04Z) = NOT TESTED**
+  — the thirteenth concluded-dispatch ride; every concluded dispatch
+  in the ledger remains cancelled = NOT TESTED, and the r425/r426
+  "in flight" carriers are trued by this addendum. The same-version
+  re-ship follows this addendum.
+
 ## [1.2.290] — 2026-12-06 — round 423 (MASTER_PROMPT part25 Phases 16 + 17: the Bacteriology/AMR workspace audit; the UI/UX ecosystem review)
 
 - **Phase 16 — the existing-workspace audit, executable (part25
