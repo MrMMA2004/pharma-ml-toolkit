@@ -16,10 +16,13 @@ silently turn the uninstaller into a data hazard:
      update mode, and its warning dialog is never the silent-mode
      default answer (/SD IDCANCEL + the ${IfNot} ${Silent} bypass);
   4. the delete action is never the dialog's default outcome
-     (/SD IDCANCEL — the silent-default answer is Cancel; NSIS's
-     MessageBox has NO DEFBUTTON modeflag family, so the r419 draft's
-     MB_DEFBUTTON2 was a Win32-ism makensis rejects — found by the
-     v1.2.291 release fire, forbidden here since);
+     (MB_DEFBUTTON2 — the FOCUSED default interactively — plus /SD
+     IDCANCEL for the silent answer; the r426 correction of the r424
+     over-removal: NSIS's MessageBox DOES carry the MB_DEFBUTTON1..4
+     family — the official Reference lists it and makensis 3.11
+     compiles the symbolic form; without the flag the platform default
+     focus is OK, the destructive button, which the v1.2.291-matrix
+     leg-D3 runner failure exposed);
   5. the purge targets EXACTLY the two PharmaML-owned homes and
      nothing else — every RmDir line is checked against the owned
      allow-list (the stock bundle-id purge stays the template's own);
@@ -102,14 +105,14 @@ def main() -> int:
         "the warning dialog must carry /SD IDCANCEL (silent never deletes by dialog default)",
     )
 
-    # -- 4. Cancel is the dialog's silent-default outcome --------------
+    # -- 4. Cancel is the dialog's default outcome (silent AND focused) --
     check(
         "MB_OKCANCEL" in pre and "/SD IDCANCEL" in pre,
         "the warning must be MB_OKCANCEL with /SD IDCANCEL (the silent-default answer is Cancel — delete is never the default outcome)",
     )
     check(
-        "MB_DEFBUTTON" not in pre,
-        "NSIS's MessageBox has no MB_DEFBUTTON modeflag family (makensis rejects it — the v1.2.291 release fire's find); the keep-default rides /SD IDCANCEL",
+        "MB_DEFBUTTON2" in pre,
+        "the warning must carry MB_DEFBUTTON2 — without it the platform default focus lands on OK, the destructive button (the official NSIS Reference lists the MB_DEFBUTTON1..4 family and makensis 3.11 compiles the symbolic form; the v1.2.291-matrix leg-D3 runner failure is the dated find)",
     )
     check(
         '/SD IDCANCEL IDOK pharmaml_data_ok IDCANCEL pharmaml_data_cancel' in pre,

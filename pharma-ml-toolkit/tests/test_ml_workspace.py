@@ -113,6 +113,11 @@ def _frontend_api_paths(source: str) -> set[str]:
     normalized = normalized.replace(
         "${encodeURIComponent(datasetId)}", "{dataset_id}"
     )
+    # r426: the workflow run-detail drill-down carries its own id
+    # (GET /api/v1/workflow/runs/{run_id} — the lane's first consumer)
+    normalized = normalized.replace(
+        "${encodeURIComponent(runId)}", "{run_id}"
+    )
     paths: set[str] = set()
     for match in re.finditer(r"[\"'`](/api/v[0-9]+/[^\"'`?]*)", normalized):
         paths.add(match.group(1))

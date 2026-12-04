@@ -6,8 +6,8 @@ InstallDir "$PROGRAMFILES64\PharmaML"
 ; The uninstaller hooks (`uninstaller-hooks.nsh`) ride UNCOMPILED
 ; through every Python/vitest gate -- only makensis can parse them,
 ; and only the windows-release pipeline ran makensis, so the r418/
-; r419-era API drifts (the MB_DEFBUTTON2 Win32-ism, the /SD-before-
-; text argument order) survived three rounds of green gates until
+; r419-era API drifts (the r419 draft's numeric Win32 flag form, the
+; /SD-before-text argument order) survived three rounds of green gates until
 ; the v1.2.291 release fires found them.  This harness replicates
 ; the tauri installer.nsi context faithfully (the include order of
 ; template lines 27-49; the macros inserted inside Section Uninstall

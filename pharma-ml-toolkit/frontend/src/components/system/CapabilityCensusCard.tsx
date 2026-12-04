@@ -11,6 +11,7 @@ import { Card } from "@/components/ui/card";
 import {
   capabilitiesApi,
   type CapabilityCensusView,
+  type CapabilityDetailView,
 } from "@/services/capabilities/client";
 
 /**
@@ -29,12 +30,24 @@ import {
  * optional dependencies — a user checking "is scaffold-aware
  * splitting actually integrated or engine-only?" gets the backend's
  * own answer instead of the page's static claim.
+ *
+ * The r426 detail drill-down: the census LIST lane renders the
+ * summary rows; the DETAIL lane (`GET /api/v1/capabilities/{id}`)
+ * answers the full registry record — the backend module, the public
+ * API surface, the engines — for any one capability id, so the
+ * drill-down and the census can never silently disagree (both are
+ * the registry's own answer).
  */
 export function CapabilityCensusCard() {
   const [census, setCensus] = useState<CapabilityCensusView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [showExceptions, setShowExceptions] = useState(false);
+  // the r426 detail drill-down (the DETAIL lane's consumer)
+  const [detailId, setDetailId] = useState("");
+  const [detail, setDetail] = useState<CapabilityDetailView | null>(null);
+  const [detailBusy, setDetailBusy] = useState(false);
+  const [detailError, setDetailError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -52,6 +65,24 @@ export function CapabilityCensusCard() {
   useEffect(() => {
     void refresh();
   }, [refresh]);
+
+  const fetchDetail = useCallback(async () => {
+    const id = detailId.trim();
+    if (id.length === 0) {
+      setDetailError("name a capability_id first (the census rows above carry them)");
+      return;
+    }
+    setDetailBusy(true);
+    setDetailError(null);
+    setDetail(null);
+    try {
+      setDetail(await capabilitiesApi.capability(id));
+    } catch (err) {
+      setDetailError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setDetailBusy(false);
+    }
+  }, [detailId]);
 
   const exceptions =
     census === null
@@ -192,6 +223,93 @@ export function CapabilityCensusCard() {
               </div>
             </div>
           ) : null}
+
+          {/* the r426 detail drill-down — the DETAIL lane's consumer */}
+          <div className="mt-4 rounded-lg border border-[var(--color-border)] p-4">
+            <p className="text-xs font-semibold text-[var(--color-foreground)]">
+              Inspect one capability (the detail lane)
+            </p>
+            <p className="mt-1 text-[11px] text-[var(--color-muted-foreground)]">
+              GET /api/v1/capabilities/&#123;capability_id&#125; — the FULL registry
+              record for one id: the backend module, the public API surface
+              and the engines, fields the census summary above omits.
+            </p>
+            <form
+              className="mt-3 flex flex-wrap gap-2"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void fetchDetail();
+              }}
+            >
+              <label className="sr-only" htmlFor="capability-detail-id">
+                The capability id to inspect
+              </label>
+              <input
+                id="capability-detail-id"
+                value={detailId}
+                onChange={(event) => setDetailId(event.target.value)}
+                placeholder="e.g. ml.scaffold-split"
+                list="capability-id-options"
+                className="min-w-0 flex-1 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-1.5 font-mono text-xs text-[var(--color-foreground)] placeholder:text-[var(--color-muted-foreground)]"
+              />
+              <datalist id="capability-id-options">
+                {(census?.capabilities ?? []).map((row) => (
+                  <option key={row.capability_id} value={row.capability_id} />
+                ))}
+              </datalist>
+              <Button
+                type="submit"
+                size="sm"
+                disabled={detailBusy || census === null}
+              >
+                {detailBusy ? "Reading…" : "Read the detail lane"}
+              </Button>
+            </form>
+            {detailError ? (
+              <p
+                role="alert"
+                className="mt-3 break-all rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300"
+              >
+                {detailError}
+              </p>
+            ) : null}
+            {detail ? (
+              <div className="mt-3 space-y-1.5 text-xs">
+                <p className="font-medium text-[var(--color-foreground)]">
+                  {detail.name}{" "}
+                  <span
+                    className="ml-1 inline-flex items-center rounded-full bg-[var(--color-muted)] px-2 py-0.5 text-[11px] font-medium text-[var(--color-muted-foreground)]"
+                  >
+                    {detail.status}
+                  </span>
+                </p>
+                <p className="font-mono text-[11px] text-[var(--color-muted-foreground)]">
+                  {detail.capability_id} · {detail.workspace} · backend{" "}
+                  {detail.backend_module}
+                </p>
+                {detail.public_api.length > 0 ? (
+                  <p className="break-all font-mono text-[11px] text-[var(--color-muted-foreground)]">
+                    public API: {detail.public_api.join(" · ")}
+                  </p>
+                ) : null}
+                {detail.engines.length > 0 ? (
+                  <p className="break-all font-mono text-[11px] text-[var(--color-muted-foreground)]">
+                    engines: {detail.engines.join(" · ")}
+                  </p>
+                ) : null}
+                {detail.tests.length > 0 ? (
+                  <p className="break-all font-mono text-[11px] text-[var(--color-muted-foreground)]">
+                    tests: {detail.tests.join(" · ")}
+                  </p>
+                ) : null}
+                {detail.optional_deps.length > 0 ? (
+                  <p className="break-all font-mono text-[11px] text-[var(--color-muted-foreground)]">
+                    optional deps: {detail.optional_deps.join(" · ")}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
         </>
       ) : loading ? (
         <p className="mt-4 text-sm text-[var(--color-muted-foreground)]">

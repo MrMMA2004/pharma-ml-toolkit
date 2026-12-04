@@ -17,6 +17,11 @@
  *   behind a two-step confirmation (the row action only arms; the
  *   confirm button fires), with the honest 404 already-gone lane
  *   reconciling the list;
+ * * the verify lane (r426) — `GET /api/v1/database/preferences/{key}`
+ *   per row: the single-key durable read-back compared against the
+ *   listed value, so “what the store holds” and “what the list
+ *   rendered” can never silently disagree (a 404 names the key and
+ *   reconciles the list);
  * * the ephemeral lane — a 409 from a non-durable instance renders
  *   the honest note (the shipped host is always durable).
  *
@@ -81,6 +86,11 @@ export function DatabasePreferences() {
   // the delete lane — the two-step gate, one armed row at a time
   const [deletePending, setDeletePending] = useState<PreferenceRow | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
+  // the verify lane (r426) — the per-key read-back + its verdict
+  const [verifyBusyKey, setVerifyBusyKey] = useState<string | null>(null);
+  const [verifyVerdict, setVerifyVerdict] = useState<
+    { key: string; ok: boolean; message: string } | null
+  >(null);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -146,6 +156,44 @@ export function DatabasePreferences() {
     setError(null);
     setNotice(null);
   }, []);
+
+  const verifyPreference = useCallback(async (row: PreferenceRow) => {
+    setVerifyBusyKey(row.key);
+    setVerifyVerdict(null);
+    setError(null);
+    try {
+      const readBack = await databaseApi.getPreference(row.key);
+      const listed = formatValue(row.value);
+      const actual = formatValue(readBack.value);
+      if (listed === actual) {
+        setVerifyVerdict({
+          key: row.key,
+          ok: true,
+          message: `verified — the durable read-back for "${row.key}" matches the listed value`,
+        });
+      } else {
+        setVerifyVerdict({
+          key: row.key,
+          ok: false,
+          message: `CHANGED since the list was read — "${row.key}" now holds ${actual} (the list showed ${listed}); refresh to reconcile`,
+        });
+      }
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 404) {
+        // the honest already-gone lane: reconcile the list
+        await refresh();
+        setVerifyVerdict({
+          key: row.key,
+          ok: false,
+          message: `"${row.key}" was already gone (404) — the list refreshed.`,
+        });
+        return;
+      }
+      setError(describeError(err));
+    } finally {
+      setVerifyBusyKey(null);
+    }
+  }, [refresh]);
 
   const cancelDelete = useCallback(() => {
     setDeletePending(null);
@@ -262,15 +310,29 @@ export function DatabasePreferences() {
                     </p>
                   </div>
                   <div className="shrink-0">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => requestDelete(row)}
-                      aria-label={`Delete preference ${row.key}`}
-                    >
-                      <Trash2 aria-hidden className="h-4 w-4" />
-                      Delete
-                    </Button>
+                    <span className="flex items-center gap-1">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={verifyBusyKey !== null}
+                        aria-label={`Verify the stored value of ${row.key} through the single-key read lane`}
+                        onClick={() => void verifyPreference(row)}
+                      >
+                        {verifyBusyKey === row.key
+                          ? "Reading…"
+                          : <RefreshCw aria-hidden className="h-4 w-4" />}
+                        Verify
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => requestDelete(row)}
+                        aria-label={`Delete preference ${row.key}`}
+                      >
+                        <Trash2 aria-hidden className="h-4 w-4" />
+                        Delete
+                      </Button>
+                    </span>
                   </div>
                 </div>
               ))}
@@ -279,6 +341,19 @@ export function DatabasePreferences() {
             <p className="mt-4 text-sm text-[var(--color-muted-foreground)]">
               The durable store is empty — save a preference below and it
               lands here (and in every backup bundle).
+            </p>
+          ) : null}
+
+          {verifyVerdict !== null ? (
+            <p
+              role="status"
+              className={
+                verifyVerdict.ok
+                  ? "mt-3 text-sm text-emerald-600 dark:text-emerald-400"
+                  : "mt-3 text-sm text-amber-600 dark:text-amber-400"
+              }
+            >
+              {verifyVerdict.message}
             </p>
           ) : null}
 

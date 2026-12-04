@@ -70,6 +70,83 @@
   version bump, NO release re-dispatch for the doc-only delta — the
   v1.2.291 tag build's verdict rides the round's close-out.
 
+- **Round 426 (the 219th recorded run) — the same-version addendum:
+  the uninstaller warning's Cancel-default restored** (the
+  v1.2.291-matrix leg-D3 runner find): the Uninstaller Matrix run at
+  HEAD `c0038370` failed leg D3 ("confirming the warning must purge
+  the owned home") while legs A/B/C and D1/D2 passed — the r424
+  removal of `MB_DEFBUTTON2` had left the interactive warning's
+  focused default on **OK, the destructive button**, so the matrix's
+  TAB-to-OK navigation (written for the designed Cancel-default
+  dialog) landed on Cancel and the purge never fired. The r426
+  correction: NSIS's MessageBox **does** carry the `MB_DEFBUTTON1..4`
+  modeflag family (the official MessageBox Reference lists it;
+  makensis 3.11 compiles the symbolic form — verified locally and by
+  the `hook-check.nsi` harness); the r419 draft's actual defects were
+  its numeric Win32 flag form and the `/SD`-before-text argument
+  order, which the r424 post-mortem over-generalized into "no
+  default-button family exists". The flag is restored
+  (`MB_OKCANCEL|MB_ICONEXCLAMATION|MB_DEFBUTTON2`), Cancel is again
+  the focused default interactively while `/SD IDCANCEL` keeps the
+  silent default; `tools/validate_uninstaller_hooks.py` now REQUIRES
+  the flag instead of forbidding the family; the
+  UNINSTALLER_DATA_POLICY correction note carries the full dated arc;
+  the same-version zip re-ship follows this addendum. The fix rides
+  the next release fire (the published v1.2.291 EXE predates it).
+
+- **Round 426 (continued) — the thirteen BACKEND-ONLY lanes
+  connected** (the owner's standing directive "start implementing the
+  backend-only items in BACKEND_FRONTEND_CONNECTION_AUDIT_R424.md"):
+  every one of the 13 operations the R424/R425 audits classified as
+  backend-only (backend + api tests shipped, no SPA caller) gained
+  its typed client function, its real UI consumer and its tests this
+  round — the audit's one-by-one ledger now reads **230/230 CONNECTED,
+  0 backend-only, 0 contract gaps, 0 orphans, contract parity holds**
+  (263 frontend call sites, up from 249). Lane by lane: the amr
+  **organism detail** drill-down (GET /amr/organisms/{tax_id} — the
+  full lineage/morphology/BPPL/provenance record in the Organisms
+  stage); the **breakpoint provider registry** card (GET
+  /amr/breakpoints/providers — the versioned tables with the
+  synthetic-demo share and the license note, AST stage); the
+  **surveillance import** card (POST /amr/surveillance/import — the
+  GLASS/EARS-Net-shaped aggregate CSV with the
+  aggregation-level-preserved summary, Epidemiology stage; the
+  part24 honest-queue item); the **taxonomy-import history** card
+  (GET /amr/taxonomy/imports — the session's imports plus the source
+  licensing map); the **ml report** action (POST /ml/report — the
+  part23 §2.4 PDF report generated per trained model in the registry,
+  downloaded through the digest-verified token-header lane); the
+  **feature-selection** lane (POST /ml/feature-selection — the
+  part25 Phase-3 leakage-safe Top-K report with the fold-aware
+  frequency table and the unsupervised no-predictive-relevance
+  paint); the **AD-method catalog** lane (GET
+  /applicability-domain/catalog — the four analyze lanes' live
+  registry answer beside the AD cards' hardcoded pickers); the
+  **workflow run detail** drill-down (GET /workflow/runs/{run_id} —
+  the full node records the ledger summary omits); the
+  **single-preference verify** action (GET
+  /database/preferences/{key} — the durable read-back compared
+  against the listed value, the honest 404 reconciling the list); the
+  **run environment card** (GET /runs/{run_id}/environment-card — the
+  G-9 provenance read from the stored record with the honest nulls
+  named, in the lineage drill-down); the **run comparison** bar (POST
+  /runs/compare — the G-7 compatibility-gated comparison over the
+  bulk selection, the incomparability refusal surfaced verbatim); the
+  **capability detail** drill-down (GET /capabilities/{capability_id}
+  — the full registry record incl. backend module, public API and
+  engines); and the **audit-trail browser** (GET /audit — the
+  append-only ledger's filterable read lane, mounted in the
+  Introduction system area beside the Job Center). The auditor's
+  classification table is emptied with the dated note (the gate stays
+  armed: a lane that ever ships backend-side without a SPA caller
+  again renders UNCLASSIFIED and fails the check), the regression pin
+  moved 13 → 0 with the thirteen new CONNECTED spot-pins added, and
+  the fresh from-the-beginning report ships as
+  `docs/QA/BACKEND_FRONTEND_CONNECTION_AUDIT_R426.md` (the R424/R425
+  files untouched). Frontend-only delta: no backend route moved, the
+  committed contract is unchanged, `tests/api` untouched — the
+  same-version re-ship follows this addendum.
+
 ## [1.2.290] — 2026-12-06 — round 423 (MASTER_PROMPT part25 Phases 16 + 17: the Bacteriology/AMR workspace audit; the UI/UX ecosystem review)
 
 - **Phase 16 — the existing-workspace audit, executable (part25

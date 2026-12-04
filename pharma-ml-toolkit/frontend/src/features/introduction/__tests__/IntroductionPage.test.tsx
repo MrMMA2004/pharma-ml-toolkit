@@ -46,6 +46,12 @@ vi.mock("@/components/system/DiagnosticsCard", () => ({
 vi.mock("@/components/system/JobCenterCard", () => ({
   JobCenterCard: () => <section aria-label="job center stub" />,
 }));
+// r426: the audit-trail browser joined the system area — its data
+// source is stubbed like every sibling card's (the empty trail keeps
+// the page's own error-banner lanes unambiguous)
+vi.mock("@/components/system/AuditTrailCard", () => ({
+  AuditTrailCard: () => <section aria-label="audit trail stub" />,
+}));
 
 const databaseMocks = vi.hoisted(() => ({
   status: vi.fn(),

@@ -118,3 +118,58 @@ describe("the capability-census client pair", () => {
     expect(view.total).toBe(2);
   });
 });
+
+describe("the capability DETAIL lane (the r426 connect-up)", () => {
+  const DETAIL = {
+    capability_id: "ml.scaffold-split",
+    name: "Scaffold-aware splitting",
+    backend_module: "pharmaml.ml.splits",
+    public_api: ["scaffold_split", "ScaffoldSplitter"],
+    card: "machine-learning",
+    workspace: "machine-learning",
+    status: "integrated",
+    tests: ["tests/test_frontend_ml_split.py"],
+    optional_deps: [],
+    engines: ["scikit-learn"],
+  };
+
+  beforeEach(() => {
+    vi.mocked(api.get).mockReset();
+  });
+
+  it("fetches one capability's FULL record at the encoded detail path", async () => {
+    vi.mocked(api.get).mockResolvedValueOnce(DETAIL);
+    const detail = await capabilitiesApi.capability("ml.scaffold-split");
+    expect(api.get).toHaveBeenCalledWith("/api/v1/capabilities/ml.scaffold-split");
+    // the fields the census projection omits are carried by the detail
+    expect(detail.backend_module).toBe("pharmaml.ml.splits");
+    expect(detail.public_api).toEqual(["scaffold_split", "ScaffoldSplitter"]);
+    expect(detail.engines).toEqual(["scikit-learn"]);
+    expect(detail.status).toBe("integrated");
+  });
+
+  it("encodes the capability_id like every house id", async () => {
+    vi.mocked(api.get).mockResolvedValueOnce(DETAIL);
+    await capabilitiesApi.capability("ml odd id");
+    expect(api.get).toHaveBeenCalledWith(
+      "/api/v1/capabilities/ml%20odd%20id",
+    );
+  });
+
+  it("refuses the route's null body (an unknown id) as the typed refusal", async () => {
+    vi.mocked(api.get).mockResolvedValueOnce(null);
+    await expect(capabilitiesApi.capability("no.such")).rejects.toThrow(
+      /returned no record/,
+    );
+  });
+
+  it("refuses a drifted detail row (a missing backend_module)", async () => {
+    vi.mocked(api.get).mockResolvedValueOnce({
+      ...DETAIL,
+      backend_module: "",
+    });
+    await expect(capabilitiesApi.capability("ml.scaffold-split")).rejects.toThrow(
+      ApiSchemaError,
+    );
+  });
+});

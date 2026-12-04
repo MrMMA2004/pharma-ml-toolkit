@@ -24,7 +24,8 @@ export class ApiSchemaError extends Error {
 
 /** One registry row as the route projects it — the census narrows to
  * the fields the card renders (the full row keeps backend_module /
- * public_api / engines server-side; the card never needs them). */
+ * public_api / engines server-side; the DETAIL lane carries them —
+ * the r426 drill-down's own read). */
 export interface CapabilityRow {
   readonly capability_id: string;
   readonly name: string;
@@ -33,6 +34,15 @@ export interface CapabilityRow {
   readonly status: "integrated" | "cli" | "api" | "blocked";
   readonly tests: readonly string[];
   readonly optional_deps: readonly string[];
+}
+
+/** The parsed `GET /api/v1/capabilities/{capability_id}` answer —
+ * the FULL registry record incl. the backend module, the public API
+ * surface and the engines (fields the census projection omits). */
+export interface CapabilityDetailView extends CapabilityRow {
+  readonly backend_module: string;
+  readonly public_api: readonly string[];
+  readonly engines: readonly string[];
 }
 
 /** The parsed `GET /api/v1/capabilities` answer. */
@@ -168,4 +178,50 @@ export async function capabilities(): Promise<CapabilityCensusView> {
   return parseCapabilityCensus(raw, "capability census");
 }
 
-export const capabilitiesApi = { capabilities };
+function parseCapabilityDetail(
+  raw: unknown,
+  what: string,
+): CapabilityDetailView {
+  if (!isObject(raw)) {
+    // the route answers a null body for an unknown id — the honest
+    // typed refusal, never a silent empty row
+    throw new ApiSchemaError(
+      `${what}: the registry returned no record for this capability_id`,
+    );
+  }
+  for (const field of ["capability_id", "name", "backend_module"] as const) {
+    const value = raw[field];
+    if (typeof value !== "string" || value.length === 0) {
+      throw new ApiSchemaError(`${what}: row field ${field} is malformed`);
+    }
+  }
+  const id = raw["capability_id"] as string;
+  return {
+    capability_id: id,
+    name: raw["name"] as string,
+    backend_module: raw["backend_module"] as string,
+    public_api: parseStringList(raw["public_api"], `${what} ${id} public_api`),
+    card: raw["card"] as string,
+    workspace: raw["workspace"] as string,
+    status: parseStatus(raw["status"], `${what} row ${id}`),
+    tests: parseStringList(raw["tests"], `${what} row ${id} tests`),
+    optional_deps: parseStringList(
+      raw["optional_deps"],
+      `${what} row ${id} optional_deps`,
+    ),
+    engines: parseStringList(raw["engines"], `${what} row ${id} engines`),
+  };
+}
+
+/** `GET /api/v1/capabilities/{capability_id}` — one capability's
+ *  FULL registry record (backend module, public API, engines). */
+export async function capability(
+  capabilityId: string,
+): Promise<CapabilityDetailView> {
+  const raw = await api.get<unknown>(
+    `/api/v1/capabilities/${encodeURIComponent(capabilityId)}`,
+  );
+  return parseCapabilityDetail(raw, `capability detail ${capabilityId}`);
+}
+
+export const capabilitiesApi = { capabilities, capability };

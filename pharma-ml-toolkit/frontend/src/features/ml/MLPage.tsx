@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   ArrowDownToLine,
   Activity,
@@ -31,6 +39,8 @@ import {
 import { DistributionsLane } from "@/features/ml/DistributionsLane";
 import { CleaningSamplingLane } from "@/features/ml/CleaningSamplingLane";
 import { AlgorithmCatalogLane } from "@/features/ml/AlgorithmCatalogLane";
+import { FeatureSelectionLane } from "@/features/ml/FeatureSelectionLane";
+import { AdCatalogLane } from "@/features/ml/AdCatalogLane";
 import { RunLineage } from "@/components/runs/RunLineage";
 import { ModelRegistry } from "@/components/registry/ModelRegistry";
 import {
@@ -1595,6 +1605,14 @@ export function MLPage() {
   const [wfError, setWfError] = useState<string | null>(null);
   const [wfBusy, setWfBusy] = useState(false);
   const [wfLedgerBusy, setWfLedgerBusy] = useState(false);
+  // the r426 connect-up — the single-run detail drill-down (GET
+  // /api/v1/workflow/runs/{run_id}, the detail lane's first consumer)
+  const [wfDetailRunId, setWfDetailRunId] = useState<string | null>(null);
+  const [wfDetails, setWfDetails] = useState<
+    Readonly<Record<string, WorkflowRunRecordView>>
+  >({});
+  const [wfDetailBusyRunId, setWfDetailBusyRunId] = useState<string | null>(null);
+  const [wfDetailError, setWfDetailError] = useState<string | null>(null);
 
   // stage 11: semi-supervised learning (classification-only)
   const [ssMethod, setSsMethod] = useState<
@@ -3700,6 +3718,54 @@ export function MLPage() {
       setWfLedgerBusy(false);
     }
   }, []);
+
+  // the r426 connect-up — the ledger drill-down: the DETAIL lane's
+  // authoritative read (the full node records the summary row omits),
+  // cached per run_id so a re-expand never refetches
+  const toggleWorkflowRunDetail = useCallback(
+    async (runId: string) => {
+      if (wfDetailRunId === runId) {
+        setWfDetailRunId(null);
+        return;
+      }
+      setWfDetailRunId(runId);
+      if (wfDetails[runId] !== undefined) {
+        return;
+      }
+      setWfDetailError(null);
+      setWfDetailBusyRunId(runId);
+      try {
+        const detail = await mlApi.workflowRunDetail(runId);
+        setWfDetails((prev) => ({ ...prev, [runId]: detail }));
+        setWfDetailBusyRunId(null);
+      } catch (error) {
+        setWfDetailError(describeError(error));
+        setWfDetailBusyRunId(null);
+      }
+    },
+    [wfDetailRunId, wfDetails],
+  );
+
+  // the r426 connect-up — the ledger drill-down's cell renderer (the
+  // local narrows the Record index; a failed fetch never caches)
+  const wfDetailCell = (runId: string): ReactNode => {
+    const detail = wfDetails[runId];
+    if (wfDetailBusyRunId === runId && detail === undefined) {
+      return (
+        <p className="text-xs text-[var(--color-muted-foreground)]">
+          loading the run record…
+        </p>
+      );
+    }
+    if (detail === undefined) {
+      return wfDetailError !== null ? (
+        <p role="alert" className="text-xs text-red-600 dark:text-red-400">
+          {wfDetailError}
+        </p>
+      ) : null;
+    }
+    return <WorkflowRunDetailBlock run={detail} />;
+  };
 
   // stage 17 derived: the selected template + the step-title lookup
   // (the chain renders the registry's own titles, never invented ones)
@@ -6792,7 +6858,7 @@ export function MLPage() {
               <div className="mt-3">
                 <p className="text-xs font-medium text-[var(--color-foreground)]">
                   The execution history ({wfRuns.runs.length} runs —{" "}
-                  {wfRuns.note})
+                  {wfRuns.note}) — select a row for the full record
                 </p>
                 {wfRuns.runs.length > 0 ? (
                   <table className="mt-1 w-full text-xs">
@@ -6807,22 +6873,39 @@ export function MLPage() {
                     </thead>
                     <tbody>
                       {wfRuns.runs.map((row) => (
-                        <tr
-                          key={row.run_id}
-                          className="border-t border-[var(--color-border)]"
-                        >
-                          <td className="py-1 font-mono">{row.run_id}</td>
-                          <td className="font-mono">
-                            {row.workflow_name}
-                          </td>
-                          <td className="font-mono">{row.state}</td>
-                          <td className="font-mono">{row.seed}</td>
-                          <td className="font-mono">
-                            {Object.entries(row.node_counts)
-                              .map(([state, count]) => `${count} ${state.toLowerCase()}`)
-                              .join(" / ") || "—"}
-                          </td>
-                        </tr>
+                        <Fragment key={row.run_id}>
+                          <tr
+                            className="cursor-pointer border-t border-[var(--color-border)] hover:bg-[var(--color-accent)]/50"
+                            tabIndex={0}
+                            aria-label={`workflow run ${row.run_id}`}
+                            onClick={() => void toggleWorkflowRunDetail(row.run_id)}
+                            onKeyDown={(event) => {
+                              if (event.key === "Enter" || event.key === " ") {
+                                event.preventDefault();
+                                void toggleWorkflowRunDetail(row.run_id);
+                              }
+                            }}
+                          >
+                            <td className="py-1 font-mono">{row.run_id}</td>
+                            <td className="font-mono">
+                              {row.workflow_name}
+                            </td>
+                            <td className="font-mono">{row.state}</td>
+                            <td className="font-mono">{row.seed}</td>
+                            <td className="font-mono">
+                              {Object.entries(row.node_counts)
+                                .map(([state, count]) => `${count} ${state.toLowerCase()}`)
+                                .join(" / ") || "—"}
+                            </td>
+                          </tr>
+                          {wfDetailRunId === row.run_id ? (
+                            <tr className="border-t border-[var(--color-border)]">
+                              <td colSpan={5} className="px-2 py-2">
+                                {wfDetailCell(row.run_id)}
+                              </td>
+                            </tr>
+                          ) : null}
+                        </Fragment>
                       ))}
                     </tbody>
                   </table>
@@ -9464,6 +9547,18 @@ export function MLPage() {
         /api/v1/algorithms: the categorised model cards with the
         engine audit (native / external / reference). */}
       <AlgorithmCatalogLane />
+
+      {/* part25 Phase 3 (the r426 connect-up) — the leakage-safe
+        Top-K feature-selection lane over /api/v1/ml/feature-selection:
+        supervised methods select INSIDE each CV fold; unsupervised
+        methods never claim predictive relevance. */}
+      <FeatureSelectionLane selected={selected} />
+
+      {/* the r426 connect-up — the AD-method catalog lane over
+        /api/v1/applicability-domain/catalog: the four analyze lanes'
+        live registry answer (engines, defaults, result columns) the
+        AD cards' hardcoded pickers are checked against. */}
+      <AdCatalogLane />
     </div>
   );
 }
@@ -10847,6 +10942,69 @@ function ShapStrip({ result }: { result: ExplainResult }) {
           workflow (the ownership rule: this card, not the generic
           Visualization, owns the ml-tagged outputs) */}
       <WorkflowArtifactsCard workflow="ml" title="ML workflow artifacts" />
+    </div>
+  );
+}
+
+/** The r426 connect-up — the ledger drill-down's full run record:
+ *  the reproducibility block, the per-node table (state, duration,
+ *  artifacts, the honest error/skip carries) — the fields the ledger
+ *  summary row never carries. */
+function WorkflowRunDetailBlock({ run }: { run: WorkflowRunRecordView }) {
+  return (
+    <div className="rounded-md border border-[var(--color-border)] bg-[var(--color-muted)]/30 p-3">
+      <p className="text-xs font-medium text-[var(--color-foreground)]">
+        {run.workflow_name} · {run.state} · seed {run.seed} · spec digest{" "}
+        <span className="font-mono">{run.spec_digest.slice(0, 16)}…</span>
+      </p>
+      <p className="mt-0.5 text-[11px] text-[var(--color-muted-foreground)]">
+        toolkit {run.reproducibility.toolkit_version} · python{" "}
+        {run.reproducibility.python} ({run.reproducibility.implementation}) ·{" "}
+        {run.reproducibility.platform} · {run.started_at}
+        {run.completed_at ? ` → ${run.completed_at}` : ""}
+      </p>
+      <div className="mt-2 overflow-x-auto">
+        <table className="w-full text-left text-[11px]" aria-label="The run's node records">
+          <thead className="text-[var(--color-muted-foreground)]">
+            <tr>
+              <th scope="col" className="py-1 font-normal">node</th>
+              <th scope="col" className="font-normal">step</th>
+              <th scope="col" className="font-normal">state</th>
+              <th scope="col" className="font-normal">duration</th>
+              <th scope="col" className="font-normal">artifacts</th>
+              <th scope="col" className="font-normal">error / skip</th>
+            </tr>
+          </thead>
+          <tbody>
+            {run.nodes.map((node) => (
+              <tr key={node.node_id} className="border-t border-[var(--color-border)] align-top">
+                <td className="py-1 font-mono">{node.node_id}</td>
+                <td className="font-mono">{node.step_id}</td>
+                <td className="font-mono">{node.state}</td>
+                <td className="font-mono">
+                  {node.duration_ms === null ? "—" : `${node.duration_ms} ms`}
+                </td>
+                <td className="font-mono">
+                  {node.artifacts.length > 0
+                    ? node.artifacts
+                        .map((a) => `${a.kind}:${a.port}`)
+                        .join(", ")
+                    : "—"}
+                </td>
+                <td className="text-[var(--color-muted-foreground)]">
+                  {node.error !== null ? (
+                    <span className="text-red-600 dark:text-red-400">{node.error}</span>
+                  ) : node.skipped_reason !== null ? (
+                    node.skipped_reason
+                  ) : (
+                    "—"
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

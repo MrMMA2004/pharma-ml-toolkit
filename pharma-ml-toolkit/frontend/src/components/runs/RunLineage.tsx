@@ -27,7 +27,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { History, LoaderCircle, RotateCw } from "lucide-react";
+import { Cpu, History, LoaderCircle, RotateCw, Scale } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BulkActionBar, type BulkResults } from "@/components/datasets/BulkActionBar";
 import {
@@ -39,10 +39,18 @@ import {
 } from "@/components/ui/card";
 import { runsApi } from "@/services/runs/client";
 import type {
+  RunComparisonView,
+  RunEnvironmentCard,
+} from "@/services/runs/client";
+import type {
   ExperimentRun,
   RunStatus,
   RunSummary,
 } from "@/services/runs/types";
+
+/** The G-7 route's own bound (runs.py's MAX_COMPARE_RUNS) — mirrored
+ *  once beside the card so the doomed request is never fired. */
+const MAX_COMPARE_RUNS = 8;
 
 function describeError(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -279,6 +287,82 @@ function RunDetail({ run }: { run: ExperimentRun }) {
   );
 }
 
+/** The G-9 environment card — provenance FROM the stored record, with
+ *  the honest nulls named (blocks the stored snapshot predates stay
+ *  null; the card never re-samples the live machine). */
+function RunEnvironmentCardView({ card }: { card: RunEnvironmentCard }) {
+  const packages = card.packages
+    ? Object.entries(card.packages)
+        .map(([name, version]) => `${name} ${version ?? "—"}`)
+        .join(" · ")
+    : null;
+  const numeric = card.numeric_environment
+    ? Object.entries(card.numeric_environment)
+        .filter(([, value]) => value !== null && value !== undefined)
+        .map(([name, value]) => `${name}=${value}`)
+        .join(" · ")
+    : null;
+  return (
+    <dl className="mt-2 grid grid-cols-1 gap-x-4 gap-y-1.5 text-[11px] sm:grid-cols-2">
+      <div>
+        <dt className="text-[var(--color-muted-foreground)]">schema</dt>
+        <dd className="font-mono">{card.schema || "—"}</dd>
+      </div>
+      <div>
+        <dt className="text-[var(--color-muted-foreground)]">app version</dt>
+        <dd className="font-mono">{card.app_version ?? "— (not captured)"}</dd>
+      </div>
+      <div>
+        <dt className="text-[var(--color-muted-foreground)]">python</dt>
+        <dd className="font-mono">{card.python_version ?? "— (not captured)"}</dd>
+      </div>
+      <div>
+        <dt className="text-[var(--color-muted-foreground)]">platform</dt>
+        <dd className="font-mono">
+          {card.platform_string ?? "—"}
+          {card.machine ? ` (${card.machine})` : ""}
+        </dd>
+      </div>
+      <div>
+        <dt className="text-[var(--color-muted-foreground)]">seed</dt>
+        <dd className="font-mono">{card.seed ?? "—"}</dd>
+      </div>
+      <div>
+        <dt className="text-[var(--color-muted-foreground)]">config hash</dt>
+        <dd className="break-all font-mono">
+          {card.config_hash ? `${card.config_hash.slice(0, 24)}…` : "—"}
+        </dd>
+      </div>
+      <div className="sm:col-span-2">
+        <dt className="text-[var(--color-muted-foreground)]">packages</dt>
+        <dd className="break-all font-mono">{packages ?? "— (not captured)"}</dd>
+      </div>
+      {numeric !== null ? (
+        <div className="sm:col-span-2">
+          <dt className="text-[var(--color-muted-foreground)]">
+            numeric environment
+          </dt>
+          <dd className="break-all font-mono">{numeric}</dd>
+        </div>
+      ) : null}
+      <div className="sm:col-span-2">
+        <dt className="text-[var(--color-muted-foreground)]">collected</dt>
+        <dd className="font-mono">
+          {card.collected_at?.slice(0, 19).replace("T", " ") ?? "—"}
+        </dd>
+      </div>
+      {card.derived_nulls !== null ? (
+        <div className="sm:col-span-2">
+          <dt className="text-[var(--color-muted-foreground)]">honest nulls</dt>
+          <dd className="text-[var(--color-muted-foreground)]">
+            {card.derived_nulls}
+          </dd>
+        </div>
+      ) : null}
+    </dl>
+  );
+}
+
 export interface RunLineageProps {
   /** Extra classes for the root card (the host stage positions it). */
   readonly className?: string;
@@ -302,6 +386,18 @@ export function RunLineage({ className }: RunLineageProps) {
   const [trash, setTrash] = useState<readonly RunSummary[]>([]);
   const [trashSelected, setTrashSelected] = useState<readonly string[]>([]);
   const [trashMode, setTrashMode] = useState<"restore" | "purge">("restore");
+  // part24 G-7 (the r426 connect-up) — the cross-workflow comparison
+  // over the SAME bulk selection the lifecycle bar uses
+  const [comparison, setComparison] = useState<RunComparisonView | null>(null);
+  const [compareBusy, setCompareBusy] = useState(false);
+  const [compareError, setCompareError] = useState<string | null>(null);
+  // part24 G-9 (the r426 connect-up) — the per-run environment card
+  // (provenance read FROM the stored record, cached per run_id)
+  const [envCards, setEnvCards] = useState<
+    Readonly<Record<string, RunEnvironmentCard>>
+  >({});
+  const [envCardBusyRunId, setEnvCardBusyRunId] = useState<string | null>(null);
+  const [envCardError, setEnvCardError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     setBusy(true);
@@ -364,6 +460,43 @@ export function RunLineage({ className }: RunLineageProps) {
       prev.includes(runId) ? prev.filter((id) => id !== runId) : [...prev, runId],
     );
   }, []);
+
+  // part24 G-7 — the compatibility-gated comparison over the selected
+  // runs (the backend refuses heterogeneous schemas with the dimension
+  // named; the honest 422 surfaces verbatim, never coerced)
+  const runComparison = useCallback(async () => {
+    if (bulkSelected.length < 2 || bulkSelected.length > MAX_COMPARE_RUNS) {
+      return;
+    }
+    setCompareBusy(true);
+    setCompareError(null);
+    setComparison(null);
+    try {
+      setComparison(await runsApi.compare(bulkSelected));
+    } catch (err) {
+      setCompareError(describeError(err));
+    } finally {
+      setCompareBusy(false);
+    }
+  }, [bulkSelected]);
+
+  // part24 G-9 — the environment card for one run (read FROM the
+  // stored record; cached per run_id so a re-expand never refetches)
+  const readEnvironmentCard = useCallback(async (runId: string) => {
+    if (envCards[runId] !== undefined) {
+      return;
+    }
+    setEnvCardError(null);
+    setEnvCardBusyRunId(runId);
+    try {
+      const answer = await runsApi.environmentCard(runId);
+      setEnvCards((prev) => ({ ...prev, [runId]: answer.card }));
+      setEnvCardBusyRunId(null);
+    } catch (err) {
+      setEnvCardError(describeError(err));
+      setEnvCardBusyRunId(null);
+    }
+  }, [envCards]);
 
   const confirmBulk = useCallback(
     async (action: "delete" | "restore" | "purge") => {
@@ -430,7 +563,45 @@ export function RunLineage({ className }: RunLineageProps) {
       }
       return null;
     }
-    return <RunDetail run={detail} />;
+    return (
+      <div>
+        <RunDetail run={detail} />
+        {/* part24 G-9 (the r426 connect-up) — the environment card lane */}
+        <div className="mt-3 rounded-lg border border-[var(--color-border)] p-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <Cpu aria-hidden className="h-3.5 w-3.5 text-[var(--color-primary)]" />
+            <p className="text-xs font-medium text-[var(--color-foreground)]">
+              The G-9 environment card
+            </p>
+            <Button
+              size="sm"
+              variant="outline"
+              className="ml-auto h-6 px-2"
+              disabled={envCardBusyRunId !== null || envCards[runId] !== undefined}
+              aria-label={`Read the environment card for run ${runId}`}
+              onClick={() => void readEnvironmentCard(runId)}
+            >
+              {envCardBusyRunId === runId ? "Reading…" : "Read the card"}
+            </Button>
+          </div>
+          <p className="mt-1 text-[11px] text-[var(--color-muted-foreground)]">
+            GET /api/v1/runs/&#123;run_id&#125;/environment-card — provenance built
+            FROM the stored record (the environment captured at training
+            time, the seed, the hashed configuration echo): a card read
+            years later describes the RUN&rsquo;s environment, not the
+            reader&rsquo;s.
+          </p>
+          {envCardError !== null ? (
+            <div className="mt-2">
+              <ErrorBanner message={envCardError} />
+            </div>
+          ) : null}
+          {envCards[runId] !== undefined ? (
+            <RunEnvironmentCardView card={envCards[runId]} />
+          ) : null}
+        </div>
+      </div>
+    );
   };
 
   return (
@@ -483,6 +654,103 @@ export function RunLineage({ className }: RunLineageProps) {
           {bulkError !== null ? (
             <div className="mt-2">
               <ErrorBanner message={bulkError} />
+            </div>
+          ) : null}
+          {/* part24 G-7 (the r426 connect-up) — the comparison over the
+              same selection: 2..8 completed ml.train runs over the same
+              dataset/task/metric, else the backend names the dimension */}
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <Scale aria-hidden className="h-3.5 w-3.5 text-[var(--color-primary)]" />
+            <p className="text-xs text-[var(--color-muted-foreground)]">
+              Compare the selected ({bulkSelected.length}/8) — the G-7
+              cross-workflow comparison
+            </p>
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-6 px-2"
+              disabled={
+                compareBusy ||
+                bulkSelected.length < 2 ||
+                bulkSelected.length > MAX_COMPARE_RUNS
+              }
+              aria-label="Compare the selected runs through the G-7 lane"
+              onClick={() => void runComparison()}
+            >
+              {compareBusy ? "Comparing…" : "Compare the selected"}
+            </Button>
+          </div>
+          {compareError !== null ? (
+            <div className="mt-2">
+              <ErrorBanner message={compareError} />
+            </div>
+          ) : null}
+          {comparison !== null ? (
+            <div className="mt-2 rounded-lg border border-[var(--color-border)] p-3">
+              <p className="text-xs font-medium text-[var(--color-foreground)]">
+                {comparison.schema} — {comparison.runs.length} runs · task{" "}
+                {comparison.task ?? "—"} · metric{" "}
+                {comparison.primary_metric ?? "—"}
+              </p>
+              <p className="mt-0.5 text-[11px] text-[var(--color-muted-foreground)]">
+                dataset {comparison.dataset_id ?? "—"}
+                {comparison.dataset_shape
+                  ? ` (${comparison.dataset_shape.join("×")})`
+                  : ""}
+                {comparison.dataset_target
+                  ? ` · target ${comparison.dataset_target}`
+                  : ""}{" "}
+                · {comparison.metric_semantics}
+              </p>
+              <div className="mt-2 overflow-x-auto">
+                <table
+                  className="w-full text-left text-[11px]"
+                  aria-label="The G-7 run comparison"
+                >
+                  <thead className="text-[var(--color-muted-foreground)]">
+                    <tr>
+                      <th scope="col" className="py-1 font-normal">run</th>
+                      <th scope="col" className="font-normal">model</th>
+                      <th scope="col" className="font-normal">cv mean ± std</th>
+                      <th scope="col" className="font-normal">seed</th>
+                      <th scope="col" className="font-normal">tuned</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {comparison.runs.map((row) => (
+                      <tr
+                        key={row.run_id ?? "?"}
+                        className="border-t border-[var(--color-border)]"
+                      >
+                        <td className="py-1 font-mono">
+                          {row.run_id}
+                          {comparison.best_run_id !== null &&
+                          row.run_id === comparison.best_run_id ? (
+                            <span className="ml-1 rounded-full bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+                              best cv mean
+                            </span>
+                          ) : null}
+                        </td>
+                        <td className="font-mono">{row.model_name ?? "—"}</td>
+                        <td className="font-mono">
+                          {row.cv_mean === null
+                            ? "—"
+                            : `${row.cv_mean.toFixed(4)}${
+                                row.cv_std === null ? "" : ` ± ${row.cv_std.toFixed(4)}`
+                              }`}
+                        </td>
+                        <td className="font-mono">{row.random_seed ?? "—"}</td>
+                        <td className="font-mono">
+                          {row.tuned === null ? "—" : row.tuned ? "yes" : "no"}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p className="mt-2 text-[11px] text-[var(--color-muted-foreground)]">
+                {comparison.notice}
+              </p>
             </div>
           ) : null}
         </div>

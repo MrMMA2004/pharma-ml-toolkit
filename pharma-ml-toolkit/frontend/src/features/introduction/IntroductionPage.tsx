@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { AuditTrailCard } from "@/components/system/AuditTrailCard";
 import { CapabilityCensusCard } from "@/components/system/CapabilityCensusCard";
 import { DemoDataSection } from "@/components/demo/DemoDataSection";
 import { DatabasePreferences } from "@/components/system/DatabasePreferences";
@@ -215,6 +216,12 @@ export function IntroductionPage() {
           authoritative result + cancellation routes (the JobRunCard
           per-workflow lane was never this surface) */}
       <JobCenterCard />
+
+      {/* part25 Phase 8/9 + the r426 connect-up: the audit-trail
+          browser — the append-only ledger's own read lane (GET
+          /api/v1/audit), filterable by subject and event type,
+          newest first, bounded; read-only by construction */}
+      <AuditTrailCard />
 
       {/* part16 §15.5 (Phase 12): the diagnostics/recovery surface —
           dependency + scientific-tool availability, storage health,

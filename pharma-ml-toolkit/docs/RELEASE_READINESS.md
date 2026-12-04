@@ -562,3 +562,74 @@ deep-scan slot stands.
   hardened (`--out`/`--round`, the section-numbering defect fixed); the
   v1.2.291 zip re-shipped same-version across the six homes + offsite
   (digest in the worklog R425 entry — never inside its own container).
+
+## Round 426 addendum (2026-12-05, the 219th recorded run) — the uninstaller-matrix leg-D3 find and the Cancel-default restore
+
+- **The find**: the Uninstaller Matrix run at HEAD `c0038370` (run
+  `47392235718`) failed **leg D3** ("confirming the warning must purge
+  the owned home") while legs A/B/C and D1/D2 passed. Root cause: the
+  r424 removal of `MB_DEFBUTTON2` — made on the wrong belief that NSIS's
+  MessageBox has no default-button modeflag family — left the
+  interactive warning's focused default on **OK, the destructive
+  button**, so the D3 SendKeys navigation written for the designed
+  Cancel-default dialog (TAB to OK, ENTER) actually landed on Cancel and
+  the purge never fired. The silent lane (leg B) stayed green because the
+  fire-6 belt and `/SD IDCANCEL` govern silent runs; only the interactive
+  focus was wrong.
+- **The correction**: the symbolic `MB_DEFBUTTON2` modeflag is part of
+  NSIS's documented MessageBox surface (official Reference lists
+  `MB_DEFBUTTON1..4`; makensis 3.11 compiles it — verified locally and by
+  the `hook-check.nsi` harness gate, rc=0). The hook restores
+  `MB_OKCANCEL|MB_ICONEXCLAMATION|MB_DEFBUTTON2`: Cancel is the focused
+  default interactively, `/SD IDCANCEL` keeps the silent default, the
+  purge still fires only on explicit OK. The validator
+  (`tools/validate_uninstaller_hooks.py`) now **requires** the flag; the
+  policy doc carries the full dated correction arc (r419 draft defects →
+  r424 over-removal → r426 restore).
+- **Release standing**: the published v1.2.291 EXE/MSI predate this fix —
+  the restore rides the NEXT release fire; no re-tag, no re-dispatch for
+  this round (the same-version precedent). The v1.2.291 zip re-ships
+  same-version across the six homes + offsite (digest in the worklog R426
+  entry — never inside its own container). The pen-test dispatch
+  `47342443046` remains **in flight = untested** through this close-out
+  (every concluded dispatch cancelled = NOT TESTED stands).
+
+## Round 426 addendum, continued (2026-12-05) — the thirteen BACKEND-ONLY lanes connected (230/230 CONNECTED)
+
+- **The standing directive**: "start implementing the backend-only items
+  in BACKEND_FRONTEND_CONNECTION_AUDIT_R424.md" — every one of the 13
+  operations the R424/R425 audits classified backend-only (backend +
+  api tests shipped, no SPA caller) gained its typed client function,
+  its real UI consumer and its tests this round. The auditor's own
+  one-by-one ledger at the round's tree:
+  **223 paths / 230 operations / 167 schemas / 263 call sites —
+  230 CONNECTED, 0 backend-only, 0 contract gaps, 0 orphans,
+  contract parity holds** (`tools/connection_audit.py --check` rc=0;
+  the fresh from-the-beginning report ships as
+  `docs/QA/BACKEND_FRONTEND_CONNECTION_AUDIT_R426.md`).
+- **The lanes**: amr organism detail (drill-down), breakpoint provider
+  registry (card), surveillance import (card — the part24 honest-queue
+  item), taxonomy-import history (card); ml report (per-model PDF
+  action in the registry, digest-verified download), feature-selection
+  (the part25 Phase-3 leakage-safe Top-K lane), AD-method catalog (the
+  four analyze lanes' live registry answer); workflow run detail (the
+  ledger drill-down); database single-preference read (the per-row
+  verify/read-back); runs environment-card (the G-9 provenance read in
+  the lineage drill-down) + run comparison (the G-7 bar over the bulk
+  selection); capability detail (the census drill-down); the audit
+  trail browser (GET /audit — the append-only ledger's filterable read
+  lane, Introduction system area).
+- **The gates**: the regression pin moved 13 → 0 with the thirteen new
+  CONNECTED spot-pins (a lane silently losing its SPA consumer now
+  fails the suite); the auditor's classification table is emptied with
+  the dated note (the UNCLASSIFIED gate stays armed for any future
+  backend-only lane); the frontend typecheck clean; 69 new/updated
+  frontend tests green (the eleven connect-up suites) beside the 68
+  existing affected suites re-run green; ruff introduces zero new
+  findings. Frontend-only delta: no backend route moved, the committed
+  `contracts/openapi.json` unchanged, `tests/api` untouched.
+- **Release standing (unchanged)**: same-version re-ship of the
+  v1.2.291 zip across the six homes + offsite (digest in the worklog
+  R426 entry); signing BLOCKED and the clean-machine lanes NOT TESTED
+  stand; the pen-test dispatch `47342443046` remains **in flight =
+  untested** through this close-out.

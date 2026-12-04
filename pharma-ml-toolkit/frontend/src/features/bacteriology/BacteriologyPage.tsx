@@ -30,6 +30,7 @@ import {
   Database,
   FileDown,
   FlaskConical,
+  History,
   LineChart,
   Microscope,
   Search,
@@ -44,11 +45,14 @@ import type {
   AmrStatusView,
   AntimicrobialView,
   AntibiogramRowView,
+  BreakpointProvidersView,
+  SurveillanceImportView,
+  TaxonomyImportsHistoryView,
+  TaxonomyImportView,
   IsolateView,
   InterpretationView,
   OrganismView,
   ResistanceCallView,
-  TaxonomyImportView,
   WorkspaceAuditView,
 } from "@/services/amr/client";
 
@@ -352,6 +356,11 @@ function OrganismsStage() {
   const [query, setQuery] = useState("");
   const [rows, setRows] = useState<OrganismView[] | null>(null);
   const [error, setError] = useState("");
+  // the r426 detail drill-down (the DETAIL lane's consumer)
+  const [detailTaxId, setDetailTaxId] = useState("");
+  const [detail, setDetail] = useState<OrganismView | null>(null);
+  const [detailBusy, setDetailBusy] = useState(false);
+  const [detailError, setDetailError] = useState("");
 
   const load = useCallback(
     (q: string) => {
@@ -367,6 +376,24 @@ function OrganismsStage() {
   useEffect(() => {
     load("");
   }, [load]);
+
+  const fetchDetail = () => {
+    const taxId = Number(detailTaxId.trim());
+    if (!Number.isInteger(taxId) || taxId <= 0) {
+      setDetailError("name a numeric NCBI TaxID first (the rows above carry them)");
+      return;
+    }
+    setDetailBusy(true);
+    setDetailError("");
+    setDetail(null);
+    amrApi
+      .organismDetail(taxId)
+      .then(setDetail)
+      .catch((e: unknown) =>
+        setDetailError(e instanceof Error ? e.message : String(e)),
+      )
+      .finally(() => setDetailBusy(false));
+  };
 
   return (
     <Card>
@@ -442,7 +469,104 @@ function OrganismsStage() {
           data-driven import lane below re-verifies against NCBI
           Taxonomy / BacDive extracts. Not an exhaustive taxonomy.
         </p>
+        {/* the r426 detail drill-down — the single-organism detail lane */}
+        <div className="rounded-lg border border-[var(--color-border)] p-4">
+          <p className="text-sm font-medium text-[var(--color-foreground)]">
+            Read one organism&rsquo;s record (the detail lane)
+          </p>
+          <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
+            GET /api/v1/amr/organisms/&#123;tax_id&#125; — the authoritative
+            single-organism read: the full lineage (family / genus /
+            species), the morphology and oxygen metadata, the synonyms,
+            the WHO BPPL tier with its context, and the provenance block
+            (provider, license, attribution, checksum).
+          </p>
+          <form
+            className="mt-3 flex flex-wrap gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              fetchDetail();
+            }}
+          >
+            <label className="sr-only" htmlFor="organism-detail-taxid">
+              The NCBI TaxID to read
+            </label>
+            <input
+              id="organism-detail-taxid"
+              value={detailTaxId}
+              onChange={(e) => setDetailTaxId(e.target.value)}
+              placeholder="e.g. 1280 (Staphylococcus aureus)"
+              className="min-w-0 flex-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2 font-mono text-xs text-[var(--color-foreground)] placeholder:text-[var(--color-muted-foreground)]"
+            />
+            <Button type="submit" size="sm" disabled={detailBusy}>
+              {detailBusy ? "Reading…" : "Read the detail lane"}
+            </Button>
+          </form>
+          {detailError && (
+            <p
+              role="alert"
+              className="mt-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] p-3 text-xs text-[var(--color-foreground)]"
+            >
+              {detailError}
+            </p>
+          )}
+          {detail && (
+            <dl className="mt-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
+              <div className="col-span-2 rounded-lg border border-[var(--color-border)] p-2 sm:col-span-3">
+                <dt className="text-[var(--color-muted-foreground)]">scientific name</dt>
+                <dd className="font-medium italic">{detail.scientific_name}</dd>
+              </div>
+              <div className="rounded-lg border border-[var(--color-border)] p-2">
+                <dt className="text-[var(--color-muted-foreground)]">tax_id</dt>
+                <dd className="font-mono">{detail.tax_id}</dd>
+              </div>
+              <div className="rounded-lg border border-[var(--color-border)] p-2">
+                <dt className="text-[var(--color-muted-foreground)]">family / genus / species</dt>
+                <dd className="font-mono">
+                  {detail.family} / {detail.genus} / {detail.species}
+                </dd>
+              </div>
+              <div className="rounded-lg border border-[var(--color-border)] p-2">
+                <dt className="text-[var(--color-muted-foreground)]">gram · oxygen · morphology</dt>
+                <dd className="font-mono">
+                  {detail.gram_stain} · {detail.oxygen_requirement} ·{" "}
+                  {detail.morphology}
+                </dd>
+              </div>
+              <div className="rounded-lg border border-[var(--color-border)] p-2">
+                <dt className="text-[var(--color-muted-foreground)]">WHO BPPL tier</dt>
+                <dd>
+                  {detail.bppl_tier}
+                  {detail.bppl_context ? (
+                    <span className="block text-[11px] text-[var(--color-muted-foreground)]">
+                      {detail.bppl_context}
+                    </span>
+                  ) : null}
+                </dd>
+              </div>
+              <div className="rounded-lg border border-[var(--color-border)] p-2">
+                <dt className="text-[var(--color-muted-foreground)]">synonyms</dt>
+                <dd>{detail.synonyms.length > 0 ? detail.synonyms.join(", ") : "—"}</dd>
+              </div>
+              <div className="rounded-lg border border-[var(--color-border)] p-2">
+                <dt className="text-[var(--color-muted-foreground)]">taxonomy source</dt>
+                <dd className="font-mono">{detail.taxonomy_source}</dd>
+              </div>
+              <div className="col-span-2 rounded-lg border border-[var(--color-border)] p-2 sm:col-span-3">
+                <dt className="text-[var(--color-muted-foreground)]">provenance</dt>
+                <dd className="text-[11px]">
+                  {detail.provenance.provider} {detail.provenance.version}{" "}
+                  ({detail.provenance.license}) — {detail.provenance.attribution}{" "}
+                  {detail.provenance.synthetic_demo
+                    ? "· synthetic demo row"
+                    : "· licensed import"}
+                </dd>
+              </div>
+            </dl>
+          )}
+        </div>
         <TaxonomyImportCard />
+        <TaxonomyImportsHistoryCard />
       </CardContent>
     </Card>
   );
@@ -690,6 +814,9 @@ function AstStage() {
           </p>
         </CardContent>
       </Card>
+      {/* the r426 connect-up — the versioned provider registry card
+          (GET /api/v1/amr/breakpoints/providers' first SPA consumer) */}
+      <BreakpointProvidersCard />
     </div>
   );
 }
@@ -887,51 +1014,57 @@ function EpidemiologyStage() {
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <LineChart aria-hidden className="h-5 w-5 text-[var(--color-primary)]" />
-        <CardTitle className="text-base">Antibiogram (cohort epidemiology)</CardTitle>
-        <CardDescription>
-          Cohort aggregate with the first-isolate policy stated, Wilson
-          95% confidence intervals on the susceptible proportion and the
-          small-cell rule. Proportions are among TESTED isolates only —
-          not prevalence, not incidence.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="grid gap-4">
-        <Button size="sm" onClick={run} disabled={busy} className="self-start">
-          {busy ? "Building…" : "Build the antibiogram (demo cohort, min denominator 1)"}
-        </Button>
-        {error && <ErrorSurface error={error} retry={run} />}
-        {data && (
-          <>
-            <p className="text-sm text-[var(--color-muted-foreground)]">
-              {data.n_isolates_first_policy} of {data.n_isolates_total} isolates
-              included — {data.methodology.first_isolate_policy}
-            </p>
-            <DataTable
-              caption="Antibiogram rows"
-              headers={["Organism", "Agent", "n tested", "S (n)", "S %", "Wilson 95% CI"]}
-              rows={data.rows.map((r) => [
-                r.organism,
-                r.antimicrobial,
-                String(r.n_tested),
-                String(r.n_susceptible),
-                r.suppressed ? (
-                  <em key="s" className="text-[var(--color-muted-foreground)]">
-                    suppressed (n &lt; min denominator)
-                  </em>
-                ) : (
-                  `${(r.proportion_susceptible * 100).toFixed(1)}%`
-                ),
-                r.suppressed ? "—" : `${(r.ci_low * 100).toFixed(1)}–${(r.ci_high * 100).toFixed(1)}%`,
-              ])}
-              empty="No tested organism × agent cells in the current session."
-            />
-          </>
-        )}
-      </CardContent>
-    </Card>
+    <div className="grid gap-4">
+      <Card>
+        <CardHeader>
+          <LineChart aria-hidden className="h-5 w-5 text-[var(--color-primary)]" />
+          <CardTitle className="text-base">Antibiogram (cohort epidemiology)</CardTitle>
+          <CardDescription>
+            Cohort aggregate with the first-isolate policy stated, Wilson
+            95% confidence intervals on the susceptible proportion and the
+            small-cell rule. Proportions are among TESTED isolates only —
+            not prevalence, not incidence.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-4">
+          <Button size="sm" onClick={run} disabled={busy} className="self-start">
+            {busy ? "Building…" : "Build the antibiogram (demo cohort, min denominator 1)"}
+          </Button>
+          {error && <ErrorSurface error={error} retry={run} />}
+          {data && (
+            <>
+              <p className="text-sm text-[var(--color-muted-foreground)]">
+                {data.n_isolates_first_policy} of {data.n_isolates_total} isolates
+                included — {data.methodology.first_isolate_policy}
+              </p>
+              <DataTable
+                caption="Antibiogram rows"
+                headers={["Organism", "Agent", "n tested", "S (n)", "S %", "Wilson 95% CI"]}
+                rows={data.rows.map((r) => [
+                  r.organism,
+                  r.antimicrobial,
+                  String(r.n_tested),
+                  String(r.n_susceptible),
+                  r.suppressed ? (
+                    <em key="s" className="text-[var(--color-muted-foreground)]">
+                      suppressed (n &lt; min denominator)
+                    </em>
+                  ) : (
+                    `${(r.proportion_susceptible * 100).toFixed(1)}%`
+                  ),
+                  r.suppressed ? "—" : `${(r.ci_low * 100).toFixed(1)}–${(r.ci_high * 100).toFixed(1)}%`,
+                ])}
+                empty="No tested organism × agent cells in the current session."
+              />
+            </>
+          )}
+        </CardContent>
+      </Card>
+      {/* the r426 connect-up — the GLASS/EARS-Net-shaped surveillance
+          import card (POST /api/v1/amr/surveillance/import's first SPA
+          consumer; the part24 honest queue item) */}
+      <SurveillanceImportCard />
+    </div>
   );
 }
 
@@ -1456,6 +1589,279 @@ function TaxonomyImportCard() {
             </div>
           )}
         </dl>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// The r426 connect-up cards — the three AMR backend-only lanes' first
+// SPA consumers (the part24 honest-queue items the R424 audit
+// classified: the providers registry, the surveillance import, the
+// taxonomy-import history)
+// ---------------------------------------------------------------------------
+
+/** The versioned breakpoint-provider registry card —
+ * `GET /api/v1/amr/breakpoints/providers`: every loaded table with
+ *  its version, row counts (with the synthetic-demo share named),
+ *  its effective window and its provenance block, beside the license
+ *  note that keeps the demo/licensed split honest. */
+function BreakpointProvidersCard() {
+  const [data, setData] = useState<BreakpointProvidersView | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const load = () => {
+    setBusy(true);
+    setError("");
+    amrApi
+      .breakpointProviders()
+      .then(setData)
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
+      .finally(() => setBusy(false));
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <Atom aria-hidden className="h-5 w-5 text-[var(--color-primary)]" />
+        <CardTitle className="text-base">
+          Breakpoint provider registry (versioned)
+        </CardTitle>
+        <CardDescription>
+          The loaded provider tables the interpretation lane matches
+          against — every table&rsquo;s version, its row counts with the
+          synthetic-demo share named, its effective window and its
+          provenance block (provider, license, attribution, checksum).
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="grid gap-4">
+        <Button size="sm" onClick={load} disabled={busy} className="self-start">
+          {busy ? "Reading…" : "Read the provider registry"}
+        </Button>
+        {error && <ErrorSurface error={error} retry={load} />}
+        {data && (
+          <>
+            <DataTable
+              caption="Provider tables"
+              headers={["Provider", "Version", "Rows (demo)", "Effective window", "License"]}
+              rows={data.tables.map((t) => [
+                <span key="p" className="font-medium">{t.provider}</span>,
+                t.version,
+                `${t.rows} (${t.synthetic_demo_rows} demo)`,
+                `${t.effective_from} → ${t.effective_to ?? "open"}`,
+                <span key="l" className="text-xs">
+                  {t.provenance.license}
+                  <span className="block text-[11px] text-[var(--color-muted-foreground)]">
+                    {t.provenance.attribution}
+                  </span>
+                </span>,
+              ])}
+              empty="No provider tables loaded."
+            />
+            <p className="text-xs text-[var(--color-muted-foreground)]">
+              {data.license_note}
+            </p>
+          </>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+/** The GLASS/EARS-Net-shaped surveillance import card —
+ * `POST /api/v1/amr/surveillance/import`: the documented aggregate
+ *  CSV contract, the ORIGINAL aggregation level preserved, no
+ *  incidence derived (the honest summary names the boundaries). */
+const SURVEILLANCE_SAMPLE = `source,region,period,organism,antimicrobial,n_isolates_tested,n_nonsusceptible,proportion_nonsusceptible,denominator_note,aggregation_level
+GLASS-demo,EMR-North,2023,Escherichia coli,ciprofloxacin,120,66,,laboratory sentinel only (not population-based),country-year
+GLASS-demo,EMR-South,2023,Klebsiella pneumoniae,meropenem,80,8,,convenience sample (not population-based),country-year`;
+
+function SurveillanceImportCard() {
+  const [csvText, setCsvText] = useState("");
+  const [result, setResult] = useState<SurveillanceImportView | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const run = () => {
+    if (!csvText.trim()) {
+      setError("paste the aggregate surveillance CSV first (the documented column contract below)");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    amrApi
+      .importSurveillance(csvText)
+      .then(setResult)
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
+      .finally(() => setBusy(false));
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <LineChart aria-hidden className="h-5 w-5 text-[var(--color-primary)]" />
+        <CardTitle className="text-base">
+          Surveillance data import (GLASS / EARS-Net shaped)
+        </CardTitle>
+        <CardDescription>
+          The documented aggregate CSV contract — source, region,
+          period, organism, antimicrobial, n_isolates_tested, then the
+          optional n_nonsusceptible / proportion_nonsusceptible,
+          denominator_note and aggregation_level. The ORIGINAL
+          aggregation level is preserved; no incidence is derived
+          (these are proportions/counts as reported, never a
+          population rate).
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="grid gap-4">
+        <div>
+          <label htmlFor="surveillance-csv" className="sr-only">
+            The aggregate surveillance CSV
+          </label>
+          <textarea
+            id="surveillance-csv"
+            value={csvText}
+            onChange={(e) => setCsvText(e.target.value)}
+            rows={6}
+            placeholder={SURVEILLANCE_SAMPLE}
+            className="w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2 font-mono text-xs text-[var(--color-foreground)]"
+          />
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" onClick={run} disabled={busy}>
+            {busy ? "Importing…" : "Import the surveillance CSV"}
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setCsvText(SURVEILLANCE_SAMPLE)}
+            disabled={busy}
+          >
+            Paste the documented sample
+          </Button>
+        </div>
+        {error && <ErrorSurface error={error} retry={run} />}
+        {result && (
+          <>
+            <p className="text-sm text-[var(--color-muted-foreground)]">
+              {result.summary.records} record(s) imported — sources{" "}
+              {result.summary.sources.join(", ") || "—"} · regions{" "}
+              {result.summary.regions.join(", ") || "—"} · periods{" "}
+              {result.summary.periods.join(", ") || "—"} · aggregation{" "}
+              {result.summary.aggregation_levels.join(", ") || "—"}
+            </p>
+            <DataTable
+              caption="Imported surveillance records"
+              headers={["Source", "Region", "Period", "Organism", "Agent", "n tested", "n NS", "Aggregation"]}
+              rows={result.records.map((r) => [
+                r.source,
+                r.region,
+                r.period,
+                r.organism,
+                r.antimicrobial,
+                String(r.n_isolates_tested),
+                r.n_nonsusceptible === null
+                  ? "—"
+                  : String(r.n_nonsusceptible),
+                r.aggregation_level,
+              ])}
+              empty="No rows parsed."
+            />
+            <ul className="list-disc pl-5 text-xs text-[var(--color-muted-foreground)]">
+              {result.summary.notes.map((note) => (
+                <li key={note}>{note}</li>
+              ))}
+            </ul>
+          </>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+/** The taxonomy-import session history card —
+ * `GET /api/v1/amr/taxonomy/imports`: every import this session
+ *  (newest last) with its row counts, conflicts and license, plus the
+ *  source licensing map (which sources may be imported under what
+ *  terms — the offline owner-supplied-extract rule). */
+function TaxonomyImportsHistoryCard() {
+  const [data, setData] = useState<TaxonomyImportsHistoryView | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const load = () => {
+    setBusy(true);
+    setError("");
+    amrApi
+      .taxonomyImports()
+      .then(setData)
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
+      .finally(() => setBusy(false));
+  };
+
+  return (
+    <div className="rounded-lg border border-[var(--color-border)] p-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <History aria-hidden className="h-4 w-4 text-[var(--color-primary)]" />
+        <h4 className="text-sm font-medium text-[var(--color-foreground)]">
+          Taxonomy import history (this session)
+        </h4>
+        <Button size="sm" variant="outline" onClick={load} disabled={busy} className="ml-auto">
+          {busy ? "Reading…" : "Read the history"}
+        </Button>
+      </div>
+      <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
+        GET /api/v1/amr/taxonomy/imports — every import&rsquo;s source,
+        row counts, conflicts and license, plus the source licensing
+        map (the offline owner-supplied-extract rule; never a live
+        fetch).
+      </p>
+      {error && (
+        <p role="alert" className="mt-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] p-3 text-xs text-[var(--color-foreground)]">
+          {error}
+        </p>
+      )}
+      {data && (
+        <>
+          <p className="mt-3 text-sm text-[var(--color-muted-foreground)]">
+            {data.n_imports} import{data.n_imports === 1 ? "" : "s"} this
+            session (newest last)
+          </p>
+          {data.imports.length > 0 ? (
+            <DataTable
+              caption="Import history"
+              headers={["#", "Source", "Rows", "Rejected", "Conflicts", "License"]}
+              rows={data.imports.map((imp) => [
+                String(imp.import_index),
+                imp.source,
+                `${imp.rows_imported} (catalog ${imp.merged_catalog_size})`,
+                String(imp.rows_rejected),
+                String(imp.conflicts.length),
+                imp.license ? imp.license.license : "—",
+              ])}
+              empty="No imports yet."
+            />
+          ) : (
+            <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
+              No taxonomy imports yet this session — run one above and
+              it lands here with its full record.
+            </p>
+          )}
+          <div className="mt-3 grid gap-2 sm:grid-cols-2">
+            {Object.entries(data.sources).map(([key, src]) => (
+              <div key={key} className="rounded-lg border border-[var(--color-border)] p-2 text-[11px]">
+                <p className="font-mono font-medium text-[var(--color-foreground)]">{key}</p>
+                <p className="text-[var(--color-muted-foreground)]">
+                  {src.license} — {src.attribution}
+                </p>
+                <p className="break-all font-mono text-[var(--color-muted-foreground)]">
+                  {src.source_url}
+                </p>
+              </div>
+            ))}
+          </div>
+        </>
       )}
     </div>
   );

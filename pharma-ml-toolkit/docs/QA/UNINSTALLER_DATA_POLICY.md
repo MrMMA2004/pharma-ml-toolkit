@@ -146,13 +146,20 @@ bundle carries every leg's filesystem + registry snapshots.
   sandbox — the r418 `save_artifact` precedent).
 
 > **r424 correction note (2026-12-06, the v1.2.291 release fire):** the
-> r419 hook draft's `MB_DEFBUTTON2` flag was a Win32-ism — NSIS's
-> MessageBox instruction has no default-button modeflag family and
-> makensis rejected the macro (the hook file had ridden uncompiled
-> since r419; no Windows release fired between r419 and v1.2.291). The
-> corrected hook carries the keep-default intent through `/SD IDCANCEL`
-> (the silent-default answer stays Cancel — delete is never the
-> default outcome), and the static validator now FORBIDS the flag
-> family so the class cannot recur. The interactive dialog's visual
-> default button is the NSIS platform default; the cancel-default
-> guarantee lives in the silent path and the unchecked checkbox.
+> r419 hook draft's `MB_DEFBUTTON2` flag was rejected by makensis and
+> the flag was removed with the validator forbidding the family.
+>
+> **r426 correction note (2026-12-05, the v1.2.291 uninstaller-matrix
+> leg-D3 find):** the r424 removal over-generalized. The r419 draft
+> carried TWO real defects (a numeric Win32 flag form and the
+> `/SD`-before-text argument order — both still fatal, both still
+> pinned above), but the symbolic NSIS modeflag `MB_DEFBUTTON2` itself
+> is documented in the official MessageBox Reference and compiles
+> clean (makensis 3.11, verified locally and by CI). Removing it left
+> the interactive dialog's focused default on **OK — the destructive
+> button** — which the matrix leg D3 exposed on the runner: the
+> TAB-to-OK navigation (written for the designed Cancel-default
+> dialog) landed on Cancel and the purge never fired. The flag is
+> restored: Cancel is now the focused default interactively AND the
+> silent default (`/SD IDCANCEL`), matching §3 exactly; the validator
+> now REQUIRES `MB_DEFBUTTON2` instead of forbidding the family.

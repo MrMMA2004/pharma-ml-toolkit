@@ -13,8 +13,10 @@ these pins turn its invariants red the moment a lane drifts.
   exist);
 * ZERO unclassified backend-only lanes (a new lane without a SPA caller
   forces an honest BACKEND_ONLY_REASONS entry, never a silent pass);
-* the classified backend-only census (13) — a change here is a real
-  product decision this pin makes explicit;
+* the backend-only census is ZERO (the r426 connect-up — the owner's
+  standing directive wired all thirteen R424-classified lanes: every
+  one of the 230 live operations now has a SPA consumer; a change
+  here is a real product decision this pin makes explicit);
 * spot-pins: representative lanes stay CONNECTED with their known
   client files (chemistry descriptors, amr workspace-audit, the jobs
   lane, the runs lineage lane).
@@ -73,12 +75,13 @@ def test_zero_unclassified_backend_only_lanes() -> None:
     )
 
 
-def test_backend_only_census_is_the_classified_thirteen() -> None:
+def test_backend_only_census_is_zero_after_the_r426_connect_up() -> None:
     counts = audit()["counts"]
-    assert counts["backend_only"] == 13, (
+    assert counts["backend_only"] == 0, (
         f"backend-only census moved to {counts['backend_only']} — a lane "
         "gained or lost its SPA caller; update the classification table "
-        "and this pin together"
+        "and this pin together (the r426 connect-up wired all thirteen "
+        "R424-classified lanes: every operation now has a SPA consumer)"
     )
 
 
@@ -93,6 +96,22 @@ def test_spot_lanes_stay_connected() -> None:
         ("GET", "/api/v1/datasets/{dataset_id}/column/{column}"),
         ("POST", "/api/v1/dl/train"),
         ("GET", "/api/v1/health"),
+        # the r426 connect-up: the thirteen former BACKEND-ONLY lanes
+        # stay CONNECTED with their recorded callers (a regression here
+        # is a lane silently losing its SPA consumer)
+        ("GET", "/api/v1/capabilities/{capability_id}"),
+        ("GET", "/api/v1/amr/organisms/{tax_id}"),
+        ("GET", "/api/v1/amr/breakpoints/providers"),
+        ("POST", "/api/v1/amr/surveillance/import"),
+        ("GET", "/api/v1/amr/taxonomy/imports"),
+        ("POST", "/api/v1/ml/report"),
+        ("POST", "/api/v1/ml/feature-selection"),
+        ("GET", "/api/v1/applicability-domain/catalog"),
+        ("GET", "/api/v1/workflow/runs/{run_id}"),
+        ("GET", "/api/v1/database/preferences/{key}"),
+        ("GET", "/api/v1/runs/{run_id}/environment-card"),
+        ("POST", "/api/v1/runs/compare"),
+        ("GET", "/api/v1/audit"),
     ]
     for method, path in spots:
         row = rows[(method, path)]

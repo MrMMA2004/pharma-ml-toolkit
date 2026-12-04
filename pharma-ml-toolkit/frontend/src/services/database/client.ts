@@ -97,6 +97,14 @@ export interface PreferenceDeleted {
   readonly deleted: true;
 }
 
+/** `GET /database/preferences/{key}` — the single-key read-back (the
+ *  r426 verify lane: the backend's own durable answer, never the
+ *  list's cached copy). */
+export interface PreferenceRead {
+  readonly key: string;
+  readonly value: unknown;
+}
+
 /** Narrow one preference row (§8.1 — the key must be a string, the
  *  value is any strict-JSON payload, the timestamp a string). */
 export function parsePreferenceRow(
@@ -254,6 +262,20 @@ export const databaseApi = {
     return rows.map((row, index) =>
       parsePreferenceRow(row, `the preference row ${index}`),
     );
+  },
+
+  /** `GET /api/v1/database/preferences/{key}` — the single-key
+   *  durable read (the verify lane: a 404 names the key honestly;
+   *  the read-back is the backend's own answer, never the list's
+   *  cached copy). */
+  async getPreference(key: string): Promise<PreferenceRead> {
+    const raw = await api.get<unknown>(
+      `/api/v1/database/preferences/${encodeURIComponent(key)}`,
+    );
+    return {
+      key: _string(raw, "key", `the preference read for ${key}`),
+      value: _field(raw, "value", `the preference read for ${key}`),
+    };
   },
 
   /** `PUT /api/v1/database/preferences/{key}` — set or replace one

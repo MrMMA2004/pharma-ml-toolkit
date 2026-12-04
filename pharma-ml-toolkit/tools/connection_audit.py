@@ -459,75 +459,18 @@ def importers_map() -> dict[str, list[str]]:
 # consumer — recorded, never laundered. A lane absent from this table
 # renders with the "unclassified" marker so new lanes force a decision.
 BACKEND_ONLY_REASONS: dict[str, str] = {
-    "GET /api/v1/capabilities/{capability_id}": (
-        "single-capability detail lane — the census card consumes the LIST "
-        "lane (/api/v1/capabilities) and renders rows inline; no per-"
-        "capability detail view exists yet"
-    ),
-    "GET /api/v1/amr/organisms/{tax_id}": (
-        "single-organism detail lane — the Bacteriology page filters the "
-        "organism LIST client-side (the list lane carries the full rows)"
-    ),
-    "GET /api/v1/amr/breakpoints/providers": (
-        "the versioned breakpoint-provider registry — consumed by the api "
-        "suite (tests/api/test_amr.py) and cited in the amr client's "
-        "docstring; no dedicated UI card (the provider versions ride each "
-        "breakpoint row's provenance instead)"
-    ),
-    "POST /api/v1/amr/surveillance/import": (
-        "the GLASS/WHO surveillance-data import lane — implemented + api-"
-        "tested backend-side; the UI import card was never built (the "
-        "part24 honest queue; no fabricated frontend claim)"
-    ),
-    "GET /api/v1/amr/taxonomy/imports": (
-        "the taxonomy-import session-history lane — the backend + api tests "
-        "shipped in r423; the SPA client lane was NOT shipped (this audit's "
-        "finding: the r423 'three new client lanes' phrasing overcounted — "
-        "workspace-audit + taxonomy/import are called, the history GET is "
-        "not)"
-    ),
-    "POST /api/v1/ml/report": (
-        "the ML report-generation lane (PDF/DOCX artifact pipeline) — api-"
-        "tested; the reports surface through the artifacts + runs lanes "
-        "rather than a direct SPA call"
-    ),
-    "POST /api/v1/ml/feature-selection": (
-        "the leakage-safe Top-K feature-selection lane (part25 Phase 3) — "
-        "api-tested; the ML page's featurization cards ride the dataset "
-        "frames-register lane instead; no direct SPA call yet"
-    ),
-    "GET /api/v1/applicability-domain/catalog": (
-        "the AD-method catalog lane — api-tested; the ML page's AD cards "
-        "hardcode their method pickers against the four analyze lanes "
-        "(analyze/leverage-williams/knn/domain-box are all called)"
-    ),
-    "GET /api/v1/workflow/runs/{run_id}": (
-        "the single-workflow-run detail lane — the workflow history card "
-        "consumes the LIST lane (/api/v1/workflow/runs) which carries the "
-        "full records; no per-run drill-down view exists"
-    ),
-    "GET /api/v1/database/preferences/{key}": (
-        "the single-preference read lane — the preferences card consumes "
-        "the LIST lane and the PUT/DELETE lanes (both called); reads go "
-        "through the list, so the per-key GET rides unused"
-    ),
-    "GET /api/v1/runs/{run_id}/environment-card": (
-        "the run environment-card lane (part24 G-9) — the card data rides "
-        "the full run record (GET /api/v1/runs/{run_id}, called) in the "
-        "lineage drill-down; the standalone card endpoint has no SPA "
-        "consumer"
-    ),
-    "POST /api/v1/runs/compare": (
-        "the run-comparison lane (part24 G-7) — api-tested; the comparison "
-        "UI renders from the run records the lineage view already holds; "
-        "no direct SPA call"
-    ),
-    "GET /api/v1/audit": (
-        "the audit-trail read lane — consumed by the api suite and the "
-        "audit report tooling; no SPA audit browser exists (single-user "
-        "local product: the audit ledger is a compliance surface, not a "
-        "workflow UI)"
-    ),
+    # r426 (the 219th recorded run): the owner's standing directive
+    # "implement the backend-only items" connected ALL THIRTEEN lanes
+    # the R424/R425 audits had classified here — the amr organism
+    # detail + providers + surveillance import + taxonomy-import
+    # history, the ml report + feature-selection lanes, the AD
+    # catalog, the workflow run detail, the database single-key
+    # preference read, the runs environment-card + compare, the
+    # capability detail, and the audit trail (each with its client
+    # function, its UI consumer and its tests). The dict stays EMPTY
+    # and the gate stays armed: a lane that ever ships backend-side
+    # without a SPA caller again renders UNCLASSIFIED and fails the
+    # check until an honest reason is recorded here.
 }
 def run_audit() -> dict[str, Any]:
     schema, ops, ws_paths = live_backend()

@@ -13,8 +13,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const getMock = vi.hoisted(() => vi.fn());
+const postMock = vi.hoisted(() => vi.fn());
 vi.mock("@/services/api/client", () => ({
-  api: { get: (path: string) => getMock(path) },
+  api: {
+    get: (path: string) => getMock(path),
+    post: (path: string, body?: unknown) => postMock(path, body),
+  },
 }));
 
 import { runsApi } from "@/services/runs/client";
@@ -391,5 +395,126 @@ describe("runsApi (the REST surface)", () => {
   it("surfaces a drifted detail payload as ApiSchemaError", async () => {
     getMock.mockResolvedValue({ nope: true });
     await expect(runsApi.detail("run-x")).rejects.toBeInstanceOf(ApiSchemaError);
+  });
+});
+
+describe("runsApi (the r426 connect-up — the G-9 card + the G-7 comparison)", () => {
+  beforeEach(() => {
+    getMock.mockReset();
+    postMock.mockReset();
+  });
+
+  it("fetches the G-9 environment card at the pinned path and narrows every field", async () => {
+    getMock.mockResolvedValue({
+      run_id: "run-4f0a9c21b7d3",
+      card: {
+        schema: "pharmaml-environment-card/1",
+        app_version: "1.2.291",
+        git_revision: null,
+        python: { version: "3.12.3", implementation: null },
+        platform: { platform_string: "Linux-6.8", machine: "x86_64" },
+        cpu: null,
+        gpu: null,
+        packages: { numpy: "2.2.0", "scikit-learn": "1.5.2" },
+        requirements_sha256: null,
+        frontend_version: null,
+        seed: 42,
+        config_hash: "sha256:abcdef0123456789",
+        numeric_environment: { OMP_NUM_THREADS: "4", MKL_NUM_THREADS: null },
+        collected_at: "2025-06-01T10:00:03+00:00",
+        source: "stored run record (not re-sampled)",
+        derived_nulls:
+          "cpu/gpu/requirements_sha256/frontend_version are null because the stored environment snapshot predates the card schema",
+      },
+    });
+
+    const answer = await runsApi.environmentCard("run-4f0a9c21b7d3");
+
+    expect(getMock).toHaveBeenCalledWith(
+      "/api/v1/runs/run-4f0a9c21b7d3/environment-card",
+    );
+    expect(answer.run_id).toBe("run-4f0a9c21b7d3");
+    expect(answer.card.schema).toBe("pharmaml-environment-card/1");
+    expect(answer.card.python_version).toBe("3.12.3");
+    expect(answer.card.seed).toBe(42);
+    expect(answer.card.packages?.["scikit-learn"]).toBe("1.5.2");
+    expect(answer.card.numeric_environment?.["OMP_NUM_THREADS"]).toBe("4");
+    expect(answer.card.derived_nulls).toContain("predates the card schema");
+  });
+
+  it("encodes the run_id on the environment-card lane like every house id", async () => {
+    getMock.mockResolvedValue({
+      run_id: "run x",
+      card: { schema: "pharmaml-environment-card/1", seed: null, config_hash: "" },
+    });
+    await runsApi.environmentCard("run x");
+    expect(getMock).toHaveBeenCalledWith("/api/v1/runs/run%20x/environment-card");
+  });
+
+  it("refuses a malformed environment card (the card block missing)", async () => {
+    getMock.mockResolvedValue({ run_id: "run-x", nope: true });
+    await expect(runsApi.environmentCard("run-x")).rejects.toThrow(
+      /environment card for run-x is malformed/,
+    );
+  });
+
+  it("posts the G-7 comparison at the pinned path with the run_ids body", async () => {
+    postMock.mockResolvedValue({
+      schema: "pharmaml-run-comparison/1",
+      task: "classification",
+      primary_metric: "roc_auc_ovo (balanced_accuracy without predict_proba)",
+      metric_semantics: "higher is better (stored cv convention)",
+      dataset_id: "ds-20250601-0001",
+      dataset_shape: [120, 9],
+      dataset_target: "activity",
+      runs: [
+        {
+          run_id: "run-a",
+          model_name: "logistic_regression",
+          mode: "sync",
+          random_seed: 42,
+          cv_mean: 0.9123,
+          cv_std: 0.021,
+          cv_scores: [0.91, 0.92],
+          tuned: true,
+          best_params: { C: 0.5 },
+          preprocessing: "median imputation -> StandardScaler",
+          created_at: "2025-06-01T10:00:03+00:00",
+        },
+        {
+          run_id: "run-b",
+          model_name: "random_forest",
+          mode: "sync",
+          random_seed: 7,
+          cv_mean: 0.88,
+          cv_std: 0.03,
+          cv_scores: [0.85, 0.91],
+          tuned: false,
+          best_params: null,
+          preprocessing: null,
+          created_at: "2025-06-01T11:00:03+00:00",
+        },
+      ],
+      best_run_id: "run-a",
+      notice: "descriptive comparison only",
+    });
+
+    const comparison = await runsApi.compare(["run-a", "run-b"]);
+
+    expect(postMock).toHaveBeenCalledWith("/api/v1/runs/compare", {
+      run_ids: ["run-a", "run-b"],
+    });
+    expect(comparison.schema).toBe("pharmaml-run-comparison/1");
+    expect(comparison.runs).toHaveLength(2);
+    expect(comparison.best_run_id).toBe("run-a");
+    expect(comparison.runs[0]?.cv_mean).toBe(0.9123);
+    expect(comparison.runs[1]?.tuned).toBe(false);
+  });
+
+  it("refuses a malformed comparison answer (the runs array missing)", async () => {
+    postMock.mockResolvedValue({ schema: "pharmaml-run-comparison/1" });
+    await expect(runsApi.compare(["run-a", "run-b"])).rejects.toThrow(
+      /run comparison answer is malformed/,
+    );
   });
 });

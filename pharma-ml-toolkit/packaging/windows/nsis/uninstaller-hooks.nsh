@@ -103,14 +103,18 @@
       ; The backup warning with the EXACT paths (part25 items 59/60).
       ; /SD IDCANCEL is the belt-and-braces silent answer (never reached
       ; — the ${IfNot} ${Silent} guard skips the dialog in silent runs,
-      ; where /DELETEAPPDATA is the consent itself). NOTE: NSIS's
-      ; MessageBox instruction has NO default-button modeflag family
-      ; and its /SD clause must come AFTER the message text (the r419
-      ; draft assumed the Win32 flag AND the wrong argument order --
-      ; both found by the v1.2.291 release fires), so the keep-default
-      ; intent rides the trailing /SD IDCANCEL alone; this hook file
-      ; rode uncompiled until those fires exposed it.
-      MessageBox MB_OKCANCEL|MB_ICONEXCLAMATION \
+      ; where /DELETEAPPDATA is the consent itself). MB_DEFBUTTON2 puts
+      ; the dialog's FOCUSED default on Cancel interactively: the r426
+      ; correction (the v1.2.291-matrix leg-D3 find) — NSIS's MessageBox
+      ; DOES carry the MB_DEFBUTTON1..4 modeflag family (the official
+      ; Reference lists it; makensis 3.11 compiles the symbolic form),
+      ; and without the flag the platform default focus lands on OK —
+      ; the DESTRUCTIVE button — so the r424 removal traded the r419
+      ; draft's real defects (a numeric Win32 flag form and the
+      ; /SD-before-text argument order, both still fatal) for a silent
+      ; regression of the cancel-default design; the /SD clause must
+      ; come AFTER the message text (the one r419 lesson that stands).
+      MessageBox MB_OKCANCEL|MB_ICONEXCLAMATION|MB_DEFBUTTON2 \
         "Delete ALL PharmaML Studio data?$\n$\n\
         This permanently removes:$\n\
         - $LOCALAPPDATA\PharmaML Studio (datasets, trained models, analysis results, the job database)$\n\

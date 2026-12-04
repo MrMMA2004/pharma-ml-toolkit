@@ -10,6 +10,8 @@
  *   boundary statement (never a clinical system).
  * * `GET /api/v1/amr/organisms` — the provenance-carrying taxonomy
  *   catalog (search by query/gram/group/BPPL tier).
+ * * `GET /api/v1/amr/organisms/{tax_id}` — the single-organism detail
+ *   lane (the drill-down's authoritative read, r426).
  * * `GET /api/v1/amr/antibiotics` — the antibiotic catalog with the
  *   WHO AWaRe classification + its verification note.
  * * `POST /api/v1/amr/isolates` — register an isolate (duplicate
@@ -18,7 +20,8 @@
  * * `POST /api/v1/amr/isolates/demo-cohort` — the clearly-labelled
  *   SYNTHETIC demo cohort + AST panel (deterministic).
  * * `GET /api/v1/amr/breakpoints/providers` — the versioned provider
- *   tables + the license note (synthetic demo rows only).
+ *   tables + the license note (synthetic demo rows only) — first
+ *   consumed by the r426 AST-stage providers card.
  * * `POST /api/v1/amr/ast/interpret` — raw observations → versioned
  *   audit-trailed interpretations (EUCAST/CLSI/FDA; no fallback).
  * * `POST /api/v1/amr/resistance/classify` — the phenotype rules +
@@ -28,7 +31,10 @@
  * * `POST /api/v1/amr/antibiogram` — the cohort antibiogram with the
  *   first-isolate policy, Wilson 95% CI and small-cell rule.
  * * `POST /api/v1/amr/surveillance/import` — the documented GLASS /
- *   EARS-Net-shaped CSV import (aggregation level preserved).
+ *   EARS-Net-shaped CSV import (aggregation level preserved) — first
+ *   consumed by the r426 epidemiology-stage import card.
+ * * `GET /api/v1/amr/taxonomy/imports` — the session's taxonomy-import
+ *   history + the source licensing map (the r426 history card).
  * * `POST /api/v1/amr/export/report` — the manifest + sha256 export.
  */
 
@@ -299,6 +305,61 @@ export interface TaxonomyImportView {
   import_index: number;
   caps: { max_bytes: number; max_records: number; note: string };
   boundary: string;
+}
+
+/** One provider table summary row (GET /breakpoints/providers). */
+export interface BreakpointProviderRow {
+  provider: string;
+  version: string;
+  rows: number;
+  synthetic_demo_rows: number;
+  effective_from: string;
+  effective_to: string | null;
+  provenance: ProvenanceView;
+}
+
+/** The providers registry answer: the tables + the license note. */
+export interface BreakpointProvidersView {
+  tables: BreakpointProviderRow[];
+  license_note: string;
+}
+
+/** One imported aggregate surveillance row (GLASS/EARS-Net shaped). */
+export interface SurveillanceRecordView {
+  source: string;
+  region: string;
+  period: string;
+  organism: string;
+  antimicrobial: string;
+  n_isolates_tested: number;
+  n_nonsusceptible: number | null;
+  proportion_nonsusceptible: number | null;
+  denominator_note: string;
+  aggregation_level: string;
+  reported_metric: string;
+}
+
+/** The surveillance-import answer: records + the honest summary. */
+export interface SurveillanceImportView {
+  records: SurveillanceRecordView[];
+  summary: {
+    records: number;
+    sources: string[];
+    regions: string[];
+    periods: string[];
+    aggregation_levels: string[];
+    notes: string[];
+  };
+}
+
+/** The taxonomy-import history answer (GET /taxonomy/imports). */
+export interface TaxonomyImportsHistoryView {
+  n_imports: number;
+  imports: TaxonomyImportView[];
+  sources: Record<
+    string,
+    { license: string; attribution: string; source_url: string }
+  >;
 }
 
 export function parseOrganism(raw: unknown): OrganismView {
@@ -612,6 +673,118 @@ function parseTaxonomyImport(raw: unknown): TaxonomyImportView {
   };
 }
 
+export function parseBreakpointProviders(
+  raw: unknown,
+): BreakpointProvidersView {
+  const r = asRecord(raw, "breakpoint providers");
+  return {
+    tables: parseArray(r.tables, "providers tables").map((t) => {
+      const row = asRecord(t, "provider table");
+      return {
+        provider: asString(row.provider, "providers.provider"),
+        version: asString(row.version, "providers.version"),
+        rows: asNumber(row.rows, "providers.rows"),
+        synthetic_demo_rows: asNumber(
+          row.synthetic_demo_rows,
+          "providers.synthetic_demo_rows",
+        ),
+        effective_from: asString(row.effective_from, "providers.effective_from"),
+        effective_to:
+          row.effective_to === null || row.effective_to === undefined
+            ? null
+            : asString(row.effective_to, "providers.effective_to"),
+        provenance: parseProvenance(row.provenance),
+      };
+    }),
+    license_note: asString(r.license_note, "providers.license_note"),
+  };
+}
+
+function parseSurveillanceRecord(
+  raw: unknown,
+): SurveillanceRecordView {
+  const r = asRecord(raw, "surveillance record");
+  return {
+    source: asString(r.source, "surveillance.source"),
+    region: asString(r.region, "surveillance.region"),
+    period: asString(r.period, "surveillance.period"),
+    organism: asString(r.organism, "surveillance.organism"),
+    antimicrobial: asString(r.antimicrobial, "surveillance.antimicrobial"),
+    n_isolates_tested: asNumber(
+      r.n_isolates_tested,
+      "surveillance.n_isolates_tested",
+    ),
+    n_nonsusceptible:
+      r.n_nonsusceptible === null || r.n_nonsusceptible === undefined
+        ? null
+        : asNumber(r.n_nonsusceptible, "surveillance.n_nonsusceptible"),
+    proportion_nonsusceptible:
+      r.proportion_nonsusceptible === null ||
+      r.proportion_nonsusceptible === undefined
+        ? null
+        : asNumber(
+            r.proportion_nonsusceptible,
+            "surveillance.proportion_nonsusceptible",
+          ),
+    denominator_note: asString(
+      r.denominator_note ?? "",
+      "surveillance.denominator_note",
+    ),
+    aggregation_level: asString(
+      r.aggregation_level,
+      "surveillance.aggregation_level",
+    ),
+    reported_metric: asString(
+      r.reported_metric,
+      "surveillance.reported_metric",
+    ),
+  };
+}
+
+export function parseSurveillanceImport(
+  raw: unknown,
+): SurveillanceImportView {
+  const r = asRecord(raw, "surveillance import");
+  const summary = asRecord(r.summary, "surveillance summary");
+  return {
+    records: parseArray(r.records, "surveillance records").map(
+      parseSurveillanceRecord,
+    ),
+    summary: {
+      records: asNumber(summary.records, "summary.records"),
+      sources: asStringArray(summary.sources ?? [], "summary.sources"),
+      regions: asStringArray(summary.regions ?? [], "summary.regions"),
+      periods: asStringArray(summary.periods ?? [], "summary.periods"),
+      aggregation_levels: asStringArray(
+        summary.aggregation_levels ?? [],
+        "summary.aggregation_levels",
+      ),
+      notes: asStringArray(summary.notes ?? [], "summary.notes"),
+    },
+  };
+}
+
+export function parseTaxonomyImportsHistory(
+  raw: unknown,
+): TaxonomyImportsHistoryView {
+  const r = asRecord(raw, "taxonomy imports history");
+  const sourcesRaw = asRecord(r.sources, "taxonomy sources");
+  const sources: TaxonomyImportsHistoryView["sources"] = {};
+  for (const [key, value] of Object.entries(sourcesRaw)) {
+    const src = asRecord(value, `taxonomy source ${key}`);
+    sources[key] = {
+      license: asString(src.license, `${key}.license`),
+      attribution: asString(src.attribution, `${key}.attribution`),
+      source_url: asString(src.source_url, `${key}.source_url`),
+    };
+  }
+  return {
+    n_imports: asNumber(r.n_imports, "n_imports"),
+    imports: parseArray(r.imports, "imports").map(parseTaxonomyImport),
+    sources,
+  };
+}
+
 export const amrApi = {
   status: async (): Promise<AmrStatusView> =>
     parseStatus(await api.get<unknown>("/api/v1/amr")),
@@ -623,6 +796,14 @@ export const amrApi = {
     const r = asRecord(raw, "organisms response");
     return parseArray(r.organisms, "organisms").map(parseOrganism);
   },
+
+  /** `GET /api/v1/amr/organisms/{tax_id}` — the single-organism
+   *  detail lane (the drill-down's authoritative read; a 404 for an
+   *  unknown tax_id surfaces as the route's own honest error). */
+  organismDetail: async (taxId: number): Promise<OrganismView> =>
+    parseOrganism(
+      await api.get<unknown>(`/api/v1/amr/organisms/${encodeURIComponent(taxId)}`),
+    ),
 
   antibiotics: async (aware: string): Promise<AntimicrobialView[]> => {
     const raw = await api.get<unknown>(
@@ -637,6 +818,15 @@ export const amrApi = {
     const r = asRecord(raw, "isolates response");
     return parseArray(r.isolates, "isolates") as IsolateView[];
   },
+
+  /** `GET /api/v1/amr/breakpoints/providers` — the versioned provider
+   *  registry + the license note (synthetic demo rows clearly
+   *  labelled; licensed tables arrive only through the owner-managed
+   *  load_table lane). */
+  breakpointProviders: async (): Promise<BreakpointProvidersView> =>
+    parseBreakpointProviders(
+      await api.get<unknown>("/api/v1/amr/breakpoints/providers"),
+    ),
 
   registerIsolate: async (body: {
     tax_id: number;
@@ -747,6 +937,19 @@ export const amrApi = {
   exportReport: async (): Promise<ExportReportView> =>
     parseExportReport(await api.post<unknown>("/api/v1/amr/export/report")),
 
+  /** `POST /api/v1/amr/surveillance/import` — the documented
+   *  GLASS/EARS-Net-shaped aggregate CSV import: the ORIGINAL
+   *  aggregation level is preserved, no incidence is derived, and
+   *  the honest summary carries the sources/regions/periods it saw. */
+  importSurveillance: async (
+    csvText: string,
+  ): Promise<SurveillanceImportView> =>
+    parseSurveillanceImport(
+      await api.post<unknown>("/api/v1/amr/surveillance/import", {
+        csv_text: csvText,
+      }),
+    ),
+
   mlTasks: async (): Promise<MlTaskView[]> => {
     const raw = await api.get<unknown>("/api/v1/amr/ml/tasks");
     const r = asRecord(raw, "ml tasks response");
@@ -784,5 +987,13 @@ export const amrApi = {
   }): Promise<TaxonomyImportView> =>
     parseTaxonomyImport(
       await api.post<unknown>("/api/v1/amr/taxonomy/import", body),
+    ),
+
+  /** `GET /api/v1/amr/taxonomy/imports` — the session's import
+   *  history (newest last) + the source licensing map, so every
+   *  imported row's provenance is re-checkable after the fact. */
+  taxonomyImports: async (): Promise<TaxonomyImportsHistoryView> =>
+    parseTaxonomyImportsHistory(
+      await api.get<unknown>("/api/v1/amr/taxonomy/imports"),
     ),
 };

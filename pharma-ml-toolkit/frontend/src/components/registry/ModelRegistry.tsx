@@ -42,7 +42,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { Boxes, Download, LoaderCircle, RotateCw, Trash2 } from "lucide-react";
+import { Boxes, Download, FileText, LoaderCircle, RotateCw, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -464,6 +464,51 @@ export function ModelRegistry({ className }: ModelRegistryProps) {
     }
   }, []);
 
+  // the r426 connect-up — the part23 §2.4 first-class PDF report lane
+  // (POST /api/v1/ml/report's first SPA consumer): the backend-built
+  // report registered as an application/pdf artifact, then downloaded
+  // through the same token-header + digest-verified lane as the export
+  const generateReport = useCallback(async (model: TrainedModelView) => {
+    setActionError(null);
+    setActionStatus(null);
+    setActionBusyId(model.model_id);
+    try {
+      const response = await mlApi.modelReport({
+        modelId: model.model_id,
+        datasetId: model.dataset_id || null,
+        mode: "sync",
+      });
+      if (response.mode !== "sync") {
+        setActionStatus(
+          `the report for ${model.name} was submitted as job ${response.job.job_id} — its artifact lands in the workflow artifacts card`,
+        );
+        return;
+      }
+      const download = await artifactsApi.download(
+        response.artifact.artifact_id,
+      );
+      const url = URL.createObjectURL(download.blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = download.filename;
+      anchor.click();
+      URL.revokeObjectURL(url);
+      setActionStatus(
+        `report ${download.filename} (${response.artifact.size_bytes} B) — ${
+          download.digest_verified === true
+            ? `digest verified: ${download.actual_sha256?.slice(0, 16)}…`
+            : download.digest_verified === null
+              ? "local digest unavailable (insecure context) — the route's X-Artifact-SHA256 was received"
+              : "DIGEST MISMATCH — the downloaded bytes differ from the route's promise"
+        }`,
+      );
+    } catch (err) {
+      setActionError(describeError(err));
+    } finally {
+      setActionBusyId(null);
+    }
+  }, []);
+
   const evictModel = useCallback(
     async (model: TrainedModelView) => {
       setActionError(null);
@@ -674,6 +719,19 @@ export function ModelRegistry({ className }: ModelRegistryProps) {
                             </td>
                             <td className="whitespace-nowrap px-3 py-1.5">
                               <span className="flex items-center gap-1">
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  disabled={busy}
+                                  aria-label={`generate the PDF report for ${model.name}`}
+                                  onClick={(event) => {
+                                    event.stopPropagation();
+                                    void generateReport(model);
+                                  }}
+                                  className="h-6 px-2"
+                                >
+                                  <FileText aria-hidden className="h-3.5 w-3.5" />
+                                </Button>
                                 <Button
                                   size="sm"
                                   variant="outline"

@@ -2226,6 +2226,57 @@ export interface WorkflowRunsResponse {
   readonly note: string;
 }
 
+/** The part23 §2.4 PDF-report answer: the registered
+ * `application/pdf` artifact (sync) or the submitted job (job mode). */
+export type ModelReportResponse =
+  | { mode: "sync"; artifact: ArtifactView; modelId: string }
+  | { mode: "job"; job: JobView };
+
+/** The part25 Phase-3 leakage-safe Top-K selection report (item 23:
+ *  the full provenance — per-fold selections, the frequency table,
+ *  the honest relevance claim, the engine version). */
+export interface TopKReportView {
+  readonly method: string;
+  readonly k: number;
+  readonly cv: number | null;
+  readonly randomState: number | null;
+  readonly featureIds: readonly string[];
+  readonly engineVersion: string;
+  readonly datasetId: string;
+  readonly perFold: readonly {
+    fold: number;
+    selected: readonly string[];
+    scores: Readonly<Record<string, number>>;
+  }[];
+  readonly frequency: readonly {
+    feature: string;
+    foldsSelected: number;
+  }[];
+  readonly selectedColumns: readonly string[];
+  readonly claimsPredictiveRelevance: boolean;
+  readonly selectionNote: string;
+  readonly scores: Readonly<Record<string, number>> | null;
+  readonly fewerThanKReason: string | null;
+}
+
+/** The feature-selection answer: the sync report or the job handle. */
+export type FeatureSelectionResponse =
+  | { mode: "sync"; report: TopKReportView }
+  | { mode: "job"; job: JobView };
+
+/** The AD-method catalog answer: the four entry points with their
+ *  backend engines + default parameters, the shared result columns,
+ *  and the Williams plot's own columns. */
+export interface AdCatalogView {
+  readonly entryPoints: readonly {
+    route: string;
+    backend: string;
+    defaults: Readonly<Record<string, unknown>>;
+  }[];
+  readonly resultColumns: readonly string[];
+  readonly williamsColumns: readonly string[];
+}
+
 /**
  * The run route's own bounds (workflow.py's `_MAX_NODES_SYNC` /
  * `_MAX_NODES_JOB`) — mirrored once beside the client so the builder
@@ -3213,6 +3264,99 @@ export const mlApi = {
       "/api/v1/workflow/runs",
     );
     return parseWorkflowRunsResponse(raw, "workflow runs");
+  },
+
+  /**
+   * `GET /api/v1/workflow/runs/{run_id}` — the single-run detail lane
+   * (the ledger drill-down's authoritative read: the full node
+   * records incl. per-node results, artifacts and error carries —
+   * the list lane's summary row never carries them). A 404 for an
+   * unknown/evicted run id surfaces as the route's own honest error.
+   */
+  async workflowRunDetail(runId: string): Promise<WorkflowRunRecordView> {
+    const raw = await api.get<Record<string, unknown>>(
+      `/api/v1/workflow/runs/${encodeURIComponent(runId)}`,
+    );
+    return parseWorkflowRunRecord(raw, `workflow run detail ${runId}`);
+  },
+
+  /**
+   * `POST /api/v1/ml/report` — the part23 §2.4 first-class PDF report
+   * for a trained model (classic ML and torch DL alike), registered
+   * as an `application/pdf` artifact with the same SHA-256 digest
+   * contract as every other artifact. `datasetId` (optional) enables
+   * the real evaluation pass. Sync by default; job mode returns the
+   * submitted job's handle.
+   */
+  async modelReport(options: {
+    modelId: string;
+    datasetId?: string | null;
+    mode?: "sync" | "job";
+  }): Promise<ModelReportResponse> {
+    const raw = (await api.post("/api/v1/ml/report", {
+      model_id: options.modelId,
+      dataset_id: options.datasetId ?? null,
+      mode: options.mode ?? "sync",
+    })) as Record<string, unknown>;
+    if (raw["mode"] === "sync") {
+      return {
+        mode: "sync",
+        artifact: parseArtifactView(raw["artifact"], "model report artifact"),
+        modelId: typeof raw["model_id"] === "string" ? raw["model_id"] : options.modelId,
+      };
+    }
+    return { mode: "job", job: parseJobView(raw["job"], "model report(job)") };
+  },
+
+  /**
+   * `POST /api/v1/ml/feature-selection` — the part25 Phase-3
+   * leakage-safe Top-K lane: supervised methods (f_classif /
+   * mutual_info) select INSIDE each CV fold (never on the full
+   * dataset); unsupervised methods (variance / redundancy) never
+   * claim predictive relevance. Job mode by default; sync mode
+   * returns the full report inline.
+   */
+  async featureSelection(options: {
+    datasetId: string;
+    k: number;
+    method: "f_classif" | "mutual_info" | "variance" | "redundancy";
+    cv?: number;
+    randomState?: number | null;
+    mode?: "sync" | "job";
+  }): Promise<FeatureSelectionResponse> {
+    const raw = (await api.post("/api/v1/ml/feature-selection", {
+      dataset_id: options.datasetId,
+      k: options.k,
+      method: options.method,
+      cv: options.cv ?? 5,
+      random_state: options.randomState ?? null,
+      mode: options.mode ?? "sync",
+    })) as Record<string, unknown>;
+    if (raw["mode"] === "sync") {
+      return {
+        mode: "sync",
+        report: parseTopKReport(raw["report"], "feature selection report"),
+      };
+    }
+    return {
+      mode: "job",
+      job: parseJobView(raw["job"], "feature selection(job)"),
+    };
+  },
+
+  /**
+   * `GET /api/v1/applicability-domain/catalog` — the AD-method
+   * catalog: the four entry points (knn / analyze /
+   * leverage-williams / domain-box) with their backend engines and
+   * default parameters, the shared result columns, and the Williams
+   * plot's own columns — the live registry answer the AD cards'
+   * pickers are checked against.
+   */
+  async adCatalog(): Promise<AdCatalogView> {
+    const raw = (await api.get(
+      "/api/v1/applicability-domain/catalog",
+    )) as Record<string, unknown>;
+    return parseAdCatalog(raw, "ad catalog");
   },
 };
 
@@ -7331,6 +7475,121 @@ export function parseWorkflowRunsResponse(
       };
     }),
     note: asString(r["note"]) ?? "",
+  };
+}
+
+/** Narrow the part25 Phase-3 Top-K selection report (the full
+ *  provenance — per-fold selections, the frequency table, the honest
+ *  relevance claim, the engine version, the owning dataset id). */
+export function parseTopKReport(
+  raw: unknown,
+  what: string,
+): TopKReportView {
+  const r = expectObject(raw, what);
+  const method = r["method"];
+  const k = r["k"];
+  if (typeof method !== "string" || typeof k !== "number") {
+    throw new Error(`${what}: method/k have wrong shapes`);
+  }
+  const featureIds = r["feature_ids"];
+  if (!Array.isArray(featureIds)) {
+    throw new Error(`${what}: feature_ids is not an array`);
+  }
+  const perFoldRaw = r["per_fold"];
+  if (!Array.isArray(perFoldRaw)) {
+    throw new Error(`${what}: per_fold is not an array`);
+  }
+  const perFold = perFoldRaw.map((row, i) => {
+    const fr = expectObject(row, `${what} per_fold[${i}]`);
+    const selected = fr["selected"];
+    if (!Array.isArray(selected)) {
+      throw new Error(`${what} per_fold[${i}]: selected is not an array`);
+    }
+    const scores =
+      typeof fr["scores"] === "object" && fr["scores"] !== null
+        ? (fr["scores"] as Record<string, number>)
+        : {};
+    return {
+      fold: asNumber(fr["fold"]) ?? i,
+      selected: selected.map((s) => String(s)),
+      scores,
+    };
+  });
+  const frequencyRaw = r["frequency"];
+  if (!Array.isArray(frequencyRaw)) {
+    throw new Error(`${what}: frequency is not an array`);
+  }
+  const frequency = frequencyRaw.map((row, i) => {
+    const fr = expectObject(row, `${what} frequency[${i}]`);
+    return {
+      feature: asString(fr["feature"]) ?? "",
+      foldsSelected: asNumber(fr["folds_selected"]) ?? 0,
+    };
+  });
+  const selectedColumns = r["selected_columns"];
+  if (!Array.isArray(selectedColumns)) {
+    throw new Error(`${what}: selected_columns is not an array`);
+  }
+  return {
+    method,
+    k,
+    cv: asNumber(r["cv"]),
+    randomState: asNumber(r["random_state"]),
+    featureIds: featureIds.map((s) => String(s)),
+    engineVersion: asString(r["engine_version"]) ?? "",
+    datasetId: asString(r["dataset_id"]) ?? "",
+    perFold,
+    frequency,
+    selectedColumns: selectedColumns.map((s) => String(s)),
+    claimsPredictiveRelevance: r["claims_predictive_relevance"] === true,
+    selectionNote: asString(r["selection_note"]) ?? "",
+    scores:
+      typeof r["scores"] === "object" && r["scores"] !== null
+        ? (r["scores"] as Record<string, number>)
+        : null,
+    fewerThanKReason: asString(r["fewer_than_k_reason"]),
+  };
+}
+
+/** Narrow the AD-method catalog answer (the four entry points with
+ *  their backend engines + defaults, the shared result columns, the
+ *  Williams plot's own columns). */
+export function parseAdCatalog(
+  raw: unknown,
+  what: string,
+): AdCatalogView {
+  const r = expectObject(raw, what);
+  const entryPointsRaw = r["entry_points"];
+  if (!Array.isArray(entryPointsRaw)) {
+    throw new Error(`${what}: entry_points is not an array`);
+  }
+  const entryPoints = entryPointsRaw.map((row, i) => {
+    const ep = expectObject(row, `${what} entry_points[${i}]`);
+    const route = ep["route"];
+    const backend = ep["backend"];
+    if (typeof route !== "string" || typeof backend !== "string") {
+      throw new Error(
+        `${what} entry_points[${i}]: route/backend are not strings`,
+      );
+    }
+    return {
+      route,
+      backend,
+      defaults:
+        typeof ep["defaults"] === "object" && ep["defaults"] !== null
+          ? (ep["defaults"] as Record<string, unknown>)
+          : {},
+    };
+  });
+  const resultColumns = r["result_columns"];
+  const williamsColumns = r["williams_columns"];
+  if (!Array.isArray(resultColumns) || !Array.isArray(williamsColumns)) {
+    throw new Error(`${what}: result/williams columns are not arrays`);
+  }
+  return {
+    entryPoints,
+    resultColumns: resultColumns.map((s) => String(s)),
+    williamsColumns: williamsColumns.map((s) => String(s)),
   };
 }
 
