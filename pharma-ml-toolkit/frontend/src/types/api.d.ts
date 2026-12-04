@@ -38,6 +38,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/algorithms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Catalog
+         * @description The nine categories with counts (or one category's cards).
+         */
+        get: operations["catalog_api_v1_algorithms_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/algorithms/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search
+         * @description Search over name, task, engine and limitations.
+         */
+        get: operations["search_api_v1_algorithms_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/algorithms/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Card
+         * @description One algorithm's full model card.
+         */
+        get: operations["card_api_v1_algorithms__name__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/amr": {
         parameters: {
             query?: never;
@@ -768,6 +828,106 @@ export interface paths {
          *     tests, scanned by the frontend drift guard).
          */
         post: operations["standardize_api_v1_chemistry_standardize_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cleaning": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Catalog
+         * @description The nine operation kinds with their rules and contracts.
+         */
+        get: operations["catalog_api_v1_cleaning_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cleaning/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply
+         * @description The real run: the derived table + the audit + registration.
+         */
+        post: operations["apply_api_v1_cleaning_apply_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cleaning/derived": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Derived
+         * @description The derived-dataset registry (the audit of registered tables).
+         */
+        get: operations["derived_api_v1_cleaning_derived_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cleaning/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview
+         * @description The dry run: the full audit, the derived frame withheld.
+         */
+        post: operations["preview_api_v1_cleaning_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cleaning/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Undo
+         * @description The deterministic replay of the chain minus its last N ops.
+         */
+        post: operations["undo_api_v1_cleaning_undo_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3681,6 +3841,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sampling": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Catalog
+         * @description The nine designs with their rules (the honesty rule included).
+         */
+        get: operations["catalog_api_v1_sampling_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sampling/draw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Draw
+         * @description One seeded draw: the sample + probabilities + the statement.
+         */
+        post: operations["draw_api_v1_sampling_draw_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/semi-supervised/evaluate": {
         parameters: {
             query?: never;
@@ -4633,6 +4833,73 @@ export interface components {
             max_columns: number;
             /** Smiles Column */
             smiles_column?: string | null;
+        };
+        /** CleaningApplyRequest */
+        CleaningApplyRequest: {
+            /** Columns */
+            columns: {
+                [key: string]: (string | number | null)[];
+            };
+            /** Fit Columns */
+            fit_columns?: {
+                [key: string]: (string | number | null)[];
+            } | null;
+            /** Ops */
+            ops: components["schemas"]["CleaningOpPayload"][];
+            /**
+             * Register Derived
+             * @default false
+             */
+            register_derived: boolean;
+            /** Register Name */
+            register_name?: string | null;
+            /**
+             * Register Replace
+             * @default false
+             */
+            register_replace: boolean;
+            /**
+             * Source Name
+             * @default source
+             */
+            source_name: string;
+        };
+        /**
+         * CleaningOpPayload
+         * @description One operation in the chain (the ``op_from_dict`` wire form).
+         */
+        CleaningOpPayload: {
+            /** Kind */
+            kind: string;
+            /** Params */
+            params?: {
+                [key: string]: unknown;
+            };
+        };
+        /** CleaningPreviewRequest */
+        CleaningPreviewRequest: {
+            /** Columns */
+            columns: {
+                [key: string]: (string | number | null)[];
+            };
+            /** Ops */
+            ops: components["schemas"]["CleaningOpPayload"][];
+        };
+        /** CleaningUndoRequest */
+        CleaningUndoRequest: {
+            /** Columns */
+            columns: {
+                [key: string]: (string | number | null)[];
+            };
+            /** Ops */
+            ops: components["schemas"]["CleaningOpPayload"][];
+            /**
+             * Source Name
+             * @default source
+             */
+            source_name: string;
+            /** Steps */
+            steps: number;
         };
         /**
          * ClusterRequest
@@ -8103,6 +8370,44 @@ export interface components {
             /** Top K */
             top_k?: number | null;
         };
+        /** SamplingDrawRequest */
+        SamplingDrawRequest: {
+            /** Cluster */
+            cluster?: string | null;
+            /** Columns */
+            columns: {
+                [key: string]: (string | number | null)[];
+            };
+            /** Design */
+            design: string;
+            /** Links */
+            links?: {
+                [key: string]: number[];
+            } | null;
+            /** N */
+            n?: number | null;
+            /** N Clusters */
+            n_clusters?: number | null;
+            /** Per Cluster */
+            per_cluster?: number | null;
+            /** Positions */
+            positions?: number[] | null;
+            /** Quotas */
+            quotas?: {
+                [key: string]: number;
+            } | null;
+            /** Seed */
+            seed?: number | null;
+            /** Seeds */
+            seeds?: number[] | null;
+            /** Stratum */
+            stratum?: string | null;
+            /**
+             * Waves
+             * @default 1
+             */
+            waves: number;
+        };
         /** SemiSupervisedEvaluateRequest */
         SemiSupervisedEvaluateRequest: {
             /** Dataset Id */
@@ -8890,6 +9195,105 @@ export interface operations {
                 "application/json": components["schemas"]["AdmetScoreRequest"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    catalog_api_v1_algorithms_get: {
+        parameters: {
+            query?: {
+                category?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_api_v1_algorithms_search_get: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    card_api_v1_algorithms__name__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {
@@ -10206,6 +10610,155 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["StandardizeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    catalog_api_v1_cleaning_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    apply_api_v1_cleaning_apply_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CleaningApplyRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    derived_api_v1_cleaning_derived_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    preview_api_v1_cleaning_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CleaningPreviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    undo_api_v1_cleaning_undo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CleaningUndoRequest"];
             };
         };
         responses: {
@@ -15088,6 +15641,63 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    catalog_api_v1_sampling_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    draw_api_v1_sampling_draw_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SamplingDrawRequest"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

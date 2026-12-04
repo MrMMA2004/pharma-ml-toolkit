@@ -29,6 +29,8 @@ import {
   UnsupervisedLearningLane,
 } from "@/features/ml/UnsupervisedLearningLane";
 import { DistributionsLane } from "@/features/ml/DistributionsLane";
+import { CleaningSamplingLane } from "@/features/ml/CleaningSamplingLane";
+import { AlgorithmCatalogLane } from "@/features/ml/AlgorithmCatalogLane";
 import { RunLineage } from "@/components/runs/RunLineage";
 import { ModelRegistry } from "@/components/registry/ModelRegistry";
 import {
@@ -9449,6 +9451,19 @@ export function MLPage() {
         density/mass + CDF evaluation, the PPF quantiles, the seeded
         sampling with its goodness-of-fit diagnostics. */}
       <DistributionsLane />
+
+      {/* part25 Phase 14 — the auditable cleaning pipeline + the
+        survey sampling designs over /api/v1/cleaning and
+        /api/v1/sampling: the op chain with preview/apply/undo and
+        per-row reasons, the fit-frame leakage discipline, the
+        derived-dataset registry, and the probability vs
+        non-probability draws with the honest statements. */}
+      <CleaningSamplingLane />
+
+      {/* part25 Phase 15 — the algorithm taxonomy over
+        /api/v1/algorithms: the categorised model cards with the
+        engine audit (native / external / reference). */}
+      <AlgorithmCatalogLane />
     </div>
   );
 }

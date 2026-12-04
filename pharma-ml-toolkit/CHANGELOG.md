@@ -1,3 +1,74 @@
+## [1.2.289] — 2026-12-05 — round 422 (MASTER_PROMPT part25 Phases 14 + 15: the auditable cleaning pipeline + survey sampling; the algorithm taxonomy)
+
+- **Phase 14 — data cleaning and sampling, auditable (part25 Phase 14)**
+  (`pharmaml/ml/data_cleaning.py` + `pharmaml/ml/sampling.py` +
+  `tests/test_data_cleaning.py` 64 tests + `tests/test_sampling.py` 40
+  tests): the nine cleaning operation kinds over the eight required
+  operations (rename, duplicates, range, missing, outliers,
+  reverse/recode, dummy encoding, score scaling), every application
+  returning the full audit — changed rows, dropped rows, per-row
+  reasons keyed to SOURCE positions, and the frozen learned
+  parameters. The raw source is never mutated (dry-run computes the
+  whole report and withholds the frame; undo is a deterministic
+  replay of the chain's tail, never a destructive inverse); the
+  learning operations (median/mean fill, dummy categories, z-score /
+  min-max scaling, outlier fences) fit on the TRAINING fold —
+  `apply_cleaning(..., fit_frame=train)` and the `CleaningPlan`
+  freeze the parameters, `fit_scope` names the choice in the
+  provenance; derived datasets register in the
+  `DerivedDatasetRegistry` with source name, operation chain and
+  content fingerprints. The nine sampling designs: five probability
+  (simple random, systematic, stratified with largest-remainder
+  proportional allocation, cluster, two-stage multistage — every
+  selected row carrying its exact inclusion probability and design
+  weight 1/pi) and four non-probability (convenience, snowball,
+  quota, purposive) that are NEVER reported representative — their
+  inclusion probabilities are null because they do not exist, and
+  the statement says so. Sampling is separated from model splits
+  (the note points at `pharmaml.ml.splits`, asserted live).
+- **Phase 15 — the algorithm taxonomy, carded and audited (part25
+  Phase 15)** (`pharmaml/ml/algorithm_catalog.py` +
+  `tests/test_algorithm_catalog.py`, 48 tests): the thirty-seven
+  cards over the phase's requested list (the
+  Linear/Ridge/Lasso/ElasticNet line carried as four cards; MDP as
+  the FRAMEWORK card), each with the seven model-card fields (task,
+  schema, hyperparameters, validation, resources, limitations,
+  persistence) plus the engine audit: native cards name the live
+  module that implements them (the 33-family models registry,
+  unsupervised PCA/k-means, the clustering lane, hierarchical,
+  manifold t-SNE, the anomaly lane, the experimental RL lane with
+  Q-learning/SARSA/DQN/policy-gradient/actor-critic, sequences
+  RNN/LSTM, CNN, transformer, GNN/MPNN, autoencoder, NSGA-II
+  multiobjective), external names the wired library (XGBoost under
+  the toolkit's thread policy), and the two reference cards (GAN,
+  Diffusion) ship NO engine and say so — taxonomy, not a claim. The
+  semantic corrections are stated in the cards: MDP is a framework
+  not an algorithm, clustering is unsupervised (no y), t-SNE is a
+  visualization/manifold method not a prediction classifier,
+  GAN/Diffusion are generative.
+- **The API families + the frontend lanes**: `/api/v1/cleaning`
+  (catalog GET + preview/apply/undo POSTs + the derived registry
+  GET — `fit_columns` names the training-fold table through the
+  API, the leakage discipline as a wire parameter),
+  `/api/v1/sampling` (catalog GET + the seeded draw POST),
+  `/api/v1/algorithms` (catalog/category GET + search GET + the
+  card GET) — 220 paths / 166 schemas, the six contract pins
+  re-trued, `api.d.ts` regenerated. The frontend:
+  `services/ml/dataCleaning.ts` + `services/ml/algorithmCatalog.ts`
+  (the narrowing-parser discipline; null probabilities never
+  coerced) + the `CleaningSamplingLane` (the op chain with
+  preview/apply/undo and per-row reasons, the registry listing, the
+  probability-vs-non-probability draws with the honest statements)
+  + the `AlgorithmCatalogLane` (the category chips, the search, the
+  full cards with the status badges) mounted in the ML page + 13
+  vitest (the full suite 922/922 over 133 files, tsc 0).
+- **The ship**: 1.2.288 -> 1.2.289 across every carrier (the text
+  ten + the SBOM component + the FEATURES freeze stamp + the
+  version_info quadruples + the README badge/checkout + the web
+  console's `toolkit-version.ts`); the collection 8,801 backend +
+  954 doctests = 9,755; the 8-notebook battery re-executed at
+  1.2.289.
+
 ## [1.2.288] — 2026-12-04 — round 421 (MASTER_PROMPT part25 Phases 12 + 13: the dependency policy — reuse first; the statistical distributions toolbox)
 
 - **Phase 12 — the dependency policy, made executable (items 69-75)**

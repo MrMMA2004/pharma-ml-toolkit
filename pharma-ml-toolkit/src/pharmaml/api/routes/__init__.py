@@ -13,12 +13,14 @@ from fastapi import APIRouter
 
 from . import (
     admet,
+    algorithms,
     amr,
     applicability_domain,
     artifacts,
     audit,
     capabilities,
     chemistry,
+    cleaning,
     database,
     datasets,
     distributions,
@@ -43,6 +45,7 @@ from . import (
     rsm,
     runs,
     samples,
+    sampling,
     semi_supervised,
     system,
     unsupervised,
@@ -67,9 +70,12 @@ api_router.include_router(jobs.router)
 # resistance-phenotype rules with MDR/XDR/PDR coverage, the genomics
 # adapters, the antibiogram/surveillance lane and the manifest export).
 api_router.include_router(amr.router)
+api_router.include_router(algorithms.router)
 api_router.include_router(chemistry.router)
 api_router.include_router(datasets.router)
 api_router.include_router(distributions.router)
+api_router.include_router(cleaning.router)
+api_router.include_router(sampling.router)
 api_router.include_router(ml.router)
 api_router.include_router(artifacts.router)
 api_router.include_router(dl.router)

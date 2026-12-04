@@ -978,6 +978,226 @@
         "title": "ChemFigureRequest",
         "type": "object"
       },
+      "CleaningApplyRequest": {
+        "properties": {
+          "columns": {
+            "additionalProperties": {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            "maxProperties": 50,
+            "minProperties": 1,
+            "title": "Columns",
+            "type": "object"
+          },
+          "fit_columns": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "type": "array"
+                },
+                "maxProperties": 50,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fit Columns"
+          },
+          "ops": {
+            "items": {
+              "$ref": "#/components/schemas/CleaningOpPayload"
+            },
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Ops",
+            "type": "array"
+          },
+          "register_derived": {
+            "default": false,
+            "title": "Register Derived",
+            "type": "boolean"
+          },
+          "register_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Register Name"
+          },
+          "register_replace": {
+            "default": false,
+            "title": "Register Replace",
+            "type": "boolean"
+          },
+          "source_name": {
+            "default": "source",
+            "title": "Source Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "columns",
+          "ops"
+        ],
+        "title": "CleaningApplyRequest",
+        "type": "object"
+      },
+      "CleaningOpPayload": {
+        "description": "One operation in the chain (the ``op_from_dict`` wire form).",
+        "properties": {
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": true,
+            "title": "Params",
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "CleaningOpPayload",
+        "type": "object"
+      },
+      "CleaningPreviewRequest": {
+        "properties": {
+          "columns": {
+            "additionalProperties": {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            "maxProperties": 50,
+            "minProperties": 1,
+            "title": "Columns",
+            "type": "object"
+          },
+          "ops": {
+            "items": {
+              "$ref": "#/components/schemas/CleaningOpPayload"
+            },
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Ops",
+            "type": "array"
+          }
+        },
+        "required": [
+          "columns",
+          "ops"
+        ],
+        "title": "CleaningPreviewRequest",
+        "type": "object"
+      },
+      "CleaningUndoRequest": {
+        "properties": {
+          "columns": {
+            "additionalProperties": {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            "maxProperties": 50,
+            "minProperties": 1,
+            "title": "Columns",
+            "type": "object"
+          },
+          "ops": {
+            "items": {
+              "$ref": "#/components/schemas/CleaningOpPayload"
+            },
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Ops",
+            "type": "array"
+          },
+          "source_name": {
+            "default": "source",
+            "title": "Source Name",
+            "type": "string"
+          },
+          "steps": {
+            "maximum": 12.0,
+            "minimum": 1.0,
+            "title": "Steps",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "columns",
+          "ops",
+          "steps"
+        ],
+        "title": "CleaningUndoRequest",
+        "type": "object"
+      },
       "ClusterRequest": {
         "description": "POST /api/v1/unsupervised/cluster \u2014 the shared request body.",
         "properties": {
@@ -8530,6 +8750,184 @@
         "title": "SampleRequest",
         "type": "object"
       },
+      "SamplingDrawRequest": {
+        "properties": {
+          "cluster": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cluster"
+          },
+          "columns": {
+            "additionalProperties": {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            "maxProperties": 50,
+            "minProperties": 1,
+            "title": "Columns",
+            "type": "object"
+          },
+          "design": {
+            "title": "Design",
+            "type": "string"
+          },
+          "links": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "items": {
+                    "type": "integer"
+                  },
+                  "type": "array"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Links"
+          },
+          "n": {
+            "anyOf": [
+              {
+                "maximum": 500.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "N"
+          },
+          "n_clusters": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "N Clusters"
+          },
+          "per_cluster": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Per Cluster"
+          },
+          "positions": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Positions"
+          },
+          "quotas": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quotas"
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seed"
+          },
+          "seeds": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seeds"
+          },
+          "stratum": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stratum"
+          },
+          "waves": {
+            "default": 1,
+            "maximum": 10.0,
+            "minimum": 0.0,
+            "title": "Waves",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "design",
+          "columns"
+        ],
+        "title": "SamplingDrawRequest",
+        "type": "object"
+      },
       "SemiSupervisedEvaluateRequest": {
         "properties": {
           "dataset_id": {
@@ -10117,6 +10515,149 @@
         "summary": "Score",
         "tags": [
           "admet"
+        ]
+      }
+    },
+    "/api/v1/algorithms": {
+      "get": {
+        "description": "The nine categories with counts (or one category's cards).",
+        "operationId": "catalog_api_v1_algorithms_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Catalog Api V1 Algorithms Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Catalog",
+        "tags": [
+          "algorithms"
+        ]
+      }
+    },
+    "/api/v1/algorithms/search": {
+      "get": {
+        "description": "Search over name, task, engine and limitations.",
+        "operationId": "search_api_v1_algorithms_search_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "title": "Q",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Search Api V1 Algorithms Search Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Search",
+        "tags": [
+          "algorithms"
+        ]
+      }
+    },
+    "/api/v1/algorithms/{name}": {
+      "get": {
+        "description": "One algorithm's full model card.",
+        "operationId": "card_api_v1_algorithms__name__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "title": "Name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Card Api V1 Algorithms  Name  Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Card",
+        "tags": [
+          "algorithms"
         ]
       }
     },
@@ -11974,6 +12515,186 @@
         "summary": "Standardize",
         "tags": [
           "chemistry"
+        ]
+      }
+    },
+    "/api/v1/cleaning": {
+      "get": {
+        "description": "The nine operation kinds with their rules and contracts.",
+        "operationId": "catalog_api_v1_cleaning_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Catalog Api V1 Cleaning Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Catalog",
+        "tags": [
+          "cleaning"
+        ]
+      }
+    },
+    "/api/v1/cleaning/apply": {
+      "post": {
+        "description": "The real run: the derived table + the audit + registration.",
+        "operationId": "apply_api_v1_cleaning_apply_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CleaningApplyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Apply Api V1 Cleaning Apply Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Apply",
+        "tags": [
+          "cleaning"
+        ]
+      }
+    },
+    "/api/v1/cleaning/derived": {
+      "get": {
+        "description": "The derived-dataset registry (the audit of registered tables).",
+        "operationId": "derived_api_v1_cleaning_derived_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Derived Api V1 Cleaning Derived Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Derived",
+        "tags": [
+          "cleaning"
+        ]
+      }
+    },
+    "/api/v1/cleaning/preview": {
+      "post": {
+        "description": "The dry run: the full audit, the derived frame withheld.",
+        "operationId": "preview_api_v1_cleaning_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CleaningPreviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Preview Api V1 Cleaning Preview Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Preview",
+        "tags": [
+          "cleaning"
+        ]
+      }
+    },
+    "/api/v1/cleaning/undo": {
+      "post": {
+        "description": "The deterministic replay of the chain minus its last N ops.",
+        "operationId": "undo_api_v1_cleaning_undo_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CleaningUndoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Undo Api V1 Cleaning Undo Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Undo",
+        "tags": [
+          "cleaning"
         ]
       }
     },
@@ -18192,6 +18913,74 @@
         "summary": "Sample Preview",
         "tags": [
           "samples"
+        ]
+      }
+    },
+    "/api/v1/sampling": {
+      "get": {
+        "description": "The nine designs with their rules (the honesty rule included).",
+        "operationId": "catalog_api_v1_sampling_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Catalog Api V1 Sampling Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Catalog",
+        "tags": [
+          "sampling"
+        ]
+      }
+    },
+    "/api/v1/sampling/draw": {
+      "post": {
+        "description": "One seeded draw: the sample + probabilities + the statement.",
+        "operationId": "draw_api_v1_sampling_draw_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SamplingDrawRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Draw Api V1 Sampling Draw Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Draw",
+        "tags": [
+          "sampling"
         ]
       }
     },
