@@ -308,8 +308,20 @@ jobs:
           $publicDecoy = "C:\Users\Public\Documents\PharmaML-CrossUser-Decoy"
           New-Item -ItemType Directory -Force $publicDecoy | Out-Null
           Set-Content (Join-Path $publicDecoy "not-mine.txt") "cross-user decoy"
+          # the fire-6 diagnostic (the v1.2.291 find): the hook writes the
+          # facts it observed when this marker exists -- the evidence lane
+          Set-Content (Join-Path $env:TEMP "pharmaml-uninstall-debug-request.txt") "matrix-leg-b"
           & (Join-Path $root "uninstall.exe") /S /DELETEAPPDATA
           Write-Host "leg B uninstall exit: $LASTEXITCODE"
+          $debugFile = Join-Path $env:TEMP "pharmaml-uninstall-debug.txt"
+          if (Test-Path $debugFile) {
+            Write-Evidence "legB-uninstaller-facts.txt" (Get-Content $debugFile -Raw)
+            Write-Host "leg B uninstaller facts: $(Get-Content $debugFile -Raw)"
+            Remove-Item $debugFile -Force
+          } else {
+            Write-Evidence "legB-uninstaller-facts.txt" "NO DEBUG FILE -- the PREUNINSTALL hook did not run its diagnostic lane"
+          }
+          Remove-Item (Join-Path $env:TEMP "pharmaml-uninstall-debug-request.txt") -Force -ErrorAction SilentlyContinue
           $null = Wait-AppGone -Root $root
           Start-Sleep -Seconds 10  # the purge runs after the app files
           if (Test-Path $root) { Write-Host "::error::leg B: the owned data home survived the purge"; exit 1 }

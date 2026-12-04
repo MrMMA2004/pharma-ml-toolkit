@@ -68,8 +68,35 @@
 
 !macro NSIS_HOOK_PREUNINSTALL
   ; Runs inside Section Uninstall, BEFORE the app files are removed —
-  ; after un.ConfirmLeave has read the checkbox, so the state is the
-  ; user's actual choice.
+  ; after un.ConfirmLeave has read the checkbox (interactive runs), so
+  ; the state is the user's actual choice.
+  ;
+  ; The fire-6 belt (the v1.2.291 uninstaller-matrix find: the silent
+  ; /DELETEAPPDATA purge did not fire on the runner): re-derive the
+  ; silent consent directly from the command line. The NSIS manual
+  ; promises page callbacks never run in silent mode, so un.onInit's
+  ; parse SHOULD carry — but the runner showed otherwise, and silent
+  ; runs have no checkbox to consult, so $CMDLINE is the authoritative
+  ; consent for them. The interactive path is NEVER overridden here
+  ; (its consent is the checkbox the user can uncheck).
+  ${If} ${Silent}
+    ${GetOptions} $CMDLINE "/DELETEAPPDATA" $R9
+    ${IfNot} ${Errors}
+      StrCpy $DeleteAppDataCheckboxState 1
+    ${EndIf}
+  ${EndIf}
+  ; The opt-in diagnostic (zero impact on real users): when the caller
+  ; drops a marker file in %TEMP%, the uninstaller records the facts it
+  ; observed — the uninstaller-matrix evidence lane reads it.
+  StrCpy $R9 "interactive"
+  ${If} ${Silent}
+    StrCpy $R9 "silent"
+  ${EndIf}
+  ${If} ${FileExists} "$TEMP\pharmaml-uninstall-debug-request.txt"
+    FileOpen $R8 "$TEMP\pharmaml-uninstall-debug.txt" w
+    FileWrite $R8 "cmdline=$CMDLINE|state=$DeleteAppDataCheckboxState|update=$UpdateMode|mode=$R9"
+    FileClose $R8
+  ${EndIf}
   ${If} $DeleteAppDataCheckboxState = 1
   ${AndIf} $UpdateMode <> 1
     ${IfNot} ${Silent}
