@@ -57,10 +57,12 @@ const SUMMARY: RunSummary = {
   created_at: "2025-06-01T10:00:00+00:00",
   started_at: "2025-06-01T10:00:01+00:00",
   completed_at: "2025-06-01T10:00:03+00:00",
+  error: null,
 };
 
 const FULL_RUN: ExperimentRun = {
   ...SUMMARY,
+  schema: "pharmaml-experiment-run/1",
   dataset: {
     dataset_id: "ds-20250601-0001",
     name: "Walkthrough classification",
