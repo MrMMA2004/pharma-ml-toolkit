@@ -50,6 +50,13 @@ GUARD_GLOB = "test_frontend_*.py"
 API_TESTS = REPO / "tests" / "api"
 ROOT_TESTS = REPO / "tests"
 REPORT = REPO / "docs" / "QA" / "BACKEND_FRONTEND_CONNECTION_AUDIT_R424.md"
+# r425: the report path and the round label are overridable so every
+# round re-runs the ENTIRE check from the beginning and writes its own
+# dated report file without touching the previous rounds' files:
+#   python tools/connection_audit.py --report \
+#       --out docs/QA/BACKEND_FRONTEND_CONNECTION_AUDIT_R425.md \
+#       --round "425 (the 218th recorded run)"
+ROUND_LABEL = "424 (the 217th recorded run)"
 
 VERB_MAP = {
     "get": "GET",
@@ -662,11 +669,15 @@ def run_audit() -> dict[str, Any]:
 # --------------------------------------------------------------------------
 # report rendering
 # --------------------------------------------------------------------------
-def render_report(a: dict[str, Any], head: str) -> str:
+def render_report(
+    a: dict[str, Any],
+    head: str,
+    round_label: str = ROUND_LABEL,
+) -> str:
     c = a["counts"]
     lines: list[str] = []
     ap = lines.append
-    ap("# BACKEND-TO-FRONTEND CONNECTION AUDIT — round 424 (the 217th recorded run)")
+    ap(f"# BACKEND-TO-FRONTEND CONNECTION AUDIT — round {round_label}")
     ap("")
     ap("Executed on the standing directive: *\"thoroughly check the connection of")
     ap("backend to frontend codes one by one (ignore previous reports and do the")
@@ -765,7 +776,7 @@ def render_report(a: dict[str, Any], head: str) -> str:
     ap("")
 
     backend_only = [r for r in a["rows"] if r["verdict"] == "BACKEND-ONLY"]
-    ap("## 5. BACKEND-ONLY lanes (no frontend REST caller — classified)")
+    ap("## 4. BACKEND-ONLY lanes (no frontend REST caller — classified)")
     ap("")
     if not backend_only:
         ap("None — every live HTTP operation has a frontend caller.")
@@ -789,7 +800,7 @@ def render_report(a: dict[str, Any], head: str) -> str:
         if unclassified:
             a["counts"]["unclassified"] = unclassified
     ap("")
-    ap("## 6. CONTRACT-GAP lanes")
+    ap("## 5. CONTRACT-GAP lanes")
     ap("")
     gaps = [r for r in a["rows"] if r["verdict"] == "CONTRACT-GAP"]
     if not gaps:
@@ -799,7 +810,7 @@ def render_report(a: dict[str, Any], head: str) -> str:
         for r in gaps:
             ap(f"- `{r['method']} {r['path']}` op_pin={r['op_pin']} schema_pin={r['schema_pin']}")
     ap("")
-    ap("## 7. Frontend orphan call sites")
+    ap("## 6. Frontend orphan call sites")
     ap("")
     if not a["orphans"]:
         ap("None — every parsed frontend API call resolves to a live backend")
@@ -808,7 +819,7 @@ def render_report(a: dict[str, Any], head: str) -> str:
         for o in a["orphans"]:
             ap(f"- `{o.file}:{o.line}` {o.verb} `{o.literal}` (in {o.fn}())")
     ap("")
-    ap("## 8. UI consumer map (the clients and their importers)")
+    ap("## 7. UI consumer map (the clients and their importers)")
     ap("")
     ap("| Client module | Importing feature/hook modules |")
     ap("| --- | --- |")
@@ -822,7 +833,7 @@ def render_report(a: dict[str, Any], head: str) -> str:
             consumers = row["consumers"]
             ap(f"| `{mod}` | {', '.join(f'`{x}`' for x in consumers) if consumers else '—'} |")
     ap("")
-    ap("## 9. Reproduction")
+    ap("## 8. Reproduction")
     ap("")
     ap("```bash")
     ap("cd pharma-ml-toolkit")
@@ -830,7 +841,7 @@ def render_report(a: dict[str, Any], head: str) -> str:
     ap("python tools/connection_audit.py --check    # CI-style gate (exit 1 on red lanes)")
     ap("```")
     ap("")
-    ap(f"Generated at HEAD `{head}` — round 424, the 217th recorded run.")
+    ap(f"Generated at HEAD `{head}` — round {round_label}.")
     ap("")
     return "\n".join(lines)
 
@@ -867,9 +878,19 @@ def main(argv: list[str] | None = None) -> int:
         or c.get("unclassified", 0) > 0
     )
     if "--report" in argv:
-        REPORT.parent.mkdir(parents=True, exist_ok=True)
-        REPORT.write_text(render_report(audit, head), encoding="utf-8")
-        print(f"report written: {REPORT.relative_to(REPO)}")
+        out = REPORT
+        round_label = ROUND_LABEL
+        if "--out" in argv:
+            idx = argv.index("--out")
+            if idx + 1 < len(argv):
+                out = REPO / argv[idx + 1]
+        if "--round" in argv:
+            ridx = argv.index("--round")
+            if ridx + 1 < len(argv):
+                round_label = argv[ridx + 1]
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(render_report(audit, head, round_label), encoding="utf-8")
+        print(f"report written: {out.relative_to(REPO)}")
     if "--check" in argv:
         if red:
             print(

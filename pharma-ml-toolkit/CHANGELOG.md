@@ -46,6 +46,30 @@
   (the unsigned-build disclosure + the honest boundaries); the
   part25 verdict vocabulary applied with zero exaggeration.
 
+- **Round 425 (the 218th recorded run) — the same-version addendum:
+  the ENTIRE connection check re-run from the beginning** on the
+  owner's standing directive ("thoroughly check the connection of
+  backend to frontend codes one by one — ignore previous reports and
+  do the entire check from the beginning"): the live app re-assembled
+  in-memory, the committed contract re-compared byte-for-byte, every
+  frontend call site re-parsed, and all 230 operations re-checked one
+  by one — **223 paths / 230 operations / 167 schemas / 249 call
+  sites: 217 CONNECTED, 13 BACKEND-ONLY (each with its honest
+  reason), 0 contract gaps, 0 orphans, contract parity holds**; the
+  fresh report file `docs/QA/BACKEND_FRONTEND_CONNECTION_AUDIT_R425.md`
+  (all 230 rows; no content imported from the r424 report); the
+  auditor tool hardened (`--out` / `--round` so every round writes its
+  own dated report) and the renderer's skipped "section 4" numbering
+  defect (carried since r424) fixed; the seven regression pins green;
+  the auditor's rows independently spot-verified by hand (the amr
+  workspace-audit, the jobs family, the admet endpoints lane, and the
+  honest taxonomy-imports BACKEND-ONLY classification) plus an
+  independent contract-parity re-proof (live app schema == committed
+  contract, 223/230). The v1.2.291 zip re-shipped same-version (the
+  tree changed: the audit report + the tool hardening); NO silent
+  version bump, NO release re-dispatch for the doc-only delta — the
+  v1.2.291 tag build's verdict rides the round's close-out.
+
 ## [1.2.290] — 2026-12-06 — round 423 (MASTER_PROMPT part25 Phases 16 + 17: the Bacteriology/AMR workspace audit; the UI/UX ecosystem review)
 
 - **Phase 16 — the existing-workspace audit, executable (part25

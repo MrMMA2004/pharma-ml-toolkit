@@ -521,3 +521,44 @@ deep-scan slot stands.
 | The ship itself (the zip ritual) | **PASS** | the v1.2.246 zip per the standing tree-changed ritual (six homes + the offsite mirror — see the round's close-out) |
 | Remaining blockers | D-11, D-12 (compile-blocked), signing (certificate), clean-machine (owner), the Monday ZAP slot | none P0/P1 |
 | Overall | **PASS for the DS-1 scope — the roadmap's P0 executed, gate-green, honestly scoped; NO release this round** | CHANGELOG 1.2.246 + WORKFLOW_ENHANCEMENT_ROADMAP.md row 1 |
+
+### r425 addendum (2026-12-05 — the 218th recorded run: the v1.2.291 release chain closed; the entire connection check re-run from the beginning)
+
+- **The register's honesty note**: this file's last full refresh was the
+  r374-era table above; the r38x–r424 rounds' round-level verdicts live in
+  `docs/QA/ROUND_*` results files and the worklog ledger (the established
+  practice). This addendum records only the release-chain facts that close
+  THIS cycle.
+- **The v1.2.291 release is PUBLISHED** (run `47371966361`, the re-tagged
+  terminal commit `da722922` with all four fire fixes riding: the Rust
+  `save_artifact` rfd-0.15.4 lane + the three NSIS hook fixes): the
+  windows-release pipeline completed **success** at 2026-12-04T17:08Z and
+  the GitHub release `v1.2.291` is live — **PharmaML_Studio_Setup_v1.2.291.exe
+  564,651,012 B / PharmaML_Studio_v1.2.291.msi 717,191,597 B** +
+  RELEASE_MANIFEST + CycloneDX SBOM + SHA256SUMS, all `uploaded`; the
+  manifest carries commit `da722922`, runner windows-2022, Rust 1.92.0,
+  PyInstaller 6.22.3, the offline bundled WebView2. The official digests:
+  EXE `5d6d6673…fe7ffa`, MSI `136603ee…831af4`. `releases/latest` moved
+  v1.2.276 → **v1.2.291**.
+- **The standing honest lanes**: installer signing **BLOCKED**
+  (certificate-gated; the release ships UNSIGNED, disclosed in the notes
+  and DRAFT_RELEASE_NOTES_v1.2.291); the clean-machine install/upgrade/
+  uninstall ladder, the offline WebView2 flows and the owner-side smoke
+  stay **NOT TESTED** (no clean-Windows environment; the runner is a build
+  env, not a clean machine — the pipeline's own closing note states it).
+- **The penetration lane**: run `47342443046` (the r424 item-110 dispatch,
+  head `82233d7c`) rode **in flight** through this round's close-out (the
+  ZAP openapi-import pass on the ephemeral seeded target); its final
+  verdict records in the next ledger touch — never counted green while
+  in flight; every prior dispatch (`46921860735`, `47176803009`, and the
+  nine earlier) concluded **cancelled = NOT TESTED** (the eleventh ride
+  stands).
+- **The r425 same-version work**: the ENTIRE backend-to-frontend
+  connection check re-run from the beginning on the owner's standing
+  directive — 223 paths / 230 operations / 167 schemas / 249 call sites:
+  **217 CONNECTED, 13 BACKEND-ONLY (each classified), 0 contract gaps,
+  0 orphans, contract parity holds**; the fresh report
+  `docs/QA/BACKEND_FRONTEND_CONNECTION_AUDIT_R425.md` + the auditor
+  hardened (`--out`/`--round`, the section-numbering defect fixed); the
+  v1.2.291 zip re-shipped same-version across the six homes + offsite
+  (digest in the worklog R425 entry — never inside its own container).
