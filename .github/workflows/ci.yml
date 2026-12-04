@@ -15,6 +15,29 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  nsis-hook-syntax:
+    name: NSIS hook syntax
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # r424 (the v1.2.291 release fires' class fix): the uninstaller
+      # hooks ride UNCOMPILED through every Python/vitest gate -- only
+      # makensis parses them, and only the windows-release pipeline ran
+      # makensis.  The r418/r419 API drifts (the MB_DEFBUTTON2 Win32-ism,
+      # the /SD argument order) survived three rounds of green gates that
+      # way.  This lane parses the REAL hooks on every push via the
+      # faithful harness (packaging/windows/nsis/hook-check.nsi replicates
+      # the tauri installer.nsi include order + insertion points).
+      - name: Install NSIS
+        run: sudo apt-get update && sudo apt-get install -y nsis
+
+      - name: Syntax-check the uninstaller hooks with makensis
+        run: |
+          cd pharma-ml-toolkit/packaging/windows/nsis
+          makensis -V2 hook-check.nsi
+          test ! -f hook-check.exe || rm hook-check.exe
+
   github-page:
     name: GitHub page
     runs-on: ubuntu-latest

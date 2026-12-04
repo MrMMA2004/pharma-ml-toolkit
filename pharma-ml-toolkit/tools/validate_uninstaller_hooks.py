@@ -112,6 +112,10 @@ def main() -> int:
         "NSIS's MessageBox has no MB_DEFBUTTON modeflag family (makensis rejects it — the v1.2.291 release fire's find); the keep-default rides /SD IDCANCEL",
     )
     check(
+        '/SD IDCANCEL IDOK pharmaml_data_ok IDCANCEL pharmaml_data_cancel' in pre,
+        "the /SD clause must come AFTER the message text and BEFORE the return checks (makensis's MessageBox argument order — the fire-4 find)",
+    )
+    check(
         "IDCANCEL pharmaml_data_cancel" in pre
         and "StrCpy $DeleteAppDataCheckboxState 0" in pre,
         "the Cancel branch must downgrade the choice to keep",

@@ -77,12 +77,13 @@
       ; /SD IDCANCEL is the belt-and-braces silent answer (never reached
       ; — the ${IfNot} ${Silent} guard skips the dialog in silent runs,
       ; where /DELETEAPPDATA is the consent itself). NOTE: NSIS's
-      ; MessageBox instruction has NO default-button modeflag family at
-      ; all (the r419 draft assumed the Win32 flag makensis rejects --
-      ; found by the v1.2.291 release fire), so the keep-default intent
-      ; rides /SD IDCANCEL alone; this hook file rode uncompiled until
-      ; that fire exposed it.
-      MessageBox MB_OKCANCEL|MB_ICONEXCLAMATION /SD IDCANCEL \
+      ; MessageBox instruction has NO default-button modeflag family
+      ; and its /SD clause must come AFTER the message text (the r419
+      ; draft assumed the Win32 flag AND the wrong argument order --
+      ; both found by the v1.2.291 release fires), so the keep-default
+      ; intent rides the trailing /SD IDCANCEL alone; this hook file
+      ; rode uncompiled until those fires exposed it.
+      MessageBox MB_OKCANCEL|MB_ICONEXCLAMATION \
         "Delete ALL PharmaML Studio data?$\n$\n\
         This permanently removes:$\n\
         - $LOCALAPPDATA\PharmaML Studio (datasets, trained models, analysis results, the job database)$\n\
@@ -91,7 +92,7 @@
         - the PharmaML Studio registry entries under HKEY_CURRENT_USER\Software$\n$\n\
         Back up anything you want to keep first — this cannot be undone.$\n$\n\
         OK deletes the data. Cancel keeps it (you can still remove the folders manually later)." \
-        IDOK pharmaml_data_ok IDCANCEL pharmaml_data_cancel
+        /SD IDCANCEL IDOK pharmaml_data_ok IDCANCEL pharmaml_data_cancel
       pharmaml_data_ok:
         DetailPrint "PharmaML: data deletion confirmed — the PharmaML-owned data homes are removed after the app files."
         Goto pharmaml_data_done
