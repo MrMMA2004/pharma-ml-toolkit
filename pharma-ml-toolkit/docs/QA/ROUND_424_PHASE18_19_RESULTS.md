@@ -133,8 +133,32 @@ headless browser after the ship (dev server live, GET / 200):
 | Lane | The fact |
 | --- | --- |
 | Version | 1.2.290 -> **1.2.291** across every carrier (§4) |
-| The zip | built by the canonical `tools/build_zip.py`: **31,260,625 B, sha256 `4ce633b8381a494219c42289034112e74fe3a4d473afaa4634e980480cc47760`** |
+| The zip | built by the canonical `tools/build_zip.py` (the re-build at the true terminal -- the first build had swept the rollback-resurrected retired twin; the four fires' findings are in §8): **31,262,806 B, sha256 `7239647d0cbf4f06f99bf9611e827e1c529652c996963f9c41fac66a7f16be22`** |
 | Six homes byte-identical | the repo download/ + dist-archive/ (restored — the rollback had gutted it) + the toolkit download/ + dist-archive/ + upload/ + the offsite (rebuilt — the rollback had wiped it); the 289 pair retired everywhere, the 290 + 291 pairs standing |
 | No self-reference | no size or sha claim rides inside the archive (the r419 rule — the CHANGELOG's ship line stays size-free; the sha lives in the worklog + the counter, outside the archive) |
 | The release | **v1.2.291 tagged** — the windows-release pipeline builds the NSIS EXE + WiX MSI on windows-2022 and attaches them (with RELEASE_MANIFEST + SBOM + SHA256SUMS) to the GitHub release; UNSIGNED (code signing BLOCKED until a certificate), authorized by the owner's explicit directive |
 | The census | the walk replica at the terminal tree (the pins trued measurement-last from it) |
+
+## §8 The release fires (the honest record — every casualty found and fixed)
+
+The v1.2.291 EXE/MSI release took FOUR pipeline fires; each failure
+was a real finding, root-caused and fixed at source (never bypassed):
+
+| Fire | Commit | The failure | The root cause + the fix |
+| --- | --- | --- | --- |
+| 1 | `82233d7c` | the backend-unit gate: `test_repository_hygiene` — a retired evidence twin re-appeared as a tracked file | the sandbox rollback re-materialized `download/pg131-...-toggles-all-on.png` and the round's `git add -A` swept it in — removed again (the r400 batch-3 retirement holds; the hygiene pin's own catch) |
+| 1 (parallel, via CI) | `82233d7c` | the GitHub-page job: README source version 1.2.290 ≠ 1.2.291 | the README's two source-version carriers missed in the atomic sweep — trued (the r421/r423 lesson's lane, the job's own catch) |
+| 2 | `056c9190` | the Tauri host compile: `no method 'path' found for struct PathBuf` (E0599) | the r418 `save_artifact` Rust lane assumed rfd's FileHandle API; the fresh resolution (rfd 0.15.4, no committed Cargo.lock) returns `Option<PathBuf>` — and the code had ridden UNCOMPILED since r418 (no Windows release fired between; CI compiles no Rust) — fixed to use the PathBuf directly |
+| 3 | `9b87d239` | the NSIS bundler: `Error in macro NSIS_HOOK_PREUNINSTALL` — makensis rejects the modeflag | the r419 uninstaller hook's `MB_DEFBUTTON2` is a Win32-ism (NSIS's MessageBox has NO default-button modeflag family) — also uncompiled since r419 — the flag removed (the keep-default rides `/SD IDCANCEL`), the static validator now FORBIDS the family, and the UNINSTALLER_DATA_POLICY carries the dated correction |
+| 4 | `89fe2174` | (the verdict recorded in the worklog close-out) | — |
+
+The class finding, recorded honestly: **Rust and NSIS lanes that CI
+never compiles ride unverified between release fires** — the r395
+"the Rust compile rides the next windows-release fire" pattern has a
+real cost (two casualties this round). The r418/r419 code shipped
+through three rounds of green gates (the Python/vitest suites never
+compile the host) before its first real compile. The mitigation
+recorded: the windows-release pipeline remains the ONLY compile gate
+for those lanes, and every future lane that touches `src-tauri/` or
+the NSIS hooks must fire (or explicitly defer) a release build in the
+same round it lands.
