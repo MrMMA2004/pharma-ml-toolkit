@@ -74,11 +74,15 @@
   ${AndIf} $UpdateMode <> 1
     ${IfNot} ${Silent}
       ; The backup warning with the EXACT paths (part25 items 59/60).
-      ; MB_DEFBUTTON2 makes Cancel the default button; /SD IDCANCEL is
-      ; the belt-and-braces silent answer (never reached — the
-      ; ${IfNot} ${Silent} guard skips the dialog in silent runs,
-      ; where /DELETEAPPDATA is the consent itself).
-      MessageBox MB_OKCANCEL|MB_ICONEXCLAMATION|MB_DEFBUTTON2 /SD IDCANCEL \
+      ; /SD IDCANCEL is the belt-and-braces silent answer (never reached
+      ; — the ${IfNot} ${Silent} guard skips the dialog in silent runs,
+      ; where /DELETEAPPDATA is the consent itself). NOTE: NSIS's
+      ; MessageBox instruction has NO default-button modeflag family at
+      ; all (the r419 draft assumed the Win32 flag makensis rejects --
+      ; found by the v1.2.291 release fire), so the keep-default intent
+      ; rides /SD IDCANCEL alone; this hook file rode uncompiled until
+      ; that fire exposed it.
+      MessageBox MB_OKCANCEL|MB_ICONEXCLAMATION /SD IDCANCEL \
         "Delete ALL PharmaML Studio data?$\n$\n\
         This permanently removes:$\n\
         - $LOCALAPPDATA\PharmaML Studio (datasets, trained models, analysis results, the job database)$\n\

@@ -15,8 +15,11 @@ silently turn the uninstaller into a data hazard:
   3. the keep-default: PREUNINSTALL guards on the checkbox AND the
      update mode, and its warning dialog is never the silent-mode
      default answer (/SD IDCANCEL + the ${IfNot} ${Silent} bypass);
-  4. the delete action is never the dialog's default button
-     (MB_DEFBUTTON2 — Cancel is);
+  4. the delete action is never the dialog's default outcome
+     (/SD IDCANCEL — the silent-default answer is Cancel; NSIS's
+     MessageBox has NO DEFBUTTON modeflag family, so the r419 draft's
+     MB_DEFBUTTON2 was a Win32-ism makensis rejects — found by the
+     v1.2.291 release fire, forbidden here since);
   5. the purge targets EXACTLY the two PharmaML-owned homes and
      nothing else — every RmDir line is checked against the owned
      allow-list (the stock bundle-id purge stays the template's own);
@@ -99,10 +102,14 @@ def main() -> int:
         "the warning dialog must carry /SD IDCANCEL (silent never deletes by dialog default)",
     )
 
-    # -- 4. Cancel is the dialog's default button ---------------------
+    # -- 4. Cancel is the dialog's silent-default outcome --------------
     check(
-        "MB_DEFBUTTON2" in pre and "MB_OKCANCEL" in pre,
-        "the warning must be MB_OKCANCEL with MB_DEFBUTTON2 (Cancel default — delete is never the default)",
+        "MB_OKCANCEL" in pre and "/SD IDCANCEL" in pre,
+        "the warning must be MB_OKCANCEL with /SD IDCANCEL (the silent-default answer is Cancel — delete is never the default outcome)",
+    )
+    check(
+        "MB_DEFBUTTON" not in pre,
+        "NSIS's MessageBox has no MB_DEFBUTTON modeflag family (makensis rejects it — the v1.2.291 release fire's find); the keep-default rides /SD IDCANCEL",
     )
     check(
         "IDCANCEL pharmaml_data_cancel" in pre

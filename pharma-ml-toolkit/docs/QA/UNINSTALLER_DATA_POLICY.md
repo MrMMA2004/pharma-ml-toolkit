@@ -144,3 +144,15 @@ bundle carries every leg's filesystem + registry snapshots.
 * The Windows CI compile: `cargo tauri build` in the matrix lane is
   the .nsh compile gate (no NSIS compiler exists in the authoring
   sandbox — the r418 `save_artifact` precedent).
+
+> **r424 correction note (2026-12-06, the v1.2.291 release fire):** the
+> r419 hook draft's `MB_DEFBUTTON2` flag was a Win32-ism — NSIS's
+> MessageBox instruction has no default-button modeflag family and
+> makensis rejected the macro (the hook file had ridden uncompiled
+> since r419; no Windows release fired between r419 and v1.2.291). The
+> corrected hook carries the keep-default intent through `/SD IDCANCEL`
+> (the silent-default answer stays Cancel — delete is never the
+> default outcome), and the static validator now FORBIDS the flag
+> family so the class cannot recur. The interactive dialog's visual
+> default button is the NSIS platform default; the cancel-default
+> guarantee lives in the silent path and the unchecked checkbox.
