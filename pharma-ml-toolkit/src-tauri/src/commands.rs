@@ -104,14 +104,16 @@ pub async fn save_artifact(
     })
     .await
     .map_err(|err| format!("the save-dialog task failed: {err}"))?;
-    let Some(handle) = picked else {
+    let Some(path) = picked else {
         return Ok(SaveArtifactOutcome {
             saved: false,
             path: None,
             bytes_written: 0,
         });
     };
-    let path = handle.path().to_path_buf();
+    // rfd 0.15.4's sync `save_file()` returns `Option<PathBuf>` directly
+    // (the FileHandle variant this call assumed never resolved on a
+    // runner — the r418 code rode uncompiled until this release fire)
     std::fs::write(&path, &bytes)
         .map_err(|err| format!("writing {} failed: {err}", path.display()))?;
     Ok(SaveArtifactOutcome {
