@@ -1,3 +1,55 @@
+## [1.2.294] — 2026-12-06 — round 431 (part26 continuation: the R02/R04 shared-workflow-shell pilot lands on PK/PD, and the R17/R21 GUI increments close their lanes' missing dimensions)
+
+- **R02 — the shared WorkflowShell framework** (part26 §4's
+  architecture direction): the new generic
+  `frontend/src/components/workflow/WorkflowShell.tsx` extracts the
+  Bacteriology & AMR interaction reference — the workflow title +
+  purpose + the optional boundary notice, the Overview stage (every
+  stage's label + description + honest status, click-to-navigate),
+  the number-prefixed stage navigation rail with `aria-current=step`,
+  and the shared error/empty/loading states (`WorkflowErrorState`,
+  `WorkflowEmptyState`, `WorkflowLoadingState`).  The shell owns
+  ONLY the chrome: no domain logic, no mega-component (part26 §4's
+  own rule) — stages are a caller-declared registry with stable ids
+  and display order.  12 component-contract tests.
+- **R04 — the PK/PD pilot migration** (the one-workflow-pilot rule):
+  `PKPDPage` declares its `PKPD_STAGES` registry (the eight §11.6
+  stage ids and labels exactly) and renders through the shell —
+  Overview default, one stage at a time, every domain lane, input,
+  API call and result type unchanged; the honest per-stage status
+  derives from the page's real state (done = a result exists,
+  in-progress = a lane is busy, never a fabricated marker) and the
+  research-pharmacometrics boundary banner rides every screen.  The
+  seven PK/PD suites re-pinned RED-first to the shell's navigation
+  (29 tests updated, not deleted); `test_pkpd_workspace.py`'s stage
+  order guard re-pinned to the registry and the Stage D §6.2 width
+  guard to the shell's container.  The demo-data section and the
+  workflow artifacts card ride their stages (import/export); all
+  cross-stage data flow preserved (page-level state).
+- **R17 — the DockingPage poses-vs-control button** (the lane's last
+  missing dimension): the Inspect Poses stage gains the two-panel
+  figure's GUI — the ligand label, the REQUIRED explicit control
+  score (kcal/mol, strictly-lower-wins; an absent score is the
+  honest client-side refusal, never an invented reference), the
+  control-source provenance label, and the digest-verified artifact
+  download; the request carries the parsed poses in the
+  `parse_vina_output` vocabulary.  3 GUI tests (the gate, the
+  refusal, the round trip + artifact row).
+- **R21 — the MLPage semi-supervised regression card** (the lane's
+  last missing dimension): the stage-18 twin of the classification
+  card — the mirror gate refuses classification datasets client-side
+  (each surface refuses the other's by design), the knobs
+  (base estimator from the backend's own registry, marker-native
+  mask_fraction, ensemble_size, accept_quantile, max_iter,
+  holdout_fraction, seeded random state), the sync train, and the
+  answer renders the per-iteration pseudo-label audit plus the
+  mandated supervised-baseline comparison (MAE/RMSE/R2 for BOTH
+  models on the same holdout).  3 GUI tests.
+- **The measurement trues**: the frontend suite 147 files / 1017
+  tests (+3 files, +18 tests over the r430 pin); the backend
+  collection unchanged (a frontend-only round — the ten-chunk gate
+  re-verified); the pins re-trued measurement-last at the terminal.
+
 ## [1.2.293] — 2026-12-05 — round 430 (part26: the R01-R23 program opens — five requirement lanes land: the navigation reorder, the Vina evidence belt, the poses-vs-control figure, the semi-supervised regression lane, and the maximized startup window)
 
 - **R03 — Bacteriology & AMR immediately before Visualization**: the

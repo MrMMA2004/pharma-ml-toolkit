@@ -1169,6 +1169,17 @@ export function DockingPage() {
   const [posesFigureError, setPosesFigureError] = useState<string | null>(null);
   const [posesFigureBusy, setPosesFigureBusy] = useState(false);
   const [posesFigureDigest, setPosesFigureDigest] = useState<string | null>(null);
+  // part26 R17 — the two-panel all-poses / best-pose vs control figure's
+  // own inputs (the control score is ALWAYS an explicit user-supplied
+  // kcal/mol reference — never invented; the source label carries its
+  // provenance)
+  const [posesControlScoreText, setPosesControlScoreText] = useState("");
+  const [posesControlSource, setPosesControlSource] = useState("");
+  const [posesLigandLabel, setPosesLigandLabel] = useState("ligand");
+  const [posesControlFigure, setPosesControlFigure] = useState<ArtifactView | null>(null);
+  const [posesControlFigureError, setPosesControlFigureError] = useState<string | null>(null);
+  const [posesControlFigureBusy, setPosesControlFigureBusy] = useState(false);
+  const [posesControlFigureDigest, setPosesControlFigureDigest] = useState<string | null>(null);
   const [contactsFigure, setContactsFigure] = useState<ArtifactView | null>(null);
   const [contactsFigureError, setContactsFigureError] = useState<
     string | null
@@ -1992,6 +2003,74 @@ export function DockingPage() {
     }
   }, [vinaResult, dockingFigureFormat]);
 
+  // part26 R17 — the two-panel all-poses / best-pose vs control figure
+  // over the SAME parsed poses (one row per pose, the parse_vina_output
+  // vocabulary the engine takes: ligand / mode / affinity / rmsd_lb /
+  // rmsd_ub); the control score is an explicit user-supplied kcal/mol
+  // reference — strictly lower wins, never a silently invented one
+  const handlePosesControlFigure = useCallback(async () => {
+    if (vinaResult === null) {
+      return;
+    }
+    const trimmedScore = posesControlScoreText.trim();
+    const controlScore = Number(trimmedScore);
+    if (trimmedScore === "" || !Number.isFinite(controlScore)) {
+      setPosesControlFigure(null);
+      setPosesControlFigureError(
+        "the control score is required — an explicit reference docking score in kcal/mol (strictly lower wins)",
+      );
+      return;
+    }
+    const ligand =
+      posesLigandLabel.trim() === "" ? "ligand" : posesLigandLabel.trim();
+    const poseRows: Record<string, unknown>[] = [];
+    for (const pose of vinaResult.poses) {
+      if (typeof pose.affinity === "number" && Number.isFinite(pose.affinity)) {
+        poseRows.push({
+          ligand,
+          mode: pose.mode,
+          affinity: pose.affinity,
+          rmsd_lb: pose.rmsd_lb,
+          rmsd_ub: pose.rmsd_ub,
+        });
+      }
+    }
+    if (poseRows.length === 0) {
+      setPosesControlFigure(null);
+      setPosesControlFigureError(
+        "the figure needs at least one pose with a finite affinity",
+      );
+      return;
+    }
+    setPosesControlFigureBusy(true);
+    setPosesControlFigureError(null);
+    setPosesControlFigure(null);
+    setPosesControlFigureDigest(null);
+    try {
+      setPosesControlFigure(
+        await dockingApi.dockingFigure("poses-vs-control", {
+          poseRows,
+          controlScore,
+          controlSource:
+            posesControlSource.trim() === ""
+              ? null
+              : posesControlSource.trim(),
+          format: dockingFigureFormat,
+        }),
+      );
+    } catch (error) {
+      setPosesControlFigureError(describeError(error));
+    } finally {
+      setPosesControlFigureBusy(false);
+    }
+  }, [
+    vinaResult,
+    posesControlScoreText,
+    posesLigandLabel,
+    posesControlSource,
+    dockingFigureFormat,
+  ]);
+
   // stage 8a — DOCK-4: the contact-map / PLIF-heatmap figures over the
   // SAME parsed atom rows the contacts lane rides (contacts recomputed
   // server-side through the REAL compute_contacts — an empty contact
@@ -2168,6 +2247,13 @@ export function DockingPage() {
 
   // DOCK-4 — the two figure-download lanes (after verifiedDownload's
   // own definition, the dependency order the block scoping demands)
+  const handlePosesControlFigureDownload = useCallback(async () => {
+    if (posesControlFigure === null) {
+      return;
+    }
+    setPosesControlFigureDigest(await verifiedDownload(posesControlFigure));
+  }, [posesControlFigure, verifiedDownload]);
+
   const handlePosesFigureDownload = useCallback(async () => {
     if (posesFigure === null) {
       return;
@@ -4308,6 +4394,93 @@ export function DockingPage() {
                   {posesFigureDigest !== null ? (
                     <span className="text-[11px] text-[var(--color-muted-foreground)]">
                       {posesFigureDigest}
+                    </span>
+                  ) : null}
+                </div>
+              ) : null}
+              {/* part26 R17 — the two-panel all-poses / best-pose vs
+                  control figure: panel A every pose (best-pose diamond,
+                  the dashed control line), panel B the best-pose
+                  distribution with the n_better/n_valid headline; the
+                  scores are PREDICTED Vina docking scores (kcal/mol),
+                  never measured affinities */}
+              <div className="mt-3 flex flex-wrap items-end gap-3 border-t border-[var(--color-border)] pt-3">
+                <label className="flex flex-col gap-1 text-xs">
+                  ligand label
+                  <input
+                    aria-label="the poses-vs-control ligand label"
+                    value={posesLigandLabel}
+                    onChange={(event) => setPosesLigandLabel(event.target.value)}
+                    className="w-32 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
+                  />
+                </label>
+                <label className="flex flex-col gap-1 text-xs">
+                  control score (kcal/mol)
+                  <input
+                    aria-label="the poses-vs-control reference score"
+                    type="number"
+                    step="0.1"
+                    value={posesControlScoreText}
+                    placeholder="required"
+                    onChange={(event) =>
+                      setPosesControlScoreText(event.target.value)
+                    }
+                    className="w-36 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
+                  />
+                </label>
+                <label className="flex flex-col gap-1 text-xs">
+                  control source
+                  <input
+                    aria-label="the poses-vs-control control source"
+                    value={posesControlSource}
+                    placeholder="control ligand / run id"
+                    onChange={(event) =>
+                      setPosesControlSource(event.target.value)
+                    }
+                    className="w-44 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
+                  />
+                </label>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => void handlePosesControlFigure()}
+                  disabled={posesControlFigureBusy || vinaResult === null}
+                >
+                  {posesControlFigureBusy
+                    ? "rendering…"
+                    : "Plot poses vs control"}
+                </Button>
+                <span className="text-xs text-[var(--color-muted-foreground)]">
+                  POST /api/v1/docking/figures/poses-vs-control — the
+                  part26 R17 two-panel engine; a ligand is “better” only
+                  when its best score is strictly lower than the control
+                  (lower = more favorable, never proof of binding)
+                </span>
+              </div>
+              {posesControlFigureError !== null ? (
+                <div className="mt-2">
+                  <ErrorBanner message={posesControlFigureError} />
+                </div>
+              ) : null}
+              {posesControlFigure !== null ? (
+                <div className="mt-3 flex flex-wrap items-center gap-3">
+                  <p className="text-xs text-[var(--color-muted-foreground)]">
+                    {posesControlFigure.filename} ·{" "}
+                    {posesControlFigure.size_bytes} B · sha256{" "}
+                    {posesControlFigure.sha256.slice(0, 16)}… · artifact{" "}
+                    {posesControlFigure.artifact_id}
+                  </p>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => void handlePosesControlFigureDownload()}
+                  >
+                    <ArrowDownToLine aria-hidden className="mr-1 h-3 w-3" />
+                    Download
+                  </Button>
+                  {posesControlFigureDigest !== null ? (
+                    <span className="text-[11px] text-[var(--color-muted-foreground)]">
+                      {posesControlFigureDigest}
                     </span>
                   ) : null}
                 </div>

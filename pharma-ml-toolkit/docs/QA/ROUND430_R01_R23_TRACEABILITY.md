@@ -96,3 +96,20 @@ penetration-test lane has produced no terminal report in fifteen
 rides; the user's real n_jobs>1 and Vina `01_cco` inputs were not
 supplied this round, so both stay unproven at the root-cause level
 despite the engine-level fixes.
+
+## Round 431 update — the part26 continuation batch (2026-12-06)
+
+Four rows advance; every other row stands at its r430 status.
+
+| ID | Requirement | Status after r431 | Evidence this round |
+|----|-------------|-------------------|---------------------|
+| R02 | Shared workflow shell, preserve domains | **PASS (framework + pilot)** | `frontend/src/components/workflow/WorkflowShell.tsx` — the generic chrome only (title/purpose/boundary notice, the Overview stage, the number-prefixed nav rail with `aria-current=step` + honest status, the shared error/empty/loading states); no mega-component, no domain logic in the shell; 12 contract tests (`WorkflowShell.test.tsx`). Incremental migration continues one workflow per round. |
+| R04 | Other workflows resemble AMR structure | **PASS (the PK/PD pilot)** | `PKPDPage` renders through the shell: the `PKPD_STAGES` registry (the eight §11.6 ids/labels stable), Overview default, one stage at a time, every domain lane unchanged, honest per-stage status derived from real state, the research boundary banner on every screen. The seven PK/PD suites re-pinned RED-first (29 tests), the stage-order guard re-pinned to the registry, the width guard to the shell container. The next workflows migrate separately with parity tests (part26 §4's own rule). |
+| R17 | Docking two-panel poses-vs-control figure | **PASS (source + tests, GUI closed)** | The r430 engine/API/client lanes now carry their GUI: the DockingPage Inspect-Poses stage button + the required explicit control score (absent score = the honest client-side refusal, never an invented reference) + the provenance label + the digest-verified download; `PosesVsControlLane.test.tsx` (3: the gate, the refusal, the round trip + artifact row). Installed-app verification rides the release matrix lanes as before. |
+| R21 | Semi-supervised regression (the separate lane) | **PASS (source + tests, GUI closed)** | The r430 engine/API/client lanes now carry their GUI: the stage-18 twin card with the mirror gate (refuses classification datasets client-side, exactly as the classification card refuses regression ones), the knobs, the sync train, the per-iteration pseudo-label audit + the supervised-baseline comparison tables; `SemiSupervisedRegressionLane.test.tsx` (3: the mirror gate, the round trip, the out-of-range verdict). |
+
+Honest limits unchanged: the packaged-Windows dimensions (R05/R06/R13
+installed-app reproductions, R23 installed DPI/multi-monitor) still
+await their release-matrix evidence; ride 13's verdict records at the
+next ledger touch; the remaining NOT-STARTED rows (R07/R08/R10/R11/
+R12/R14/R15/R16/R18/R19/R20/R22) queue in phase order.

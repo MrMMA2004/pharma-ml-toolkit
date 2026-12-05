@@ -160,6 +160,10 @@ describe("PKPDPage stage 1 — the registered dataset bridge (PK-1)", () => {
     );
 
     render(<PKPDPage />);
+    await userEvent.click(
+      screen.getByRole("button", { name: "1 · Import Data" }),
+    );
+
     await driveBridgeImport();
 
     // the roadmap's own acceptance line: 5 points, t 0–2, C 3.1000–8
@@ -199,6 +203,10 @@ describe("PKPDPage stage 1 — the registered dataset bridge (PK-1)", () => {
     );
 
     render(<PKPDPage />);
+    await userEvent.click(
+      screen.getByRole("button", { name: "1 · Import Data" }),
+    );
+
     await driveBridgeImport();
 
     expect(
@@ -212,6 +220,10 @@ describe("PKPDPage stage 1 — the registered dataset bridge (PK-1)", () => {
 
   it("keeps the paste lane unchanged — the free-form textarea still imports verbatim (regression)", async () => {
     render(<PKPDPage />);
+    await userEvent.click(
+      screen.getByRole("button", { name: "1 · Import Data" }),
+    );
+
 
     const textarea = screen.getByPlaceholderText(
       /time conc 0 8\.0 0\.25 6\.9/,
@@ -247,6 +259,10 @@ describe("PKPDPage stage 1 — the registered dataset bridge (PK-1)", () => {
     );
 
     render(<PKPDPage />);
+    await userEvent.click(
+      screen.getByRole("button", { name: "1 · Import Data" }),
+    );
+
     await driveBridgeImport();
 
     expect(
@@ -274,6 +290,10 @@ describe("PKPDPage stage 1 — the registered dataset bridge (PK-1)", () => {
     );
 
     render(<PKPDPage />);
+    await userEvent.click(
+      screen.getByRole("button", { name: "1 · Import Data" }),
+    );
+
     await driveBridgeImport();
 
     expect(
@@ -299,6 +319,10 @@ describe("PKPDPage stage 1 — the registered dataset bridge (PK-1)", () => {
     );
 
     render(<PKPDPage />);
+    await userEvent.click(
+      screen.getByRole("button", { name: "1 · Import Data" }),
+    );
+
     await driveBridgeImport();
 
     expect(
@@ -313,6 +337,10 @@ describe("PKPDPage stage 1 — the registered dataset bridge (PK-1)", () => {
     datasetsMocks.list.mockResolvedValue({ datasets: [] });
 
     render(<PKPDPage />);
+    await userEvent.click(
+      screen.getByRole("button", { name: "1 · Import Data" }),
+    );
+
 
     expect(
       await screen.findByText(

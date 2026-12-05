@@ -142,6 +142,10 @@ beforeEach(() => {
 describe("the PK-4 parameter-sensitivity tornado card", () => {
   it("renders the card in the Configure Parameters stage with the model's own inputs", async () => {
     render(<PKPDPage />);
+    await userEvent.click(
+      screen.getByRole("button", { name: "4 · Configure Parameters" }),
+    );
+
 
     expect(await screen.findByText("Parameter sensitivity")).toBeInTheDocument();
     const model = screen.getByLabelText("the sensitivity model");
@@ -164,6 +168,10 @@ describe("the PK-4 parameter-sensitivity tornado card", () => {
 
   it("swaps the parameter set and the supported metrics with the model", async () => {
     render(<PKPDPage />);
+    await userEvent.click(
+      screen.getByRole("button", { name: "4 · Configure Parameters" }),
+    );
+
 
     expect(await screen.findByText("Parameter sensitivity"));
     await userEvent.selectOptions(
@@ -183,6 +191,10 @@ describe("the PK-4 parameter-sensitivity tornado card", () => {
 
   it("runs the lane and renders the ranking rows from the answer", async () => {
     render(<PKPDPage />);
+    await userEvent.click(
+      screen.getByRole("button", { name: "4 · Configure Parameters" }),
+    );
+
 
     expect(await screen.findByText("Parameter sensitivity"));
     pkpdMocks.sensitivity.mockResolvedValue(SENSITIVITY_ANSWER);
@@ -228,6 +240,10 @@ describe("the PK-4 parameter-sensitivity tornado card", () => {
 
   it("feeds the shared PlotlyFigure the tornado's own horizontal bar traces", async () => {
     render(<PKPDPage />);
+    await userEvent.click(
+      screen.getByRole("button", { name: "4 · Configure Parameters" }),
+    );
+
 
     expect(await screen.findByText("Parameter sensitivity"));
     pkpdMocks.sensitivity.mockResolvedValue(SENSITIVITY_ANSWER);
@@ -273,6 +289,10 @@ describe("the PK-4 parameter-sensitivity tornado card", () => {
 
   it("surfaces the backend's own 422 detail verbatim", async () => {
     render(<PKPDPage />);
+    await userEvent.click(
+      screen.getByRole("button", { name: "4 · Configure Parameters" }),
+    );
+
 
     expect(await screen.findByText("Parameter sensitivity"));
     pkpdMocks.sensitivity.mockRejectedValue(

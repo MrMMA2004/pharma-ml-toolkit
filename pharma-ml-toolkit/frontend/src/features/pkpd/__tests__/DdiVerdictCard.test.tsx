@@ -118,6 +118,10 @@ beforeEach(() => {
 describe("the PK-3 DDI risk-assessment verdict card", () => {
   it("renders the card in the Diagnostics stage and the sample fills the inputs", async () => {
     render(<PKPDPage />);
+    await userEvent.click(
+      screen.getByRole("button", { name: "6 · Diagnostics" }),
+    );
+
 
     expect(await screen.findByText("DDI risk assessment")).toBeInTheDocument();
     const mode = screen.getByLabelText("the DDI mode");
@@ -148,6 +152,10 @@ describe("the PK-3 DDI risk-assessment verdict card", () => {
 
   it("runs the inhibition lane and renders the verdict from the answer", async () => {
     render(<PKPDPage />);
+    await userEvent.click(
+      screen.getByRole("button", { name: "6 · Diagnostics" }),
+    );
+
 
     expect(await screen.findByText("DDI risk assessment"));
     pkpdMocks.ddi.mockResolvedValue(DDI_ANSWER);
@@ -207,6 +215,10 @@ describe("the PK-3 DDI risk-assessment verdict card", () => {
 
   it("surfaces the backend's own 422 detail verbatim", async () => {
     render(<PKPDPage />);
+    await userEvent.click(
+      screen.getByRole("button", { name: "6 · Diagnostics" }),
+    );
+
 
     expect(await screen.findByText("DDI risk assessment"));
     pkpdMocks.ddi.mockRejectedValue(
@@ -225,6 +237,10 @@ describe("the PK-3 DDI risk-assessment verdict card", () => {
 
   it("refuses a malformed qualification ratio list HERE (never fired)", async () => {
     render(<PKPDPage />);
+    await userEvent.click(
+      screen.getByRole("button", { name: "6 · Diagnostics" }),
+    );
+
 
     expect(await screen.findByText("DDI risk assessment"));
     await userEvent.selectOptions(
@@ -246,6 +262,10 @@ describe("the PK-3 DDI risk-assessment verdict card", () => {
 
   it("runs the qualification lane over the pasted pairs", async () => {
     render(<PKPDPage />);
+    await userEvent.click(
+      screen.getByRole("button", { name: "6 · Diagnostics" }),
+    );
+
 
     expect(await screen.findByText("DDI risk assessment"));
     await userEvent.selectOptions(

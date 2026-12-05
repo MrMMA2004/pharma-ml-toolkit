@@ -109,6 +109,10 @@ describe("the PK-5 NLME estimation card", () => {
     const user = userEvent.setup();
     pkpdMocks.nlmeFit.mockResolvedValue(NLME_ANSWER);
     render(<PKPDPage />);
+    await userEvent.click(
+      screen.getByRole("button", { name: "6 · Diagnostics" }),
+    );
+
 
     const source = await screen.findByLabelText("nlme data source");
     expect(source).toHaveValue("demo");
@@ -142,6 +146,10 @@ describe("the PK-5 NLME estimation card", () => {
   it("refuses a malformed records row HERE (never fired)", async () => {
     const user = userEvent.setup();
     render(<PKPDPage />);
+    await userEvent.click(
+      screen.getByRole("button", { name: "6 · Diagnostics" }),
+    );
+
 
     await screen.findByLabelText("nlme data source");
     await user.selectOptions(screen.getByLabelText("nlme data source"), "records");
@@ -163,6 +171,10 @@ describe("the PK-5 NLME estimation card", () => {
   it("refuses a too-short paste with the route's own minimum", async () => {
     const user = userEvent.setup();
     render(<PKPDPage />);
+    await userEvent.click(
+      screen.getByRole("button", { name: "6 · Diagnostics" }),
+    );
+
 
     await screen.findByLabelText("nlme data source");
     await user.selectOptions(screen.getByLabelText("nlme data source"), "records");

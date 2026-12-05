@@ -625,12 +625,22 @@ def test_workspace_flipped_to_workflow() -> None:
 
 
 def test_stage_order_matches_the_spec_chain() -> None:
-    """The page's StageHeader sequence = §11.6's fixed workflow order
+    """The page's stage registry = §11.6's fixed workflow order
     (Import Data → Inspect → Select Model → Configure Parameters →
     Fit/Simulate → Diagnostics → Exposure/Response Visualization →
-    Export)."""
+    Export). part26 R02: the sequential StageHeader scroll migrated to
+    the shared WorkflowShell — the order now lives in the page's
+    PKPD_STAGES registry (stable ids + display order), pinned the same
+    way."""
     page = _read(FEATURES / "pkpd" / "PKPDPage.tsx")
-    titles = re.findall(r'<StageHeader\b[^>]*?title="([^"]+)"', page, re.DOTALL)
+    registry = re.search(
+        r"const PKPD_STAGES[\s\S]*?\n\];", page
+    )
+    assert registry is not None, (
+        "the PKPD_STAGES registry vanished — the shell migration must keep it"
+    )
+    pairs = re.findall(r'label:\s*"([^"]+)"', registry.group(0))
+    labels = [label for label in pairs]
     expected = [
         "Import Data",
         "Inspect",
@@ -641,8 +651,19 @@ def test_stage_order_matches_the_spec_chain() -> None:
         "Exposure/Response Visualization",
         "Export",
     ]
-    assert titles == expected, (
-        f"the §11.6 stage order drifted: {titles}"
+    assert labels == expected, (
+        f"the §11.6 stage order drifted: {labels}"
+    )
+    # the shell contract: the page renders through the shared shell and
+    # the registry ids stay stable
+    assert "<WorkflowShell" in page, (
+        "the page must render through the shared WorkflowShell (part26 R02)"
+    )
+    shell = _read(
+        FEATURES / ".." / "components" / "workflow" / "WorkflowShell.tsx"
+    )
+    assert "max-w-screen-2xl" in shell, (
+        "the shell carries the 1440p width rule (Stage D §6.2)"
     )
 
 

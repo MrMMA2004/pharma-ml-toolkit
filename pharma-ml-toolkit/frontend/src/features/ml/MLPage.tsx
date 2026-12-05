@@ -121,6 +121,7 @@ import {
   type RepurposingRegistryResponse,
   type RepurposingScreenResponse,
   type SemiSupervisedEvaluation,
+  type SemiSupervisedRegressionView,
   type SemiSupervisedView,
   type TrainSplitBlock,
   type TrainedModelView,
@@ -1638,6 +1639,21 @@ export function MLPage() {
   const [ssEvalError, setSsEvalError] = useState<string | null>(null);
   const [ssEvalResult, setSsEvalResult] = useState<SemiSupervisedEvaluation | null>(null);
 
+  // stage 11c: the semi-supervised REGRESSION lane (part26 R21 — a
+  // separate surface BY DESIGN: ensemble-agreement self-training for
+  // CONTINUOUS targets; the classification card above refuses
+  // regression datasets and this card refuses classification ones)
+  const [ssrBaseEstimator, setSsrBaseEstimator] = useState<string>("");
+  const [ssrMaskFractionText, setSsrMaskFractionText] = useState("");
+  const [ssrEnsembleSize, setSsrEnsembleSize] = useState(5);
+  const [ssrAcceptQuantile, setSsrAcceptQuantile] = useState(0.5);
+  const [ssrMaxIter, setSsrMaxIter] = useState(5);
+  const [ssrHoldoutFraction, setSsrHoldoutFraction] = useState(0.3);
+  const [ssrRandomState, setSsrRandomState] = useState(42);
+  const [ssrBusy, setSsrBusy] = useState(false);
+  const [ssrError, setSsrError] = useState<string | null>(null);
+  const [ssrResult, setSsrResult] = useState<SemiSupervisedRegressionView | null>(null);
+
   // stage 12: explainability (the real SHAP lane)
   const [exMaxRows, setExMaxRows] = useState(200);
   const [exFigure, setExFigure] = useState(true);
@@ -2625,6 +2641,64 @@ export function MLPage() {
     },
     [refreshTrained],
   );
+
+  // stage 11c: the semi-supervised REGRESSION train (part26 R21 — the
+  // regression-dataset gate mirrors the classification card's own:
+  // each surface refuses the other's datasets rather than firing a
+  // request the backend will 422)
+  const isRegression = selected?.task === "regression";
+
+  const handleSemiRegressionTrain = useCallback(async () => {
+    if (selectedId === null || !isRegression) {
+      return;
+    }
+    setSsrError(null);
+    setSsrResult(null);
+    const trimmed = ssrMaskFractionText.trim();
+    let maskFraction: number | null = null;
+    if (trimmed !== "") {
+      maskFraction = Number(trimmed);
+      if (
+        !Number.isFinite(maskFraction) ||
+        maskFraction < 0.05 ||
+        maskFraction > 0.9
+      ) {
+        setSsrError(
+          "mask_fraction must be a fraction in [0.05, 0.9], or empty when the target column already carries the unlabeled marker (-1)",
+        );
+        return;
+      }
+    }
+    setSsrBusy(true);
+    try {
+      const response = await mlApi.semiSupervisedRegressionTrain({
+        datasetId: selectedId,
+        baseEstimator: ssrBaseEstimator === "" ? null : ssrBaseEstimator,
+        maskFraction,
+        ensembleSize: ssrEnsembleSize,
+        acceptQuantile: ssrAcceptQuantile,
+        maxIter: ssrMaxIter,
+        holdoutFraction: ssrHoldoutFraction,
+        randomState: ssrRandomState,
+        mode: "sync",
+      });
+      setSsrResult(response.semiSupervisedRegression);
+    } catch (error) {
+      setSsrError(describeError(error));
+    } finally {
+      setSsrBusy(false);
+    }
+  }, [
+    selectedId,
+    isRegression,
+    ssrMaskFractionText,
+    ssrBaseEstimator,
+    ssrEnsembleSize,
+    ssrAcceptQuantile,
+    ssrMaxIter,
+    ssrHoldoutFraction,
+    ssrRandomState,
+  ]);
 
   // stage 10c: the ADMET scorecard (sync light compute — one button,
   // client-side validation first, the honest per-row verdicts)
@@ -4205,6 +4279,15 @@ export function MLPage() {
   const classificationCatalog = catalog.filter(
     (entry) =>
       (entry.task === "classification" || entry.task === "both") &&
+      entry.available,
+  );
+
+  // part26 R21 — the regression-capable base estimators the
+  // semi-supervised regression lane offers (the backend's own registry
+  // resolves the name; ridge is its default)
+  const regressionCatalog = catalog.filter(
+    (entry) =>
+      (entry.task === "regression" || entry.task === "both") &&
       entry.available,
   );
 
@@ -6919,7 +7002,7 @@ export function MLPage() {
       <StageHeader
         index={18}
         title="Semi-supervised Learning"
-        hint="classification datasets only — the backend's own gate"
+        hint="the classification lane + the part26 R21 regression lane — each refuses the other's datasets by design"
         icon={<Network aria-hidden className="h-4 w-4" />}
       >
         <Card>
@@ -7214,6 +7297,222 @@ export function MLPage() {
                     </div>
                   ) : null}
                 </div>
+              </>
+            )}
+          </CardContent>
+        </Card>
+        {/* part26 R21 — the semi-supervised REGRESSION card: the
+            classification card's twin, gated the mirror way (this one
+            refuses classification datasets); ensemble-agreement
+            self-training over CONTINUOUS targets with the per-iteration
+            audit and the mandated supervised-baseline comparison */}
+        <Card className="mt-4">
+          <CardContent>
+            {selected === null ? (
+              <p className="text-sm text-[var(--color-muted-foreground)]">
+                Select a dataset first — the semi-supervised regression lane
+                runs over the registered frame.
+              </p>
+            ) : !isRegression ? (
+              <p className="text-sm text-[var(--color-muted-foreground)]">
+                The part26 R21 regression lane refuses classification datasets
+                by design — its ensemble-agreement self-training fits
+                CONTINUOUS targets only; this dataset&apos;s task is{" "}
+                {selected.task ?? "inferred"} — the classification card above
+                is the one for it (each surface refuses the other&apos;s
+                datasets, never a request the backend will 422).
+              </p>
+            ) : (
+              <>
+                <p className="text-sm font-semibold text-[var(--color-foreground)]">
+                  Semi-supervised regression (part26 R21)
+                </p>
+                <div className="mt-3 flex flex-wrap items-end gap-3">
+                  <label className="text-xs text-[var(--color-muted-foreground)]">
+                    base estimator
+                    <select
+                      aria-label="the semi-supervised regression base estimator"
+                      value={ssrBaseEstimator}
+                      onChange={(event) => setSsrBaseEstimator(event.target.value)}
+                      className="mt-1 w-44 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+                    >
+                      <option value="">backend default (ridge)</option>
+                      {regressionCatalog.map((entry) => (
+                        <option key={entry.name} value={entry.name}>{entry.name}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="text-xs text-[var(--color-muted-foreground)]">
+                    mask_fraction
+                    <input
+                      aria-label="the semi-supervised regression mask fraction"
+                      type="number"
+                      min={0.05}
+                      max={0.9}
+                      step={0.05}
+                      value={ssrMaskFractionText}
+                      placeholder="marker-native"
+                      onChange={(event) => setSsrMaskFractionText(event.target.value)}
+                      className="mt-1 w-28 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+                    />
+                  </label>
+                  <label className="text-xs text-[var(--color-muted-foreground)]">
+                    ensemble_size
+                    <input
+                      aria-label="the semi-supervised regression ensemble size"
+                      type="number"
+                      min={2}
+                      max={20}
+                      value={ssrEnsembleSize}
+                      onChange={(event) => setSsrEnsembleSize(Number(event.target.value))}
+                      className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+                    />
+                  </label>
+                  <label className="text-xs text-[var(--color-muted-foreground)]">
+                    accept_quantile
+                    <input
+                      aria-label="the semi-supervised regression accept quantile"
+                      type="number"
+                      min={0.05}
+                      max={0.95}
+                      step={0.05}
+                      value={ssrAcceptQuantile}
+                      onChange={(event) => setSsrAcceptQuantile(Number(event.target.value))}
+                      className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+                    />
+                  </label>
+                  <label className="text-xs text-[var(--color-muted-foreground)]">
+                    max_iter
+                    <input
+                      aria-label="the semi-supervised regression max iterations"
+                      type="number"
+                      min={1}
+                      max={50}
+                      value={ssrMaxIter}
+                      onChange={(event) => setSsrMaxIter(Number(event.target.value))}
+                      className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+                    />
+                  </label>
+                  <label className="text-xs text-[var(--color-muted-foreground)]">
+                    holdout_fraction
+                    <input
+                      aria-label="the semi-supervised regression holdout fraction"
+                      type="number"
+                      min={0.1}
+                      max={0.5}
+                      step={0.05}
+                      value={ssrHoldoutFraction}
+                      onChange={(event) => setSsrHoldoutFraction(Number(event.target.value))}
+                      className="mt-1 w-24 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+                    />
+                  </label>
+                  <label className="text-xs text-[var(--color-muted-foreground)]">
+                    random state
+                    <input
+                      aria-label="the semi-supervised regression random state"
+                      type="number"
+                      value={ssrRandomState}
+                      onChange={(event) => setSsrRandomState(Number(event.target.value))}
+                      className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+                    />
+                  </label>
+                  <Button
+                    size="sm"
+                    onClick={() => void handleSemiRegressionTrain()}
+                    disabled={ssrBusy}
+                  >
+                    <Network aria-hidden className="h-4 w-4" />
+                    {ssrBusy ? "training…" : "Train semi-supervised regression"}
+                  </Button>
+                </div>
+                <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
+                  Bootstrap clones vote per unlabeled row; a row joins the
+                  labeled pool only when the ensemble&apos;s per-row standard
+                  deviation falls under the quantile threshold (the
+                  ensemble-mean becomes its pseudo-label). The holdout carves
+                  from the LABELED pool BEFORE pseudo-labeling and the answer
+                  reports MAE/RMSE/R2 for BOTH the supervised baseline and
+                  the semi-supervised fit on the same rows — the comparison
+                  is the deliverable, never a promise the unlabeled pool
+                  helps.
+                </p>
+                {ssrError !== null ? (
+                  <div className="mt-3">
+                    <ErrorBanner message={ssrError} />
+                  </div>
+                ) : null}
+                {ssrResult !== null ? (
+                  <div className="mt-4">
+                    <div className="flex flex-wrap gap-2">
+                      <span className="rounded-md bg-[var(--color-muted)] px-2 py-1 text-[11px] text-[var(--color-muted-foreground)]">
+                        labeled rows: {ssrResult.nLabeledStart} → {ssrResult.nLabeledEnd} (+{ssrResult.nPseudoLabeled} pseudo)
+                      </span>
+                      <span className="rounded-md bg-[var(--color-muted)] px-2 py-1 text-[11px] text-[var(--color-muted-foreground)]">
+                        stopping: {ssrResult.stoppingReason}
+                      </span>
+                      <span className="rounded-md bg-[var(--color-muted)] px-2 py-1 text-[11px] text-[var(--color-muted-foreground)]">
+                        fit: {ssrResult.fitSeconds.toFixed(2)}s
+                      </span>
+                      <span className="rounded-md bg-[var(--color-muted)] px-2 py-1 text-[11px] text-[var(--color-muted-foreground)]">
+                        holdout: {ssrResult.baselineComparison.holdoutSize} rows
+                      </span>
+                    </div>
+                    <table className="mt-3 w-full text-xs">
+                      <caption className="sr-only">
+                        the per-iteration pseudo-label audit
+                      </caption>
+                      <thead>
+                        <tr className="border-b border-[var(--color-border)] text-left text-[var(--color-muted-foreground)]">
+                          <th scope="col" className="px-2 py-1">iter</th>
+                          <th scope="col" className="px-2 py-1">candidates</th>
+                          <th scope="col" className="px-2 py-1">accepted</th>
+                          <th scope="col" className="px-2 py-1">rejected</th>
+                          <th scope="col" className="px-2 py-1">mean σ</th>
+                          <th scope="col" className="px-2 py-1">threshold</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {ssrResult.iterations.map((row) => (
+                          <tr key={row.iteration} className="border-b border-[var(--color-border)]">
+                            <td className="px-2 py-1">{row.iteration}</td>
+                            <td className="px-2 py-1">{row.nCandidateUnlabeled}</td>
+                            <td className="px-2 py-1">{row.nAccepted}</td>
+                            <td className="px-2 py-1">{row.nRejected}</td>
+                            <td className="px-2 py-1">{row.meanUncertainty.toFixed(3)}</td>
+                            <td className="px-2 py-1">{row.acceptThreshold.toFixed(3)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                    <table className="mt-3 w-full text-xs">
+                      <caption className="sr-only">
+                        the supervised-baseline comparison on the same holdout
+                      </caption>
+                      <thead>
+                        <tr className="border-b border-[var(--color-border)] text-left text-[var(--color-muted-foreground)]">
+                          <th scope="col" className="px-2 py-1">model</th>
+                          <th scope="col" className="px-2 py-1">MAE</th>
+                          <th scope="col" className="px-2 py-1">RMSE</th>
+                          <th scope="col" className="px-2 py-1">R²</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr className="border-b border-[var(--color-border)]">
+                          <td className="px-2 py-1">supervised baseline</td>
+                          <td className="px-2 py-1">{ssrResult.baselineComparison.supervised.mae.toFixed(4)}</td>
+                          <td className="px-2 py-1">{ssrResult.baselineComparison.supervised.rmse.toFixed(4)}</td>
+                          <td className="px-2 py-1">{ssrResult.baselineComparison.supervised.r2.toFixed(4)}</td>
+                        </tr>
+                        <tr className="border-b border-[var(--color-border)]">
+                          <td className="px-2 py-1">semi-supervised</td>
+                          <td className="px-2 py-1">{ssrResult.baselineComparison.semiSupervised.mae.toFixed(4)}</td>
+                          <td className="px-2 py-1">{ssrResult.baselineComparison.semiSupervised.rmse.toFixed(4)}</td>
+                          <td className="px-2 py-1">{ssrResult.baselineComparison.semiSupervised.r2.toFixed(4)}</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                ) : null}
               </>
             )}
           </CardContent>

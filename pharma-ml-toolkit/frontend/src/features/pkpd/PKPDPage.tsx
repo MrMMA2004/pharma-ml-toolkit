@@ -1,14 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  Activity,
-  ArrowDownToLine,
-  Beaker,
-  LineChart,
-  Play,
-  Sigma,
-  Stethoscope,
-  Upload,
-} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DemoDataSection } from "@/components/demo/DemoDataSection";
 import { HelpTerm } from "@/components/help/HelpTerm";
@@ -30,6 +20,11 @@ import {
 } from "@/services/artifacts/client";
 import { getEventStream } from "@/services/websocket/client";
 import { WorkflowArtifactsCard } from "@/components/artifacts/WorkflowArtifactsCard";
+import {
+  WorkflowShell,
+  type WorkflowStageDef,
+  type WorkflowStageStatus,
+} from "@/components/workflow/WorkflowShell";
 import {
   PlotlyFigure,
   type PlotTrace,
@@ -453,35 +448,6 @@ function JobRunCard({
   );
 }
 
-/** A numbered workflow stage header (§11.6's fixed order). */
-function StageHeader({
-  index,
-  title,
-  hint,
-  icon,
-  children,
-}: {
-  index: number;
-  title: string;
-  hint: string;
-  icon?: React.ReactNode;
-  children: React.ReactNode;
-}) {
-  return (
-    <section className="mt-8">
-      <div className="flex items-center gap-2">
-        <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[var(--color-muted)] text-xs font-semibold text-[var(--color-muted-foreground)]">
-          {index}
-        </span>
-        <h2 className="text-lg font-semibold text-[var(--color-foreground)]">{title}</h2>
-        {icon ?? null}
-        <span className="text-xs text-[var(--color-muted-foreground)]">{hint}</span>
-      </div>
-      <div className="mt-3">{children}</div>
-    </section>
-  );
-}
-
 /** One table cell's honest rendering (§17.3: type-aware, bounded). */
 function formatValue(value: unknown): string {
   if (value === null || value === undefined) {
@@ -759,7 +725,71 @@ function ParamInput({
  * The PK/PD workspace page — one component per established pattern,
  * the eight §11.6 stages in order.
  */
+/**
+ * part26 §4 R02/R04 — the shared-workflow-shell pilot migration: the
+ * eight §11.6 stages ride the generic WorkflowShell (Overview + the
+ * number-prefixed navigation rail with honest per-stage status); every
+ * domain lane, input, API call and result type stays in this page
+ * exactly as the sequential workflow built it (no mega-component —
+ * the shell owns only the chrome).
+ */
+const PKPD_STAGES: readonly WorkflowStageDef[] = [
+  {
+    id: "import",
+    label: "Import Data",
+    description:
+      "The pasted concentration-time series (time conc per line), or a registered dataset's own time/conc columns.",
+  },
+  {
+    id: "inspect",
+    label: "Inspect",
+    description:
+      "The REAL non-compartmental analysis: NCA, the terminal-phase regression, and the steady-state interval metrics.",
+  },
+  {
+    id: "select-model",
+    label: "Select Model",
+    description:
+      "The backend's own /pkpd/catalog model inventory — never a client-side guess.",
+  },
+  {
+    id: "configure",
+    label: "Configure Parameters",
+    description:
+      "The selected model's own parameters (the route's own defaults) and the parameter-sensitivity lane.",
+  },
+  {
+    id: "fit",
+    label: "Fit/Simulate",
+    description:
+      "The selected model executed on the REAL backend — the analytic lanes, the ODE engine, and the custom compartmental card.",
+  },
+  {
+    id: "diagnostics",
+    label: "Diagnostics",
+    description:
+      "The DDI risk assessment, the NLME estimation, and the popPK diagnostics over the fit.",
+  },
+  {
+    id: "visualize",
+    label: "Exposure/Response Visualization",
+    description:
+      "REAL figure artifacts through the §17 four-format export stack.",
+  },
+  {
+    id: "export",
+    label: "Export",
+    description:
+      "The rows-based table lane (the backend's own 5000-row cap mirrored) and the workflow's own artifacts.",
+  },
+];
+
+type PkpdStageId = "overview" | (typeof PKPD_STAGES)[number]["id"];
+
 export function PKPDPage() {
+  // part26 R02 — the shell's active stage (Overview is the default)
+  const [stage, setStage] = useState<PkpdStageId>("overview");
+
   // stage 1: the imported series
   const [seriesText, setSeriesText] = useState("");
   const [series, setSeries] = useState<SeriesPoint[] | null>(null);
@@ -1912,6 +1942,82 @@ export function PKPDPage() {
     }
   }, [exportRows, exportFormat, exportSource, verifiedDownload]);
 
+  // part26 R02 — the honest per-stage status for the nav rail + the
+  // Overview: "done" only when the stage produced a real result,
+  // "in-progress" only while one of its lanes is busy — never a
+  // fabricated progress marker
+  const stageStatus = useMemo<Record<string, WorkflowStageStatus>>(
+    () => ({
+      import: bridgeBusy
+        ? "in-progress"
+        : series !== null
+          ? "done"
+          : "todo",
+      inspect:
+        ncaBusy || ssBusy
+          ? "in-progress"
+          : ncaResult !== null || ssResult !== null
+            ? "done"
+            : "todo",
+      "select-model": catalog !== null ? "done" : "todo",
+      configure: sensBusy
+        ? "in-progress"
+        : sensResult !== null
+          ? "done"
+          : "todo",
+      fit:
+        odeBusy || simBusy
+          ? "in-progress"
+          : odeResult !== null ||
+              ivResult !== null ||
+              batResult !== null ||
+              supResult !== null ||
+              pbResult !== null ||
+              pdResult !== null
+            ? "done"
+            : "todo",
+      diagnostics:
+        ddiBusy || nlmeBusy || diagBusy
+          ? "in-progress"
+          : ddiResult !== null || nlmeBody !== null || diagResult !== null
+            ? "done"
+            : "todo",
+      visualize:
+        exposureArtifact !== null || responseArtifact !== null
+          ? "done"
+          : "todo",
+      export: exportArtifact !== null ? "done" : "todo",
+    }),
+    [
+      bridgeBusy,
+      series,
+      ncaBusy,
+      ssBusy,
+      ncaResult,
+      ssResult,
+      catalog,
+      sensBusy,
+      sensResult,
+      odeBusy,
+      simBusy,
+      odeResult,
+      ivResult,
+      batResult,
+      supResult,
+      pbResult,
+      pdResult,
+      ddiBusy,
+      nlmeBusy,
+      diagBusy,
+      ddiResult,
+      nlmeBody,
+      diagResult,
+      exposureArtifact,
+      responseArtifact,
+      exportArtifact,
+    ],
+  );
+
   // -- the render ------------------------------------------------------
 
   const seriesView = useMemo(
@@ -1923,19 +2029,20 @@ export function PKPDPage() {
   );
 
   return (
-    <div className="mx-auto max-w-screen-2xl px-4 pb-16">
-      <header className="pt-8">
-        <h1 className="text-2xl font-semibold text-[var(--color-foreground)]">
-          PK/PD
-        </h1>
-        <p className="mt-1 text-sm text-[var(--color-muted-foreground)]">
-          Import Data → Inspect → Select Model → Configure Parameters →
-          Fit/Simulate → Diagnostics → Exposure/Response Visualization →
-          Export — every lane the REAL pharmacometrics backend.
-        </p>
-      </header>
-
-      <div className="mt-6">
+    <WorkflowShell
+      workflowId="pkpd"
+      title="PK/PD"
+      purpose="Import Data → Inspect → Select Model → Configure Parameters → Fit/Simulate → Diagnostics → Exposure/Response Visualization → Export — every lane the REAL pharmacometrics backend."
+      boundaryNotice="Research pharmacometrics — the computed exposures, fits and interaction estimates are research outputs, never clinical dosing or therapeutic guidance."
+      stages={PKPD_STAGES}
+      stageStatus={stageStatus}
+      activeStage={stage}
+      onStageChange={(id) => setStage(id as PkpdStageId)}
+    >
+      {/* stage 1: Import Data */}
+      {stage === "import" && (
+        <>
+      <div className="mb-6">
         {/* part16 §8 (Phase 5): the workspace's demo-data entry point —
             a series load fills stage one's series textarea verbatim */}
         <DemoDataSection
@@ -1953,13 +2060,6 @@ export function PKPDPage() {
         />
       </div>
 
-      {/* stage 1: Import Data */}
-      <StageHeader
-        index={1}
-        title="Import Data"
-        hint="the pasted concentration-time series (time conc per line), or a registered dataset's own time/conc columns"
-        icon={<Upload className="h-4 w-4 text-[var(--color-muted-foreground)]" />}
-      >
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Concentration-time series</CardTitle>
@@ -2121,15 +2221,12 @@ export function PKPDPage() {
             ) : null}
           </CardContent>
         </Card>
-      </StageHeader>
+      </>
+      )}
 
       {/* stage 2: Inspect */}
-      <StageHeader
-        index={2}
-        title="Inspect"
-        hint="the REAL non-compartmental analysis over the imported series"
-        icon={<Sigma className="h-4 w-4 text-[var(--color-muted-foreground)]" />}
-      >
+      {stage === "inspect" && (
+        <>
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Non-compartmental analysis</CardTitle>
@@ -2297,15 +2394,12 @@ export function PKPDPage() {
             ) : null}
           </CardContent>
         </Card>
-      </StageHeader>
+      </>
+      )}
 
       {/* stage 3: Select Model */}
-      <StageHeader
-        index={3}
-        title="Select Model"
-        hint="the backend's own /pkpd/catalog inventory — never a client-side guess"
-        icon={<Beaker className="h-4 w-4 text-[var(--color-muted-foreground)]" />}
-      >
+      {stage === "select-model" && (
+        <>
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Model catalog</CardTitle>
@@ -2369,15 +2463,12 @@ export function PKPDPage() {
             </div>
           </CardContent>
         </Card>
-      </StageHeader>
+      </>
+      )}
 
       {/* stage 4: Configure Parameters */}
-      <StageHeader
-        index={4}
-        title="Configure Parameters"
-        hint="the selected model's own parameters (the route's own defaults)"
-        icon={<Stethoscope className="h-4 w-4 text-[var(--color-muted-foreground)]" />}
-      >
+      {stage === "configure" && (
+        <>
         <Card>
           <CardHeader>
             <CardTitle className="text-base">
@@ -2735,15 +2826,12 @@ export function PKPDPage() {
             ) : null}
           </CardContent>
         </Card>
-      </StageHeader>
+      </>
+      )}
 
       {/* stage 5: Fit/Simulate */}
-      <StageHeader
-        index={5}
-        title="Fit/Simulate"
-        hint="the selected model executed on the REAL backend"
-        icon={<Play className="h-4 w-4 text-[var(--color-muted-foreground)]" />}
-      >
+      {stage === "fit" && (
+        <>
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Run the model</CardTitle>
@@ -3087,15 +3175,12 @@ export function PKPDPage() {
             ) : null}
           </CardContent>
         </Card>
-      </StageHeader>
+      </>
+      )}
 
       {/* stage 6: Diagnostics */}
-      <StageHeader
-        index={6}
-        title="Diagnostics"
-        hint="the terminal-phase regression quality + the interval metrics, honestly stated"
-        icon={<Activity className="h-4 w-4 text-[var(--color-muted-foreground)]" />}
-      >
+      {stage === "diagnostics" && (
+        <>
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Model diagnostics</CardTitle>
@@ -3772,15 +3857,12 @@ export function PKPDPage() {
             </div>
           </CardContent>
         </Card>
-      </StageHeader>
+      </>
+      )}
 
       {/* stage 7: Exposure/Response Visualization */}
-      <StageHeader
-        index={7}
-        title="Exposure/Response Visualization"
-        hint="REAL figure artifacts through the §17 four-format export stack"
-        icon={<LineChart className="h-4 w-4 text-[var(--color-muted-foreground)]" />}
-      >
+      {stage === "visualize" && (
+        <>
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Figure artifacts</CardTitle>
@@ -3844,15 +3926,12 @@ export function PKPDPage() {
             ) : null}
           </CardContent>
         </Card>
-      </StageHeader>
+      </>
+      )}
 
       {/* stage 8: Export */}
-      <StageHeader
-        index={8}
-        title="Export"
-        hint="the rows-based table lane, the backend's own 5000-row cap mirrored"
-        icon={<ArrowDownToLine className="h-4 w-4 text-[var(--color-muted-foreground)]" />}
-      >
+      {stage === "export" && (
+        <>
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Table export</CardTitle>
@@ -3953,11 +4032,12 @@ export function PKPDPage() {
             ) : null}
           </CardContent>
         </Card>
-      </StageHeader>
-      {/* part25 Phase 8 — the workflow's own artifacts under the
-          workflow (the ownership rule: this card, not the generic
-          Visualization, owns the pkpd-tagged outputs) */}
-      <WorkflowArtifactsCard workflow="pkpd" title="PK/PD workflow artifacts" />
-    </div>
+        {/* part25 Phase 8 — the workflow's own artifacts under the
+            workflow (the ownership rule: this card, not the generic
+            Visualization, owns the pkpd-tagged outputs) */}
+        <WorkflowArtifactsCard workflow="pkpd" title="PK/PD workflow artifacts" />
+      </>
+      )}
+    </WorkflowShell>
   );
 }

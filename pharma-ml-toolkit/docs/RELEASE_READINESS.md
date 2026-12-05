@@ -797,3 +797,44 @@ deep-scan slot stands.
   outside-the-tree escape copy per the janitor recurrence); the
   census and the shipped-zip digest record in the round's worklog
   entry (outside the archive, the r419 self-reference rule).
+
+## part26 continuation addendum — round 431 (2026-12-06, the R02/R04 shell pilot + the R17/R21 GUI increments)
+
+- **The round's lanes (the part26 program's second batch)**: the
+  **R02 shared WorkflowShell** (the generic chrome — title/purpose/
+  boundary notice, the Overview stage, the number-prefixed
+  navigation rail with `aria-current=step` and honest per-stage
+  status, the shared error/empty/loading states; 12 contract tests)
+  and the **R04 PK/PD pilot migration** (the `PKPD_STAGES` registry,
+  the eight §11.6 ids/labels stable, every domain lane unchanged,
+  the seven PK/PD suites re-pinned RED-first to the shell's
+  navigation, the stage-order guard re-pinned to the registry, the
+  width guard to the shell container); the **R17 DockingPage
+  poses-vs-control button** (the required explicit control score —
+  the honest client-side refusal when absent; the provenance label;
+  the digest-verified download; 3 tests) and the **R21 MLPage
+  semi-supervised regression card** (the mirror gate, the knobs, the
+  per-iteration audit + the supervised-baseline comparison rendered;
+  3 tests).  The part26 traceability matrix (R01-R23) carries the
+  updated statuses.
+- **The gates**: the ten-chunk gate re-run at the pre-ship tree —
+  the verdict records in this round's worklog entry (the standing
+  rule: never counted green while unrun); the frontend suite
+  re-measured **147 files / 1017 passed** from the
+  outside-the-tree escape copy (`tsc --noEmit` rc=0); the CI
+  frontend/workspace guard set 183 passed at the pre-ship tree.
+- **The carriers**: the twelve version carriers bumped in lockstep
+  to 1.2.294 (VERSION, tauri.conf.json, Cargo.toml, pyproject,
+  pharmaml `__version__`, version.ts, package.json, version_info
+  quadruple+strings, sbom.cdx.json, toolkit-version.ts, the FEATURES
+  freeze stamp); the local stray exec-bit drift on 56 tracked files
+  (git 100644, disk +x — a sandbox-restore artifact, invisible to
+  CI's fresh checkout) aligned back to git.
+- **Honest limits (unchanged from the r430 ledger)**: signing
+  BLOCKED; the pen-test ledger fifteen cancelled rides = NOT TESTED;
+  the uninstaller-matrix ride 13 (47569001450) in flight at round
+  start, its verdict recording at the next ledger touch; the user's
+  real n_jobs>1 and Vina `01_cco` inputs still unsupplied; the
+  remaining part26 lanes (R05/R06/R07/R08/R10/R11/R12/R13/R14/R15/
+  R16/R18/R19/R20/R22) queued in the matrix with their exact
+  missing dimensions named.

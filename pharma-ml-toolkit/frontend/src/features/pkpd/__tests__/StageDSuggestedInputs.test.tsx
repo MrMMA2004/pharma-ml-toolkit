@@ -77,12 +77,18 @@ describe("part23 Stage D §6.3 — the PK/PD suggested value fields", () => {
       metrics: { cavg: 4.2, cmax: 8.1, cmin: 1.9, auc_tau: 33.6, fluctuation: 1.47 },
     });
     render(<PKPDPage />);
+    await userEvent.click(
+      screen.getByRole("button", { name: "1 · Import Data" }),
+    );
+
 
     // stage one: the steady-state 0…τ sample series (the button fills
     // the paste lane with the sample profile; the import arms the lane)
-    await screen.findByLabelText("nlme data source");
     await user.click(screen.getByRole("button", { name: "Load steady-state 0…τ sample" }));
     await user.click(screen.getByRole("button", { name: "Import series" }));
+    await user.click(
+      screen.getByRole("button", { name: "2 · Inspect" }),
+    );
 
     // the dosing interval field: label, the regimen suggestions, the
     // route's own closed maximum in the hint, the default marked
@@ -125,6 +131,10 @@ describe("part23 Stage D §6.3 — the PK/PD suggested value fields", () => {
   it("renders the NLME demo knobs' §6.3 qualities and the honest out-of-range verdict", async () => {
     const user = userEvent.setup();
     render(<PKPDPage />);
+    await userEvent.click(
+      screen.getByRole("button", { name: "6 · Diagnostics" }),
+    );
+
 
     await screen.findByLabelText("nlme data source");
 

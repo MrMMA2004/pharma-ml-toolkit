@@ -34,9 +34,18 @@ describe("part23 Stage D §6.2 width lockstep (the 1440p rule)", () => {
 
   it("PKPDPage main container uses max-w-screen-2xl and never max-w-5xl", () => {
     const source = readSource("../../features/pkpd/PKPDPage.tsx");
+    // part26 R02 — the pilot migration moved the page's main container
+    // into the shared WorkflowShell (which itself carries the
+    // max-w-screen-2xl rule); the page must ride the shell and never
+    // reintroduce its own narrower container
+    const shell = readSource("../../components/workflow/WorkflowShell.tsx");
     expect(
-      source.includes("max-w-screen-2xl"),
-      "part23 Stage D §6.2: PKPDPage main container must use max-w-screen-2xl (the 1440p width rule)",
+      shell.includes("max-w-screen-2xl"),
+      "part23 Stage D §6.2: the WorkflowShell container must use max-w-screen-2xl (the 1440p width rule)",
+    ).toBe(true);
+    expect(
+      source.includes("<WorkflowShell"),
+      "part26 R02: PKPDPage must render through the shared WorkflowShell (the pilot migration)",
     ).toBe(true);
     expect(
       source.includes("max-w-5xl"),

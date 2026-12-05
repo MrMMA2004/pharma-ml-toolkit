@@ -111,14 +111,22 @@ beforeEach(() => {
 });
 
 async function selectModel(label: string): Promise<void> {
+  // part26 R02 — the shell splits the sequential scroll into stages:
+  // the model radios live in stage 3, the run controls in stage 5
   await userEvent.click(screen.getByLabelText(label));
+  await userEvent.click(
+    screen.getByRole("button", { name: "5 · Fit/Simulate" }),
+  );
 }
 
 describe("the PK/PD concentration-time chart contract (part25 Phase 7)", () => {
   it("charts the response's OWN times, never the request-side grid", async () => {
     render(<PKPDPage />);
+    await userEvent.click(
+      screen.getByRole("button", { name: "3 · Select Model" }),
+    );
 
-    await screen.findByText("Fit/Simulate");
+
     await selectModel("IV bolus (1-compartment)");
     // the answer carries a 3-point grid that deliberately differs from
     // the UI's configured 0…24 grid — the chart must draw THIS grid
@@ -158,8 +166,11 @@ describe("the PK/PD concentration-time chart contract (part25 Phase 7)", () => {
 
   it("sorts the PD pairs ascending by concentration, keeping each measured effect", async () => {
     render(<PKPDPage />);
+    await userEvent.click(
+      screen.getByRole("button", { name: "3 · Select Model" }),
+    );
 
-    await screen.findByText("Fit/Simulate");
+
     await selectModel("Pharmacodynamic (sigmoid Emax)");
     // an UNSORTED concentration grid with the paired effects — the
     // line must draw left-to-right without zigzag, every point
@@ -199,11 +210,22 @@ describe("the PK/PD concentration-time chart contract (part25 Phase 7)", () => {
 
   it("charts the population envelope as three real series over the response's OWN grid", async () => {
     render(<PKPDPage />);
+    await userEvent.click(
+      screen.getByRole("button", { name: "3 · Select Model" }),
+    );
 
-    await screen.findByText("Fit/Simulate");
+
     await selectModel("Population simulation (IIV on ka)");
+    // the mode relay rides the Configure Parameters stage (stage 4);
+    // the Simulate button lives in Fit/Simulate (stage 5)
+    await userEvent.click(
+      screen.getByRole("button", { name: "4 · Configure Parameters" }),
+    );
     // the sync mode relay — the response carries its own times
     await userEvent.click(screen.getByLabelText("sync"));
+    await userEvent.click(
+      screen.getByRole("button", { name: "5 · Fit/Simulate" }),
+    );
     pkpdMocks.population.mockResolvedValue({
       mode: "sync",
       n_subjects: 20,
@@ -254,8 +276,11 @@ describe("the PK/PD concentration-time chart contract (part25 Phase 7)", () => {
 
   it("draws the honest two-point minimum message for a single-point answer", async () => {
     render(<PKPDPage />);
+    await userEvent.click(
+      screen.getByRole("button", { name: "3 · Select Model" }),
+    );
 
-    await screen.findByText("Fit/Simulate");
+
     await selectModel("IV bolus (1-compartment)");
     pkpdMocks.ivBolus.mockResolvedValue({
       c0: 5.0,

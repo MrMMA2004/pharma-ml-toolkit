@@ -88,6 +88,10 @@ beforeEach(() => {
 describe("the PK-2 custom compartmental model card", () => {
   it("renders the card over the engine's own sample", async () => {
     render(<PKPDPage />);
+    await userEvent.click(
+      screen.getByRole("button", { name: "5 · Fit/Simulate" }),
+    );
+
 
     const model = await screen.findByLabelText("the ODE model source");
     expect(model).toBeInTheDocument();
@@ -107,6 +111,10 @@ describe("the PK-2 custom compartmental model card", () => {
 
   it("refuses a malformed event row HERE (never fired)", async () => {
     render(<PKPDPage />);
+    await userEvent.click(
+      screen.getByRole("button", { name: "5 · Fit/Simulate" }),
+    );
+
 
     await screen.findByLabelText("the ODE model source");
     await userEvent.clear(screen.getByLabelText("the ODE dosing event list"));
@@ -128,6 +136,10 @@ describe("the PK-2 custom compartmental model card", () => {
 
   it("simulates the model with the parsed events + the shared grid", async () => {
     render(<PKPDPage />);
+    await userEvent.click(
+      screen.getByRole("button", { name: "5 · Fit/Simulate" }),
+    );
+
 
     await screen.findByLabelText("the ODE model source");
     pkpdMocks.ode.mockResolvedValue(ODE_ANSWER);
