@@ -747,3 +747,53 @@ deep-scan slot stands.
   despite the engine-level R09 fix; the R17 DockingPage button and
   the R21 GUI card are the queued increments (engine/API/client
   lanes green this round).
+
+### r430 close-out addendum (2026-12-05/06 — the session's continuation firing: the gate verdict, ride 11's decoded failure, and the terminal measurements)
+
+- **The ten-chunk gate**: the session's first attempt (18:13–18:28Z
+  window) ran nine legs + the api leg and was cut by the sandbox
+  session end mid-api — four legs RED (d-e the docs-index symbol sync
+  + the version-carrier lockstep; f-g the four contract path-count
+  pins still at 223 + the multiresponse DTO pin still at 167; m-o
+  the eight notebook-variant version tests; q-s the portability
+  battery + hygiene). The repairs: `docs/INDEX.md` regenerated (the
+  r430 session, mid-gate), the contract path pins re-trued 223 → 224
+  across **all four** files (the r404 precedent: the rsm/runs trues
+  landed mid-gate, the multiresponse + registry files were missed and
+  honestly closed by the continuation firing) with the DTO pin 167 →
+  168 (`SemiSupervisedRegressionTrainRequest`), the notebook battery
+  re-executed (8 notebooks at 1.2.293, 349s, zero error outputs, the
+  twins stripped). The fresh full gate (scratch/chunk_gate_r430.py,
+  restarted clean at 18:48:30Z after the sandbox's OOM event killed
+  the first restart — the dev-server respawn was the memory hog, the
+  r428 stop-the-server ritual applied): **10/10 GREEN** (a-c 54 / d-e
+  34 / f-g 75 / h-l 14 / m-o 19 / p 13 / q-s 40 / t-v 16 / w-z 6
+  paths all rc=0 + the api leg rc=0 at 728s); state
+  `/tmp/chunkgate_r430_state.txt` archived as
+  `scratch/chunkgate_r430_final_state.txt`.
+- **Ride 11's verdict (47546163268, concluded failure — the most
+  informative leg-G run yet)**: legs A/B/C/D/E/F green again; leg G
+  red, and the r429 Probe-Safe belt DECODED it: **the ELEVENTH FIND —
+  the run-as child inherits the parent's environment block**
+  (`Start-Process -Credential` carries the target TOKEN but not a
+  rebuilt profile environment; `probe-denied` captured the child
+  probing `C:\Users\runneradmin\AppData\Local\...` — the ADMIN's
+  root — and dying on the cross-user profile ACL); **the TWELFTH FIND
+  — `Get-Acl` cannot load Microsoft.PowerShell.Security in the
+  run-as child** (recorded `root-acl-error`; `icacls` replaces it —
+  an external exe, no module dependency). Both harness fixes ride
+  this round's commit (the child rebuilds `USERPROFILE`/
+  `LOCALAPPDATA` from the explicit `-UserName` parameter and records
+  the inherited + fixed env); **ride 12 dispatches at the r430
+  push**; its verdict records at the next ledger touch, never
+  counted green while unrun.
+- **The terminal measurements (the pins re-trued at this terminal)**:
+  the backend collection **8,956 / 350 files, 0 errors** + the
+  doctest collection **964 / 227 modules** = **9,920** (the +45 over
+  the r428 pin = the four new part26 suites + the docking-figure
+  additions + the new module doctests); the frontend vitest suite
+  re-measured **144 files / 999 passed** (the reorder changed
+  assertions, never case counts; `tsc --noEmit` rc=0; run from the
+  outside-the-tree escape copy per the janitor recurrence); the
+  census and the shipped-zip digest record in the round's worklog
+  entry (outside the archive, the r419 self-reference rule).
