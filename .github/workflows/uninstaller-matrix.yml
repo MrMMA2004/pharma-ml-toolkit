@@ -596,7 +596,14 @@ jobs:
             $sharedSetup = Join-Path $resultDir "PharmaML-setup-shared.exe"
             Copy-Item (Resolve-Path $env:NSIS_SETUP_PATH).Path $sharedSetup -Force
             $runasScript = Join-Path $resultDir "legG-runas.ps1"
-            Set-Content $runasScript $runAs -Encoding UTF8
+            # the r428 ninth find (the root cause of the empty-result child): pwsh 7's
+            # -Encoding UTF8 writes WITHOUT a BOM, and Windows PowerShell 5.1 (the
+            # run-as child) reads BOM-less scripts as ANSI -- the script's Unicode
+            # filename literal ("files\データ-実験.json") garbled into a PARSE error,
+            # which fires before any try/catch can write the result file: hence the
+            # 84-second empty-result exits across three rides (the profile creation
+            # + the instant parse failure). The BOM makes 5.1 read it as UTF-8.
+            Set-Content $runasScript $runAs -Encoding utf8BOM
             # seed the PRIMARY user's data first (must survive the other user's purge)
             & $env:NSIS_SETUP_PATH /S | Out-Null
             if (-not (Wait-AppPresent -Root (Join-Path $env:LOCALAPPDATA "PharmaML Studio"))) { Write-Host "::error::leg G: the primary install did not land"; exit 1 }
