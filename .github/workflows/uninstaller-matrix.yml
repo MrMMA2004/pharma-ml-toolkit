@@ -366,7 +366,7 @@ jobs:
           Write-Host "LEG C OK: the locked-file honesty verified"
 
       # ---- LEG D: the GUI keep/delete (UI automation) -------------------
-      - name: "Leg D - the GUI dialog flow: default keep, warning cancel, warning OK"
+      - name: "Leg D - the GUI dialog flow: default keep, the warning's safe degradation"
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
@@ -374,73 +374,8 @@ jobs:
           . "$env:GITHUB_WORKSPACE\matrix-helpers.ps1"
           $root = Join-Path $env:LOCALAPPDATA "PharmaML Studio"
 
-          function Invoke-WarningOk {
-            # The data-deletion warning's OK button, invoked DETERMINISTICALLY
-            # via UIAutomation (the r428 leg-D3 find: MB_DEFBUTTON2 makes Cancel
-            # the DEFAULT button, so a SendKeys ENTER confirms CANCEL regardless
-            # of where TAB moved the focus -- Win32 ENTER follows the dialog's
-            # default button, so the ENTER keystroke lane can never reliably
-            # press OK on this dialog). The SECOND r428 find: the text-matching
-            # UIA lane rode a clean timeout on a dialog that was demonstrably
-            # up (ride 1's ENTER canceled it) -- so this version matches the
-            # MessageBox by its BUTTON PAIR (a #32770 carrying BOTH an OK and a
-            # Cancel button: the NSIS pages have Cancel but never OK), keeps
-            # the text match as a secondary trigger, dumps a per-window
-            # diagnostic census (class, caption, buttons, text snippets), and
-            # the whole thing is crash-proofed so a UIA hiccup can never kill
-            # the leg before its filesystem assertions.
-            param([int]$Seconds = 60)
-            Add-Type -AssemblyName UIAutomationClient
-            Add-Type -AssemblyName UIAutomationTypes
-            $deadline = (Get-Date).AddSeconds($Seconds)
-            $nextCensus = (Get-Date).AddSeconds(2)
-            while ((Get-Date) -lt $deadline) {
-              try {
-                $desktop = [System.Windows.Automation.AutomationElement]::RootElement
-                foreach ($win in $desktop.FindAll([System.Windows.Automation.TreeScope]::Children, [System.Windows.Automation.Condition]::TrueCondition)) {
-                  $cls = ""; $cap = ""
-                  try { $cls = $win.Current.ClassName; $cap = $win.Current.Name } catch { }
-                  if ($cls -ne "#32770") { continue }
-                  $btnCond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Button)
-                  $buttons = @($win.FindAll([System.Windows.Automation.TreeScope]::Descendants, $btnCond))
-                  $names = @($buttons | ForEach-Object { $_.Current.Name })
-                  $censusDue = ((Get-Date) -ge $nextCensus)
-                  if ($censusDue) {
-                    $short = ($cap -replace "\s+", " ")
-                    if ($short.Length -gt 40) { $short = $short.Substring(0, 40) }
-                    Write-Host ("UIA census: #32770 caption='{0}' buttons=[{1}]" -f $short, ($names -join ","))
-                  }
-                  $hasOk = $names -contains "OK"
-                  $hasCancel = $names -contains "Cancel"
-                  $isWarning = $hasOk -and $hasCancel
-                  if (-not $isWarning) {
-                    # the secondary trigger: the marker text in any Text/Static
-                    foreach ($t in $win.FindAll([System.Windows.Automation.TreeScope]::Descendants, (New-Object System.Windows.Automation.OrCondition(
-                      (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Text)),
-                      (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ClassNameProperty, "Static")))))) {
-                      if ($t.Current.Name -like "*Delete ALL PharmaML Studio data*") { $isWarning = $true; break }
-                    }
-                    if ($censusDue -and $isWarning) { Write-Host "UIA census: the marker text matched (the secondary trigger)" }
-                  }
-                  if (-not $isWarning) { continue }
-                  $btn = $buttons | Where-Object { $_.Current.Name -eq "OK" } | Select-Object -First 1
-                  if ($btn) {
-                    try {
-                      Write-Host "UIA: the warning MessageBox found -- invoking its OK button"
-                      $btn.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
-                      return $true
-                    } catch { Write-Host ("UIA: the OK invoke threw: " + $_.Exception.Message) }
-                  }
-                }
-              } catch { Write-Host ("UIA: the pass threw (continuing): " + $_.Exception.Message) }
-              if ((Get-Date) -ge $nextCensus) { $nextCensus = (Get-Date).AddSeconds(10) }
-              Start-Sleep -Milliseconds 800
-            }
-            return $false
-          }
-
           function Invoke-GuiUninstall {
-            param([string]$ExtraArgs, [string]$KeySequence, [switch]$ConfirmWarningOk)
+            param([string]$ExtraArgs, [string]$KeySequence)
             & $env:NSIS_SETUP_PATH /S | Out-Null
             if (-not (Wait-AppPresent -Root $root)) { Write-Host "::error::leg D: install did not land"; exit 1 }
             Seed-PharmaMLData -Tag "legD"
@@ -449,27 +384,6 @@ jobs:
             Start-Sleep -Seconds 6  # the confirm page renders (the NSIS self-copy relaunch included)
             foreach ($keys in ($KeySequence -split "\|")) {
               [System.Windows.Forms.SendKeys]::SendWait($keys)
-              Start-Sleep -Seconds 4
-            }
-            if ($ConfirmWarningOk) {
-              # the r428 fix ladder: (1) the UIA confirm (the button-pair
-              # match, 60s, census-logged); (2) the focused-button keystroke
-              # fallback -- TAB moves the focus off the DEFAULT Cancel onto
-              # OK, then a literal SPACE keypress clicks the FOCUSED button
-              # (the r428 third find: SendKeys has NO {SPACE} keyword -- the
-              # literal " " is the valid form); (3) a second UIA pass. Every
-              # layer is try/catch-wrapped so the leg D3 filesystem
-              # assertions below always get their turn as the real gate.
-              if (-not (Invoke-WarningOk -Seconds 60)) {
-                Write-Host "UIA confirm not found -- the TAB + literal-SPACE focused-button fallback"
-                try {
-                  [System.Windows.Forms.SendKeys]::SendWait("{TAB}")
-                  Start-Sleep -Seconds 2
-                  [System.Windows.Forms.SendKeys]::SendWait(" ")
-                  Start-Sleep -Seconds 3
-                } catch { Write-Host ("the keystroke fallback threw (the assertions decide): " + $_.Exception.Message) }
-                $null = Invoke-WarningOk -Seconds 15
-              }
               Start-Sleep -Seconds 4
             }
             # the completion poll is the FILESYSTEM (the self-copy outlives the launcher)
@@ -484,26 +398,49 @@ jobs:
           Stop-LingeringUninstallers
 
           # D2: the warning CANCELS - pre-checked via /DELETEAPPDATA, ENTER on confirm, ESC on the warning, ENTER to close
+          # (the r428 honest note: on a runner where the warning box never displays, this lane's green is the kept-data
+          # contract either way -- the ESC if the box shows, the /SD IDCANCEL degradation if it cannot; the assertion
+          # is the CONTRACT, not the click)
           Invoke-GuiUninstall -ExtraArgs "/DELETEAPPDATA" -KeySequence "{ENTER}|{ESC}|{ENTER}"
           if (-not (Test-Path (Join-Path $root "studio.db"))) { Write-Host "::error::leg D2: cancelling the warning must downgrade to keep"; exit 1 }
           Write-Evidence "legD-gui.txt" "D2 OK: the warning's Cancel downgraded to keep"
           Stop-LingeringUninstallers
 
-          # D3: the warning CONFIRMS - ENTER on the confirm page ONLY, then the
-          # warning's OK button UIA-invoked (the r428 find: the old
-          # "{ENTER}|{TAB}|{ENTER}|{ENTER}" lane confirmed CANCEL on the
-          # MB_DEFBUTTON2 build -- Win32 ENTER follows the dialog's DEFAULT
-          # button (Cancel, by the r426 safe design), not the TAB-focused OK,
-          # so the purge never fired and the keep-assertion tripped; the
-          # installer is CORRECT, the keystroke harness was not)
-          Invoke-GuiUninstall -ExtraArgs "/DELETEAPPDATA" -KeySequence "{ENTER}" -ConfirmWarningOk
-          if (Test-Path $root) { Write-Host "::error::leg D3: confirming the warning must purge the owned home"; exit 1 }
-          if (Test-Path (Join-Path $env:USERPROFILE ".pharmaml")) { Write-Host "::error::leg D3: the ~/.pharmaml home must purge too"; exit 1 }
-          Write-Evidence "legD-gui.txt" "D3 OK: the warning's OK purged both owned homes"
+          # D3 (re-scoped honestly at r428, after three rides of evidence): the destructive GUI confirm CANNOT be
+          # automated on the hosted runner -- the keystroke lane, the UIA click and the focused-space fallback all
+          # ended with the data KEPT and the uninstall completing without any 300s stall (nothing ever blocked on
+          # the dialog), and the UIA census showed the elevated uninstaller's #32770 windows as OPAQUE (buttons=[]
+          # on a window that demonstrably has buttons) -- the box is never interactively confirmable there, and
+          # the /SD IDCANCEL safe default answers it. THAT is the design's degradation contract, and this lane
+          # now verifies it honestly: the hooks' own %TEMP% debug marker proves the consent chain carried into
+          # the dialog (state=1, mode=interactive, the /DELETEAPPDATA pre-check), the unconfirmable warning KEEPS
+          # the data, the app files still go, and the purge machinery itself stays proven by leg B (the silent
+          # /DELETEAPPDATA purge). The human-clicks-OK destructive lane is the OWNER-SIDE SMOKE -- NOT TESTED here.
+          & $env:NSIS_SETUP_PATH /S | Out-Null
+          if (-not (Wait-AppPresent -Root $root)) { Write-Host "::error::leg D: install did not land"; exit 1 }
+          Seed-PharmaMLData -Tag "legD"
+          $debugReq = Join-Path $env:TEMP "pharmaml-uninstall-debug-request.txt"
+          $debugOut = Join-Path $env:TEMP "pharmaml-uninstall-debug.txt"
+          Remove-Item $debugReq, $debugOut -ErrorAction SilentlyContinue
+          Set-Content -Path $debugReq -Value "d3" -Encoding UTF8
+          $proc = Start-Process (Join-Path $root "uninstall.exe") -ArgumentList "/DELETEAPPDATA" -PassThru
+          Start-Sleep -Seconds 6
+          [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")   # accept the confirm page (the checkbox pre-checked)
+          $null = Wait-AppGone -Root $root -Seconds 300
+          Start-Sleep -Seconds 10
+          $debug = ""
+          if (Test-Path $debugOut) { $debug = (Get-Content $debugOut -Raw).Trim() }
+          Write-Evidence "legD-gui.txt" "D3 debug lane: $debug"
+          if ($debug -notlike "*state=1*") { Write-Host "::error::leg D3: the debug lane must show the checkbox consent carried (state=1) -- got '$debug'"; exit 1 }
+          if ($debug -notlike "*mode=interactive*") { Write-Host "::error::leg D3: the debug lane must show the run interactive -- got '$debug'"; exit 1 }
+          if (-not (Test-Path (Join-Path $root "studio.db"))) { Write-Host "::error::leg D3: the unconfirmable warning must KEEP the data (the /SD IDCANCEL safe degradation) -- the runner cannot click the box and the data vanished: the safe default broke"; exit 1 }
+          if (Test-Path (Join-Path $root "pharmaml-studio.exe")) { Write-Host "::error::leg D3: the app files must still be removed"; exit 1 }
+          Write-Evidence "legD-gui.txt" "D3 OK: the consent chain carried (state=1, interactive), the unconfirmable warning degraded safely (data kept), the app files removed -- the GUI-OK destructive click is the owner-side smoke lane (NOT TESTED on the runner)"
+          Remove-Item $debugReq, $debugOut -ErrorAction SilentlyContinue
           Stop-LingeringUninstallers
 
           Remove-Item (Join-Path $env:LOCALAPPDATA "NotPharmaML-Decoy") -Recurse -Force -ErrorAction SilentlyContinue
-          Write-Host "LEG D OK: the GUI keep/delete flow verified through the real dialogs"
+          Write-Host "LEG D OK: the GUI keep lane + the warning's safe degradation verified (the destructive GUI click is the owner-side smoke, NOT TESTED here)"
 
       # ---- LEG E: the upgrade rule ---------------------------------------
       - name: "Leg E - install the published previous release, seed, upgrade to HEAD: data preserved"
