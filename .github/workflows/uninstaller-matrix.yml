@@ -459,7 +459,12 @@ jobs:
           $root = Join-Path $env:LOCALAPPDATA "PharmaML Studio"
           $headers = @{ Authorization = "Bearer $env:GITHUB_TOKEN"; Accept = "application/vnd.github+json" }
           $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/$env:GITHUB_REPOSITORY/releases/tags/$tag" -Headers $headers
-          $asset = $rel.assets | Where-Object { $_.name -like "*x64-setup.exe" } | Select-Object -First 1
+          # the r428 fifth find: the published releases carry the RENAMED asset
+          # (PharmaML_Studio_Setup_<v>.exe, the windows-release pipeline's
+          # upload name), not the local build's "PharmaML Studio_<v>_x64-setup.exe"
+          # -- this lane had never run past leg D before this round, so the glob
+          # matched nothing on the real release. Both name shapes accepted.
+          $asset = $rel.assets | Where-Object { $_.name -like "PharmaML_Studio_Setup_*.exe" -or $_.name -like "*x64-setup.exe" } | Select-Object -First 1
           if (-not $asset) { Write-Host "::error::leg E: no NSIS setup asset on $tag (assets: $($rel.assets.name -join ', '))"; exit 1 }
           $prevExe = Join-Path $env:RUNNER_TEMP $asset.name
           Invoke-WebRequest -Uri $asset.url -Headers @{ Authorization = "Bearer $env:GITHUB_TOKEN"; Accept = "application/octet-stream" } -OutFile $prevExe
