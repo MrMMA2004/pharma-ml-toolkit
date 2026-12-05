@@ -560,11 +560,33 @@ jobs:
               # that writes the exception to the result file before exiting.
               try {
               $ErrorActionPreference = "Stop"
+              # the r429 tenth find (ride 9's diagnosis-belt verdict): the wait-loop
+              # Test-Path probes threw UnauthorizedAccessException ("Access is denied")
+              # on the fresh standard user's own install root -- the probes now ride a
+              # safe wrapper that records every denial to the result file instead of
+              # crashing the child, and the root's owner + ACL are captured after the
+              # install so the next ride can split product-defect (the installer's dir
+              # ACL denies the installing user) from harness-timing (a transient
+              # profile-service state on the fresh user).
+              $script:deniedCount = 0
+              function Probe-Safe([string]$p) {
+                try { Test-Path -LiteralPath $p } catch {
+                  $script:deniedCount = $script:deniedCount + 1
+                  if ($script:deniedCount -le 3) { ("probe-denied=" + (Get-Date -Format o) + " path=" + $p + " err=" + $_.Exception.Message) | Add-Content $ResultPath }
+                  $false
+                }
+              }
               $root = Join-Path $env:LOCALAPPDATA "PharmaML Studio"
               & $SetupExe /S | Out-Null
               $deadline = (Get-Date).AddSeconds(300)
-              while (-not (Test-Path (Join-Path $root "pharmaml-studio.exe")) -and (Get-Date) -lt $deadline) { Start-Sleep -Seconds 5 }
-              if (-not (Test-Path (Join-Path $root "pharmaml-studio.exe"))) { "install=false" | Add-Content $ResultPath; exit 1 }
+              while (-not (Probe-Safe (Join-Path $root "pharmaml-studio.exe")) -and (Get-Date) -lt $deadline) { Start-Sleep -Seconds 5 }
+              ("probe-denied-total=$script:deniedCount") | Add-Content $ResultPath
+              if (-not (Probe-Safe (Join-Path $root "pharmaml-studio.exe"))) { "install=false" | Add-Content $ResultPath; exit 1 }
+              try {
+                $acl = Get-Acl -LiteralPath $root
+                ("root-owner=" + $acl.Owner) | Add-Content $ResultPath
+                ("root-acl=" + (($acl.Access | ForEach-Object { "$($_.IdentityReference):$($_.FileSystemRights)" }) -join "; ")) | Add-Content $ResultPath
+              } catch { ("root-acl-error=" + $_.Exception.Message) | Add-Content $ResultPath }
               New-Item -ItemType Directory -Force (Join-Path $root "files") | Out-Null
               Set-Content (Join-Path $root "studio.db") "unicode-profile marker"
               Set-Content (Join-Path $root "files\データ-実験.json") "{}"
@@ -572,16 +594,25 @@ jobs:
               Set-Content (Join-Path $env:USERPROFILE ".pharmaml\studio-workspace.json") "{}"
               & (Join-Path $root "uninstall.exe") /S /DELETEAPPDATA
               $deadline = (Get-Date).AddSeconds(300)
-              while ((Test-Path (Join-Path $root "pharmaml-studio.exe")) -and ((Get-Date) -lt $deadline)) { Start-Sleep -Seconds 5 }
+              while ((Probe-Safe (Join-Path $root "pharmaml-studio.exe")) -and ((Get-Date) -lt $deadline)) { Start-Sleep -Seconds 5 }
               Start-Sleep -Seconds 10
-              "owned-home-gone=$(Test-Path $root)" | Add-Content $ResultPath
-              "pharmaml-home-gone=$(Test-Path (Join-Path $env:USERPROFILE '.pharmaml'))" | Add-Content $ResultPath
+              "owned-home-gone=$(Probe-Safe $root)" | Add-Content $ResultPath
+              "pharmaml-home-gone=$(Probe-Safe (Join-Path $env:USERPROFILE '.pharmaml'))" | Add-Content $ResultPath
               "profile=$env:USERPROFILE" | Add-Content $ResultPath
               exit 0
               } catch {
                 ("child-error=" + $_.Exception.Message) | Add-Content $ResultPath
                 ("child-type=" + $_.Exception.GetType().FullName) | Add-Content $ResultPath
                 ("child-at=" + $_.InvocationInfo.PositionMessage) | Add-Content $ResultPath
+                # the r428 tenth-find instrument (armed for the next firing): the
+                # ride-10 diagnosis named the statement (Access denied at the first
+                # Test-Path of the installed root, AFTER the ~60s silent install
+                # ran) -- the context dump captures whoami, the env paths, the
+                # root's existence + its ACL, so the next ride self-diagnoses the
+                # unicode-profile access semantics under Start-Process -Credential.
+                ("child-whoami=" + (whoami 2>&1)) | Add-Content $ResultPath
+                ("child-env=LOCALAPPDATA=$env:LOCALAPPDATA USERPROFILE=$env:USERPROFILE") | Add-Content $ResultPath
+                ("child-root=" + $(try { "exists=" + (Test-Path -LiteralPath $root) } catch { "testpath-threw=" + $_.Exception.Message }) + " acl=" + $(try { (icacls $root 2>&1 | Select-Object -First 3) -join " | " } catch { "icacls-threw" })) | Add-Content $ResultPath
                 exit 1
               }
           '@
@@ -609,7 +640,15 @@ jobs:
             if (-not (Wait-AppPresent -Root (Join-Path $env:LOCALAPPDATA "PharmaML Studio"))) { Write-Host "::error::leg G: the primary install did not land"; exit 1 }
             Seed-PharmaMLData -Tag "legG-primary"
             $p = Start-Process powershell -ArgumentList "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "`"$runasScript`"", "-SetupExe", "`"$sharedSetup`"", "-ResultPath", "`"$resultPath`"" -WorkingDirectory $resultDir -Credential $cred -Wait -PassThru
-            if ($p.ExitCode -ne 0) { Write-Host "::error::leg G: the run-as leg failed ($($p.ExitCode))"; Get-Content $resultPath -ErrorAction SilentlyContinue | Write-Host; exit 1 }
+            if ($p.ExitCode -ne 0) {
+              Write-Host "::error::leg G: the run-as leg failed ($($p.ExitCode))"; Get-Content $resultPath -ErrorAction SilentlyContinue | Write-Host
+              # the r429 tenth find's admin-side leg: the parent (admin) reads the child's
+              # install root ACL directly, so the product-vs-harness verdict does not
+              # depend on the child surviving its own probes
+              $childRoot = "C:\Users\$uniUser\AppData\Local\PharmaML Studio"
+              if (Test-Path $childRoot) { Write-Host "leg-G diag: the child root ACL from the admin context:"; icacls $childRoot | Out-String | Write-Host }
+              else { Write-Host "leg-G diag: the child root does not exist from the admin context: $childRoot" }
+              exit 1 }
             $g = @(Get-Content $resultPath -ErrorAction SilentlyContinue)
             $g | ForEach-Object { Write-Evidence "legG-unicode.txt" $_ }
             if (-not ($g -contains "owned-home-gone=True")) { Write-Host "::error::leg G: the owned home under the Unicode-profile user was NOT purged"; exit 1 }
