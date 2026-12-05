@@ -924,6 +924,7 @@ after adding new public functions.
 | `ExportResult` | class | What an export actually produced -- the honest report card. |
 | `HTMLReport` | class | Builder for a self-contained HTML report. |
 | `ImageExportOptions` | class | Per-export configuration (§17.4's reusable export manager knobs). |
+| `PoseControlStats` | class | The part26 §6 statistics behind the poses-vs-control figure. |
 | `close_figure` | function | Close a figure defensively (no-op when matplotlib is absent). |
 | `export_docx` | function | Write a DataFrame as a Word ``.docx`` document with a grid table. |
 | `export_figure` | function | Export a matplotlib figure to any §17 format. |
@@ -968,7 +969,6 @@ after adding new public functions.
 | `plot_pca_variance` | function | Explained-variance ladder -- the "how many components?" answer. |
 | `plot_permutation_heatmap` | function | Cross-model permutation-importance heatmap (features × models). |
 | `plot_permutation_importance` | function | Top-N permutation importances as signed bars with error bars. |
-| `PoseControlStats` | class | The part26 §6 statistics behind the poses-vs-control figure. |
 | `plot_plif_heatmap` | function | Residue × interaction-class PLIF counts (or the 0/1 twin). |
 | `plot_pose_scores_vs_control` | function | The part26 §6 two-panel figure: all poses + best-pose distribution. |
 | `plot_pr_curves` | function | Precision-Recall curves — binary or one-vs-rest multiclass. |
@@ -994,8 +994,8 @@ after adding new public functions.
 | `plot_table_comparison` | function | Overlap breakdown of a ligand-table :class:`TableComparison`. |
 | `plot_timeline` | function | Per-trial duration bars coloured by state (100x-160). |
 | `plot_top_ligands` | function | Horizontal bars of the strongest-binding ligands. |
-| `pose_control_statistics` | function | Best-pose statistics against a control score (part26 §6). |
 | `plot_training_history` | function | Epoch-by-epoch loss curves with the early-stopping verdict. |
+| `pose_control_statistics` | function | Best-pose statistics against a control score (part26 §6). |
 | `require_matplotlib` | function | Import matplotlib lazily and pick the right backend. |
 | `save_figure` | function | Save a figure to ``png``/``svg``/``pdf`` (chosen by extension). |
 | `save_pdf_report` | function | Write a multi-page PDF document report (metrics, tables, figures). |
