@@ -582,6 +582,20 @@ jobs:
               $env:USERPROFILE = "C:\Users\" + $UserName
               $env:LOCALAPPDATA = Join-Path $env:USERPROFILE "AppData\Local"
               ("env-fixed=LOCALAPPDATA=" + $env:LOCALAPPDATA + " USERPROFILE=" + $env:USERPROFILE + " whoami=" + (whoami 2>&1)) | Add-Content $ResultPath
+              # THE R430 THIRTEENTH FIND (ride 12): the env fix rebuilt only
+              # USERPROFILE/LOCALAPPDATA -- but NSIS uninstall.exe RE-EXECS ITSELF
+              # FROM %TEMP% (the self-copy semantics the workflow header already
+              # documents), and the inherited TEMP/TMP still pointed at the
+              # ADMIN's profile, where the fresh standard user has no create
+              # rights: the uninstaller's own copy (and with it the whole purge)
+              # silently no-ops, the 300s wait times out, owned-home-gone=False
+              # with the child exit 0. TEMP/TMP join the rebuilt env and the
+              # uninstaller now rides Start-Process -PassThru so its exit code,
+              # duration and the temp-copy dir are RECORDED, never inferred.
+              $env:TEMP = Join-Path $env:USERPROFILE "AppData\Local\Temp"
+              $env:TMP = $env:TEMP
+              New-Item -ItemType Directory -Force $env:TEMP -ErrorAction SilentlyContinue | Out-Null
+              ("env-fixed-temp=TEMP=" + $env:TEMP) | Add-Content $ResultPath
               $script:deniedCount = 0
               function Probe-Safe([string]$p) {
                 try { Test-Path -LiteralPath $p } catch {
@@ -608,7 +622,13 @@ jobs:
               Set-Content (Join-Path $root "files\データ-実験.json") "{}"
               New-Item -ItemType Directory -Force (Join-Path $env:USERPROFILE ".pharmaml\studio-runs") | Out-Null
               Set-Content (Join-Path $env:USERPROFILE ".pharmaml\studio-workspace.json") "{}"
-              & (Join-Path $root "uninstall.exe") /S /DELETEAPPDATA
+              # the thirteenth-find instrument: the uninstaller's exit code +
+              # duration + its NSIS temp-copy evidence, recorded not inferred
+              $unProc = Start-Process (Join-Path $root "uninstall.exe") -ArgumentList "/S","/DELETEAPPDATA" -PassThru
+              $unDeadline = (Get-Date).AddSeconds(240)
+              while (-not $unProc.HasExited -and (Get-Date) -lt $unDeadline) { Start-Sleep -Seconds 5 }
+              ("uninstaller-exited=" + $unProc.HasExited + " exitcode=" + $(if ($unProc.HasExited) { $unProc.ExitCode } else { "still-running-at-240s" })) | Add-Content $ResultPath
+              ("uninstaller-temp-copy=" + $(try { ((Get-ChildItem (Join-Path $env:TEMP "~u*") -Force -ErrorAction Stop | Select-Object -First 2 | ForEach-Object Name) -join ",") } catch { "none-visible:" + $_.Exception.Message })) | Add-Content $ResultPath
               $deadline = (Get-Date).AddSeconds(300)
               while ((Probe-Safe (Join-Path $root "pharmaml-studio.exe")) -and ((Get-Date) -lt $deadline)) { Start-Sleep -Seconds 5 }
               Start-Sleep -Seconds 10
