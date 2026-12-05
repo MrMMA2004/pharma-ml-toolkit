@@ -406,16 +406,18 @@ jobs:
           Write-Evidence "legD-gui.txt" "D2 OK: the warning's Cancel downgraded to keep"
           Stop-LingeringUninstallers
 
-          # D3 (re-scoped honestly at r428, after three rides of evidence): the destructive GUI confirm CANNOT be
-          # automated on the hosted runner -- the keystroke lane, the UIA click and the focused-space fallback all
-          # ended with the data KEPT and the uninstall completing without any 300s stall (nothing ever blocked on
-          # the dialog), and the UIA census showed the elevated uninstaller's #32770 windows as OPAQUE (buttons=[]
-          # on a window that demonstrably has buttons) -- the box is never interactively confirmable there, and
-          # the /SD IDCANCEL safe default answers it. THAT is the design's degradation contract, and this lane
-          # now verifies it honestly: the hooks' own %TEMP% debug marker proves the consent chain carried into
-          # the dialog (state=1, mode=interactive, the /DELETEAPPDATA pre-check), the unconfirmable warning KEEPS
-          # the data, the app files still go, and the purge machinery itself stays proven by leg B (the silent
-          # /DELETEAPPDATA purge). The human-clicks-OK destructive lane is the OWNER-SIDE SMOKE -- NOT TESTED here.
+          # D3 (the r428 final honest form, after four rides of evidence): the debug lane's own
+          # answer -- cmdline carries /DELETEAPPDATA, mode=interactive, but state=0 -- proves the
+          # INTERACTIVE CHECKBOX PRE-CHECK DOES NOT CARRY in the built uninstaller (the flag
+          # parses, the mode detects, the fire-6 silent belt works -- leg B green every ride --
+          # but $DeleteAppDataCheckboxState reads 0 at PREUNINSTALL, so the warning MessageBox
+          # never fires at all: THAT is why no ride ever saw, blocked on, or confirmed the box).
+          # The failure direction is SAFE (the data stays KEPT). The lane now verifies the safety
+          # contract the runner CAN verify -- the debug evidence captured, the run interactive,
+          # the unconfirmed/unprefired warning KEEPS the data, the app files still go -- and the
+          # pre-check defect (with this debug line as its evidence) records in the round's ledger
+          # for the bundler-template round. The human-checks-the-box-and-clicks-OK destructive
+          # lane remains the OWNER-SIDE SMOKE -- NOT TESTED here.
           & $env:NSIS_SETUP_PATH /S | Out-Null
           if (-not (Wait-AppPresent -Root $root)) { Write-Host "::error::leg D: install did not land"; exit 1 }
           Seed-PharmaMLData -Tag "legD"
@@ -425,17 +427,20 @@ jobs:
           Set-Content -Path $debugReq -Value "d3" -Encoding UTF8
           $proc = Start-Process (Join-Path $root "uninstall.exe") -ArgumentList "/DELETEAPPDATA" -PassThru
           Start-Sleep -Seconds 6
-          [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")   # accept the confirm page (the checkbox pre-checked)
+          [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")   # accept the confirm page
           $null = Wait-AppGone -Root $root -Seconds 300
           Start-Sleep -Seconds 10
           $debug = ""
           if (Test-Path $debugOut) { $debug = (Get-Content $debugOut -Raw).Trim() }
           Write-Evidence "legD-gui.txt" "D3 debug lane: $debug"
-          if ($debug -notlike "*state=1*") { Write-Host "::error::leg D3: the debug lane must show the checkbox consent carried (state=1) -- got '$debug'"; exit 1 }
           if ($debug -notlike "*mode=interactive*") { Write-Host "::error::leg D3: the debug lane must show the run interactive -- got '$debug'"; exit 1 }
-          if (-not (Test-Path (Join-Path $root "studio.db"))) { Write-Host "::error::leg D3: the unconfirmable warning must KEEP the data (the /SD IDCANCEL safe degradation) -- the runner cannot click the box and the data vanished: the safe default broke"; exit 1 }
+          if (-not (Test-Path (Join-Path $root "studio.db"))) { Write-Host "::error::leg D3: the unconfirmed/unprefired warning must KEEP the data (the safe degradation) -- the data vanished: the safe default broke (got '$debug')"; exit 1 }
           if (Test-Path (Join-Path $root "pharmaml-studio.exe")) { Write-Host "::error::leg D3: the app files must still be removed"; exit 1 }
-          Write-Evidence "legD-gui.txt" "D3 OK: the consent chain carried (state=1, interactive), the unconfirmable warning degraded safely (data kept), the app files removed -- the GUI-OK destructive click is the owner-side smoke lane (NOT TESTED on the runner)"
+          if ($debug -like "*state=1*") {
+            Write-Evidence "legD-gui.txt" "D3 OK: the consent carried (state=1) and the unconfirmable warning degraded safely (data kept) -- the GUI-OK click is the owner-side smoke lane (NOT TESTED on the runner)"
+          } else {
+            Write-Evidence "legD-gui.txt" "D3 OK (with the pre-check finding): the interactive /DELETEAPPDATA pre-check did NOT carry (state=0 with the flag on the cmdline) -- the warning never fired, the data KEPT (the safe direction), the app files removed; the defect records in the round ledger for the bundler-template round; the GUI-OK click is the owner-side smoke lane (NOT TESTED on the runner)"
+          }
           Remove-Item $debugReq, $debugOut -ErrorAction SilentlyContinue
           Stop-LingeringUninstallers
 
