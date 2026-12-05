@@ -500,7 +500,13 @@ jobs:
           $ErrorActionPreference = "Stop"
           . "$env:GITHUB_WORKSPACE\matrix-helpers.ps1"
           $installLog = "$env:EVIDENCE_DIR/legF-msi-install.log"
-          $p = Start-Process msiexec -ArgumentList "/i", "`"$env:MSI_PATH`"", "/qn", "/L*v", "`"$installLog`"" -Wait -PassThru
+          # the r428 sixth find: msiexec resolves the package path in the MSI
+          # service's context (System32), not the caller's cwd -- the RELATIVE
+          # $MSI_PATH failed with 1619 (package open failed); the absolute
+          # path is the documented msiexec requirement. This lane had never
+          # run past leg D before this round.
+          $msiAbs = (Resolve-Path $env:MSI_PATH).Path
+          $p = Start-Process msiexec -ArgumentList "/i `"$msiAbs`" /qn /L*v `"$installLog`"" -Wait -PassThru
           if ($p.ExitCode -ne 0) { Write-Host "::error::leg F: msiexec install failed ($($p.ExitCode))"; exit 1 }
           $machineRoot = "C:\Program Files\PharmaML Studio"
           if (-not (Test-Path (Join-Path $machineRoot "pharmaml-studio.exe"))) {
@@ -510,7 +516,7 @@ jobs:
           }
           Write-Evidence "legF-msi.txt" "MSI installed at $machineRoot"
           Seed-PharmaMLData -Tag "legF"
-          $p = Start-Process msiexec -ArgumentList "/x", "`"$env:MSI_PATH`"", "/qn" -Wait -PassThru
+          $p = Start-Process msiexec -ArgumentList "/x `"$msiAbs`" /qn" -Wait -PassThru
           if ($p.ExitCode -ne 0) { Write-Host "::error::leg F: msiexec uninstall failed ($($p.ExitCode))"; exit 1 }
           if (-not (Test-Path (Join-Path $env:LOCALAPPDATA "PharmaML Studio\studio.db"))) { Write-Host "::error::leg F: the MSI uninstall deleted user data (must keep unconditionally)"; exit 1 }
           if (-not (Test-Path (Join-Path $env:USERPROFILE ".pharmaml\studio-workspace.json"))) { Write-Host "::error::leg F: the MSI uninstall deleted the workspace home"; exit 1 }
