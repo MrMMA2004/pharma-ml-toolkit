@@ -374,8 +374,42 @@ jobs:
           . "$env:GITHUB_WORKSPACE\matrix-helpers.ps1"
           $root = Join-Path $env:LOCALAPPDATA "PharmaML Studio"
 
+          function Invoke-WarningOk {
+            # The data-deletion warning's OK button, invoked DETERMINISTICALLY
+            # via UIAutomation (the r428 leg-D3 find: MB_DEFBUTTON2 makes Cancel
+            # the DEFAULT button, so a SendKeys ENTER confirms CANCEL regardless
+            # of where TAB moved the focus -- Win32 ENTER follows the dialog's
+            # default button, so the keystroke lane can never reliably press OK
+            # on this dialog). Scoped to the #32770 dialog carrying the warning's
+            # own text, immune to focus order and fixed-sleep timing.
+            param([int]$Seconds = 45)
+            Add-Type -AssemblyName UIAutomationClient
+            Add-Type -AssemblyName UIAutomationTypes
+            $deadline = (Get-Date).AddSeconds($Seconds)
+            while ((Get-Date) -lt $deadline) {
+              $desktop = [System.Windows.Automation.AutomationElement]::RootElement
+              $dlgCond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ClassNameProperty, "#32770")
+              foreach ($dlg in $desktop.FindAll([System.Windows.Automation.TreeScope]::Children, $dlgCond)) {
+                $isWarning = $false
+                foreach ($t in $dlg.FindAll([System.Windows.Automation.TreeScope]::Descendants, (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ClassNameProperty, "Static")))) {
+                  if ($t.Current.Name -like "*Delete ALL PharmaML Studio data*") { $isWarning = $true; break }
+                }
+                if (-not $isWarning) { continue }
+                $btn = $dlg.FindFirst([System.Windows.Automation.TreeScope]::Descendants, (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, "OK")))
+                if ($btn) {
+                  try {
+                    $btn.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+                    return $true
+                  } catch { }
+                }
+              }
+              Start-Sleep -Milliseconds 500
+            }
+            return $false
+          }
+
           function Invoke-GuiUninstall {
-            param([string]$ExtraArgs, [string]$KeySequence)
+            param([string]$ExtraArgs, [string]$KeySequence, [switch]$ConfirmWarningOk)
             & $env:NSIS_SETUP_PATH /S | Out-Null
             if (-not (Wait-AppPresent -Root $root)) { Write-Host "::error::leg D: install did not land"; exit 1 }
             Seed-PharmaMLData -Tag "legD"
@@ -384,6 +418,12 @@ jobs:
             Start-Sleep -Seconds 6  # the confirm page renders (the NSIS self-copy relaunch included)
             foreach ($keys in ($KeySequence -split "\|")) {
               [System.Windows.Forms.SendKeys]::SendWait($keys)
+              Start-Sleep -Seconds 4
+            }
+            if ($ConfirmWarningOk) {
+              # the r428 fix: the warning's OK is UIA-invoked AFTER the confirm
+              # page's ENTER -- never a keystroke (see Invoke-WarningOk)
+              if (-not (Invoke-WarningOk -Seconds 45)) { Write-Host "::error::leg D: the data-deletion warning never showed its OK button for the UIA confirm"; exit 1 }
               Start-Sleep -Seconds 4
             }
             # the completion poll is the FILESYSTEM (the self-copy outlives the launcher)
@@ -403,8 +443,14 @@ jobs:
           Write-Evidence "legD-gui.txt" "D2 OK: the warning's Cancel downgraded to keep"
           Stop-LingeringUninstallers
 
-          # D3: the warning CONFIRMS - TAB to OK (Cancel is the default button), ENTER, ENTER to close
-          Invoke-GuiUninstall -ExtraArgs "/DELETEAPPDATA" -KeySequence "{ENTER}|{TAB}|{ENTER}|{ENTER}"
+          # D3: the warning CONFIRMS - ENTER on the confirm page ONLY, then the
+          # warning's OK button UIA-invoked (the r428 find: the old
+          # "{ENTER}|{TAB}|{ENTER}|{ENTER}" lane confirmed CANCEL on the
+          # MB_DEFBUTTON2 build -- Win32 ENTER follows the dialog's DEFAULT
+          # button (Cancel, by the r426 safe design), not the TAB-focused OK,
+          # so the purge never fired and the keep-assertion tripped; the
+          # installer is CORRECT, the keystroke harness was not)
+          Invoke-GuiUninstall -ExtraArgs "/DELETEAPPDATA" -KeySequence "{ENTER}" -ConfirmWarningOk
           if (Test-Path $root) { Write-Host "::error::leg D3: confirming the warning must purge the owned home"; exit 1 }
           if (Test-Path (Join-Path $env:USERPROFILE ".pharmaml")) { Write-Host "::error::leg D3: the ~/.pharmaml home must purge too"; exit 1 }
           Write-Evidence "legD-gui.txt" "D3 OK: the warning's OK purged both owned homes"
