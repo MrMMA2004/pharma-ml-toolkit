@@ -1,3 +1,58 @@
+## [1.2.292] — 2026-12-05 — round 428 (the owner-directed v1.2.292 release fire: the thirteen backend-only R424 lanes CONNECTED ship in the installers, and the MB_DEFBUTTON2 uninstaller fix rides the build)
+
+- **The thirteen backend-only lanes connected (round 426, the 219th
+  recorded run — the owner's standing directive "Start implementing
+  backend only items in
+  BACKEND_FRONTEND_CONNECTION_AUDIT_R424.md")**: every operation the
+  r424/r425 audits classified BACKEND-ONLY gained its typed client
+  function, its real UI consumer and its tests — the amr organism
+  detail + breakpoint providers + surveillance import + the
+  taxonomy-import history; the ml report (the registry's per-model
+  PDF action, digest-verified download) + feature-selection (the
+  part25 Phase-3 leakage-safe Top-K lane) + the AD-method catalog;
+  the workflow run detail; the database single-preference verify; the
+  runs environment-card (G-9) + compare (G-7); the capability detail;
+  and the audit-trail browser (the new `services/audit` client + the
+  AuditTrailCard in the Introduction system area). Terminal state at
+  `tools/connection_audit.py`: **223 paths / 230 operations / 167
+  schemas / 263 call sites — 230 CONNECTED, 0 backend-only, 0
+  contract gaps, 0 orphans, parity holds, `--check` rc=0**, the
+  classification table EMPTIED (the UNCLASSIFIED gate stays armed),
+  the regression pin moved 13 -> 0 with thirteen new CONNECTED
+  spot-pins, and the fresh from-the-beginning report
+  `docs/QA/BACKEND_FRONTEND_CONNECTION_AUDIT_R426.md` (its r425
+  predecessor `..._R425.md` re-ran the entire check from scratch
+  first: 217 CONNECTED / 13 BACKEND-ONLY, each classified by hand).
+- **The uninstaller MB_DEFBUTTON2 fix rides this build** (the r426
+  close of the interrupted session's leg-D3 find): the NSIS
+  uninstaller's MessageBox had lost the `MB_DEFBUTTON2` flag, making
+  Cancel the default button on the confirm dialog — restored, the
+  packaging validator now REQUIRES the flag (a future silent drop
+  fails the gate), and the transient `hook-check.exe` build artifact
+  was removed from the tree. **The v1.2.291 installers shipped
+  WITHOUT this fix; v1.2.292 is the first release carrying it.**
+- **The r427 close-out (the 220th recorded run, the concurrent
+  firing's close)**: the Studio-frontend CI leg caught two TS2741
+  fixture defects in `RunLineage.g7g9.test.tsx` (RunSummary missing
+  the required `error` field + ExperimentRun missing the required
+  `schema` discriminator — the local typecheck had run before the
+  test files were written and vitest does not typecheck); fixed at
+  source at d70af51a, CI re-fired 20/20 GREEN.
+- **The v1.2.292 release** (the owner's explicit directive): the
+  twelve version carriers bumped atomically (VERSION, pyproject,
+  `__init__.py`, tauri.conf.json, Cargo.toml, frontend package.json
+  + version.ts, version_info.txt, sbom.cdx.json, the web wrapper's
+  toolkit-version.ts) with the eight example notebooks re-executed
+  at 1.2.292; the NSIS EXE + WiX MSI rebuilt by the windows-release
+  pipeline on the tag — **UNSIGNED (code signing BLOCKED until a
+  certificate)**; offline WebView2/DPI/multi-monitor/sleep-resume/
+  AV/long-stability + owner-side smoke recorded NOT TESTED (no
+  clean-Windows environment).
+- **The pen-test ledger stays honest**: thirteen concluded dispatch
+  rides, every one cancelled = NOT TESTED; the rides dispatched over
+  this release are recorded with their real verdicts in the round's
+  worklog entry.
+
 ## [1.2.291] — 2026-12-06 — round 424 (MASTER_PROMPT part25 Phases 18 + 19: security/release/final acceptance; documentation/skills/traceability — plus the owner-directed v1.2.291 EXE/MSI release and the one-by-one backend-frontend connection audit)
 
 - **The connection audit, from the beginning (the owner's standing

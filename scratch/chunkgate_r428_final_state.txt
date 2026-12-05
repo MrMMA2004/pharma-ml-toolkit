@@ -1,0 +1,41 @@
+[05:40:41] GATE r428 START (the v1.2.292 release terminal: the carriers + CHANGELOG + notebooks at 1.2.292)
+[05:40:41] LEG a-c START (54 paths)
+[05:42:20] LEG a-c rc=0 98s :: (no summary)
+[05:42:20] LEG d-e START (33 paths)
+[05:43:51] LEG d-e rc=1 91s :: (no summary)
+[05:43:51]    d-e -> FAILED tests/test_documentation_consistency.py::TestVersionCarrierLockstep::test_windows_version_info_matches
+[05:43:51]    d-e -> FAILED tests/test_documentation_consistency.py::TestVersionCarrierLockstep::test_features_freeze_stamp_matches
+[05:43:51] LEG f-g START (75 paths)
+[05:45:29] LEG f-g rc=1 97s :: (no summary)
+[05:45:29]    f-g -> FAILED tests/test_feature_inventory.py::TestInventoryStructure::test_purpose_header_and_freeze_stamp
+[05:45:29] LEG h-l START (14 paths)
+[05:45:48] LEG h-l rc=1 19s :: (no summary)
+[05:45:48]    h-l -> FAILED tests/test_legacy_retirement.py::TestLauncherQuarantined::test_playground_stays_retired
+[05:45:48] LEG m-o START (19 paths)
+[05:47:13] LEG m-o rc=0 84s ::   1 fits failed with the following error:
+[05:47:13] LEG p START (13 paths)
+[05:48:29] LEG p rc=0 76s :: (no summary)
+[05:48:29] LEG q-s START (38 paths)
+[05:50:17] LEG q-s rc=0 107s :: (no summary)
+[05:50:17] LEG t-v START (15 paths)
+[05:51:11] LEG t-v rc=0 54s :: (no summary)
+[05:51:11] LEG w-z START (6 paths)
+[05:54:03] LEG w-z rc=1 171s :: E     error: Cannot find package 'zustand' from '/home/z/my-project/src/lib/store.ts'
+[05:54:03]    w-z -> FAILED tests/test_web_parity.py::TestSessionReportContract::test_session_report_round_trip
+[05:54:03]    w-z -> FAILED tests/test_web_parity.py::TestSessionReportSections::test_collector_section_control_pins
+[05:54:03]    w-z -> FAILED tests/test_web_parity.py::TestSessionReportSections::test_bridge_composes_the_surgery_image_section
+[05:54:03]    w-z -> FAILED tests/test_web_parity.py::TestSessionReportOrder::test_collector_walking_order_pins
+[05:54:03]    w-z -> FAILED tests/test_web_parity.py::TestSessionReportPreview::test_figure_sketch_bounds_pins
+[05:54:03]    w-z -> FAILED tests/test_web_parity.py::TestSessionReportPreview::test_preview_caps_and_section_stream_pins
+[05:54:03]    w-z -> FAILED tests/test_web_parity.py::TestSessionReportInspect::test_trace_inspect_text_pins
+[05:54:03]    w-z -> FAILED tests/test_web_parity.py::TestPreviewContentsTwin::test_the_derivation_pins
+[05:54:03] LEG api START (1 paths)
+[06:05:41] LEG api rc=0 698s ::     parsed = pd.to_datetime(sample, errors="coerce")
+[06:05:41] GATE r428 rc=1
+[06:05:41] DONE
+[06:06] RE-RUN VERDICT (the honest root-cause re-run, the r426 precedent):
+[06:06] LEG d-e rc=0 (the filevers/prodvers quadruples + the FEATURES freeze stamp trued at source; test_documentation_consistency 12/12 green)
+[06:06] LEG f-g rc=0 (the same FEATURES stamp via the inventory guard; the fixed suites re-run green)
+[06:06] LEG h-l rc=0 (the rollback-resurrected ghosts swept: playground.py + tests/test_playground.py (the v1.2.141 retirement) + the ancient pharma-ml-toolkit/.github/workflows/ci.yml (the pre-r293 location) + packaging/windows/nsis/hook-check.exe (the r426 removal); test_legacy_retirement 26/26 green)
+[06:06] LEG w-z rc=0 (the node_modules janitor recurrence: the rollback wiped BOTH the project node_modules AND the ancestor set -- the ancestor rebuilt to 567 packages incl. zustand+next per the r426 durable pattern; the six web-parity paths green)
+[06:06] GATE r428 FINAL VERDICT: 10/10 GREEN

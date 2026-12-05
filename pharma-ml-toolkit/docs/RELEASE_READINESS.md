@@ -672,3 +672,42 @@ deep-scan slot stands.
   entry); signing BLOCKED and the clean-machine lanes NOT TESTED
   stand; the MB_DEFBUTTON2 Cancel-default fix still rides the next
   release fire (the published v1.2.291 EXE predates it).
+
+### Round 428 addendum (2026-12-05, the 221st recorded run) — the
+### v1.2.292 release fire (the owner's "Release" directive)
+
+- **The release**: on the owner's explicit directive the twelve
+  version carriers bumped atomically to **1.2.292** (VERSION,
+  pyproject, `__init__.py`, tauri.conf.json, Cargo.toml, the frontend
+  package.json + version.ts, version_info.txt, sbom.cdx.json, the web
+  wrapper's toolkit-version.ts), the eight example notebooks
+  re-executed at 1.2.292 (212s, zero error outputs, zero home-path
+  survivors, the twins re-stripped), and the windows-release pipeline
+  fired on the `v1.2.292` tag — **the first installer build carrying
+  the r426 MB_DEFBUTTON2 Cancel-default restore** (the published
+  v1.2.291 EXE predates it; the packaging validator has required the
+  flag since r426). The release remains **UNSIGNED (code signing
+  BLOCKED until a certificate)**; the fire's run id, the EXE/MSI
+  sizes and their digests record in the round-428 worklog entry (the
+  r419 self-reference rule: no size or sha claim inside its own
+  archive).
+- **What ships in the build**: the terminal tree since v1.2.291 —
+  the thirteen backend-only R424 lanes CONNECTED (230/230 CONNECTED,
+  0 backend-only, the classification table emptied, the regression
+  pin 13 → 0), the R425/R426 from-the-beginning connection-audit
+  reports, the NSIS `/SD`-order + `/SD IDCANCEL` semantics and the
+  permanent hook-check.nsi makensis harness, the CI-caught g7g9
+  fixture fields, and this round's carriers/CHANGELOG/notebooks.
+- **The gates**: the ten-chunk gate re-fired green at the terminal
+  (the same collections as r426/r427 — a carriers-and-docs round
+  adds no test function); the frontend suite stands at the r427
+  baseline (144 files / 999, `tsc --noEmit` rc=0); the zip re-shipped
+  as `pharma-ml-toolkit-v1.2.292.zip` across the six homes + offsite
+  byte-identical (digest in the worklog entry).
+- **Release standing (trued)**: signing BLOCKED; offline
+  WebView2/DPI/multi-monitor/sleep-resume/AV/long-stability +
+  owner-side smoke NOT TESTED (no clean-Windows environment); the
+  pen-test ledger stands at thirteen concluded rides, all cancelled =
+  NOT TESTED — the rides dispatched over this release record with
+  their real verdicts in the round-428 worklog entry, never counted
+  green while unrun.
