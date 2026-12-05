@@ -379,31 +379,52 @@ jobs:
             # via UIAutomation (the r428 leg-D3 find: MB_DEFBUTTON2 makes Cancel
             # the DEFAULT button, so a SendKeys ENTER confirms CANCEL regardless
             # of where TAB moved the focus -- Win32 ENTER follows the dialog's
-            # default button, so the keystroke lane can never reliably press OK
-            # on this dialog). Scoped to the #32770 dialog carrying the warning's
-            # own text, immune to focus order and fixed-sleep timing.
-            param([int]$Seconds = 45)
+            # default button, so the ENTER keystroke lane can never reliably
+            # press OK on this dialog). The SECOND r428 find: the first UIA
+            # lane (ClassName #32770 + a Static-class text match) rode a clean
+            # 45s timeout on the runner without matching a dialog that was
+            # demonstrably up (leg D2's ESC landed on it minutes earlier) --
+            # so this version matches by TEXT across ALL top-level windows
+            # (ControlType.Text OR the Static class), logs a window census
+            # every 10s for self-diagnosis, and falls back to the
+            # FOCUSED-button SPACE keystroke (SPACE follows the focus, the
+            # one semantic ENTER lacks); the leg D3 filesystem assertions
+            # remain the real gate either way.
+            param([int]$Seconds = 60)
             Add-Type -AssemblyName UIAutomationClient
             Add-Type -AssemblyName UIAutomationTypes
             $deadline = (Get-Date).AddSeconds($Seconds)
+            $nextCensus = (Get-Date).AddSeconds(2)
             while ((Get-Date) -lt $deadline) {
               $desktop = [System.Windows.Automation.AutomationElement]::RootElement
-              $dlgCond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ClassNameProperty, "#32770")
-              foreach ($dlg in $desktop.FindAll([System.Windows.Automation.TreeScope]::Children, $dlgCond)) {
+              foreach ($win in $desktop.FindAll([System.Windows.Automation.TreeScope]::Children, [System.Windows.Automation.Condition]::TrueCondition)) {
+                $cls = ""; $cap = ""
+                try { $cls = $win.Current.ClassName; $cap = $win.Current.Name } catch { }
+                if ((Get-Date) -ge $nextCensus) {
+                  $short = ($cap -replace "\s+", " ")
+                  if ($short.Length -gt 48) { $short = $short.Substring(0, 48) }
+                  Write-Host ("UIA census: class='{0}' caption='{1}'" -f $cls, $short)
+                }
                 $isWarning = $false
-                foreach ($t in $dlg.FindAll([System.Windows.Automation.TreeScope]::Descendants, (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ClassNameProperty, "Static")))) {
+                foreach ($t in $win.FindAll([System.Windows.Automation.TreeScope]::Descendants, (New-Object System.Windows.Automation.OrCondition(
+                  (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Text)),
+                  (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ClassNameProperty, "Static")))))) {
                   if ($t.Current.Name -like "*Delete ALL PharmaML Studio data*") { $isWarning = $true; break }
                 }
                 if (-not $isWarning) { continue }
-                $btn = $dlg.FindFirst([System.Windows.Automation.TreeScope]::Descendants, (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, "OK")))
+                $btn = $win.FindFirst([System.Windows.Automation.TreeScope]::Descendants, (New-Object System.Windows.Automation.AndCondition(
+                  (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Button)),
+                  (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, "OK")))))
                 if ($btn) {
                   try {
+                    Write-Host "UIA: the warning dialog found -- invoking its OK button"
                     $btn.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
                     return $true
-                  } catch { }
+                  } catch { Write-Host ("UIA: the OK invoke threw: " + $_.Exception.Message) }
                 }
               }
-              Start-Sleep -Milliseconds 500
+              if ((Get-Date) -ge $nextCensus) { $nextCensus = (Get-Date).AddSeconds(10) }
+              Start-Sleep -Milliseconds 800
             }
             return $false
           }
@@ -421,9 +442,20 @@ jobs:
               Start-Sleep -Seconds 4
             }
             if ($ConfirmWarningOk) {
-              # the r428 fix: the warning's OK is UIA-invoked AFTER the confirm
-              # page's ENTER -- never a keystroke (see Invoke-WarningOk)
-              if (-not (Invoke-WarningOk -Seconds 45)) { Write-Host "::error::leg D: the data-deletion warning never showed its OK button for the UIA confirm"; exit 1 }
+              # the r428 fix ladder: (1) the UIA confirm (60s, census-logged);
+              # (2) the focused-button keystroke fallback -- TAB moves the
+              # focus off the DEFAULT Cancel onto OK, SPACE clicks the
+              # FOCUSED button (the semantic ENTER lacks); (3) a second UIA
+              # pass in case the keystrokes needed the dialog freshly up.
+              # The leg D3 filesystem assertions below are the real gate.
+              if (-not (Invoke-WarningOk -Seconds 60)) {
+                Write-Host "UIA confirm not found -- the TAB+SPACE focused-button fallback"
+                [System.Windows.Forms.SendKeys]::SendWait("{TAB}")
+                Start-Sleep -Seconds 2
+                [System.Windows.Forms.SendKeys]::SendWait("{SPACE}")
+                Start-Sleep -Seconds 3
+                $null = Invoke-WarningOk -Seconds 15
+              }
               Start-Sleep -Seconds 4
             }
             # the completion poll is the FILESYSTEM (the self-copy outlives the launcher)
