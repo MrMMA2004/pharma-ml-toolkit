@@ -16,3 +16,6 @@
 [18:59:11] LEG w-z START (6 paths)
 [19:02:13] LEG w-z rc=0 181s :: (no summary)
 [19:02:13] LEG api START (1 paths)
+[19:14:21] LEG api rc=0 728s ::     parsed = pd.to_datetime(sample, errors="coerce")
+[19:14:21] GATE r430 rc=0
+[19:14:21] DONE
