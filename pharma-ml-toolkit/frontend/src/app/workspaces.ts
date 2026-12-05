@@ -1,8 +1,9 @@
 /**
  * The workspace registry — part11 §10.1 (the nine §10.1 workspaces,
  * order EXACT and never changing) + the part24 tenth workspace
- * (bacteriology-amr, appended after Visualization — the nine existing
- * IDs stay stable per the part24 Stage 3 rule).
+ * (bacteriology-amr; part26 R03 moves it to sit IMMEDIATELY BEFORE
+ * Visualization — the ten IDs stay stable, only the presentation
+ * order changes).
  *
  * Introduction is selected at startup and the initial page is
  * Introduction ONLY. All §10.1 rows are `workflow` state — each
@@ -21,8 +22,8 @@ export type WorkspaceId =
   | "molecular-docking"
   | "pkpd"
   | "molecular-dynamics"
-  | "visualization"
-  | "bacteriology-amr";
+  | "bacteriology-amr"
+  | "visualization";
 
 export interface WorkspaceEntry {
   readonly id: WorkspaceId;
@@ -96,17 +97,17 @@ export const WORKSPACES: readonly WorkspaceEntry[] = [
     state: "workflow",
   },
   {
-    id: "visualization",
-    label: "Visualization",
-    summary:
-      "Select Dataset/Analysis Result → Visualization → Variables → Generate → Inspect → Compare → Export.",
-    state: "workflow",
-  },
-  {
     id: "bacteriology-amr",
     label: "Bacteriology & AMR",
     summary:
       "Organisms → Isolates → Antibiotics → AST/MIC → Breakpoint Interpretation → Resistance (MDR/XDR/PDR) → Genomics → Epidemiology → ML → Reports.",
+    state: "workflow",
+  },
+  {
+    id: "visualization",
+    label: "Visualization",
+    summary:
+      "Select Dataset/Analysis Result → Visualization → Variables → Generate → Inspect → Compare → Export.",
     state: "workflow",
   },
 ] as const;

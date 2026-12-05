@@ -1,3 +1,73 @@
+## [1.2.293] — 2026-12-05 — round 430 (part26: the R01-R23 program opens — five requirement lanes land: the navigation reorder, the Vina evidence belt, the poses-vs-control figure, the semi-supervised regression lane, and the maximized startup window)
+
+- **R03 — Bacteriology & AMR immediately before Visualization**: the
+  workspace registry's presentation order swapped with every guard
+  UPDATED (never deleted): the JS carriers (`workspaces.test.ts`,
+  `App.test.tsx`, `BacteriologyPage.test.tsx`) and the pytest pins
+  (`test_frontend_foundation.py`'s ten-label order + the
+  docking/visualization/md/pkpd workspace label assertions) all
+  re-pinned RED-first, then the registry swapped GREEN; the ten
+  workspace IDs stay exactly stable, only the order changes.
+- **R09 — the engine-failure evidence belt**: `run_vina`,
+  `run_autodock4` (both stages) and `run_vina_batch`'s per-ligand lane
+  now surface the return code, the decoded stdout/stderr, the
+  safely-quoted command and a durable `<output>.failure.log` written
+  next to the intended output — the legacy handler's bare
+  `str(exc)` ("returned non-zero exit status 1") hid Vina's own
+  reason; a failed re-run never overwrites a previous good pose;
+  batch mode previously kept console output only on SUCCESSFUL runs.
+  Ten regression tests (`test_vina_failure_diagnostics.py`) + the
+  module doctests pin the belt.  Honest limit: the user's actual
+  `01_cco` inputs were not supplied — the real-input root cause stays
+  open until that stderr is read.
+- **R17 — the two-panel poses-vs-control figure** (the part26 §6
+  contract): `pose_control_statistics` + `plot_pose_scores_vs_control`
+  — every valid pose as a dot (deterministic jitter), the best pose
+  as a high-contrast diamond, the dashed control reference, the
+  best-pose strip with median/IQR (never a violin), the strict
+  `n_better/n_valid` headline, no-pose ligands excluded from the
+  denominator and reported, and the "Vina docking score (kcal/mol)"
+  scientific wording (a predicted score, never a measured affinity).
+  Served as the seventh docking figure family `poses-vs-control`
+  (the stats ride the artifact metadata), the client DTO lane carries
+  `poseRows`/`controlScore`/`controlSource`, the contract re-exported
+  (224 paths / 168 schemas) and api.d.ts regenerated.  37 tests
+  across the engine + API + drift guards.
+- **R21 — the semi-supervised REGRESSION lane** (separate from the
+  classification surface by design): the new
+  `ml/semi_supervised_regression.py` — iterative ensemble-agreement
+  self-training (bootstrap clones, per-row ensemble std as the
+  acceptance rule, ensemble-mean pseudo-labels), the per-iteration
+  audit trail (accepted/rejected counts, pseudo values,
+  uncertainties, thresholds), honest stopping reasons, deterministic
+  seeds, and a signature that structurally forbids unlabeled targets
+  (the leakage guard).  The route
+  `POST /api/v1/semi-supervised/regression/train` refuses
+  classification datasets (the classification lane refuses regression
+  — both honest), carves the holdout from the labeled pool BEFORE any
+  pseudo-labeling, and reports MAE/RMSE/R2 for BOTH the supervised
+  baseline and the semi-supervised fit on the same rows.  The
+  frontend client lane is wired (the backend-only census stays at
+  zero).  12 tests + doctests.
+- **R23 — the maximized startup window**: `tauri.conf.json` gains
+  `"maximized": true` with `fullscreen: false`, `resizable: true`,
+  the decorated title bar untouched and the 1440x900 restore geometry
+  + 1024x700 minimums preserved; `test_startup_window_maximized.py`
+  pins the contract (maximized, NOT fullscreen/kiosk, decorated and
+  resizable).
+- **R01 — the traceability matrix**:
+  `docs/QA/ROUND430_R01_R23_TRACEABILITY.md` — the live-baseline
+  reconciliation (CI #547 green at r429, v1.2.292 release intact,
+  pen-test #16 cancelled = NOT TESTED, uninstaller-matrix ride 11 in
+  progress at round start) + the evidence-backed row-by-row status
+  for all twenty-three requirements, honest PARTIAL/NOT
+  STARTED/BLOCKED statuses included.
+- **The Design System.svg premise corrected (R07)**: the part26
+  snapshot reported `upload/Design System.svg` absent — the file IS
+  present (restored at the part23 round): 19,899,234 B, viewBox
+  8900x10012, the exact QA-recorded identity.  The non-Mineral
+  variant extraction stays queued (Phase 5).
+
 ## [1.2.292] — 2026-12-05 — round 428 (the owner-directed v1.2.292 release fire: the thirteen backend-only R424 lanes CONNECTED ship in the installers, and the MB_DEFBUTTON2 uninstaller fix rides the build)
 
 - **The thirteen backend-only lanes connected (round 426, the 219th

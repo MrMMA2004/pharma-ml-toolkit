@@ -11,12 +11,14 @@ import {
  * The pytest contract (tests/test_frontend_foundation.py) pins the
  * §10.1 navigation order against the same source file; this lane
  * asserts it at runtime, where a silent registry edit would otherwise
- * surface only as a reordered UI. part24 appends the tenth workspace
- * (bacteriology-amr) AFTER Visualization — the nine §10.1 IDs stay
- * exactly stable.
+ * surface only as a reordered UI. part26 R03 moves the part24 tenth
+ * workspace (bacteriology-amr) to sit IMMEDIATELY BEFORE Visualization
+ * — the ten IDs stay exactly stable, only the presentation order
+ * changes (Bacteriology & AMR → Visualization, per the part26 §5
+ * navigation change).
  */
 describe("the workspace registry (§10.1 + the part24 tenth)", () => {
-  it("carries the nine §10.1 workspaces in exact order, then bacteriology-amr", () => {
+  it("carries the nine §10.1 workspaces with bacteriology-amr immediately before Visualization", () => {
     expect(WORKSPACES.map((w) => w.id)).toEqual([
       "introduction",
       "datasets",
@@ -26,8 +28,8 @@ describe("the workspace registry (§10.1 + the part24 tenth)", () => {
       "molecular-docking",
       "pkpd",
       "molecular-dynamics",
-      "visualization",
       "bacteriology-amr",
+      "visualization",
     ]);
     expect(WORKSPACES).toHaveLength(10);
   });

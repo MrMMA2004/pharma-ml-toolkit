@@ -86,6 +86,7 @@ from pharmaml.docking.grid_sites import (
     site_from_selected_residues,
 )
 from pharmaml.docking.parsing import (
+    VinaPose,
     parse_dlg_cluster_table,
     parse_dlg_summary,
     parse_vina_output,
@@ -118,6 +119,7 @@ from pharmaml.viz.docking_plots import (
     plot_contact_map,
     plot_energy_distribution,
     plot_plif_heatmap,
+    plot_pose_scores_vs_control,
     plot_receptor_atom_types,
     plot_top_ligands,
 )
@@ -986,7 +988,9 @@ def pose_rmsd(req: PoseRmsdRequest, request: Request) -> dict:
 #: the six figure families ``viz/docking_plots.py`` ships (the roadmap's
 #: row 27: the engines were always Implemented, no route ever served
 #: them).  Each renders through the REAL engine then rides the shared
-#: ``export_figure`` four-format stack + the artifact store.
+#: ``export_figure`` four-format stack + the artifact store.  part26
+#: R17 adds the seventh: the two-panel all-poses / best-pose vs
+#: control figure.
 DOCKING_FIGURE_FAMILIES: tuple[str, ...] = (
     "energy-distribution",
     "top-ligands",
@@ -994,6 +998,7 @@ DOCKING_FIGURE_FAMILIES: tuple[str, ...] = (
     "contact-map",
     "plif-heatmap",
     "receptor-atom-types",
+    "poses-vs-control",
 )
 _FIGURE_EXTENSIONS = {"PNG": ".png", "SVG": ".svg", "TIFF": ".tiff", "JPEG": ".jpg"}
 _FIGURE_CONTENT_TYPES = {
@@ -1005,7 +1010,7 @@ _FIGURE_CONTENT_TYPES = {
 
 
 class DockFigureRequest(BaseModel):
-    """One figure render across the six docking families.
+    """One figure render across the seven docking families.
 
     The family-specific fields ride one request model (the unused
     fields are ignored per family); the summary-frame families take
@@ -1014,8 +1019,11 @@ class DockFigureRequest(BaseModel):
     contact families take the SAME atom-spec rows the ``/contacts``
     route takes (contacts are recomputed through the REAL
     ``compute_contacts`` — the engine's own empty-map 422 surfaces
-    verbatim), and ``receptor-atom-types`` takes the ``atom_types``
-    mapping the receptor/prepare report answers.
+    verbatim), ``receptor-atom-types`` takes the ``atom_types``
+    mapping the receptor/prepare report answers, and the part26 R17
+    ``poses-vs-control`` family takes the per-ligand pose rows (the
+    ``parse_vina_output`` vocabulary) plus the control score with its
+    provenance label.
     """
 
     # summary-frame families: energy-distribution / top-ligands /
@@ -1042,6 +1050,14 @@ class DockFigureRequest(BaseModel):
     bits: bool = False
     # receptor-atom-types: the {type: count} mapping
     atom_types: dict[str, int] | None = None
+    # poses-vs-control (part26 R17): the per-ligand pose rows
+    # (ligand / mode / affinity / rmsd_lb / rmsd_ub — the parse_vina_output
+    # vocabulary) + the control score with its provenance label
+    pose_rows: list[dict[str, Any]] | None = Field(
+        default=None, min_length=1, max_length=_MAX_ROWS
+    )
+    control_score: float | None = None
+    control_source: str | None = Field(default=None, max_length=120)
     title: str | None = Field(default=None, max_length=120)
     format: Literal["PNG", "SVG", "TIFF", "JPEG"] = "PNG"
     dpi: int = Field(default=150, ge=72, le=300)
@@ -1092,6 +1108,8 @@ def _render_docking_figure(family: str, req: DockFigureRequest) -> Any:
                                     **({} if req.title is None else {"title": req.title}))
         return plot_plif_heatmap(records, bits=req.bits,
                                  **({} if req.title is None else {"title": req.title}))
+    if family == "poses-vs-control":
+        return _render_poses_vs_control(req)
     # receptor-atom-types
     if req.atom_types is None:
         raise DataValidationError(
@@ -1101,6 +1119,56 @@ def _render_docking_figure(family: str, req: DockFigureRequest) -> Any:
     return plot_receptor_atom_types(
         req.atom_types,
         **({} if req.title is None else {"title": req.title}),
+    )
+
+
+def _parse_pose_rows(rows: list[dict[str, Any]]) -> dict[str, list[VinaPose]]:
+    """Validate + group the pose-row vocabulary (parse_vina_output)."""
+    poses_by_ligand: dict[str, list[VinaPose]] = {}
+    for row in rows:
+        ligand = str(row.get("ligand", "")).strip()
+        if not ligand:
+            raise DataValidationError(
+                "every pose row needs a non-empty 'ligand' id"
+            )
+        try:
+            pose = VinaPose(
+                mode=int(row["mode"]),
+                affinity=float(row["affinity"]),
+                rmsd_ub=float(row.get("rmsd_ub", 0.0)),
+                rmsd_lb=float(row.get("rmsd_lb", 0.0)),
+            )
+        except (KeyError, TypeError, ValueError) as exc:
+            raise DataValidationError(
+                f"pose row for ligand {ligand!r} is malformed (needs "
+                f"numeric 'mode' and 'affinity'): {exc}"
+            ) from exc
+        poses_by_ligand.setdefault(ligand, []).append(pose)
+    return poses_by_ligand
+
+
+def _render_poses_vs_control(req: DockFigureRequest) -> Any:
+    """The part26 R17 two-panel figure over the pose-row vocabulary."""
+    if req.pose_rows is None:
+        raise DataValidationError(
+            "the poses-vs-control family needs the pose rows (the "
+            "parse_vina_output vocabulary: ligand / mode / affinity / "
+            "rmsd_lb / rmsd_ub per row)"
+        )
+    if req.control_score is None:
+        raise DataValidationError(
+            "the poses-vs-control family needs control_score (the "
+            "reference docking score in kcal/mol, with its provenance "
+            "in control_source)"
+        )
+    poses_by_ligand = _parse_pose_rows(req.pose_rows)
+    kwargs: dict[str, Any] = {}
+    if req.title is not None:
+        kwargs["title"] = req.title
+    if req.control_source is not None:
+        kwargs["control_source"] = req.control_source
+    return plot_pose_scores_vs_control(
+        poses_by_ligand, req.control_score, **kwargs
     )
 
 
@@ -1130,19 +1198,38 @@ def docking_figure(family: str, req: DockFigureRequest, request: Request) -> dic
             data = target.read_bytes()
     except (DockingError, DependencyError, DataValidationError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+    meta: dict[str, Any] = {
+        "family": family,
+        "format": result.format,
+        "width": result.width,
+        "height": result.height,
+        "dpi": req.dpi,
+        "export_warnings": list(result.warnings or []),
+    }
+    if family == "poses-vs-control" and req.control_score is not None:
+        # part26 R17 -- the strict-better statistics ride the artifact
+        # metadata so the headline survives the download lane
+        from pharmaml.viz.docking_plots import pose_control_statistics
+
+        stats = pose_control_statistics(
+            _parse_pose_rows(req.pose_rows or []), req.control_score
+        )
+        meta.update({
+            "control_score": stats.control,
+            "n_better": stats.n_better,
+            "n_valid": stats.n_valid,
+            "n_no_pose": stats.n_no_pose,
+            "n_ligands": stats.n_ligands,
+            "median": stats.median,
+            "q1": stats.q1,
+            "q3": stats.q3,
+        })
     record = store.register(
         kind="figure",
         filename=f"docking-{family}{extension}",
         content_type=_FIGURE_CONTENT_TYPES[extension],
         data=data,
-        meta={
-            "family": family,
-            "format": result.format,
-            "width": result.width,
-            "height": result.height,
-            "dpi": req.dpi,
-            "export_warnings": list(result.warnings or []),
-        },
+        meta=meta,
         provenance={"workflow": "docking"},
     )
     return {"family": family, "artifact": record.view()}

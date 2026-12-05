@@ -21,7 +21,7 @@ Examples
 >>> from pathlib import Path
 >>> from pharmaml.docking.workflow import DockingRunResult
 >>> DockingRunResult(Path("/tmp"), True, None, 1.5)   # a healthy single run
-DockingRunResult(directory=PosixPath('/tmp'), ok=True, log_file=None, seconds=1.5, error=None, skipped=False)
+DockingRunResult(directory=PosixPath('/tmp'), ok=True, log_file=None, seconds=1.5, error=None, skipped=False, returncode=None, stdout=None, stderr=None, command=None, diagnostic_log=None)
 
 >>> from pharmaml.docking.workflow import parse_vina_config
 >>> conf = Path("/tmp/pharmaml_doctest_vina.conf")
@@ -89,13 +89,15 @@ from __future__ import annotations
 import hashlib
 import os
 import platform
+import shlex
 import shutil
 import struct
 import subprocess
 import tempfile
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 
 from pharmaml.exceptions import DockingError
@@ -147,6 +149,110 @@ class DockingRunResult:
     seconds: float
     error: str | None = None
     skipped: bool = False
+    # part26 R09 -- the engine-failure evidence belt.  The legacy
+    # handler surfaced only ``str(exc)`` ("Command ... returned non-zero
+    # exit status 1."), hiding Vina's own reason for the exit; these
+    # fields carry the captured evidence onto the typed result so the
+    # API/GUI layers never have to guess at the cause.
+    returncode: int | None = None
+    stdout: str | None = None
+    stderr: str | None = None
+    command: str | None = None
+    diagnostic_log: Path | None = None
+
+
+#: Cap on decoded engine stdout/stderr kept on the result (bytes of
+#: decoded text); longer streams are truncated with an honest note and
+#: the full text still rides the durable failure log when writable.
+_MAX_DIAGNOSTIC_STREAM_CHARS = 65_536
+
+
+def _decode_engine_stream(raw: bytes | str | None) -> str:
+    """Decode captured engine output for diagnostics; never raises."""
+    if raw is None:
+        return ""
+    text = raw.decode("utf-8", errors="replace") if isinstance(raw, bytes) else str(raw)
+    if len(text) > _MAX_DIAGNOSTIC_STREAM_CHARS:
+        head = text[:_MAX_DIAGNOSTIC_STREAM_CHARS]
+        return head + f"\n...[truncated {len(text) - _MAX_DIAGNOSTIC_STREAM_CHARS} chars]"
+    return text
+
+
+def _safe_command_repr(cmd: Sequence[str]) -> str:
+    """Shell-safe single-line representation of an argument list."""
+    return " ".join(shlex.quote(str(part)) for part in cmd)
+
+
+def _engine_failure_result(
+    exc: BaseException,
+    cmd: Sequence[str],
+    started_iso: str,
+    seconds: float,
+    work_dir: Path,
+    log_name: str,
+) -> DockingRunResult:
+    """Typed engine failure with the engine's own evidence preserved.
+
+    part26 R09: a ``CalledProcessError`` carries the captured
+    stdout/stderr, the return code and the exact command -- the legacy
+    ``str(exc)`` message dropped all of it, so the user saw "exit
+    status 1" without Vina's actual complaint.  This helper keeps the
+    original exception text, decodes both streams, and writes a
+    durable ``<log_name>`` diagnostic next to the output so the
+    evidence survives the temp-dir cleanup that follows a failure.
+    """
+    returncode = getattr(exc, "returncode", None)
+    stdout = _decode_engine_stream(getattr(exc, "stdout", None))
+    stderr = _decode_engine_stream(getattr(exc, "stderr", None))
+    command_repr = _safe_command_repr(cmd)
+    engine = str(cmd[0]) if cmd else "<unknown engine>"
+    ended_iso = datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+    lines = [
+        "pharmaml docking engine failure diagnostics",
+        f"started_utc={started_iso}",
+        f"ended_utc={ended_iso}",
+        f"elapsed_s={seconds:.2f}",
+        f"engine={engine}",
+        f"returncode={returncode}",
+        f"exception={type(exc).__name__}: {exc}",
+        f"command={command_repr}",
+        "--- stdout ---",
+        stdout or "(empty)",
+        "--- stderr ---",
+        stderr or "(empty)",
+    ]
+    diagnostic_log: Path | None = None
+    try:
+        candidate = work_dir / log_name
+        candidate.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        diagnostic_log = candidate
+    except OSError:
+        # the evidence still rides the result fields even when the
+        # durable log cannot be written (read-only dir, disk full)
+        pass
+
+    detail = f"{type(exc).__name__}: {exc}"
+    nonempty_stderr = [ln for ln in stderr.strip().splitlines() if ln.strip()]
+    if nonempty_stderr:
+        detail = f"{detail} | stderr: {nonempty_stderr[-1][:500]}"
+    message = (
+        f"engine failure: {detail}"
+        f" | returncode={returncode}"
+        f" | full log={diagnostic_log if diagnostic_log is not None else 'unavailable'}"
+    )
+    return DockingRunResult(
+        work_dir,
+        False,
+        None,
+        seconds,
+        message,
+        returncode=returncode,
+        stdout=stdout or None,
+        stderr=stderr or None,
+        command=command_repr,
+        diagnostic_log=diagnostic_log,
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -455,6 +561,7 @@ def run_autodock4(
     glg = work / "r.glg"
     dlg = work / "r.dlg"
     started = time.perf_counter()
+    started_iso = datetime.now(timezone.utc).isoformat(timespec="seconds")
 
     def _failure(error: str) -> DockingRunResult:
         return DockingRunResult(
@@ -466,8 +573,9 @@ def run_autodock4(
             raise DockingError(f"missing {grid_field} in {work}")
         try:
             autogrid_prefix = engine_argv(autogrid, engine_dir)
+            autogrid_cmd = [*autogrid_prefix, "-p", grid_field, "-l", "r.glg"]
             subprocess.run(
-                [*autogrid_prefix, "-p", grid_field, "-l", "r.glg"],
+                autogrid_cmd,
                 cwd=work,
                 check=True,
                 capture_output=True,
@@ -478,15 +586,22 @@ def run_autodock4(
             # reports it per ligand) instead of an exception mid-run
             return _failure(str(exc))
         except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError) as exc:
-            return _failure(str(exc))
+            # part26 R09 parity: the autogrid stage's own evidence rides
+            # the typed result + a durable per-stage failure log.
+            return _engine_failure_result(
+                exc, autogrid_cmd, started_iso,
+                time.perf_counter() - started, work,
+                "autogrid4.failure.log",
+            )
 
     if not (skip_existing and _log_complete(dlg)):
         if not (work / dock_param).is_file():
             raise DockingError(f"missing {dock_param} in {work}")
         try:
             autodock_prefix = engine_argv(autodock, engine_dir)
+            autodock_cmd = [*autodock_prefix, "-p", dock_param, "-l", "r.dlg"]
             subprocess.run(
-                [*autodock_prefix, "-p", dock_param, "-l", "r.dlg"],
+                autodock_cmd,
                 cwd=work,
                 check=True,
                 capture_output=True,
@@ -495,7 +610,12 @@ def run_autodock4(
         except DockingError as exc:
             return _failure(str(exc))
         except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError) as exc:
-            return _failure(str(exc))
+            # part26 R09 parity for the autodock stage.
+            return _engine_failure_result(
+                exc, autodock_cmd, started_iso,
+                time.perf_counter() - started, work,
+                "autodock4.failure.log",
+            )
 
     if not _log_complete(dlg):
         return _failure("autodock4 produced no complete .dlg output")
@@ -574,16 +694,26 @@ def run_vina(
         cmd += ["--seed", str(seed)]
 
     started = time.perf_counter()
+    started_iso = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    full_cmd: list[str] | None = None
     try:
         with tempfile.TemporaryDirectory(prefix=".vina-run-", dir=out_path.parent) as folder:
             staged = Path(folder) / "pose.pdbqt"
-            subprocess.run([*cmd, "--out", str(staged)], check=True, capture_output=True, timeout=timeout_s)
+            full_cmd = [*cmd, "--out", str(staged)]
+            subprocess.run(full_cmd, check=True, capture_output=True, timeout=timeout_s)
             if not staged.is_file() or staged.is_symlink() or staged.stat().st_size == 0:
                 return DockingRunResult(out_path.parent, False, None, time.perf_counter() - started,
                                         "Vina produced no new non-empty pose file")
             os.replace(staged, out_path)
     except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError) as exc:
-        return DockingRunResult(out_path.parent, False, None, time.perf_counter() - started, str(exc))
+        # part26 R09: surface the return code and Vina's own
+        # stdout/stderr (the legacy ``str(exc)`` hid the actual reason)
+        # and leave a durable failure log next to the intended output.
+        return _engine_failure_result(
+            exc, full_cmd if full_cmd is not None else cmd, started_iso,
+            time.perf_counter() - started, out_path.parent,
+            out_path.name + ".failure.log",
+        )
     return DockingRunResult(out_path.parent, True, out_path, time.perf_counter() - started)
 
 
@@ -837,6 +967,7 @@ def run_vina_batch(
 
     def _dock_one(ligand: Path) -> DockingRunResult:
         started = time.perf_counter()
+        started_iso = datetime.now(timezone.utc).isoformat(timespec="seconds")
         stem = output_names[ligand]
         out_pdbqt = out / f"{stem}_out.pdbqt"
         log_file = out / f"{stem}.log"
@@ -866,8 +997,15 @@ def run_vina_batch(
                 os.replace(staged_pose, out_pdbqt)
                 os.replace(staged_log, log_file)
         except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError) as exc:
-            return DockingRunResult(
-                out, False, None, time.perf_counter() - started, str(exc)
+            # part26 R09: batch mode kept the console output only on
+            # SUCCESSFUL runs -- a failed ligand's stdout/stderr now
+            # ride the typed result and a durable per-ligand failure
+            # log, so a mid-batch exit code 1 is diagnosable after the
+            # temp workspace is gone.
+            return _engine_failure_result(
+                exc, cmd, started_iso,
+                time.perf_counter() - started, out,
+                out_pdbqt.name + ".failure.log",
             )
         return DockingRunResult(out, True, log_file, time.perf_counter() - started)
 

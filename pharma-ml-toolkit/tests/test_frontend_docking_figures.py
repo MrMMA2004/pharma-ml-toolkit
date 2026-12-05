@@ -3,9 +3,10 @@
 The lane spans four sources that must never drift apart:
 
 * the route -- ``routes/docking.py``'s ``POST /docking/figures/{family}``
-  over the six REAL ``viz/docking_plots.py`` engines, registered through
+  over the seven REAL ``viz/docking_plots.py`` engines (part26 R17
+  adds the two-panel poses-vs-control figure), registered through
   the shared ``export_figure`` four-format stack + the artifact store;
-* the engine -- ``viz/docking_plots.py``'s own six ``plot_*`` functions
+* the engine -- ``viz/docking_plots.py``'s own ``plot_*`` functions
   + the ``_check_contacts`` gate that keeps an empty contact map an
   honest 422, never a blank figure;
 * the client -- ``services/docking/client.ts``'s ``dockingFigure`` over
@@ -35,10 +36,11 @@ FAMILIES = (
     "contact-map",
     "plif-heatmap",
     "receptor-atom-types",
+    "poses-vs-control",
 )
 
 
-def test_the_route_serves_all_six_families() -> None:
+def test_the_route_serves_all_seven_families() -> None:
     """The route + the family registry + the export stack stay."""
     src = ROUTE.read_text(encoding="utf-8")
     assert '@router.post("/figures/{family}")' in src, (
@@ -57,7 +59,7 @@ def test_the_route_serves_all_six_families() -> None:
     assert "(DockingError, DependencyError, DataValidationError)" in src
 
 
-def test_the_engine_keeps_the_six_families() -> None:
+def test_the_engine_keeps_the_seven_families() -> None:
     """The engine's own plot functions + the contacts gate stay."""
     src = ENGINE.read_text(encoding="utf-8")
     for func in (
@@ -67,6 +69,9 @@ def test_the_engine_keeps_the_six_families() -> None:
         "def plot_consensus_ranking(",
         "def plot_contact_map(",
         "def plot_plif_heatmap(",
+        # part26 R17 -- the two-panel all-poses / best-pose vs control
+        "def plot_pose_scores_vs_control(",
+        "def pose_control_statistics(",
     ):
         assert func in src, f"the engine lost {func}"
     # the empty-map guard (the roadmap's own acceptance clause)
@@ -90,6 +95,9 @@ def test_the_client_carries_the_figure_lane() -> None:
         assert f'"{family}"' in src, (
             f"the client's DockFigureFamily lost the {family} literal"
         )
+    # part26 R17 -- the poses-vs-control payload fields ride the DTO
+    assert "pose_rows:" in src and "control_score:" in src
+    assert "control_source:" in src
 
 
 def test_the_page_carries_the_plot_buttons_and_the_download_lane() -> None:

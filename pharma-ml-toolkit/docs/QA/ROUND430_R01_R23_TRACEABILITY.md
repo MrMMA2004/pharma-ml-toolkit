@@ -1,0 +1,98 @@
+# Round 430 — the part26 R01–R23 traceability matrix
+
+The live baseline this round audited (re-fetched before editing, per
+the part26 §8 constraint):
+
+* main @ `c5ef563081f6f1c45960375c8673e164dcc9bbd0` (Round 429; source
+  and published release 1.2.292 at audit time).
+* CI #547 (47546152387) completed success on the r429 head; Push on
+  main #291 success.
+* Windows Release #60 (47488467070) published v1.2.292 (EXE
+  564,689,614 B / MSI 717,191,597 B, manifest + SBOM + SHA256SUMS
+  intact).
+* Install Smoke #16 (47494376153) success.
+* Penetration-test #16 (47488519242) completed CANCELLED — **NOT
+  TESTED**, not PASS (the fifteenth cancelled ride; no terminal ZAP
+  report).
+* Uninstaller Matrix #14 (47546163268 — ride 11, dispatched at the
+  r429 commit) **concluded FAILURE at the round's close-out** (legs
+  A/B/C/D/E/F all green again, leg G alone red) — and for the first
+  time the leg-G failure is DECODED by the r429 Probe-Safe belt:
+  **the ELEVENTH FIND — the run-as child inherits the parent's
+  environment block** (`Start-Process -Credential` spawns with the
+  target token but does NOT rebuild the profile environment:
+  `probe-denied` recorded the child probing
+  `C:\Users\runneradmin\AppData\Local\...` — the ADMIN's install
+  root — and dying on the cross-user profile ACL, while `whoami`
+  proved the unicode token); **the TWELFTH FIND — `Get-Acl` cannot
+  load Microsoft.PowerShell.Security in the run-as child's context**
+  (`root-acl-error=The 'Get-Acl' command was found in the module ...
+  but the module could not be loaded`); the harness fixes for both
+  (the child rebuilds `USERPROFILE`/`LOCALAPPDATA` from an explicit
+  `-UserName` parameter and records the inherited + fixed env;
+  `icacls` replaces `Get-Acl` — no module dependency) landed in this
+  round's commit and **ride 12 dispatches at the r430 push**.
+  Ride 10 (47538229355) failed leg G alone (the unicode run-as lane,
+  `UnauthorizedAccessException` at the child's install-root probe) —
+  legs A/B/D/E/F all green on one ride for the first time.
+
+Status vocabulary (part26 §9's own definitions): **PASS** =
+implementation + acceptance tests ran on the required target;
+**PARTIAL** = implementation exists, one or more integration/target
+dimensions unverified; **FAIL** = verified defect remains; **BLOCKED**
+= required environment/permission/hardware/certificate unavailable;
+**NOT TESTED** = not executed or no trustworthy evidence.
+
+| ID | Requirement | Status | Evidence this round |
+|----|-------------|--------|---------------------|
+| R01 | Audit prior phase completion | **PASS** | Live GitHub API poll of all six lanes above + the r429 worklog/counter reconciliation; this matrix is the deliverable. |
+| R02 | Shared workflow shell, preserve domains | **NOT STARTED** | The Phase-1 design direction (stage registry, no mega-component) is recorded in part26 §4; the shell build + pilot migration is the next batch. |
+| R03 | Bacteriology immediately before Visualization | **PASS** (source + tests) | `frontend/src/app/workspaces.ts` reordered (ten IDs stable); guards updated, not deleted: `workspaces.test.ts`, `App.test.tsx`, `BacteriologyPage.test.tsx` (vitest 15 green), `test_frontend_foundation.py` + the docking/visualization/md/pkpd workspace label pins (pytest green). The Introduction directory + WorkspaceNav render from the registry (auto-follow). Rides the next release binaries. |
+| R04 | Other workflows resemble AMR structure | **NOT STARTED** | Rides R02's shell + pilot (part26 Phase 1's own one-workflow-pilot rule). |
+| R05 | ML n_jobs>1 still errors | **PARTIAL / NOT TESTED (packaged)** | `pharmaml/ml/parallelism.py` policy + `test_ml_parallelism_reproduction.py` exist (r424-era); the part26-mandated packaged-Windows reproduction with the user's real config has NOT run — no real-config evidence this round. |
+| R06 | Export buttons create no files | **PARTIAL / NOT TESTED (packaged)** | The download/save lanes exist (`services/artifacts/download.ts`, Tauri `save_artifact`); the installed-app reproduction part26 demands has NOT run this round. |
+| R07 | Additional SVG themes | **PARTIAL — premise corrected** | `upload/Design System.svg` IS present (restored at the part23 round): 19,899,234 B, viewBox 8900×10012 — the exact QA-recorded identity (sha256 417bd670d3f86ada…). The part26 snapshot's "absent" finding is outdated. Extraction of non-Mineral variants from it: NOT done this round. |
+| R08 | Additional chart palettes from the SVG | **PARTIAL** | The existing colorblind-aware chart palette + Mineral Light/Dark/System stand; the SVG token-extraction pass is queued (Phase 5). |
+| R09 | Vina exit status 1 hides the reason | **PASS** (engine) / **NOT TESTED** (real input) | `run_vina` + `run_autodock4` (both stages) + `run_vina_batch` now surface returncode/decoded stdout+stderr/safe command/durable `.failure.log` next to the output; previous good poses survive failed reruns; 10 regression tests + doctests green (`test_vina_failure_diagnostics.py`). The user's actual `01_cco` files were not supplied — the real-input root cause remains unproven until stderr from those files is read. |
+| R10 | Visualization below every computation | **NOT STARTED** | Phase 10's full-workflow audit is queued. |
+| R11 | Some sections cannot be recalculated | **NOT STARTED** | Phase 2's execute-handler lifecycle audit is queued. |
+| R12 | Bacteriology real file upload | **NOT STARTED** | The multipart lane (FASTA/GenBank validation, provenance) is Phase 12 — queued. |
+| R13 | MD upload files | **PARTIAL / NOT TESTED (packaged)** | The MD-5 topology+trajectory lane + `TrajectoryUploadLane.test.tsx` exist (part26's own audit); installed-app verification pending. |
+| R14 | Descriptor/Fingerprint playground parity | **NOT STARTED** | The `playground.py` history recovery + parity matrix is Phase 6 — queued. |
+| R15 | SHAP and ML/DL plots in result cards | **PARTIAL** | Engine coverage exists (`ml/explain.py`, `viz/ml_plots.py`); the GUI gallery wiring is Phase 11 — queued. |
+| R16 | Capability-aware CPU/GPU | **NOT STARTED** | Phase 9 — queued. |
+| R17 | Docking two-panel poses-vs-control figure | **PARTIAL** (engine/API/client **PASS**) | `plot_pose_scores_vs_control` + `pose_control_statistics` (strict `score < control`, no-pose ligands excluded from the denominator and reported, median/IQR strip — never a violin, "Vina docking score (kcal/mol)" wording); served as the seventh figure family `poses-vs-control` with the stats riding the artifact metadata; the client DTO lane carries `poseRows`/`controlScore`/`controlSource`. 37 tests green across engine + API + drift guards; contract re-exported (224 paths / 168 schemas), api.d.ts regenerated, census zero. The DockingPage button is the queued GUI increment. |
+| R18 | Penetration test no result | **BLOCKED / NOT TESTED** | Fifteen concluded rides all cancelled; the cancellation root-cause + staged evidence program is Phase 16 — queued. |
+| R19 | Visualization comparison-only (≥2 workflows) | **NOT STARTED** | Phase 10 — queued. |
+| R20 | Bacteriology visualizations | **NOT STARTED** | Phase 12's chart set — queued. |
+| R21 | Semi-supervised regression (the separate lane) | **PARTIAL** (engine/API/client **PASS**) | New `pharmaml/ml/semi_supervised_regression.py`: ensemble-agreement self-training (bootstrap clones, per-row ensemble std as the acceptance rule, ensemble-mean pseudo-labels), per-iteration audit (accepted/rejected, pseudo values, uncertainties, thresholds), honest stopping reasons, deterministic seeds; the signature itself forbids unlabeled targets (leakage guard). Route `POST /api/v1/semi-supervised/regression/train` refuses classification datasets (the classification lane refuses regression — both honest), carves the holdout from the labeled pool BEFORE pseudo-labeling, reports MAE/RMSE/R2 for BOTH the supervised baseline and the semi-supervised fit on the same rows. 12 tests + doctests green; the frontend client lane wired (census zero); the GUI card is the queued increment. |
+| R22 | Research-paper chart types per workflow | **NOT STARTED** | Phase 11 — queued. |
+| R23 | Start maximized (not fullscreen/kiosk) | **PASS** (config) / **NOT TESTED (installed DPI/multi-monitor)** | `src-tauri/tauri.conf.json` now `maximized: true` with `fullscreen: false`, `resizable: true`, decorations untouched, 1440×900 restore geometry + 1024×700 minimums preserved; `test_startup_window_maximized.py` pins the contract (3 tests). The installed-app DPI/multi-monitor pass rides the release matrix lanes. |
+
+## What this round shipped (the R430 batch)
+
+1. **R03** — the navigation reorder with every guard updated (RED →
+   GREEN: the guards were re-pinned first and proven failing against
+   the old registry, then the registry swapped).
+2. **R09** — the Vina/AutoDock4/batch failure evidence belt (typed
+   fields + durable logs + tests).
+3. **R17** — the two-panel poses-vs-control figure family (engine +
+   API + client).
+4. **R21** — the semi-supervised regression lane (engine + API +
+   client, baseline comparison included).
+5. **R23** — the maximized startup window config + contract tests.
+6. **R01** — this matrix + the live baseline reconciliation.
+
+## Honest limits (the part26 §12 rule)
+
+No claim above extends to the packaged Windows application beyond
+what the release pipelines verify: the uninstaller-matrix lane rode
+the r429 fix on ride 11 (legs A-F green again, leg G red with the
+eleventh/twelfth finds decoded by the Probe-Safe belt — the env-
+inheritance root cause and the Get-Acl module-load failure — with
+both harness fixes landed this round and ride 12 dispatched at the
+r430 push); the
+penetration-test lane has produced no terminal report in fifteen
+rides; the user's real n_jobs>1 and Vina `01_cco` inputs were not
+supplied this round, so both stay unproven at the root-cause level
+despite the engine-level fixes.

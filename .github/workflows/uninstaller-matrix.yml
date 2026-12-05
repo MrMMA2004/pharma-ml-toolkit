@@ -553,7 +553,7 @@ jobs:
             $sec = ConvertTo-SecureString $pw -AsPlainText -Force
             $cred = New-Object System.Management.Automation.PSCredential("$env:USERDOMAIN\$uniUser", $sec)
             $runAs = @'
-              param($SetupExe, $ResultPath)
+              param($SetupExe, $ResultPath, $UserName)
               # the r428 eighth find (the child-diagnosis belt): the child died
               # in ~90s with an EMPTY result file twice -- nothing inside it
               # captured its own failure; every statement now rides a try/catch
@@ -568,6 +568,20 @@ jobs:
               # install so the next ride can split product-defect (the installer's dir
               # ACL denies the installing user) from harness-timing (a transient
               # profile-service state on the fresh user).
+              #
+              # THE R430 ELEVENTH FIND (ride 11's verdict, decoded by this very belt):
+              # child-whoami proved the unicode token, but child-env proved
+              # LOCALAPPDATA/USERPROFILE still pointing at RUNNERADMIN -- Start-Process
+              # -Credential spawns with the target token but INHERITS the parent's
+              # environment block, so the child probed and wrote the ADMIN's install
+              # root and died on the cross-user ACL. The child now REBUILDS its own
+              # user's paths from the username parameter (belt-and-braces: it does not
+              # depend on -UseNewEnvironment, whose Start-Process interaction is
+              # version-quirky) and records both the inherited and the fixed env.
+              ("env-inherited=LOCALAPPDATA=" + $env:LOCALAPPDATA + " USERPROFILE=" + $env:USERPROFILE) | Add-Content $ResultPath
+              $env:USERPROFILE = "C:\Users\" + $UserName
+              $env:LOCALAPPDATA = Join-Path $env:USERPROFILE "AppData\Local"
+              ("env-fixed=LOCALAPPDATA=" + $env:LOCALAPPDATA + " USERPROFILE=" + $env:USERPROFILE + " whoami=" + (whoami 2>&1)) | Add-Content $ResultPath
               $script:deniedCount = 0
               function Probe-Safe([string]$p) {
                 try { Test-Path -LiteralPath $p } catch {
@@ -582,10 +596,12 @@ jobs:
               while (-not (Probe-Safe (Join-Path $root "pharmaml-studio.exe")) -and (Get-Date) -lt $deadline) { Start-Sleep -Seconds 5 }
               ("probe-denied-total=$script:deniedCount") | Add-Content $ResultPath
               if (-not (Probe-Safe (Join-Path $root "pharmaml-studio.exe"))) { "install=false" | Add-Content $ResultPath; exit 1 }
+              # THE R430 TWELFTH FIND (ride 11): Get-Acl could not load
+              # Microsoft.PowerShell.Security in the run-as child's context
+              # (root-acl-error recorded) -- icacls is an external exe with no
+              # module dependency, so the owner+ACL evidence survives.
               try {
-                $acl = Get-Acl -LiteralPath $root
-                ("root-owner=" + $acl.Owner) | Add-Content $ResultPath
-                ("root-acl=" + (($acl.Access | ForEach-Object { "$($_.IdentityReference):$($_.FileSystemRights)" }) -join "; ")) | Add-Content $ResultPath
+                ("root-acl-icacls=" + ((icacls $root 2>&1 | Select-Object -First 6) -join " | ")) | Add-Content $ResultPath
               } catch { ("root-acl-error=" + $_.Exception.Message) | Add-Content $ResultPath }
               New-Item -ItemType Directory -Force (Join-Path $root "files") | Out-Null
               Set-Content (Join-Path $root "studio.db") "unicode-profile marker"
@@ -639,7 +655,7 @@ jobs:
             & $env:NSIS_SETUP_PATH /S | Out-Null
             if (-not (Wait-AppPresent -Root (Join-Path $env:LOCALAPPDATA "PharmaML Studio"))) { Write-Host "::error::leg G: the primary install did not land"; exit 1 }
             Seed-PharmaMLData -Tag "legG-primary"
-            $p = Start-Process powershell -ArgumentList "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "`"$runasScript`"", "-SetupExe", "`"$sharedSetup`"", "-ResultPath", "`"$resultPath`"" -WorkingDirectory $resultDir -Credential $cred -Wait -PassThru
+            $p = Start-Process powershell -ArgumentList "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "`"$runasScript`"", "-SetupExe", "`"$sharedSetup`"", "-ResultPath", "`"$resultPath`"", "-UserName", "`"$uniUser`"" -WorkingDirectory $resultDir -Credential $cred -Wait -PassThru
             if ($p.ExitCode -ne 0) {
               Write-Host "::error::leg G: the run-as leg failed ($($p.ExitCode))"; Get-Content $resultPath -ErrorAction SilentlyContinue | Write-Host
               # the r429 tenth find's admin-side leg: the parent (admin) reads the child's

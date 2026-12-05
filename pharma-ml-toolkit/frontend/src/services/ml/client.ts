@@ -198,6 +198,8 @@ type MultiobjectiveOptimizeRequest =
 type WorkflowRunRequest = components["schemas"]["WorkflowRunRequest"];
 type SemiSupervisedTrainRequest =
   components["schemas"]["SemiSupervisedTrainRequest"];
+type SemiSupervisedRegressionTrainRequest =
+  components["schemas"]["SemiSupervisedRegressionTrainRequest"];
 type SemiSupervisedEvaluateRequest =
   components["schemas"]["SemiSupervisedEvaluateRequest"];
 
@@ -699,6 +701,58 @@ export type SemiSupervisedEvaluateResponse =
   | MLJobResponse
   | SemiSupervisedEvaluateSyncResponse;
 
+/** One self-training iteration's audit row (part26 R21). */
+export interface SemiSupervisedRegressionIteration {
+  readonly iteration: number;
+  readonly nCandidateUnlabeled: number;
+  readonly nAccepted: number;
+  readonly nRejected: number;
+  readonly meanUncertainty: number;
+  readonly acceptThreshold: number;
+  readonly pseudoValues: readonly number[];
+  readonly uncertainties: readonly number[];
+}
+
+/** The MAE/RMSE/R2 metric triple both lanes report. */
+export interface RegressionMetricTriple {
+  readonly mae: number;
+  readonly rmse: number;
+  readonly r2: number;
+}
+
+/** The mandated supervised-baseline comparison on the same holdout. */
+export interface SemiSupervisedBaselineComparison {
+  readonly holdoutSize: number;
+  readonly supervised: RegressionMetricTriple;
+  readonly semiSupervised: RegressionMetricTriple;
+}
+
+/** `_regression_view` — the R21 result view. */
+export interface SemiSupervisedRegressionView {
+  readonly method: string;
+  readonly params: Readonly<Record<string, unknown>>;
+  readonly datasetId: string;
+  readonly target: string;
+  readonly nLabeledStart: number;
+  readonly nLabeledEnd: number;
+  readonly nPseudoLabeled: number;
+  readonly stoppingReason: string;
+  readonly fitSeconds: number;
+  readonly iterations: readonly SemiSupervisedRegressionIteration[];
+  readonly baselineComparison: SemiSupervisedBaselineComparison;
+  readonly modelId: string | null;
+  readonly predictUrl: string | null;
+}
+
+/** The sync-mode R21 train answer. */
+export interface SemiSupervisedRegressionSyncResponse {
+  readonly mode: "sync";
+  readonly semiSupervisedRegression: SemiSupervisedRegressionView;
+}
+
+export type SemiSupervisedRegressionTrainResponse =
+  | SemiSupervisedRegressionSyncResponse;
+
 /** One row of the explain ranking (all features, descending). */
 export interface ExplainRankingRow {
   readonly feature: string;
@@ -850,6 +904,21 @@ export interface SemiSupervisedEvaluateOptions {
   readonly method: "self_training" | "label_spreading" | "label_propagation";
   readonly testSize: number;
   readonly nRepeats: number;
+  readonly randomState: number;
+  readonly mode?: "job" | "sync";
+}
+
+/** part26 R21 — the semi-supervised REGRESSION options (a separate
+ * lane; the classification surface above refuses regression datasets
+ * by design). */
+export interface SemiSupervisedRegressionOptions {
+  readonly datasetId: string;
+  readonly baseEstimator: string | null;
+  readonly maskFraction: number | null;
+  readonly ensembleSize: number;
+  readonly acceptQuantile: number;
+  readonly maxIter: number;
+  readonly holdoutFraction: number;
   readonly randomState: number;
   readonly mode?: "job" | "sync";
 }
@@ -2708,6 +2777,42 @@ export const mlApi = {
   },
 
   /**
+   * `POST /api/v1/semi-supervised/regression/train` — part26 R21:
+   * ensemble-agreement self-training for CONTINUOUS targets on a
+   * regression dataset (the classification lane above refuses them by
+   * design).  The answer carries the per-iteration pseudo-label audit
+   * plus the mandated supervised-baseline comparison (MAE/RMSE/R2 on
+   * the same held-out split, both models).
+   */
+  async semiSupervisedRegressionTrain(
+    options: SemiSupervisedRegressionOptions,
+  ): Promise<SemiSupervisedRegressionTrainResponse> {
+    const request: SemiSupervisedRegressionTrainRequest = {
+      dataset_id: options.datasetId,
+      unlabeled_marker: -1,
+      mask_fraction: options.maskFraction,
+      base_estimator: options.baseEstimator,
+      ensemble_size: options.ensembleSize,
+      accept_quantile: options.acceptQuantile,
+      max_iter: options.maxIter,
+      holdout_fraction: options.holdoutFraction,
+      random_state: options.randomState,
+      mode: options.mode ?? "sync",
+    };
+    const raw = (await api.post(
+      "/api/v1/semi-supervised/regression/train",
+      request,
+    )) as Record<string, unknown>;
+    return {
+      mode: "sync",
+      semiSupervisedRegression: parseSemiSupervisedRegressionView(
+        raw["semi_supervised_regression"],
+        "semi_supervised_regression(sync)",
+      ),
+    };
+  },
+
+  /**
    * `GET /api/v1/admet/endpoints` — the vendored 52-endpoint registry
    * (part13 Phase 5's ADMET lane): admet.csv's own rows + the quality
    * joins, the low-confidence warning set, the radial axes with
@@ -4470,6 +4575,86 @@ function parseSemiSupervisedView(
 // -- the ADMET lane's §8.1 parsers -------------------------------------
 
 /** Narrow the honest provenance block (runtime validation). */
+function parseSemiSupervisedRegressionView(
+  raw: unknown,
+  what: string,
+): SemiSupervisedRegressionView {
+  const r = expectObject(raw, what);
+  const method = r["method"];
+  const stoppingReason = r["stopping_reason"];
+  const nLabeledEnd = r["n_labeled_end"];
+  if (
+    typeof method !== "string" ||
+    typeof stoppingReason !== "string" ||
+    typeof nLabeledEnd !== "number"
+  ) {
+    throw new Error(`${what}: method/stopping_reason/n_labeled_end wrong shapes`);
+  }
+  const iterationsRaw = r["iterations"];
+  if (!Array.isArray(iterationsRaw)) {
+    throw new Error(`${what}: iterations must be an array`);
+  }
+  const iterations: SemiSupervisedRegressionIteration[] = iterationsRaw.map(
+    (row, i) => {
+      const it = expectObject(row, `${what} iteration ${i + 1}`);
+      return {
+        iteration: asNumber(it["iteration"]) ?? i + 1,
+        nCandidateUnlabeled: asNumber(it["n_candidate_unlabeled"]) ?? 0,
+        nAccepted: asNumber(it["n_accepted"]) ?? 0,
+        nRejected: asNumber(it["n_rejected"]) ?? 0,
+        meanUncertainty: asNumber(it["mean_uncertainty"]) ?? 0,
+        acceptThreshold: asNumber(it["accept_threshold"]) ?? 0,
+        pseudoValues: Array.isArray(it["pseudo_values"])
+          ? (it["pseudo_values"] as unknown[]).map(
+              (v) => asNumber(v) ?? 0,
+            )
+          : [],
+        uncertainties: Array.isArray(it["uncertainties"])
+          ? (it["uncertainties"] as unknown[]).map(
+              (v) => asNumber(v) ?? 0,
+            )
+          : [],
+      };
+    },
+  );
+  const baselineRaw = r["baseline_comparison"];
+  const baseline = expectObject(
+    baselineRaw,
+    `${what} baseline_comparison`,
+  );
+  const metricsOf = (lane: string): RegressionMetricTriple => {
+    const m = expectObject(baseline[lane], `${what} baseline.${lane}`);
+    return {
+      mae: asNumber(m["mae"]) ?? 0,
+      rmse: asNumber(m["rmse"]) ?? 0,
+      r2: asNumber(m["r2"]) ?? 0,
+    };
+  };
+  const modelId = r["model_id"];
+  const predictUrl = r["predict_url"];
+  return {
+    method,
+    params:
+      typeof r["params"] === "object" && r["params"] !== null
+        ? (r["params"] as Record<string, unknown>)
+        : {},
+    datasetId: typeof r["dataset_id"] === "string" ? r["dataset_id"] : "",
+    target: typeof r["target"] === "string" ? r["target"] : "",
+    nLabeledStart: asNumber(r["n_labeled_start"]) ?? 0,
+    nLabeledEnd,
+    nPseudoLabeled: asNumber(r["n_pseudo_labeled"]) ?? 0,
+    stoppingReason,
+    fitSeconds: asNumber(r["fit_seconds"]) ?? 0,
+    iterations,
+    baselineComparison: {
+      holdoutSize: asNumber(baseline["holdout_size"]) ?? 0,
+      supervised: metricsOf("supervised"),
+      semiSupervised: metricsOf("semi_supervised"),
+    },
+    modelId: typeof modelId === "string" ? modelId : null,
+    predictUrl: typeof predictUrl === "string" ? predictUrl : null,
+  };
+}
 function parseAdmetProvenance(
   raw: unknown,
   what: string,

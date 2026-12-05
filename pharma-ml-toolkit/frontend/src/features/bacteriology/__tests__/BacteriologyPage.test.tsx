@@ -158,14 +158,15 @@ beforeEach(() => {
   });
 });
 
-describe("the workspace registry (part24 Stage 3)", () => {
-  it("registers the tenth workspace after Visualization with the nine IDs stable", () => {
+describe("the workspace registry (part24 Stage 3 + part26 R03)", () => {
+  it("registers bacteriology-amr immediately before Visualization with the ten IDs stable", () => {
     expect(WORKSPACES).toHaveLength(10);
-    expect(WORKSPACES[9]?.id).toBe("bacteriology-amr");
-    expect(WORKSPACES[9]?.label).toBe("Bacteriology & AMR");
-    expect(WORKSPACES[9]?.state).toBe("workflow");
-    // the nine §10.1 entries keep their exact order and IDs
-    expect(WORKSPACES.slice(0, 9).map((w) => w.id)).toEqual([
+    expect(WORKSPACES[8]?.id).toBe("bacteriology-amr");
+    expect(WORKSPACES[8]?.label).toBe("Bacteriology & AMR");
+    expect(WORKSPACES[8]?.state).toBe("workflow");
+    // the first eight §10.1 entries keep their exact order and IDs;
+    // part26 R03 moves Visualization last (after bacteriology-amr)
+    expect(WORKSPACES.slice(0, 8).map((w) => w.id)).toEqual([
       "introduction",
       "datasets",
       "machine-learning",
@@ -174,9 +175,10 @@ describe("the workspace registry (part24 Stage 3)", () => {
       "molecular-docking",
       "pkpd",
       "molecular-dynamics",
-      "visualization",
     ]);
-    expect(WORKSPACE_ORDER[9]).toBe("Bacteriology & AMR");
+    expect(WORKSPACES[9]?.id).toBe("visualization");
+    expect(WORKSPACE_ORDER[8]).toBe("Bacteriology & AMR");
+    expect(WORKSPACE_ORDER[9]).toBe("Visualization");
   });
 });
 

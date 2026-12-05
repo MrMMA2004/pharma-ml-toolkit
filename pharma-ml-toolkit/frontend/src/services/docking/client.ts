@@ -557,8 +557,9 @@ export interface ContactsOptions {
 }
 
 /**
- * DOCK-4 — the six docking figure families the route serves (one per
- * `viz/docking_plots.py` engine; the family rides the path segment).
+ * DOCK-4 — the seven docking figure families the route serves (one per
+ * `viz/docking_plots.py` engine; the family rides the path segment;
+ * part26 R17 adds the two-panel poses-vs-control figure).
  */
 export type DockFigureFamily =
   | "energy-distribution"
@@ -566,7 +567,8 @@ export type DockFigureFamily =
   | "consensus-ranking"
   | "contact-map"
   | "plif-heatmap"
-  | "receptor-atom-types";
+  | "receptor-atom-types"
+  | "poses-vs-control";
 
 /** `POST /docking/figures/{family}` — the family-specific payload. */
 export interface DockFigureOptions {
@@ -587,6 +589,13 @@ export interface DockFigureOptions {
   readonly bits?: boolean;
   /** The `{type: count}` mapping the receptor/prepare report answers. */
   readonly atomTypes?: Readonly<Record<string, number>> | null;
+  /** part26 R17 — the per-ligand pose rows (the parse_vina_output
+   * vocabulary: ligand / mode / affinity / rmsd_lb / rmsd_ub). */
+  readonly poseRows?: readonly Record<string, unknown>[] | null;
+  /** The reference docking score in kcal/mol (strictly-lower wins). */
+  readonly controlScore?: number | null;
+  /** The control's provenance label (control ligand id / run id). */
+  readonly controlSource?: string | null;
   readonly title?: string | null;
   readonly format: "PNG" | "SVG" | "TIFF" | "JPEG";
   readonly dpi?: number;
@@ -1143,12 +1152,13 @@ export const dockingApi = {
   },
 
   /**
-   * `POST /api/v1/docking/figures/{family}` — DOCK-4: the six
+   * `POST /api/v1/docking/figures/{family}` — DOCK-4: the seven
    * `viz/docking_plots.py` figure engines (energy distribution, top
    * ligands, consensus ranking, contact map, PLIF heatmap, receptor
-   * atom types) rendered through the REAL engine + the shared
-   * four-format export stack, registered as a downloadable artifact
-   * (the digest contract rides the artifact-row download lane).
+   * atom types, and the part26 R17 two-panel poses-vs-control figure)
+   * rendered through the REAL engine + the shared four-format export
+   * stack, registered as a downloadable artifact (the digest contract
+   * rides the artifact-row download lane).
    */
   async dockingFigure(
     family: DockFigureFamily,
@@ -1179,6 +1189,11 @@ export const dockingApi = {
       atom_types: options.atomTypes
         ? (options.atomTypes as DockFigureRequest["atom_types"])
         : undefined,
+      pose_rows: options.poseRows
+        ? (options.poseRows as DockFigureRequest["pose_rows"])
+        : undefined,
+      control_score: options.controlScore ?? undefined,
+      control_source: options.controlSource ?? undefined,
       title: options.title ?? undefined,
       format: options.format,
       dpi: options.dpi ?? 150,

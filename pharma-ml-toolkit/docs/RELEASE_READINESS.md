@@ -711,3 +711,39 @@ deep-scan slot stands.
   NOT TESTED — the rides dispatched over this release record with
   their real verdicts in the round-428 worklog entry, never counted
   green while unrun.
+
+### r430 addendum (2026-12-05 — the 223rd recorded run: part26 opens — five requirement lanes land in v1.2.293)
+
+- **What ships in the build**: the R430 batch on top of v1.2.292 —
+  the R03 workspace navigation reorder (Bacteriology & AMR
+  immediately before Visualization, every order guard updated, ten
+  IDs stable), the R09 engine-failure evidence belt (return code +
+  decoded stdout/stderr + safe command + the durable
+  `<output>.failure.log` across `run_vina` / `run_autodock4` both
+  stages / `run_vina_batch`, previous good poses never overwritten),
+  the R17 two-panel poses-vs-control figure (the seventh docking
+  figure family with the strict n_better/n_valid statistics riding
+  the artifact metadata), the R21 semi-supervised REGRESSION lane
+  (ensemble-agreement self-training, the per-iteration pseudo-label
+  audit, the holdout carved before pseudo-labeling, MAE/RMSE/R2 for
+  both the supervised baseline and the semi-supervised fit, the
+  frontend client wired — the backend-only census stays at zero),
+  the R23 maximized startup window (maximized: true, never
+  fullscreen/kiosk, decorated and resizable), and the R01
+  traceability matrix `docs/QA/ROUND430_R01_R23_TRACEABILITY.md`.
+- **The gates**: the ten-chunk gate at the r430 terminal (the
+  state file /tmp/chunkgate_r430_state.txt carries the leg
+  verdicts); the frontend suite 144 files / 999 green at the reorder
+  (tsc --noEmit rc=0); the contract re-exported twice this round
+  (223 then 224 paths / 168 schemas) with api.d.ts regenerated and
+  the connection-audit parity pin green (230 CONNECTED, 0
+  backend-only).
+- **Release standing (trued)**: signing BLOCKED; the
+  penetration-test ledger stands at FIFTEEN concluded rides, all
+  cancelled = NOT TESTED; uninstaller-matrix ride 11 (47546163268)
+  was in progress at round start — its verdict records at the next
+  ledger touch; the user's real n_jobs>1 and Vina `01_cco` inputs
+  remain unsupplied, so both stay open at the root-cause level
+  despite the engine-level R09 fix; the R17 DockingPage button and
+  the R21 GUI card are the queued increments (engine/API/client
+  lanes green this round).

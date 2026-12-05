@@ -3166,7 +3166,7 @@
         "type": "object"
       },
       "DockFigureRequest": {
-        "description": "One figure render across the six docking families.\n\nThe family-specific fields ride one request model (the unused\nfields are ignored per family); the summary-frame families take\nthe rows the dock/parse routes answer (``folder`` + the energy\ncolumn vocabulary :func:`plot_energy_distribution` pins), the\ncontact families take the SAME atom-spec rows the ``/contacts``\nroute takes (contacts are recomputed through the REAL\n``compute_contacts`` \u2014 the engine's own empty-map 422 surfaces\nverbatim), and ``receptor-atom-types`` takes the ``atom_types``\nmapping the receptor/prepare report answers.",
+        "description": "One figure render across the seven docking families.\n\nThe family-specific fields ride one request model (the unused\nfields are ignored per family); the summary-frame families take\nthe rows the dock/parse routes answer (``folder`` + the energy\ncolumn vocabulary :func:`plot_energy_distribution` pins), the\ncontact families take the SAME atom-spec rows the ``/contacts``\nroute takes (contacts are recomputed through the REAL\n``compute_contacts`` \u2014 the engine's own empty-map 422 surfaces\nverbatim), ``receptor-atom-types`` takes the ``atom_types``\nmapping the receptor/prepare report answers, and the part26 R17\n``poses-vs-control`` family takes the per-ligand pose rows (the\n``parse_vina_output`` vocabulary) plus the control score with its\nprovenance label.",
         "properties": {
           "atom_level": {
             "default": false,
@@ -3204,6 +3204,29 @@
             "maxLength": 64,
             "title": "Consensus Column",
             "type": "string"
+          },
+          "control_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Control Score"
+          },
+          "control_source": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Control Source"
           },
           "cutoff": {
             "default": 5.0,
@@ -3269,6 +3292,23 @@
               }
             ],
             "title": "Ligand"
+          },
+          "pose_rows": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "maxItems": 2000,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pose Rows"
           },
           "receptor": {
             "anyOf": [
@@ -8977,6 +9017,92 @@
           "dataset_id"
         ],
         "title": "SemiSupervisedEvaluateRequest",
+        "type": "object"
+      },
+      "SemiSupervisedRegressionTrainRequest": {
+        "properties": {
+          "accept_quantile": {
+            "default": 0.5,
+            "exclusiveMinimum": 0.0,
+            "maximum": 1.0,
+            "title": "Accept Quantile",
+            "type": "number"
+          },
+          "base_estimator": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "registry regression model backing self-training (must expose predict; default ridge)",
+            "title": "Base Estimator"
+          },
+          "dataset_id": {
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "ensemble_size": {
+            "default": 5,
+            "maximum": 11.0,
+            "minimum": 2.0,
+            "title": "Ensemble Size",
+            "type": "integer"
+          },
+          "holdout_fraction": {
+            "default": 0.25,
+            "description": "the held-out labeled split BOTH models are scored on (the mandated supervised-baseline comparison; carved BEFORE any pseudo-labeling)",
+            "exclusiveMaximum": 0.9,
+            "exclusiveMinimum": 0.0,
+            "title": "Holdout Fraction",
+            "type": "number"
+          },
+          "mask_fraction": {
+            "anyOf": [
+              {
+                "maximum": 0.9,
+                "minimum": 0.05,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "carve this fraction of labels out as the unlabeled pool (seeded); omit when the target column already carries the marker",
+            "title": "Mask Fraction"
+          },
+          "max_iter": {
+            "default": 10,
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Max Iter",
+            "type": "integer"
+          },
+          "mode": {
+            "default": "sync",
+            "enum": [
+              "job",
+              "sync"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "random_state": {
+            "default": 42,
+            "title": "Random State",
+            "type": "integer"
+          },
+          "unlabeled_marker": {
+            "default": -1,
+            "title": "Unlabeled Marker"
+          }
+        },
+        "required": [
+          "dataset_id"
+        ],
+        "title": "SemiSupervisedRegressionTrainRequest",
         "type": "object"
       },
       "SemiSupervisedTrainRequest": {
@@ -19144,6 +19270,50 @@
           }
         },
         "summary": "Evaluate",
+        "tags": [
+          "semi-supervised"
+        ]
+      }
+    },
+    "/api/v1/semi-supervised/regression/train": {
+      "post": {
+        "description": "part26 R21 \u2014 ensemble-agreement self-training for a continuous\ntarget, with the mandated supervised-baseline comparison.\n\nThe holdout is carved from the LABELED pool BEFORE any\npseudo-labeling and is never seen by either training path; both\nmodels are scored on the same rows (MAE/RMSE/R2).",
+        "operationId": "train_regression_api_v1_semi_supervised_regression_train_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SemiSupervisedRegressionTrainRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Train Regression Api V1 Semi Supervised Regression Train Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Train Regression",
         "tags": [
           "semi-supervised"
         ]

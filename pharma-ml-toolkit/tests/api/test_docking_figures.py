@@ -1,9 +1,10 @@
 """DOCK-4 (the roadmap's row 27) — the docking figure families as
 registered artifacts over ``POST /api/v1/docking/figures/{family}``.
 
-``viz/docking_plots.py``'s six figure engines (energy distribution,
+``viz/docking_plots.py``'s figure engines (energy distribution,
 top ligands, consensus ranking, contact map, PLIF heatmap, receptor
-atom types) were always Implemented and served by no route: a docked
+atom types, and the part26 R17 two-panel poses-vs-control figure)
+were once Implemented and served by no route: a docked
 campaign's result was a table in the UI, never the review artifact a
 docking report actually carries.  The route renders each family
 through the REAL engine and registers the artifact through the shared
@@ -240,5 +241,91 @@ class TestFamilyVocabulary:
         for family in (
             "energy-distribution", "top-ligands", "consensus-ranking",
             "contact-map", "plif-heatmap", "receptor-atom-types",
+            "poses-vs-control",
         ):
             assert family in detail
+
+
+#: part26 R17 -- the per-ligand pose rows (the parse_vina_output
+#: vocabulary) the poses-vs-control family takes: three ligands with
+#: 1-3 poses each and the control at -9.0 (two ligands strictly
+#: better; 03_ref's best equals the control and must NOT count).  The
+#: no-valid-pose ligand state is engine-level (JSON cannot carry NaN;
+#: the engine suite covers it).
+POSE_ROWS = [
+    {"ligand": "01_cco", "mode": 1, "affinity": -10.3, "rmsd_lb": 0.0, "rmsd_ub": 0.0},
+    {"ligand": "01_cco", "mode": 2, "affinity": -9.6, "rmsd_lb": 1.8, "rmsd_ub": 2.3},
+    {"ligand": "02_ket", "mode": 1, "affinity": -9.4, "rmsd_lb": 0.0, "rmsd_ub": 0.0},
+    {"ligand": "02_ket", "mode": 2, "affinity": -8.8, "rmsd_lb": 2.1, "rmsd_ub": 2.7},
+    {"ligand": "02_ket", "mode": 3, "affinity": -9.05, "rmsd_lb": 2.6, "rmsd_ub": 3.1},
+    {"ligand": "03_ref", "mode": 1, "affinity": -9.0, "rmsd_lb": 0.0, "rmsd_ub": 0.0},
+]
+
+
+class TestPosesVsControlFamily:
+    """part26 R17 -- the two-panel figure as a registered artifact."""
+
+    def test_renders_and_registers_the_artifact(self, client):
+        r = _figure(
+            client, "poses-vs-control",
+            pose_rows=POSE_ROWS, control_score=-9.0,
+            control_source="03_ref (same receptor/grid/vina 1.2.5)",
+        )
+        assert r.status_code == 200, r.text
+        payload = r.json()
+        assert payload["family"] == "poses-vs-control"
+        artifact = payload["artifact"]
+        assert artifact["filename"] == "docking-poses-vs-control.png"
+        assert artifact["meta"]["family"] == "poses-vs-control"
+        assert artifact["meta"]["control_score"] == -9.0
+        # the strict-better count rides the metadata (2/3 valid)
+        assert artifact["meta"]["n_better"] == 2
+        assert artifact["meta"]["n_valid"] == 3
+        assert artifact["meta"]["n_no_pose"] == 0
+        # digest contract (the artifact-row download lane verifies it)
+        body = client.get(
+            f"/api/v1/artifacts/{artifact['artifact_id']}/download",
+            headers=auth_headers(),
+        )
+        assert body.status_code == 200
+        assert hashlib.sha256(body.content).hexdigest() == artifact["sha256"]
+
+    def test_missing_pose_rows_is_an_honest_422(self, client):
+        r = _figure(client, "poses-vs-control", control_score=-9.0)
+        assert r.status_code == 422
+        assert "pose rows" in r.json()["detail"]
+
+    def test_missing_control_score_is_an_honest_422(self, client):
+        r = _figure(client, "poses-vs-control", pose_rows=POSE_ROWS)
+        assert r.status_code == 422
+        assert "control_score" in r.json()["detail"]
+
+    def test_malformed_row_is_an_honest_422(self, client):
+        r = _figure(
+            client, "poses-vs-control",
+            pose_rows=[{"ligand": "01_cco", "mode": "one", "affinity": -9.5}],
+            control_score=-9.0,
+        )
+        assert r.status_code == 422
+        assert "malformed" in r.json()["detail"]
+
+    def test_empty_ligand_id_is_an_honest_422(self, client):
+        r = _figure(
+            client, "poses-vs-control",
+            pose_rows=[{"ligand": "  ", "mode": 1, "affinity": -9.5}],
+            control_score=-9.0,
+        )
+        assert r.status_code == 422
+        assert "ligand" in r.json()["detail"]
+
+    def test_null_affinity_row_is_an_honest_422(self, client):
+        """JSON cannot carry NaN; a null affinity is malformed, not a
+        silent zero (the engine-level no-pose lane lives in the
+        engine suite)."""
+        r = _figure(
+            client, "poses-vs-control",
+            pose_rows=[{"ligand": "01_cco", "mode": 1, "affinity": None}],
+            control_score=-9.0,
+        )
+        assert r.status_code == 422
+        assert "malformed" in r.json()["detail"]

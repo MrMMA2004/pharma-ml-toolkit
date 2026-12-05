@@ -100,12 +100,15 @@ from pharmaml.viz.chem_plots import (
     plot_table_comparison,
 )
 from pharmaml.viz.docking_plots import (
+    PoseControlStats,
     plot_consensus_ranking,
     plot_contact_map,
     plot_energy_distribution,
     plot_plif_heatmap,
+    plot_pose_scores_vs_control,
     plot_receptor_atom_types,
     plot_top_ligands,
+    pose_control_statistics,
 )
 from pharmaml.viz.export import (
     EXPORT_EXTENSIONS,
@@ -254,7 +257,9 @@ __all__ = [
     "plot_pca_variance",
     "plot_permutation_heatmap",
     "plot_permutation_importance",
+    "PoseControlStats",
     "plot_plif_heatmap",
+    "plot_pose_scores_vs_control",
     "plot_pr_curves",
     "plot_predicted_vs_actual",
     "plot_prediction_intervals",
@@ -278,6 +283,7 @@ __all__ = [
     "plot_table_comparison",
     "plot_timeline",
     "plot_top_ligands",
+    "pose_control_statistics",
     "plot_training_history",
     "require_matplotlib",
     "save_figure",

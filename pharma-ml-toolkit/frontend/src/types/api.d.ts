@@ -3971,6 +3971,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/semi-supervised/regression/train": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Train Regression
+         * @description part26 R21 — ensemble-agreement self-training for a continuous
+         *     target, with the mandated supervised-baseline comparison.
+         *
+         *     The holdout is carved from the LABELED pool BEFORE any
+         *     pseudo-labeling and is never seen by either training path; both
+         *     models are scored on the same rows (MAE/RMSE/R2).
+         */
+        post: operations["train_regression_api_v1_semi_supervised_regression_train_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/semi-supervised/train": {
         parameters: {
             query?: never;
@@ -5763,7 +5788,7 @@ export interface components {
         };
         /**
          * DockFigureRequest
-         * @description One figure render across the six docking families.
+         * @description One figure render across the seven docking families.
          *
          *     The family-specific fields ride one request model (the unused
          *     fields are ignored per family); the summary-frame families take
@@ -5772,8 +5797,11 @@ export interface components {
          *     contact families take the SAME atom-spec rows the ``/contacts``
          *     route takes (contacts are recomputed through the REAL
          *     ``compute_contacts`` — the engine's own empty-map 422 surfaces
-         *     verbatim), and ``receptor-atom-types`` takes the ``atom_types``
-         *     mapping the receptor/prepare report answers.
+         *     verbatim), ``receptor-atom-types`` takes the ``atom_types``
+         *     mapping the receptor/prepare report answers, and the part26 R17
+         *     ``poses-vs-control`` family takes the per-ligand pose rows (the
+         *     ``parse_vina_output`` vocabulary) plus the control score with its
+         *     provenance label.
          */
         DockFigureRequest: {
             /**
@@ -5800,6 +5828,10 @@ export interface components {
              * @default consensus
              */
             consensus_column: string;
+            /** Control Score */
+            control_score?: number | null;
+            /** Control Source */
+            control_source?: string | null;
             /**
              * Cutoff
              * @default 5
@@ -5822,6 +5854,10 @@ export interface components {
             identity_column?: string | null;
             /** Ligand */
             ligand?: components["schemas"]["ContactAtomSpec"][] | null;
+            /** Pose Rows */
+            pose_rows?: {
+                [key: string]: unknown;
+            }[] | null;
             /** Receptor */
             receptor?: components["schemas"]["ContactAtomSpec"][] | null;
             /** Rows */
@@ -8512,6 +8548,58 @@ export interface components {
              * @default 0.25
              */
             test_size: number;
+        };
+        /** SemiSupervisedRegressionTrainRequest */
+        SemiSupervisedRegressionTrainRequest: {
+            /**
+             * Accept Quantile
+             * @default 0.5
+             */
+            accept_quantile: number;
+            /**
+             * Base Estimator
+             * @description registry regression model backing self-training (must expose predict; default ridge)
+             */
+            base_estimator?: string | null;
+            /** Dataset Id */
+            dataset_id: string;
+            /**
+             * Ensemble Size
+             * @default 5
+             */
+            ensemble_size: number;
+            /**
+             * Holdout Fraction
+             * @description the held-out labeled split BOTH models are scored on (the mandated supervised-baseline comparison; carved BEFORE any pseudo-labeling)
+             * @default 0.25
+             */
+            holdout_fraction: number;
+            /**
+             * Mask Fraction
+             * @description carve this fraction of labels out as the unlabeled pool (seeded); omit when the target column already carries the marker
+             */
+            mask_fraction?: number | null;
+            /**
+             * Max Iter
+             * @default 10
+             */
+            max_iter: number;
+            /**
+             * Mode
+             * @default sync
+             * @enum {string}
+             */
+            mode: "job" | "sync";
+            /**
+             * Random State
+             * @default 42
+             */
+            random_state: number;
+            /**
+             * Unlabeled Marker
+             * @default -1
+             */
+            unlabeled_marker: unknown;
         };
         /** SemiSupervisedTrainRequest */
         SemiSupervisedTrainRequest: {
@@ -15911,6 +15999,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["SemiSupervisedEvaluateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    train_regression_api_v1_semi_supervised_regression_train_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SemiSupervisedRegressionTrainRequest"];
             };
         };
         responses: {

@@ -15,6 +15,14 @@ surface over the REAL backend (part10's queued row).
   :func:`pharmaml.ml.semi_supervised.evaluate_semi_supervised`: the
   held-out comparison of the semi-supervised method against its
   fully-labeled baseline, n repeats, honest metrics.
+* ``POST /api/v1/semi-supervised/regression/train`` — part26 R21:
+  :func:`pharmaml.ml.semi_supervised_regression.
+  train_semi_supervised_regression` — the SEPARATE lane for continuous
+  targets (the classification surface above refuses regression
+  datasets by design).  Iterative ensemble-agreement self-training
+  with per-iteration pseudo-label audit, plus the mandated
+  fully-supervised baseline comparison on the same held-out split
+  (MAE/RMSE/R2 for both).
 
 Methods: ``self_training`` / ``label_propagation`` /
 ``label_spreading`` — the backend's own Literal, never a re-declared
@@ -33,9 +41,14 @@ from pydantic import BaseModel, Field
 from pharmaml.ml.models import build_model, resolve_model_name
 from pharmaml.ml.semi_supervised import (
     SemiSupervisedResult,
+    _equals_marker,
     evaluate_semi_supervised,
     train_semi_supervised,
     validate_unlabeled,
+)
+from pharmaml.ml.semi_supervised_regression import (
+    SemiSupervisedRegressionResult,
+    train_semi_supervised_regression,
 )
 
 from ..jobs import CancelledJob
@@ -345,3 +358,221 @@ def evaluate(req: SemiSupervisedEvaluateRequest, request: Request) -> dict:
         n_repeats_requested=req.n_repeats,
     )
     return {"mode": "job", "job": record.public()}
+
+
+# ---------------------------------------------------------------------------
+# part26 R21 — the semi-supervised REGRESSION lane (a separate, explicitly
+# named surface; the classification lane above refuses regression datasets)
+# ---------------------------------------------------------------------------
+
+
+class SemiSupervisedRegressionTrainRequest(BaseModel):
+    dataset_id: str
+    unlabeled_marker: Any = -1
+    mask_fraction: float | None = Field(
+        default=None, ge=0.05, le=0.9,
+        description=(
+            "carve this fraction of labels out as the unlabeled pool "
+            "(seeded); omit when the target column already carries the "
+            "marker"
+        ),
+    )
+    base_estimator: str | None = Field(
+        default=None,
+        description=(
+            "registry regression model backing self-training (must "
+            "expose predict; default ridge)"
+        ),
+    )
+    ensemble_size: int = Field(default=5, ge=2, le=11)
+    accept_quantile: float = Field(default=0.5, gt=0.0, le=1.0)
+    max_iter: int = Field(default=10, ge=1, le=100)
+    holdout_fraction: float = Field(
+        default=0.25, gt=0.0, lt=0.9,
+        description=(
+            "the held-out labeled split BOTH models are scored on (the "
+            "mandated supervised-baseline comparison; carved BEFORE "
+            "any pseudo-labeling)"
+        ),
+    )
+    random_state: int = 42
+    mode: Literal["job", "sync"] = "sync"
+
+
+def _regression_view(
+    result: SemiSupervisedRegressionResult,
+    dataset_id: str,
+    target: str,
+    model_id: str | None,
+    baseline: dict,
+) -> dict:
+    """The JSON-safe R21 view (per-iteration pseudo-label audit)."""
+    return {
+        "method": result.method,
+        "params": json_safe(result.params),
+        "dataset_id": dataset_id,
+        "target": target,
+        "n_labeled_start": int(result.n_labeled_start),
+        "n_labeled_end": int(result.n_labeled_end),
+        "n_pseudo_labeled": int(result.n_labeled_end - result.n_labeled_start),
+        "stopping_reason": result.stopping_reason,
+        "fit_seconds": float(result.fit_seconds),
+        "iterations": [
+            {
+                "iteration": rec.iteration,
+                "n_candidate_unlabeled": rec.n_candidate_unlabeled,
+                "n_accepted": rec.n_accepted,
+                "n_rejected": rec.n_rejected,
+                "mean_uncertainty": json_safe(rec.mean_uncertainty),
+                "accept_threshold": json_safe(rec.accept_threshold),
+                "pseudo_values": json_safe(list(rec.pseudo_values)),
+                "uncertainties": json_safe(list(rec.uncertainties)),
+            }
+            for rec in result.iterations
+        ],
+        "baseline_comparison": baseline,
+        **({"model_id": model_id, "predict_url": "/api/v1/ml/predict"}
+           if model_id is not None else {}),
+    }
+
+
+def _regression_metrics(y_true, y_pred) -> dict:
+    from sklearn.metrics import (
+        mean_absolute_error,
+        mean_squared_error,
+        r2_score,
+    )
+
+    return {
+        "mae": json_safe(float(mean_absolute_error(y_true, y_pred))),
+        "rmse": json_safe(float(np.sqrt(mean_squared_error(y_true, y_pred)))),
+        "r2": json_safe(float(r2_score(y_true, y_pred))),
+    }
+
+
+@router.post("/regression/train")
+def train_regression(req: SemiSupervisedRegressionTrainRequest,
+                     request: Request) -> dict:
+    """part26 R21 — ensemble-agreement self-training for a continuous
+    target, with the mandated supervised-baseline comparison.
+
+    The holdout is carved from the LABELED pool BEFORE any
+    pseudo-labeling and is never seen by either training path; both
+    models are scored on the same rows (MAE/RMSE/R2).
+    """
+    from sklearn.base import clone as sk_clone
+
+    store = request.app.state.dataset_store
+    model_store = request.app.state.model_store
+    dataset = store.get(req.dataset_id)
+    if dataset is None:
+        raise HTTPException(status_code=404, detail="Unknown dataset_id.")
+    if dataset.task != "regression":
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "semi-supervised REGRESSION needs a regression dataset; "
+                f"dataset {req.dataset_id!r} is a {dataset.task} dataset "
+                "(the classification lane is /semi-supervised/train)"
+            ),
+        )
+    name = resolve_model_name(req.base_estimator or "ridge")
+    base_estimator = build_model(name, "regression")
+
+    masked_y, _ = _masked_labels(
+        dataset.y, req.mask_fraction, req.unlabeled_marker, req.random_state,
+    )
+    y_arr = np.asarray(masked_y, dtype=object)
+    marker_mask = np.array([
+        _equals_marker(v, req.unlabeled_marker) for v in y_arr
+    ])
+    labeled_mask = ~marker_mask
+    if labeled_mask.sum() < 4:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "the labeled pool is too small for the held-out "
+                "comparison (need >= 4 labeled rows after the marker/"
+                "mask split)"
+            ),
+        )
+    if marker_mask.sum() < 1:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "no unlabeled rows: the target column carries no marker "
+                "rows -- upload marker-encoded labels or set mask_fraction"
+            ),
+        )
+
+    X_all = np.asarray(dataset.X, dtype=float)
+    y_numeric = np.asarray(dataset.y, dtype=float)
+    X_labeled = X_all[labeled_mask]
+    y_labeled = y_numeric[labeled_mask]
+    X_unlabeled = X_all[marker_mask]
+
+    # the held-out split, carved from the LABELED pool BEFORE any
+    # pseudo-labeling (both models score on the same rows)
+    rng = np.random.default_rng(req.random_state)
+    order = rng.permutation(X_labeled.shape[0])
+    n_holdout = max(2, round(order.shape[0] * req.holdout_fraction))
+    holdout_idx, train_idx = order[:n_holdout], order[n_holdout:]
+    X_tr, y_tr = X_labeled[train_idx], y_labeled[train_idx]
+    X_ho, y_ho = X_labeled[holdout_idx], y_labeled[holdout_idx]
+
+    try:
+        result = train_semi_supervised_regression(
+            X_tr, y_tr, X_unlabeled, base_estimator,
+            ensemble_size=req.ensemble_size,
+            accept_quantile=req.accept_quantile,
+            max_iter=req.max_iter,
+            random_state=req.random_state,
+        )
+    except Exception as exc:  # the typed DataValidationError lane
+        from pharmaml.exceptions import DataValidationError as _DVE
+
+        if isinstance(exc, _DVE):
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        raise
+
+    baseline_model = sk_clone(base_estimator)
+    baseline_model.fit(X_tr, y_tr)
+
+    baseline = {
+        "holdout_size": int(X_ho.shape[0]),
+        "supervised": _regression_metrics(
+            y_ho, baseline_model.predict(X_ho)
+        ),
+        "semi_supervised": _regression_metrics(
+            y_ho, result.model.predict(X_ho)
+        ),
+    }
+
+    model_id = None
+    if hasattr(result.model, "predict"):
+        record = TrainedModelRecord(
+            model_id=f"mdl-{uuid.uuid4().hex[:12]}",
+            model=result.model,
+            name="semi:ensemble_self_training_regression",
+            task="regression",
+            dataset_id=req.dataset_id,
+            target=dataset.target,
+            features=[str(c) for c in dataset.X.columns],
+            n_train_rows=int(result.n_labeled_end),
+            best_params={
+                "method": result.method, **json_safe(result.params)
+            },
+            cv_scores=None,
+            cv_mean=None,
+            cv_std=None,
+            fit_seconds=float(result.fit_seconds),
+        )
+        model_store.register(record)
+        model_id = record.model_id
+
+    return {
+        "mode": "sync",
+        "semi_supervised_regression": _regression_view(
+            result, req.dataset_id, dataset.target, model_id, baseline
+        ),
+    }

@@ -121,6 +121,9 @@ pharmaml.exceptions.DataValidationError: contacts must be a list of ContactRecor
 
 from __future__ import annotations
 
+import math
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -137,12 +140,15 @@ from pharmaml.exceptions import DataValidationError
 from pharmaml.viz._compat import PALETTE, new_figure
 
 __all__ = [
+    "PoseControlStats",
     "plot_consensus_ranking",
     "plot_contact_map",
     "plot_energy_distribution",
     "plot_plif_heatmap",
+    "plot_pose_scores_vs_control",
     "plot_receptor_atom_types",
     "plot_top_ligands",
+    "pose_control_statistics",
 ]
 
 #: Column scanned for the per-ligand best affinity.
@@ -769,4 +775,249 @@ def plot_plif_heatmap(
     cbar = fig.colorbar(im, ax=ax, shrink=0.85)
     cbar.set_label("residue contacts (count)" if not bits else "class touched (0/1)")
     ax.grid(False)
+    return fig
+
+
+# ---------------------------------------------------------------------------
+# part26 R17 — the two-panel all-poses / best-pose vs control figure
+# ---------------------------------------------------------------------------
+
+#: Deterministic x-jitter offsets applied to pose dots around their
+#: ligand's column (mode index -> offset); a fixed table, never random,
+#: so the same data always paints the same figure.
+_POSE_JITTER = (0.0, 0.16, -0.16, 0.30, -0.30, 0.10, -0.10, 0.36, -0.36, 0.05, -0.05, 0.22)
+
+
+@dataclass(frozen=True, slots=True)
+class PoseControlStats:
+    """The part26 §6 statistics behind the poses-vs-control figure.
+
+    ``n_better`` counts a ligand only when its best (most negative)
+    valid score is STRICTLY lower than the control score; ligands with
+    no valid pose never enter the denominator and are reported
+    separately via ``no_pose_ids``.
+    """
+
+    control: float
+    n_ligands: int
+    n_valid: int
+    n_no_pose: int
+    n_better: int
+    ligand_ids: tuple[str, ...]
+    best_scores: tuple[float | None, ...]
+    better_ids: tuple[str, ...]
+    no_pose_ids: tuple[str, ...]
+    median: float | None
+    q1: float | None
+    q3: float | None
+
+
+def _validate_pose_map(poses_by_ligand: Any) -> Mapping[str, Sequence[Any]]:
+    if not isinstance(poses_by_ligand, Mapping):
+        raise DataValidationError(
+            "poses_by_ligand must be a mapping of ligand id -> pose sequence "
+            f"(got {type(poses_by_ligand).__name__})"
+        )
+    if not poses_by_ligand:
+        raise DataValidationError(
+            "poses_by_ligand is empty — there is nothing to compare "
+            "against the control"
+        )
+    for ligand_id, poses in poses_by_ligand.items():
+        if not isinstance(ligand_id, str) or not ligand_id.strip():
+            raise DataValidationError(
+                "every ligand id must be a non-empty string "
+                f"(got {ligand_id!r})"
+            )
+        if isinstance(poses, (str, bytes)) or not isinstance(poses, Sequence):
+            raise DataValidationError(
+                f"ligand {ligand_id!r}: poses must be a sequence of "
+                f"VinaPose records (got {type(poses).__name__})"
+            )
+        for pose in poses:
+            if not hasattr(pose, "affinity") or not hasattr(pose, "mode"):
+                raise DataValidationError(
+                    f"ligand {ligand_id!r}: pose rows must carry 'mode' and "
+                    f"'affinity' (got {type(pose).__name__})"
+                )
+    return poses_by_ligand
+
+
+def pose_control_statistics(
+    poses_by_ligand: Mapping[str, Sequence[Any]],
+    control_score: float,
+) -> PoseControlStats:
+    """Best-pose statistics against a control score (part26 §6).
+
+    A ligand is *better than control* only when its best valid score is
+    strictly lower (more negative) than ``control_score``.  Ligands with
+    no finite-affinity pose are excluded from the denominator and
+    reported separately — never silently dropped.
+    """
+    _validate_pose_map(poses_by_ligand)
+    control = float(control_score)
+    if not math.isfinite(control):
+        raise DataValidationError(
+            f"control_score must be a finite number (got {control_score!r})"
+        )
+
+    ligand_ids = tuple(sorted(poses_by_ligand))
+    best_scores: list[float | None] = []
+    for ligand_id in ligand_ids:
+        scores = [
+            float(pose.affinity)
+            for pose in poses_by_ligand[ligand_id]
+            if math.isfinite(float(pose.affinity))
+        ]
+        best_scores.append(min(scores) if scores else None)
+
+    valid = [s for s in best_scores if s is not None]
+    if not valid:
+        raise DataValidationError(
+            "no ligand has a valid finite pose score — the figure would "
+            "have no data (check the parsed pose rows)"
+        )
+    no_pose_ids = tuple(
+        ligand for ligand, s in zip(ligand_ids, best_scores) if s is None
+    )
+    better_ids = tuple(
+        ligand for ligand, s in zip(ligand_ids, best_scores)
+        if s is not None and s < control
+    )
+    arr = np.asarray(valid, dtype=float)
+    return PoseControlStats(
+        control=control,
+        n_ligands=len(ligand_ids),
+        n_valid=len(valid),
+        n_no_pose=len(no_pose_ids),
+        n_better=len(better_ids),
+        ligand_ids=ligand_ids,
+        best_scores=tuple(best_scores),
+        better_ids=better_ids,
+        no_pose_ids=no_pose_ids,
+        median=float(np.median(arr)),
+        q1=float(np.percentile(arr, 25)),
+        q3=float(np.percentile(arr, 75)),
+    )
+
+
+def plot_pose_scores_vs_control(
+    poses_by_ligand: Mapping[str, Sequence[Any]],
+    control_score: float,
+    control_source: str = "control",
+    title: str = "Docking poses vs control",
+) -> Any:
+    """The part26 §6 two-panel figure: all poses + best-pose distribution.
+
+    Panel A — every valid pose of every ligand as a dot (deterministic
+    horizontal jitter), the best (most negative) pose as a high-contrast
+    diamond, and the control score as a dashed horizontal reference.
+    Ligands with no valid pose carry an explicit ``x`` marker — no pose
+    is silently dropped.
+
+    Panel B — the individual best-pose points with median and IQR band
+    (strip + summary, never a violin: small cohorts must not imply a
+    density) plus the same control line and the strict
+    ``n_better / n_valid`` headline.
+
+    The y axis reads *Vina docking score (kcal/mol)* — a predicted
+    score under the selected scoring function, not a measured binding
+    affinity; lower/more negative is favorable within the same
+    receptor, grid and scoring protocol.
+    """
+    stats = pose_control_statistics(poses_by_ligand, control_score)
+
+    fig, (ax_a, ax_b) = new_figure(figsize=(12.0, 5.2), ncols=2)
+    n = stats.n_ligands
+
+    # ---- Panel A: all poses per ligand ---------------------------------
+    all_scores: list[float] = []
+    for ligand_id, best in zip(stats.ligand_ids, stats.best_scores):
+        x = stats.ligand_ids.index(ligand_id)
+        if best is None:
+            continue
+        poses = poses_by_ligand[ligand_id]
+        for i, pose in enumerate(poses):
+            score = float(pose.affinity)
+            if not math.isfinite(score):
+                continue  # invalid affinities are counted, never plotted
+            all_scores.append(score)
+            ax_a.scatter(
+                x + _POSE_JITTER[i % len(_POSE_JITTER)], score,
+                s=18, color=PALETTE[0], alpha=0.75, zorder=2,
+                edgecolors="none",
+            )
+        ax_a.scatter(
+            x, best, s=90, marker="D", color=PALETTE[3],
+            edgecolors="#1F2937", linewidths=0.8, zorder=4,
+        )
+    # no-pose ligands: explicit markers at the top of the panel
+    if stats.no_pose_ids:
+        top = max(all_scores + [stats.control])
+        span = max(all_scores + [stats.control]) - min(all_scores + [stats.control])
+        ceiling = top + 0.12 * (span if span > 0 else 1.0)
+        for ligand_id in stats.no_pose_ids:
+            x = stats.ligand_ids.index(ligand_id)
+            ax_a.scatter(x, ceiling, s=70, marker="x", color="#B33840",
+                         linewidths=2.0, zorder=4)
+        ax_a.annotate(
+            f"{stats.n_no_pose} ligand(s) with no valid pose: "
+            f"{', '.join(stats.no_pose_ids)}",
+            xy=(0.02, 0.98), xycoords="axes fraction",
+            va="top", ha="left", fontsize=8, color="#B33840",
+        )
+    ax_a.axhline(stats.control, color=PALETTE[1], lw=1.8, ls="--", zorder=3)
+    ax_a.set_xticks(range(n), list(stats.ligand_ids),
+                    rotation=45 if n > 6 else 0, ha="right" if n > 6 else "center",
+                    fontsize=8)
+    ax_a.set_xlim(-0.7, n - 0.3)
+    ax_a.set_ylabel("Vina docking score (kcal/mol)")
+    ax_a.set_xlabel("ligand")
+    ax_a.set_title(
+        f"A — all poses (diamond = best of {stats.n_valid} ligand(s) with poses)"
+    )
+    # the legend proxies (scatter collections cannot repeat safely)
+    ax_a.scatter([], [], s=18, color=PALETTE[0], alpha=0.75, label="pose")
+    ax_a.scatter([], [], s=70, marker="D", color=PALETTE[3],
+                 edgecolors="#1F2937", label="best pose")
+    ax_a.plot([], [], color=PALETTE[1], lw=1.8, ls="--",
+              label=f"{control_source} = {stats.control:.3g} kcal/mol")
+    if stats.no_pose_ids:
+        ax_a.scatter([], [], s=70, marker="x", color="#B33840", label="no valid pose")
+    ax_a.legend(fontsize=8, loc="best")
+    ax_a.grid(axis="y", alpha=0.25)
+
+    # ---- Panel B: best-pose distribution -------------------------------
+    best_valid = [s for s in stats.best_scores if s is not None]
+    for i, score in enumerate(best_valid):
+        ax_b.scatter(
+            _POSE_JITTER[i % len(_POSE_JITTER)] * 0.5, score,
+            s=42, color=PALETTE[0], alpha=0.85, zorder=3,
+            edgecolors="white", linewidths=0.5,
+        )
+    ax_b.axhspan(stats.q1, stats.q3, color=PALETTE[2], alpha=0.25, zorder=1)
+    ax_b.axhline(stats.median, color=PALETTE[2], lw=2.0, zorder=2,
+                 label=f"median = {stats.median:.3g}")
+    ax_b.axhline(stats.control, color=PALETTE[1], lw=1.8, ls="--", zorder=2,
+                 label=f"{control_source} = {stats.control:.3g} kcal/mol")
+    ax_b.set_xticks([])
+    ax_b.set_xlim(-0.8, 0.8)
+    ax_b.set_ylabel("Vina docking score (kcal/mol)")
+    ax_b.set_title(
+        f"B — best poses: {stats.n_better}/{stats.n_valid} better than "
+        f"{control_source} (strictly lower)"
+    )
+    ax_b.legend(fontsize=8, loc="best")
+    ax_b.grid(axis="y", alpha=0.25)
+
+    suffix = "" if not stats.no_pose_ids else (
+        f" — {stats.n_no_pose} of {stats.n_ligands} ligand(s) without "
+        "valid poses excluded"
+    )
+    fig.suptitle(
+        f"{title} — predicted docking score, lower is favorable "
+        f"within the same protocol{suffix}",
+        fontsize=11,
+    )
+    fig.tight_layout(rect=(0, 0, 1, 0.94))
     return fig

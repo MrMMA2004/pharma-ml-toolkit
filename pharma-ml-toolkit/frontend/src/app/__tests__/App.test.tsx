@@ -134,6 +134,7 @@ describe("the application shell (§10)", () => {
     const nav = screen.getByRole("navigation", { name: "Workspaces" });
     const entries = nav.querySelectorAll("button");
     expect(entries).toHaveLength(10);
+    // part26 R03: bacteriology-amr sits immediately before Visualization
     expect([...entries].map((b) => b.textContent)).toEqual([
       "Introduction",
       "Datasets",
@@ -143,8 +144,8 @@ describe("the application shell (§10)", () => {
       "Molecular Docking",
       "PK/PD",
       "Molecular Dynamics Analysis",
-      "Visualization",
       "Bacteriology & AMR",
+      "Visualization",
     ]);
     expect(screen.getByRole("button", { name: "Introduction" })).toHaveAttribute(
       "aria-current",

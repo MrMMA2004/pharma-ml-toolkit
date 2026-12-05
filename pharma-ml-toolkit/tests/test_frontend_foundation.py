@@ -43,7 +43,10 @@ MANDATED_DEPS = {
     "three": "dep",
 }
 
-# part11 §10.1 — the exact left-to-right navigation order.
+# part11 §10.1 — the exact left-to-right navigation order, as amended by
+# part26 R03: the part24 tenth workspace (Bacteriology & AMR) sits
+# IMMEDIATELY BEFORE Visualization; the ten IDs stay stable, only the
+# presentation order changes.
 EXPECTED_ORDER = [
     "Introduction",
     "Datasets",
@@ -53,6 +56,7 @@ EXPECTED_ORDER = [
     "Molecular Docking",
     "PK/PD",
     "Molecular Dynamics Analysis",
+    "Bacteriology & AMR",
     "Visualization",
 ]
 
