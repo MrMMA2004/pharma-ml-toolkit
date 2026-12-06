@@ -76,7 +76,16 @@ gate, the CV fold-scores and loss-curve families — zero backend
 changes), and the R16 capability-aware compute selector
 (`GET /api/v1/system/compute-devices` + the `DeviceSelector` + the
 honest ML/docking compute notes) — registry-level additions, not
-matrix changes). The §5
+matrix changes; the r433 part26 round (the NO-RELEASE round by owner
+directive — the tree ships at v1.2.295 unchanged) added the R14
+playground-parity feature-frame lane (`POST /api/v1/chemistry/
+feature-frames/register` over the 20-family engine + the twelve
+missing catalog families with the `ENGINE_FAMILIES` mapping + the
+DatasetsPage feature-frame register mode) and the R11 computation-
+lifecycle guard (`src/hooks/useActiveRun.ts` + the MD Execute and
+Visualization Generate pilot wirings + the 66-file test-fixture
+`onStateChange` re-pin) — registry-level additions, not matrix
+changes). The §5
 nine-card mapping (§10 below) was
 derived live at v1.2.169.
 

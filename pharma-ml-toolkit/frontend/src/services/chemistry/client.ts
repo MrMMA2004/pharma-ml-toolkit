@@ -45,6 +45,8 @@ type DescriptorsRequest = components["schemas"]["DescriptorsRequest"];
 type FingerprintsRequest = components["schemas"]["FingerprintsRequest"];
 type StandardizeRequestDto = components["schemas"]["StandardizeRequest"];
 type FramesRegisterRequestDto = components["schemas"]["FramesRegisterRequest"];
+type FeatureFrameRegisterRequestDto =
+  components["schemas"]["FeatureFrameRegisterRequest"];
 type SAScoreRequestDto = components["schemas"]["SAScoreRequest"];
 
 /** The descriptor engine's own request cap (chemistry.py's max_length). */
@@ -136,6 +138,70 @@ export interface FramesRegisterReport {
   readonly rejected: readonly StandardizeRejectedRow[];
   readonly provenance: Readonly<Record<string, unknown>>;
   readonly dataset: StandardizeDerivedDataset;
+}
+
+/**
+ * The feature-frame lane's engine families (R433, part26 Phase 6 —
+ * the playground parity): the backend's `FEATURE_FAMILIES`
+ * vocabulary verbatim.  The catalog's `ENGINE_FAMILIES` mapping
+ * (descriptor_catalog.py) is the id -> family bridge.
+ */
+export const FEATURE_FRAME_FAMILIES = [
+  "descriptors",
+  "atompair_count",
+  "ecfp",
+  "ecfp3",
+  "avalon_count",
+  "rdkit_fingerprint",
+  "morgan_full",
+  "morgan_scaffold",
+  "maccs",
+  "fcfp",
+  "fcfp_count",
+  "topological",
+  "topological_count",
+  "rdkit_count",
+  "pattern",
+  "layered",
+  "estate",
+  "erg",
+  "shape_3d",
+  "rism",
+] as const;
+
+export type FeatureFrameFamily = (typeof FEATURE_FRAME_FAMILIES)[number];
+
+/** `POST /api/v1/chemistry/feature-frames/register`'s report (R433). */
+export interface FeatureFrameReport {
+  readonly source_dataset_id: string;
+  readonly column: string;
+  readonly families: readonly string[];
+  readonly familiesColumns: Readonly<Record<string, number>>;
+  readonly counts: {
+    readonly n_rows: number;
+    readonly n_kept: number;
+    readonly n_rejected: number;
+    readonly n_features: number;
+  };
+  readonly rejected: readonly StandardizeRejectedRow[];
+  readonly dataset: StandardizeDerivedDataset;
+}
+
+/** The feature-frame lane's knobs (the engine's FeatureConfig). */
+export interface FeatureFrameRegisterOptions {
+  /** The SMILES column; `null` = the backend's honest auto-detection. */
+  readonly column: string | null;
+  /** Exact engine families (validated server-side; unknown = 422). */
+  readonly families: readonly FeatureFrameFamily[];
+  readonly morganRadius: number;
+  readonly morganBits: number;
+  readonly asCounts: boolean;
+  readonly includeChirality: boolean;
+  readonly nConformers: number;
+  readonly nJobs: number;
+  /** The target column carried into the derived dataset; `null` inherits. */
+  readonly target: string | null;
+  readonly mode?: "job" | "sync";
 }
 
 /** The job-mode answer (the default for both routes). */
@@ -326,6 +392,50 @@ export const chemistryApi = {
       };
     }
     return { mode: "job", job: parseJobView(raw["job"], "frames/register(job)") };
+  },
+
+  /**
+   * `POST /api/v1/chemistry/feature-frames/register` — R433 (part26
+   * Phase 6, the playground parity): the REAL 20-family engine
+   * (`compute_feature_frame`) over one dataset SMILES column,
+   * registering the featurized frame as a NEW derived dataset with
+   * the `derived-feature-frame` provenance (source columns + the
+   * family-prefixed feature columns; the source record is never
+   * mutated; dropped rows ride the report's honest reject list).
+   */
+  async registerFeatureFrames(
+    datasetId: string,
+    options: FeatureFrameRegisterOptions,
+  ): Promise<
+    ChemistryJobResponse | { mode: "sync"; report: FeatureFrameReport }
+  > {
+    const request: FeatureFrameRegisterRequestDto = {
+      dataset_id: datasetId,
+      column: options.column,
+      families: [...options.families],
+      morgan_radius: options.morganRadius,
+      morgan_bits: options.morganBits,
+      as_counts: options.asCounts,
+      include_chirality: options.includeChirality,
+      n_conformers: options.nConformers,
+      n_jobs: options.nJobs,
+      target: options.target,
+      mode: options.mode ?? "job",
+    };
+    const raw = (await api.post(
+      "/api/v1/chemistry/feature-frames/register",
+      request,
+    )) as Record<string, unknown>;
+    if (raw["mode"] === "sync") {
+      return {
+        mode: "sync",
+        report: parseFeatureFrameReport(raw, "feature-frames/register(sync)"),
+      };
+    }
+    return {
+      mode: "job",
+      job: parseJobView(raw["job"], "feature-frames/register(job)"),
+    };
   },
 };
 
@@ -521,6 +631,66 @@ export function parseFramesRegisterReport(
       typeof r["provenance"] === "object" && r["provenance"] !== null
         ? (r["provenance"] as Readonly<Record<string, unknown>>)
         : {},
+    dataset: {
+      dataset_id:
+        typeof dataset["dataset_id"] === "string"
+          ? dataset["dataset_id"]
+          : "",
+      name: typeof dataset["name"] === "string" ? dataset["name"] : "",
+      shape: Array.isArray(shape)
+        ? ([shape[0] ?? 0, shape[1] ?? 0] as [number, number])
+        : [0, 0],
+      columns: Array.isArray(dataset["columns"])
+        ? (dataset["columns"] as string[])
+        : [],
+    },
+  };
+}
+
+/**
+ * Narrow an untrusted feature-frames-register answer to the report
+ * view (R433 — the playground-parity lane; the sync payload carries
+ * the report at the top level, a job's fetched result the same
+ * fields minus `mode`).
+ */
+export function parseFeatureFrameReport(
+  raw: unknown,
+  what: string,
+): FeatureFrameReport {
+  const r = expectObject(raw, what);
+  const counts = expectObject(r["counts"], `${what}: counts`);
+  const dataset = expectObject(r["dataset"], `${what}: dataset`);
+  const shape = dataset["shape"];
+  const familiesColumnsRaw = expectObject(
+    r["families_columns"],
+    `${what}: families_columns`,
+  );
+  const familiesColumns: Record<string, number> = {};
+  for (const [family, columns] of Object.entries(familiesColumnsRaw)) {
+    if (typeof columns === "number") {
+      familiesColumns[family] = columns;
+    }
+  }
+  const rejected = parseRejectedRows(r["rejected"], `${what}: rejected`);
+  return {
+    source_dataset_id:
+      typeof r["source_dataset_id"] === "string" ? r["source_dataset_id"] : "",
+    column: typeof r["column"] === "string" ? r["column"] : "",
+    families: Array.isArray(r["families"])
+      ? (r["families"] as string[]).filter(
+          (family): family is string => typeof family === "string",
+        )
+      : [],
+    familiesColumns,
+    counts: {
+      n_rows: typeof counts["n_rows"] === "number" ? counts["n_rows"] : 0,
+      n_kept: typeof counts["n_kept"] === "number" ? counts["n_kept"] : 0,
+      n_rejected:
+        typeof counts["n_rejected"] === "number" ? counts["n_rejected"] : 0,
+      n_features:
+        typeof counts["n_features"] === "number" ? counts["n_features"] : 0,
+    },
+    rejected,
     dataset: {
       dataset_id:
         typeof dataset["dataset_id"] === "string"

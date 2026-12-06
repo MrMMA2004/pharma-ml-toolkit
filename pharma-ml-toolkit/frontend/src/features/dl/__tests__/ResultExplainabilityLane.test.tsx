@@ -99,6 +99,7 @@ vi.mock("@/services/ml/client", async (importOriginal) => {
 vi.mock("@/services/websocket/client", () => ({
   getEventStream: () => ({
     subscribe: () => () => undefined,
+    onStateChange: () => () => undefined,
   }),
 }));
 

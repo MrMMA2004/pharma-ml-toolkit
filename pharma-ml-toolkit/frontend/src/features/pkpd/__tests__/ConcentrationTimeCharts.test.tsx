@@ -59,6 +59,7 @@ vi.mock("@/services/pkpd/client", async (importOriginal) => {
 vi.mock("@/services/websocket/client", () => ({
   getEventStream: () => ({
     subscribe: () => () => undefined,
+    onStateChange: () => () => undefined,
   }),
 }));
 

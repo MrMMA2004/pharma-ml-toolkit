@@ -68,6 +68,12 @@ class CatalogEntry:
 
 
 def _default_columns(entry: CatalogEntry, params: dict[str, Any]) -> int:
+    # part26 Phase 6 (R433): the fixed-width feature-frame families
+    # (torsion/pattern/layered/path-counts/estate/erg/shape_3d/rism)
+    # override the n_bits default BEFORE the kind dispatch — the 3d/
+    # solvation descriptors are FIXED-WIDTH columns, not 1-per-family
+    if entry.id in _FIXED_WIDTHS:
+        return _FIXED_WIDTHS[entry.id]
     if entry.kind == "descriptor":
         return 1
     if entry.id == "maccs":
@@ -80,6 +86,8 @@ def _itemsize(entry: CatalogEntry, params: dict[str, Any]) -> int:
         return 8  # float64
     if entry.id == "maccs":
         return 1  # binary keys
+    if entry.id in _COUNT_FLAVOUR_IDS:
+        return 4  # the count-flavour families ARE counts (uint32)
     counts = entry.controls.get("counts")
     if counts and params.get("counts", counts.get("default", False)):
         return 4  # uint32 count fingerprints
@@ -185,6 +193,295 @@ _MORDRED_ENTRY = CatalogEntry(
     controls={},
 )
 
+# -- part26 Phase 6 (R433, the playground parity): the feature-frame -----
+# -- families.  The retired Tk playground's Feature factory exposed the --
+# -- 20 families of pharmaml.chem.features.FEATURE_FAMILIES; the part25 --
+# -- catalog below covered only the quick-compute lane's four kinds.     --
+# -- These entries declare the remaining families with the controls     --
+# -- FeatureConfig ACTUALLY supports for each (no invented surface):    --
+# -- morgan-style families carry radius/n_bits/chirality; the hashed    --
+# -- generator families (torsion/pattern/layered/path-counts) have      --
+# -- FIXED widths; estate/erg/shape_3d/rism are fixed-width too.        --
+
+_FEATURE_FRAME_ENTRIES: list[CatalogEntry] = [
+    CatalogEntry(
+        id="fp.morgan_scaffold",
+        kind="fingerprint",
+        family="fingerprint",
+        label="Morgan scaffold-scoped",
+        description=(
+            "Circular fingerprint computed over the Murcko SCAFFOLD "
+            "(the playground's morgan_scaffold family; radius and "
+            "chirality ride the shared morgan_* knobs, fold length "
+            "n_bits)."
+        ),
+        unit=None,
+        cost="cheap",
+        missing_behavior="row_dropped",
+        controls={
+            "radius": {"min": 0, "max": 6, "default": 2},
+            "n_bits": {"min": 33, "max": 16384, "default": 2048},
+            "chirality": {"default": False},
+        },
+    ),
+    CatalogEntry(
+        id="fp.fcfp",
+        kind="fingerprint",
+        family="fingerprint",
+        label="FCFP bits (feature invariants)",
+        description=(
+            "Circular fingerprint with Gasteiger FEATURE invariants "
+            "replacing the connectivity invariants (the playground's "
+            "fcfp family). The feature-invariant generator drops the "
+            "chiral tag by RDKit's own design — a chirality-sensitive "
+            "pair stays identical (the engine's own verified note)."
+        ),
+        unit=None,
+        cost="cheap",
+        missing_behavior="row_dropped",
+        controls={
+            "radius": {"min": 0, "max": 6, "default": 2},
+            "n_bits": {"min": 33, "max": 16384, "default": 2048},
+            "chirality": {"default": False},
+        },
+    ),
+    CatalogEntry(
+        id="fp.fcfp_count",
+        kind="fingerprint",
+        family="fingerprint",
+        label="FCFP counts",
+        description=(
+            "The count flavour of the feature-invariant circular "
+            "fingerprint (the playground's fcfp_count family) — one "
+            "uint32 per folded environment, fixed fold length 2048."
+        ),
+        unit=None,
+        cost="cheap",
+        missing_behavior="row_dropped",
+        controls={},
+    ),
+    CatalogEntry(
+        id="fp.topological_torsion",
+        kind="fingerprint",
+        family="fingerprint",
+        label="Topological torsion bits",
+        description=(
+            "Topological torsion fingerprint (the playground's "
+            "topological family) — fixed 2048-bit fold, no radius."
+        ),
+        unit=None,
+        cost="cheap",
+        missing_behavior="row_dropped",
+        controls={},
+    ),
+    CatalogEntry(
+        id="fp.topological_torsion_count",
+        kind="fingerprint",
+        family="fingerprint",
+        label="Topological torsion counts",
+        description=(
+            "The count flavour of the topological torsion fingerprint "
+            "(the playground's topological_count family) — fixed "
+            "2048-wide uint32 fold."
+        ),
+        unit=None,
+        cost="cheap",
+        missing_behavior="row_dropped",
+        controls={},
+    ),
+    CatalogEntry(
+        id="fp.rdkit_path_counts",
+        kind="fingerprint",
+        family="fingerprint",
+        label="RDKit path counts",
+        description=(
+            "RDKit path-based fingerprint as sparse COUNTS folded "
+            "modulo 2048 (the playground's rdkit_count family — one "
+            "count per path, not one bit)."
+        ),
+        unit=None,
+        cost="cheap",
+        missing_behavior="row_dropped",
+        controls={},
+    ),
+    CatalogEntry(
+        id="fp.atom_pair_counts",
+        kind="fingerprint",
+        family="fingerprint",
+        label="Atom-pair counts",
+        description=(
+            "Atom-pair fingerprint as COUNTS folded modulo 2048 (the "
+            "playground's atompair_count family — the quick-compute "
+            "lane's fp.atom_pair is the binary fold)."
+        ),
+        unit=None,
+        cost="cheap",
+        missing_behavior="row_dropped",
+        controls={},
+    ),
+    CatalogEntry(
+        id="fp.pattern",
+        kind="fingerprint",
+        family="fingerprint",
+        label="Pattern bits",
+        description=(
+            "RDKit pattern fingerprint (the playground's pattern "
+            "family; substructure-screening semantics) — fixed "
+            "2048-bit fold, no radius."
+        ),
+        unit=None,
+        cost="cheap",
+        missing_behavior="row_dropped",
+        controls={},
+    ),
+    CatalogEntry(
+        id="fp.layered",
+        kind="fingerprint",
+        family="fingerprint",
+        label="Layered bits",
+        description=(
+            "RDKit layered fingerprint (the playground's layered "
+            "family — paths, plus simple atom/bond environment "
+            "layers) — fixed 2048-bit fold, no radius."
+        ),
+        unit=None,
+        cost="cheap",
+        missing_behavior="row_dropped",
+        controls={},
+    ),
+    CatalogEntry(
+        id="fp.estate",
+        kind="fingerprint",
+        family="fingerprint",
+        label="E-State counts (79)",
+        description=(
+            "The 79 E-State atom-type counts (the playground's "
+            "estate family) — fixed width, count semantics."
+        ),
+        unit=None,
+        cost="cheap",
+        missing_behavior="row_dropped",
+        controls={},
+    ),
+    CatalogEntry(
+        id="fp.erg",
+        kind="fingerprint",
+        family="fingerprint",
+        label="ERG reduced graph (315)",
+        description=(
+            "The extended reduced graph fingerprint, 315 fixed "
+            "dimensions (the playground's erg family)."
+        ),
+        unit=None,
+        cost="moderate",
+        missing_behavior="row_dropped",
+        controls={},
+    ),
+    CatalogEntry(
+        id="d3.shape_3d",
+        kind="descriptor",
+        family="3d",
+        label="3D shape descriptors (9)",
+        description=(
+            "Nine per-molecule 3D shape descriptors over ETKDG-"
+            "embedded, MMFF-optimized conformers (the playground's "
+            "shape_3d family). EXPENSIVE: each molecule is embedded "
+            "and optimized first; the n_conformers control bounds the "
+            "embedding. Requires the full RDKit distribution (never "
+            "silently absent — a missing capability surfaces as the "
+            "engine's own typed error)."
+        ),
+        unit=None,
+        cost="expensive",
+        missing_behavior="row_dropped",
+        controls={"n_conformers": {"min": 1, "max": 10, "default": 3}},
+    ),
+    CatalogEntry(
+        id="solv.rism_kh",
+        kind="descriptor",
+        family="solvation",
+        label="3D-RISM-KH solvation (10)",
+        description=(
+            "Ten 3D-RISM-KH solvation descriptors (the playground's "
+            "rism family) — the KH closure over the embedded "
+            "conformer. EXPENSIVE per molecule; the capability and "
+            "its dependency surface are the engine's own (rism "
+            "module) — never silently dropped."
+        ),
+        unit=None,
+        cost="expensive",
+        missing_behavior="row_dropped",
+        controls={},
+    ),
+]
+
+#: The catalog id -> ``compute_feature_frame`` family mapping (the
+#: feature-frame route's vocabulary — pharmaml.chem.features.
+#: FEATURE_FAMILIES).  ``descriptors`` (the RDKit 2D block) maps to
+#: the ``rdkit.*`` entries (many ids, one engine family) and is
+#: deliberately absent: the rdkit_2d rows ARE that family.
+ENGINE_FAMILIES: dict[str, str] = {
+    "fp.morgan": "ecfp",
+    "fp.rdkit": "rdkit_fingerprint",
+    "fp.atom_pair": "atompair_count",  # via the feature-frame lane only
+    "fp.avalon": "avalon_count",
+    "maccs": "maccs",
+    "fp.morgan_scaffold": "morgan_scaffold",
+    "fp.fcfp": "fcfp",
+    "fp.fcfp_count": "fcfp_count",
+    "fp.topological_torsion": "topological",
+    "fp.topological_torsion_count": "topological_count",
+    "fp.rdkit_path_counts": "rdkit_count",
+    "fp.atom_pair_counts": "atompair_count",
+    "fp.pattern": "pattern",
+    "fp.layered": "layered",
+    "fp.estate": "estate",
+    "fp.erg": "erg",
+    "d3.shape_3d": "shape_3d",
+    "solv.rism_kh": "rism",
+}
+
+#: Engine families covered by another entry's CONTROLS rather than a
+#: dedicated id (documented, never silent): ``fp.morgan`` with
+#: ``radius=3`` IS ``ecfp3``; ``morgan_full`` is the engine's second
+#: name for the radius-2 connectivity-invariant circular family
+#: ``fp.morgan`` already expresses (the rar notebook's vocabulary kept
+#: both spellings — the engine computes them through the same Morgan
+#: computer).
+_ENGINE_FAMILY_COVERED_BY: dict[str, str] = {
+    "ecfp3": "fp.morgan (radius=3)",
+    "morgan_full": "fp.morgan",
+}
+
+#: Fixed column counts (families with NO fold-length control — the
+#: engine's own constants, mirrored for the estimate lane).
+_FIXED_WIDTHS: dict[str, int] = {
+    "fp.fcfp_count": 2048,
+    "fp.topological_torsion": 2048,
+    "fp.topological_torsion_count": 2048,
+    "fp.rdkit_path_counts": 2048,
+    "fp.atom_pair_counts": 2048,
+    "fp.pattern": 2048,
+    "fp.layered": 2048,
+    "fp.estate": 79,
+    "fp.erg": 315,
+    "d3.shape_3d": 9,
+    "solv.rism_kh": 10,
+}
+
+#: Entries whose values are COUNTS by family definition (uint32 in the
+#: estimate arithmetic).
+_COUNT_FLAVOUR_IDS: frozenset[str] = frozenset(
+    {
+        "fp.fcfp_count",
+        "fp.topological_torsion_count",
+        "fp.rdkit_path_counts",
+        "fp.atom_pair_counts",
+        "fp.estate",
+        "fp.erg",
+    }
+)
+
 _CATALOG_CACHE: list[CatalogEntry] | None = None
 
 
@@ -220,6 +517,11 @@ def _build_catalog() -> list[CatalogEntry]:
             )
     except ImportError:  # pragma: no cover -- rdkit is a pinned dep
         pass
+    # part26 Phase 6 (R433): the playground's feature-frame families
+    # join the catalog AFTER the rdkit 2D block, BEFORE mordred (the
+    # fixed order: quick-lane fingerprints, rdkit 2D, feature-frame
+    # families, mordred)
+    entries.extend(_FEATURE_FRAME_ENTRIES)
     entries.append(_MORDRED_ENTRY)
     return entries
 
@@ -231,7 +533,7 @@ def _catalog() -> list[CatalogEntry]:
     return _CATALOG_CACHE
 
 
-_VALID_FAMILIES = {"rdkit_2d", "fingerprint", "mordred"}
+_VALID_FAMILIES = {"rdkit_2d", "fingerprint", "mordred", "3d", "solvation"}
 _VALID_KINDS = {"descriptor", "fingerprint"}
 
 
@@ -372,6 +674,7 @@ def rdkit_descriptor_names(selection: list[str]) -> list[str]:
 
 
 __all__ = [
+    "ENGINE_FAMILIES",
     "CatalogEntry",
     "estimate_selection",
     "get_entry",

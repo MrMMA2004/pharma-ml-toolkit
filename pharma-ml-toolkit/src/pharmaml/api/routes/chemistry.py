@@ -887,6 +887,298 @@ def frames_register(req: FramesRegisterRequest, request: Request) -> dict:
     return {"mode": "job", "job": job.public()}
 
 
+# -- part26 Phase 6 (R433): the playground-parity feature-frame lane --------
+
+
+class FeatureFrameRegisterRequest(BaseModel):
+    """R433, part26 Phase 6 — the retired playground's Feature factory
+    over the dataset column, through the REAL 20-family engine
+    (:func:`pharmaml.chem.features.compute_feature_frame`).
+
+    ``families`` names ENGINE families verbatim (the catalog's
+    ``ENGINE_FAMILIES`` vocabulary == ``FEATURE_FAMILIES``); unknown
+    names are the engine's own typed refusal, surfaced as a 422 with
+    the valid list.  The morgan knobs are the engine's global
+    ``FeatureConfig`` settings scoped to the Morgan-style families
+    (its own docstring is the contract); the fixed-width families
+    (torsion/pattern/layered/path-counts/estate/erg/shape_3d/rism)
+    ignore them by the engine's design.  ``n_conformers`` bounds the
+    ETKDG embedding for ``shape_3d`` only; ``n_jobs`` bounds the
+    per-molecule batch loop (threads; RDKit releases the GIL).
+
+    The registered derived dataset carries every source column (the
+    target included) plus the family-prefixed feature columns, with
+    the ``derived-feature-frame`` provenance block; rows the engine
+    dropped (unparseable or per-molecule failure) ride the response's
+    ``rejected`` list — never silently discarded.
+    """
+
+    dataset_id: str
+    column: str | None = None  # None = the honest auto-detection
+    families: list[str] = Field(min_length=1)
+    morgan_radius: StrictInt = Field(default=2, ge=0, le=6)
+    morgan_bits: StrictInt = Field(default=2048, gt=32, le=16384)
+    as_counts: bool = False
+    include_chirality: bool = False
+    n_conformers: StrictInt = Field(default=3, ge=1, le=10)
+    n_jobs: StrictInt = Field(default=1, ge=1, le=32)
+    target: str | None = None
+    mode: Literal["job", "sync"] = "job"
+
+    @field_validator("families")
+    @classmethod
+    def _dedupe_preserving_order(cls, v: list[str]) -> list[str]:
+        seen: list[str] = []
+        for name in v:
+            if name not in seen:
+                seen.append(name)
+        return seen
+
+    @field_validator("morgan_radius", "morgan_bits", "n_conformers", "n_jobs")
+    @classmethod
+    def _not_bool(cls, v: int) -> int:
+        if isinstance(v, bool):
+            raise TypeError("Booleans are not valid integer knobs.")
+        return v
+
+
+def _feature_frames_body(
+    frame: pd.DataFrame,
+    dataset_id: str,
+    name: str,
+    column: str,
+    families: list[str],
+    morgan_radius: int,
+    morgan_bits: int,
+    as_counts: bool,
+    include_chirality: bool,
+    n_conformers: int,
+    n_jobs: int,
+    target: str | None,
+    task: str | None,
+    store: DatasetStore,
+    cancel_event=None,
+    job_id: str | None = None,
+    manager: JobManager | None = None,
+) -> dict:
+    """Job/sync body: the REAL 20-family engine + the derived
+    registration (the DS-3 mirror over ``compute_feature_frame``).
+
+    The source record is re-read server-side and never written; the
+    surviving rows are staged into a positional ``.copy()``, the
+    family-prefixed feature columns appended through ``pd.concat``
+    axis=1, and the derived frame registered through the same
+    temp-CSV ``load_dataset`` + ``DatasetStore.register`` path with
+    the ``derived-feature-frame`` provenance.
+    """
+    if cancel_event is not None and cancel_event.is_set():
+        raise CancelledJob("Cancelled before the feature-frame stage.")
+    from pharmaml.chem.features import FeatureConfig, compute_feature_frame
+    from pharmaml.exceptions import JobCancelled as BackendJobCancelled
+
+    try:
+        config = FeatureConfig(
+            families=tuple(families),
+            morgan_radius=morgan_radius,
+            morgan_bits=morgan_bits,
+            as_counts=as_counts,
+            include_chirality=include_chirality,
+            n_conformers=n_conformers,
+            n_jobs=n_jobs,
+        )
+    except ValueError as exc:
+        raise DataValidationError(str(exc)) from exc
+    values = [str(v) for v in frame[column].tolist()]
+    n_rows = len(values)
+
+    def _progress(done: int, total: int, note: str) -> bool:
+        # the engine's cooperative channel: forward the batch progress
+        # to the job manager; returning False on a requested cancel
+        # stops the batch at the next boundary (the engine raises its
+        # own JobCancelled, translated below)
+        if manager is not None and job_id is not None and total:
+            manager.report_progress(
+                job_id,
+                int(100 * done / total),
+                f"{note} ({done}/{total})",
+                event=EventType.DESCRIPTOR_PROGRESS,
+            )
+        return not (cancel_event is not None and cancel_event.is_set())
+
+    try:
+        feature_frame, report = compute_feature_frame(
+            values, config=config, progress=_progress,
+        )
+    except BackendJobCancelled as exc:  # the engine's own signal
+        # translate to the JobManager's cancellation state machine
+        raise CancelledJob(str(exc)) from exc
+    except ValueError as exc:
+        raise DataValidationError(str(exc)) from exc
+    if cancel_event is not None and cancel_event.is_set():
+        raise CancelledJob("Cancelled after the feature-frame stage.")
+    kept = [int(i) for i in feature_frame.index.tolist()]
+    feature_names = [str(c) for c in feature_frame.columns]
+    # the engine's own dropped accounting (row, smiles) — the honest
+    # reject list, aligned with the original input positions
+    rejects = [
+        {"row": int(row), "input": str(smiles), "reason": "unparseable-or-computation-failure"}
+        for row, smiles in report.dropped
+    ]
+    if not kept:
+        raise DataValidationError(
+            "every SMILES row failed the feature-frame computation -- "
+            "no derived dataset to register"
+        )
+    collisions = [c for c in feature_names if c in frame.columns]
+    if collisions:
+        raise DataValidationError(
+            f"feature column {collisions[0]!r} collides with an existing "
+            f"source column -- rename the source column first"
+        )
+    out_frame = pd.concat(
+        [frame.iloc[kept].copy().reset_index(drop=True), feature_frame.reset_index(drop=True)],
+        axis=1,
+    )
+    with tempfile.TemporaryDirectory(prefix="pharmaml-featframes-") as tmp:
+        path = Path(tmp) / "featurized.csv"
+        out_frame.to_csv(path, index=False)
+        data = path.read_bytes()
+        dataset = load_dataset(path, target=target, task=task)
+    provenance = {
+        "kind": "derived-feature-frame",
+        "source_dataset_id": dataset_id,
+        "column": column,
+        "families": list(report.families.keys()),
+        "families_columns": {str(k): int(v) for k, v in report.families.items()},
+        "morgan_radius": morgan_radius,
+        "morgan_bits": morgan_bits,
+        "as_counts": as_counts,
+        "include_chirality": include_chirality,
+        "n_conformers": n_conformers,
+        "n_jobs": n_jobs,
+        "n_features": len(feature_names),
+        "n_dropped": len(rejects),
+        "target": target,
+    }
+    record = store.register(
+        dataset,
+        name=f"{name} (feature-frame)",
+        source_bytes=len(data),
+        source_filename=f"{name}-feature-frame.csv",
+        raw_bytes=data,  # the durable write-through, same as uploads
+        derived=provenance,
+    )
+    return {
+        "source_dataset_id": dataset_id,
+        "column": column,
+        "families": list(report.families.keys()),
+        "counts": {
+            "n_rows": n_rows,
+            "n_kept": len(kept),
+            "n_rejected": len(rejects),
+            "n_features": len(feature_names),
+        },
+        "families_columns": {str(k): int(v) for k, v in report.families.items()},
+        "rejected": rejects,
+        "dataset": record.view(preview_rows=10),
+    }
+
+
+@router.post("/feature-frames/register")
+def feature_frames_register(req: FeatureFrameRegisterRequest, request: Request) -> dict:
+    """R433 — ``POST /api/v1/chemistry/feature-frames/register``.
+
+    The playground-parity lane: the exact-family feature frame over
+    one dataset SMILES column through the 20-family engine, registered
+    as a derived dataset (the DS-3 twin for the feature-frame
+    vocabulary). Unknown families are typed 422s carrying the engine's
+    own valid-family list.
+    """
+    store: DatasetStore = request.app.state.dataset_store
+    record = store.get(req.dataset_id)
+    if record is None:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Unknown dataset_id {req.dataset_id!r}.",
+        )
+    try:
+        column = _resolve_std_column(record.frame, req.column)
+    except DataValidationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    # the target resolution mirrors frames/register: an explicit
+    # override must name an existing source column; None inherits
+    if req.target is not None:
+        available = [str(c) for c in record.frame.columns]
+        if req.target not in available:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    f"target column {req.target!r} not found; "
+                    f"available: {available[:20]}"
+                ),
+            )
+        target, task = req.target, None
+    else:
+        target, task = record.target, record.task
+    manager: JobManager = request.app.state.job_manager
+    configuration: dict = {
+        "dataset_id": req.dataset_id,
+        "column": column,
+        "families": req.families,
+        "morgan_radius": req.morgan_radius,
+        "morgan_bits": req.morgan_bits,
+        "as_counts": req.as_counts,
+        "include_chirality": req.include_chirality,
+        "n_conformers": req.n_conformers,
+        "n_jobs": req.n_jobs,
+        "target": target,
+    }
+    if req.mode == "sync":
+        try:
+            return {
+                "mode": "sync",
+                **_feature_frames_body(
+                    record.frame,
+                    req.dataset_id,
+                    record.name,
+                    column,
+                    req.families,
+                    req.morgan_radius,
+                    req.morgan_bits,
+                    req.as_counts,
+                    req.include_chirality,
+                    req.n_conformers,
+                    req.n_jobs,
+                    target,
+                    task,
+                    store,
+                ),
+            }
+        except DataValidationError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+    job = manager.submit(
+        "chemistry.feature-frames.register",
+        "datasets",
+        _feature_frames_body,
+        configuration=configuration,
+        frame=record.frame,
+        dataset_id=req.dataset_id,
+        name=record.name,
+        column=column,
+        families=req.families,
+        morgan_radius=req.morgan_radius,
+        morgan_bits=req.morgan_bits,
+        as_counts=req.as_counts,
+        include_chirality=req.include_chirality,
+        n_conformers=req.n_conformers,
+        n_jobs=req.n_jobs,
+        target=target,
+        task=task,
+        store=store,
+    )
+    return {"mode": "job", "job": job.public()}
+
+
 # -- part25 Phase 4: Synthetic Accessibility scoring -----------------------
 
 

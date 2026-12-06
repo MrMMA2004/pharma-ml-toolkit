@@ -134,3 +134,28 @@ R15 scope gate is a client-side mirror of the engine's contract (the
 backend 422 stays the last word). The packaged-Windows dimensions and
 the remaining rows (R05 R06 R10 R11 R12 R13 R14 R18 R19 R20 R22)
 queue as before.
+
+## Round 433 update — the lifecycle-guard + playground-parity batch (2026-12-06, NO-RELEASE round by owner directive)
+
+Two rows advance; every other row stands at its r430/r431/r432
+status. part26 now stands at 15/23 lanes PASS at source level. This
+round ships code + docs at v1.2.295 unchanged — the owner's
+explicit "don't release new version until I say so" (no version
+bump, no zip, no tag).
+
+| ID | Requirement | Status after r433 | Evidence this round |
+|----|-------------|-------------------|---------------------|
+| R11 | Some sections cannot be recalculated | **PASS (source + tests, guard + pilot)** | `docs/QA/R433_COMPUTATION_LIFECYCLE_AUDIT.md` — the full-handler audit (busy-reset discipline verified healthy across every page; the one defect class = duplicate active submission on managed-job lanes). `src/hooks/useActiveRun.ts` — the shared lifecycle guard (`managedRunActive` predicate + `useActiveManagedRun`), piloted on MDPage's Execute analysis + VisualizationPage's Generate (`disabled={busy \|\| runActive}`; a terminal state re-enables a valid new run immediately). 12 tests (`useActiveRun.test.tsx`: the predicate over every lifecycle state + the pilot-consumer semantics — duplicate-active prevented, second run after COMPLETED/FAILED/CANCELLED, CANCELLATION_REQUESTED still occupies). The remaining job-lane pages migrate one workflow per round (the R04 precedent). |
+| R14 | Descriptor/Fingerprint playground parity | **PASS (source + tests, parity closed)** | `docs/QA/R433_PLAYGROUND_PARITY_MATRIX.md` — the parity matrix built BEFORE editing (the part26 rule): the final historical playground.py (30,047 lines) recovered from Git history; the engine (`FEATURE_FAMILIES`) already implements all 20 playground families — the part25 catalog covered only the quick-compute lane's four kinds. The twelve missing families are now first-class catalog entries (fp.morgan_scaffold, fp.fcfp, fp.fcfp_count, fp.topological_torsion, fp.topological_torsion_count, fp.rdkit_path_counts, fp.atom_pair_counts, fp.pattern, fp.layered, fp.estate, fp.erg, d3.shape_3d, solv.rism_kh) with honest controls (only what FeatureConfig supports), fixed widths mirroring `_FAMILY_BITS`, cost classes, and the 3D/RISM expense + dependency notes; `ENGINE_FAMILIES` maps catalog ids to engine families (with the documented ecfp3/morgan_full control aliases). `POST /api/v1/chemistry/feature-frames/register` — the DS-3 mirror over `compute_feature_frame`: exact-family selection (engine's own typed 422 on unknown names), the FeatureConfig knobs, cooperative cancellation (the progress channel + the JobCancelled translation), the `derived-feature-frame` provenance, the honest reject accounting. 19 tests (the parity guard pins every engine family reachable from the catalog — the round-304 retirement's blind spot shut; the route round trips, the morgan knobs, the 422s, the job mode, the no-mutation clause). The DatasetsPage register lane gains the feature-frame mode (the family checklist over the engine's own vocabulary) + the per-family columns report. The contract re-exported (226 paths / 169 schemas), api.d.ts regenerated, the four path-count pins + the two schema pins + the chemistry route-list guard trued. |
+
+Honest limits: the quick-compute lane's four kinds stay four (the new
+families ride the feature-frame route only — the catalog row names
+its lane); the morgan knobs are the engine's global FeatureConfig
+settings (per-family overrides would invent engine surface); the
+playground's flat Top-K-with-target ranking is NOT reproduced
+verbatim (the modern fold-aware FoldAwareTopK is the part26-corrected
+replacement, already shipped); R11's remaining job-lane pages
+(Docking/ML/DL/PK-PD/Generative) migrate one per round; the explicit
+idempotency-key API stays queued. The packaged-Windows dimensions and
+the remaining rows (R05 R06 R10 R12 R13 R18 R19 R20 R22) queue as
+before.

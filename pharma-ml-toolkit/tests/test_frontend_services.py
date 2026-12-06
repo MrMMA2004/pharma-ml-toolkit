@@ -426,6 +426,9 @@ def test_chemistry_rest_surface_covered() -> None:
         # official RDKit fpscores database (the installed-sidecar
         # acceptance leg in packaging/windows/verify_sidecar.py).
         "/api/v1/chemistry/sa-score": {"POST"},
+        # part26 Phase 6 (r433, R14): the playground-parity lane —
+        # the 20-family feature-frame engine over a dataset column.
+        "/api/v1/chemistry/feature-frames/register": {"POST"},
     }
     assert backend == expected, f"the backend chemistry routes moved: {backend}"
 

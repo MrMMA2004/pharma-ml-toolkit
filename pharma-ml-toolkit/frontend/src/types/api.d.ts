@@ -806,6 +806,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/chemistry/feature-frames/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Feature Frames Register
+         * @description R433 — ``POST /api/v1/chemistry/feature-frames/register``.
+         *
+         *     The playground-parity lane: the exact-family feature frame over
+         *     one dataset SMILES column through the 20-family engine, registered
+         *     as a derived dataset (the DS-3 twin for the feature-frame
+         *     vocabulary). Unknown families are typed 422s carrying the engine's
+         *     own valid-family list.
+         */
+        post: operations["feature_frames_register_api_v1_chemistry_feature_frames_register_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/chemistry/fingerprints": {
         parameters: {
             query?: never;
@@ -6232,6 +6258,75 @@ export interface components {
             unit?: string | null;
         };
         /**
+         * FeatureFrameRegisterRequest
+         * @description R433, part26 Phase 6 — the retired playground's Feature factory
+         *     over the dataset column, through the REAL 20-family engine
+         *     (:func:`pharmaml.chem.features.compute_feature_frame`).
+         *
+         *     ``families`` names ENGINE families verbatim (the catalog's
+         *     ``ENGINE_FAMILIES`` vocabulary == ``FEATURE_FAMILIES``); unknown
+         *     names are the engine's own typed refusal, surfaced as a 422 with
+         *     the valid list.  The morgan knobs are the engine's global
+         *     ``FeatureConfig`` settings scoped to the Morgan-style families
+         *     (its own docstring is the contract); the fixed-width families
+         *     (torsion/pattern/layered/path-counts/estate/erg/shape_3d/rism)
+         *     ignore them by the engine's design.  ``n_conformers`` bounds the
+         *     ETKDG embedding for ``shape_3d`` only; ``n_jobs`` bounds the
+         *     per-molecule batch loop (threads; RDKit releases the GIL).
+         *
+         *     The registered derived dataset carries every source column (the
+         *     target included) plus the family-prefixed feature columns, with
+         *     the ``derived-feature-frame`` provenance block; rows the engine
+         *     dropped (unparseable or per-molecule failure) ride the response's
+         *     ``rejected`` list — never silently discarded.
+         */
+        FeatureFrameRegisterRequest: {
+            /**
+             * As Counts
+             * @default false
+             */
+            as_counts: boolean;
+            /** Column */
+            column?: string | null;
+            /** Dataset Id */
+            dataset_id: string;
+            /** Families */
+            families: string[];
+            /**
+             * Include Chirality
+             * @default false
+             */
+            include_chirality: boolean;
+            /**
+             * Mode
+             * @default job
+             * @enum {string}
+             */
+            mode: "job" | "sync";
+            /**
+             * Morgan Bits
+             * @default 2048
+             */
+            morgan_bits: number;
+            /**
+             * Morgan Radius
+             * @default 2
+             */
+            morgan_radius: number;
+            /**
+             * N Conformers
+             * @default 3
+             */
+            n_conformers: number;
+            /**
+             * N Jobs
+             * @default 1
+             */
+            n_jobs: number;
+            /** Target */
+            target?: string | null;
+        };
+        /**
          * FeatureSelectionRequest
          * @description part25 Phase 3 items 21-23 — POST /api/v1/ml/feature-selection.
          *
@@ -10764,6 +10859,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["DescriptorsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    feature_frames_register_api_v1_chemistry_feature_frames_register_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeatureFrameRegisterRequest"];
             };
         };
         responses: {

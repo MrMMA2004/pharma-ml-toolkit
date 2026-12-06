@@ -20,6 +20,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { useJob } from "@/hooks/useJobTracking";
+import { useActiveManagedRun } from "@/hooks/useActiveRun";
 import { jobsApi } from "@/services/jobs/client";
 import { datasetsApi, type DatasetView } from "@/services/datasets/client";
 import { ApiError } from "@/services/api/client";
@@ -796,6 +797,10 @@ export function VisualizationPage() {
   const [statResult, setStatResult] = useState<StatResponse | null>(null);
   const [tableResult, setTableResult] = useState<VizTableResponse | null>(null);
   const [reportJobId, setReportJobId] = useState<string | null>(null);
+  // R433 (part26 Phase 2 / R11): the managed run's liveness guard —
+  // busy covers only the local submission fetch; the tracked job's
+  // own liveness keeps the Generate button disabled until terminal
+  const { runActive: reportRunActive } = useActiveManagedRun(reportJobId);
   const [reportBody, setReportBody] = useState<ReportBodyView | null>(null);
   const [reportProgress, setReportProgress] = useState<
     readonly JobProgressPayload[]
@@ -2260,8 +2265,8 @@ export function VisualizationPage() {
           </CardHeader>
           <CardContent>
             <div className="flex flex-wrap items-center gap-2">
-              <Button onClick={() => void handleGenerate()} disabled={busy}>
-                {busy ? "generating…" : "Generate"}
+              <Button onClick={() => void handleGenerate()} disabled={busy || reportRunActive}>
+                {busy || reportRunActive ? "generating…" : "Generate"}
               </Button>
               <span className="text-xs text-[var(--color-muted-foreground)]">
                 {family === "stat"

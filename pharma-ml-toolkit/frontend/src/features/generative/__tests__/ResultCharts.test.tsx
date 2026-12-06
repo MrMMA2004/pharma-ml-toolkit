@@ -114,6 +114,7 @@ vi.mock("@/services/websocket/client", () => ({
         wsState.handler = null;
       };
     },
+    onStateChange: () => () => undefined,
   }),
 }));
 

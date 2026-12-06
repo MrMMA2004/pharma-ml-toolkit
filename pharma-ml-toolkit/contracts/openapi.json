@@ -4005,6 +4005,98 @@
         "title": "FactorSpecModel",
         "type": "object"
       },
+      "FeatureFrameRegisterRequest": {
+        "description": "R433, part26 Phase 6 \u2014 the retired playground's Feature factory\nover the dataset column, through the REAL 20-family engine\n(:func:`pharmaml.chem.features.compute_feature_frame`).\n\n``families`` names ENGINE families verbatim (the catalog's\n``ENGINE_FAMILIES`` vocabulary == ``FEATURE_FAMILIES``); unknown\nnames are the engine's own typed refusal, surfaced as a 422 with\nthe valid list.  The morgan knobs are the engine's global\n``FeatureConfig`` settings scoped to the Morgan-style families\n(its own docstring is the contract); the fixed-width families\n(torsion/pattern/layered/path-counts/estate/erg/shape_3d/rism)\nignore them by the engine's design.  ``n_conformers`` bounds the\nETKDG embedding for ``shape_3d`` only; ``n_jobs`` bounds the\nper-molecule batch loop (threads; RDKit releases the GIL).\n\nThe registered derived dataset carries every source column (the\ntarget included) plus the family-prefixed feature columns, with\nthe ``derived-feature-frame`` provenance block; rows the engine\ndropped (unparseable or per-molecule failure) ride the response's\n``rejected`` list \u2014 never silently discarded.",
+        "properties": {
+          "as_counts": {
+            "default": false,
+            "title": "As Counts",
+            "type": "boolean"
+          },
+          "column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Column"
+          },
+          "dataset_id": {
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "families": {
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Families",
+            "type": "array"
+          },
+          "include_chirality": {
+            "default": false,
+            "title": "Include Chirality",
+            "type": "boolean"
+          },
+          "mode": {
+            "default": "job",
+            "enum": [
+              "job",
+              "sync"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "morgan_bits": {
+            "default": 2048,
+            "exclusiveMinimum": 32.0,
+            "maximum": 16384.0,
+            "title": "Morgan Bits",
+            "type": "integer"
+          },
+          "morgan_radius": {
+            "default": 2,
+            "maximum": 6.0,
+            "minimum": 0.0,
+            "title": "Morgan Radius",
+            "type": "integer"
+          },
+          "n_conformers": {
+            "default": 3,
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "N Conformers",
+            "type": "integer"
+          },
+          "n_jobs": {
+            "default": 1,
+            "maximum": 32.0,
+            "minimum": 1.0,
+            "title": "N Jobs",
+            "type": "integer"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target"
+          }
+        },
+        "required": [
+          "dataset_id",
+          "families"
+        ],
+        "title": "FeatureFrameRegisterRequest",
+        "type": "object"
+      },
       "FeatureSelectionRequest": {
         "description": "part25 Phase 3 items 21-23 \u2014 POST /api/v1/ml/feature-selection.\n\nSupervised methods (``f_classif`` / ``mutual_info``) select INSIDE\neach CV fold (never on the full dataset); unsupervised methods\n(``variance`` / ``redundancy``) are legal without a target and\nnever claim predictive relevance.  ``k`` is validated, never\nclamped.",
         "properties": {
@@ -12586,6 +12678,50 @@
           }
         },
         "summary": "Descriptors",
+        "tags": [
+          "chemistry"
+        ]
+      }
+    },
+    "/api/v1/chemistry/feature-frames/register": {
+      "post": {
+        "description": "R433 \u2014 ``POST /api/v1/chemistry/feature-frames/register``.\n\nThe playground-parity lane: the exact-family feature frame over\none dataset SMILES column through the 20-family engine, registered\nas a derived dataset (the DS-3 twin for the feature-frame\nvocabulary). Unknown families are typed 422s carrying the engine's\nown valid-family list.",
+        "operationId": "feature_frames_register_api_v1_chemistry_feature_frames_register_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeatureFrameRegisterRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Feature Frames Register Api V1 Chemistry Feature Frames Register Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Feature Frames Register",
         "tags": [
           "chemistry"
         ]

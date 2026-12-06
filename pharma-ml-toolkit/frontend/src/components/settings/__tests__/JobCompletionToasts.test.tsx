@@ -27,6 +27,7 @@ vi.mock("@/services/websocket/client", () => ({
       listeners.add(cb);
       return unsubscribe;
     },
+    onStateChange: () => () => undefined,
   }),
 }));
 

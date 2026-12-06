@@ -78,6 +78,7 @@ vi.mock("@/services/jobs/client", () => ({
 vi.mock("@/services/websocket/client", () => ({
   getEventStream: () => ({
     subscribe: () => () => undefined,
+    onStateChange: () => () => undefined,
   }),
 }));
 

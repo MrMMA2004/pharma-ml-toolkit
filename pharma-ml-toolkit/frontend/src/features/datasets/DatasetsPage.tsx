@@ -32,6 +32,9 @@ import {
   chemistryApi,
   CHEMISTRY_MAX_SMILES,
   type DescriptorFrame,
+  FEATURE_FRAME_FAMILIES,
+  type FeatureFrameFamily,
+  type FeatureFrameReport,
   type FingerprintMatrix,
   type FramesFeaturization,
   type FramesRegisterReport,
@@ -39,6 +42,7 @@ import {
   type StandardizeRejectedRow,
   type StandardizeReport,
   parseDescriptorFrame,
+  parseFeatureFrameReport,
   parseFingerprintMatrix,
   parseFramesRegisterReport,
   parseStandardizeReport,
@@ -87,6 +91,10 @@ type ArtifactTableRequest = components["schemas"]["ArtifactTableRequest"];
 // (`POST /api/v1/visualization/table`; the generated types are the one
 // DTO source — no hand duplicate)
 type VisualizationTableRequest = components["schemas"]["VisualizationTableRequest"];
+
+/** The register lane's featurization modes (DS-3's two + the R433
+ * playground-parity feature-frame mode over the 20-family engine). */
+type RegisterFeaturization = FramesFeaturization | "feature-frame";
 
 /** `POST /api/v1/visualization/stat` — the stat + figure answer. */
 interface StatResponse {
@@ -556,8 +564,12 @@ export function DatasetsPage({
   const [computedDigestStatus, setComputedDigestStatus] = useState<string | null>(null);
 
   // stage 5: the DS-3 register lane (descriptors/fingerprints as a
-  // NEW derived dataset — the SMILES→features→model loop closed)
-  const [regFeaturization, setRegFeaturization] = useState<FramesFeaturization>("descriptors");
+  // NEW derived dataset — the SMILES→features→model loop closed) +
+  // the R433 feature-frame mode (the playground's 20 families over
+  // the same derived-registration lane)
+  const [regFeaturization, setRegFeaturization] = useState<RegisterFeaturization>("descriptors");
+  const [ffFamilies, setFfFamilies] = useState<readonly FeatureFrameFamily[]>(["ecfp"]);
+  const [ffReport, setFfReport] = useState<FeatureFrameReport | null>(null);
   const [regBusy, setRegBusy] = useState(false);
   const [regJobId, setRegJobId] = useState<string | null>(null);
   const [regError, setRegError] = useState<string | null>(null);
@@ -1272,7 +1284,8 @@ export function DatasetsPage({
 
   // stage 5 (DS-3): the register verb — the engine re-reads the
   // source column server-side (row-aligned), so the column pick (not
-  // the pulled display lane) arms the button
+  // the pulled display lane) arms the button. R433: the feature-frame
+  // mode rides the same lane over the 20-family engine.
   const handleRegisterFrames = useCallback(async () => {
     if (selectedId === null || smilesColumn === "" || regBusy) {
       return;
@@ -1280,7 +1293,30 @@ export function DatasetsPage({
     setRegBusy(true);
     setRegError(null);
     setRegReport(null);
+    setFfReport(null);
     try {
+      if (regFeaturization === "feature-frame") {
+        if (ffFamilies.length === 0) {
+          setRegError("pick at least one feature family first");
+          return;
+        }
+        const response = await chemistryApi.registerFeatureFrames(selectedId, {
+          column: smilesColumn,
+          families: ffFamilies,
+          morganRadius: radius,
+          morganBits: nBits,
+          asCounts,
+          includeChirality,
+          nConformers: 3,
+          nJobs: 1,
+          target: null,
+          mode: "job",
+        });
+        if (response.mode === "job") {
+          setRegJobId(response.job.job_id);
+        }
+        return;
+      }
       const response = await chemistryApi.registerFrames(selectedId, {
         column: smilesColumn,
         featurization: regFeaturization,
@@ -1301,19 +1337,23 @@ export function DatasetsPage({
     } finally {
       setRegBusy(false);
     }
-  }, [selectedId, smilesColumn, regFeaturization, descriptorSet, fpKind, radius, nBits, asCounts, includeChirality, regBusy]);
+  }, [selectedId, smilesColumn, regFeaturization, ffFamilies, descriptorSet, fpKind, radius, nBits, asCounts, includeChirality, regBusy]);
 
   const handleRegisterFramesResult = useCallback(
     (result: unknown) => {
       try {
-        setRegReport(parseFramesRegisterReport(result, "frames/register"));
+        if (regFeaturization === "feature-frame") {
+          setFfReport(parseFeatureFrameReport(result, "feature-frames/register"));
+        } else {
+          setRegReport(parseFramesRegisterReport(result, "frames/register"));
+        }
       } catch (error) {
         setRegError(describeError(error));
         return;
       }
       void refreshRegistry();
     },
-    [refreshRegistry],
+    [regFeaturization, refreshRegistry],
   );
 
   // stage 6: the leakage-safe split (DS-1: strategy-aware when set)
@@ -2860,22 +2900,57 @@ export function DatasetsPage({
                   featurization
                   <select
                     value={regFeaturization}
-                    onChange={(event) => setRegFeaturization(event.target.value as FramesFeaturization)}
-                    className="mt-1 w-40 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+                    onChange={(event) => setRegFeaturization(event.target.value as RegisterFeaturization)}
+                    className="mt-1 w-56 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
                   >
                     <option value="descriptors">descriptors (the set picked above)</option>
                     <option value="fingerprints">fingerprints (the knobs picked above)</option>
+                    {/* R433 (part26 Phase 6): the playground's 20-family
+                        feature factory over the same derived lane */}
+                    <option value="feature-frame">feature-frame (the playground families)</option>
                   </select>
                 </label>
                 <Button
                   size="sm"
                   variant="outline"
-                  disabled={selectedId === null || smilesColumn === "" || regBusy || nBitsInvalid || radiusInvalid}
+                  disabled={selectedId === null || smilesColumn === "" || regBusy || nBitsInvalid || radiusInvalid || (regFeaturization === "feature-frame" && ffFamilies.length === 0)}
                   onClick={() => void handleRegisterFrames()}
                 >
                   {regBusy ? "Registering…" : "Register as derived dataset"}
                 </Button>
               </div>
+              {regFeaturization === "feature-frame" ? (
+                <div className="mt-3">
+                  <p className="text-xs text-[var(--color-muted-foreground)]">
+                    The retired playground&apos;s Feature factory: pick the exact
+                    engine families (the radius/bits/chirality knobs picked above
+                    ride the Morgan-style families; the fixed-width families
+                    ignore them). shape_3d and rism are EXPENSIVE per molecule.
+                  </p>
+                  <div className="mt-2 grid max-h-48 gap-1 overflow-y-auto rounded-md border border-[var(--color-border)] p-2 sm:grid-cols-2 lg:grid-cols-3">
+                    {FEATURE_FRAME_FAMILIES.map((family) => {
+                      const checked = ffFamilies.includes(family);
+                      return (
+                        <label key={family} className="flex items-center gap-2 text-xs text-[var(--color-foreground)]">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => {
+                              setFfFamilies((current) =>
+                                current.includes(family)
+                                  ? current.filter((f) => f !== family)
+                                  : [...current, family],
+                              );
+                            }}
+                            className="h-3.5 w-3.5"
+                          />
+                          {family}
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : null}
               <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
                 The engine re-reads the source column server-side (row-aligned)
                 and registers a NEW derived dataset: every source column (the
@@ -2888,6 +2963,46 @@ export function DatasetsPage({
               {regJobId !== null ? (
                 <div className="mt-3">
                   <JobRunCard jobId={regJobId} resultLabel="the registration report" onResult={handleRegisterFramesResult} />
+                </div>
+              ) : null}
+
+              {ffReport !== null ? (
+                <div className="mt-4 rounded-lg border border-[var(--color-border)] bg-[var(--color-muted)]/40 p-4">
+                  <p className="text-xs text-[var(--color-muted-foreground)]">
+                    {ffReport.counts.n_rows} rows → {ffReport.counts.n_kept} kept ·{" "}
+                    {ffReport.counts.n_rejected} rejected · {ffReport.counts.n_features}{" "}
+                    feature columns appended (feature-frame)
+                  </p>
+                  <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--color-muted-foreground)]">
+                    {Object.entries(ffReport.familiesColumns).map(([family, columns]) => (
+                      <li key={family}>{family}: {columns} columns</li>
+                    ))}
+                  </ul>
+                  <RejectedRowsTable rejected={ffReport.rejected} />
+                  <div className="mt-3 flex flex-wrap items-center gap-3">
+                    <span className="text-xs text-[var(--color-muted-foreground)]">
+                      derived dataset: {ffReport.dataset.name} ({ffReport.dataset.dataset_id}) ·{" "}
+                      {ffReport.dataset.shape[0]} × {ffReport.dataset.shape[1]} · provenance{" "}
+                      kind "derived-feature-frame" from{" "}
+                      {ffReport.source_dataset_id} — the source is untouched
+                    </span>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => void selectDataset(ffReport.dataset.dataset_id)}
+                    >
+                      Select the derived dataset
+                    </Button>
+                    {onNavigate !== undefined ? (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => onNavigate("machine-learning")}
+                      >
+                        Continue in Machine Learning
+                      </Button>
+                    ) : null}
+                  </div>
                 </div>
               ) : null}
 

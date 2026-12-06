@@ -18,6 +18,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { useJob } from "@/hooks/useJobTracking";
+import { useActiveManagedRun } from "@/hooks/useActiveRun";
 import { jobsApi } from "@/services/jobs/client";
 import { ApiError } from "@/services/api/client";
 import {
@@ -1548,6 +1549,13 @@ export function MDPage() {
   const [studyMode, setStudyMode] = useState<"job" | "sync">("job");
   const [studyTitle, setStudyTitle] = useState("MD study");
   const [studyJobId, setStudyJobId] = useState<string | null>(null);
+  // R433 (part26 Phase 2 / R11): the managed run's liveness guard —
+  // the Execute button stays disabled while the tracked job occupies
+  // the lane (busy covers only the local submission fetch); a terminal
+  // state re-enables a valid new run immediately
+  const { runActive: studyRunActive } = useActiveManagedRun(
+    studyMode === "job" ? studyJobId : null,
+  );
   const [studyBody, setStudyBody] = useState<StudyBodyView | null>(null);
   const [studyProgress, setStudyProgress] = useState<
     readonly JobProgressPayload[]
@@ -3385,8 +3393,8 @@ export function MDPage() {
           </CardHeader>
           <CardContent>
             <div className="flex flex-wrap items-center gap-2">
-              <Button onClick={() => void handleExecute()} disabled={busy}>
-                {busy ? "running…" : "Execute analysis"}
+              <Button onClick={() => void handleExecute()} disabled={busy || studyRunActive}>
+                {busy || studyRunActive ? "running…" : "Execute analysis"}
               </Button>
               <span className="text-xs text-[var(--color-muted-foreground)]">
                 {analysisKey === "trajectory-metrics"

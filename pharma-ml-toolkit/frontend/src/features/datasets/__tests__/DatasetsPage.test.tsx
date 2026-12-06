@@ -93,6 +93,7 @@ const chemistryMocks = vi.hoisted(() => ({
   fingerprints: vi.fn(),
   standardize: vi.fn(),
   registerFrames: vi.fn(),
+  registerFeatureFrames: vi.fn(),
 }));
 vi.mock("@/services/chemistry/client", async (importOriginal) => {
   // the real module keeps its types + parsers (the page narrows
@@ -107,6 +108,7 @@ vi.mock("@/services/chemistry/client", async (importOriginal) => {
       fingerprints: chemistryMocks.fingerprints,
       standardize: chemistryMocks.standardize,
       registerFrames: chemistryMocks.registerFrames,
+      registerFeatureFrames: chemistryMocks.registerFeatureFrames,
     },
   };
 });
@@ -220,6 +222,7 @@ beforeEach(() => {
   jobsMocks.result.mockReset();
   chemistryMocks.standardize.mockReset();
   chemistryMocks.registerFrames.mockReset();
+  chemistryMocks.registerFeatureFrames.mockReset();
   // part23 §2.1 — the compute-lane additions exercise these lanes
   chemistryMocks.descriptors.mockReset();
   chemistryMocks.fingerprints.mockReset();
@@ -1198,6 +1201,98 @@ describe("the Descriptor/Fingerprint register lane — DS-3's derived-dataset ac
     expect(
       screen.queryByRole("button", { name: "Continue in Machine Learning" }),
     ).toBeNull();
+  });
+
+  it("R433: the feature-frame mode — the playground families ride the register lane with the engine's own vocabulary, and the report renders the per-family columns", async () => {
+    jobState.snapshots["job-ff"] = {
+      view: {
+        state: "COMPLETED",
+        operation: "chemistry.feature-frames.register",
+        progress: 100,
+        stage: "done",
+        error: null,
+        result_ready: true,
+      },
+    };
+    datasetsMocks.list.mockResolvedValue({ datasets: [DATASET] });
+    datasetsMocks.view.mockResolvedValue(DATASET);
+    datasetsMocks.preview.mockResolvedValue(FRAME);
+    chemistryMocks.registerFeatureFrames.mockResolvedValueOnce({
+      mode: "job",
+      job: { job_id: "job-ff" },
+    });
+    jobsMocks.result.mockResolvedValueOnce({
+      result: {
+        source_dataset_id: "ds-1",
+        column: "smiles",
+        families: ["estate", "erg"],
+        families_columns: { estate: 79, erg: 315 },
+        counts: { n_rows: 8, n_kept: 7, n_rejected: 1, n_features: 394 },
+        rejected: [
+          { row: 1, input: "not-a-smiles", reason: "unparseable-or-computation-failure" },
+        ],
+        dataset: {
+          dataset_id: "ds-2-ff",
+          name: "solubility.csv (feature-frame)",
+          shape: [7, 396],
+          columns: ["smiles", "solubility"],
+          target: "solubility",
+        },
+      },
+    });
+
+    render(<DatasetsPage />);
+    await waitFor(() => {
+      expect(datasetsMocks.list).toHaveBeenCalledTimes(1);
+    });
+    await userEvent.click(await screen.findByText("solubility.csv"));
+    await waitFor(() => {
+      expect(datasetsMocks.view).toHaveBeenCalledWith("ds-1");
+    });
+
+    // switch to the feature-frame mode: the family checklist appears
+    await userEvent.selectOptions(
+      screen.getByRole("combobox", { name: "featurization" }),
+      "feature-frame",
+    );
+    // the default family (ecfp) rides along unless toggled off; add
+    // the two playground count families
+    await userEvent.click(screen.getByRole("checkbox", { name: "estate" }));
+    await userEvent.click(screen.getByRole("checkbox", { name: "erg" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Register as derived dataset" }),
+    );
+    await waitFor(() => {
+      expect(chemistryMocks.registerFeatureFrames).toHaveBeenCalledWith("ds-1", {
+        column: "smiles",
+        families: ["ecfp", "estate", "erg"],
+        morganRadius: 2,
+        morganBits: 2048,
+        asCounts: false,
+        includeChirality: false,
+        nConformers: 3,
+        nJobs: 1,
+        target: null,
+        mode: "job",
+      });
+    });
+
+    // the completed job relayed the report: the counts line, the
+    // per-family column counts, the derived identity
+    await waitFor(() => {
+      expect(jobsMocks.result).toHaveBeenCalledWith("job-ff");
+      expect(datasetsMocks.list).toHaveBeenCalledTimes(2);
+    });
+    expect(
+      await screen.findByText(
+        /8 rows → 7 kept · 1 rejected · 394 feature columns appended/,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText("estate: 79 columns")).toBeInTheDocument();
+    expect(screen.getByText("erg: 315 columns")).toBeInTheDocument();
+    expect(
+      screen.getByText(/kind "derived-feature-frame" from ds-1/),
+    ).toBeInTheDocument();
   });
 
   it("gates the run honestly: no selected dataset or column — no request", async () => {

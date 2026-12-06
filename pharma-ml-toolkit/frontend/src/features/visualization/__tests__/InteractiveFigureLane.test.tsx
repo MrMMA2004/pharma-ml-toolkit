@@ -107,7 +107,7 @@ vi.mock("@/services/jobs/client", () => ({
 }));
 
 vi.mock("@/services/websocket/client", () => ({
-  getEventStream: () => ({ subscribe: () => () => undefined }),
+  getEventStream: () => ({ subscribe: () => () => undefined, onStateChange: () => () => undefined }),
 }));
 
 // the plotly chunk is stubbed at the component boundary (the md/dl
