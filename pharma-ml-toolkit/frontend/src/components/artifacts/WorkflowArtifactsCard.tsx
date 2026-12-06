@@ -16,6 +16,16 @@
  * (`services/artifacts/download.ts`): fetch -> digest verification ->
  * the browser anchor or the Tauri save dialog — never status text
  * alone, and a digest mismatch REFUSES the save.
+ *
+ * R436 (part26 Phase 10 / R10) — the refresh-after-success rule: the
+ * card reloads itself (debounced) on every terminal-result event the
+ * session bus emits (`job.completed` / `result.ready`), so a finished
+ * calculation's new artifacts appear without a page remount; the
+ * manual Refresh button stays for the sync lanes (their artifacts
+ * already render in the calling lane's own result card — this card
+ * is the workflow's rollup).  When the event stream is unavailable
+ * (the startup handshake incomplete), the card degrades honestly:
+ * the manual Refresh only, never fabricated events.
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -39,6 +49,8 @@ import {
   saveArtifact,
   sanitizeArtifactFilename,
 } from "@/services/artifacts/download";
+import { getEventStream } from "@/services/websocket/client";
+import type { EventEnvelope } from "@/services/websocket/events";
 
 export interface WorkflowArtifactsCardProps {
   /** The owning workflow family (e.g. "ml", "docking", "md"). */
@@ -143,6 +155,48 @@ export function WorkflowArtifactsCard({
   useEffect(() => {
     void reload();
   }, [reload, refreshKey]);
+
+  // R436 (part26 Phase 10 / R10) — the refresh-after-success
+  // subscription: every terminal-result event on the session bus
+  // (job.completed / result.ready — the pair one finished job emits)
+  // schedules ONE debounced reload, so the rollup shows the finished
+  // calculation's new artifacts without a remount.  The stream is a
+  // guarded dependency: unavailable (the handshake incomplete, the
+  // test host) degrades to the manual Refresh only — never a
+  // fabricated event, never a crash.
+  useEffect(() => {
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let unsubscribe: (() => void) | null = null;
+    try {
+      const stream = getEventStream();
+      unsubscribe = stream.subscribe((envelope: EventEnvelope) => {
+        if (
+          envelope.event_type !== "job.completed" &&
+          envelope.event_type !== "result.ready"
+        ) {
+          return;
+        }
+        if (timer !== null) {
+          clearTimeout(timer);
+        }
+        timer = setTimeout(() => {
+          if (!cancelled) {
+            void reload();
+          }
+        }, 400);
+      });
+    } catch {
+      unsubscribe = null;
+    }
+    return () => {
+      cancelled = true;
+      if (timer !== null) {
+        clearTimeout(timer);
+      }
+      unsubscribe?.();
+    };
+  }, [reload]);
 
   const handleDownload = useCallback(async (artifact: ArtifactView) => {
     setStatuses((prev) => ({

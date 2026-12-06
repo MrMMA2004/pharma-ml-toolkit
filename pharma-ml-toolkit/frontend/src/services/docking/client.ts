@@ -1139,6 +1139,10 @@ export const dockingApi = {
       format,
       dpi: 150,
       filename: "docking-pose-affinity",
+      // R436 (part26 Phase 10 / R10) — the ownership tag: this figure
+      // belongs to the docking workflow's own result card (the
+      // `workflow="docking"` filter finds it), never the generic gallery
+      provenance: { workflow: "docking" },
     };
     const raw = (await api.post(
       "/api/v1/artifacts/figure",

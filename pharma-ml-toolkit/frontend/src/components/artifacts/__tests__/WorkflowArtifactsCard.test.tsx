@@ -58,9 +58,34 @@ vi.mock("@/services/artifacts/download", async (importOriginal) => {
   };
 });
 
+/**
+ * R436 (part26 Phase 10 / R10) — the event-stream mock: the card's
+ * refresh-after-success subscription rides `getEventStream().subscribe`;
+ * `available: false` reproduces the guarded degradation (the startup
+ * handshake incomplete — the card must survive it with the manual
+ * Refresh only).
+ */
+const streamMock = vi.hoisted(() => ({
+  available: true,
+  subscribe: vi.fn(),
+}));
+vi.mock("@/services/websocket/client", () => ({
+  getEventStream: () => {
+    if (!streamMock.available) {
+      throw new Error(
+        "the backend endpoint is not configured yet (the startup handshake has not completed)",
+      );
+    }
+    return { subscribe: streamMock.subscribe };
+  },
+}));
+
 beforeEach(() => {
   apiMock.list.mockReset();
   saveMock.mockReset();
+  streamMock.available = true;
+  streamMock.subscribe.mockReset();
+  streamMock.subscribe.mockReturnValue(() => undefined);
 });
 
 describe("the workflow result card", () => {
@@ -160,5 +185,92 @@ describe("the workflow result card", () => {
       run_id: "run-77",
       dataset_id: "ds-1",
     });
+  });
+
+  // R436 (part26 Phase 10 / R10) — the refresh-after-success rule
+
+  it("the Refresh button re-queries the registry (multiple runs stay visible)", async () => {
+    apiMock.list.mockResolvedValue([artifact]);
+    render(<WorkflowArtifactsCard workflow="ml" />);
+    await waitFor(() =>
+      expect(screen.getByText("ridge-report.pdf")).toBeInTheDocument(),
+    );
+    expect(apiMock.list).toHaveBeenCalledTimes(1);
+    await userEvent.click(
+      screen.getByRole("button", { name: "Refresh the workflow artifacts" }),
+    );
+    await waitFor(() => expect(apiMock.list).toHaveBeenCalledTimes(2));
+    expect(apiMock.list).toHaveBeenLastCalledWith({ workflow: "ml" });
+  });
+
+  it("a finished job's terminal events refresh the card (the debounced reload)", async () => {
+    const holder: { listener: ((envelope: unknown) => void) | null } = {
+      listener: null,
+    };
+    streamMock.subscribe.mockImplementation((fn: (envelope: unknown) => void) => {
+      holder.listener = fn;
+      return () => undefined;
+    });
+    const emit = (envelope: unknown) => {
+      holder.listener?.(envelope);
+    };
+    apiMock.list.mockResolvedValue([artifact]);
+    render(<WorkflowArtifactsCard workflow="ml" />);
+    await waitFor(() =>
+      expect(screen.getByText("ridge-report.pdf")).toBeInTheDocument(),
+    );
+    expect(apiMock.list).toHaveBeenCalledTimes(1);
+    expect(holder.listener).not.toBeNull();
+
+    // the pair one finished job emits — the debounce coalesces both
+    // into ONE reload
+    emit({
+      event_id: "e-1",
+      sequence: 7,
+      job_id: "job-9",
+      event_type: "job.completed",
+      timestamp: "2026-12-06T12:00:00Z",
+      payload: { progress: 100 },
+    });
+    emit({
+      event_id: "e-2",
+      sequence: 8,
+      job_id: "job-9",
+      event_type: "result.ready",
+      timestamp: "2026-12-06T12:00:01Z",
+      payload: {},
+    });
+    await waitFor(
+      () => expect(apiMock.list).toHaveBeenCalledTimes(2),
+      { timeout: 2500 },
+    );
+
+    // a non-terminal event never triggers a reload
+    emit({
+      event_id: "e-3",
+      sequence: 9,
+      job_id: "job-10",
+      event_type: "job.progress",
+      timestamp: "2026-12-06T12:00:02Z",
+      payload: { progress: 40 },
+    });
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    expect(apiMock.list).toHaveBeenCalledTimes(2);
+  });
+
+  it("an unavailable event stream degrades honestly — the card survives with the manual Refresh", async () => {
+    streamMock.available = false;
+    apiMock.list.mockResolvedValue([artifact]);
+    render(<WorkflowArtifactsCard workflow="ml" />);
+    // the initial query fired and the row rendered — no crash
+    await waitFor(() =>
+      expect(screen.getByText("ridge-report.pdf")).toBeInTheDocument(),
+    );
+    expect(apiMock.list).toHaveBeenCalledTimes(1);
+    // and the manual Refresh still works
+    await userEvent.click(
+      screen.getByRole("button", { name: "Refresh the workflow artifacts" }),
+    );
+    await waitFor(() => expect(apiMock.list).toHaveBeenCalledTimes(2));
   });
 });

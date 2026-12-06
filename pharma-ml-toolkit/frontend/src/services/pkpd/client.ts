@@ -902,6 +902,10 @@ export const pkpdApi = {
       format: options.format,
       dpi: 150,
       filename: options.filename,
+      // R436 (part26 Phase 10 / R10) — the ownership tag: this figure
+      // belongs to the PK/PD workflow's own result card (the
+      // `workflow="pkpd"` filter finds it), never the generic gallery
+      provenance: { workflow: "pkpd" },
     };
     const raw = (await api.post(
       "/api/v1/artifacts/figure",
@@ -947,6 +951,10 @@ export const pkpdApi = {
       format: options.format,
       dpi: 150,
       filename: options.filename,
+      // R436 (part26 Phase 10 / R10) — the ownership tag: this figure
+      // belongs to the PK/PD workflow's own result card (the
+      // `workflow="pkpd"` filter finds it), never the generic gallery
+      provenance: { workflow: "pkpd" },
     };
     const raw = (await api.post(
       "/api/v1/artifacts/figure",

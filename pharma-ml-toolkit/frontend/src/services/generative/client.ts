@@ -810,6 +810,11 @@ export const generativeApi = {
       format,
       dpi: 150,
       filename: "generative-prior-loss",
+      // R436 (part26 Phase 10 / R10) — the ownership tag: this figure
+      // belongs to the generative workflow's own result card (the
+      // `workflow="generative"` filter finds it), never the generic
+      // gallery
+      provenance: { workflow: "generative" },
     };
     const raw = (await api.post(
       "/api/v1/artifacts/figure",
@@ -859,6 +864,10 @@ export const generativeApi = {
       format,
       dpi: 150,
       filename: "generative-ranked-scores",
+      // R436 (part26 Phase 10 / R10) — the ownership tag (the
+      // generative workflow's own result card, never the generic
+      // gallery)
+      provenance: { workflow: "generative" },
     };
     const raw = (await api.post(
       "/api/v1/artifacts/figure",

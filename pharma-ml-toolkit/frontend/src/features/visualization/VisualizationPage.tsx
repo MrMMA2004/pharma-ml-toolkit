@@ -62,6 +62,12 @@ import {
  * their own workspaces (the chemistry figures in Datasets, the
  * PK/PD figures in PK/PD, the MD .xvg series in MD), so no
  * scientific figure is duplicated across unrelated workspaces.
+ * R436 (part26 Phase 10 / R19) — the comparison-only rule: the
+ * generic surface's cross-workflow lane compares ONLY artifacts
+ * from at least TWO distinct workflow IDs; a single workflow's
+ * figures are refused with the explanation (they render under
+ * their producing workflow's own result cards), and no unowned
+ * artifact is ever silently classified as cross-workflow.
  * What remains is the general-purpose lane: the statplots family
  * (general dataset exploration: box / histogram / ecdf /
  * regression + the VIZ-2 matrix kinds), the VIZ-5 user-created
@@ -247,6 +253,90 @@ function describeError(error: unknown): string {
     return `HTTP ${error.status}`;
   }
   return error instanceof Error ? error.message : String(error);
+}
+
+/**
+ * R436 (part26 Phase 10 / R19) — the honest provenance/meta reads the
+ * comparison-only lane rides: a field surfaces only when the payload
+ * actually carries a non-empty string for it; anything else is `null`
+ * and rendered as “not stated”, never fabricated.
+ */
+function provenanceString(
+  source: Readonly<Record<string, unknown>>,
+  key: string,
+): string | null {
+  const value = source[key];
+  return typeof value === "string" && value.trim().length > 0 ? value : null;
+}
+
+/** The producing workflow of an artifact (`null` = unowned). */
+function artifactWorkflow(artifact: ArtifactView): string | null {
+  return provenanceString(artifact.provenance, "workflow");
+}
+
+/** The run/job reference an artifact carries (`null` = not stated). */
+function artifactRunId(artifact: ArtifactView): string | null {
+  return (
+    provenanceString(artifact.provenance, "run_id") ??
+    provenanceString(artifact.provenance, "job_id")
+  );
+}
+
+/** The figure family an artifact's meta names (`null` = not stated). */
+function artifactFamily(artifact: ArtifactView): string | null {
+  return provenanceString(artifact.meta, "family");
+}
+
+/** The units an artifact's meta states (`null` = not stated). */
+function artifactUnits(artifact: ArtifactView): string | null {
+  return (
+    provenanceString(artifact.meta, "units") ??
+    provenanceString(artifact.meta, "unit")
+  );
+}
+
+/**
+ * The metric/units compatibility verdict across a comparison set —
+ * honest by construction: same kind = format-compatible; the same
+ * stated family / units strengthen it; different kinds carry an
+ * explicit “no metric comparability implied” note (the cards are
+ * provenance, never a fabricated equivalence).
+ */
+function comparisonVerdict(
+  rows: readonly ArtifactView[],
+): { verdict: string; compatible: boolean } {
+  const kinds = [...new Set(rows.map((row) => row.kind))];
+  if (kinds.length > 1) {
+    return {
+      verdict: `different artifact kinds (${kinds.join(", ")}) — no metric comparability is implied; the cards sit side by side for provenance only`,
+      compatible: false,
+    };
+  }
+  const families = rows.map((row) => artifactFamily(row));
+  const familiesNamed = families.every((value) => value !== null);
+  const units = [
+    ...new Set(
+      rows
+        .map((row) => artifactUnits(row))
+        .filter((value): value is string => value !== null),
+    ),
+  ];
+  const parts: string[] = [
+    `same artifact kind (${kinds[0]}) — format-compatible side by side`,
+  ];
+  if (familiesNamed && new Set(families).size === 1) {
+    parts.push(`the same figure family (${families[0]})`);
+  } else if (familiesNamed) {
+    parts.push(
+      `different figure families (${families.join(", ")}) — compare only like with like`,
+    );
+  }
+  if (units.length === 1) {
+    parts.push(`units: ${units[0]}`);
+  } else if (units.length > 1) {
+    parts.push(`units differ across the set (${units.join(" vs ")})`);
+  }
+  return { verdict: parts.join(" · "), compatible: true };
 }
 
 function ErrorBanner({ message }: { message: string }) {
@@ -698,6 +788,29 @@ export function VisualizationPage() {
   const [workflowSummary, setWorkflowSummary] = useState<
     readonly WorkflowSummaryRow[]
   >([]);
+  // R436 (part26 Phase 10 / R19) — the comparison-only lane's state:
+  // the selected workflows (each a distinct producing workflow ID),
+  // that workflow's own registry rows (the bounded `list({workflow})`
+  // pull), the one artifact picked per workflow, and the refusal /
+  // comparison verdicts. The generic surface NEVER renders a single
+  // workflow's figures as its own gallery — it only compares across
+  // ≥2 distinct workflow IDs and refuses anything less, with the
+  // explanation.
+  const [compareWorkflows, setCompareWorkflows] = useState<readonly string[]>(
+    [],
+  );
+  const [compareRows, setCompareRows] = useState<
+    Readonly<Record<string, readonly ArtifactView[]>>
+  >({});
+  const [comparePicks, setComparePicks] = useState<
+    Readonly<Record<string, string>>
+  >({});
+  const [compareBusy, setCompareBusy] = useState(false);
+  const [compareError, setCompareError] = useState<string | null>(null);
+  const [compareRefusal, setCompareRefusal] = useState<string | null>(null);
+  const [compareView, setCompareView] = useState<readonly ArtifactView[] | null>(
+    null,
+  );
   const [selectedArtifact, setSelectedArtifact] = useState<ArtifactView | null>(null);
   const [selectedDigest, setSelectedDigest] = useState<string | null>(null);
   // part17 §3.2 (the G1 lane) — the view/delete consumers the
@@ -830,6 +943,85 @@ export function VisualizationPage() {
   useEffect(() => {
     refreshRegistry();
   }, [refreshRegistry]);
+
+  // R436 (part26 Phase 10 / R19) — the comparison-only lane's three
+  // handlers. `toggleCompareWorkflow` selects/deselects ONE producing
+  // workflow (the bounded per-workflow pull rides the SAME typed
+  // `artifactsApi.list` lane, the `workflow` filter part25 Phase 8
+  // added); a fetch failure deselects honestly and surfaces verbatim.
+  const toggleCompareWorkflow = useCallback(
+    (workflow: string) => {
+      setCompareError(null);
+      setCompareRefusal(null);
+      setCompareView(null);
+      if (compareWorkflows.includes(workflow)) {
+        setCompareWorkflows(
+          compareWorkflows.filter((item) => item !== workflow),
+        );
+        const nextPicks = { ...comparePicks };
+        delete nextPicks[workflow];
+        setComparePicks(nextPicks);
+        return;
+      }
+      setCompareWorkflows([...compareWorkflows, workflow]);
+      if (compareRows[workflow] === undefined) {
+        setCompareBusy(true);
+        artifactsApi
+          .list({ workflow, limit: 20 })
+          .then((rows) => {
+            setCompareRows((current) => ({ ...current, [workflow]: rows }));
+          })
+          .catch((error) => {
+            setCompareError(describeError(error));
+            setCompareWorkflows((current) =>
+              current.filter((item) => item !== workflow),
+            );
+          })
+          .finally(() => setCompareBusy(false));
+      }
+    },
+    [compareWorkflows, comparePicks, compareRows],
+  );
+
+  /** One artifact picked per selected workflow (the picker's select). */
+  const pickCompareArtifact = useCallback(
+    (workflow: string, artifactId: string) => {
+      setCompareRefusal(null);
+      setCompareView(null);
+      setComparePicks((current) => ({ ...current, [workflow]: artifactId }));
+    },
+    [],
+  );
+
+  /**
+   * The comparison gate itself: the picks resolve to their registry
+   * rows, and ONLY a set spanning ≥2 DISTINCT workflow IDs compares —
+   * anything less is refused with the explanation (a single
+   * workflow's figures render under their producing workflow's own
+   * result cards, never republished here as single-source cards).
+   */
+  const handleCrossWorkflowCompare = useCallback(() => {
+    const picks = compareWorkflows
+      .map(
+        (workflow) =>
+          (compareRows[workflow] ?? []).find(
+            (row) => row.artifact_id === comparePicks[workflow],
+          ) ?? null,
+      )
+      .filter((row): row is ArtifactView => row !== null);
+    const distinctWorkflows = new Set(
+      picks.map((row) => artifactWorkflow(row) ?? "unowned"),
+    );
+    if (picks.length < 2 || distinctWorkflows.size < 2) {
+      setCompareView(null);
+      setCompareRefusal(
+        "Comparison refused — the generic Visualization surface compares only ACROSS workflows: artifacts from at least TWO distinct workflow IDs are required. A single workflow's figures render under their producing workflow's own result cards; this rollup never republishes them as single-source cards.",
+      );
+      return;
+    }
+    setCompareRefusal(null);
+    setCompareView(picks);
+  }, [compareWorkflows, compareRows, comparePicks]);
 
   // stage 2: the catalog fetch (once, honestly)
   useEffect(() => {
@@ -2434,10 +2626,14 @@ export function VisualizationPage() {
           <CardHeader>
             <CardTitle className="text-base">Filter &amp; compare</CardTitle>
             <CardDescription>
-              The registry filter narrows the session&apos;s artifacts by
-              kind; the compare pane is honest — only the artifacts that
-              actually arrived, side by side, with the backend&apos;s own
-              sha256 promises.
+              This pane compares THIS page&apos;s own generated
+              (unowned) artifacts — the registry filter narrows the
+              session&apos;s unowned set by kind and the compare pane
+              is honest: only the artifacts that actually arrived,
+              side by side, with the backend&apos;s own sha256
+              promises. It is not the cross-workflow comparison —
+              stage 7 owns that lane (and its two-distinct-workflows
+              gate).
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -2516,12 +2712,17 @@ export function VisualizationPage() {
         </Card>
       </StageHeader>
 
-      {/* part25 Phase 8 — the cross-workflow comparison (the other
-          half of the generic surface's ownership rule) */}
+      {/* part25 Phase 8 + R436 (part26 Phase 10 / R19) — the
+          cross-workflow lane, COMPARISON-ONLY: the rollup inventories
+          every workflow's owned outputs, and the comparison below it
+          refuses any set that does not span at least TWO distinct
+          workflow IDs (single-workflow figures live under their
+          producing workflows' result cards — never republished here
+          as single-source cards). */}
       <StageHeader
         index={7}
         title="Cross-workflow"
-        hint="the rollup of every workflow's artifacts — the outputs this page does NOT own"
+        hint="the comparison-only rollup — ≥2 distinct workflow IDs or an honest refusal"
         icon={<Columns2 className="h-4 w-4 text-[var(--color-muted-foreground)]" />}
       >
         <Card>
@@ -2532,7 +2733,11 @@ export function VisualizationPage() {
               workflows&apos; result cards (the ML, deep-learning,
               docking and MD pages); this rollup compares them across
               families. Unowned artifacts (this page&apos;s own
-              outputs) roll up under &quot;unowned&quot;.
+              outputs) roll up under &quot;unowned&quot; and are never
+              classified as cross-workflow. The comparison requires
+              artifacts from at least TWO distinct workflow IDs —
+              select workflows in the table, pick one artifact each,
+              and compare.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -2555,34 +2760,246 @@ export function VisualizationPage() {
                       <th scope="col" className="py-2 pr-2 font-medium">Kinds</th>
                       <th scope="col" className="py-2 pr-2 font-medium">Bytes</th>
                       <th scope="col" className="py-2 pr-2 font-medium">Newest</th>
+                      <th scope="col" className="py-2 pr-2 font-medium">Compare</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {workflowSummary.map((row) => (
-                      <tr key={row.workflow ?? "unowned"} className="border-b">
-                        <td className="py-2 pr-2 font-mono">
-                          {row.workflow ?? "unowned (this page)"}
-                        </td>
-                        <td className="py-2 pr-2">{row.count}</td>
-                        <td className="py-2 pr-2">
-                          {Object.entries(row.kinds)
-                            .map(([kind, n]) => `${kind} ×${n}`)
-                            .join(", ")}
-                        </td>
-                        <td className="py-2 pr-2 whitespace-nowrap">
-                          {(row.total_bytes / 1024).toFixed(1)} KiB
-                        </td>
-                        <td className="py-2 pr-2 whitespace-nowrap">
-                          {row.newest_created_at === null
-                            ? "—"
-                            : row.newest_created_at.slice(0, 19).replace("T", " ")}
-                        </td>
-                      </tr>
-                    ))}
+                    {workflowSummary.map((row) => {
+                      const selectable = row.workflow !== null;
+                      const selected =
+                        selectable &&
+                        compareWorkflows.includes(row.workflow as string);
+                      return (
+                        <tr key={row.workflow ?? "unowned"} className="border-b">
+                          <td className="py-2 pr-2 font-mono">
+                            {row.workflow ?? "unowned (this page)"}
+                          </td>
+                          <td className="py-2 pr-2">{row.count}</td>
+                          <td className="py-2 pr-2">
+                            {Object.entries(row.kinds)
+                              .map(([kind, n]) => `${kind} ×${n}`)
+                              .join(", ")}
+                          </td>
+                          <td className="py-2 pr-2 whitespace-nowrap">
+                            {(row.total_bytes / 1024).toFixed(1)} KiB
+                          </td>
+                          <td className="py-2 pr-2 whitespace-nowrap">
+                            {row.newest_created_at === null
+                              ? "—"
+                              : row.newest_created_at.slice(0, 19).replace("T", " ")}
+                          </td>
+                          <td className="py-2 pr-2">
+                            {selectable ? (
+                              <Button
+                                size="sm"
+                                variant={selected ? "default" : "outline"}
+                                aria-pressed={selected}
+                                aria-label={`${selected ? "deselect" : "select"} the ${row.workflow} workflow for comparison`}
+                                onClick={() =>
+                                  toggleCompareWorkflow(row.workflow as string)
+                                }
+                              >
+                                {selected ? "Selected" : "Select"}
+                              </Button>
+                            ) : (
+                              <span className="text-[var(--color-muted-foreground)]">
+                                —
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
             )}
+            {compareError !== null ? (
+              <div className="mt-3">
+                <ErrorBanner message={compareError} />
+              </div>
+            ) : null}
+            {compareWorkflows.length > 0 ? (
+              <div className="mt-3">
+                <p className="text-xs font-semibold text-[var(--color-foreground)]">
+                  The comparison set — one artifact per selected workflow
+                </p>
+                <p className="mt-1 text-[11px] text-[var(--color-muted-foreground)]">
+                  the gate: {Object.keys(comparePicks).length} artifact(s)
+                  picked across {compareWorkflows.length} workflow(s) — the
+                  comparison requires artifacts from at least TWO distinct
+                  workflow IDs
+                </p>
+                <div className="mt-2 grid gap-3 md:grid-cols-2">
+                  {compareWorkflows.map((workflow) => {
+                    const rows = compareRows[workflow];
+                    const pick = comparePicks[workflow] ?? "";
+                    return (
+                      <div
+                        key={workflow}
+                        className="rounded-md border border-[var(--color-border)] p-3"
+                      >
+                        <p className="text-xs font-semibold font-mono text-[var(--color-foreground)]">
+                          {workflow}
+                        </p>
+                        {rows === undefined ? (
+                          <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
+                            {compareBusy
+                              ? "loading this workflow's artifacts…"
+                              : "no rows loaded (deselect and reselect to retry)"}
+                          </p>
+                        ) : rows.length === 0 ? (
+                          <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
+                            this workflow owns no registered artifacts yet —
+                            run a computation there and refresh
+                          </p>
+                        ) : (
+                          <label className="mt-2 block text-xs">
+                            <span className="text-[var(--color-muted-foreground)]">
+                              the artifact to compare
+                            </span>
+                            <select
+                              value={pick}
+                              aria-label={`the ${workflow} artifact to compare`}
+                              onChange={(event) =>
+                                pickCompareArtifact(
+                                  workflow,
+                                  event.target.value,
+                                )
+                              }
+                              className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-2 text-xs"
+                            >
+                              <option value="">— pick one —</option>
+                              {rows.map((row) => (
+                                <option
+                                  key={row.artifact_id}
+                                  value={row.artifact_id}
+                                >
+                                  {row.filename} ({row.kind})
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="mt-3">
+                  <Button onClick={handleCrossWorkflowCompare}>
+                    Compare across workflows
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <p className="mt-3 text-xs text-[var(--color-muted-foreground)]">
+                select one or more workflows in the table above to build a
+                comparison set — the comparison itself needs at least two
+                distinct workflow IDs
+              </p>
+            )}
+            {compareRefusal !== null ? (
+              <div
+                role="alert"
+                className="mt-3 rounded-md border border-[var(--color-destructive)] bg-[var(--color-destructive)]/10 px-3 py-2 text-sm text-[var(--color-foreground)]"
+              >
+                {compareRefusal}
+              </div>
+            ) : null}
+            {compareView !== null ? (
+              <div className="mt-3">
+                <p className="text-xs font-semibold text-[var(--color-foreground)]">
+                  The comparison — {compareView.length} artifacts across{" "}
+                  {
+                    new Set(
+                      compareView.map(
+                        (row) => artifactWorkflow(row) ?? "unowned",
+                      ),
+                    ).size
+                  }{" "}
+                  workflows
+                </p>
+                <p className="mt-1 text-[11px] text-[var(--color-muted-foreground)]">
+                  {comparisonVerdict(compareView).verdict}
+                </p>
+                <div className="mt-2 grid gap-3 md:grid-cols-2">
+                  {compareView.map((row) => (
+                    <div
+                      key={row.artifact_id}
+                      className="rounded-md border border-[var(--color-border)] p-3"
+                    >
+                      <p className="text-xs font-semibold font-mono text-[var(--color-foreground)]">
+                        {artifactWorkflow(row) ?? "unowned"}
+                      </p>
+                      <table className="mt-2 w-full text-[11px]">
+                        <caption className="sr-only">
+                          The {row.filename} comparison record
+                        </caption>
+                        <tbody>
+                          <tr>
+                            <td className="py-0.5 pr-2 text-[var(--color-muted-foreground)]">source id</td>
+                            <td className="py-0.5 text-right font-mono">
+                              {row.artifact_id}
+                            </td>
+                          </tr>
+                          <tr>
+                            <td className="py-0.5 pr-2 text-[var(--color-muted-foreground)]">run id</td>
+                            <td className="py-0.5 text-right font-mono">
+                              {artifactRunId(row) ?? "not stated"}
+                            </td>
+                          </tr>
+                          <tr>
+                            <td className="py-0.5 pr-2 text-[var(--color-muted-foreground)]">kind</td>
+                            <td className="py-0.5 text-right">{row.kind}</td>
+                          </tr>
+                          <tr>
+                            <td className="py-0.5 pr-2 text-[var(--color-muted-foreground)]">filename</td>
+                            <td className="py-0.5 text-right break-all">
+                              {row.filename}
+                            </td>
+                          </tr>
+                          <tr>
+                            <td className="py-0.5 pr-2 text-[var(--color-muted-foreground)]">size</td>
+                            <td className="py-0.5 text-right">
+                              {(row.size_bytes / 1024).toFixed(1)} KiB
+                            </td>
+                          </tr>
+                          <tr>
+                            <td className="py-0.5 pr-2 text-[var(--color-muted-foreground)]">sha256</td>
+                            <td className="py-0.5 text-right font-mono">
+                              {row.sha256.slice(0, 16)}…
+                            </td>
+                          </tr>
+                          <tr>
+                            <td className="py-0.5 pr-2 text-[var(--color-muted-foreground)]">family</td>
+                            <td className="py-0.5 text-right">
+                              {artifactFamily(row) ?? "not stated"}
+                            </td>
+                          </tr>
+                          <tr>
+                            <td className="py-0.5 pr-2 text-[var(--color-muted-foreground)]">units</td>
+                            <td className="py-0.5 text-right">
+                              {artifactUnits(row) ?? "not stated"}
+                            </td>
+                          </tr>
+                          <tr>
+                            <td className="py-0.5 pr-2 text-[var(--color-muted-foreground)]">created</td>
+                            <td className="py-0.5 text-right">
+                              {row.created_at.slice(0, 19).replace("T", " ")}
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+                      <div className="mt-2">
+                        <Button size="sm" variant="outline" onClick={() => void handleDownload(row)}>
+                          Download (digest-verified)
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : null}
           </CardContent>
         </Card>
       </StageHeader>

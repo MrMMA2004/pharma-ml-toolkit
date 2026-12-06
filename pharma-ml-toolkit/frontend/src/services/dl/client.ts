@@ -948,6 +948,10 @@ export const dlApi = {
       format: options.format,
       dpi: 150,
       filename: "dl-loss-curve",
+      // R436 (part26 Phase 10 / R10) — the ownership tag: this figure
+      // belongs to the deep-learning workflow's own result card (the
+      // `workflow="dl"` filter finds it), never the generic gallery
+      provenance: { workflow: "dl" },
     };
     const raw = (await api.post(
       "/api/v1/artifacts/figure",
