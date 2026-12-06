@@ -588,7 +588,7 @@ jobs:
               # documents), and the inherited TEMP/TMP still pointed at the
               # ADMIN's profile, where the fresh standard user has no create
               # rights: the uninstaller's own copy (and with it the whole purge)
-              # silently no-ops, the 300s wait times out, owned-home-gone=False
+              # silently no-ops, the 300s wait times out, the owned home survives (r431: the probe evidence keys renamed to exists-semantics)
               # with the child exit 0. TEMP/TMP join the rebuilt env and the
               # uninstaller now rides Start-Process -PassThru so its exit code,
               # duration and the temp-copy dir are RECORDED, never inferred.
@@ -644,9 +644,18 @@ jobs:
               $deadline = (Get-Date).AddSeconds(300)
               while ((Probe-Safe (Join-Path $root "pharmaml-studio.exe")) -and ((Get-Date) -lt $deadline)) { Start-Sleep -Seconds 5 }
               Start-Sleep -Seconds 10
-              "owned-home-gone=$(Probe-Safe $root)" | Add-Content $ResultPath
+              # THE R431 FIFTEENTH FIND (ride 14's root-after evidence): the
+              # old keys recorded Test-Path (True = the home STILL EXISTS)
+              # under the name "owned-home-gone" while the verdict check
+              # demanded "gone=True" -- exactly inverted, so a genuinely
+              # successful purge (Test-Path=False) ALWAYS failed the leg.
+              # Ride 14 proved the purge WORKS (root-after: "Cannot find
+              # path ... because it does not exist") -- the keys renamed to
+              # the self-evident exists-semantics, the check inverted to
+              # leg B's own correct form (exists = failure).
+              "owned-home-exists=$(Probe-Safe $root)" | Add-Content $ResultPath
               ("root-after=" + $(try { ((Get-ChildItem -LiteralPath $root -Force -ErrorAction Stop | Select-Object -First 8 | ForEach-Object Name) -join ",") } catch { "gone-or-denied:" + $_.Exception.Message })) | Add-Content $ResultPath
-              "pharmaml-home-gone=$(Probe-Safe (Join-Path $env:USERPROFILE '.pharmaml'))" | Add-Content $ResultPath
+              "pharmaml-home-exists=$(Probe-Safe (Join-Path $env:USERPROFILE '.pharmaml'))" | Add-Content $ResultPath
               "profile=$env:USERPROFILE" | Add-Content $ResultPath
               exit 0
               } catch {
@@ -700,8 +709,10 @@ jobs:
               exit 1 }
             $g = @(Get-Content $resultPath -ErrorAction SilentlyContinue)
             $g | ForEach-Object { Write-Evidence "legG-unicode.txt" $_ }
-            if (-not ($g -contains "owned-home-gone=True")) { Write-Host "::error::leg G: the owned home under the Unicode-profile user was NOT purged"; exit 1 }
-            if (-not ($g -contains "pharmaml-home-gone=True")) { Write-Host "::error::leg G: the .pharmaml home under the Unicode-profile user was NOT purged"; exit 1 }
+            if ($g -contains "owned-home-exists=True") { Write-Host "::error::leg G: the owned home under the Unicode-profile user survived the purge (Test-Path still True)"; exit 1 }
+            if (-not ($g -contains "owned-home-exists=False")) { Write-Host "::error::leg G: the owned-home verdict line is missing (the evidence file may be truncated)"; exit 1 }
+            if ($g -contains "pharmaml-home-exists=True") { Write-Host "::error::leg G: the .pharmaml home under the Unicode-profile user survived the purge (Test-Path still True)"; exit 1 }
+            if (-not ($g -contains "pharmaml-home-exists=False")) { Write-Host "::error::leg G: the .pharmaml verdict line is missing (the evidence file may be truncated)"; exit 1 }
             if (-not (Test-Path (Join-Path $env:LOCALAPPDATA "PharmaML Studio\studio.db"))) { Write-Host "::error::leg G: the PRIMARY user's data was deleted by the alternate user's purge (cross-user!)"; exit 1 }
             Write-Evidence "legG-unicode.txt" "unicode-profile OK: the alternate user's owned homes purged; the primary user's data survived"
           } finally {
