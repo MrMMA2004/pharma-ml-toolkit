@@ -31,6 +31,7 @@ from pharmaml.viz.amr_plots import (
     amr_ml_roc_stats,
     antibiogram_stack_stats,
     ast_sir_matrix,
+    gene_phenotype_concordance_stats,
     genome_qc_stats,
     mic_distribution_stats,
     parse_score_rows,
@@ -38,6 +39,7 @@ from pharmaml.viz.amr_plots import (
     plot_amr_ml_roc,
     plot_antibiogram_stacked,
     plot_ast_sir_heatmap,
+    plot_gene_phenotype_concordance,
     plot_genome_qc,
     plot_mic_distribution,
     plot_resistance_prevalence,
@@ -457,3 +459,89 @@ class TestAmrMlRoc:
         )
         with pytest.raises(DataValidationError, match="single class"):
             amr_ml_roc_stats(rows)
+
+
+# ---------------------------------------------------------------------------
+# gene-phenotype-concordance (R22)
+# ---------------------------------------------------------------------------
+
+_BETA_LACTAM_DETAILS = (
+    {"gene_symbol": "blaTEM-1", "class_of_resistance": "BETA-LACTAM"},
+    {"gene_symbol": "blaOXA-1", "class_of_resistance": "BETA-LACTAM"},
+)
+
+
+def _by_isolate(interps):
+    out = {}
+    for interp in interps:
+        out.setdefault(interp.observation.isolate_id, []).append(interp)
+    return out
+
+
+class TestGenePhenotypeConcordance:
+    def test_known_answers_over_the_demo_cohort(self):
+        by_iso = _by_isolate(demo_interpretations())
+        stats = gene_phenotype_concordance_stats(
+            {"ISO-000001": ("blaTEM-1", "blaOXA-1")},
+            {"ISO-000001": _BETA_LACTAM_DETAILS},
+            by_iso,
+        )
+        # ISO-000001's demo cells are ciprofloxacin S (fluoroquinolone
+        # — no matching gene) and ceftriaxone S (third-generation
+        # cephalosporin beta-lactam — the BETA-LACTAM class matches),
+        # so the beta-lactam calls land exactly one
+        # gene-present/susceptible discordance and one
+        # concordant-susceptible pair.
+        assert stats.n_pairs == 2
+        assert stats.n_concordant == 1
+        assert stats.concordance_percent == 50.0
+        row = stats.rows[0]
+        assert (
+            row.n_concordant_resistant,
+            row.n_phenotype_r_no_gene,
+            row.n_gene_present_susceptible,
+            row.n_concordant_susceptible,
+        ) == (0, 0, 1, 1)
+        assert stats.ci_low <= 50.0 <= stats.ci_high
+        # the other demo isolates carry interpretations but no gene
+        # calls — excluded AND stated, never silently dropped
+        assert len(stats.phenotype_only_isolates) == 7
+        assert stats.genotype_only_isolates == ()
+        assert stats.call_sets_without_class == ()
+
+    def test_classless_call_sets_refused(self):
+        by_iso = _by_isolate(demo_interpretations())
+        with pytest.raises(DataValidationError, match="WITHOUT resistance classes"):
+            gene_phenotype_concordance_stats(
+                {"ISO-000001": ("blaTEM-1",)},
+                {"ISO-000001": (
+                    {"gene_symbol": "blaTEM-1", "class_of_resistance": ""},
+                )},
+                by_iso,
+            )
+
+    def test_empty_session_refused(self):
+        with pytest.raises(DataValidationError, match="BOTH"):
+            gene_phenotype_concordance_stats({}, {}, {})
+
+    def test_all_honest_cells_refused(self):
+        # ISO-000005's demo cells are both NO_BREAKPOINT — no pair
+        by_iso = _by_isolate(demo_interpretations())
+        with pytest.raises(DataValidationError, match="no genotype-phenotype pair"):
+            gene_phenotype_concordance_stats(
+                {"ISO-000005": ("blaTEM-1",)},
+                {"ISO-000005": _BETA_LACTAM_DETAILS},
+                {"ISO-000005": by_iso["ISO-000005"]},
+            )
+
+    def test_plot_registers_and_closes(self):
+        by_iso = _by_isolate(demo_interpretations())
+        fig = plot_gene_phenotype_concordance(
+            {"ISO-000001": ("blaTEM-1",)},
+            {"ISO-000001": _BETA_LACTAM_DETAILS},
+            {
+                "ISO-000001": by_iso["ISO-000001"],
+                "ISO-000005": by_iso["ISO-000005"],
+            },
+        )
+        close_figure(fig)

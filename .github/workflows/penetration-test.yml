@@ -1,11 +1,37 @@
 name: penetration-test
 
-# part17 \u00a74.4 (Round 356 P1) -- the application penetration-testing
-# program's CI lane: OWASP ZAP (Automation Framework) against an
-# ISOLATED, project-owned, ephemeral instance of the real backend.
+# part17 §4.4 (Round 356 P1) / part26 R18 Phase 16 (Round 437 rework)
+# -- the STAGED application penetration-testing program: OWASP ZAP
+# (Automation Framework) against an ISOLATED, project-owned, ephemeral
+# instance of the real backend.
 #
-# The standing rules this workflow is built to honor, verbatim from
-# the mandate:
+# FORENSICS (docs/QA/R437_PEN_TEST_CANCELLATION_FORENSICS.md): all
+# sixteen rides before this rework ended "cancelled" at the JOB
+# TIMEOUT -- never a manual cancel. Rides 4-7 died at the 30/60/75/
+# 120-minute budgets; rides 8-16 each at exactly 360 minutes (the
+# widest budget ever tried). The single-job active scan over the full
+# OpenAPI tree (229 endpoints x every active rule at maxRuleTime 1)
+# needs MORE than six runner-hours, so no budget makes one job of it
+# finish.
+#
+# THE FIX -- partition, never reduce (the threat-model justification
+# lives in the forensics doc §4): every active rule still exercises
+# every endpoint; the SAME coverage is split into nine bounded
+# route-family stages (packaging/security/zap-stages.json -- the
+# canonical table this matrix mirrors, drift-pinned by
+# TestZapStageArchitecture), each its own job with its own ephemeral
+# target, its own explicit budget, timestamped step markers and an
+# always-uploaded progress manifest, so a slow or timed-out stage is
+# VISIBLE, not a six-hour silent wait. A passive-baseline job (spider
+# + passive scan only) reaches a terminal report in minutes -- and a
+# passive scan is NOT a complete penetration test, never labelled as
+# one. The aggregate gate refuses to read a partial matrix as PASS:
+# a missing stage report is an explicit INCOMPLETE verdict, and the
+# coverage cross-check (every OpenAPI path matched by >= 1 stage
+# regex) runs before the severity gate.
+#
+# The standing rules this workflow honors, verbatim from the mandate
+# (unchanged by the staging):
 #   * the target is a disposable backend with seeded synthetic data,
 #     launched by tools/zap_target.py on 127.0.0.1 -- never the
 #     public production service, never arbitrary user-provided hosts;
@@ -24,18 +50,17 @@ name: penetration-test
 #   * ZAP Baseline (passive) is NOT a complete penetration test and is
 #     never reported as one.
 #
-# Severity policy (docs/QA/PENETRATION_TEST_PLAN.md \u00a75): the gate
-# fails on any non-suppressed Critical or High finding; suppressions
-# are documented with a justification and an expiry date in
+# Severity policy (docs/QA/PENETRATION_TEST_PLAN.md §5): the aggregate
+# gate fails on any non-suppressed Critical or High finding across the
+# UNION of the stage reports; suppressions are documented with a
+# justification and an expiry date in
 # pharma-ml-toolkit/packaging/security/zap-suppressions.json and an
 # expired entry is silently ignored (the finding comes back).
 #
 # PR-execution (the mandate's optional lane) is deliberately not
 # enabled: this repository works by direct pushes to main with no PR
-# lane, and the root CI's own push-trigger filter is the subject of
-# remediation-register finding F-356-02 -- adding a pull_request
-# trigger here would be the same billing-adjacent surface the register
-# records honestly instead.
+# lane, and adding a pull_request trigger here would be the same
+# billing-adjacent surface the remediation register records honestly.
 
 on:
   schedule:
@@ -52,23 +77,22 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  zap-api-scan:
-    name: ZAP API scan (isolated ephemeral target)
+  # ------------------------------------------------------------------
+  # Job 1 — the passive baseline: spider + passive scan only.  The
+  # fast lane with a terminal report (minutes, not hours).  NEVER a
+  # complete penetration test; its reports are labelled as baseline
+  # only and the aggregate gate names it separately.
+  # ------------------------------------------------------------------
+  passive-baseline:
+    name: Passive baseline (isolated ephemeral target)
     runs-on: ubuntu-latest
-    # r364 (the maiden decode, layer 4): the 30-minute budget died
-    # mid-scan -- the freeze-stack install (~10-13 min) + the target
-    # boot left ~17 min for a scan that needs 25-40 (the passive
-    # 2-minute wait + the active scan over the full OpenAPI tree at
-    # maxRuleTime 20). The scan IS the deliverable -- a rushed scan
-    # is a worse penetration test, so the budget widens to 60.
-    timeout-minutes: 360
+    # r437: the baseline is bounded and fast (install ~13 min + spider
+    # 10 + passive wait 2 + reports); 45 min is generous headroom
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: pharma-ml-toolkit
     env:
-      # the disposable target's fixed synthetic session token (part17
-      # \u00a74.4 "ephemeral test credentials" -- a literal that never
-      # existed as a real session on any machine)
       ZAP_TOKEN: zap-synthetic-session-token-fixed
       ZAP_PORT: "8737"
     steps:
@@ -89,19 +113,7 @@ jobs:
           python -m pip install --upgrade pip
           # The target is the REAL backend application (the same
           # create_app() the Tauri host ships) -- its import-time
-          # runtime stack is exactly the Windows freeze stack
-          # (packaging/windows/installer-requirements.txt), which
-          # already carries the api-lane pins (fastapi/uvicorn/
-          # python-multipart/websockets/httpx). The r364 maiden
-          # dispatch proved the previous core-plus-pins set
-          # under-specified in two layers: the form-data routes
-          # (datasets + repurposing) require python-multipart at
-          # route-definition time, and the chem routes require rdkit
-          # at import time -- the freeze stack carries both (the
-          # frozen sidecar's spec excludes the Qt stack and torch,
-          # and the API chain imports neither, which is why the
-          # Windows release runner's api/database gate runs green on
-          # exactly this stack).
+          # runtime stack is exactly the Windows freeze stack.
           python -m pip install -r packaging/windows/installer-requirements.txt
           python -m pip install --no-deps -e .
 
@@ -129,46 +141,36 @@ jobs:
           echo "target ready:"
           cat "$RUNNER_TEMP/zap-target.json"
 
-      - name: "ZAP scan (Automation Framework: openapi import, passive + controlled active)"
+      - name: "ZAP passive baseline (spider + passive scan — NOT a complete penetration test)"
         run: |
-          # --user host-uid:gid (r364, the maiden dispatch's third-layer
-          # find): the RUNNER_TEMP mount is owned by the runner's uid, but
-          # the zaproxy image runs as its own zapuser -- the mount came up
-          # read-only to ZAP and it died at startup with "The home path is
-          # not writable: /zap/wrk/". Running the container as the host
-          # uid:gid (ZAP's own documented CI pattern) makes the mounted
-          # workdir writable; -dir /zap/wrk keeps ZAP's home inside the
-          # same writable mount so nothing ever needs the image's own
-          # /zap home.
+          date -u +"baseline: config generation %FT%TZ"
+          python tools/zap_stage_config.py --passive \
+            --out "$RUNNER_TEMP/baseline.yaml"
+          date -u +"baseline: ZAP container start %FT%TZ"
           docker run --rm --network host \
             --user "$(id -u):$(id -g)" \
             -v "$RUNNER_TEMP:/zap/wrk:rw" \
             -v "$PWD/packaging/security:/zap/cfg:ro" \
             ghcr.io/zaproxy/zaproxy:stable \
             zap.sh -cmd -dir /zap/wrk \
-            -autofile /zap/cfg/zap-automation.yaml \
+            -autofile /zap/wrk/baseline.yaml \
             -config "replacer.add.rule(0).description=session-token" \
             -config "replacer.add.rule(0).enabled=true" \
             -config "replacer.add.rule(0).matchtype=REQ_HEADER" \
             -config "replacer.add.rule(0).matchregex=false" \
             -config "replacer.add.rule(0).matchstr=X-Session-Token" \
             -config "replacer.add.rule(0).replacement=$ZAP_TOKEN"
+          date -u +"baseline: ZAP container done %FT%TZ"
 
-      - name: Severity gate (fail on non-suppressed Critical/High)
-        run: |
-          python tools/zap_gate.py \
-            --report "$RUNNER_TEMP/zap-report.json" \
-            --suppress packaging/security/zap-suppressions.json
-
-      - name: Archive the ZAP reports and the target provenance
+      - name: Archive the baseline reports and the target provenance
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: zap-reports
+          name: zap-baseline
           path: |
-            ${{ runner.temp }}/zap-report.json
-            ${{ runner.temp }}/zap-report.html
-            ${{ runner.temp }}/zap-report.md
+            ${{ runner.temp }}/zap-baseline-report.json
+            ${{ runner.temp }}/zap-baseline-report.html
+            ${{ runner.temp }}/zap-baseline-report.md
             ${{ runner.temp }}/openapi.json
             ${{ runner.temp }}/zap-seed.json
             ${{ runner.temp }}/zap-target.json
@@ -179,3 +181,240 @@ jobs:
         run: |
           [ -n "$TARGET_PID" ] && kill "$TARGET_PID" 2>/dev/null || true
           exit 0
+
+  # ------------------------------------------------------------------
+  # Job 2 — the staged active scan: one route family per matrix job,
+  # every rule over every endpoint of its family (partition, never
+  # reduce).  fail-fast is FALSE by design (the r437 discoverability
+  # rule): one stage hitting its budget must not cancel the others --
+  # each stage's terminal state is visible independently.
+  # ------------------------------------------------------------------
+  active-stage:
+    name: "Active stage ${{ matrix.group }}"
+    runs-on: ubuntu-latest
+    # r437: ~13 min install + ~1 min boot + the stage's bounded scan.
+    # The full tree needed > 360 min for 229 endpoints (~94 s/endpoint);
+    # the largest stage carries 32 endpoints (~50 min), so 150 min is
+    # ~2.5x headroom for the slowest family.
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        # mirrors packaging/security/zap-stages.json exactly (the
+        # drift guard TestZapStageArchitecture::test_workflow_pins_
+        # the_staged_contract pins the agreement)
+        include:
+          - group: amr
+            include: "^/api/v1/amr(/.*)?$"
+          - group: docking-pkpd
+            include: "^/api/v1/(docking|pkpd)(/.*)?$"
+          - group: generative-dl
+            include: "^/api/v1/(generative|dl)(/.*)?$"
+          - group: datasets-db-runs
+            include: "^/api/v1/(datasets|database|runs)(/.*)?$"
+          - group: md-ml-semi
+            include: "^/api/v1/(md|ml|semi-supervised)(/.*)?$"
+          - group: viz-chem-artifacts
+            include: "^/api/v1/(visualization|chemistry|artifacts)(/.*)?$"
+          - group: workflow-dist-rsm
+            include: "^/api/v1/(workflow|distributions|rsm|model-evaluation|jobs)(/.*)?$"
+          - group: cleaning-sampling
+            include: "^/api/v1/(cleaning|sampling|samples|unsupervised|multiresponse|capabilities)(/.*)?$"
+          - group: misc-tail
+            include: "^/api/v1/(admet|algorithms|applicability-domain|audit|drugresponse|dta|glossary|health|multiobjective|pharmacogenomics|reinforce|repurposing|system)(/.*)?$"
+    defaults:
+      run:
+        working-directory: pharma-ml-toolkit
+    env:
+      ZAP_TOKEN: zap-synthetic-session-token-fixed
+      ZAP_PORT: "8737"
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            pharma-ml-toolkit/pyproject.toml
+            pharma-ml-toolkit/requirements.txt
+            pharma-ml-toolkit/packaging/windows/installer-requirements.txt
+
+      - name: Install the target stack
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r packaging/windows/installer-requirements.txt
+          python -m pip install --no-deps -e .
+
+      - name: Start the disposable seeded target
+        run: |
+          mkdir -p "$RUNNER_TEMP/zap-data"
+          python tools/zap_target.py \
+            --data-dir "$RUNNER_TEMP/zap-data" \
+            --openapi-out "$RUNNER_TEMP/openapi.json" \
+            --seed-report-out "$RUNNER_TEMP/zap-seed.json" \
+            --port "$ZAP_PORT" > "$RUNNER_TEMP/zap-target.json" &
+          TARGET_PID=$!
+          echo "TARGET_PID=$TARGET_PID" >> "$GITHUB_ENV"
+          for _ in $(seq 1 60); do
+            if [ -s "$RUNNER_TEMP/zap-target.json" ] && \
+               grep -q '"ready": true' "$RUNNER_TEMP/zap-target.json"; then
+              break
+            fi
+            sleep 1
+          done
+          if ! grep -q '"ready": true' "$RUNNER_TEMP/zap-target.json" 2>/dev/null; then
+            echo "the disposable target never became ready" >&2
+            exit 1
+          fi
+          echo "target ready:"
+          cat "$RUNNER_TEMP/zap-target.json"
+
+      - name: "Generate the stage config + the progress manifest (pre-scan, always uploaded)"
+        run: |
+          python tools/zap_stage_config.py \
+            --group "${{ matrix.group }}" \
+            --include '${{ matrix.include }}' \
+            --out "$RUNNER_TEMP/stage.yaml"
+          # the manifest is written BEFORE the scan so a timed-out
+          # stage's artifact names its budget and scope -- the
+          # cancellation-cause discoverability the sixteen cancelled
+          # rides never had
+          python - "$RUNNER_TEMP/stage-manifest.json" <<'PY'
+          import datetime, json, sys
+          json.dump(
+              {
+                  "group": "${{ matrix.group }}",
+                  "include": "${{ matrix.include }}",
+                  "job_timeout_minutes": 150,
+                  "max_rule_time": 1,
+                  "written_at": datetime.datetime.now(
+                      datetime.timezone.utc
+                  ).isoformat(),
+              },
+              open(sys.argv[1], "w"),
+              indent=2,
+          )
+          PY
+          date -u +"stage ${{ matrix.group }}: config generated at %FT%TZ"
+
+      - name: "ZAP active scan (this stage's route family only — every rule, every endpoint)"
+        run: |
+          date -u +"stage ${{ matrix.group }}: ZAP container start %FT%TZ"
+          docker run --rm --network host \
+            --user "$(id -u):$(id -g)" \
+            -v "$RUNNER_TEMP:/zap/wrk:rw" \
+            -v "$PWD/packaging/security:/zap/cfg:ro" \
+            ghcr.io/zaproxy/zaproxy:stable \
+            zap.sh -cmd -dir /zap/wrk \
+            -autofile /zap/wrk/stage.yaml \
+            -config "replacer.add.rule(0).description=session-token" \
+            -config "replacer.add.rule(0).enabled=true" \
+            -config "replacer.add.rule(0).matchtype=REQ_HEADER" \
+            -config "replacer.add.rule(0).matchregex=false" \
+            -config "replacer.add.rule(0).matchstr=X-Session-Token" \
+            -config "replacer.add.rule(0).replacement=$ZAP_TOKEN"
+          date -u +"stage ${{ matrix.group }}: ZAP container done %FT%TZ"
+
+      - name: Archive the stage reports, provenance and the progress manifest
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zap-stage-${{ matrix.group }}
+          path: |
+            ${{ runner.temp }}/zap-report-${{ matrix.group }}.json
+            ${{ runner.temp }}/zap-report-${{ matrix.group }}.html
+            ${{ runner.temp }}/zap-report-${{ matrix.group }}.md
+            ${{ runner.temp }}/openapi.json
+            ${{ runner.temp }}/zap-seed.json
+            ${{ runner.temp }}/zap-target.json
+            ${{ runner.temp }}/stage-manifest.json
+          if-no-files-found: warn
+
+      - name: Stop the disposable target
+        if: always()
+        run: |
+          [ -n "$TARGET_PID" ] && kill "$TARGET_PID" 2>/dev/null || true
+          exit 0
+
+  # ------------------------------------------------------------------
+  # Job 3 — the aggregate gate: completeness FIRST (every stage's
+  # terminal report present, else an explicit INCOMPLETE that fails
+  # the run -- a partial matrix is never a silent PASS), then the
+  # coverage cross-check (every OpenAPI path matched by >= 1 stage
+  # regex), then the severity gate over the UNION of the reports +
+  # the passive baseline.
+  # ------------------------------------------------------------------
+  aggregate-gate:
+    name: Aggregate gate (completeness + coverage + severity)
+    needs: [passive-baseline, active-stage]
+    # always(): a timed-out stage must still produce the honest
+    # INCOMPLETE verdict + the archive, not a skipped job
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: pharma-ml-toolkit
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Download every scan artifact
+        uses: actions/download-artifact@v4
+        with:
+          pattern: zap-*
+          path: ${{ runner.temp }}/zap-artifacts
+
+      - name: "Completeness + coverage + severity gate over the union"
+        run: |
+          set -euo pipefail
+          ART="$RUNNER_TEMP/zap-artifacts"
+          # ---- 1. completeness: every canonical stage present -------
+          EXPECTED=$(python -c "import json; print(' '.join(s['group'] for s in json.load(open('packaging/security/zap-stages.json'))['stages']))")
+          MISSING=""
+          for g in $EXPECTED; do
+            if [ ! -f "$ART/zap-stage-$g/zap-report-$g.json" ]; then
+              MISSING="$MISSING $g"
+            fi
+          done
+          if [ -n "$MISSING" ]; then
+            echo "::error::INCOMPLETE — no terminal report for stage(s):$MISSING"
+            echo "A timed-out or failed stage is never a silent PASS."
+            echo "Inspect the stage artifacts (stage-manifest.json names the"
+            echo "budget and scope) and the job log's timestamped markers."
+            exit 1
+          fi
+          if [ ! -f "$ART/zap-baseline/zap-baseline-report.json" ]; then
+            echo "::error::INCOMPLETE — the passive baseline report is missing"
+            exit 1
+          fi
+          echo "completeness: all stages terminal."
+          # ---- 2. coverage: the partition covers the contract -------
+          python tools/zap_stage_config.py \
+            --verify-coverage \
+            --openapi "$ART/zap-stage-amr/openapi.json" \
+            --stages-file packaging/security/zap-stages.json
+          # ---- 3. severity gate over the UNION (stages + baseline) --
+          ARGS=""
+          for g in $EXPECTED; do
+            ARGS="$ARGS --report $ART/zap-stage-$g/zap-report-$g.json"
+          done
+          ARGS="$ARGS --report $ART/zap-baseline/zap-baseline-report.json"
+          # shellcheck disable=SC2086
+          python tools/zap_gate.py $ARGS \
+            --suppress packaging/security/zap-suppressions.json \
+            | tee "$RUNNER_TEMP/zap-aggregate-verdict.txt"
+
+      - name: Archive the aggregate verdict
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zap-aggregate-verdict
+          path: ${{ runner.temp }}/zap-aggregate-verdict.txt
+          if-no-files-found: warn

@@ -98,12 +98,14 @@ from pharmaml.viz.amr_plots import (
     amr_ml_roc_stats,
     antibiogram_stack_stats,
     ast_sir_matrix,
+    gene_phenotype_concordance_stats,
     genome_qc_stats,
     mic_distribution_stats,
     parse_surveillance_rows,
     plot_amr_ml_roc,
     plot_antibiogram_stacked,
     plot_ast_sir_heatmap,
+    plot_gene_phenotype_concordance,
     plot_genome_qc,
     plot_mic_distribution,
     plot_resistance_prevalence,
@@ -141,6 +143,11 @@ class AmrSessionStore:
         #: report dict per accepted import, newest last.
         self.taxonomy_imports: list[dict] = []
         self.gene_calls: dict[str, tuple] = {}
+        #: the full imported call records (gene_symbol, class_of_resistance,
+        #: coverage, ...) kept BESIDE the symbol-only ``gene_calls`` display
+        #: lane — the R22 gene-phenotype-concordance figure matches on the
+        #: resistance class and must never guess one from a symbol.
+        self.gene_call_details: dict[str, tuple[dict, ...]] = {}
         self.ml_cohort: tuple[AMRCohortRow, ...] = ()
         self.ml_cohort_summary: dict = {}
         self.ml_runs: list[dict] = []
@@ -157,6 +164,7 @@ class AmrSessionStore:
         self.breakpoints = default_registry()
         self.interpretations.clear()
         self.gene_calls.clear()
+        self.gene_call_details.clear()
         self.ml_cohort = ()
         self.ml_cohort_summary = {}
         self.ml_runs = []
@@ -579,6 +587,9 @@ def import_genomics(body: GenomicsIn, request: Request) -> dict:
     store.gene_calls[body.isolate_id] = tuple(
         g.gene_symbol for g in result.gene_calls
     )
+    store.gene_call_details[body.isolate_id] = tuple(
+        g.as_dict() for g in result.gene_calls
+    )
     discordance = discordance_report(
         result.gene_calls,
         tuple(store.interpretations.get(body.isolate_id, ())),
@@ -792,14 +803,16 @@ def train_ml(body: MlTrainIn, request: Request) -> dict:
 # part26 R20 — the Bacteriology & AMR figure families (Phases 11 + 12)
 # ---------------------------------------------------------------------------
 
-#: The seven R20 figure families ``viz/amr_plots.py`` ships, served
+#: The eight R20+R22 figure families ``viz/amr_plots.py`` ships, served
 #: through the shared ``export_figure`` four-format stack + the
 #: artifact store (the DOCK-4 / R17 figure-family pattern).  Every
 #: interpretation-derived family draws the SESSION's accumulated
 #: interpretations; the surveillance family takes the import lane's
 #: records back (they are not session-stored); the ML family draws the
 #: latest run's exposed per-row evaluation scores — never a fabricated
-#: curve from the aggregate AUROC float.
+#: curve from the aggregate AUROC float; the concordance family joins
+#: the session's imported gene-call sets (with their resistance
+#: classes) against the called interpretations.
 AMR_FIGURE_FAMILIES: tuple[str, ...] = (
     "ast-heatmap",
     "mic-distribution",
@@ -808,6 +821,7 @@ AMR_FIGURE_FAMILIES: tuple[str, ...] = (
     "surveillance-trend",
     "genome-qc",
     "amr-ml-roc",
+    "gene-phenotype-concordance",
 )
 _AMR_FIGURE_EXTENSIONS = {
     "PNG": ".png", "SVG": ".svg", "TIFF": ".tiff", "JPEG": ".jpg",
@@ -820,15 +834,18 @@ _MAX_SURVEILLANCE_FIGURE_ROWS = 400
 
 
 class AmrFigureRequest(BaseModel):
-    """One AMR figure render across the seven R20 families.
+    """One AMR figure render across the eight R20+R22 families.
 
     The interpretation-derived families (ast-heatmap,
     mic-distribution, antibiogram-stacked, resistance-prevalence) and
     the session families (genome-qc over the validated uploads,
-    amr-ml-roc over the latest training run's score rows) read the
-    session store; only surveillance-trend takes explicit rows — the
-    surveillance import lane answers records without storing them, so
-    the client passes them back here.
+    amr-ml-roc over the latest training run's score rows,
+    gene-phenotype-concordance over the imported gene-call sets joined
+    to the called interpretations) read the session store; only
+    surveillance-trend takes explicit rows — the surveillance import
+    lane answers records without storing them, so the client passes
+    them back here.  The request body stays empty for every family
+    except surveillance-trend.
     """
 
     surveillance_rows: list[dict[str, Any]] | None = Field(
@@ -879,6 +896,13 @@ def _render_amr_figure(
         return plot_surveillance_trend(records, **title_kwargs)
     if family == "genome-qc":
         return plot_genome_qc(store.genome_uploads, **title_kwargs)
+    if family == "gene-phenotype-concordance":
+        return plot_gene_phenotype_concordance(
+            {k: v for k, v in store.gene_calls.items()},
+            {k: v for k, v in store.gene_call_details.items()},
+            {k: list(v) for k, v in store.interpretations.items()},
+            **title_kwargs,
+        )
     # amr-ml-roc — the latest run's exposed per-row evaluation scores
     if not store.ml_runs:
         raise DataValidationError(
@@ -915,6 +939,12 @@ def _amr_figure_meta(
         ).as_dict()
     if family == "genome-qc":
         return genome_qc_stats(store.genome_uploads).as_dict()
+    if family == "gene-phenotype-concordance":
+        return gene_phenotype_concordance_stats(
+            {k: v for k, v in store.gene_calls.items()},
+            {k: v for k, v in store.gene_call_details.items()},
+            {k: list(v) for k, v in store.interpretations.items()},
+        ).as_dict()
     if family == "amr-ml-roc":
         latest = store.ml_runs[-1] if store.ml_runs else {}
         return amr_ml_roc_stats(latest.get("score_rows") or []).as_dict()

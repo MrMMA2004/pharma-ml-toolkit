@@ -1,0 +1,28 @@
+{
+  "comment": [
+    "The staged ZAP active-scan partition (part26 R18 / Phase 16, Round 437).",
+    "The single-job full-tree scan died at the job timeout on all sixteen",
+    "rides before this table existed (the forensics: docs/QA/",
+    "R437_PEN_TEST_CANCELLATION_FORENSICS.md). The partition rule is",
+    "PARTITION, NEVER REDUCE: every active rule still exercises every",
+    "endpoint; only the per-job route-family scope is split so each stage",
+    "fits a bounded runner budget. The regex form (/.*)?$ matches the",
+    "family ROOT paths (/api/v1/amr et al.) exactly as well as their",
+    "children. The union of the include regexes is pinned against the",
+    "live OpenAPI contract by TestZapStageArchitecture::",
+    "test_stage_table_is_complete_over_the_live_contract, and the",
+    "workflow matrix is pinned to this same table by",
+    "TestZapStageArchitecture::test_workflow_pins_the_staged_contract."
+  ],
+  "stages": [
+    {"group": "amr", "include": "^/api/v1/amr(/.*)?$"},
+    {"group": "docking-pkpd", "include": "^/api/v1/(docking|pkpd)(/.*)?$"},
+    {"group": "generative-dl", "include": "^/api/v1/(generative|dl)(/.*)?$"},
+    {"group": "datasets-db-runs", "include": "^/api/v1/(datasets|database|runs)(/.*)?$"},
+    {"group": "md-ml-semi", "include": "^/api/v1/(md|ml|semi-supervised)(/.*)?$"},
+    {"group": "viz-chem-artifacts", "include": "^/api/v1/(visualization|chemistry|artifacts)(/.*)?$"},
+    {"group": "workflow-dist-rsm", "include": "^/api/v1/(workflow|distributions|rsm|model-evaluation|jobs)(/.*)?$"},
+    {"group": "cleaning-sampling", "include": "^/api/v1/(cleaning|sampling|samples|unsupervised|multiresponse|capabilities)(/.*)?$"},
+    {"group": "misc-tail", "include": "^/api/v1/(admet|algorithms|applicability-domain|audit|drugresponse|dta|glossary|health|multiobjective|pharmacogenomics|reinforce|repurposing|system)(/.*)?$"}
+  ]
+}

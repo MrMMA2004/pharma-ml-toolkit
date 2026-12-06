@@ -1,6 +1,6 @@
-"""The Bacteriology & AMR figure API tests — part26 R20 (API layer).
+"""The Bacteriology & AMR figure API tests — part26 R20+R22 (API layer).
 
-The seven R20 figure families over the session store, served through
+The eight R20+R22 figure families over the session store, served through
 the shared artifact lane.  Every meta assertion restates the
 hand-checkable demo-panel known answers (6 S / 0 I / 6 R /
 4 NO_BREAKPOINT over 16 cells; 8 exact MIC / 4 censored / 4 zone
@@ -262,6 +262,77 @@ def test_amr_ml_roc_refused_without_a_run(client):
     r = client.post("/api/v1/amr/figures/amr-ml-roc", json={})
     assert r.status_code == 422
     assert "no ML run" in r.json()["detail"]
+
+
+# ---------------------------------------------------------------------------
+# The R22 gene-phenotype-concordance family (the genomics x AST joint)
+# ---------------------------------------------------------------------------
+
+AMRFINDER_TSV = (
+    "## AMRFinderPlus version 4.0.3, database 2024-01-31.1\n"
+    "Protein identifier\tContig id\tStart\tStop\tStrand\tGene symbol\t"
+    "Sequence name\tElement type\tElement symbol\tClass\tSubclass\t"
+    "Method\tTarget length\tReference length\tCoverage\tIdentity\n"
+    "WP_000000001.1\tcontig_1\t1041\t1931\t+\tTEM-1\tTEM-1\tAMR\t"
+    "blaTEM-1\tBETA-LACTAM\tBETA-LACTAM\tEXACTX\t296\t296\t100.0\t100.0\n"
+)
+
+
+def test_concordance_refused_without_gene_calls(client):
+    _load_demo_session(client)
+    r = client.post("/api/v1/amr/figures/gene-phenotype-concordance", json={})
+    assert r.status_code == 422
+    assert "BOTH" in r.json()["detail"]
+
+
+def test_concordance_refused_on_the_empty_session(client):
+    r = client.post("/api/v1/amr/figures/gene-phenotype-concordance", json={})
+    assert r.status_code == 422
+
+
+def test_concordance_known_answers_over_the_demo_cohort(client):
+    _load_demo_session(client)
+    imp = client.post("/api/v1/amr/genomics/import", json={
+        "isolate_id": "ISO-000001",
+        "format": "amrfinder_tsv",
+        "text": AMRFINDER_TSV,
+    })
+    assert imp.status_code == 200, imp.text
+    body = _figure(client, "gene-phenotype-concordance")
+    artifact = body["artifact"]
+    assert artifact["filename"] == "amr-gene-phenotype-concordance.png"
+    assert artifact["meta"]["family"] == "gene-phenotype-concordance"
+    assert artifact["provenance"] == {"workflow": "bacteriology-amr"}
+    # the hand-checkable known answers: ISO-000001's demo cells are
+    # ciprofloxacin S (fluoroquinolone — no matching gene) and
+    # ceftriaxone S (third-generation cephalosporin beta-lactam — the
+    # imported BETA-LACTAM class matches), so exactly one
+    # gene-present/susceptible discordance and one
+    # concordant-susceptible pair
+    meta = artifact["meta"]
+    assert meta["n_pairs"] == 2
+    assert meta["n_concordant"] == 1
+    assert meta["concordance_percent"] == 50.0
+    row = meta["rows"][0]
+    assert row["isolate_id"] == "ISO-000001"
+    assert (
+        row["n_concordant_resistant"], row["n_phenotype_r_no_gene"],
+        row["n_gene_present_susceptible"],
+        row["n_concordant_susceptible"],
+    ) == (0, 0, 1, 1)
+    # the other seven demo isolates carry interpretations but no gene
+    # calls — stated, never dropped
+    assert meta["n_phenotype_only"] == 7
+    assert meta["phenotype_only_isolates"][0] == "ISO-000002"
+    assert meta["call_sets_without_class"] == []
+    assert meta["ci_low"] <= 50.0 <= meta["ci_high"]
+    _assert_digest_contract(client, artifact)
+
+
+def test_concordance_family_in_the_served_vocabulary(client):
+    r = client.post("/api/v1/amr/figures/not-a-family", json={})
+    assert r.status_code == 422
+    assert "gene-phenotype-concordance" in r.json()["detail"]
 
 
 # ---------------------------------------------------------------------------

@@ -882,3 +882,54 @@ deep-scan slot stands.
   unsupplied; the remaining part26 lanes (R05/R06/R10/R11/R12/R13/
   R14/R18/R19/R20/R22) queued in the matrix with their exact missing
   dimensions named.
+
+## Round 437 addendum — the R22 batch + the v1.2.296 release (2026-12-07)
+
+The owner's explicit "Release" authorization landed with this round's
+directive ("Continue MASTER_PROMPT part26 / Answer in English /
+**Release** / Push") — the standing no-release hold is lifted by its
+own terms. The release ships at the round's terminal.
+
+- **The batch (R22)**: the publication-chart gallery matrix
+  (`docs/QA/PUBLICATION_CHART_GALLERY_MATRIX_R437.md` — every
+  workflow's families inventoried against the part26 Phase 11 catalog
+  with the "available only when…" rules, the data-contract pins and
+  the four-format export lanes) + the gene-phenotype concordance
+  figure family (engine + stats companion + the eighth API family +
+  the genomics-stage client card + 11 new tests). Traceability: R22
+  **PASS (source + tests)** — part26 20/23 at source level.
+- **The carriers**: the eight in-tree version carriers bumped
+  atomically to 1.2.296 (VERSION, pyproject.toml, `__init__.py`,
+  tauri.conf.json, Cargo.toml, frontend/package.json, version.ts,
+  sbom.cdx.json); the contract re-exported (229 paths / 171 schemas —
+  description-only changes, shapes unchanged); the docs INDEX regen
+  (13 modules / 975 symbols); the census re-measured at the terminal
+  (the FEATURES viz/amr rows re-trueed: viz 23 files / 19,403 L).
+- **The release mechanics**: tag `v1.2.296` pushed →
+  `windows-release.yml` builds the tagged release on `windows-2022`
+  (NSIS EXE + WiX MSI) and publishes it with the tag — the same
+  pipeline the four prior releases rode; the version-carrier
+  validation step guards the mismatch class.
+- **The absorbed R18 batch**: the crashed concurrent interactive
+  session's in-flight staged pen-test rework found uncommitted at this
+  round's terminal and absorbed whole after verification (the forensics
+  doc + the nine-stage table + the three-job workflow + the config tool
+  + 10 source pins; the pen suite 77 green; the coverage verifier 0
+  uncovered over the 229-path contract; the sixteen rides re-checked
+  cancelled via the GitHub API this round — the executed dimension
+  stays NOT TESTED until a staged ride completes terminal).
+- **The gates**: the ten-chunk gate rc=0 ALL TEN LEGS at the final
+  tree; the frontend suite at the CI parameters green (+2 files of
+  tests since r436's 159 — the figures file + the comparison suite
+  ride unchanged); tsc rc=0; the connection audit 236 connected /
+  0 backend-only / 0 unclassified / 0 contract-gap / parity True;
+  the backend collection re-measured (the +5 amr-plot tests land in
+  the 10,048-class pin — trued below).
+- **Honest limits**: signing BLOCKED (the owner certificate stays
+  external — the installers ship unsigned as every prior release);
+  the pen-test ledger rides NOT TESTED (re-checked cancelled this
+  round via the GitHub API); the installed-app dimensions of
+  R05/R06/R13/R22 become exercisable with the shipped installers but
+  stay NOT TESTED until actually reproduced; the user's real inputs
+  remain unsupplied; the remaining part26 rows (R05 R06 R13 R18)
+  queue with the packaged dimensions named.

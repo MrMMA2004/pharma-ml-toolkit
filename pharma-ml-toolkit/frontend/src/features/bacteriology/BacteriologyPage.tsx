@@ -1040,6 +1040,36 @@ function GenomicsStage() {
         },
       }}
     />
+    {/* part26 R22 — the gene-phenotype-concordance figure family (the
+        genomics x AST joint lane; the visual companion of the
+        discordance report above.  The seed imports the demo AMRFinder
+        panel against the FIRST demo isolate — ISO-000001's demo cells
+        are ciprofloxacin S + ceftriaxone S, so the beta-lactam
+        blaTEM-1 call lands the hand-checkable gene-present/susceptible
+        discordance) */}
+    <AmrFiguresCard
+      cardTitle="Gene–phenotype concordance figure"
+      cardDescription={
+        "The gene-phenotype-concordance family joins this session's imported gene-call sets (their resistance classes) to the called AST interpretations through the import lane's coarse class matching — concordant and discordant pairs per isolate, the session concordance with its Wilson 95% CI, and every single-sided isolate stated, never dropped. Available only when at least one isolate carries BOTH an imported gene-call set and a called interpretation; anything else answers with the honest 422 — no fabricated panel."
+      }
+      families={["gene-phenotype-concordance"]}
+      seed={{
+        label: "Import the demo AMRFinder panel (first demo isolate)",
+        run: async () => {
+          await amrApi.loadDemoCohort();
+          const isolates = await amrApi.isolates();
+          const first = isolates[0];
+          if (!first) {
+            throw new Error("the demo cohort registered no isolates");
+          }
+          await amrApi.genomicsImport({
+            format: "amrfinder_tsv",
+            text: DEMO_AMRFINDER,
+            isolate_id: first.isolate_id,
+          });
+        },
+      }}
+    />
     </div>
   );
 }
@@ -1254,6 +1284,7 @@ const AMR_FIGURE_FAMILY_LABELS: Record<AmrFigureFamily, string> = {
   "surveillance-trend": "Surveillance trend",
   "genome-qc": "Genome QC",
   "amr-ml-roc": "AMR ML ROC / PR",
+  "gene-phenotype-concordance": "Gene–phenotype concordance",
 };
 
 /** The per-family honesty caption (rendered under the lane — what the
@@ -1273,6 +1304,8 @@ const AMR_FIGURE_FAMILY_CAPTIONS: Record<AmrFigureFamily, string> = {
     "the uploaded assemblies' QC — length, N50, GC, ambiguous bases (every retained record drawn)",
   "amr-ml-roc":
     "the ROC/PR curves from the latest training run's REAL per-row evaluation scores — never a fabricated curve from the aggregate AUROC",
+  "gene-phenotype-concordance":
+    "the genotype-phenotype concordance from the imported gene-call sets joined to the called interpretations (the import lane's coarse class matching — expert-review candidates, never auto-resolved; single-sided isolates stated, never dropped)",
 };
 
 /** The per-family headline from the artifact's stats companion (the
@@ -1316,6 +1349,12 @@ function amrFigureHeadline(
         )
         .join(" · ");
     }
+    case "gene-phenotype-concordance":
+      return `${n(meta["n_pairs"])} pairs · ${n(meta["n_concordant"])} concordant · ${
+        typeof meta["concordance_percent"] === "number"
+          ? `${(meta["concordance_percent"] as number).toFixed(1)}%`
+          : "—"
+      }`;
   }
 }
 

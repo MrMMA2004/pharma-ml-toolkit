@@ -120,7 +120,7 @@
         "type": "object"
       },
       "AmrFigureRequest": {
-        "description": "One AMR figure render across the seven R20 families.\n\nThe interpretation-derived families (ast-heatmap,\nmic-distribution, antibiogram-stacked, resistance-prevalence) and\nthe session families (genome-qc over the validated uploads,\namr-ml-roc over the latest training run's score rows) read the\nsession store; only surveillance-trend takes explicit rows \u2014 the\nsurveillance import lane answers records without storing them, so\nthe client passes them back here.",
+        "description": "One AMR figure render across the eight R20+R22 families.\n\nThe interpretation-derived families (ast-heatmap,\nmic-distribution, antibiogram-stacked, resistance-prevalence) and\nthe session families (genome-qc over the validated uploads,\namr-ml-roc over the latest training run's score rows,\ngene-phenotype-concordance over the imported gene-call sets joined\nto the called interpretations) read the session store; only\nsurveillance-trend takes explicit rows \u2014 the surveillance import\nlane answers records without storing them, so the client passes\nthem back here.  The request body stays empty for every family\nexcept surveillance-trend.",
         "properties": {
           "dpi": {
             "default": 150,

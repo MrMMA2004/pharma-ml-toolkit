@@ -28,7 +28,14 @@ R17 figure-family pattern):
 * **amr-ml-roc** — :func:`plot_amr_ml_roc`: the four-panel AMR ML
   evaluation figure (ROC, PR, calibration, score-by-class) drawn from
   the trainer's exposed PER-ROW evaluation scores — never a fabricated
-  curve from the aggregate AUROC float.
+  curve from the aggregate AUROC float;
+* **gene-phenotype-concordance** — :func:`plot_gene_phenotype_concordance`:
+  the genomics x AST joint figure (part26 R22) — per-isolate stacked
+  concordance/discordance bars joining the imported acquired-gene calls
+  with the called (S/I/R) interpretations through the SAME coarse
+  drug-class matching the genomics import lane's ``discordance_report``
+  uses, with visible pair denominators, a Wilson 95% CI on the session
+  concordance, and the single-sided isolates stated, never dropped.
 
 Every chart uses the shared colorblind-safe :data:`PALETTE`, states
 its denominators, and keeps the research boundary wording (demo
@@ -89,7 +96,7 @@ from __future__ import annotations
 
 import itertools
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -1408,6 +1415,338 @@ def plot_amr_ml_roc(
     return fig
 
 
+# ---------------------------------------------------------------------------
+# 8. gene-phenotype concordance — R22, the genomics x AST joint figure
+# ---------------------------------------------------------------------------
+
+#: The four pair categories' colorblind-safe fills, keyed to the
+#: module's S/R accents: concordant-resistant keeps the R red, the
+#: discordant phenotype-R/no-gene state keeps the I amber (an alert,
+#: not a call), the discordant gene-present/susceptible state takes the
+#: palette's violet (the genotype's own accent), and concordant-
+#: susceptible keeps the S teal.
+_CONCORDANCE_COLORS: dict[str, str] = {
+    "concordant_resistant": PALETTE[3],       # red-900  (the R accent)
+    "phenotype_r_no_gene": PALETTE[1],        # amber    (the alert)
+    "gene_present_susceptible": PALETTE[5],   # violet   (the genotype)
+    "concordant_susceptible": PALETTE[0],     # teal     (the S accent)
+}
+
+
+def _genotype_supported(
+    gene_classes: Sequence[str], antimicrobial: str,
+) -> bool:
+    """The genomics import lane's OWN coarse class matching.
+
+    Mirrors ``discordance_report`` exactly — the antimicrobial's drug
+    class is tokenized (>3-char tokens) and a gene call supports the
+    phenotype side when ANY token appears in the call's resistance
+    class.  Coarse by design: the concordance figure surfaces
+    expert-review candidates, it never auto-resolves (part24 Stage 7).
+    """
+    from pharmaml.amr.antibiotics import get_antimicrobial
+
+    agent = get_antimicrobial(antimicrobial)
+    drug_class = (
+        agent.drug_class.lower() if agent
+        else antimicrobial.lower()
+    )
+    class_tokens = [
+        tok for tok in drug_class.replace("-", " ").split()
+        if len(tok) > 3
+    ]
+    return any(
+        tok in (gcls or "").lower()
+        for gcls in gene_classes
+        for tok in class_tokens
+    )
+
+
+@dataclass(frozen=True)
+class IsolateConcordanceRow:
+    """One isolate's genotype-vs-phenotype pair accounting."""
+
+    isolate_id: str
+    #: the called (S/I/R) interpretations joined against a gene-call set
+    n_pairs: int
+    n_concordant_resistant: int
+    n_phenotype_r_no_gene: int
+    n_gene_present_susceptible: int
+    n_concordant_susceptible: int
+
+    @property
+    def n_concordant(self) -> int:
+        return (
+            self.n_concordant_resistant + self.n_concordant_susceptible
+        )
+
+    @property
+    def concordance_percent(self) -> float | None:
+        if not self.n_pairs:
+            return None
+        return 100.0 * self.n_concordant / self.n_pairs
+
+
+@dataclass(frozen=True)
+class GenePhenotypeConcordanceStats:
+    """The session-wide genotype-phenotype concordance accounting.
+
+    Single-sided isolates (a gene-call set without interpretations, or
+    interpretations without a gene-call set) are EXCLUDED from the
+    pair denominators AND stated — never silently dropped.
+    """
+
+    rows: tuple[IsolateConcordanceRow, ...]
+    n_pairs: int
+    n_concordant: int
+    concordance_percent: float
+    ci_low: float
+    ci_high: float
+    genotype_only_isolates: tuple[str, ...]
+    phenotype_only_isolates: tuple[str, ...]
+    #: honest-state AST cells (no breakpoint / not applicable / not
+    #: tested / insufficient data) excluded from the pair denominators
+    n_honest_excluded_cells: int
+    #: gene-call sets whose tool import carried no resistance class —
+    #: they cannot enter the class matching and are stated, never
+    #: silently treated as gene-absent
+    call_sets_without_class: tuple[str, ...]
+
+    def as_dict(self) -> dict:
+        return {
+            "n_pairs": self.n_pairs,
+            "n_concordant": self.n_concordant,
+            "concordance_percent": round(self.concordance_percent, 4),
+            "ci_low": round(self.ci_low, 4),
+            "ci_high": round(self.ci_high, 4),
+            "n_isolates_joined": len(self.rows),
+            "n_genotype_only": len(self.genotype_only_isolates),
+            "n_phenotype_only": len(self.phenotype_only_isolates),
+            "genotype_only_isolates": list(self.genotype_only_isolates),
+            "phenotype_only_isolates": list(self.phenotype_only_isolates),
+            "n_honest_excluded_cells": self.n_honest_excluded_cells,
+            "call_sets_without_class": list(self.call_sets_without_class),
+            "rows": [
+                {
+                    "isolate_id": r.isolate_id,
+                    "n_pairs": r.n_pairs,
+                    "n_concordant_resistant": r.n_concordant_resistant,
+                    "n_phenotype_r_no_gene": r.n_phenotype_r_no_gene,
+                    "n_gene_present_susceptible": (
+                        r.n_gene_present_susceptible
+                    ),
+                    "n_concordant_susceptible": r.n_concordant_susceptible,
+                }
+                for r in self.rows
+            ],
+        }
+
+
+def gene_phenotype_concordance_stats(
+    gene_calls: Mapping[str, Sequence[str]],
+    gene_details: Mapping[str, Sequence[Mapping[str, Any]]],
+    interpretations: Mapping[str, Sequence[ASTInterpretation]],
+) -> GenePhenotypeConcordanceStats:
+    """Join the imported acquired-gene calls with the called AST
+    interpretations — per isolate, through the import lane's coarse
+    class matching.
+
+    ``gene_calls`` maps isolate_id -> gene symbols (the session store's
+    display lane); ``gene_details`` maps isolate_id -> the imported
+    call records carrying ``class_of_resistance`` (the store keeps the
+    full calls beside the symbols precisely so this joint figure never
+    guesses a class).  The four pair categories, the session Wilson
+    95% CI and BOTH single-sided isolate lists ride the stats.
+
+    Raises :class:`DataValidationError` when NO isolate carries both
+    sides, or when every joined isolate's call set lacks class
+    information — the honest refusals, never a fabricated panel.
+    """
+    joined = [
+        iso for iso in gene_calls
+        if iso in interpretations and interpretations[iso]
+        and gene_calls[iso]
+    ]
+    without_class = tuple(
+        sorted(
+            iso for iso in joined
+            if not any(
+                str(rec.get("class_of_resistance") or "").strip()
+                for rec in gene_details.get(iso, ())
+            )
+        )
+    )
+    matchable = [iso for iso in joined if iso not in without_class]
+    genotype_only = tuple(sorted(
+        iso for iso in gene_calls
+        if gene_calls[iso] and iso not in interpretations
+    ))
+    phenotype_only = tuple(sorted(
+        iso for iso in interpretations
+        if interpretations[iso] and iso not in gene_calls
+    ))
+    if not matchable:
+        if joined and not matchable:
+            raise DataValidationError(
+                "every isolate with both sides carries a gene-call set "
+                "imported WITHOUT resistance classes — the concordance "
+                "figure never guesses a class (re-import via "
+                "/api/v1/amr/genomics/import)"
+            )
+        raise DataValidationError(
+            "no isolate in this session carries BOTH an imported "
+            "gene-call set AND a called AST interpretation — import "
+            "genomics via /api/v1/amr/genomics/import and interpret AST "
+            "cells first; the concordance figure has no fabricated "
+            "fallback"
+        )
+    rows: list[IsolateConcordanceRow] = []
+    n_pairs = n_concordant = honest_excluded = 0
+    for iso in sorted(matchable):
+        classes = [
+            str(rec.get("class_of_resistance") or "")
+            for rec in gene_details.get(iso, ())
+        ]
+        n_cr = n_pr = n_gps = n_cs = 0
+        for interp in interpretations[iso]:
+            if interp.category in _HONEST_CATEGORIES:
+                honest_excluded += 1
+                continue
+            supported = _genotype_supported(
+                classes, interp.observation.antimicrobial,
+            )
+            phenotype_r = interp.category in (
+                ASTCategory.R, ASTCategory.I,
+            )
+            if phenotype_r and supported:
+                n_cr += 1
+            elif phenotype_r:
+                n_pr += 1
+            elif supported:
+                n_gps += 1
+            else:
+                n_cs += 1
+        pairs = n_cr + n_pr + n_gps + n_cs
+        if not pairs:
+            continue
+        rows.append(IsolateConcordanceRow(
+            isolate_id=iso, n_pairs=pairs,
+            n_concordant_resistant=n_cr,
+            n_phenotype_r_no_gene=n_pr,
+            n_gene_present_susceptible=n_gps,
+            n_concordant_susceptible=n_cs,
+        ))
+        n_pairs += pairs
+        n_concordant += n_cr + n_cs
+    if not rows or not n_pairs:
+        raise DataValidationError(
+            "no genotype-phenotype pair exists — the joined isolates' "
+            "interpretations are all honest non-call states; the "
+            "concordance figure has no fabricated fallback"
+        )
+    lo, hi = _wilson_ci(n_concordant, n_pairs)
+    return GenePhenotypeConcordanceStats(
+        rows=tuple(rows),
+        n_pairs=n_pairs,
+        n_concordant=n_concordant,
+        concordance_percent=100.0 * n_concordant / n_pairs,
+        ci_low=100.0 * lo,
+        ci_high=100.0 * hi,
+        genotype_only_isolates=genotype_only,
+        phenotype_only_isolates=phenotype_only,
+        n_honest_excluded_cells=honest_excluded,
+        call_sets_without_class=without_class,
+    )
+
+
+def plot_gene_phenotype_concordance(
+    gene_calls: Mapping[str, Sequence[str]],
+    gene_details: Mapping[str, Sequence[Mapping[str, Any]]],
+    interpretations: Mapping[str, Sequence[ASTInterpretation]],
+    title: str = "Gene-phenotype concordance (coarse class matching)",
+) -> Any:
+    """Per-isolate stacked concordance bars with the session CI.
+
+    Four stacked segments per isolate (concordant-resistant /
+    phenotype-R-no-gene / gene-present-susceptible / concordant-
+    susceptible), the pair denominator under every bar, the session
+    concordance with its Wilson 95% CI in the header, and BOTH
+    single-sided isolate groups stated in the footnote — the honest
+    exclusions stay in the dark about nothing.
+    """
+    stats = gene_phenotype_concordance_stats(
+        gene_calls, gene_details, interpretations,
+    )
+    plotted = sorted(
+        stats.rows,
+        key=lambda r: (
+            -(r.concordance_percent or 0.0), r.isolate_id,
+        ),
+    )
+    fig, ax = new_figure(
+        figsize=(9.6, 0.72 * len(plotted) + 3.0),
+    )
+    ys = range(len(plotted))
+    categories = (
+        "concordant_resistant", "phenotype_r_no_gene",
+        "gene_present_susceptible", "concordant_susceptible",
+    )
+    labels = {
+        "concordant_resistant": "concordant — phenotype R/I, gene present",
+        "phenotype_r_no_gene": (
+            "discordant — phenotype R/I, no matching gene call"
+        ),
+        "gene_present_susceptible": (
+            "discordant — gene call present, phenotype S"
+        ),
+        "concordant_susceptible": "concordant — phenotype S, no gene call",
+    }
+    left = [0] * len(plotted)
+    for cat in categories:
+        widths = [
+            getattr(r, f"n_{cat}")
+            for r in plotted
+        ]
+        ax.barh(
+            list(ys), widths, left=left, height=0.55,
+            color=_CONCORDANCE_COLORS[cat],
+            label=labels[cat],
+        )
+        left = [l + w for l, w in zip(left, widths)]
+    for y, row in zip(ys, plotted):
+        ax.text(
+            row.n_pairs + 0.15, y,
+            f"n={row.n_pairs}, {row.concordance_percent:.0f}%",
+            va="center", fontsize=8,
+        )
+    ax.set_yticks(list(ys))
+    ax.set_yticklabels([r.isolate_id for r in plotted])
+    ax.invert_yaxis()
+    ax.set_xlim(0, max(r.n_pairs for r in plotted) * 1.35 + 1)
+    ax.set_xlabel("called AST interpretations joined to a gene-call set (n)")
+    ax.legend(fontsize=7.5, frameon=False, loc="lower right")
+    footnote = (
+        f"excluded, stated: {len(stats.genotype_only_isolates)} "
+        f"genotype-only ({', '.join(stats.genotype_only_isolates) or 'none'})"
+        f"; {len(stats.phenotype_only_isolates)} phenotype-only "
+        f"({', '.join(stats.phenotype_only_isolates) or 'none'})"
+        f"; {stats.n_honest_excluded_cells} honest-state cells"
+    )
+    if stats.call_sets_without_class:
+        footnote += (
+            f"; class-less call sets {', '.join(stats.call_sets_without_class)}"
+        )
+    ax.set_title(
+        f"{title}\nsession concordance {stats.concordance_percent:.1f}% "
+        f"(Wilson 95% CI {stats.ci_low:.1f}\u2013{stats.ci_high:.1f}), "
+        f"n={stats.n_pairs} pairs across {len(stats.rows)} isolates; "
+        f"{footnote}; {_RESEARCH_BOUNDARY_NOTE}",
+        fontsize=9,
+    )
+    fig.tight_layout()
+    return fig
+
+
 __all__ = [
     "AmrMlRocStats",
     "AntibiogramBar",
@@ -1427,11 +1766,13 @@ __all__ = [
     "ast_sir_matrix",
     "genome_qc_stats",
     "mic_distribution_stats",
+    "gene_phenotype_concordance_stats",
     "parse_score_rows",
     "parse_surveillance_rows",
     "plot_amr_ml_roc",
     "plot_antibiogram_stacked",
     "plot_ast_sir_heatmap",
+    "plot_gene_phenotype_concordance",
     "plot_genome_qc",
     "plot_mic_distribution",
     "plot_resistance_prevalence",

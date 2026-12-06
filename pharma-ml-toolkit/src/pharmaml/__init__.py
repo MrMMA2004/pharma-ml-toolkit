@@ -49,7 +49,7 @@ from pharmaml.exceptions import (
     UnitConversionError,
 )
 
-__version__ = "1.2.295"
+__version__ = "1.2.296"
 
 __all__ = [
     "DataValidationError",

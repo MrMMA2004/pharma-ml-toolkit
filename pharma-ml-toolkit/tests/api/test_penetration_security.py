@@ -936,3 +936,208 @@ class TestZapTargetTooling:
         verdict = gate_report(report, suppressed)
         assert verdict.exit_code == 1
         assert verdict.suppressed == 0
+
+
+class TestZapStageArchitecture:
+    """part26 R18 (Phase 16, Round 437) — the STAGED scan
+    architecture's source pins.
+
+    The sixteen rides before the rework all died at the JOB TIMEOUT
+    (docs/QA/R437_PEN_TEST_CANCELLATION_FORENSICS.md); the fix
+    partitions the same coverage into bounded route-family stages.
+    These tests pin the SOURCE contract: the canonical stage table,
+    the generator, the multi-report gate, and the workflow's
+    structural agreement with the table.  The RUNNER dimension is
+    honestly NOT claimed here — until a staged ride completes
+    terminal, R18 stays NOT TESTED at the executed dimension (the
+    plan's §7 honesty rule)."""
+
+    ROOT = Path(__file__).resolve().parents[2]
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    #: parents[2] = the toolkit root (the tools/ import root, the
+    #: existing class's own convention); parents[3] = the repository
+    #: root (where .github/workflows/ lives)
+    REPO = Path(__file__).resolve().parents[3]
+
+    STAGES_FILE = ROOT / "packaging/security/zap-stages.json"
+    WORKFLOW_FILE = REPO / ".github/workflows/penetration-test.yml"
+    CONTRACT_FILE = ROOT / "contracts/openapi.json"
+
+    def test_stage_table_is_complete_over_the_live_contract(self):
+        from tools.zap_stage_config import load_stages, verify_coverage
+
+        stages = load_stages(self.STAGES_FILE)
+        assert len(stages) >= 9
+        uncovered = verify_coverage(self.CONTRACT_FILE, stages)
+        assert uncovered == []
+        # the partition arithmetic: the union of the stage regexes
+        # matches EVERY path of the 229-path contract (partition,
+        # never reduce — a new route family can never silently fall
+        # outside the scan)
+
+    def test_stage_table_entries_are_anchored_and_unique(self):
+        from tools.zap_stage_config import load_stages
+
+        stages = load_stages(self.STAGES_FILE)
+        groups = [g for g, _ in stages]
+        assert len(groups) == len(set(groups))
+        for _, regex in stages:
+            assert regex.startswith("^/api/v1/")
+            # a stage can never widen the scan surface beyond the API
+            assert not regex.rstrip(".*").endswith("//")
+
+    def test_active_stage_config_mirrors_the_reference_contract(self):
+        from tools.zap_stage_config import build_stage_config
+
+        text = build_stage_config("amr", "^/api/v1/amr/.*")
+        # the reference config's job chain, scoped to the stage
+        assert 'name: pharmaml-ephemeral-amr' in text
+        assert 'includePaths: ["^/api/v1/amr/.*"]' in text
+        assert 'apiFile: "/zap/wrk/openapi.json"' in text
+        assert "- type: addOns" in text
+        assert "- type: openapi" in text
+        assert "- type: passiveScan-wait" in text
+        assert "- type: activeScan" in text
+        # the disclosed per-rule budget is NEVER shortened by staging
+        assert "maxRuleTime: 1" in text
+        assert "maxAlertsPerRule: 20" in text
+        # the stage's reports never collide across the matrix
+        assert "zap-report-amr.json" in text
+        assert "zap-report-amr.html" in text
+        assert "zap-report-amr.md" in text
+        # active stages carry NO spider (the reference semantics)
+        assert "- type: spider" not in text
+
+    def test_passive_baseline_config_is_spider_only_and_labelled(self):
+        from tools.zap_stage_config import build_stage_config
+
+        text = build_stage_config(
+            "baseline", "^/api/v1/.*", passive_only=True
+        )
+        assert "- type: spider" in text
+        assert "- type: activeScan" not in text
+        assert "zap-baseline-report.json" in text
+        # the honesty rule rides the report title itself
+        assert "NOT a complete penetration test" in text
+
+    def test_stage_and_include_validation_is_refused_up_front(self):
+        from tools.zap_stage_config import build_stage_config
+
+        with pytest.raises(ValueError, match="lowercase"):
+            build_stage_config("Bad Group!", "^/api/v1/x/.*")
+        with pytest.raises(ValueError, match="anchored"):
+            build_stage_config("ok", "api/v1/x/.*")
+        with pytest.raises(ValueError, match="anchored"):
+            build_stage_config("ok", "^/internal/.*")
+
+    def test_verify_coverage_names_the_uncovered_paths(self, tmp_path):
+        from tools.zap_stage_config import verify_coverage
+
+        contract = tmp_path / "openapi.json"
+        contract.write_text(
+            json.dumps(
+                {"paths": {"/api/v1/amr/isolates": {}, "/api/v1/zzz/x": {}}}
+            ),
+            encoding="utf-8",
+        )
+        uncovered = verify_coverage(
+            contract, (("amr", "^/api/v1/amr/.*"),)
+        )
+        assert uncovered == ["/api/v1/zzz/x"]
+
+    def test_gate_unions_multiple_stage_reports(self, tmp_path):
+        from tools.zap_gate import gate_reports
+
+        def _report(path, risk, name):
+            path.write_text(
+                json.dumps(
+                    {"site": [{"alerts": [
+                        {"pluginid": "42", "name": name,
+                         "riskcode": risk, "instances": []}
+                    ]}]}
+                ),
+                encoding="utf-8",
+            )
+
+        r1 = tmp_path / "zap-report-amr.json"
+        r2 = tmp_path / "zap-report-misc-tail.json"
+        _report(r1, 3, "SQL Injection")       # High in stage 1
+        _report(r2, 2, "Cookie without Secure")  # Medium in stage 2
+        suppressions = tmp_path / "suppress.json"
+        suppressions.write_text("[]", encoding="utf-8")
+        verdict = gate_reports([r1, r2], suppressions)
+        assert verdict.reports == 2
+        assert verdict.counts == {"High": 1, "Medium": 1}
+        assert verdict.exit_code == 1  # the union fails on the High
+
+    def test_gate_union_passes_when_stages_are_clean(self, tmp_path):
+        from tools.zap_gate import gate_reports
+
+        r1 = tmp_path / "zap-report-amr.json"
+        r2 = tmp_path / "zap-report-md-ml-semi.json"
+        for r, risk in ((r1, 1), (r2, 0)):
+            r.write_text(
+                json.dumps(
+                    {"site": [{"alerts": [
+                        {"pluginid": "42", "name": "x",
+                         "riskcode": risk, "instances": []}
+                    ]}]}
+                ),
+                encoding="utf-8",
+            )
+        suppressions = tmp_path / "suppress.json"
+        suppressions.write_text("[]", encoding="utf-8")
+        verdict = gate_reports([r1, r2], suppressions)
+        assert verdict.exit_code == 0
+        assert verdict.reports == 2
+        assert "reports=2" in verdict.summary()
+
+    def test_gate_cli_accepts_repeated_reports(self, tmp_path, capsys):
+        from tools.zap_gate import main as gate_main
+
+        r1 = tmp_path / "zap-report-amr.json"
+        r2 = tmp_path / "zap-report-misc-tail.json"
+        for r, risk in ((r1, 3), (r2, 1)):
+            r.write_text(
+                json.dumps(
+                    {"site": [{"alerts": [
+                        {"pluginid": "42", "name": "SQLi",
+                         "riskcode": risk, "instances": []}
+                    ]}]}
+                ),
+                encoding="utf-8",
+            )
+        suppressions = tmp_path / "suppress.json"
+        suppressions.write_text("[]", encoding="utf-8")
+        rc = gate_main(
+            ["--report", str(r1), "--report", str(r2),
+             "--suppress", str(suppressions)]
+        )
+        assert rc == 1
+        out = capsys.readouterr().out
+        assert "reports=2" in out
+        assert "High=1" in out
+
+    def test_workflow_pins_the_staged_contract(self):
+        from tools.zap_stage_config import load_stages
+
+        wf = self.WORKFLOW_FILE.read_text(encoding="utf-8")
+        # every canonical stage appears in the matrix with its exact
+        # include regex (the table and the workflow cannot drift)
+        for group, regex in load_stages(self.STAGES_FILE):
+            assert f"group: {group}" in wf, group
+            assert f'include: "{regex}"' in wf, group
+        # the discoverability + honesty pins
+        assert "fail-fast: false" in wf
+        assert "INCOMPLETE" in wf
+        assert "verify-coverage" in wf
+        assert "stage-manifest.json" in wf
+        assert "NOT a complete penetration test" in wf
+        # the unbounded single-job full-tree invocation is gone
+        assert "-autofile /zap/cfg/zap-automation.yaml" not in wf
+        # the aggregate gates the union through the staged form
+        assert "zap_gate.py" in wf
+        # the standing boundaries survive the rework verbatim
+        assert "cancel-in-progress: false" in wf
+        assert "zap-synthetic-session-token-fixed" in wf

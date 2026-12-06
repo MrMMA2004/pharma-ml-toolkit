@@ -24,7 +24,7 @@
  * machine, the figure card and the DOM are real.
  */
 
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -43,6 +43,7 @@ vi.mock("@/services/amr/client", () => ({
     trainMl: vi.fn(),
     importSurveillance: vi.fn(),
     amrFigure: vi.fn(),
+    genomicsImport: vi.fn(),
   },
 }));
 
@@ -57,6 +58,7 @@ const mlTasksMock = vi.mocked(amrApi.mlTasks);
 const cohortMock = vi.mocked(amrApi.generateMlCohort);
 const trainMock = vi.mocked(amrApi.trainMl);
 const figureMock = vi.mocked(amrApi.amrFigure);
+const genomicsImportMock = vi.mocked(amrApi.genomicsImport);
 const downloadMock = vi.mocked(artifactsApi.download);
 
 const AST_ARTIFACT = {
@@ -106,6 +108,45 @@ const ROC_ARTIFACT = {
   },
   provenance: { workflow: "bacteriology-amr" },
   download_url: "/api/v1/artifacts/ART-000002/download",
+};
+
+const CONCORDANCE_ARTIFACT = {
+  artifact_id: "ART-000003",
+  kind: "figure",
+  filename: "amr-gene-phenotype-concordance.png",
+  content_type: "image/png",
+  size_bytes: 26112,
+  sha256: "ef56ab12cd34ef56ab12cd34ef56ab12cd34ef56ab12cd34ef56ab12cd34ef56",
+  created_at: "2026-12-07T12:00:00+00:00",
+  meta: {
+    family: "gene-phenotype-concordance",
+    n_pairs: 2,
+    n_concordant: 1,
+    concordance_percent: 50.0,
+    ci_low: 9.4,
+    ci_high: 90.6,
+    n_isolates_joined: 1,
+    n_genotype_only: 0,
+    n_phenotype_only: 7,
+    phenotype_only_isolates: [
+      "ISO-000002", "ISO-000003", "ISO-000004", "ISO-000005",
+      "ISO-000008", "ISO-000010", "ISO-000012",
+    ],
+    n_honest_excluded_cells: 0,
+    call_sets_without_class: [],
+    rows: [
+      {
+        isolate_id: "ISO-000001",
+        n_pairs: 2,
+        n_concordant_resistant: 0,
+        n_phenotype_r_no_gene: 0,
+        n_gene_present_susceptible: 1,
+        n_concordant_susceptible: 1,
+      },
+    ],
+  },
+  provenance: { workflow: "bacteriology-amr" },
+  download_url: "/api/v1/artifacts/ART-000003/download",
 };
 
 async function gotoStage(name: RegExp) {
@@ -220,6 +261,98 @@ describe("the part26 R20 AMR figure lane", () => {
       await screen.findByText(/needs the imported surveillance records/i),
     ).toBeInTheDocument();
     expect(figureMock).not.toHaveBeenCalled();
+  });
+
+  it("seeds the genomics import then renders the concordance figure with the known-answer headline", async () => {
+    isolatesMock.mockResolvedValue([
+      { isolate_id: "ISO-000001", organism: "Escherichia coli" },
+    ]);
+    genomicsImportMock.mockResolvedValue({
+      gene_calls: [{ gene_symbol: "blaTEM-1", class_of_resistance: "BETA-LACTAM" }],
+      not_assessed_reason: "",
+      tool: "AMRFinderPlus 4.0.3",
+      discordance: [],
+    });
+    figureMock.mockResolvedValue(CONCORDANCE_ARTIFACT);
+    downloadMock.mockResolvedValue({
+      blob: new Blob(["png-bytes"]),
+      filename: "amr-gene-phenotype-concordance.png",
+      sha256: CONCORDANCE_ARTIFACT.sha256,
+      actual_sha256: CONCORDANCE_ARTIFACT.sha256,
+      digest_verified: true,
+    });
+    const user = await gotoStage(/genomics/i);
+
+    await user.click(
+      screen.getByRole("button", {
+        name: /import the demo amrfinder panel \(first demo isolate\)/i,
+      }),
+    );
+    await waitFor(() => {
+      expect(genomicsImportMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          isolate_id: "ISO-000001",
+          format: "amrfinder_tsv",
+        }),
+      );
+    });
+
+    // the concordance card only — the genomics stage carries two
+    // figure cards now (genome-qc + concordance)
+    const card = (await screen.findByText(/Gene–phenotype concordance figure/))
+      .closest("div.rounded-lg") as HTMLElement;
+    await user.click(
+      within(card).getByRole("button", { name: /render figure/i }),
+    );
+
+    expect(figureMock).toHaveBeenCalledWith(
+      "gene-phenotype-concordance",
+      expect.objectContaining({ format: "PNG" }),
+    );
+    expect(
+      await screen.findByText(/amr-gene-phenotype-concordance\.png · 26,112 B/),
+    ).toBeInTheDocument();
+    // the stats companion's headline — the hand-checkable known
+    // answers, visible without opening the figure
+    expect(
+      screen.getByText("2 pairs · 1 concordant · 50.0%"),
+    ).toBeInTheDocument();
+    // the honesty caption names the coarse matching + the exclusions
+    expect(
+      screen.getByText(/single-sided isolates stated, never dropped/),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /download/i }));
+    await waitFor(() => {
+      expect(downloadMock).toHaveBeenCalledWith("ART-000003");
+    });
+    expect(
+      await screen.findByText(/digest verified: ef56ab12cd34ef56…/),
+    ).toBeInTheDocument();
+  });
+
+  it("surfaces the concordance honest 422 verbatim — no fabricated panel", async () => {
+    figureMock.mockRejectedValue(
+      new Error(
+        "no isolate in this session carries BOTH an imported gene-call set " +
+          "AND a called AST interpretation — import genomics via " +
+          "/api/v1/amr/genomics/import and interpret AST cells first; " +
+          "the concordance figure has no fabricated fallback",
+      ),
+    );
+    const user = await gotoStage(/genomics/i);
+
+    // the concordance card only — the genomics stage carries two
+    // figure cards now (genome-qc + concordance)
+    const card = (await screen.findByText(/Gene–phenotype concordance figure/))
+      .closest("div.rounded-lg") as HTMLElement;
+    await user.click(
+      within(card).getByRole("button", { name: /render figure/i }),
+    );
+
+    expect(
+      await screen.findByText(/no isolate in this session carries BOTH/),
+    ).toBeInTheDocument();
   });
 
   it("seeds the ML demo chain then renders the ROC figure with the per-split AUROC headline", async () => {

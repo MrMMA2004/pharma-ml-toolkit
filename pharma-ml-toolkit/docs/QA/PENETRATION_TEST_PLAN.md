@@ -63,12 +63,41 @@ program's reporting ever claims otherwise.
 plus manual dispatch; the disposable target is launched by
 `tools/zap_target.py` (loopback-bound, seeded with the labelled
 synthetic dataset + one table artifact, contract dumped live), ZAP
-runs `-cmd` via the Automation Framework config
-(`packaging/security/zap-automation.yaml`), the session token rides
+runs `-cmd` via Automation-Framework configs, the session token rides
 ZAP's documented Replacer rule, and JSON/HTML/Markdown reports are
 archived as workflow artifacts together with the target's seed
 provenance. The severity gate (`tools/zap_gate.py`) enforces §5's
 policy and consults `packaging/security/zap-suppressions.json`.
+
+**The staged architecture (Round 437, part26 R18 — the rework the
+sixteen cancelled rides forced; the full forensics live in
+`docs/QA/R437_PEN_TEST_CANCELLATION_FORENSICS.md`).** Every ride of
+the original single-job form died at the JOB TIMEOUT (30/60/75/120/
+360-minute budgets — never a manual cancel); the full-tree active
+scan (229 endpoints × every rule at `maxRuleTime 1`) needs more than
+six runner-hours in one job. The workflow now runs:
+
+* a **passive-baseline job** — spider + passive scan only, terminal
+  in minutes, labelled "NOT a complete penetration test" on the
+  report itself (never a substitute verdict);
+* nine **staged active-scan jobs** (the canonical table
+  `packaging/security/zap-stages.json`, mirrored in the workflow
+  matrix and drift-pinned by `TestZapStageArchitecture`) — every rule
+  over every endpoint of its route family, same `maxRuleTime`,
+  partition never reduce; each stage writes a pre-scan
+  `stage-manifest.json` (budget + scope) uploaded `if: always()` so a
+  timed-out stage names itself;
+* an **aggregate gate job** — completeness first (every canonical
+  stage's terminal report present, else an explicit INCOMPLETE that
+  fails the run — a partial matrix is never a silent PASS), then the
+  coverage cross-check (`tools/zap_stage_config.py
+  --verify-coverage`: every OpenAPI path matched by ≥ 1 stage regex),
+  then the severity gate over the UNION of the stage reports + the
+  baseline (`zap_gate.py` accepts one `--report` per stage).
+
+`packaging/security/zap-automation.yaml` stays in-tree as the
+full-tree reference config (local/manual runs); the CI no longer
+invokes it.
 
 Boundaries that are part of the plan, not limitations of it:
 

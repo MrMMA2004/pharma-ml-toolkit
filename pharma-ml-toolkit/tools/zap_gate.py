@@ -1,10 +1,18 @@
 #!/usr/bin/env python
 """The ZAP severity gate (part17 §4.4, Round 356 P1).
 
-Reads a ZAP JSON report, applies the project's documented
+Reads one or more ZAP JSON reports, applies the project's documented
 false-positive suppression list, and exits non-zero when any
 non-suppressed finding is Critical or High — the workflow's agreed
 failure policy ("Fail on agreed critical/high findings").
+
+Round 437 (part26 R18 / Phase 16 — the staged scan architecture):
+the workflow now produces ONE report per bounded route-family stage
+(``tools/zap_stage_config.py`` + ``packaging/security/
+zap-stages.json``); the aggregate gate evaluates the UNION of the
+stage reports, and the workflow refuses to reach this gate at all
+when any stage failed to produce its terminal report (a partial
+matrix is an explicit INCOMPLETE, never a silent PASS).
 
 The suppression list (``packaging/security/zap-suppressions.json``)
 is the ONLY suppression channel, and every entry must carry:
@@ -15,10 +23,13 @@ is the ONLY suppression channel, and every entry must carry:
   standing rule: expired suppressions are silently ignored, so the
   finding comes back and the gate fails again until re-reviewed).
 
-Usage (from pharma-ml-toolkit/, exercised by the CI workflow):
+Usage (from pharma-ml-toolkit/, exercised by the CI workflow — the
+staged aggregate form; ``--report`` may be passed any number of
+times, once per stage report):
 
     python tools/zap_gate.py \\
-        --report "$RUNNER_TEMP/zap-report.json" \\
+        --report "$RUNNER_TEMP/.../zap-report-amr.json" \\
+        --report "$RUNNER_TEMP/.../zap-report-docking-pkpd.json" \\
         --suppress packaging/security/zap-suppressions.json
 
 Exit codes: 0 = no Critical/High survivors; 1 = survivors (the
@@ -31,6 +42,7 @@ import argparse
 import json
 import re
 import sys
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -55,11 +67,15 @@ class Verdict:
     suppressed: int = 0
     expired: int = 0
     exit_code: int = 0
+    #: how many stage reports were unioned (1 = the pre-r437 single
+    #: report form; the staged aggregate passes one per route family)
+    reports: int = 1
 
     def summary(self) -> str:
         parts = [f"{name}={n}" for name, n in sorted(self.counts.items())]
         parts.append(f"suppressed={self.suppressed}")
         parts.append(f"expired_suppressions={self.expired}")
+        parts.append(f"reports={self.reports}")
         return " ".join(parts)
 
 
@@ -97,15 +113,11 @@ def _suppression_applies(
     return True
 
 
-def gate_report(
-    report_path: Path, suppressions_path: Path | None = None
-) -> Verdict:
-    """Evaluate one ZAP JSON report against the severity policy."""
-    today = _today_iso()
-    suppressions = load_suppressions(suppressions_path)
-    payload = json.loads(report_path.read_text(encoding="utf-8"))
-    verdict = Verdict()
-    sites = payload.get("site", []) if isinstance(payload, dict) else []
+def _evaluate_sites(
+    sites: list, suppressions: list[dict], today: str, verdict: Verdict
+) -> None:
+    """Fold one report's sites into the running verdict (the shared
+    core of the single-report and the staged union forms)."""
     for site in sites:
         for alert in site.get("alerts", []):
             risk = int(alert.get("riskcode", 0))
@@ -125,19 +137,56 @@ def gate_report(
                 verdict.suppressed += 1
             else:
                 verdict.exit_code = 1
+
+
+def gate_report(
+    report_path: Path, suppressions_path: Path | None = None
+) -> Verdict:
+    """Evaluate one ZAP JSON report against the severity policy."""
+    today = _today_iso()
+    suppressions = load_suppressions(suppressions_path)
+    payload = json.loads(report_path.read_text(encoding="utf-8"))
+    verdict = Verdict()
+    sites = payload.get("site", []) if isinstance(payload, dict) else []
+    _evaluate_sites(sites, suppressions, today, verdict)
+    return verdict
+
+
+def gate_reports(
+    report_paths: Sequence[Path], suppressions_path: Path | None = None
+) -> Verdict:
+    """Evaluate the UNION of the staged reports (one per bounded
+    route-family group) against the same severity policy — a finding
+    anywhere in the partition fails the aggregate exactly as it
+    failed the single-job form."""
+    if not report_paths:
+        raise ValueError("gate_reports needs at least one report path")
+    today = _today_iso()
+    suppressions = load_suppressions(suppressions_path)
+    verdict = Verdict(reports=len(report_paths))
+    for report_path in report_paths:
+        payload = json.loads(report_path.read_text(encoding="utf-8"))
+        sites = payload.get("site", []) if isinstance(payload, dict) else []
+        _evaluate_sites(sites, suppressions, today, verdict)
     return verdict
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--report", type=Path, required=True)
+    parser.add_argument(
+        "--report", type=Path, required=True, action="append",
+        help=(
+            "one ZAP JSON report; repeat per stage report (the staged "
+            "aggregate form)"
+        ),
+    )
     parser.add_argument(
         "--suppress", type=Path, required=True,
         help="the documented suppression list (JSON)",
     )
     args = parser.parse_args(argv)
     try:
-        verdict = gate_report(args.report, args.suppress)
+        verdict = gate_reports(args.report, args.suppress)
     except (OSError, ValueError, TypeError, json.JSONDecodeError) as exc:
         print(f"zap-gate malformed input: {exc}", file=sys.stderr)
         return 2

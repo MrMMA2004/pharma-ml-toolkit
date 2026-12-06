@@ -1,0 +1,123 @@
+# R437 — The penetration-test cancellation forensics + the staged rework
+
+**Round 437 (part26 R18 / Phase 16). Status vocabulary per part26 §9:
+until a staged ride completes terminal with archived reports and a
+severity-gate verdict, R18 stays NOT TESTED at the executed dimension.
+This document decodes the cancellations, lands the source-side fix,
+and states the evidence rule.**
+
+## 1. The question
+
+Sixteen consecutive `penetration-test` workflow rides ended without a
+terminal ZAP report: three early failures, then thirteen "cancelled"
+runs. The round ledger recorded "NOT TESTED" honestly every time, but
+the *reason* was never decoded — Phase 16's first task is exactly
+this: "Inspect run 47488519242 and all earlier cancelled ZAP runs,
+including cancellation actor/reason and final step status."
+
+## 2. The evidence (GitHub Actions API, fetched 2026-12-06 ~20:50 UTC)
+
+| ride | run id | started (UTC) | duration | conclusion | final step state |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 45783270265 | 11-26 08:27 | ~2 min | failure | bootstrap class (pre-r364 fixes) |
+| 2 | 45783947502 | 11-26 08:31 | ~2 min | failure | bootstrap class |
+| 3 | 45784967834 | 11-26 08:39 | ~2 min | failure | bootstrap class |
+| 4 | 45786728467 | 11-26 08:51 | **30 min** | cancelled | ZAP scan step cancelled at the budget |
+| 5 | 45792053525 | 11-26 09:26 | **61 min** | cancelled | ZAP scan step cancelled at the budget |
+| 6 | 45801758134 | 11-26 10:29 | **75 min** | cancelled | ZAP scan step cancelled at the budget |
+| 7 | 45813485603 | 11-26 11:45 | **120 min** | cancelled | ZAP scan step cancelled at the budget |
+| 8 | 46038496882 | 11-27 17:01 | **360 min** | cancelled | ZAP scan step cancelled at the budget |
+| 9 | 46456735469 | 11-30 16:00 | **360 min** | cancelled | (the scheduled ride) |
+| 10 | 46921860735 | 12-02 16:02 | **361 min** | cancelled | step 6 cancelled; 7 skipped; 8/9 (always) success |
+| 11 | 46988803498 | 12-02 22:49 | **360 min** | cancelled | same shape |
+| 12 | 47050352463 | 12-03 06:29 | **360 min** | cancelled | same shape |
+| 13 | 47106354119 | 12-03 12:30 | **360 min** | cancelled | same shape |
+| 14 | 47176803009 | 12-03 18:42 | **361 min** | cancelled | same shape |
+| 15 | 47342443046 | 12-04 13:18 | **361 min** | cancelled | same shape |
+| 16 | 47488519242 | 12-05 06:21 | **360 min 19 s** | cancelled | step 6 cancelled; 7 skipped; 8/9 success |
+
+Ride 16's job record is decisive: started `06:21:43Z`, completed
+`12:22:02Z` — **exactly the 360-minute job budget** (the run-level
+duration differs only by dispatch overhead). Steps 1–5 (checkout,
+Python, install, target boot) all `success`; step 6 (the ZAP scan)
+`cancelled`; step 7 (severity gate) `skipped`; steps 8–9 (`if:
+always()` archive + target stop) `success`.
+
+## 3. The decode
+
+**Every cancellation is the job timeout, not a manual cancel.** The
+durations cluster at exactly the budgets the workflow carried at each
+era (30 → 60 → 75 → 120 → 360 minutes; the r364 comment records the
+first widening, the 360 the last). No ride was cancelled by an actor;
+none reached the severity gate.
+
+The root cause is arithmetic, not flakiness: the OpenAPI import
+brings **229 endpoints** into one context, and the active scan runs
+every active rule over every endpoint at the disclosed
+`maxRuleTime: 1` (minutes per rule). Even at the most optimistic
+per-endpoint cost the full tree needs far more than six runner-hours
+— so the single-job architecture **cannot complete under any budget
+that GitHub Actions reasonably grants one job**. Raising the timeout
+again is not a fix; Phase 16 forbids it ("do not simply … raise
+timeouts indefinitely").
+
+## 4. The fix — partition, never reduce (the threat-model justification)
+
+The staged architecture (`.github/workflows/penetration-test.yml`,
+Round 437) splits the scan into **nine bounded route-family stages**
+(the canonical table: `packaging/security/zap-stages.json`), each its
+own job with its own ephemeral target and its own explicit budget:
+
+* **Coverage is partitioned, not reduced.** Every active rule still
+  exercises every endpoint of its stage's route family at the same
+  `maxRuleTime: 1`. No rule is removed, no rule time shortened, no
+  endpoint skipped. The threat model is unchanged — only the *job
+  topology* changes, so the six-hour scan becomes nine sub-hour scans
+  that each finish inside a 150-minute budget with ~2.5× headroom for
+  the largest family (32 endpoints).
+* **No silent coverage loss is possible.** The aggregate job runs
+  `tools/zap_stage_config.py --verify-coverage` against the live
+  OpenAPI contract before the severity gate: every path must match at
+  least one stage regex (pinned in-repo by
+  `TestZapStageArchitecture::test_stage_table_is_complete_over_the_
+  live_contract` — a new route family that falls outside the table
+  fails the workflow, not the coverage).
+* **A partial matrix is never a PASS.** The aggregate gate checks
+  every canonical stage produced its terminal report first; any
+  missing report is an explicit **INCOMPLETE** error naming the
+  stages, and the workflow fails. The severity gate
+  (`tools/zap_gate.py`, now multi-report) evaluates the **union** of
+  the stage reports plus the passive baseline.
+* **Cancellation cause is discoverable.** Each stage writes its
+  `stage-manifest.json` (group, include regex, budget, max rule time,
+  timestamp) BEFORE the scan and uploads it `if: always()`; step
+  markers carry UTC timestamps; `fail-fast: false` means one stage
+  hitting its budget does not cancel the others — its terminal state
+  is visible on its own.
+* **A passive baseline job** (spider + passive scan only, no
+  activeScan) reaches a terminal report in minutes — labelled
+  **"NOT a complete penetration test"** on the report title itself,
+  per the standing honesty rule. It is the fast lane and the
+  diagnostic lane (identifying which family carries slow-rule
+  findings), never a substitute verdict.
+* **Every standing boundary is unchanged**: loopback-only disposable
+  target, synthetic token via the Replacer rule, no ZAP API port,
+  auth/Origin/CSP/Host validation never disabled, suppressions only
+  via the documented expiry-bearing list.
+
+`packaging/security/zap-automation.yaml` remains in-tree as the
+**full-tree reference config** (local/manual full scans and the
+historical record of what the single job ran); the CI workflow no
+longer invokes it — stage configs are generated per job by
+`tools/zap_stage_config.py`.
+
+## 5. The evidence rule (unchanged, restated)
+
+Phase 16's acceptance: "an uncancelled complete ZAP active scan
+produces archived reports and a severity gate; until then status
+stays NOT TESTED/BLOCKED." The staged rework is SOURCE-VERIFIED only
+(`TestZapStageArchitecture`: 10 tests — the table, the generator,
+the union gate, the workflow pins). The first staged dispatch —
+after this lands — is the executed-dimension test. The traceability
+matrix's R18 row must not leave NOT TESTED until a staged ride
+completes terminal with its artifacts archived.

@@ -935,6 +935,7 @@ after adding new public functions.
 | `export_matrix` | function | Export a scientific matrix -- the §17.2-specialised path. |
 | `export_table` | function | Write a DataFrame in a *visual* format chosen by the extension. |
 | `figure_to_base64` | function | Render a figure to a ``data:`` URI for embedding in HTML reports. |
+| `gene_phenotype_concordance_stats` | function | Join the imported acquired-gene calls with the called AST |
 | `genome_qc_stats` | function | Validate + collect the upload summaries' assembly metrics. |
 | `get_pyplot` | function | Return ``matplotlib.pyplot`` with a safe backend already selected. |
 | `metrics_to_dataframe` | function | Any report object as a tidy ``metric | value`` DataFrame. |
@@ -947,6 +948,7 @@ after adding new public functions.
 | `plot_applicability_domain` | function | The uploaded AD workflow's combined two-panel reliability figure. |
 | `plot_ast_sir_heatmap` | function | Render the S/I/R categorical heatmap (the honest states grey). |
 | `plot_calibration_curve` | function | Reliability diagram — are the predicted probabilities honest? |
+| `plot_gene_phenotype_concordance` | function | Per-isolate stacked concordance bars with the session CI. |
 | `plot_class_distribution` | function | Bar chart of class balance (accepts a mapping or a ``Dataset``). |
 | `plot_concentration_profile` | function | Plot one PK profile: linear + semi-log panels with AUC shading. |
 | `plot_confusion_matrix` | function | Heat-map of predicted-vs-true class counts. |

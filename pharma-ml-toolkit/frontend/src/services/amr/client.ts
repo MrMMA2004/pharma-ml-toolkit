@@ -921,7 +921,7 @@ export function parseGenomeUploads(raw: unknown): GenomeUploadsView {
 // The part26 R20 figure lane (POST /amr/figures/{family})
 // ---------------------------------------------------------------------------
 
-/** The seven Bacteriology & AMR figure families the figures route
+/** The eight Bacteriology & AMR figure families the figures route
  *  serves (the route's own `AMR_FIGURE_FAMILIES` vocabulary). */
 export type AmrFigureFamily =
   | "ast-heatmap"
@@ -930,7 +930,8 @@ export type AmrFigureFamily =
   | "resistance-prevalence"
   | "surveillance-trend"
   | "genome-qc"
-  | "amr-ml-roc";
+  | "amr-ml-roc"
+  | "gene-phenotype-concordance";
 
 /** One figure render request — the interpretation-derived families
  *  and genome-qc / amr-ml-roc read the session store; only
@@ -1186,15 +1187,17 @@ export const amrApi = {
   genomeUploads: async (): Promise<GenomeUploadsView> =>
     parseGenomeUploads(await api.get<unknown>("/api/v1/amr/genomes/uploads")),
 
-  /** `POST /api/v1/amr/figures/{family}` — part26 R20: one of the
-   *  seven Bacteriology & AMR figure families rendered through the
+  /** `POST /api/v1/amr/figures/{family}` — part26 R20+R22: one of the
+   *  eight Bacteriology & AMR figure families rendered through the
    *  REAL engine + the shared export stack, registered as a
    *  digest-verified artifact.  The interpretation-derived families
    *  (ast-heatmap / mic-distribution / antibiogram-stacked /
    *  resistance-prevalence) read the session's interpretations;
    *  genome-qc reads the validated uploads; amr-ml-roc reads the
-   *  latest training run's exposed per-row evaluation scores; only
-   *  surveillance-trend takes explicit rows — the surveillance
+   *  latest training run's exposed per-row evaluation scores;
+   *  gene-phenotype-concordance joins the imported gene-call sets
+   *  (with their resistance classes) to the called interpretations;
+   *  only surveillance-trend takes explicit rows — the surveillance
    *  import lane answers records without storing them, so the client
    *  passes them back. */
   async amrFigure(

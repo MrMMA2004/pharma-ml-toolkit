@@ -4,7 +4,7 @@ Executed on the standing directive: *"thoroughly check the connection of
 backend to frontend codes one by one (ignore previous reports and do the
 entire check from the beginning)"*. Every row in this report is derived
 from LIVE evidence produced by `tools/connection_audit.py` at HEAD
-`97fcedea` — the real app assembled in-memory, the committed contract
+`62c1f4c0` — the real app assembled in-memory, the committed contract
 compared byte-for-byte, every frontend call site parsed, each HTTP
 operation checked individually. No earlier traceability document was
 read or imported; this is the from-the-beginning check the directive
@@ -68,29 +68,29 @@ of feature/hook modules importing the client).
 | 32 | GET | `/api/v1/algorithms` | `src/pharmaml/api/routes/algorithms.py:43` | `services/ml/algorithmCatalog.ts:130 algorithmsApi()`<br>`services/ml/algorithmCatalog.ts:133 algorithmsApi()` | ✓ | — | ✓ | 2 | **CONNECTED** |
 | 33 | GET | `/api/v1/algorithms/search` | `src/pharmaml/api/routes/algorithms.py:56` | `services/ml/algorithmCatalog.ts:176 algorithmsApi()` | ✓ | — | ✓ | 2 | **CONNECTED** |
 | 34 | GET | `/api/v1/algorithms/{name}` | `src/pharmaml/api/routes/algorithms.py:70` | `services/ml/algorithmCatalog.ts:168 algorithmsApi()` | ✓ | — | ✓ | 2 | **CONNECTED** |
-| 9 | GET | `/api/v1/amr` | `src/pharmaml/api/routes/amr.py:300` | `services/amr/client.ts:951 amrApi()` | ✓ | — | ✓ | 6 | **CONNECTED** |
-| 22 | POST | `/api/v1/amr/antibiogram` | `src/pharmaml/api/routes/amr.py:677` | `services/amr/client.ts:1088 amrApi()` | ✓ | — | ✓ | 6 | **CONNECTED** |
-| 12 | GET | `/api/v1/amr/antibiotics` | `src/pharmaml/api/routes/amr.py:336` | `services/amr/client.ts:970 amrApi()` | ✓ | — | ✓ | 6 | **CONNECTED** |
-| 17 | POST | `/api/v1/amr/ast/interpret` | `src/pharmaml/api/routes/amr.py:457` | `services/amr/client.ts:1030 amrApi()` | ✓ | — | ✓ | 6 | **CONNECTED** |
-| 16 | GET | `/api/v1/amr/breakpoints/providers` | `src/pharmaml/api/routes/amr.py:443` | `services/amr/client.ts:989 amrApi()` | ✓ | — | ✓ | 6 | **CONNECTED** |
-| 28 | POST | `/api/v1/amr/export/report` | `src/pharmaml/api/routes/amr.py:983` | `services/amr/client.ts:1099 amrApi()` | ✓ | — | ✓ | 6 | **CONNECTED** |
-| 27 | POST | `/api/v1/amr/figures/{family}` | `src/pharmaml/api/routes/amr.py:930` | `services/amr/client.ts:1212 amrApi()` | ✓ | — | ✓ | 6 | **CONNECTED** |
-| 21 | GET | `/api/v1/amr/genomes/uploads` | `src/pharmaml/api/routes/amr.py:651` | `services/amr/client.ts:1187 amrApi()` | ✓ | — | ✓ | 6 | **CONNECTED** |
-| 19 | POST | `/api/v1/amr/genomics/import` | `src/pharmaml/api/routes/amr.py:562` | `services/amr/client.ts:1058 amrApi()` | ✓ | — | ✓ | 6 | **CONNECTED** |
-| 14 | GET | `/api/v1/amr/isolates` | `src/pharmaml/api/routes/amr.py:376` | `services/amr/client.ts:978 amrApi()` | ✓ | — | ✓ | 6 | **CONNECTED** |
-| 13 | POST | `/api/v1/amr/isolates` | `src/pharmaml/api/routes/amr.py:347` | `services/amr/client.ts:997 amrApi()` | ✓ | — | ✓ | 6 | **CONNECTED** |
-| 15 | POST | `/api/v1/amr/isolates/demo-cohort` | `src/pharmaml/api/routes/amr.py:383` | `services/amr/client.ts:1010 amrApi()` | ✓ | — | ✓ | 6 | **CONNECTED** |
-| 20 | POST | `/api/v1/amr/isolates/{isolate_id}/genomes/upload` | `src/pharmaml/api/routes/amr.py:600` | `services/amr/client.ts:1176 amrApi()` | ✓ | — | ✓ | 6 | **CONNECTED** |
-| 25 | POST | `/api/v1/amr/ml/cohort` | `src/pharmaml/api/routes/amr.py:736` | `services/amr/client.ts:1127 amrApi()` | ✓ | — | ✓ | 6 | **CONNECTED** |
-| 24 | GET | `/api/v1/amr/ml/tasks` | `src/pharmaml/api/routes/amr.py:720` | `services/amr/client.ts:1115 amrApi()` | ✓ | — | ✓ | 6 | **CONNECTED** |
-| 26 | POST | `/api/v1/amr/ml/train` | `src/pharmaml/api/routes/amr.py:758` | `services/amr/client.ts:1139 amrApi()` | ✓ | — | ✓ | 6 | **CONNECTED** |
-| 10 | GET | `/api/v1/amr/organisms` | `src/pharmaml/api/routes/amr.py:310` | `services/amr/client.ts:954 amrApi()` | ✓ | — | ✓ | 6 | **CONNECTED** |
-| 11 | GET | `/api/v1/amr/organisms/{tax_id}` | `src/pharmaml/api/routes/amr.py:328` | `services/amr/client.ts:966 amrApi()` | ✓ | — | ✓ | 6 | **CONNECTED** |
-| 18 | POST | `/api/v1/amr/resistance/classify` | `src/pharmaml/api/routes/amr.py:529` | `services/amr/client.ts:1036 amrApi()` | ✓ | — | ✓ | 6 | **CONNECTED** |
-| 23 | POST | `/api/v1/amr/surveillance/import` | `src/pharmaml/api/routes/amr.py:703` | `services/amr/client.ts:1109 amrApi()` | ✓ | — | ✓ | 6 | **CONNECTED** |
-| 30 | POST | `/api/v1/amr/taxonomy/import` | `src/pharmaml/api/routes/amr.py:1058` | `services/amr/client.ts:1150 amrApi()` | ✓ | — | ✓ | 6 | **CONNECTED** |
-| 31 | GET | `/api/v1/amr/taxonomy/imports` | `src/pharmaml/api/routes/amr.py:1100` | `services/amr/client.ts:1158 amrApi()` | ✓ | — | ✓ | 6 | **CONNECTED** |
-| 29 | GET | `/api/v1/amr/workspace-audit` | `src/pharmaml/api/routes/amr.py:1044` | `services/amr/client.ts:1141 amrApi()` | ✓ | — | ✓ | 6 | **CONNECTED** |
+| 9 | GET | `/api/v1/amr` | `src/pharmaml/api/routes/amr.py:308` | `services/amr/client.ts:952 amrApi()` | ✓ | — | ✓ | 6 | **CONNECTED** |
+| 22 | POST | `/api/v1/amr/antibiogram` | `src/pharmaml/api/routes/amr.py:688` | `services/amr/client.ts:1089 amrApi()` | ✓ | — | ✓ | 6 | **CONNECTED** |
+| 12 | GET | `/api/v1/amr/antibiotics` | `src/pharmaml/api/routes/amr.py:344` | `services/amr/client.ts:971 amrApi()` | ✓ | — | ✓ | 6 | **CONNECTED** |
+| 17 | POST | `/api/v1/amr/ast/interpret` | `src/pharmaml/api/routes/amr.py:465` | `services/amr/client.ts:1031 amrApi()` | ✓ | — | ✓ | 6 | **CONNECTED** |
+| 16 | GET | `/api/v1/amr/breakpoints/providers` | `src/pharmaml/api/routes/amr.py:451` | `services/amr/client.ts:990 amrApi()` | ✓ | — | ✓ | 6 | **CONNECTED** |
+| 28 | POST | `/api/v1/amr/export/report` | `src/pharmaml/api/routes/amr.py:1013` | `services/amr/client.ts:1100 amrApi()` | ✓ | — | ✓ | 6 | **CONNECTED** |
+| 27 | POST | `/api/v1/amr/figures/{family}` | `src/pharmaml/api/routes/amr.py:960` | `services/amr/client.ts:1215 amrApi()` | ✓ | — | ✓ | 6 | **CONNECTED** |
+| 21 | GET | `/api/v1/amr/genomes/uploads` | `src/pharmaml/api/routes/amr.py:662` | `services/amr/client.ts:1188 amrApi()` | ✓ | — | ✓ | 6 | **CONNECTED** |
+| 19 | POST | `/api/v1/amr/genomics/import` | `src/pharmaml/api/routes/amr.py:570` | `services/amr/client.ts:1059 amrApi()` | ✓ | — | ✓ | 6 | **CONNECTED** |
+| 14 | GET | `/api/v1/amr/isolates` | `src/pharmaml/api/routes/amr.py:384` | `services/amr/client.ts:979 amrApi()` | ✓ | — | ✓ | 6 | **CONNECTED** |
+| 13 | POST | `/api/v1/amr/isolates` | `src/pharmaml/api/routes/amr.py:355` | `services/amr/client.ts:998 amrApi()` | ✓ | — | ✓ | 6 | **CONNECTED** |
+| 15 | POST | `/api/v1/amr/isolates/demo-cohort` | `src/pharmaml/api/routes/amr.py:391` | `services/amr/client.ts:1011 amrApi()` | ✓ | — | ✓ | 6 | **CONNECTED** |
+| 20 | POST | `/api/v1/amr/isolates/{isolate_id}/genomes/upload` | `src/pharmaml/api/routes/amr.py:611` | `services/amr/client.ts:1177 amrApi()` | ✓ | — | ✓ | 6 | **CONNECTED** |
+| 25 | POST | `/api/v1/amr/ml/cohort` | `src/pharmaml/api/routes/amr.py:747` | `services/amr/client.ts:1128 amrApi()` | ✓ | — | ✓ | 6 | **CONNECTED** |
+| 24 | GET | `/api/v1/amr/ml/tasks` | `src/pharmaml/api/routes/amr.py:731` | `services/amr/client.ts:1116 amrApi()` | ✓ | — | ✓ | 6 | **CONNECTED** |
+| 26 | POST | `/api/v1/amr/ml/train` | `src/pharmaml/api/routes/amr.py:769` | `services/amr/client.ts:1140 amrApi()` | ✓ | — | ✓ | 6 | **CONNECTED** |
+| 10 | GET | `/api/v1/amr/organisms` | `src/pharmaml/api/routes/amr.py:318` | `services/amr/client.ts:955 amrApi()` | ✓ | — | ✓ | 6 | **CONNECTED** |
+| 11 | GET | `/api/v1/amr/organisms/{tax_id}` | `src/pharmaml/api/routes/amr.py:336` | `services/amr/client.ts:967 amrApi()` | ✓ | — | ✓ | 6 | **CONNECTED** |
+| 18 | POST | `/api/v1/amr/resistance/classify` | `src/pharmaml/api/routes/amr.py:537` | `services/amr/client.ts:1037 amrApi()` | ✓ | — | ✓ | 6 | **CONNECTED** |
+| 23 | POST | `/api/v1/amr/surveillance/import` | `src/pharmaml/api/routes/amr.py:714` | `services/amr/client.ts:1110 amrApi()` | ✓ | — | ✓ | 6 | **CONNECTED** |
+| 30 | POST | `/api/v1/amr/taxonomy/import` | `src/pharmaml/api/routes/amr.py:1088` | `services/amr/client.ts:1151 amrApi()` | ✓ | — | ✓ | 6 | **CONNECTED** |
+| 31 | GET | `/api/v1/amr/taxonomy/imports` | `src/pharmaml/api/routes/amr.py:1130` | `services/amr/client.ts:1159 amrApi()` | ✓ | — | ✓ | 6 | **CONNECTED** |
+| 29 | GET | `/api/v1/amr/workspace-audit` | `src/pharmaml/api/routes/amr.py:1074` | `services/amr/client.ts:1142 amrApi()` | ✓ | — | ✓ | 6 | **CONNECTED** |
 | 170 | POST | `/api/v1/applicability-domain/analyze` | `src/pharmaml/api/routes/applicability_domain.py:277` | `services/ml/client.ts:2584 mlApi()` | ✓ | — | ✓ | 28 | **CONNECTED** |
 | 168 | GET | `/api/v1/applicability-domain/catalog` | `src/pharmaml/api/routes/applicability_domain.py:110` | `services/ml/client.ts:3461 mlApi()` | ✓ | — | ✓ | 28 | **CONNECTED** |
 | 172 | POST | `/api/v1/applicability-domain/domain-box` | `src/pharmaml/api/routes/applicability_domain.py:508` | `services/ml/client.ts:2661 mlApi()` | ✓ | ✓ | ✓ | 28 | **CONNECTED** |
@@ -355,4 +355,4 @@ python tools/connection_audit.py --report   # regenerate this file
 python tools/connection_audit.py --check    # CI-style gate (exit 1 on red lanes)
 ```
 
-Generated at HEAD `97fcedea` — round 424 (the 217th recorded run).
+Generated at HEAD `62c1f4c0` — round 424 (the 217th recorded run).

@@ -1179,6 +1179,7 @@ worklog R399 entry; every future move batch must do the same:
 | `pharma-ml-toolkit/packaging/sbom/sbom.cdx.json` | json | 22,760 | config | build input | never-move (freeze/installer wiring) | - |
 | `pharma-ml-toolkit/packaging/security/zap-automation.yaml` | yaml | 3,440 | config | build input | never-move (freeze/installer wiring) | - |
 | `pharma-ml-toolkit/packaging/security/zap-suppressions.json` | json | 3 | config | build input | never-move (freeze/installer wiring) | - |
+| `pharma-ml-toolkit/packaging/security/zap-stages.json` | json | 1,884 | config | dev/CI | keep | The canonical staged-scan partition table (part26 R18, Round 437). |
 | `pharma-ml-toolkit/packaging/windows/BUILD_REPORT.md` | md | 14,352 | config | build input | never-move (freeze/installer wiring) | - |
 | `pharma-ml-toolkit/packaging/windows/DEPENDENCY_INVENTORY.md` | md | 16,378 | config | build input | never-move (freeze/installer wiring) | - |
 | `pharma-ml-toolkit/packaging/windows/README.md` | md | 6,861 | config | build input | never-move (freeze/installer wiring) | - |
@@ -1306,6 +1307,7 @@ worklog R399 entry; every future move batch must do the same:
 | `pharma-ml-toolkit/tools/windows_engine_smoke.py` | py | 3,993 | tooling | dev/CI | keep | Run bundled Windows engines and a tiny synthetic Vina calculation. |
 | `pharma-ml-toolkit/tools/zap_gate.py` | py | 5,104 | tooling | dev/CI | keep | The ZAP severity gate (part17 §4.4, Round 356 P1). |
 | `pharma-ml-toolkit/tools/zap_target.py` | py | 6,615 | tooling | dev/CI | keep | The disposable penetration-test target (part17 §4.4, Round 356 P1). |
+| `pharma-ml-toolkit/tools/zap_stage_config.py` | py | 12,451 | tooling | dev/CI | keep | The staged ZAP config generator + coverage cross-check (part26 R18, Round 437). |
 
 ### 4.14 toolkit-docs (250 files)
 
@@ -1375,6 +1377,7 @@ worklog R399 entry; every future move batch must do the same:
 | `pharma-ml-toolkit/docs/QA/PART23_STAGE_D_BASELINE_AND_ACCEPTANCE.md` | md | 21,834 | doc | no | keep (historical layers labeled in place) | PART23 — Stage D Baseline (Phase-0, read-only) and Acceptance Record |
 | `pharma-ml-toolkit/docs/QA/PENETRATION_TEST_PLAN.md` | md | 8,476 | doc | no | keep (historical layers labeled in place) | PENETRATION TEST PLAN — part17 §4.5 deliverable (Round 356, lane P1) |
 | `pharma-ml-toolkit/docs/QA/PENETRATION_TEST_REPORT.md` | md | 8,088 | doc | no | keep (historical layers labeled in place) | PENETRATION TEST REPORT — part17 §4.5 deliverable (Round 356, lane P1) |
+| `pharma-ml-toolkit/docs/QA/R437_PEN_TEST_CANCELLATION_FORENSICS.md` | md | 7,059 | doc | no | keep | The 16-ride cancellation forensics + the staged rework justification (part26 R18, Round 437). |
 | `pharma-ml-toolkit/docs/QA/PERFORMANCE_BASELINES.md` | md | 4,202 | doc | no | keep (historical layers labeled in place) | PERFORMANCE BASELINES — part15 §13 deliverable (refreshed round 342) |
 | `pharma-ml-toolkit/docs/QA/RELEASE_ACCEPTANCE_REPORT.md` | md | 6,957 | doc | no | keep (historical layers labeled in place) | RELEASE ACCEPTANCE REPORT — part14 §13 deliverable #8 |
 | `pharma-ml-toolkit/docs/QA/RELEASE_BLOCKERS.md` | md | 2,791 | doc | no | keep (historical layers labeled in place) | RELEASE BLOCKERS — part15 §13 deliverable #8 |

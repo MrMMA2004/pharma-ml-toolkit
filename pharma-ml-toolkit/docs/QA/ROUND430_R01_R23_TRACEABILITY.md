@@ -62,7 +62,7 @@ dimensions unverified; **FAIL** = verified defect remains; **BLOCKED**
 | R15 | SHAP and ML/DL plots in result cards | **PARTIAL** | Engine coverage exists (`ml/explain.py`, `viz/ml_plots.py`); the GUI gallery wiring is Phase 11 — queued. |
 | R16 | Capability-aware CPU/GPU | **NOT STARTED** | Phase 9 — queued. |
 | R17 | Docking two-panel poses-vs-control figure | **PARTIAL** (engine/API/client **PASS**) | `plot_pose_scores_vs_control` + `pose_control_statistics` (strict `score < control`, no-pose ligands excluded from the denominator and reported, median/IQR strip — never a violin, "Vina docking score (kcal/mol)" wording); served as the seventh figure family `poses-vs-control` with the stats riding the artifact metadata; the client DTO lane carries `poseRows`/`controlScore`/`controlSource`. 37 tests green across engine + API + drift guards; contract re-exported (224 paths / 168 schemas), api.d.ts regenerated, census zero. The DockingPage button is the queued GUI increment. |
-| R18 | Penetration test no result | **BLOCKED / NOT TESTED** | Fifteen concluded rides all cancelled; the cancellation root-cause + staged evidence program is Phase 16 — queued. |
+| R18 | Penetration test no result | **PARTIAL — the staged architecture landed (r437) / NOT TESTED at the executed dimension** | The r437 Phase-16 program landed whole (absorbed from the crashed concurrent interactive session, the r435 class): the cancellation forensics (`docs/QA/R437_PEN_TEST_CANCELLATION_FORENSICS.md` — all SIXTEEN rides decoded from the GitHub Actions API, every one the 360-minute-class JOB TIMEOUT, never a manual cancel; the single-job active scan over the 229-path contract needs more than six runner-hours); the staged rework — nine bounded route-family stages (`packaging/security/zap-stages.json`, the canonical table) partitioning the SAME coverage (verify_coverage over the live contract: 0 uncovered paths — partition, never reduce), the three-job workflow (passive-baseline reaching a terminal report in minutes and NEVER labelled a complete pen test / the active-stage matrix / the aggregate gate refusing a partial matrix as PASS with the coverage cross-check before the severity gate), `tools/zap_stage_config.py` + the reworked `zap-automation.yaml` + the PENETRATION_TEST_PLAN §staging, pinned by `TestZapStageArchitecture` (10 source tests, the suite 77 green). The executed dimension stays honestly NOT TESTED until a staged ride completes terminal with archived reports + a severity-gate verdict — the next scheduled ride exercises the staged architecture. |
 | R19 | Visualization comparison-only (≥2 workflows) | **NOT STARTED** | Phase 10 — queued. |
 | R20 | Bacteriology visualizations | **NOT STARTED** | Phase 12's chart set — queued. |
 | R21 | Semi-supervised regression (the separate lane) | **PARTIAL** (engine/API/client **PASS**) | New `pharmaml/ml/semi_supervised_regression.py`: ensemble-agreement self-training (bootstrap clones, per-row ensemble std as the acceptance rule, ensemble-mean pseudo-labels), per-iteration audit (accepted/rejected, pseudo values, uncertainties, thresholds), honest stopping reasons, deterministic seeds; the signature itself forbids unlabeled targets (leakage guard). Route `POST /api/v1/semi-supervised/regression/train` refuses classification datasets (the classification lane refuses regression — both honest), carves the holdout from the labeled pool BEFORE pseudo-labeling, reports MAE/RMSE/R2 for BOTH the supervised baseline and the semi-supervised fit on the same rows. 12 tests + doctests green; the frontend client lane wired (census zero); the GUI card is the queued increment. |
@@ -228,3 +228,25 @@ queued with R22; the user's real inputs remain unsupplied; the
 pen-test rides remain NOT TESTED (re-checked cancelled this round
 via the GitHub API). The remaining rows (R05 R06 R13 R18 R22) queue
 as before.
+
+## Round 437 update — the R22 publication-chart gallery matrix batch (2026-12-07, the RELEASE round — the owner's "Release" authorization landed)
+
+One row advances to PASS at source; part26 stands at 20/23 lanes PASS
+at source level. This round ALSO ships the release the owner's
+explicit "Release" authorization finally lifts the hold for (v1.2.296,
+tag + Windows CI artifacts; the CHANGELOG/RELEASE_READINESS release
+entries land with it).
+
+| ID | Requirement | Status after r437 | Evidence this round |
+|----|-------------|-------------------|---------------------|
+| R22 | Research-paper chart types per workflow | **PASS (source + tests; packaged install untested)** | The reviewed gallery matrix (`docs/QA/PUBLICATION_CHART_GALLERY_MATRIX_R437.md`): all eight workflows inventoried against the part26 Phase 11 catalog with the "available only when…" rules, the data-contract pins and the four-format export-parity lanes. The named missing chart — the gene-phenotype concordance — implemented whole: `viz/amr_plots.plot_gene_phenotype_concordance` + `gene_phenotype_concordance_stats` (per-isolate four-category stacked bars — concordant-resistant / phenotype-R-no-matching-gene / gene-present-susceptible / concordant-susceptible — through the genomics import lane's OWN coarse class matching (`discordance_report` semantics, mirrored and referenced), session Wilson 95% CI, BOTH single-sided isolate groups + honest-state cells + class-less call sets stated, never dropped); the session store keeps the full imported call records beside the symbol display lane (`gene_call_details`) so the figure never guesses a class; the route serves the eighth family `gene-phenotype-concordance` with the stats companion riding the metadata and the honest 422s (no both-sides isolate / all-honest cells / class-less sets); the client carries the family end to end (the `AmrFigureFamily` union, the genomics stage's second figure card with its own demo seed importing the demo AMRFinder panel against the first demo isolate, the exhaustive labels/captions/headline map — the headline "2 pairs · 1 concordant · 50.0%" from the hand-checkable known answers). Tests: 5 engine + 4 API + 2 component (7 in the figures file, all green); tsc rc=0. Honest limits: the packaged-install dimension rides the release binaries; the Datasets scaffold-network view and the PK/PD VPC-without-replicates state stay named enhancements, no data-contract gaps. |
+
+Honest limits: the packaged-Windows dimensions of R05/R06/R13/R22 stay
+NOT tested until the release binaries are installed (the release this
+round ships makes that verification POSSIBLE, not done); R18's staged
+rides stay NOT TESTED at the executed dimension until one completes
+terminal (the sixteen pre-rework rides re-checked cancelled this round
+via the GitHub API); the user's real inputs remain unsupplied. The
+remaining executed dimensions (R05 R06 R13 + R18's terminal staged
+ride) queue, the packaged ones now exercisable against the v1.2.296
+installers.
