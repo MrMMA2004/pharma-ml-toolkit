@@ -925,6 +925,9 @@ after adding new public functions.
 | `HTMLReport` | class | Builder for a self-contained HTML report. |
 | `ImageExportOptions` | class | Per-export configuration (§17.4's reusable export manager knobs). |
 | `PoseControlStats` | class | The part26 §6 statistics behind the poses-vs-control figure. |
+| `amr_ml_roc_stats` | function | Per-split curve summaries over the REAL per-row scores. |
+| `antibiogram_stack_stats` | function | Count S/I/R segments per antimicrobial over the interpreted cells. |
+| `ast_sir_matrix` | function | Build the isolate x antimicrobial category matrix. |
 | `close_figure` | function | Close a figure defensively (no-op when matplotlib is absent). |
 | `export_docx` | function | Write a DataFrame as a Word ``.docx`` document with a grid table. |
 | `export_figure` | function | Export a matplotlib figure to any §17 format. |
@@ -932,10 +935,17 @@ after adding new public functions.
 | `export_matrix` | function | Export a scientific matrix -- the §17.2-specialised path. |
 | `export_table` | function | Write a DataFrame in a *visual* format chosen by the extension. |
 | `figure_to_base64` | function | Render a figure to a ``data:`` URI for embedding in HTML reports. |
+| `genome_qc_stats` | function | Validate + collect the upload summaries' assembly metrics. |
 | `get_pyplot` | function | Return ``matplotlib.pyplot`` with a safe backend already selected. |
 | `metrics_to_dataframe` | function | Any report object as a tidy ``metric | value`` DataFrame. |
+| `mic_distribution_stats` | function | Tabulate exact MIC values per dilution + censored reports. |
 | `new_figure` | function | Create a styled ``(figure, axes)`` pair (grid + soft spines). |
+| `parse_score_rows` | function | Validate the score-row vocabulary (isolate_id / split / label / |
+| `parse_surveillance_rows` | function | Validate the surveillance-row vocabulary (the import lane's own |
+| `plot_amr_ml_roc` | function | The four-panel evaluation figure over REAL per-row scores. |
+| `plot_antibiogram_stacked` | function | Vertical stacked bars with n-tested labels + excluded counts. |
 | `plot_applicability_domain` | function | The uploaded AD workflow's combined two-panel reliability figure. |
+| `plot_ast_sir_heatmap` | function | Render the S/I/R categorical heatmap (the honest states grey). |
 | `plot_calibration_curve` | function | Reliability diagram — are the predicted probabilities honest? |
 | `plot_class_distribution` | function | Bar chart of class balance (accepts a mapping or a ``Dataset``). |
 | `plot_concentration_profile` | function | Plot one PK profile: linear + semi-log panels with AUC shading. |
@@ -949,6 +959,7 @@ after adding new public functions.
 | `plot_edf` | function | The empirical CDF of the completed trials' scores (100x-160). |
 | `plot_energy_distribution` | function | Histogram of per-ligand best binding energies (kcal/mol). |
 | `plot_feature_importance` | function | Top-N feature importances as horizontal bars. |
+| `plot_genome_qc` | function | The two-panel assembly-QC figure (N50 vs length; GC vs ambiguous). |
 | `plot_gmm_selection` | function | AIC/BIC vs component count -- the handbook's own GMM selector. |
 | `plot_gp_uncertainty` | function | Parity scatter with ``± z·σ`` error bars — the GP's honest readout. |
 | `plot_hexbin_density` | function | Hexagonal binning -- the honest 2-D density for big scatter plots. |
@@ -960,6 +971,7 @@ after adding new public functions.
 | `plot_mcts_introspection` | function | One figure per MCTS run: score story, search growth, dedup economy. |
 | `plot_md_correlation` | function | Cross-metric Pearson heatmap — the uploaded script's closing panel. |
 | `plot_md_series` | function | Line chart of parsed MD metrics — the uploaded panel, typed. |
+| `plot_mic_distribution` | function | Per-antimicrobial MIC histograms on the log2 dilution axis. |
 | `plot_model_comparison` | function | Leaderboard as horizontal bars with per-fold std error bars. |
 | `plot_operator_trajectory` | function | One figure per run: score trajectory + the operator mix per generation. |
 | `plot_optimization_history` | function | The objective per trial + the best-so-far step line (100x-160). |
@@ -976,6 +988,7 @@ after adding new public functions.
 | `plot_prediction_intervals` | function | Parity scatter with the quantile-regression prediction band. |
 | `plot_receptor_atom_types` | function | Bar chart of the AutoDock atom-type census of a receptor. |
 | `plot_residuals` | function | Residuals vs predicted (left) and residual histogram (right). |
+| `plot_resistance_prevalence` | function | Horizontal %R bars with CI whiskers + n-tested labels. |
 | `plot_rl_introspection` | function | One figure per RL run: the score story + the prior-drift diagnostics. |
 | `plot_roc_curves` | function | Receiver-operating curves — binary or one-vs-rest multiclass. |
 | `plot_sa_distribution` | function | Raw Ertl SA-score histogram for one generation run (section 24.3). |
@@ -991,16 +1004,19 @@ after adding new public functions.
 | `plot_similarity_heatmap` | function | Heat-map of a pairwise similarity matrix. |
 | `plot_slice` | function | One param-vs-objective panel per hyperparameter (100x-160). |
 | `plot_study_pareto` | function | Plot completed trials and the full-dimensional Pareto front. |
+| `plot_surveillance_trend` | function | Line + marker trend per series with per-point denominators. |
 | `plot_table_comparison` | function | Overlap breakdown of a ligand-table :class:`TableComparison`. |
 | `plot_timeline` | function | Per-trial duration bars coloured by state (100x-160). |
 | `plot_top_ligands` | function | Horizontal bars of the strongest-binding ligands. |
 | `plot_training_history` | function | Epoch-by-epoch loss curves with the early-stopping verdict. |
 | `pose_control_statistics` | function | Best-pose statistics against a control score (part26 §6). |
 | `require_matplotlib` | function | Import matplotlib lazily and pick the right backend. |
+| `resistance_prevalence_stats` | function | Per-antimicrobial %R among CALLED cells (S+I+R) + Wilson CI. |
 | `save_figure` | function | Save a figure to ``png``/``svg``/``pdf`` (chosen by extension). |
 | `save_pdf_report` | function | Write a multi-page PDF document report (metrics, tables, figures). |
 | `save_visual_bundle` | function | Render figures + tables + metrics into one directory + HTML report. |
 | `sniff_format` | function | Identify an image file from its magic bytes alone. |
+| `surveillance_trend_stats` | function | Group records into per-(organism, antimicrobial) series. |
 | `validate_export` | function | Reopen an exported file and verify it kept its promises. |
 
 ## `pharmaml.utils.io`

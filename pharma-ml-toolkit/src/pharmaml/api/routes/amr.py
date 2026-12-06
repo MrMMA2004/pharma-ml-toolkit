@@ -24,8 +24,10 @@ from __future__ import annotations
 
 import hashlib
 import json
+import tempfile
 from datetime import date, datetime, timezone
-from typing import Any
+from pathlib import Path
+from typing import Any, Literal
 
 from fastapi import APIRouter, File, HTTPException, Request, UploadFile
 from pydantic import BaseModel, Field
@@ -91,6 +93,25 @@ from pharmaml.amr.taxonomy_sources import (
     merge_imported_organisms,
 )
 from pharmaml.amr.workspace_audit import workspace_audit_report
+from pharmaml.exceptions import DataValidationError, DependencyError
+from pharmaml.viz.amr_plots import (
+    amr_ml_roc_stats,
+    antibiogram_stack_stats,
+    ast_sir_matrix,
+    genome_qc_stats,
+    mic_distribution_stats,
+    parse_surveillance_rows,
+    plot_amr_ml_roc,
+    plot_antibiogram_stacked,
+    plot_ast_sir_heatmap,
+    plot_genome_qc,
+    plot_mic_distribution,
+    plot_resistance_prevalence,
+    plot_surveillance_trend,
+    resistance_prevalence_stats,
+    surveillance_trend_stats,
+)
+from pharmaml.viz.export import export_figure
 
 router = APIRouter(prefix="/amr", tags=["amr"])
 
@@ -765,6 +786,193 @@ def train_ml(body: MlTrainIn, request: Request) -> dict:
     payload["boundary"] = RESEARCH_BOUNDARY
     store.ml_runs.append(payload)
     return payload
+
+
+# ---------------------------------------------------------------------------
+# part26 R20 — the Bacteriology & AMR figure families (Phases 11 + 12)
+# ---------------------------------------------------------------------------
+
+#: The seven R20 figure families ``viz/amr_plots.py`` ships, served
+#: through the shared ``export_figure`` four-format stack + the
+#: artifact store (the DOCK-4 / R17 figure-family pattern).  Every
+#: interpretation-derived family draws the SESSION's accumulated
+#: interpretations; the surveillance family takes the import lane's
+#: records back (they are not session-stored); the ML family draws the
+#: latest run's exposed per-row evaluation scores — never a fabricated
+#: curve from the aggregate AUROC float.
+AMR_FIGURE_FAMILIES: tuple[str, ...] = (
+    "ast-heatmap",
+    "mic-distribution",
+    "antibiogram-stacked",
+    "resistance-prevalence",
+    "surveillance-trend",
+    "genome-qc",
+    "amr-ml-roc",
+)
+_AMR_FIGURE_EXTENSIONS = {
+    "PNG": ".png", "SVG": ".svg", "TIFF": ".tiff", "JPEG": ".jpg",
+}
+_AMR_FIGURE_CONTENT_TYPES = {
+    ".png": "image/png", ".svg": "image/svg+xml",
+    ".tiff": "image/tiff", ".jpg": "image/jpeg",
+}
+_MAX_SURVEILLANCE_FIGURE_ROWS = 400
+
+
+class AmrFigureRequest(BaseModel):
+    """One AMR figure render across the seven R20 families.
+
+    The interpretation-derived families (ast-heatmap,
+    mic-distribution, antibiogram-stacked, resistance-prevalence) and
+    the session families (genome-qc over the validated uploads,
+    amr-ml-roc over the latest training run's score rows) read the
+    session store; only surveillance-trend takes explicit rows — the
+    surveillance import lane answers records without storing them, so
+    the client passes them back here.
+    """
+
+    surveillance_rows: list[dict[str, Any]] | None = Field(
+        default=None, min_length=1, max_length=_MAX_SURVEILLANCE_FIGURE_ROWS,
+    )
+    title: str | None = Field(default=None, max_length=120)
+    format: Literal["PNG", "SVG", "TIFF", "JPEG"] = "PNG"
+    dpi: int = Field(default=150, ge=72, le=300)
+
+
+def _all_interpretations(store: AmrSessionStore) -> list:
+    return [
+        interp
+        for rows in store.interpretations.values()
+        for interp in rows
+    ]
+
+
+def _render_amr_figure(
+    family: str, req: AmrFigureRequest, store: AmrSessionStore,
+) -> Any:
+    """Dispatch one family onto its REAL engine (matplotlib Figure)."""
+    title_kwargs: dict[str, Any] = (
+        {} if req.title is None else {"title": req.title}
+    )
+    if family in (
+        "ast-heatmap", "antibiogram-stacked", "resistance-prevalence",
+        "mic-distribution",
+    ):
+        interps = _all_interpretations(store)
+        if family == "ast-heatmap":
+            return plot_ast_sir_heatmap(interps, **title_kwargs)
+        if family == "antibiogram-stacked":
+            return plot_antibiogram_stacked(interps, **title_kwargs)
+        if family == "resistance-prevalence":
+            return plot_resistance_prevalence(interps, **title_kwargs)
+        return plot_mic_distribution(
+            [i.observation for i in interps], **title_kwargs
+        )
+    if family == "surveillance-trend":
+        if req.surveillance_rows is None:
+            raise DataValidationError(
+                "the surveillance-trend family needs surveillance_rows — "
+                "the records the /api/v1/amr/surveillance/import lane "
+                "answered (they are not session-stored; pass them back)"
+            )
+        records = parse_surveillance_rows(req.surveillance_rows)
+        return plot_surveillance_trend(records, **title_kwargs)
+    if family == "genome-qc":
+        return plot_genome_qc(store.genome_uploads, **title_kwargs)
+    # amr-ml-roc — the latest run's exposed per-row evaluation scores
+    if not store.ml_runs:
+        raise DataValidationError(
+            "no ML run in this session — generate a cohort and train via "
+            "/api/v1/amr/ml/cohort + /api/v1/amr/ml/train first"
+        )
+    latest = store.ml_runs[-1]
+    score_rows = latest.get("score_rows") or []
+    return plot_amr_ml_roc(
+        score_rows,
+        decision_threshold=latest.get("decision_threshold"),
+        **title_kwargs,
+    )
+
+
+def _amr_figure_meta(
+    family: str, store: AmrSessionStore, req: AmrFigureRequest,
+) -> dict[str, Any]:
+    """The stats companion riding the artifact metadata (the R17
+    precedent — the headline numbers survive the download lane)."""
+    if family in (
+        "ast-heatmap", "antibiogram-stacked", "resistance-prevalence",
+        "mic-distribution",
+    ):
+        interps = _all_interpretations(store)
+        if family == "ast-heatmap":
+            return ast_sir_matrix(interps).as_dict()
+        if family == "antibiogram-stacked":
+            return antibiogram_stack_stats(interps).as_dict()
+        if family == "resistance-prevalence":
+            return resistance_prevalence_stats(interps).as_dict()
+        return mic_distribution_stats(
+            [i.observation for i in interps]
+        ).as_dict()
+    if family == "genome-qc":
+        return genome_qc_stats(store.genome_uploads).as_dict()
+    if family == "amr-ml-roc":
+        latest = store.ml_runs[-1] if store.ml_runs else {}
+        return amr_ml_roc_stats(latest.get("score_rows") or []).as_dict()
+    if family == "surveillance-trend":
+        if req.surveillance_rows:
+            return surveillance_trend_stats(
+                parse_surveillance_rows(req.surveillance_rows)
+            ).as_dict()
+        return {}
+    return {}
+
+
+@router.post("/figures/{family}")
+def amr_figure(family: str, req: AmrFigureRequest, request: Request) -> dict:
+    """Render one Bacteriology & AMR figure family as a registered
+    artifact (part26 R20 — the workflow-owned chart lane).
+
+    Each family renders through the REAL engine then rides the shared
+    ``export_figure`` four-format stack + the artifact store (the
+    digest-verified download lane every figure family follows).  The
+    stats companion rides the artifact metadata so the headline
+    numbers (category counts, denominators, CIs, AUROCs) survive the
+    download.
+    """
+    if family not in AMR_FIGURE_FAMILIES:
+        raise DataValidationError(
+            f"unknown AMR figure family {family!r}; the served families "
+            f"are: {', '.join(AMR_FIGURE_FAMILIES)}"
+        )
+    store = _store(request)
+    try:
+        figure = _render_amr_figure(family, req, store)
+        extension = _AMR_FIGURE_EXTENSIONS[req.format]
+        with tempfile.TemporaryDirectory(prefix="pharmaml-amr-fig-") as tmp:
+            target = Path(tmp) / f"figure{extension}"
+            result = export_figure(figure, target, dpi=float(req.dpi))
+            data = target.read_bytes()
+    except (DependencyError, DataValidationError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    meta: dict[str, Any] = {
+        "family": family,
+        "format": result.format,
+        "width": result.width,
+        "height": result.height,
+        "dpi": req.dpi,
+        "export_warnings": list(result.warnings or []),
+    }
+    meta.update(_amr_figure_meta(family, store, req))
+    artifact_store = request.app.state.artifact_store
+    record = artifact_store.register(
+        kind="figure",
+        filename=f"amr-{family}{extension}",
+        content_type=_AMR_FIGURE_CONTENT_TYPES[extension],
+        data=data,
+        meta=meta,
+        provenance={"workflow": "bacteriology-amr"},
+    )
+    return {"family": family, "artifact": record.view()}
 
 
 # ---------------------------------------------------------------------------

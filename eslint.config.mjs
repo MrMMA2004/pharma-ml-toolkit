@@ -72,6 +72,10 @@ const eslintConfig = [...nextCoreWebVitals, ...nextTypescript, {
     "examples/**",
     "**/examples/**",
     "skills",
+    // tmp/ is gitignored dev-server build output (the rollback-era
+    // pharmaml-next-dist chunks crashed the r435 walk -- untracked
+    // artifacts carry no root-app lint surface)
+    "tmp/**",
   ]
 }];
 

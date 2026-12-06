@@ -290,12 +290,46 @@ class LeakageReport:
 
 
 @dataclass(frozen=True)
+class ScoreRow:
+    """One evaluation-split row with the model's raw score (part26
+    R20 — the AMR ML ROC/PR/calibration figure input).
+
+    Exposed PER SPLIT so the figure lane can draw real curves from
+    real per-row scores — never a fabricated curve from the aggregate
+    AUROC float.  ``split`` is ``"holdout"`` or ``"external-site-B"``
+    (the two evaluation splits; train rows are deliberately NOT
+    exposed — a train ROC is not an evaluation surface).
+    """
+
+    isolate_id: str
+    subject_label: str
+    split: str
+    label: int               # 0 = susceptible, 1 = non-susceptible
+    score: float             # the model's predicted probability
+
+    def as_dict(self) -> dict:
+        return {
+            "isolate_id": self.isolate_id,
+            "subject_label": self.subject_label,
+            "split": self.split,
+            "label": self.label,
+            "score": self.score,
+        }
+
+
+@dataclass(frozen=True)
 class AMRTrainingResult:
     spec: AMRModelRunSpec
     metrics: tuple[SplitMetrics, ...]
     leakage: LeakageReport
     decision_threshold: float = 0.5
     hyperparameters: dict = field(default_factory=lambda: dict(_HYPERPARAMS))
+    #: per-row evaluation scores (part26 R20): every holdout +
+    #: external-site-B isolate with its true label and the model's raw
+    #: score.  The consistency guarantee the tests pin: the AUROC
+    #: recomputed from these rows equals ``metrics``' reported AUROC
+    #: for the same split (they are the same numbers).
+    score_rows: tuple[ScoreRow, ...] = ()
 
     def as_dict(self) -> dict:
         return {
@@ -304,6 +338,7 @@ class AMRTrainingResult:
             "leakage_report": self.leakage.as_dict(),
             "decision_threshold": self.decision_threshold,
             "hyperparameters": self.hyperparameters,
+            "score_rows": [r.as_dict() for r in self.score_rows],
             "caveat": (
                 "SYNTHETIC cohort metrics — demo mode only; no clinical "
                 "claim. The licensed-table known-answer suite remains the "
@@ -549,6 +584,20 @@ def train_resistance_model(
         _metrics("holdout", holdout_rows, w, genes, threshold),
         _metrics("external-site-B", external, w, genes, threshold),
     )
+    score_rows = tuple(
+        ScoreRow(
+            isolate_id=r.isolate_id,
+            subject_label=r.subject_label,
+            split=split,
+            label=r.label,
+            score=_predict(w, r, genes),
+        )
+        for split, rows in (
+            ("holdout", holdout_rows),
+            ("external-site-B", external),
+        )
+        for r in rows
+    )
     leakage = LeakageReport(
         split_policy=spec.split_policy,
         label_source=spec.label_source,
@@ -564,6 +613,7 @@ def train_resistance_model(
     return AMRTrainingResult(
         spec=spec, metrics=metrics, leakage=leakage,
         decision_threshold=round(threshold, 6),
+        score_rows=score_rows,
     )
 
 
@@ -573,6 +623,7 @@ __all__ = [
     "AMRMLError",
     "AMRTrainingResult",
     "LeakageReport",
+    "ScoreRow",
     "SplitMetrics",
     "generate_ml_cohort",
     "supported_tasks",

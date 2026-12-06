@@ -187,3 +187,23 @@ unsupplied; the pen-test rides remain NOT TESTED (both checked
 cancelled on the GitHub API this round). The packaged-Windows
 dimensions and the remaining rows (R05 R06 R10 R13 R18 R19 R20 R22)
 queue as before.
+
+## Round 435 update — the R20 Bacteriology & AMR figure-families batch (2026-12-06/07, NO-RELEASE round continues)
+
+One row advances; every other row stands. part26 now stands at
+17/23 lanes PASS at source level (R01 R02 R03 R04 R07 R08 R09 R11
+R12 R14 R15 R16 R17 R20 R21 R23 + the R04 pilot — **R20 joins PASS
+at source**). This round ships code + docs at v1.2.295 unchanged —
+the owner's no-release directive stands (no version bump, no zip, no
+tag, no CHANGELOG/RELEASE_READINESS release entries).
+
+| ID | Requirement | Status after r435 | Evidence this round |
+|----|-------------|-------------------|---------------------|
+| R20 | Bacteriology chart set (MIC distributions, S/I/R heatmaps + stacked bars, prevalence with denominators/CI, temporal trends, ROC/PR/calibration for AMR ML) | **PASS (source + tests)** | `pharmaml/viz/amr_plots.py` (1,441 L) — the seven figure families over the REAL session data, never fabricated: `ast_sir_heatmap` (the session's interpreted cells; NO_BREAKPOINT named, never dropped silently), `mic_distribution` (exact + censored values drawn honestly; zone-diameter-derived rows excluded and counted), `antibiogram_stacked` (S/I/R per organism × agent over the first-isolate antibiogram), `resistance_prevalence` (per-agent proportions with Wilson 95% intervals + denominators), `surveillance_trend` (the import lane's reported proportions by period, one series per source × region × organism × agent — reported metrics passed back verbatim, no incidence derived), `genome_qc` (per-retained-upload length/N50/GC/ambiguous), and `amr_ml_roc` (ROC + PR + calibration context drawn from the trainer's REAL per-row evaluation scores). The engine exposes `*_stats` companions so every headline number survives as data. The trainer now returns `score_rows` per split (`AMRTrainingResult.score_rows`: holdout + external-site-B rows with isolate id, label, score — train rows deliberately NOT exposed; the consistency guarantee pinned in tests: the AUROC recomputed from the rows equals the reported one). `POST /api/v1/amr/figures/{family}` serves all seven families through the shared `export_figure` four-format stack + the digest-verified artifact store, the stats companion riding the artifact metadata; 422 with the honest reason when a family's inputs are absent (empty interpretations / no uploads / no trained run / no imported surveillance rows) — no fallback figure ever. 30 engine tests (`test_amr_plots.py`, independently stated known answers incl. the Wilson bound and the censored-MIC classing) + 16 api tests (`tests/api/test_amr_figures.py`: the family vocabulary 404/422 lanes, every family's round trip, the empty-session honest refusals, the surveillance rows round trip, the artifact registration with the stats metadata). The frontend lane: `amrApi.amrFigure` (the narrow `AmrFigureFamily` vocabulary) + the `AmrFiguresCard` in all four data-owning Bacteriology stages (AST: the four interpretation-derived families; Genomics: genome-qc with the demo assembly upload seed; ML: amr-ml-roc with the cohort+train seed; Epidemiology: surveillance-trend over the records the import answered — the records are not session-stored, the client passes them back verbatim) with the digest-verified download button and the honest-error surface — 5 component tests (`BacteriologyPage.figures.test.tsx`). The contract re-exported (229 paths / 171 schemas), api.d.ts regenerated, the path/schema pins trued; the connection audit re-run at the terminal: 236 ops connected, 0 backend-only, 0 contract gaps, parity True. Honest limit: the figures are rendered through the REAL engine but the installed-Tauri-app round trip rides the release matrix; calibration is drawn as context next to the ROC/PR pair (a dedicated calibration family stays queued with R22). |
+
+Honest limits: the packaged-Windows dimensions stay NOT tested (the
+release hold continues); the gene-phenotype concordance chart stays
+queued with R22; the user's real inputs remain unsupplied; the
+pen-test rides remain NOT TESTED (re-checked this round via the
+GitHub API). The remaining rows (R05 R06 R10 R13 R18 R19 R22) queue
+as before.

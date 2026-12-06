@@ -20,9 +20,12 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
+import type { ReactNode } from "react";
 import {
   AlertTriangle,
+  ArrowDownToLine,
   Atom,
+  BarChart3,
   Beaker,
   Biohazard,
   Boxes,
@@ -41,7 +44,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { amrApi } from "@/services/amr/client";
+import { artifactsApi } from "@/services/artifacts/client";
+import type { ArtifactView } from "@/services/artifacts/client";
 import type {
+  AmrFigureFamily,
   AmrStatusView,
   AntimicrobialView,
   AntibiogramRowView,
@@ -818,6 +824,25 @@ function AstStage() {
       {/* the r426 connect-up — the versioned provider registry card
           (GET /api/v1/amr/breakpoints/providers' first SPA consumer) */}
       <BreakpointProvidersCard />
+      {/* part26 R20 — the interpretation-derived figure families (the
+          workflow-owned chart lane; the demo seed is the demo cohort's
+          own AST panel — 16 interpreted cells) */}
+      <AmrFiguresCard
+        cardTitle="AST figures — S/I/R heatmap, MIC distribution, antibiogram, prevalence"
+        cardDescription={
+          "Four figure families over this session's AST interpretations, each rendered by the REAL engine and registered as a digest-verified artifact with the stats companion riding the metadata. An empty session answers with the honest 422 — no fallback figure ever."
+        }
+        families={[
+          "ast-heatmap",
+          "mic-distribution",
+          "antibiogram-stacked",
+          "resistance-prevalence",
+        ]}
+        seed={{
+          label: "Load the demo AST panel (16 interpreted cells)",
+          run: () => amrApi.loadDemoCohort(),
+        }}
+      />
     </div>
   );
 }
@@ -988,6 +1013,33 @@ function GenomicsStage() {
       </CardContent>
     </Card>
     <GenomeUploadLane />
+    {/* part26 R20 — the genome-qc figure family over the validated
+        uploads (every retained record drawn; duplicates flagged,
+        never merged) */}
+    <AmrFiguresCard
+      cardTitle="Genome assembly QC figure"
+      cardDescription={
+        "The genome-qc family over this session's validated assembly uploads — length, N50, GC and ambiguous bases per retained record. No uploads yet answers with the honest 422; the demo seed below registers the demo cohort and uploads one small synthetic assembly through the REAL validation lane."
+      }
+      families={["genome-qc"]}
+      seed={{
+        label: "Upload the demo synthetic assembly (first demo isolate)",
+        run: async () => {
+          await amrApi.loadDemoCohort();
+          const isolates = await amrApi.isolates();
+          const first = isolates[0];
+          if (!first) {
+            throw new Error("the demo cohort registered no isolates");
+          }
+          const file = new File(
+            [">contig1 synthetic demo assembly\n" + "ACGT".repeat(250) + "\n"],
+            "assembly.fna",
+            { type: "text/plain" },
+          );
+          await amrApi.uploadGenome(first.isolate_id, file);
+        },
+      }}
+    />
     </div>
   );
 }
@@ -1184,6 +1236,328 @@ function GenomeUploadLane() {
 }
 
 // ---------------------------------------------------------------------------
+// The part26 R20 figure lane — the seven Bacteriology & AMR figure
+// families over POST /api/v1/amr/figures/{family} (the DOCK-4
+// workflow-owned chart pattern: the family renders through the REAL
+// viz/amr_plots.py engine, registers as a digest-verified artifact,
+// and the stats companion rides the metadata so the headline numbers
+// survive the download lane)
+// ---------------------------------------------------------------------------
+
+const AMR_FIGURE_FORMATS = ["PNG", "SVG", "TIFF", "JPEG"] as const;
+
+const AMR_FIGURE_FAMILY_LABELS: Record<AmrFigureFamily, string> = {
+  "ast-heatmap": "AST S/I/R heatmap",
+  "mic-distribution": "MIC distribution",
+  "antibiogram-stacked": "Antibiogram (stacked)",
+  "resistance-prevalence": "Resistance prevalence",
+  "surveillance-trend": "Surveillance trend",
+  "genome-qc": "Genome QC",
+  "amr-ml-roc": "AMR ML ROC / PR",
+};
+
+/** The per-family honesty caption (rendered under the lane — what the
+ *  figure draws and what it deliberately never does). */
+const AMR_FIGURE_FAMILY_CAPTIONS: Record<AmrFigureFamily, string> = {
+  "ast-heatmap":
+    "the S/I/R matrix over every interpreted cell — NO_BREAKPOINT drawn, never imputed",
+  "mic-distribution":
+    "the MIC value distribution by agent (exact and censored reports kept apart; zone diameters excluded)",
+  "antibiogram-stacked":
+    "the stacked susceptible / increased-exposure / resistant antibiogram over the interpreted cells",
+  "resistance-prevalence":
+    "resistance prevalence by agent with Wilson 95% CI — proportions among tested cells only",
+  "surveillance-trend":
+    "the imported aggregate surveillance proportions as reported (no incidence derived)",
+  "genome-qc":
+    "the uploaded assemblies' QC — length, N50, GC, ambiguous bases (every retained record drawn)",
+  "amr-ml-roc":
+    "the ROC/PR curves from the latest training run's REAL per-row evaluation scores — never a fabricated curve from the aggregate AUROC",
+};
+
+/** The per-family headline from the artifact's stats companion (the
+ *  meta the route attaches — the same known answers the engine tests
+ *  pin, surfaced in the card so the numbers are visible without
+ *  opening the figure). */
+function amrFigureHeadline(
+  family: AmrFigureFamily,
+  meta: Readonly<Record<string, unknown>>,
+): string {
+  const n = (v: unknown): string => (typeof v === "number" ? String(v) : "—");
+  switch (family) {
+    case "ast-heatmap":
+      return `${n(meta["n_cells_observed"])} cells · ${n(meta["n_s"])} S / ${n(meta["n_i"])} I / ${n(meta["n_r"])} R / ${n(meta["n_no_breakpoint"])} NO_BREAKPOINT`;
+    case "mic-distribution":
+      return `${n(meta["n_mic_exact"])} exact · ${n(meta["n_mic_censored"])} censored · ${n(meta["n_zone_excluded"])} zone excluded`;
+    case "antibiogram-stacked":
+      return `${n(meta["n_tested_total"])} tested cells · ${n(meta["n_cells_excluded"])} excluded`;
+    case "resistance-prevalence":
+      return `${
+        Array.isArray(meta["rows"]) ? meta["rows"].length : 0
+      } agent rows`;
+    case "surveillance-trend":
+      return `${n(meta["n_series"])} series · ${
+        Array.isArray(meta["periods"])
+          ? (meta["periods"] as string[]).join(" → ")
+          : ""
+      }`;
+    case "genome-qc":
+      return `${n(meta["n_uploads"])} uploads`;
+    case "amr-ml-roc": {
+      const splits = Array.isArray(meta["splits"])
+        ? (meta["splits"] as Record<string, unknown>[])
+        : [];
+      return splits
+        .map(
+          (s) =>
+            `${String(s["split"])}: n=${n(s["n"])}, AUROC=${
+              typeof s["auroc"] === "number" ? s["auroc"] : "—"
+            }`,
+        )
+        .join(" · ");
+    }
+  }
+}
+
+/** One figure lane card — the families offered, an optional demo-seed
+ *  button (the honest prep: every click APPENDS its records to the
+ *  session — the note says so, nothing is merged or replaced), and
+ *  for surveillance-trend the imported records the client passes
+ *  back.  Rendering goes through the REAL engine + the shared
+ *  four-format export stack; the artifact download is
+ *  digest-verified. */
+function AmrFiguresCard({
+  cardTitle,
+  cardDescription,
+  families,
+  seed,
+  surveillanceRows,
+}: {
+  cardTitle: string;
+  cardDescription: ReactNode;
+  families: readonly AmrFigureFamily[];
+  seed?: { label: string; run: () => Promise<unknown> };
+  surveillanceRows?: () => Record<string, unknown>[] | null;
+}) {
+  const [family, setFamily] = useState<AmrFigureFamily>(() => {
+    const first = families[0];
+    if (first === undefined) {
+      throw new Error("the figure card needs at least one family");
+    }
+    return first;
+  });
+  const [format, setFormat] =
+    useState<(typeof AMR_FIGURE_FORMATS)[number]>("PNG");
+  const [title, setTitle] = useState("");
+  const [figure, setFigure] = useState<ArtifactView | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [seedBusy, setSeedBusy] = useState(false);
+  const [seeded, setSeeded] = useState(false);
+  const [digest, setDigest] = useState<string | null>(null);
+
+  const renderFigure = () => {
+    const rows =
+      family === "surveillance-trend"
+        ? (surveillanceRows?.() ?? null)
+        : undefined;
+    if (family === "surveillance-trend" && (!rows || rows.length === 0)) {
+      setError(
+        "the surveillance-trend family needs the imported surveillance records — import a CSV in the card above first (the records are not session-stored; they are passed back to the figure lane)",
+      );
+      setFigure(null);
+      setDigest(null);
+      return;
+    }
+    setBusy(true);
+    setError("");
+    setFigure(null);
+    setDigest(null);
+    amrApi
+      .amrFigure(family, {
+        title: title.trim() === "" ? undefined : title.trim(),
+        format,
+        surveillanceRows: rows ?? undefined,
+      })
+      .then(setFigure)
+      .catch((e: unknown) =>
+        setError(e instanceof Error ? e.message : String(e)),
+      )
+      .finally(() => setBusy(false));
+  };
+
+  const runSeed = () => {
+    if (!seed) {
+      return;
+    }
+    setSeedBusy(true);
+    setError("");
+    seed
+      .run()
+      .then(() => setSeeded(true))
+      .catch((e: unknown) =>
+        setError(e instanceof Error ? e.message : String(e)),
+      )
+      .finally(() => setSeedBusy(false));
+  };
+
+  const download = () => {
+    if (!figure) {
+      return;
+    }
+    artifactsApi
+      .download(figure.artifact_id)
+      .then((dl) => {
+        const status =
+          dl.digest_verified === true
+            ? `digest verified: ${dl.actual_sha256?.slice(0, 16)}…`
+            : dl.digest_verified === null
+              ? "downloaded; local digest unavailable (insecure context) — the route's X-Artifact-SHA256 was received"
+              : "DIGEST MISMATCH — the downloaded bytes differ from the route's promise";
+        const url = URL.createObjectURL(dl.blob);
+        const anchor = document.createElement("a");
+        anchor.href = url;
+        anchor.download = dl.filename;
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+        URL.revokeObjectURL(url);
+        setDigest(status);
+      })
+      .catch((e: unknown) =>
+        setError(e instanceof Error ? e.message : String(e)),
+      );
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <BarChart3 aria-hidden className="h-5 w-5 text-[var(--color-primary)]" />
+        <CardTitle className="text-base">{cardTitle}</CardTitle>
+        <CardDescription>{cardDescription}</CardDescription>
+      </CardHeader>
+      <CardContent className="grid gap-4">
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="grid gap-1.5">
+            <label className="text-sm" htmlFor="amr-figure-family">
+              Figure family
+            </label>
+            <select
+              id="amr-figure-family"
+              value={family}
+              onChange={(e) => {
+                setFamily(e.target.value as AmrFigureFamily);
+                setFigure(null);
+                setDigest(null);
+              }}
+              className="rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2 text-sm"
+            >
+              {families.map((f) => (
+                <option key={f} value={f}>
+                  {AMR_FIGURE_FAMILY_LABELS[f]}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="grid gap-1.5">
+            <label className="text-sm" htmlFor="amr-figure-format">
+              Format
+            </label>
+            <select
+              id="amr-figure-format"
+              value={format}
+              onChange={(e) =>
+                setFormat(e.target.value as (typeof AMR_FIGURE_FORMATS)[number])
+              }
+              className="rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2 text-sm"
+            >
+              {AMR_FIGURE_FORMATS.map((f) => (
+                <option key={f} value={f}>
+                  {f}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="grid gap-1.5">
+            <label className="text-sm" htmlFor="amr-figure-title">
+              Title (optional)
+            </label>
+            <input
+              id="amr-figure-title"
+              value={title}
+              maxLength={120}
+              placeholder="the engine's default title"
+              onChange={(e) => setTitle(e.target.value)}
+              className="w-56 rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2 text-sm"
+            />
+          </div>
+          <Button
+            size="sm"
+            onClick={renderFigure}
+            disabled={busy}
+            className="self-end"
+          >
+            {busy ? "Rendering…" : "Render figure"}
+          </Button>
+        </div>
+        {seed && (
+          <div className="grid gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={runSeed}
+              disabled={seedBusy || busy}
+              className="self-start"
+            >
+              {seedBusy ? "Seeding…" : seed.label}
+            </Button>
+            {seeded && (
+              <p
+                role="status"
+                className="text-xs text-[var(--color-muted-foreground)]"
+              >
+                Seeded into this session — render the figure. Every click of a
+                demo-seed button appends its records again (the session keeps
+                both; nothing is merged or replaced).
+              </p>
+            )}
+          </div>
+        )}
+        {error && <ErrorSurface error={error} retry={renderFigure} />}
+        {figure && (
+          <div className="grid gap-2">
+            <p className="text-xs text-[var(--color-muted-foreground)]">
+              {amrFigureHeadline(family, figure.meta)}
+            </p>
+            <div className="flex flex-wrap items-center gap-3">
+              <p className="text-xs text-[var(--color-muted-foreground)]">
+                {figure.filename} · {figure.size_bytes.toLocaleString()} B ·
+                sha256 {figure.sha256.slice(0, 16)}… · artifact{" "}
+                {figure.artifact_id}
+              </p>
+              <Button size="sm" variant="outline" onClick={download}>
+                <ArrowDownToLine aria-hidden className="mr-1 h-3 w-3" />
+                Download
+              </Button>
+              {digest && (
+                <span className="text-[11px] text-[var(--color-muted-foreground)]">
+                  {digest}
+                </span>
+              )}
+            </div>
+          </div>
+        )}
+        <p className="text-xs text-[var(--color-muted-foreground)]">
+          POST /api/v1/amr/figures/{family} — the REAL viz/amr_plots.py
+          engine, the shared four-format export stack; the artifact download
+          is digest-verified. {AMR_FIGURE_FAMILY_CAPTIONS[family]}.
+        </p>
+      </CardContent>
+    </Card>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Stage 8 — Epidemiology
 // ---------------------------------------------------------------------------
 
@@ -1346,6 +1720,7 @@ function MlStage() {
   };
 
   return (
+    <>
     <Card>
       <CardHeader>
         <LineChart aria-hidden className="h-5 w-5 text-[var(--color-primary)]" />
@@ -1456,6 +1831,34 @@ function MlStage() {
         )}
       </CardContent>
     </Card>
+    {/* part26 R20 — the amr-ml-roc figure family: the ROC/PR curves
+        from the latest training run's REAL per-row evaluation scores
+        (the trainer now exposes score_rows per split; the figure's
+        recomputed AUROC equals the reported one — never a fabricated
+        curve) */}
+    <AmrFiguresCard
+      cardTitle="AMR ML ROC / PR figure"
+      cardDescription={
+        "The amr-ml-roc family over this session's latest training run: the ROC and precision-recall curves plus the calibration context, drawn from the run's REAL per-row evaluation scores (holdout + external site-B — train rows are deliberately not an evaluation surface). No trained run yet answers with the honest 422; the demo seed below generates the synthetic cohort and trains the model."
+      }
+      families={["amr-ml-roc"]}
+      seed={{
+        label:
+          "Train the demo model (Escherichia coli + ceftriaxone, synthetic)",
+        run: async () => {
+          await amrApi.generateMlCohort({
+            tax_id: 562,
+            antimicrobial: "ceftriaxone",
+            n_subjects: 40,
+          });
+          await amrApi.trainMl({
+            organism: "Escherichia coli",
+            antimicrobial: "ceftriaxone",
+          });
+        },
+      }}
+    />
+    </>
   );
 }
 
@@ -1893,6 +2296,7 @@ function SurveillanceImportCard() {
   };
 
   return (
+    <>
     <Card>
       <CardHeader>
         <LineChart aria-hidden className="h-5 w-5 text-[var(--color-primary)]" />
@@ -1972,6 +2376,36 @@ function SurveillanceImportCard() {
         )}
       </CardContent>
     </Card>
+    {/* part26 R20 — the surveillance-trend figure family over the
+        records THIS import answered (they are not session-stored; the
+        client passes them back to the figure lane verbatim — the
+        field-for-field vocabulary below is the route's own row
+        contract) */}
+    <AmrFiguresCard
+      cardTitle="Surveillance trend figure"
+      cardDescription={
+        "The surveillance-trend family over the records the import above answered — the reported non-susceptible proportions by period, one series per source × region × organism × antimicrobial. The delta is in percentage points of the reported proportion; no incidence is derived. Import a CSV above first (the records are not session-stored; they are passed back to the figure lane)."
+      }
+      families={["surveillance-trend"]}
+      surveillanceRows={() =>
+        result
+          ? result.records.map((r) => ({
+              source: r.source,
+              region: r.region,
+              period: r.period,
+              organism: r.organism,
+              antimicrobial: r.antimicrobial,
+              n_isolates_tested: r.n_isolates_tested,
+              n_nonsusceptible: r.n_nonsusceptible,
+              proportion_nonsusceptible: r.proportion_nonsusceptible,
+              denominator_note: r.denominator_note,
+              aggregation_level: r.aggregation_level,
+              reported_metric: r.reported_metric,
+            }))
+          : null
+      }
+    />
+    </>
   );
 }
 

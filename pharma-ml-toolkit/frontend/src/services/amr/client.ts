@@ -44,9 +44,19 @@
  *   duplicates flagged, never merged).
  * `GET /api/v1/amr/genomes/uploads` — the session's upload
  *   provenance records + the retained byte total.
+ * `POST /api/v1/amr/figures/{family}` — the part26 R20 figure lane:
+ *   the seven Bacteriology & AMR figure families (ast-heatmap /
+ *   mic-distribution / antibiogram-stacked / resistance-prevalence /
+ *   surveillance-trend / genome-qc / amr-ml-roc), each rendered
+ *   through the REAL viz/amr_plots.py engine + the shared four-format
+ *   export stack and registered as a digest-verified artifact with
+ *   the stats companion riding the metadata (the DOCK-4 figure-lane
+ *   pattern, workflow-owned).
  */
 
 import { api } from "@/services/api/client";
+import type { ArtifactView } from "@/services/artifacts/client";
+import { parseArtifactView } from "@/services/artifacts/client";
 
 // ---------------------------------------------------------------------------
 // The response contracts (narrowed through the parse helpers below —
@@ -907,6 +917,35 @@ export function parseGenomeUploads(raw: unknown): GenomeUploadsView {
   };
 }
 
+// ---------------------------------------------------------------------------
+// The part26 R20 figure lane (POST /amr/figures/{family})
+// ---------------------------------------------------------------------------
+
+/** The seven Bacteriology & AMR figure families the figures route
+ *  serves (the route's own `AMR_FIGURE_FAMILIES` vocabulary). */
+export type AmrFigureFamily =
+  | "ast-heatmap"
+  | "mic-distribution"
+  | "antibiogram-stacked"
+  | "resistance-prevalence"
+  | "surveillance-trend"
+  | "genome-qc"
+  | "amr-ml-roc";
+
+/** One figure render request — the interpretation-derived families
+ *  and genome-qc / amr-ml-roc read the session store; only
+ *  surveillance-trend takes explicit rows (the surveillance import
+ *  lane answers records without storing them). */
+export interface AmrFigureOptions {
+  /** optional title override (the route caps it at 120 chars). */
+  readonly title?: string;
+  readonly format: "PNG" | "SVG" | "TIFF" | "JPEG";
+  readonly dpi?: number;
+  /** the surveillance-trend family only — the records the
+   *  surveillance import lane answered, passed back verbatim. */
+  readonly surveillanceRows?: readonly Record<string, unknown>[];
+}
+
 export const amrApi = {
   status: async (): Promise<AmrStatusView> =>
     parseStatus(await api.get<unknown>("/api/v1/amr")),
@@ -1146,4 +1185,40 @@ export const amrApi = {
    *  byte total; duplicates flagged with their earlier id). */
   genomeUploads: async (): Promise<GenomeUploadsView> =>
     parseGenomeUploads(await api.get<unknown>("/api/v1/amr/genomes/uploads")),
+
+  /** `POST /api/v1/amr/figures/{family}` — part26 R20: one of the
+   *  seven Bacteriology & AMR figure families rendered through the
+   *  REAL engine + the shared export stack, registered as a
+   *  digest-verified artifact.  The interpretation-derived families
+   *  (ast-heatmap / mic-distribution / antibiogram-stacked /
+   *  resistance-prevalence) read the session's interpretations;
+   *  genome-qc reads the validated uploads; amr-ml-roc reads the
+   *  latest training run's exposed per-row evaluation scores; only
+   *  surveillance-trend takes explicit rows — the surveillance
+   *  import lane answers records without storing them, so the client
+   *  passes them back. */
+  async amrFigure(
+    family: AmrFigureFamily,
+    options: AmrFigureOptions,
+  ): Promise<ArtifactView> {
+    const request: Record<string, unknown> = {
+      title: options.title ?? null,
+      format: options.format,
+      dpi: options.dpi ?? 150,
+    };
+    if (options.surveillanceRows !== undefined) {
+      request["surveillance_rows"] = [...options.surveillanceRows];
+    }
+    const raw = (await api.post(
+      `/api/v1/amr/figures/${family}`,
+      request,
+    )) as Record<string, unknown>;
+    const artifact = raw["artifact"];
+    if (typeof artifact !== "object" || artifact === null) {
+      throw new Error(
+        `the ${family} figure lane answered without an artifact`,
+      );
+    }
+    return parseArtifactView(artifact, `${family} figure`);
+  },
 };

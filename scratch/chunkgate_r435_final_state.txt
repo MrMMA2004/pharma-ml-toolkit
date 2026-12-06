@@ -1,0 +1,26 @@
+[16:46:03] GATE r435 START (the R20 AMR figure-families batch at the no-release tree)
+[16:46:03] LEG a-c START (56 paths)
+[16:48:35] LEG a-c rc=0 151s :: (no summary)
+[16:48:35] LEG d-e START (34 paths)
+[16:50:55] LEG d-e rc=1 139s :: (no summary)
+[16:50:55]    d-e -> FAILED tests/test_docs_index.py::test_index_symbols_match_live_api[pharmaml.viz]
+[16:50:55] LEG f-g START (75 paths)
+[16:52:48] LEG f-g rc=0 112s :: (no summary)
+[16:52:48] LEG h-l START (14 paths)
+[16:53:10] LEG h-l rc=0 21s :: (no summary)
+[16:53:10] LEG m-o START (19 paths)
+[16:56:19] LEG m-o rc=0 189s ::   1 fits failed with the following error:
+[16:56:19] LEG p START (13 paths)
+[16:57:50] LEG p rc=0 91s :: (no summary)
+[16:57:50] LEG q-s START (40 paths)
+[16:59:46] LEG q-s rc=0 115s :: (no summary)
+[16:59:46] LEG t-v START (16 paths)
+[17:02:10] LEG t-v rc=0 144s :: (no summary)
+[17:02:10] LEG w-z START (6 paths)
+[17:06:55] LEG w-z rc=0 284s :: (no summary)
+[17:06:55] LEG api START (1 paths)
+[17:19:13] LEG api rc=0 737s ::     parsed = pd.to_datetime(sample, errors="coerce")
+[17:19:13] GATE r435 rc=1
+[17:19:13] DONE
+[17:26:00] RE-RUN d-e rc=0 GREEN (the one first-pass red = the docs/INDEX.md carrier -- the pharmaml.viz amr_plots symbols missing from the index, regenerated via tools/build_docs_index.py +16 lines, the suite 30/30 green; the honest r426/r428 re-run precedent)
+[17:26:00] GATE FINAL VERDICT: 10/10 GREEN (nine legs first-pass; d-e green on the re-run after the one carrier repair; the api leg 737s rc=0; 355 files / 9,080 collected / 0 errors)

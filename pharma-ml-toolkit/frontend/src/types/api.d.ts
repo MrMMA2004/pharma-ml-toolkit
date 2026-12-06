@@ -218,6 +218,34 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/amr/figures/{family}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Amr Figure
+         * @description Render one Bacteriology & AMR figure family as a registered
+         *     artifact (part26 R20 — the workflow-owned chart lane).
+         *
+         *     Each family renders through the REAL engine then rides the shared
+         *     ``export_figure`` four-format stack + the artifact store (the
+         *     digest-verified download lane every figure family follows).  The
+         *     stats companion rides the artifact metadata so the headline
+         *     numbers (category counts, denominators, CIs, AUROCs) survive the
+         *     download.
+         */
+        post: operations["amr_figure_api_v1_amr_figures__family__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/amr/genomes/uploads": {
         parameters: {
             query?: never;
@@ -4644,6 +4672,37 @@ export interface components {
         AdmetScoreRequest: {
             /** Smiles */
             smiles: string[];
+        };
+        /**
+         * AmrFigureRequest
+         * @description One AMR figure render across the seven R20 families.
+         *
+         *     The interpretation-derived families (ast-heatmap,
+         *     mic-distribution, antibiogram-stacked, resistance-prevalence) and
+         *     the session families (genome-qc over the validated uploads,
+         *     amr-ml-roc over the latest training run's score rows) read the
+         *     session store; only surveillance-trend takes explicit rows — the
+         *     surveillance import lane answers records without storing them, so
+         *     the client passes them back here.
+         */
+        AmrFigureRequest: {
+            /**
+             * Dpi
+             * @default 150
+             */
+            dpi: number;
+            /**
+             * Format
+             * @default PNG
+             * @enum {string}
+             */
+            format: "PNG" | "SVG" | "TIFF" | "JPEG";
+            /** Surveillance Rows */
+            surveillance_rows?: {
+                [key: string]: unknown;
+            }[] | null;
+            /** Title */
+            title?: string | null;
         };
         /**
          * AnomalyRequest
@@ -9857,6 +9916,43 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    amr_figure_api_v1_amr_figures__family__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                family: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AmrFigureRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

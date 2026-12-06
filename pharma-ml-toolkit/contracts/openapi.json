@@ -119,6 +119,60 @@
         "title": "AdmetScoreRequest",
         "type": "object"
       },
+      "AmrFigureRequest": {
+        "description": "One AMR figure render across the seven R20 families.\n\nThe interpretation-derived families (ast-heatmap,\nmic-distribution, antibiogram-stacked, resistance-prevalence) and\nthe session families (genome-qc over the validated uploads,\namr-ml-roc over the latest training run's score rows) read the\nsession store; only surveillance-trend takes explicit rows \u2014 the\nsurveillance import lane answers records without storing them, so\nthe client passes them back here.",
+        "properties": {
+          "dpi": {
+            "default": 150,
+            "maximum": 300.0,
+            "minimum": 72.0,
+            "title": "Dpi",
+            "type": "integer"
+          },
+          "format": {
+            "default": "PNG",
+            "enum": [
+              "PNG",
+              "SVG",
+              "TIFF",
+              "JPEG"
+            ],
+            "title": "Format",
+            "type": "string"
+          },
+          "surveillance_rows": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "maxItems": 400,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Surveillance Rows"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "title": "AmrFigureRequest",
+        "type": "object"
+      },
       "AnomalyRequest": {
         "description": "POST /api/v1/unsupervised/anomaly \u2014 Isolation Forest.",
         "properties": {
@@ -11131,6 +11185,61 @@
           }
         },
         "summary": "Export Report",
+        "tags": [
+          "amr"
+        ]
+      }
+    },
+    "/api/v1/amr/figures/{family}": {
+      "post": {
+        "description": "Render one Bacteriology & AMR figure family as a registered\nartifact (part26 R20 \u2014 the workflow-owned chart lane).\n\nEach family renders through the REAL engine then rides the shared\n``export_figure`` four-format stack + the artifact store (the\ndigest-verified download lane every figure family follows).  The\nstats companion rides the artifact metadata so the headline\nnumbers (category counts, denominators, CIs, AUROCs) survive the\ndownload.",
+        "operationId": "amr_figure_api_v1_amr_figures__family__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "family",
+            "required": true,
+            "schema": {
+              "title": "Family",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AmrFigureRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Amr Figure Api V1 Amr Figures  Family  Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Amr Figure",
         "tags": [
           "amr"
         ]
