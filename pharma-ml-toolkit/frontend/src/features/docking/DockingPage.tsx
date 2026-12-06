@@ -71,6 +71,8 @@ import {
   SUGGESTED_SPACINGS,
   spacingIssue,
 } from "@/services/docking/gridBox";
+import { systemApi } from "@/services/system/client";
+import { dockingComputeNote } from "@/services/system/compute";
 import {
   GRID_SITE_METHODS,
   dockstringProvenance,
@@ -1118,6 +1120,13 @@ export function DockingPage() {
   const [objectiveError, setObjectiveError] = useState<string | null>(null);
   const [objectiveBusy, setObjectiveBusy] = useState(false);
 
+  // part26 R16 — the host's measured compute-device capability (the
+  // /system/compute-devices lane, fetched once): the docking form's
+  // read-only Compute note renders from THIS report — no GPU option
+  // exists for docking (no integrated engine has a GPU execution
+  // mode), so none is offered and none is faked
+  const [computeNote, setComputeNote] = useState<string | null>(null);
+
   // stage 6 — the dock lane (job by default, sync as the route declares)
   const [dockEngine, setDockEngine] = useState<"vina" | "autodock4">("vina");
   const [exhaustiveness, setExhaustiveness] = useState(8);
@@ -1257,6 +1266,32 @@ export function DockingPage() {
       .finally(() => {
         if (!cancelled) {
           setEnginesBusy(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // part26 R16 — the measured compute capability, once on mount: the
+  // read-only Compute note beside the engine catalog (a failed fetch
+  // is an honest note, never a blocked page)
+  useEffect(() => {
+    let cancelled = false;
+    systemApi
+      .computeDevices()
+      .then((report) => {
+        if (!cancelled) {
+          setComputeNote(dockingComputeNote(report));
+        }
+      })
+      .catch((error) => {
+        if (!cancelled) {
+          setComputeNote(
+            `Compute: capability report unavailable (${describeError(error)}) ` +
+              "— no GPU claim is made for docking; every integrated engine " +
+              "is CPU-only.",
+          );
         }
       });
     return () => {
@@ -3660,6 +3695,16 @@ export function DockingPage() {
             engines that are actually available and correctly configured
             are launchable, and the catalog says which (the boundary note
             is the route&apos;s own verdict, rendered verbatim).
+          </p>
+        ) : null}
+        {/* part26 R16 — the read-only Compute note over the MEASURED
+            compute-device report: no GPU option exists for docking
+            (none of the integrated engines has a GPU execution mode,
+            and AutoDock-GPU is not integrated), so none is offered
+            and none is faked */}
+        {computeNote !== null ? (
+          <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
+            {computeNote}
           </p>
         ) : null}
         <div className="mt-4 grid gap-4 lg:grid-cols-2">

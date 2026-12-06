@@ -151,7 +151,11 @@ def test_the_panel_carries_the_section10_control_set() -> None:
     assert "Reset all settings to defaults" in panel
     assert 'role="alert"' in panel, "validation errors must surface inline"
     assert "Default parallelism (n_jobs)" in panel
-    assert "Colorblind-safe chart palette" in panel
+    # part26 R08 — the toggle became the two-palette picker (the canvas
+    # paired set + the classic Okabe-Ito lane); the store's boolean
+    # (colorblindSafe) and the .charts-cvd class protocol are unchanged
+    assert "Canvas paired (7 · light/dark)" in panel
+    assert "Classic Okabe-Ito (5 · fixed)" in panel
     assert "Job completion toasts" in panel
     assert "Monitor update interval (ms)" in panel
 

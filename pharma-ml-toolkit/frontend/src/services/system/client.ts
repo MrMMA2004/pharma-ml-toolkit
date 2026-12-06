@@ -13,6 +13,10 @@
 import { api } from "@/services/api/client";
 import { parseResourceSnapshot, type ResourceSnapshot } from "./types";
 import {
+  parseComputeDevicesReport,
+  type ComputeDevicesReport,
+} from "./compute";
+import {
   parseCacheCleanupAnswer,
   parseDiagnosticsSnapshot,
   type CacheCleanupAnswer,
@@ -30,6 +34,17 @@ export type {
   ResourceSwapBlock,
   ResourceDiskBlock,
 } from "./types";
+export type {
+  BoostingComputeBlock,
+  BoostingEngineRow,
+  BoostingGpuSupport,
+  ComputeDevicesReport,
+  DeviceOption,
+  DlComputeBlock,
+  DlDeviceEntry,
+  DockingComputeBlock,
+  DockingEngineRow,
+} from "./compute";
 export type {
   CacheCleanupAnswer,
   CrashBlock,
@@ -94,5 +109,19 @@ export const systemApi = {
       "/api/v1/system/presets",
     );
     return parsePresetsView(raw, "system presets");
+  },
+
+  /**
+   * `GET /api/v1/system/compute-devices` — part26 R16: the measured
+   * per-family compute-device capability report (DL / boosting /
+   * docking; camelCase keys). The single evidence lane every
+   * capability-aware device control renders from — a GPU option
+   * appears only where a runtime measurement says one runs.
+   */
+  async computeDevices(): Promise<ComputeDevicesReport> {
+    const raw = await api.get<Record<string, unknown>>(
+      "/api/v1/system/compute-devices",
+    );
+    return parseComputeDevicesReport(raw, "system compute-devices");
   },
 };

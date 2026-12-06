@@ -16,6 +16,7 @@ import { AuditTrailCard } from "@/components/system/AuditTrailCard";
 import { CapabilityCensusCard } from "@/components/system/CapabilityCensusCard";
 import { DemoDataSection } from "@/components/demo/DemoDataSection";
 import { DatabasePreferences } from "@/components/system/DatabasePreferences";
+import { DesignDirectionsCard } from "@/features/introduction/DesignDirectionsCard";
 import { DiagnosticsCard } from "@/components/system/DiagnosticsCard";
 import { JobCenterCard } from "@/components/system/JobCenterCard";
 import { StartupRecoveryNotice } from "@/components/system/StartupRecoveryNotice";
@@ -205,6 +206,11 @@ export function IntroductionPage() {
       </div>
 
       <StudioDatabaseSection />
+      {/* part26 R07 — the design-directions evidence card: the canvas's
+          three documented variants (Mineral selected; Spectral and
+          Catalyst as documentation), the rationale, and the extracted
+          data palettes + status roles + plot contract. */}
+      <DesignDirectionsCard />
 
       {/* part17 §3.2 (the G1 lane): the durable user-preference
           manager — the /database/preferences quartet's first consumer

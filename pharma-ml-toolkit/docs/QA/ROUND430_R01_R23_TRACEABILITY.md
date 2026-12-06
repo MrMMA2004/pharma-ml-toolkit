@@ -113,3 +113,24 @@ installed-app reproductions, R23 installed DPI/multi-monitor) still
 await their release-matrix evidence; ride 13's verdict records at the
 next ledger touch; the remaining NOT-STARTED rows (R07/R08/R10/R11/
 R12/R14/R15/R16/R18/R19/R20/R22) queue in phase order.
+
+## Round 432 update — the design-canvas extraction batch (2026-12-06)
+
+Four rows advance; every other row stands at its r430/r431 status.
+part26 now stands at 13/23 lanes PASS at source level (R01 R02 R03
+R04 R07 R08 R09 R15 R16 R17 R21 R23 + the pilot).
+
+| ID | Requirement | Status after r432 | Evidence this round |
+|----|-------------|-------------------|---------------------|
+| R07 | Additional SVG themes | **PASS (extraction, honest)** | The canvas documents exactly THREE direction variants — extracted hex-exact with every swatch histogram-verified against the whole canvas: 01/MINERAL (Selected, the full token set the app already ships), 02/SPECTRAL and 03/CATALYST (Alternatives, direction cards + a handful of swatches each — NOT full token sets). `services/design/canvasTokens.ts` (the registry: 50 primitives + the paired data palettes + the status roles + the rationale/principles/plot contract) and the Introduction page's `DesignDirectionsCard` evidence card. The two alternatives render as documentation with the explicit not-a-theme notice — offering them as selectable themes would invent the ~20 semantic tokens the canvas never gave them (the "no invented themes" rule, honored at the extraction level). 15 tests. |
+| R08 | Additional chart palettes from SVG | **PASS (token extraction + picker + separation)** | The canvas's own "Primitive palette" panel documents the chart/* family as SEVEN colors per surface with light/dark pairs — and the part23 chart-5 #5048A5 is corrected (that hex is 02/SPECTRAL's indigo swatch, not a data color; the light set's fifth is chart/yellow #E69F00). `globals.css` ships `--chart-1..7` for light + the dark theme's own brightened set (never a reuse); the semantic STATE colors ride their own `--status-*`/`--status-*-bg` tokens (light fg-on-bg + dark pairs), separated from the data palette exactly as the canvas's own token export separates them. The settings picker offers exactly the two documented palettes: the canvas paired set (default) and the classic five-color Okabe-Ito lane (the legacy `.charts-cvd`). The design-system guard + the settings panel pin re-pinned RED-first to the new contract. |
+| R15 | SHAP and missing ML/DL plots | **PASS (source + tests, GUI closed)** | The engine's existing explainer + plot families now have their GUI: the ML train result card's "Explainability & plots" lane (the SHAP runner over the just-trained model with the client-side scope gate mirroring the engine's contract — the tree families accepted, adaboost/xgboost-classifiers refused up front, never a doomed request; the ranking bar + beeswarm preview + digest-verified artifact downloads; the CV fold-scores chart family over the run's own data) and the DL result card's lane (the honest torch refusal naming what IS covered + the gnn-explain pointer; the loss-curve family over `training.history`). Zero backend changes — the routes already existed. 7 tests. |
+| R16 | Capability-aware CPU/GPU | **PASS (source + tests)** | `GET /api/v1/system/compute-devices` measures what the host actually has: torch's CUDA availability + device names (dl), the boosting engines' GPU reality probed empirically (xgboost's build claim vs its measured fallback, lightgbm's error vocabulary, catboost's own counter — the honest `available`/`build-only`/`unavailable`/`probe-failed`/`absent` vocabulary), and the docking engines' (CPU-only, stated exactly). The reusable `DeviceSelector` renders only measured options and refuses unavailable ones with the reason (never a fake GPU selector); the DL form's device input is the selector; the ML/docking forms carry the honest read-only compute note. 23 backend + 23 frontend tests; the contract re-exported (225 paths), api.d.ts regenerated, the four path-count pins trued. |
+
+Honest limits: the boosting GPU surface is a read-only note (the ML
+train route constructs estimators CPU-first — a selector there would
+offer an unwired choice); the compute report caches per process; the
+R15 scope gate is a client-side mirror of the engine's contract (the
+backend 422 stays the last word). The packaged-Windows dimensions and
+the remaining rows (R05 R06 R10 R11 R12 R13 R14 R18 R19 R20 R22)
+queue as before.

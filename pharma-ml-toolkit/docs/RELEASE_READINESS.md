@@ -838,3 +838,47 @@ deep-scan slot stands.
   remaining part26 lanes (R05/R06/R07/R08/R10/R11/R12/R13/R14/R15/
   R16/R18/R19/R20/R22) queued in the matrix with their exact
   missing dimensions named.
+
+## Round 432 addendum — the design-canvas extraction batch (v1.2.295, 2026-12-06)
+
+- **The batch (part26 continuation, four lanes)**: **R07** the
+  design-directions registry + the Introduction evidence card (the
+  canvas's three documented variants extracted hex-exact, every
+  swatch histogram-verified; the two alternatives are documentation,
+  never selectable themes — the canvas gives them cards, not token
+  sets); **R08** the paired seven-color chart palettes + the semantic
+  state tokens + the two-palette settings picker (the part23 chart-5
+  #5048A5 corrected to the canvas's actual chart/yellow #E69F00 —
+  the primitive panel proves the old hex was Spectral's indigo);
+  **R15** the SHAP + chart gallery in the ML/DL result cards (zero
+  backend changes — the engine lanes already existed; the honest
+  torch refusal + the loss-curve family on the DL side); **R16** the
+  capability-aware compute selector (`GET /api/v1/system/compute-
+  devices` measuring torch CUDA + the boosting engines' probed GPU
+  reality + the docking engines' CPU-only truth; the `DeviceSelector`
+  renders only measured options — no fake GPU selector, ever).
+- **The GitHub page (the round's named directive)**: the root README
+  preview replaced with the r432 browser capture (the Introduction
+  page), the design-directions card captured separately, the version
+  carriers riding the bump; the `check_github_page.py` guard's
+  capture contract re-pinned to the r432 shot.
+- **The gates**: the ten-chunk gate's first pass caught exactly the
+  expected carrier classes — the SBOM pin, the contract gap (api.d.ts
+  regenerated at 225 paths + the four path-count pins trued), the
+  design-system palette guard (re-pinned RED-first to the canvas
+  paired-palette contract), the Windows version-info quadruple, the
+  settings control-set pin, and one home-path leak in the re-executed
+  ML notebook (scrubbed) — every re-run green at the identical
+  collections; the 8-notebook battery re-executed at 1.2.295 (219 s,
+  zero error-outputs, zero home-path survivors).
+- **The carriers**: the twelve version carriers bumped in lockstep to
+  1.2.295; the notebooks fresh at 1.2.295; the contract re-exported
+  (225 paths / 168 schemas).
+- **Honest limits**: the boosting GPU surface is a read-only note
+  (the ML train route constructs estimators CPU-first); the compute
+  report caches per process; signing BLOCKED (the owner certificate
+  external); the pen-test ledger fifteen cancelled rides = NOT
+  TESTED; the user's real n_jobs>1 and Vina `01_cco` inputs still
+  unsupplied; the remaining part26 lanes (R05/R06/R10/R11/R12/R13/
+  R14/R18/R19/R20/R22) queued in the matrix with their exact missing
+  dimensions named.

@@ -4039,6 +4039,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/system/compute-devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Compute Devices
+         * @description part26 R16 — the capability-aware compute-device report.
+         *
+         *     The honest evidence lane every device control renders from: the
+         *     measured per-family device options (camelCase keys by contract —
+         *     the frontend's R16 lane consumes this answer directly).  A GPU
+         *     option appears only where a runtime measurement says one runs; a
+         *     CUDA-less host gets exactly that statement, never a fake selector.
+         */
+        get: operations["compute_devices_api_v1_system_compute_devices_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/system/diagnostics": {
         parameters: {
             query?: never;
@@ -16095,6 +16121,28 @@ export interface operations {
         };
     };
     cache_cleanup_api_v1_system_cache_cleanup_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    compute_devices_api_v1_system_compute_devices_get: {
         parameters: {
             query?: never;
             header?: never;

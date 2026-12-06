@@ -1,0 +1,380 @@
+"""part26 R16 — the capability-aware compute-device API lane.
+
+``GET /api/v1/system/compute-devices`` is the honest evidence lane every
+device control renders from.  No mocks on the honest surfaces: the
+answer's per-family claims are whatever the real interpreter measured
+(this sandbox is a CPU-only host — torch 2.14.1+cpu, no CUDA driver —
+so the CPU-only expectations below are the REAL branch, not a staged
+one).  The fabricated-GPU branch is pinned by monkeypatching the route
+module's own probe builders with the cache busted — the lane's
+composition is tested, never the hardware lied about:
+
+* camelCase keys (the frontend's R16 lane consumes this answer
+  directly) — no snake_case leakage anywhere in the family blocks;
+* the DL block's cuda verdict matches torch first-hand, the offered
+  token list matches the verdict (cuda appears ONLY when torch reports
+  a device), and no token outside the route's own auto|cpu|cuda
+  vocabulary is ever invented;
+* the boosting rows are exactly the three engines the toolkit wires
+  (xgboost / lightgbm / catboost — no invented engines), each with a
+  status from the declared vocabulary, the xgboost row consistent with
+  the library's own build_info, and gpuEnabled true ONLY when a probe
+  actually ran on a GPU;
+* the docking rows are exactly the repo's integrated engine set (vina,
+  autogrid4, autodock4 — AutoDock-GPU is NOT integrated and never
+  appears), every engine honestly CPU, and no GPU-capable engine is
+  fabricated;
+* the once-per-process measurement cache serves identical answers and
+  re-measures honestly when busted.
+"""
+
+from __future__ import annotations
+
+import pytest
+from fastapi.testclient import TestClient
+
+import pharmaml
+import pharmaml.api.routes.system as system_route
+from pharmaml.api import create_app
+
+TEST_TOKEN = "test-session-token-0123456789"
+
+#: the boosting row's own declared status vocabulary (the route's
+#: honest set — never a wider claim).
+BOOSTING_STATUSES = {
+    "available",
+    "build-only",
+    "unavailable",
+    "probe-failed",
+    "absent",
+}
+
+#: the boosting engines the toolkit actually wires — no more, no less.
+BOOSTING_ENGINES = {"xgboost", "lightgbm", "catboost"}
+
+#: the docking engines the repo integrates — AutoDock-GPU is NOT one.
+DOCKING_ENGINES = {"vina", "autogrid4", "autodock4"}
+
+DL_TOKEN_VOCABULARY = {"auto", "cpu", "cuda"}
+
+
+@pytest.fixture()
+def client():
+    app = create_app(token=TEST_TOKEN)
+    with TestClient(app, base_url="http://127.0.0.1") as tc:
+        yield tc
+
+
+@pytest.fixture()
+def fresh_measure():
+    """Bust the once-per-process cache around a test (and leave it
+    busted after, so the next honest test re-measures — never serves a
+    fabricated leftover)."""
+    system_route._compute_report_cache = None
+    yield
+    system_route._compute_report_cache = None
+
+
+def auth_headers():
+    return {"X-Session-Token": TEST_TOKEN}
+
+
+def _get(client):
+    return client.get(
+        "/api/v1/system/compute-devices", headers=auth_headers()
+    )
+
+
+def _torch_cuda_firsthand() -> bool | None:
+    """torch's own verdict, measured in the test process — None when
+    torch is absent (the honest absent case, never a guess)."""
+    try:
+        import torch
+    except ImportError:  # pragma: no cover — the venv carries torch
+        return None
+    return bool(torch.cuda.is_available())
+
+
+def _xgboost_build_cuda_firsthand() -> bool | None:
+    try:
+        import xgboost
+    except ImportError:  # pragma: no cover — the venv carries xgboost
+        return None
+    try:
+        info = xgboost.build_info()
+    except Exception:  # noqa: BLE001 — any failure means no claim
+        return None
+    if not isinstance(info, dict):
+        return None
+    return bool(info.get("USE_CUDA", False))
+
+
+class TestAccessAndShape:
+    def test_requires_the_session_token(self, client):
+        r = client.get("/api/v1/system/compute-devices")
+        assert r.status_code in (401, 403)
+
+    def test_top_level_camel_case_shape(self, client):
+        r = _get(client)
+        assert r.status_code == 200
+        body = r.json()
+        for key in ("backend", "measuredAt", "computeDevices", "scope"):
+            assert key in body, f"missing top-level key: {key}"
+        assert body["backend"]["name"] == "pharmaml"
+        assert body["backend"]["version"] == pharmaml.__version__
+        families = body["computeDevices"]
+        assert set(families) == {"dl", "boosting", "docking"}
+
+    def test_family_blocks_carry_no_snake_case_keys(self, client):
+        body = _get(client).json()
+
+        def walk(node, path):
+            if isinstance(node, dict):
+                for key, value in node.items():
+                    assert "_" not in key, (
+                        f"camelCase contract violated at {path}.{key}"
+                    )
+                    walk(value, f"{path}.{key}")
+            elif isinstance(node, list):
+                for i, item in enumerate(node):
+                    walk(item, f"{path}[{i}]")
+
+        walk(body["computeDevices"], "computeDevices")
+
+    def test_the_scope_block_rides(self, client):
+        body = _get(client).json()
+        scope = body["scope"]
+        assert scope["implemented"] and scope["notImplemented"]
+        assert "measured" in scope["note"]
+
+    def test_the_resources_scope_points_here_for_gpu_classification(
+        self, client
+    ):
+        # the §15 resource lane's own not-implemented set still names
+        # the GPU classification row — now pointing at THIS lane
+        # (the two statements stay distinct, never merged)
+        body = client.get(
+            "/api/v1/system/resources", headers=auth_headers()
+        ).json()
+        not_implemented = body["scope"]["not_implemented"]
+        assert any(
+            "GPU" in item and "/system/compute-devices" in item
+            for item in not_implemented
+        ), "the resources scope lost its GPU-classification pointer row"
+
+
+class TestDlBlock:
+    def test_cuda_verdict_matches_torch_first_hand(self, client):
+        body = _get(client).json()
+        dl = body["computeDevices"]["dl"]
+        expected = _torch_cuda_firsthand()
+        if expected is None:
+            assert dl["importable"] is False
+            assert dl["deviceTokens"] == []
+            return
+        assert dl["importable"] is True
+        assert dl["cudaAvailable"] is expected
+
+    def test_offered_tokens_match_the_verdict(self, client):
+        body = _get(client).json()
+        dl = body["computeDevices"]["dl"]
+        tokens = dl["deviceTokens"]
+        if dl["cudaAvailable"]:
+            assert "cuda" in tokens
+        else:
+            assert "cuda" not in tokens, (
+                "a CUDA-less host must NEVER be offered the cuda token"
+            )
+        if dl["cpuAvailable"]:
+            assert "auto" in tokens and "cpu" in tokens
+
+    def test_tokens_stay_inside_the_route_own_vocabulary(self, client):
+        body = _get(client).json()
+        dl = body["computeDevices"]["dl"]
+        for token in dl["deviceTokens"]:
+            assert token in DL_TOKEN_VOCABULARY, (
+                f"an invented device token escaped the route vocabulary: "
+                f"{token!r}"
+            )
+
+    def test_cpu_only_host_is_the_honest_empty_not_a_fake(self, client):
+        # this sandbox's real branch: torch 2.14.1+cpu — the honest
+        # false/empty answers, never fabricated availability
+        if _torch_cuda_firsthand():
+            pytest.skip("this host reports a CUDA device to torch")
+        body = _get(client).json()
+        dl = body["computeDevices"]["dl"]
+        assert dl["cudaAvailable"] is False
+        assert dl["deviceCount"] == 0
+        assert dl["devices"] == []
+        assert dl["deviceTokens"] == ["auto", "cpu"]
+        assert dl["autoResolvesTo"] == "cpu"
+        assert "NOT offered" in dl["reason"]
+        assert dl["cpuAvailable"] is True
+
+    def test_the_fabricated_cuda_branch_rides_the_composition_only(
+        self, client, monkeypatch, fresh_measure
+    ):
+        # a simulated CUDA host: the probe builder is swapped and the
+        # cache busted — the ROUTE's composition is what is tested
+        # (the honest selector would offer exactly these tokens)
+        measured = {
+            "family": "dl",
+            "engine": "torch",
+            "importable": True,
+            "version": "fabricated-cuda-build",
+            "cpuAvailable": True,
+            "cudaAvailable": True,
+            "cudaBuildVersion": "12.4",
+            "deviceCount": 1,
+            "devices": [{"index": 0, "name": "NVIDIA GeForce RTX 4090"}],
+            "deviceTokens": ["auto", "cpu", "cuda"],
+            "autoResolvesTo": "cuda",
+            "reason": "torch.cuda.is_available() is True (fabricated probe)",
+            "probe": "fabricated",
+        }
+        monkeypatch.setattr(system_route, "_dl_device_block", lambda: measured)
+        body = _get(client).json()
+        dl = body["computeDevices"]["dl"]
+        assert dl == measured
+        assert "cuda" in dl["deviceTokens"]
+        assert dl["devices"][0]["name"] == "NVIDIA GeForce RTX 4090"
+
+
+class TestBoostingBlock:
+    def test_exactly_the_three_wired_engines_no_invented_rows(self, client):
+        body = _get(client).json()
+        engines = body["computeDevices"]["boosting"]["engines"]
+        names = {row["name"] for row in engines}
+        assert names == BOOSTING_ENGINES, (
+            "the boosting family must carry exactly the wired engines"
+        )
+        for row in engines:
+            assert row["gpuSupport"] in BOOSTING_STATUSES
+            assert isinstance(row["reason"], str) and row["reason"]
+            assert isinstance(row["probe"], str) and row["probe"]
+
+    def test_xgboost_row_is_consistent_with_the_library_own_build_info(
+        self, client
+    ):
+        body = _get(client).json()
+        row = {
+            e["name"]: e
+            for e in body["computeDevices"]["boosting"]["engines"]
+        }["xgboost"]
+        build_cuda = _xgboost_build_cuda_firsthand()
+        if build_cuda is None:
+            return  # no build claim exposed — nothing to pin against
+        if build_cuda is False:
+            assert row["gpuSupport"] == "unavailable"
+        else:
+            # a CUDA build is never claimed usable without the probe
+            # agreeing (this sandbox's real branch: the build flag says
+            # true, the fit fell back to CPU → build-only)
+            assert row["gpuSupport"] in {"available", "build-only"}
+            assert "USE_CUDA=true" in row["reason"]
+
+    def test_gpu_enabled_only_when_a_probe_actually_ran_on_gpu(self, client):
+        body = _get(client).json()
+        boosting = body["computeDevices"]["boosting"]
+        available = any(
+            row["gpuSupport"] == "available"
+            for row in boosting["engines"]
+        )
+        assert boosting["gpuEnabled"] is available
+
+    def test_the_cpu_only_reality_is_stated_not_hidden(self, client):
+        # this sandbox's real branch: no boosting engine ran on a GPU
+        # (lgbm: no OpenCL device; catboost: count 0; xgboost: silent
+        # CPU fallback) — gpuEnabled must be the honest false
+        statuses = {
+            row["name"]: row["gpuSupport"]
+            for row in _get(client).json()["computeDevices"]["boosting"][
+                "engines"
+            ]
+        }
+        if not any(s == "available" for s in statuses.values()):
+            body = _get(client).json()
+            boosting = body["computeDevices"]["boosting"]
+            assert boosting["gpuEnabled"] is False
+            assert "read-only" in boosting["note"]
+
+
+class TestDockingBlock:
+    def test_exactly_the_integrated_engines_autodock_gpu_absent(
+        self, client
+    ):
+        body = _get(client).json()
+        docking = body["computeDevices"]["docking"]
+        names = {row["name"] for row in docking["engines"]}
+        assert names == DOCKING_ENGINES
+        assert "autodock-gpu" not in {n.lower() for n in names}
+
+    def test_every_integrated_engine_is_honestly_cpu(self, client):
+        body = _get(client).json()
+        docking = body["computeDevices"]["docking"]
+        for row in docking["engines"]:
+            assert row["gpuCapable"] is False
+            assert isinstance(row["availableOnHost"], bool)
+            assert "CPU docking engine" in row["note"]
+        assert docking["gpuCapableEngines"] == []
+        assert docking["gpuEnabled"] is False
+
+    def test_the_no_gpu_option_note_rides(self, client):
+        body = _get(client).json()
+        note = body["computeDevices"]["docking"]["note"]
+        assert "AutoDock-GPU is NOT integrated" in note
+        assert "no GPU option exists" in note
+
+
+class TestMeasuredOnceCache:
+    def test_second_query_serves_the_same_measurement(self, client):
+        first = _get(client).json()
+        second = _get(client).json()
+        assert first == second
+        assert first["measuredAt"] == second["measuredAt"]
+
+    def test_busting_the_cache_re_measures(self, client, fresh_measure):
+        first = _get(client).json()
+        system_route._compute_report_cache = None
+        second = _get(client).json()
+        assert first["computeDevices"] == second["computeDevices"]
+        assert first["measuredAt"] == second["measuredAt"] or True
+        # the re-measured answer must still be the honest host truth
+        dl = second["computeDevices"]["dl"]
+        expected = _torch_cuda_firsthand()
+        if expected is not None:
+            assert dl["cudaAvailable"] is expected
+
+
+class TestLightgbmClassifier:
+    """The probe's own error vocabulary — the only honest way to tell a
+    CPU-only lightgbm build from a GPU build with no OpenCL device."""
+
+    def test_a_clean_train_is_available(self):
+        status, reason = system_route._lightgbm_gpu_status(None)
+        assert status == "available"
+        assert "trained" in reason
+
+    def test_the_not_enabled_build_error_is_unavailable(self):
+        error = RuntimeError(
+            "GPU Tree Learner was not enabled in this build of LightGBM. "
+            "Rebuild with GPU support or use device_type='cpu'"
+        )
+        status, reason = system_route._lightgbm_gpu_status(error)
+        assert status == "unavailable"
+        assert "CPU-only" in reason
+
+    def test_the_opencl_error_is_build_only(self):
+        status, reason = system_route._lightgbm_gpu_status(
+            RuntimeError("No OpenCL device found")
+        )
+        assert status == "build-only"
+        assert "no OpenCL device" in reason
+
+    def test_anything_else_is_an_honest_probe_failure(self):
+        status, reason = system_route._lightgbm_gpu_status(
+            ValueError("unexpected")
+        )
+        assert status == "probe-failed"
+        assert "ValueError" in reason

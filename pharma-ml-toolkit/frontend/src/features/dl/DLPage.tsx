@@ -23,7 +23,16 @@ import {
   type ArtifactView,
 } from "@/services/artifacts/client";
 import { mlApi, type PredictResponse } from "@/services/ml/client";
-import { systemApi, type GpuBlock } from "@/services/system/client";
+import {
+  systemApi,
+  type ComputeDevicesReport,
+  type DeviceOption,
+} from "@/services/system/client";
+import {
+  dlDeviceOptions,
+  unmeasuredDlDeviceOptions,
+} from "@/services/system/compute";
+import { DeviceSelector } from "@/components/inputs/DeviceSelector";
 import { getEventStream } from "@/services/websocket/client";
 import { LossCurveChart } from "@/components/training/LossCurveChart";
 import {
@@ -73,6 +82,7 @@ import {
 import type { components } from "@/types/api.d";
 
 import { WorkflowArtifactsCard } from "@/components/artifacts/WorkflowArtifactsCard";
+import { ResultExplainabilityLane } from "@/features/dl/ResultExplainabilityLane";
 /**
  * The Deep Learning workspace — part11 §11.3's complete sequential
  * workflow:
@@ -947,13 +957,16 @@ export function DLPage() {
   const [catalogError, setCatalogError] = useState<string | null>(null);
   const [selectedNetwork, setSelectedNetwork] = useState<DLNetworkName | "">("");
 
-  // part23 §2.2 — the host's own GPU telemetry (the §1.3 snapshot's
-  // gpu block, fetched once): the capability-aware device gate reads
-  // it, never a fabricated availability. A failed fetch is stated
-  // honestly and never blocks the page (the device control stays
-  // fully open — the train answer's device_used reports what ran).
-  const [gpu, setGpu] = useState<GpuBlock | null>(null);
-  const [gpuError, setGpuError] = useState<string | null>(null);
+  // part26 R16 — the host's own measured compute-device capability
+  // (the /system/compute-devices lane, fetched once): the
+  // capability-aware device selector renders from THIS report, never
+  // a fabricated availability. A failed fetch is stated honestly and
+  // never blocks the page (auto+cpu stay selectable; cuda is never
+  // offered unverified — the train answer's device_used reports what
+  // actually ran).
+  const [computeReport, setComputeReport] =
+    useState<ComputeDevicesReport | null>(null);
+  const [computeError, setComputeError] = useState<string | null>(null);
 
   // stage 5: the model (architecture) configuration
   const [hiddenLayersText, setHiddenLayersText] = useState("");
@@ -1182,23 +1195,24 @@ export function DLPage() {
     };
   }, []);
 
-  // part23 §2.2 — the GPU telemetry, once (the same one-shot pattern
-  // the catalog fetch rides): the honest gate for the device select.
-  // A failed fetch is an honest NOTE, never a blocked page.
+  // part26 R16 — the measured compute-device capability, once (the
+  // same one-shot pattern the catalog fetch rides): the honest
+  // evidence for the device selector. A failed fetch is an honest
+  // NOTE, never a blocked page.
   useEffect(() => {
     let cancelled = false;
     systemApi
-      .resources()
-      .then((snapshot) => {
+      .computeDevices()
+      .then((report) => {
         if (!cancelled) {
-          setGpu(snapshot.gpu);
-          setGpuError(null);
+          setComputeReport(report);
+          setComputeError(null);
         }
       })
       .catch((error) => {
         if (!cancelled) {
-          setGpu(null);
-          setGpuError(describeError(error));
+          setComputeReport(null);
+          setComputeError(describeError(error));
         }
       });
     return () => {
@@ -1206,39 +1220,32 @@ export function DLPage() {
     };
   }, []);
 
-  // the §2.2 device gate's own honest note — the gpu block's own
-  // words (or the fetch failure's), never a page-side invention
-  const gpuDeviceNote = useMemo(() => {
-    if (gpuError !== null) {
+  // the R16 device selector's own honest surfaces: the option list
+  // BUILT from the measured report (a CUDA-less host yields auto+cpu
+  // — no cuda row at all), and the report's own words as the note
+  // (or the fetch failure's, never a page-side invention)
+  const deviceOptions = useMemo<readonly DeviceOption[]>(() => {
+    if (computeReport !== null) {
+      return dlDeviceOptions(computeReport);
+    }
+    // pending or failed: only the tokens safe without a measurement
+    // — cuda is never offered unverified
+    return unmeasuredDlDeviceOptions();
+  }, [computeReport]);
+
+  const deviceNote = useMemo<string | null>(() => {
+    if (computeError !== null) {
       return (
-        `GPU telemetry unavailable (${gpuError}) — the device options ` +
-        "stay open; the train answer's device_used reports the device " +
-        "that actually ran."
+        `Capability report unavailable (${computeError}) — only auto and ` +
+        "cpu are offered; cuda is never offered unverified. The train " +
+        "answer's device_used reports the device that actually ran."
       );
     }
-    if (gpu === null) {
+    if (computeReport === null) {
       return null;
     }
-    if (gpu.available) {
-      const names = (gpu.devices ?? [])
-        .map((device) => device.name)
-        .filter((name): name is string => name !== null);
-      return (
-        `CUDA device(s) visible to the telemetry probe${
-          names.length > 0 ? `: ${names.join(", ")}` : ""
-        } — all device options stay enabled; the train answer's ` +
-        "device_used reports the device that actually ran."
-      );
-    }
-    return (
-      "cuda is disabled — no CUDA device on this host (" +
-      `${gpu.reason ?? "the telemetry probe reported none"}; torch is ` +
-      "CPU-only here, and an explicit cuda request would fail honestly " +
-      "— never a silent CPU fallback). auto and cpu stay selectable; " +
-      "auto honestly resolves to cpu on this host — the train answer's " +
-      "device_used will show it."
-    );
-  }, [gpu, gpuError]);
+    return computeReport.computeDevices.dl.reason;
+  }, [computeReport, computeError]);
 
   const selectDataset = useCallback(async (datasetId: string) => {
     setSelectedId(datasetId);
@@ -2741,32 +2748,27 @@ export function DLPage() {
                   className="mt-1 w-24 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
                 />
               </label>
-              <label className="text-xs text-[var(--color-muted-foreground)]">
-                device
-                <select
-                  aria-label="device"
-                  value={device}
-                  onChange={(event) => setDevice(event.target.value)}
-                  className="mt-1 w-24 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                >
-                  <option value="auto">auto</option>
-                  <option value="cpu">cpu</option>
-                  {/* §2.2: the capability-aware gate — cuda is offered
-                      only when the host's own telemetry reports a
-                      device; on a CUDA-less host the option is
-                      disabled with the honest note below, never a
-                      request that would fail as a surprise */}
-                  <option value="cuda" disabled={gpu?.available === false}>
-                    cuda
-                  </option>
-                </select>
-              </label>
+              {/* part26 R16 — the capability-aware device selector:
+                  the option list is BUILT from the measured
+                  /system/compute-devices report (auto|cpu on this
+                  CPU-only host — no cuda row at all, never a disabled
+                  pretender), the report's own reason rides as the
+                  note, and the picked token rides the request's
+                  hyperparams.device verbatim */}
+              <DeviceSelector
+                label="device"
+                explanation="The torch device the train request asks for (the hyperparams `device` key); auto resolves to cuda only when torch reports one."
+                value={device}
+                onChange={setDevice}
+                options={deviceOptions}
+                note={deviceNote}
+                pendingNote={
+                  computeReport === null && computeError === null
+                    ? "measuring the host's compute capability…"
+                    : null
+                }
+              />
             </div>
-            {gpuDeviceNote !== null ? (
-              <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                {gpuDeviceNote}
-              </p>
-            ) : null}
             <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
               The minibatch Adam loop&apos;s own controls — the early stop
               watches the held-out validation split (the `patience`
@@ -2971,6 +2973,13 @@ export function DLPage() {
                 view; absent (older answers) it simply does not render */}
             {trainedModel?.training != null ? (
               <TrainingSummaryCard training={trainedModel.training} />
+            ) : null}
+            {/* part26 R15 — the completed run's own explainability +
+                chart-gallery lane: the SHAP lane's honest refusal for
+                torch networks, and the loss-curve family over the
+                run's own per-epoch history */}
+            {trainedModel !== null ? (
+              <ResultExplainabilityLane model={trainedModel} />
             ) : null}
             <p className="mt-3 text-xs text-[var(--color-muted-foreground)]">
               The train lane rides `POST /api/v1/dl/train` in job mode —

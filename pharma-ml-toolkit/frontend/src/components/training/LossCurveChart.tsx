@@ -32,6 +32,12 @@ import type { TrainingMetricsPoint } from "@/services/dl/client";
 
 export interface LossCurveChartProps {
   readonly points: readonly TrainingMetricsPoint[];
+  /**
+   * part26 R15 — the accessible description of THIS mounting (the
+   * Monitor stage keeps the default "live" wording; a result card
+   * charting the FINAL history passes its own honest label).
+   */
+  readonly ariaLabel?: string;
 }
 
 /** One clicked epoch's own record (looked up by its customdata epoch). */
@@ -42,7 +48,10 @@ interface EpochDetail {
   readonly bestSoFar: boolean;
 }
 
-export function LossCurveChart({ points }: LossCurveChartProps) {
+export function LossCurveChart({
+  points,
+  ariaLabel = "the live train and validation loss per epoch",
+}: LossCurveChartProps) {
   const [detail, setDetail] = useState<EpochDetail | null>(null);
   // part23 §5.3 — no stale detail across a new telemetry set
   useEffect(() => {
@@ -125,7 +134,7 @@ export function LossCurveChart({ points }: LossCurveChartProps) {
           margin: { l: 56, r: 12, t: 8, b: 40 },
         }}
         height={260}
-        ariaLabel="the live train and validation loss per epoch"
+        ariaLabel={ariaLabel}
         onPointSelect={handlePointSelect}
       />
       {detail !== null ? (

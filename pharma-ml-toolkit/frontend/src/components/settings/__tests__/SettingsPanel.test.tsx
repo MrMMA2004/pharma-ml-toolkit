@@ -88,10 +88,22 @@ describe("the §10 compact settings popover", () => {
     await user.click(screen.getByRole("radio", { name: "Compact" }));
     expect(document.documentElement.dataset.density).toBe("compact");
 
+    // part26 R08 — the chart palette picker: two documented palettes.
+    // The default is the canvas's paired set (no .charts-cvd class);
+    // the classic Okabe-Ito lane applies it.
+    expect(
+      document.documentElement.classList.contains("charts-cvd"),
+    ).toBe(false);
     await user.click(
-      screen.getByRole("checkbox", { name: "Colorblind-safe chart palette" }),
+      screen.getByRole("radio", { name: "Classic Okabe-Ito (5 · fixed)" }),
     );
     expect(document.documentElement.classList.contains("charts-cvd")).toBe(true);
+    await user.click(
+      screen.getByRole("radio", { name: "Canvas paired (7 · light/dark)" }),
+    );
+    expect(
+      document.documentElement.classList.contains("charts-cvd"),
+    ).toBe(false);
 
     await user.click(screen.getByRole("radio", { name: "SVG" }));
     const persisted = JSON.parse(window.localStorage.getItem(SETTINGS_STORAGE_KEY)!);

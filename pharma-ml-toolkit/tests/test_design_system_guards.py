@@ -122,17 +122,41 @@ def test_the_reduced_motion_rule_exists() -> None:
 
 
 def test_the_chart_palette_is_the_cvd_safe_okabe_ito_set_in_both_themes() -> None:
-    """The categorical chart palette is theme-independent Okabe-Ito."""
+    """part26 R08 — the canvas's own paired data palettes (re-pinned).
+
+    The design canvas's "Primitive palette" panel documents the
+    chart/* family as SEVEN colors per surface with light/dark pairs
+    (chart/blue #0072B2 + chart/blue-dark #69BDE8, ...). The part23
+    five-color pin carried #5048A5 as chart-5 — the primitive panel
+    proves that hex is 02/SPECTRAL's indigo swatch, not a data color;
+    the light set's fifth data color is chart/yellow #E69F00. The
+    dark theme carries its own brightened set, not a reuse.
+    """
     t = _tokens()
-    okabe_ito = ("#0072b2", "#d55e00", "#009e73", "#cc79a7", "#5048a5")
-    for scope in (":root", ".dark"):
-        for i, color in enumerate(okabe_ito, start=1):
-            assert t[scope][f"--chart-{i}"] == color, (
-                f"{scope} --chart-{i} drifted from the Okabe-Ito set"
-            )
-    # the .charts-cvd lane stays the honest alias it became at part23 Stage D
+    light = ("#0072b2", "#d55e00", "#009e73", "#cc79a7",
+             "#e69f00", "#56b4e9", "#444444")
+    dark = ("#69bde8", "#f49a6a", "#63d3ac", "#e4a6cf",
+            "#f0cc68", "#56b4e9", "#e1e7eb")
+    for i, color in enumerate(light, start=1):
+        assert t[":root"][f"--chart-{i}"] == color, (
+            f":root --chart-{i} drifted from the canvas light set"
+        )
+    for i, color in enumerate(dark, start=1):
+        assert t[".dark"][f"--chart-{i}"] == color, (
+            f".dark --chart-{i} drifted from the canvas dark set"
+        )
+    # the .charts-cvd lane stays the classic theme-independent five
     cvd = t[".charts-cvd"]
     assert cvd["--chart-1"] == "#0072b2" and cvd["--chart-2"] == "#e69f00"
+    # part26 R08 — the semantic STATE colors are separated from data
+    for scope in (":root", ".dark"):
+        for role in ("error", "warning", "success", "info"):
+            assert f"--status-{role}" in t[scope], (
+                f"{scope} lost the --status-{role} token"
+            )
+            assert f"--status-{role}-bg" in t[scope], (
+                f"{scope} lost the --status-{role}-bg token"
+            )
 
 
 # ---- item 64: the tracked-SVG token audit -----------------------------

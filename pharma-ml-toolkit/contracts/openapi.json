@@ -19386,6 +19386,30 @@
         ]
       }
     },
+    "/api/v1/system/compute-devices": {
+      "get": {
+        "description": "part26 R16 \u2014 the capability-aware compute-device report.\n\nThe honest evidence lane every device control renders from: the\nmeasured per-family device options (camelCase keys by contract \u2014\nthe frontend's R16 lane consumes this answer directly).  A GPU\noption appears only where a runtime measurement says one runs; a\nCUDA-less host gets exactly that statement, never a fake selector.",
+        "operationId": "compute_devices_api_v1_system_compute_devices_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Compute Devices Api V1 System Compute Devices Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Compute Devices",
+        "tags": [
+          "system"
+        ]
+      }
+    },
     "/api/v1/system/diagnostics": {
       "get": {
         "description": "The \u00a715.5 read-only diagnostics answer (see the section notes).",

@@ -1,3 +1,64 @@
+## [1.2.295] — 2026-12-06 — round 432 (part26 continuation: the design-canvas extraction lands — R07 the three documented directions, R08 the paired data palettes + the semantic state colors + the palette picker, R15 the SHAP/plot gallery in the ML/DL result cards, R16 the capability-aware compute selector; the GitHub page refresh)
+
+- **R07 — the design-directions registry + the evidence card** ("no
+  invented themes", honored at the extraction level): the canvas's
+  three documented direction variants are extracted hex-exact —
+  01/MINERAL (Selected, "evidence before decoration", IBM Plex Sans +
+  JetBrains Mono, the full token set the app already ships), 02/SPECTRAL
+  (Alternative, warm paper + indigo actions, Inter) and 03/CATALYST
+  (Alternative, navy frame + ivory surfaces + electric lime, Inter) —
+  each with its canvas-painted swatches, its strength/trade-off line,
+  and the "Why Mineral wins" rationale + the three numbered principles.
+  The two alternatives are documentation, never selectable themes: the
+  canvas gives them cards and a handful of swatches, not the ~20
+  semantic tokens a theme needs — offering them would invent tokens.
+  `services/design/canvasTokens.ts` (the registry; every hex
+  histogram-verified against the whole canvas) + the Introduction
+  page's `DesignDirectionsCard` evidence card; 15 tests.
+- **R08 — the chart palettes from the canvas** (token extraction + the
+  picker + the state/data separation): the canvas's own "chart/*"
+  primitive family is SEVEN colors, not five — and the dark surface
+  carries its OWN brightened seven, not a reuse.  `globals.css` now
+  ships `--chart-1..7` (light: the Okabe-Ito set with chart/yellow
+  #E69F00 and chart/sky/chart/ink completing it — the part23 chart-5
+  #5048A5 is corrected: the primitive panel proves that hex is
+  02/SPECTRAL's indigo swatch, not a data color) and the dark theme's
+  separate brightened set.  The semantic STATE colors ride their own
+  tokens (`--status-error/-warning/-success/-info` + the `-bg` pairs,
+  light and dark), separated from the data palette exactly as the
+  canvas's own token export separates them.  The settings picker
+  offers exactly the two documented palettes: the canvas paired set
+  (default) and the classic five-color Okabe-Ito lane (the legacy
+  `.charts-cvd` class, theme-independent).  The settings test
+  re-pinned to the picker contract.
+- **R15 — the SHAP + chart gallery in the ML/DL result cards**: the
+  engine's existing explainer (`ml/explain.py`) and plot families now
+  have their GUI.  The ML train result card gains the
+  "Explainability & plots" lane — the SHAP runner over the just-trained
+  model (client-side scope gate mirroring the engine's own contract:
+  the tree families accepted; adaboost/xgboost-classifiers refused
+  up-front with the reason, never a doomed request), the ranking bar +
+  beeswarm preview + digest-verified artifact downloads, and the
+  CV fold-scores chart family over the run's own data.  The DL result
+  card gains the honest torch refusal (naming what IS covered + the
+  gnn-explain lane) and the loss-curve family over `training.history`.
+  Zero backend changes (the routes were already there); 7 tests.
+- **R16 — the capability-aware compute selector** ("no fake GPU
+  selector"): `GET /api/v1/system/compute-devices` measures what the
+  host actually has — torch's CUDA availability + device names
+  (dl), the boosting engines' GPU reality probed empirically
+  (xgboost's build claim vs its actual fallback behavior, lightgbm's
+  error vocabulary, catboost's own counter), and the docking engines'
+  (CPU-only, stated exactly).  The reusable `DeviceSelector` renders
+  only measured options and refuses unavailable ones with the reason;
+  the DL form's device input is now the selector; the ML/docking
+  forms carry the honest read-only compute note.  23 backend + 23
+  frontend tests; camelCase throughout, pinned by a tree-walk test.
+- **The GitHub page refresh**: the root README's version carriers ride
+  the bump and the preview capture is replaced with the current
+  interface (the r432 Introduction page with the design-directions
+  evidence card).
+
 ## [1.2.294] — 2026-12-06 — round 431 (part26 continuation: the R02/R04 shared-workflow-shell pilot lands on PK/PD, and the R17/R21 GUI increments close their lanes' missing dimensions)
 
 - **R02 — the shared WorkflowShell framework** (part26 §4's

@@ -36,6 +36,9 @@ import os
 import shutil
 import subprocess
 import sys
+import threading
+import warnings
+from datetime import datetime, timezone
 from pathlib import Path
 
 from fastapi import APIRouter, Request
@@ -73,8 +76,10 @@ _SCOPE = {
         "recovery after interruption",
         "per-job memory estimates",
         ("GPU COMPUTE capability classification + device selection "
-         "(the part23 §2.2 lane — telemetry above is the monitor "
-         "contract; compute classification is Stage B scope)"),
+         "inside THIS resource snapshot — the part26 R16 lane serves "
+         "the classification at /system/compute-devices (telemetry "
+         "above stays the monitor's own contract; the two statements "
+         "never merge)"),
     ],
     "note": (
         "Read-only snapshot lane: the JobManager itself is unchanged — "
@@ -808,3 +813,551 @@ def cache_cleanup(request: Request) -> dict:
             "nothing outside it is touched."
         ),
     }
+
+
+# ---------------------------------------------------------------------------
+# part26 R16 — the capability-aware compute-device report: CPU/GPU choice
+# for DL, GPU-enabled boosting and the supported docking engines, with NO
+# fake GPU selector anywhere.
+#
+# One read-only lane, ``GET /api/v1/system/compute-devices``, answers the
+# question every device control needs BEFORE it renders: which device
+# tokens does THIS host actually support, per engine family?  Every claim
+# is MEASURED at runtime, never assumed:
+#
+#   * dl (torch) — the import, a tiny CPU tensor op (the same functional
+#     probe the diagnostics lane runs), ``torch.cuda.is_available()``,
+#     the device count and each device's own name; ``deviceTokens`` is
+#     the honest selectable list (``cuda`` appears ONLY when torch
+#     reports a device — on a CUDA-less host the token is absent, and
+#     an explicit ``cuda`` request would fail honestly, never silently
+#     fall back).
+#   * boosting — per installed engine (xgboost / lightgbm / catboost),
+#     the library's OWN build report where it exposes one plus a bounded
+#     one-tree GPU probe, because a build flag alone can lie: this very
+#     sandbox's xgboost wheel reports ``USE_CUDA=true`` while a
+#     ``device='cuda'`` fit emits xgboost's own "No visible GPU is
+#     found, setting device to CPU" warning and runs on the CPU.  The
+#     statuses never invent support: ``available`` (the probe ran on
+#     the GPU), ``build-only`` (the build carries GPU code but no
+#     device answered), ``unavailable`` (measured CPU-only), and the
+#     honest ``absent`` / ``probe-failed`` states.
+#   * docking — the repo's own integrated engine set (vina, autogrid4,
+#     autodock4; AutoDock-GPU is NOT integrated), each with the same
+#     locate/launch measurement ``GET /api/v1/docking/engines`` runs.
+#     None of these engines has a GPU execution mode, so the honest
+#     docking answer is exactly that — a read-only note, never a
+#     fabricated GPU option.
+#
+# The measurement runs once per backend process (the first query) and the
+# answer carries its own ``measuredAt``; a restart re-measures.  The keys
+# are camelCase by contract — the frontend's R16 lane consumes this
+# answer directly.
+# ---------------------------------------------------------------------------
+
+#: the boosting GPU-probe fixture: 8 rows, 2 features, 2 classes — the
+#: smallest frame the one-tree fits accept (bounded by construction).
+def _boost_probe_xy() -> tuple:
+    import numpy as np
+
+    x = np.array([[0.0, 1.0], [1.0, 0.0], [1.0, 1.0], [0.0, 0.0]] * 2)
+    y = np.array([0, 1, 1, 0] * 2)
+    return x, y
+
+
+#: serialises the boosting probes (``warnings.catch_warnings`` is
+#: process-global; the lock keeps a concurrent report query from
+#: interleaving with another thread's warnings).
+_BOOSTING_PROBE_LOCK = threading.Lock()
+
+
+def _dl_device_block() -> dict:
+    """The torch family's measured device report (auto|cpu|cuda — the
+    train route's own token vocabulary, never a wider one)."""
+    try:
+        import torch
+    except Exception as exc:  # noqa: BLE001 — the absence is the answer
+        return {
+            "family": "dl",
+            "engine": "torch",
+            "importable": False,
+            "version": None,
+            "cpuAvailable": False,
+            "cudaAvailable": False,
+            "cudaBuildVersion": None,
+            "deviceCount": 0,
+            "devices": [],
+            "deviceTokens": [],
+            "autoResolvesTo": None,
+            "reason": (
+                f"torch is not importable ({type(exc).__name__}) — no DL "
+                "device claim is made"
+            ),
+            "probe": (
+                "import torch / torch.tensor([1,2]) + torch.tensor([1,1]) "
+                "/ torch.cuda.is_available() / torch.cuda.device_count()"
+            ),
+        }
+    version = str(torch.__version__)
+    cuda_build = getattr(torch.version, "cuda", None)
+    try:
+        tensor = torch.tensor([1.0, 2.0]) + torch.tensor([1.0, 1.0])
+        cpu_ok = bool(abs(float(tensor.sum().item()) - 5.0) < 1e-6)
+    except Exception:  # noqa: BLE001 — a failed op is a reported state
+        cpu_ok = False
+    try:
+        cuda_ok = bool(torch.cuda.is_available())
+    except Exception:  # noqa: BLE001 — a broken stack is a reported state
+        cuda_ok = False
+    devices: list[dict] = []
+    count = 0
+    if cuda_ok:
+        try:
+            count = int(torch.cuda.device_count())
+        except Exception:  # noqa: BLE001
+            count = 0
+        for index in range(count):
+            try:
+                name = str(torch.cuda.get_device_name(index))
+            except Exception:  # noqa: BLE001 — the name stays an honest null
+                name = None
+            devices.append({"index": index, "name": name})
+    tokens: list[str] = ["auto", "cpu"] if cpu_ok else []
+    if cuda_ok:
+        tokens.append("cuda")
+    auto_resolves = "cuda" if cuda_ok else ("cpu" if cpu_ok else None)
+    if cuda_ok:
+        names = ", ".join(
+            str(d["name"]) for d in devices if d["name"]
+        ) or "device names unavailable"
+        reason = (
+            f"torch.cuda.is_available() is True — {count} CUDA device(s) "
+            f"visible to torch ({names}); the cuda token is offered and an "
+            "explicit cuda request runs on the measured device"
+        )
+    elif cpu_ok:
+        build_note = (
+            f"the build's CUDA version is {cuda_build}"
+            if cuda_build
+            else "the build carries no CUDA runtime (a CPU-only build)"
+        )
+        reason = (
+            f"torch.cuda.is_available() is False on this host (torch "
+            f"{version}; {build_note}) — the cuda token is NOT offered; an "
+            "explicit cuda request would fail honestly (never a silent CPU "
+            "fallback), and auto resolves to cpu here"
+        )
+    else:
+        reason = (
+            f"torch {version} imported but the tiny CPU tensor op failed — "
+            "no device claim is made"
+        )
+    return {
+        "family": "dl",
+        "engine": "torch",
+        "importable": True,
+        "version": version,
+        "cpuAvailable": cpu_ok,
+        "cudaAvailable": cuda_ok,
+        "cudaBuildVersion": str(cuda_build) if cuda_build else None,
+        "deviceCount": count,
+        "devices": devices,
+        "deviceTokens": tokens,
+        "autoResolvesTo": auto_resolves,
+        "reason": reason,
+        "probe": (
+            "torch.tensor([1,2]) + torch.tensor([1,1]) / "
+            "torch.cuda.is_available() / torch.cuda.device_count() + "
+            "torch.cuda.get_device_name(i)"
+        ),
+    }
+
+
+def _lightgbm_gpu_status(error: BaseException | None) -> tuple[str, str]:
+    """Classify the tiny ``device_type='gpu'`` probe's outcome from the
+    library's own error vocabulary — the only honest way to tell a
+    CPU-only lightgbm build from a GPU build with no OpenCL device
+    (lightgbm exposes no compile-flag introspection at runtime)."""
+    if error is None:
+        return (
+            "available",
+            ("the device_type='gpu' probe fit trained — the installed "
+             "build ran the GPU tree learner"),
+        )
+    message = str(error)
+    if "was not enabled" in message or "GPU Tree Learner" in message:
+        return ("unavailable", f"the installed build is CPU-only: {message}")
+    if "OpenCL" in message:
+        return (
+            "build-only",
+            ("the build carries the GPU tree learner but no OpenCL device "
+             f"answered: {message}"),
+        )
+    return ("probe-failed", f"{type(error).__name__}: {message}")
+
+
+def _lightgbm_gpu_block() -> dict:
+    try:
+        import lightgbm
+    except Exception as exc:  # noqa: BLE001 — the absence is the answer
+        return {
+            "name": "lightgbm",
+            "importable": False,
+            "version": None,
+            "gpuSupport": "absent",
+            "reason": (
+                f"lightgbm is not importable ({type(exc).__name__}) — no "
+                "claim is made"
+            ),
+            "probe": "import lightgbm",
+        }
+    x, y = _boost_probe_xy()
+    try:
+        lightgbm.train(
+            {
+                "objective": "binary",
+                "device_type": "gpu",
+                "verbose": -1,
+                "min_data_in_bin": 1,
+                "min_data_in_leaf": 1,
+                "num_leaves": 2,
+                "max_bin": 8,
+            },
+            lightgbm.Dataset(x, label=y),
+            num_boost_round=1,
+        )
+        error: BaseException | None = None
+    except Exception as exc:  # noqa: BLE001 — the failure IS the answer
+        error = exc
+    status, reason = _lightgbm_gpu_status(error)
+    return {
+        "name": "lightgbm",
+        "importable": True,
+        "version": str(getattr(lightgbm, "__version__", "") or ""),
+        "gpuSupport": status,
+        "reason": reason,
+        "probe": (
+            "one lightgbm.train(device_type='gpu') fit over 8 rows, "
+            "1 tree — the error vocabulary separates a CPU-only build "
+            "from a GPU build with no OpenCL device"
+        ),
+    }
+
+
+def _xgboost_gpu_block() -> dict:
+    """xgboost: the build's own claim (``build_info``) AND a bounded
+    one-tree ``device='cuda'`` fit.  The fit is the honest half — on a
+    GPU-less host xgboost does NOT raise; it warns ("No visible GPU is
+    found, setting device to CPU") and silently runs on the CPU, so the
+    warnings are captured and any GPU-related one means the cuda lane
+    did not actually run."""
+    try:
+        import xgboost
+    except Exception as exc:  # noqa: BLE001 — the absence is the answer
+        return {
+            "name": "xgboost",
+            "importable": False,
+            "version": None,
+            "gpuSupport": "absent",
+            "reason": (
+                f"xgboost is not importable ({type(exc).__name__}) — no "
+                "claim is made"
+            ),
+            "probe": "import xgboost",
+        }
+    version = str(getattr(xgboost, "__version__", "") or "")
+    build_cuda: bool | None = None
+    try:
+        info = xgboost.build_info()
+        if isinstance(info, dict):
+            build_cuda = bool(info.get("USE_CUDA", False))
+    except Exception:  # noqa: BLE001 — old builds expose no build_info
+        build_cuda = None
+    base = {
+        "name": "xgboost",
+        "importable": True,
+        "version": version,
+        "probe": (
+            "xgboost.build_info() + one XGBClassifier(device='cuda') fit "
+            "over 8 rows, 1 tree (warnings captured — xgboost silently "
+            "falls back to CPU on a GPU-less host)"
+        ),
+    }
+    build_claim = (
+        "the build itself reports USE_CUDA=true"
+        if build_cuda
+        else (
+            "the build itself reports USE_CUDA=false"
+            if build_cuda is False
+            else "the build exposes no build_info claim"
+        )
+    )
+    if build_cuda is False:
+        return {
+            **base,
+            "gpuSupport": "unavailable",
+            "reason": (
+                "the installed build reports USE_CUDA=false "
+                "(xgboost.build_info()) — CPU-only build"
+            ),
+        }
+    x, y = _boost_probe_xy()
+    try:
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            model = xgboost.XGBClassifier(
+                device="cuda", n_estimators=1, max_depth=1
+            )
+            model.fit(x, y)
+        fallback = [
+            str(entry.message)
+            for entry in caught
+            if "gpu" in str(entry.message).lower()
+            or "cuda" in str(entry.message).lower()
+        ]
+    except Exception as exc:  # noqa: BLE001 — the failure IS the answer
+        return {
+            **base,
+            "gpuSupport": "build-only" if build_cuda else "probe-failed",
+            "reason": (
+                f"the device='cuda' probe fit raised {type(exc).__name__}: "
+                f"{exc} ({build_claim})"
+            ),
+        }
+    if fallback:
+        return {
+            **base,
+            "gpuSupport": "build-only",
+            "reason": (
+                "the device='cuda' probe fit completed only by falling "
+                "back to CPU (xgboost's own warning: "
+                f"{' / '.join(fallback)}; {build_claim}) — no CUDA device "
+                "ran the fit"
+            ),
+        }
+    return {
+        **base,
+        "gpuSupport": "available",
+        "reason": (
+            "the device='cuda' probe fit ran with no CPU-fallback warning "
+            f"({build_claim})"
+        ),
+    }
+
+
+def _catboost_gpu_block() -> dict:
+    """catboost: the library's own ``get_gpu_device_count()`` — the
+    measured count, never an assumption."""
+    try:
+        import catboost
+        from catboost.utils import get_gpu_device_count
+    except Exception as exc:  # noqa: BLE001 — the absence is the answer
+        return {
+            "name": "catboost",
+            "importable": False,
+            "version": None,
+            "gpuSupport": "absent",
+            "reason": (
+                f"catboost is not importable ({type(exc).__name__}) — no "
+                "claim is made"
+            ),
+            "probe": "import catboost",
+        }
+    try:
+        count = int(get_gpu_device_count())
+    except Exception as exc:  # noqa: BLE001 — the failure IS the answer
+        return {
+            "name": "catboost",
+            "importable": True,
+            "version": str(getattr(catboost, "__version__", "") or ""),
+            "gpuSupport": "probe-failed",
+            "reason": (
+                f"catboost's own get_gpu_device_count() raised "
+                f"{type(exc).__name__}: {exc}"
+            ),
+            "probe": "catboost.utils.get_gpu_device_count()",
+        }
+    if count > 0:
+        status = "available"
+        reason = f"catboost's own get_gpu_device_count() returned {count}"
+    else:
+        status = "unavailable"
+        reason = (
+            "catboost's own get_gpu_device_count() returned 0 — no GPU "
+            "device for the GPU task type"
+        )
+    return {
+        "name": "catboost",
+        "importable": True,
+        "version": str(getattr(catboost, "__version__", "") or ""),
+        "gpuSupport": status,
+        "reason": reason,
+        "probe": "catboost.utils.get_gpu_device_count()",
+    }
+
+
+def _boosting_device_block() -> dict:
+    """The boosting family's measured per-engine GPU report.  The ML
+    train route constructs the boosting estimators CPU-first (a device
+    parameter reaches them only through the ``model_params``
+    passthrough), so the honest frontend surface over this block is a
+    read-only note — never a fake GPU selector."""
+    with _BOOSTING_PROBE_LOCK:
+        engines = [
+            _xgboost_gpu_block(),
+            _lightgbm_gpu_block(),
+            _catboost_gpu_block(),
+        ]
+    gpu_enabled = any(row["gpuSupport"] == "available" for row in engines)
+    return {
+        "family": "boosting",
+        "gpuEnabled": gpu_enabled,
+        "engines": engines,
+        "note": (
+            "Every row is a runtime measurement on this host (the "
+            "library's own build report where it exposes one, plus a "
+            "bounded one-tree GPU probe) — never an assumption. "
+            "'available' means the probe actually ran on the GPU; "
+            "'build-only' means the build carries GPU code but no device "
+            "answered. The ML train route constructs the boosting "
+            "estimators CPU-first, so the boosting forms render this "
+            "block as a read-only Compute note — a device selector here "
+            "would offer a choice the route does not wire."
+        ),
+    }
+
+
+def _docking_device_block() -> dict:
+    """The docking family's engine report: the repo's own integrated
+    engine set, each measured with the same locate/launch probe the
+    ``/docking/engines`` catalog runs.  None of the integrated engines
+    has a GPU execution mode (AutoDock-GPU is NOT integrated) — stated
+    exactly, never papered over with a fake option."""
+    from pharmaml.docking.workflow import engine_argv
+
+    from .docking import _ENGINES
+
+    engines: list[dict] = []
+    for name in _ENGINES:
+        launchable = False
+        boundary = None
+        try:
+            engine_argv(name, None)
+            launchable = True
+        except Exception as exc:  # noqa: BLE001 — the boundary is the answer
+            boundary = str(exc)
+        engines.append(
+            {
+                "name": name,
+                "gpuCapable": False,
+                "availableOnHost": launchable,
+                "note": (
+                    "CPU docking engine — no GPU execution mode"
+                    + (
+                        ""
+                        if launchable
+                        else f"; not launchable on this host: {boundary}"
+                    )
+                ),
+            }
+        )
+    return {
+        "family": "docking",
+        "gpuEnabled": False,
+        "engines": engines,
+        "gpuCapableEngines": [],
+        "note": (
+            "None of this toolkit's integrated docking engines (vina, "
+            "autogrid4, autodock4) has a GPU execution mode, and "
+            "AutoDock-GPU is NOT integrated — so no GPU option exists for "
+            "docking on any host and none is offered. availableOnHost per "
+            "engine is the same locate/launch measurement "
+            "GET /api/v1/docking/engines runs."
+        ),
+    }
+
+
+_COMPUTE_SCOPE = {
+    # camelCase by this lane's own contract (the whole answer is
+    # camelCase — the "not_implemented" house vocabulary is rendered
+    # here as "notImplemented" so the frontend mirrors one case).
+    "implemented": [
+        (
+            "the DL family's measured device report (torch import + a "
+            "tiny CPU tensor op + torch.cuda.is_available() + the device "
+            "count and names; deviceTokens offers cuda ONLY when torch "
+            "reports a device)"
+        ),
+        (
+            "the boosting family's measured per-engine GPU report "
+            "(xgboost's own build_info + a bounded one-tree "
+            "device='cuda' fit with the CPU-fallback warnings captured; "
+            "lightgbm's bounded one-tree device_type='gpu' fit; "
+            "catboost's own get_gpu_device_count)"
+        ),
+        (
+            "the docking family's engine report (the repo's own "
+            "integrated set — vina, autogrid4, autodock4 — each with the "
+            "same locate/launch probe the /docking/engines catalog runs; "
+            "no integrated engine has a GPU mode)"
+        ),
+    ],
+    "notImplemented": [
+        (
+            "non-CUDA device tokens for DL (mps/xpu): the train route's "
+            "own vocabulary is auto|cpu|cuda and no wider token is "
+            "invented here"
+        ),
+        (
+            "a boosting/docking GPU device selector: the measured report "
+            "drives a read-only note (the routes wire no GPU parameter "
+            "for these families — a selector would be the fake option "
+            "R16 forbids)"
+        ),
+    ],
+    "note": (
+        "Every claim in this answer is measured at runtime on this host, "
+        "never assumed. The measurement runs once per backend process "
+        "(the first query — measuredAt carries the moment); a restart "
+        "re-measures. CPU-only hosts are the designed state, not a "
+        "degraded one: absent GPU options stay absent, never disabled "
+        "pretenders."
+    ),
+}
+
+#: the once-per-process measured report (None until the first query).
+_compute_report_cache: dict | None = None
+
+
+def _compute_devices_report() -> dict:
+    """Build the R16 capability report — once per backend process; the
+    hardware and the installed builds do not change under a running
+    process, and ``measuredAt`` states the moment of measurement."""
+    global _compute_report_cache
+    if _compute_report_cache is not None:
+        return _compute_report_cache
+    report = {
+        "backend": {"name": "pharmaml", "version": pharmaml.__version__},
+        "measuredAt": datetime.now(timezone.utc).isoformat(),
+        "computeDevices": {
+            "dl": _dl_device_block(),
+            "boosting": _boosting_device_block(),
+            "docking": _docking_device_block(),
+        },
+        "scope": _COMPUTE_SCOPE,
+    }
+    _compute_report_cache = report
+    return report
+
+
+@router.get("/compute-devices")
+def compute_devices() -> dict:
+    """part26 R16 — the capability-aware compute-device report.
+
+    The honest evidence lane every device control renders from: the
+    measured per-family device options (camelCase keys by contract —
+    the frontend's R16 lane consumes this answer directly).  A GPU
+    option appears only where a runtime measurement says one runs; a
+    CUDA-less host gets exactly that statement, never a fake selector.
+    """
+    return _compute_devices_report()

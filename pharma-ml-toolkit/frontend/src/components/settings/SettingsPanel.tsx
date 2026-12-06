@@ -187,11 +187,37 @@ export function SettingsPanel() {
       </Section>
 
       <Section title="Charts">
-        <Toggle
-          label="Colorblind-safe chart palette"
-          checked={settings.charts.colorblindSafe}
-          onChange={() => { void store.update({ charts: { colorblindSafe: !settings.charts.colorblindSafe } }); }}
-        />
+        {/* part26 R08 — the chart palette picker: exactly the two
+            palettes the design canvas documents. Default = the canvas's
+            paired sets (seven colors, light and dark differ — the
+            chart/* primitive pairs); the opt-in = the classic
+            five-color Okabe-Ito set (theme-independent, CVD-safe by
+            design). The boolean maps to the store's legacy
+            colorblindSafe flag: true = the classic set. */}
+        <fieldset>
+          <legend className="mb-1 text-xs text-[var(--color-muted-foreground)]">Chart palette (the canvas's two documented sets)</legend>
+          <div className="flex flex-wrap gap-1.5">
+            <Radio
+              name="settings-chart-palette"
+              value="canvas"
+              label="Canvas paired (7 · light/dark)"
+              checked={!settings.charts.colorblindSafe}
+              onChange={() => { void store.update({ charts: { colorblindSafe: false } }); }}
+            />
+            <Radio
+              name="settings-chart-palette"
+              value="okabe-ito"
+              label="Classic Okabe-Ito (5 · fixed)"
+              checked={settings.charts.colorblindSafe}
+              onChange={() => { void store.update({ charts: { colorblindSafe: true } }); }}
+            />
+          </div>
+          <p className="mt-0.5 text-[11px] leading-snug text-[var(--color-muted-foreground)]">
+            The canvas set follows the theme (a separate brightened dark
+            palette); the classic set keeps the same five colors on both
+            surfaces. Data colors never borrow the action teal.
+          </p>
+        </fieldset>
         <fieldset className="mt-1">
           <legend className="mb-1 text-xs text-[var(--color-muted-foreground)]">Default chart export</legend>
           <div className="flex flex-wrap gap-1.5">
