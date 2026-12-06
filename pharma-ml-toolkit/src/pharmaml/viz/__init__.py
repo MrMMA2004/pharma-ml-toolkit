@@ -255,7 +255,6 @@ __all__ = [
     "plot_applicability_domain",
     "plot_ast_sir_heatmap",
     "plot_calibration_curve",
-    "plot_gene_phenotype_concordance",
     "plot_class_distribution",
     # pharma figures
     "plot_concentration_profile",
@@ -270,6 +269,7 @@ __all__ = [
     "plot_edf",
     "plot_energy_distribution",
     "plot_feature_importance",
+    "plot_gene_phenotype_concordance",
     "plot_genome_qc",
     "plot_gmm_selection",
     "plot_gp_uncertainty",

@@ -264,8 +264,24 @@ describe("the part26 R20 AMR figure lane", () => {
   });
 
   it("seeds the genomics import then renders the concordance figure with the known-answer headline", async () => {
+    // a complete IsolateView (the typed client contract — the seed
+    // only reads isolate_id, but the mock must not lie about the shape)
     isolatesMock.mockResolvedValue([
-      { isolate_id: "ISO-000001", organism: "Escherichia coli" },
+      {
+        isolate_id: "ISO-000001",
+        tax_id: 562,
+        specimen: {
+          kind: "urine",
+          source_site: "catheter",
+          collected_at: "2026-03-02",
+          geography: "",
+        },
+        subject_label: "SUBJ-A01",
+        lab_id: "LAB-synthetic-demo-001",
+        accession: "",
+        genome_assembly: "",
+        registered_at: "2026-03-02T08:00:00+00:00",
+      },
     ]);
     genomicsImportMock.mockResolvedValue({
       gene_calls: [{ gene_symbol: "blaTEM-1", class_of_resistance: "BETA-LACTAM" }],
