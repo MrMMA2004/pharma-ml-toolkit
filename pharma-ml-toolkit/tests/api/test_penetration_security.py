@@ -1007,7 +1007,10 @@ class TestZapStageArchitecture:
         assert "- type: passiveScan-wait" in text
         assert "- type: activeScan" in text
         # the disclosed per-rule budget is NEVER shortened by staging
-        assert "maxRuleTime: 1" in text
+        # (r437b ride 20: the recognized parameter name is
+        # maxRuleDurationInMins -- the r356-era maxRuleTime never
+        # existed in the current Automation Framework)
+        assert "maxRuleDurationInMins: 1" in text
         assert "maxAlertsPerRule: 20" in text
         # the stage's reports never collide across the matrix
         assert "zap-report-amr.json" in text
@@ -1025,6 +1028,9 @@ class TestZapStageArchitecture:
         assert "- type: spider" in text
         assert "- type: activeScan" not in text
         assert "zap-baseline-report.json" in text
+        # the spider seeds from a real 200 endpoint (the bare host
+        # root answers 404 -- the app has no root route)
+        assert 'url: "http://127.0.0.1:8737/api/v1/health"' in text
         # the honesty rule rides the report title itself
         assert "NOT a complete penetration test" in text
 

@@ -69,6 +69,10 @@ from pathlib import Path
 #: fixed loopback port — the context URL must match it exactly).
 _TARGET_URL = "http://127.0.0.1:8737"
 
+#: a real 200 endpoint in the ephemeral tree (the spider's seed -- the
+#: bare host root answers 404)
+_HEALTH_URL = "http://127.0.0.1:8737/api/v1/health"
+
 #: Stage ids become context names and report filenames — this is the
 #: full character set they may use (checked, never trusted).
 _STAGE_ID_RE = re.compile(r"[a-z0-9][a-z0-9-]*")
@@ -98,11 +102,12 @@ env:
       urls: ["{url}"]
       includePaths: ["{include}"]
       excludePaths: []
+  # r437b ride 20: only failOnError is a recognized environment
+  # parameter in the current Automation Framework -- the r356-era
+  # failOnWarnings/timeToWait/probe were never validated (no ride
+  # ever reached plan validation before the prefs hang was fixed)
   parameters:
     failOnError: true
-    failOnWarnings: false
-    timeToWait: 0
-    probe: true
 
 jobs:
 """
@@ -127,6 +132,9 @@ _SPIDER_JOB = """\
   - type: spider
     parameters:
       context: "pharmaml-ephemeral-{stage}"
+      # r437b ride 20: the bare host root answers 404 (the app has no
+      # root route) -- the spider seeds from a real 200 endpoint
+      url: "{health_url}"
       maxDuration: 10
 
 """
@@ -134,8 +142,9 @@ _SPIDER_JOB = """\
 _PASSIVE_WAIT_JOB = """\
   - type: passiveScan-wait
     parameters:
-      time:
-        minutes: 2
+      # r437b ride 20: the current parameter name is maxDuration
+      # (minutes) -- 'time' was the r356-era guess, never validated
+      maxDuration: 2
 
 """
 
@@ -145,7 +154,10 @@ _ACTIVE_JOB = """\
   - type: activeScan
     parameters:
       context: "pharmaml-ephemeral-{stage}"
-      maxRuleTime: 1
+      # r437b ride 20: the current parameter name is
+      # maxRuleDurationInMins -- maxRuleTime was the r356-era guess,
+      # never validated (no scan ever ran before the hang fixes)
+      maxRuleDurationInMins: 1
       maxAlertsPerRule: 20
 
 """
@@ -212,7 +224,7 @@ def build_stage_config(
     text = _HEADER.format(mode=mode, mode_note=mode_note)
     text += _ENV_BLOCK.format(stage=stage, url=_TARGET_URL, include=include)
     for job in (jobs.split("  - type: ")[1:]):
-        text += "  - type: " + job.format(stage=stage)
+        text += "  - type: " + job.format(stage=stage, health_url=_HEALTH_URL)
     text += _report_jobs(
         report_base,
         "PASSIVE BASELINE ONLY -- not a complete penetration test"
