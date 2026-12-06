@@ -462,6 +462,14 @@ def _audit_item_100_adapters() -> AuditFinding:
         "confidence (the adapters take the tools' reported outputs)"
     )
     finding.evidence.append(
+        "part26 Phase 12 (R12): the validated assembly-UPLOAD lane "
+        "ships — FASTA/FA/FNA + GenBank/GBK/GBFF (magic/alphabet/"
+        "length/record-count validation, sha256 + immutable retention "
+        "+ parsed normalized representation, isolate-linked "
+        "provenance, duplicate flagging); FASTQ stays refused by "
+        "content sniff, archives refused unopened"
+    )
+    finding.evidence.append(
         "taxonomy sources carry the same discipline: "
         + "; ".join(
             f"{key}: {rec.license}" for key, rec in sorted(SOURCE_LICENSES.items())

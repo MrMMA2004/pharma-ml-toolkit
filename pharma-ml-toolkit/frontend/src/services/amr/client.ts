@@ -36,6 +36,14 @@
  * * `GET /api/v1/amr/taxonomy/imports` — the session's taxonomy-import
  *   history + the source licensing map (the r426 history card).
  * * `POST /api/v1/amr/export/report` — the manifest + sha256 export.
+ * `POST /api/v1/amr/isolates/{id}/genomes/upload` — the part26
+ *   Phase-12 REAL file-upload lane (multipart FASTA/FA/FNA +
+ *   GenBank/GBK/GBFF; FASTQ honestly refused — no validated
+ *   read-processing workflow; sha256 + immutable retention + the
+ *   parsed normalized representation + isolate-linked provenance;
+ *   duplicates flagged, never merged).
+ * `GET /api/v1/amr/genomes/uploads` — the session's upload
+ *   provenance records + the retained byte total.
  */
 
 import { api } from "@/services/api/client";
@@ -360,6 +368,55 @@ export interface TaxonomyImportsHistoryView {
     string,
     { license: string; attribution: string; source_url: string }
   >;
+}
+
+/** `GenomeUploadRecordDetail` — one parsed assembly record (the
+ *  normalized representation's per-record table). */
+export interface GenomeUploadRecordDetail {
+  record_id: string;
+  description: string;
+  accession: string;
+  version: string;
+  length_bp: number;
+  gc_percent: number;
+  ambiguous_bases: number;
+}
+
+/** `GenomeUploadView` — one accepted genome upload with its complete
+ *  provenance (isolate + organism taxonomy, sha256, parser version,
+ *  the parsed normalized summary, the duplicate flag). */
+export interface GenomeUploadView {
+  upload_id: string;
+  isolate_id: string;
+  tax_id: number;
+  organism_name: string;
+  filename: string;
+  format: string;
+  size_bytes: number;
+  sha256: string;
+  uploaded_at: string;
+  parser_version: string;
+  summary: {
+    records: number;
+    total_bp: number;
+    n50_bp: number;
+    gc_percent: number;
+    ambiguous_fraction: number;
+    record_details: GenomeUploadRecordDetail[];
+    record_details_truncated: boolean;
+  };
+  duplicate_flagged: boolean;
+  duplicate_of: string | null;
+  raw_retained: boolean;
+}
+
+/** `GenomeUploadsView` — the session's upload registry listing. */
+export interface GenomeUploadsView {
+  uploads: GenomeUploadView[];
+  total: number;
+  retained_bytes: number;
+  parser_version: string;
+  max_session_uploads: number;
 }
 
 export function parseOrganism(raw: unknown): OrganismView {
@@ -785,6 +842,71 @@ export function parseTaxonomyImportsHistory(
   };
 }
 
+/** Parse one genome-upload record (the upload route's own answer). */
+export function parseGenomeUpload(raw: unknown): GenomeUploadView {
+  const r = asRecord(raw, "genome upload");
+  const s = asRecord(r.summary, "genome upload summary");
+  return {
+    upload_id: asString(r.upload_id, "upload_id"),
+    isolate_id: asString(r.isolate_id, "isolate_id"),
+    tax_id: asNumber(r.tax_id, "tax_id"),
+    organism_name: asString(r.organism_name, "organism_name"),
+    filename: asString(r.filename, "filename"),
+    format: asString(r.format, "format"),
+    size_bytes: asNumber(r.size_bytes, "size_bytes"),
+    sha256: asString(r.sha256, "sha256"),
+    uploaded_at: asString(r.uploaded_at, "uploaded_at"),
+    parser_version: asString(r.parser_version, "parser_version"),
+    summary: {
+      records: asNumber(s.records, "summary.records"),
+      total_bp: asNumber(s.total_bp, "summary.total_bp"),
+      n50_bp: asNumber(s.n50_bp, "summary.n50_bp"),
+      gc_percent: asNumber(s.gc_percent, "summary.gc_percent"),
+      ambiguous_fraction: asNumber(
+        s.ambiguous_fraction,
+        "summary.ambiguous_fraction",
+      ),
+      record_details: parseArray(
+        s.record_details,
+        "summary.record_details",
+      ).map((d) => {
+        const rec = asRecord(d, "record detail");
+        return {
+          record_id: asString(rec.record_id, "record_id"),
+          description: asString(rec.description ?? "", "description"),
+          accession: asString(rec.accession ?? "", "accession"),
+          version: asString(rec.version ?? "", "version"),
+          length_bp: asNumber(rec.length_bp, "length_bp"),
+          gc_percent: asNumber(rec.gc_percent, "gc_percent"),
+          ambiguous_bases: asNumber(rec.ambiguous_bases, "ambiguous_bases"),
+        };
+      }),
+      record_details_truncated: s.record_details_truncated === true,
+    },
+    duplicate_flagged: r.duplicate_flagged === true,
+    duplicate_of:
+      r.duplicate_of === null || r.duplicate_of === undefined
+        ? null
+        : asString(r.duplicate_of, "duplicate_of"),
+    raw_retained: r.raw_retained === true,
+  };
+}
+
+/** Parse the uploads listing (GET /genomes/uploads). */
+export function parseGenomeUploads(raw: unknown): GenomeUploadsView {
+  const r = asRecord(raw, "genome uploads");
+  return {
+    uploads: parseArray(r.uploads, "uploads").map(parseGenomeUpload),
+    total: asNumber(r.total, "total"),
+    retained_bytes: asNumber(r.retained_bytes, "retained_bytes"),
+    parser_version: asString(r.parser_version, "parser_version"),
+    max_session_uploads: asNumber(
+      r.max_session_uploads,
+      "max_session_uploads",
+    ),
+  };
+}
+
 export const amrApi = {
   status: async (): Promise<AmrStatusView> =>
     parseStatus(await api.get<unknown>("/api/v1/amr")),
@@ -996,4 +1118,32 @@ export const amrApi = {
     parseTaxonomyImportsHistory(
       await api.get<unknown>("/api/v1/amr/taxonomy/imports"),
     ),
+
+  /** `POST /api/v1/amr/isolates/{id}/genomes/upload` — the part26
+   *  Phase-12 REAL file-upload lane (multipart): the validated
+   *  assembly formats only (FASTA/FA/FNA + GenBank/GBK/GBFF, content
+   *  AND extension must agree); FASTQ honestly refused (no validated
+   *  read-processing workflow); the answer carries the sha256, the
+   *  parsed normalized summary and the isolate-linked provenance.
+   *  Unsupported kinds arrive as honest 415s, validation failures as
+   *  422s — the message surfaces verbatim. */
+  uploadGenome: async (
+    isolateId: string,
+    file: File,
+  ): Promise<GenomeUploadView> => {
+    const form = new FormData();
+    form.append("file", file, file.name);
+    return parseGenomeUpload(
+      await api.postForm<unknown>(
+        `/api/v1/amr/isolates/${encodeURIComponent(isolateId)}/genomes/upload`,
+        form,
+      ),
+    );
+  },
+
+  /** `GET /api/v1/amr/genomes/uploads` — the session's upload
+   *  registry (every accepted upload's provenance + the retained
+   *  byte total; duplicates flagged with their earlier id). */
+  genomeUploads: async (): Promise<GenomeUploadsView> =>
+    parseGenomeUploads(await api.get<unknown>("/api/v1/amr/genomes/uploads")),
 };

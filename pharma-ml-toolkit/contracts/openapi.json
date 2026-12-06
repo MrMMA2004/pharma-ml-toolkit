@@ -643,6 +643,20 @@
         "title": "Body_upload_dataset_api_v1_datasets_post",
         "type": "object"
       },
+      "Body_upload_genome_api_v1_amr_isolates__isolate_id__genomes_upload_post": {
+        "properties": {
+          "file": {
+            "format": "binary",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_genome_api_v1_amr_isolates__isolate_id__genomes_upload_post",
+        "type": "object"
+      },
       "BulkDatasetDeleteRequest": {
         "description": "The bulk-delete request: validated, bounded, explicit.\n\n``mode=\"soft\"`` moves each dataset to the trash (restorable; the\ndefault).  ``mode=\"purge\"`` permanently removes TRASHED datasets\nand requires ``confirm_purge=true`` \u2014 the second confirmation\n(the UI's double-confirm and the API's own guard).",
         "properties": {
@@ -11122,6 +11136,30 @@
         ]
       }
     },
+    "/api/v1/amr/genomes/uploads": {
+      "get": {
+        "description": "The session's genome-upload provenance records (newest last).\n\nEvery accepted upload is re-checkable after the fact: isolate +\norganism, filename, format, sha256, parser version, the parsed\nnormalized summary, and the duplicate flags.  The retained\noriginal bytes are held in the session store beside these records\n(the raw lane reports the retained byte total).",
+        "operationId": "list_genome_uploads_api_v1_amr_genomes_uploads_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response List Genome Uploads Api V1 Amr Genomes Uploads Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Genome Uploads",
+        "tags": [
+          "amr"
+        ]
+      }
+    },
     "/api/v1/amr/genomics/import": {
       "post": {
         "operationId": "import_genomics_api_v1_amr_genomics_import_post",
@@ -11276,6 +11314,61 @@
           }
         },
         "summary": "Load Demo Cohort",
+        "tags": [
+          "amr"
+        ]
+      }
+    },
+    "/api/v1/amr/isolates/{isolate_id}/genomes/upload": {
+      "post": {
+        "description": "Upload a validated genome-assembly file for one isolate.\n\nThe validated formats: FASTA/FA/FNA and GenBank/GBK/GBFF\n(extension AND content must agree).  FASTQ is refused \u2014 no\nvalidated read-processing workflow ships, so raw reads are never\naccepted; archives are refused (extract offline first); nothing\nuploaded is ever executed or extracted.  The original is hashed\n(sha256) and retained immutably beside its parsed normalized\nrepresentation, with provenance linked to the isolate + organism\ntaxonomy.  Duplicates (same isolate + same sha256) are FLAGGED\nwith the earlier upload id \u2014 never merged.",
+        "operationId": "upload_genome_api_v1_amr_isolates__isolate_id__genomes_upload_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "isolate_id",
+            "required": true,
+            "schema": {
+              "title": "Isolate Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_genome_api_v1_amr_isolates__isolate_id__genomes_upload_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Upload Genome Api V1 Amr Isolates  Isolate Id  Genomes Upload Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Upload Genome",
         "tags": [
           "amr"
         ]

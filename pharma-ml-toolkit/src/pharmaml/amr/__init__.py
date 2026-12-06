@@ -39,6 +39,7 @@ from . import (
     ast,
     breakpoints,
     epidemiology,
+    genome_upload,
     genomics,
     isolates,
     ml,
@@ -118,7 +119,16 @@ MODULE_STATUS: dict[str, dict] = {
     },
     "amr_genomics": {
         "state": "implemented",
-        "scope": "AMRFinderPlus TSV + ResFinder JSON output adapters, NOT_ASSESSED gate, discordance report; assembly/FASTQ pipeline NOT implemented (no fabricated support)",
+        "scope": (
+            "AMRFinderPlus TSV + ResFinder JSON output adapters, NOT_ASSESSED "
+            "gate, discordance report; the part26 Phase-12 validated "
+            "assembly-upload lane (FASTA/FA/FNA + GenBank/GBK/GBFF: magic/"
+            "alphabet/length/record-count validation, sha256 + immutable "
+            "retention + parsed normalized representation, isolate-linked "
+            "provenance, explicit duplicate flagging); FASTQ honestly "
+            "refused (no validated read-processing pipeline — no fabricated "
+            "support)"
+        ),
     },
     "epidemiology_antibiogram": {
         "state": "implemented",
@@ -175,6 +185,7 @@ __all__ = [
     "ast",
     "breakpoints",
     "epidemiology",
+    "genome_upload",
     "genomics",
     "isolates",
     "ml",

@@ -24,6 +24,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { useJob } from "@/hooks/useJobTracking";
+import { useActiveManagedRun } from "@/hooks/useActiveRun";
 import { jobsApi } from "@/services/jobs/client";
 import { ApiError } from "@/services/api/client";
 import {
@@ -1143,6 +1144,16 @@ export function DockingPage() {
   const [timeoutS, setTimeoutS] = useState(3600);
   const [dockMode, setDockMode] = useState<DockMode>("job");
   const [dockJobId, setDockJobId] = useState<string | null>(null);
+  // R434 (part26 Phase 2 / R11, the DockingPage migration): the
+  // managed run's liveness guard replaces the old dockJobId !== null
+  // gate — that gate never released after a terminal state (one job
+  // run left the button disabled forever); runActive occupies the
+  // lane while QUEUED/RUNNING/CANCELLATION_REQUESTED and releases
+  // the moment the tracked view proves terminal, re-enabling a valid
+  // new run while still preventing duplicate active submission
+  const { runActive: dockRunActive } = useActiveManagedRun(
+    dockMode === "job" ? dockJobId : null,
+  );
   const [dockRowsView, setDockRowsView] = useState<DockRowsView | null>(null);
   const [dockError, setDockError] = useState<string | null>(null);
   const [dockBusy, setDockBusy] = useState(false);
@@ -1770,6 +1781,12 @@ export function DockingPage() {
   const [campaignLigandsText, setCampaignLigandsText] = useState("");
   const [campaignBusy, setCampaignBusy] = useState(false);
   const [campaignJobId, setCampaignJobId] = useState<string | null>(null);
+  // R434 (part26 R11): the campaign lane's liveness guard — same
+  // migration as the dock lane (the old campaignJobId !== null gate
+  // never released after a terminal state)
+  const { runActive: campaignRunActive } = useActiveManagedRun(
+    campaignJobId,
+  );
   const [campaignError, setCampaignError] = useState<string | null>(null);
   const [campaignResult, setCampaignResult] = useState<
     CampaignResultView | null
@@ -2544,6 +2561,7 @@ export function DockingPage() {
               onChange={(event) => setLigandText(event.target.value)}
               rows={6}
               spellCheck={false}
+              aria-label="the ligand SMILES list"
               className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 font-mono text-xs"
             />
             <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
@@ -4010,13 +4028,13 @@ export function DockingPage() {
                   onClick={() => void handleDock()}
                   disabled={
                     dockBusy ||
-                    dockJobId !== null ||
+                    dockRunActive ||
                     ligands.length === 0 ||
                     receptorText.trim() === "" ||
                     spacingProblem !== null
                   }
                 >
-                  {dockBusy ? "submitting…" : "Dock ligands"}
+                  {dockBusy || dockRunActive ? "running…" : "Dock ligands"}
                 </Button>
                 {spacingProblem !== null ? (
                   <span
@@ -4171,10 +4189,12 @@ export function DockingPage() {
               </label>
               <Button
                 onClick={() => void handleCampaignSubmit()}
-                disabled={campaignBusy || campaignJobId !== null}
+                disabled={campaignBusy || campaignRunActive}
                 data-testid="campaign-submit"
               >
-                {campaignBusy ? "submitting…" : "Run the campaign"}
+                {campaignBusy || campaignRunActive
+                  ? "running…"
+                  : "Run the campaign"}
               </Button>
               <Button
                 variant="outline"

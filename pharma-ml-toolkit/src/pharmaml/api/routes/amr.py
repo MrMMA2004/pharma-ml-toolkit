@@ -27,7 +27,7 @@ import json
 from datetime import date, datetime, timezone
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, File, HTTPException, Request, UploadFile
 from pydantic import BaseModel, Field
 
 from pharmaml.amr import AMR_ENGINE_VERSION, MODULE_STATUS
@@ -41,6 +41,14 @@ from pharmaml.amr.epidemiology import (
     build_antibiogram,
     parse_surveillance_csv,
     surveillance_summary,
+)
+from pharmaml.amr.genome_upload import (
+    GENOME_UPLOAD_PARSER_VERSION,
+    MAX_SESSION_UPLOADS,
+    GenomeUploadError,
+    GenomeUploadRecord,
+    new_upload_record,
+    normalize_genome_upload,
 )
 from pharmaml.amr.genomics import (
     GenomicsImportError,
@@ -115,6 +123,13 @@ class AmrSessionStore:
         self.ml_cohort: tuple[AMRCohortRow, ...] = ()
         self.ml_cohort_summary: dict = {}
         self.ml_runs: list[dict] = []
+        #: the part26 Phase-12 genome-upload lane — the accepted upload
+        #: records (provenance dicts) + the immutable originals, kept
+        #: SEPARATE from the parsed normalized representation (which
+        #: rides each record's summary).  Duplicates are flagged, never
+        #: merged.
+        self.genome_uploads: list[dict] = []
+        self.genome_upload_raw: dict[str, bytes] = {}
 
     def reset(self) -> None:
         self.isolates.clear()
@@ -124,6 +139,40 @@ class AmrSessionStore:
         self.ml_cohort = ()
         self.ml_cohort_summary = {}
         self.ml_runs = []
+        self.genome_uploads = []
+        self.genome_upload_raw = {}
+
+    def add_genome_upload(self, record: GenomeUploadRecord, raw: bytes) -> dict:
+        """Append one upload record + its immutable original (explicit
+        duplicate detection: the same isolate + sha256 is FLAGGED with
+        the earlier upload id — both records stay, never merged)."""
+        duplicate_of = ""
+        for existing in self.genome_uploads:
+            if (
+                existing["isolate_id"] == record.isolate_id
+                and existing["sha256"] == record.sha256
+                and not existing.get("duplicate_flagged")
+            ):
+                duplicate_of = existing["upload_id"]
+                break
+        if duplicate_of:
+            record = GenomeUploadRecord(
+                upload_id=record.upload_id,
+                isolate_id=record.isolate_id,
+                tax_id=record.tax_id,
+                organism_name=record.organism_name,
+                filename=record.filename,
+                file_format=record.file_format,
+                size_bytes=record.size_bytes,
+                sha256=record.sha256,
+                uploaded_at=record.uploaded_at,
+                parser_version=record.parser_version,
+                summary=record.summary,
+                duplicate_of=duplicate_of,
+            )
+        self.genome_uploads.append(record.as_dict())
+        self.genome_upload_raw[record.upload_id] = raw
+        return record.as_dict()
 
 
 def _store(request: Request) -> AmrSessionStore:
@@ -518,6 +567,83 @@ def import_genomics(body: GenomicsIn, request: Request) -> dict:
         "organism": organism.scientific_name,
         "import": result.as_dict(),
         "discordance": discordance,
+        "boundary": RESEARCH_BOUNDARY,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Genome-assembly upload (part26 Phase 12 — the real file-upload lane)
+# ---------------------------------------------------------------------------
+
+
+@router.post("/isolates/{isolate_id}/genomes/upload")
+async def upload_genome(
+    isolate_id: str, request: Request, file: UploadFile = File(...)
+) -> dict:
+    """Upload a validated genome-assembly file for one isolate.
+
+    The validated formats: FASTA/FA/FNA and GenBank/GBK/GBFF
+    (extension AND content must agree).  FASTQ is refused — no
+    validated read-processing workflow ships, so raw reads are never
+    accepted; archives are refused (extract offline first); nothing
+    uploaded is ever executed or extracted.  The original is hashed
+    (sha256) and retained immutably beside its parsed normalized
+    representation, with provenance linked to the isolate + organism
+    taxonomy.  Duplicates (same isolate + same sha256) are FLAGGED
+    with the earlier upload id — never merged.
+    """
+    store = _store(request)
+    iso = store.isolates.get(isolate_id)
+    if iso is None:
+        raise HTTPException(404, f"unknown isolate_id {isolate_id!r}")
+    organism = get_organism(iso.tax_id)
+    if organism is None:
+        raise HTTPException(422, f"isolate {iso.isolate_id}: unknown tax_id {iso.tax_id}")
+    if len(store.genome_uploads) >= MAX_SESSION_UPLOADS:
+        raise HTTPException(
+            422,
+            f"the session upload cap ({MAX_SESSION_UPLOADS} files) is "
+            "reached — restart the session or audit the retained "
+            "uploads first",
+        )
+    data = await file.read()
+    try:
+        normalized = normalize_genome_upload(file.filename or "", data)
+    except GenomeUploadError as exc:
+        raise HTTPException(exc.status, exc.reason) from exc
+    upload_id = f"GU-{len(store.genome_uploads) + 1:06d}"
+    record = new_upload_record(
+        upload_id=upload_id,
+        isolate_id=isolate_id,
+        tax_id=iso.tax_id,
+        organism_name=organism.scientific_name,
+        normalized=normalized,
+    )
+    stored = store.add_genome_upload(record, data)
+    return {
+        **stored,
+        "raw_retained": True,
+        "boundary": RESEARCH_BOUNDARY,
+    }
+
+
+@router.get("/genomes/uploads")
+def list_genome_uploads(request: Request) -> dict:
+    """The session's genome-upload provenance records (newest last).
+
+    Every accepted upload is re-checkable after the fact: isolate +
+    organism, filename, format, sha256, parser version, the parsed
+    normalized summary, and the duplicate flags.  The retained
+    original bytes are held in the session store beside these records
+    (the raw lane reports the retained byte total).
+    """
+    store = _store(request)
+    return {
+        "uploads": store.genome_uploads,
+        "total": len(store.genome_uploads),
+        "retained_bytes": sum(len(v) for v in store.genome_upload_raw.values()),
+        "parser_version": GENOME_UPLOAD_PARSER_VERSION,
+        "max_session_uploads": MAX_SESSION_UPLOADS,
         "boundary": RESEARCH_BOUNDARY,
     }
 

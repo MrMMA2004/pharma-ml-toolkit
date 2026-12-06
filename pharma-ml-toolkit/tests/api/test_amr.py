@@ -9,6 +9,8 @@ export — and the boundary statement riding the status lane.
 
 from __future__ import annotations
 
+import hashlib
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -487,3 +489,165 @@ def test_taxonomy_import_honest_422s(client):
         "source": "green_genes", "content": "[]",
     })
     assert r.status_code == 422
+
+
+# ---------------------------------------------------------------------------
+# Genome-assembly upload (part26 Phase 12) — the real multipart lane
+# ---------------------------------------------------------------------------
+
+GENOME_FASTA = (
+    ">contig1 length=500\n" + "ACGT" * 125 + "\n"
+    ">contig2 length=100\n" + "GGCC" * 25 + "\n"
+)
+#: known answers stated independently: 600 bp total, GC 66.6667%
+#: (record 1: 50% of 500; record 2: 100% of 100 -> weighted
+#: (50*500 + 100*100)/600 = 58.3333%), N50 = 500
+
+
+def _demo_isolate_id(client):
+    client.post("/api/v1/amr/isolates/demo-cohort")
+    isolates = client.get("/api/v1/amr/isolates").json()["isolates"]
+    return isolates[0]["isolate_id"]
+
+
+def test_genome_upload_requires_the_session_token():
+    app = create_app(token=TEST_TOKEN)
+    with TestClient(app, base_url="http://127.0.0.1") as tc:
+        r = tc.post(
+            "/api/v1/amr/isolates/ISO-000001/genomes/upload",
+            files={"file": ("a.fa", b">r1\nACGT\n", "text/plain")},
+        )
+        assert r.status_code == 401
+
+
+def test_genome_upload_fasta_round_trip(client):
+    iso_id = _demo_isolate_id(client)
+    r = client.post(
+        f"/api/v1/amr/isolates/{iso_id}/genomes/upload",
+        files={"file": ("assembly.fna", GENOME_FASTA.encode(), "text/plain")},
+    )
+    assert r.status_code == 200
+    body = r.json()
+    assert body["upload_id"] == "GU-000001"
+    assert body["isolate_id"] == iso_id
+    assert body["format"] == "fasta"
+    assert body["filename"] == "assembly.fna"
+    assert body["size_bytes"] == len(GENOME_FASTA.encode())
+    assert body["sha256"] == hashlib.sha256(GENOME_FASTA.encode()).hexdigest()
+    assert body["raw_retained"] is True
+    assert body["duplicate_flagged"] is False
+    # the independently-stated known answers
+    assert body["summary"]["records"] == 2
+    assert body["summary"]["total_bp"] == 600
+    assert body["summary"]["n50_bp"] == 500
+    assert abs(body["summary"]["gc_percent"] - 58.3333) < 0.001
+    # provenance + boundary
+    assert body["organism_name"]
+    assert body["tax_id"]
+    assert body["parser_version"] == "pharmaml-genome-upload/1"
+    assert "NOT a clinical diagnosis" in body["boundary"]
+
+
+def test_genome_upload_unknown_isolate_404(client):
+    r = client.post(
+        "/api/v1/amr/isolates/ISO-999999/genomes/upload",
+        files={"file": ("a.fa", b">r1\nACGT\n", "text/plain")},
+    )
+    assert r.status_code == 404
+
+
+def test_genome_upload_fastq_refused_415(client):
+    iso_id = _demo_isolate_id(client)
+    r = client.post(
+        f"/api/v1/amr/isolates/{iso_id}/genomes/upload",
+        files={"file": (
+            "reads.fastq", b"@read1\nACGT\n+\nIIII\n", "text/plain",
+        )},
+    )
+    assert r.status_code == 415
+    assert "FASTQ is NOT accepted" in r.json()["detail"]
+    # nothing was retained by the refusal
+    assert client.get("/api/v1/amr/genomes/uploads").json()["total"] == 0
+
+
+def test_genome_upload_archive_refused_415(client):
+    iso_id = _demo_isolate_id(client)
+    r = client.post(
+        f"/api/v1/amr/isolates/{iso_id}/genomes/upload",
+        files={"file": (
+            "assembly.zip", b"PK\x03\x04" + b"\x00" * 32, "application/zip",
+        )},
+    )
+    assert r.status_code == 415
+    assert "extract it offline" in r.json()["detail"]
+
+
+def test_genome_upload_validation_refused_422(client):
+    iso_id = _demo_isolate_id(client)
+    r = client.post(
+        f"/api/v1/amr/isolates/{iso_id}/genomes/upload",
+        files={"file": (
+            "assembly.fa", b">r1\nACGTLX\n", "text/plain",
+        )},
+    )
+    assert r.status_code == 422
+    assert "non-nucleotide character 'L'" in r.json()["detail"]
+
+
+def test_genome_upload_duplicate_flagged_never_merged(client):
+    iso_id = _demo_isolate_id(client)
+    files = {"file": ("assembly.fna", GENOME_FASTA.encode(), "text/plain")}
+    first = client.post(
+        f"/api/v1/amr/isolates/{iso_id}/genomes/upload", files=files
+    ).json()
+    second = client.post(
+        f"/api/v1/amr/isolates/{iso_id}/genomes/upload", files=files
+    ).json()
+    assert first["duplicate_flagged"] is False
+    assert second["duplicate_flagged"] is True
+    assert second["duplicate_of"] == first["upload_id"]
+    # both retained — nothing merged
+    listing = client.get("/api/v1/amr/genomes/uploads").json()
+    assert listing["total"] == 2
+    assert listing["retained_bytes"] == 2 * len(GENOME_FASTA.encode())
+
+
+def test_genome_uploads_listing_carries_provenance(client):
+    iso_id = _demo_isolate_id(client)
+    client.post(
+        f"/api/v1/amr/isolates/{iso_id}/genomes/upload",
+        files={"file": ("assembly.fna", GENOME_FASTA.encode(), "text/plain")},
+    )
+    listing = client.get("/api/v1/amr/genomes/uploads").json()
+    assert listing["total"] == 1
+    record = listing["uploads"][0]
+    assert record["upload_id"] == "GU-000001"
+    assert record["isolate_id"] == iso_id
+    assert record["sha256"]
+    assert record["parser_version"] == "pharmaml-genome-upload/1"
+    assert listing["max_session_uploads"] == 64
+    assert "NOT a clinical diagnosis" in listing["boundary"]
+
+
+def test_genome_upload_genbank_round_trip(client):
+    iso_id = _demo_isolate_id(client)
+    gbk = (
+        "LOCUS       NC_TEST             16 bp    DNA     circular BCT\n"
+        "DEFINITION  Test assembly.\n"
+        "ACCESSION   NCTEST\n"
+        "VERSION     NCTEST.1\n"
+        "ORIGIN\n"
+        "        1 acgtacgtacgtacgt\n"
+        "//\n"
+    )
+    r = client.post(
+        f"/api/v1/amr/isolates/{iso_id}/genomes/upload",
+        files={"file": ("genome.gbk", gbk.encode(), "text/plain")},
+    )
+    assert r.status_code == 200
+    body = r.json()
+    assert body["format"] == "genbank"
+    assert body["summary"]["total_bp"] == 16
+    detail = body["summary"]["record_details"][0]
+    assert detail["accession"] == "NCTEST"
+    assert detail["version"] == "NCTEST.1"

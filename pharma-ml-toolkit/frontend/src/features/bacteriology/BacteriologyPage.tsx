@@ -46,6 +46,7 @@ import type {
   AntimicrobialView,
   AntibiogramRowView,
   BreakpointProvidersView,
+  GenomeUploadView,
   SurveillanceImportView,
   TaxonomyImportsHistoryView,
   TaxonomyImportView,
@@ -920,6 +921,7 @@ function GenomicsStage() {
   };
 
   return (
+    <div className="grid gap-4">
     <Card>
       <CardHeader>
         <Boxes aria-hidden className="h-5 w-5 text-[var(--color-primary)]" />
@@ -981,6 +983,199 @@ function GenomicsStage() {
               rows={result.discordance.map((d) => [d.antimicrobial, d.phenotype, d.genotype, d.discordance])}
               empty="No discordance in the current evidence set."
             />
+          </div>
+        )}
+      </CardContent>
+    </Card>
+    <GenomeUploadLane />
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// The part26 Phase-12 real file-upload lane (R12)
+// ---------------------------------------------------------------------------
+
+/** The validated assembly extensions the file picker accepts (the
+ *  backend validates content AND extension — the picker's list is
+ *  the same vocabulary). */
+const GENOME_UPLOAD_ACCEPT = ".fasta,.fa,.fna,.gbk,.gb,.gbff";
+
+function GenomeUploadLane() {
+  const [isolates, setIsolates] = useState<IsolateView[]>([]);
+  const [isolateId, setIsolateId] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const [result, setResult] = useState<GenomeUploadView | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const loadIsolates = useCallback(() => {
+    amrApi
+      .isolates()
+      .then(setIsolates)
+      .catch(() => setIsolates([]));
+  }, []);
+
+  useEffect(() => {
+    loadIsolates();
+  }, [loadIsolates]);
+
+  const upload = () => {
+    if (!isolateId || !file) return;
+    setBusy(true);
+    setError("");
+    amrApi
+      .uploadGenome(isolateId, file)
+      .then(setResult)
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
+      .finally(() => setBusy(false));
+  };
+
+  const loadDemo = () => {
+    setBusy(true);
+    amrApi
+      .loadDemoCohort()
+      .then(() => amrApi.isolates())
+      .then((all) => {
+        setIsolates(all);
+        const first = all[0];
+        if (first && !isolateId) setIsolateId(first.isolate_id);
+      })
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
+      .finally(() => setBusy(false));
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <Upload aria-hidden className="h-5 w-5 text-[var(--color-primary)]" />
+        <CardTitle className="text-base">Genome assembly upload (FASTA / GenBank)</CardTitle>
+        <CardDescription>
+          Upload a real genome-assembly file for a selected isolate —
+          FASTA/FA/FNA or GenBank/GBK/GBFF, validated magic, alphabet,
+          length and record count; the original is hashed (sha256) and
+          retained immutably beside its parsed summary with full
+          provenance. FASTQ is honestly refused — no validated
+          read-processing workflow ships. Research use only — never a
+          clinical diagnosis surface.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="grid gap-4">
+        {isolates.length === 0 ? (
+          <div className="grid gap-2">
+            <p className="text-sm text-[var(--color-muted-foreground)]">
+              No isolates registered in this session yet — the upload lane
+              links every file to a selected isolate.
+            </p>
+            <Button size="sm" onClick={loadDemo} disabled={busy} className="self-start">
+              {busy ? "Loading…" : "Load the demo cohort (synthetic)"}
+            </Button>
+          </div>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+            <div className="grid gap-1.5">
+              <label className="text-sm" htmlFor="genome-upload-isolate">
+                Isolate
+              </label>
+              <select
+                id="genome-upload-isolate"
+                value={isolateId}
+                onChange={(e) => setIsolateId(e.target.value)}
+                className="rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2 text-sm"
+              >
+                <option value="">Select an isolate…</option>
+                {isolates.map((iso) => (
+                  <option key={iso.isolate_id} value={iso.isolate_id}>
+                    {iso.isolate_id} (tax {iso.tax_id})
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="grid gap-1.5">
+              <label className="text-sm" htmlFor="genome-upload-file">
+                Assembly file
+              </label>
+              <input
+                id="genome-upload-file"
+                type="file"
+                accept={GENOME_UPLOAD_ACCEPT}
+                onChange={(e) => {
+                  setFile(e.target.files?.[0] ?? null);
+                  setResult(null);
+                }}
+                className="rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-[var(--color-primary)] file:px-3 file:py-1.5 file:text-sm file:text-[var(--color-primary-foreground)]"
+              />
+            </div>
+          </div>
+        )}
+        {isolates.length > 0 && (
+          <Button
+            size="sm"
+            onClick={upload}
+            disabled={busy || !isolateId || !file}
+            className="self-start"
+          >
+            {busy ? "Uploading…" : "Upload genome assembly"}
+          </Button>
+        )}
+        {error && <ErrorSurface error={error} retry={upload} />}
+        {result && (
+          <div className="grid gap-3">
+            {result.duplicate_flagged && (
+              <p
+                role="status"
+                className="rounded-lg border border-[var(--color-border)] bg-[var(--color-muted)] px-3 py-2 text-sm"
+              >
+                Duplicate flagged — identical to upload {result.duplicate_of}{" "}
+                for the same isolate. Both records are retained, nothing
+                was merged.
+              </p>
+            )}
+            <DataTable
+              caption="Upload provenance"
+              headers={["Field", "Value"]}
+              rows={[
+                ["Upload id", result.upload_id],
+                ["Isolate", `${result.isolate_id} — ${result.organism_name} (tax ${result.tax_id})`],
+                ["File", `${result.filename} (${result.format})`],
+                ["Size", `${result.size_bytes.toLocaleString()} bytes`],
+                ["sha256", result.sha256.slice(0, 16) + "…"],
+                ["Parser", result.parser_version],
+                ["Uploaded at", result.uploaded_at],
+                ["Original retained", result.raw_retained ? "yes (immutable)" : "no"],
+              ]}
+              empty=""
+            />
+            <DataTable
+              caption="Parsed assembly summary (normalized representation)"
+              headers={["Metric", "Value"]}
+              rows={[
+                ["Records", result.summary.records.toLocaleString()],
+                ["Total length", `${result.summary.total_bp.toLocaleString()} bp`],
+                ["N50", `${result.summary.n50_bp.toLocaleString()} bp`],
+                ["GC (unambiguous bases)", `${result.summary.gc_percent.toFixed(2)}%`],
+                ["Ambiguous fraction", `${(result.summary.ambiguous_fraction * 100).toFixed(3)}%`],
+              ]}
+              empty=""
+            />
+            {result.summary.record_details.length > 0 && (
+              <DataTable
+                caption={
+                  result.summary.record_details_truncated
+                    ? "First 50 records"
+                    : "Records"
+                }
+                headers={["Record", "Length (bp)", "GC %", "Ambiguous", "Accession"]}
+                rows={result.summary.record_details.map((r) => [
+                  r.record_id,
+                  r.length_bp.toLocaleString(),
+                  r.gc_percent.toFixed(2),
+                  r.ambiguous_bases.toLocaleString(),
+                  r.accession || "—",
+                ])}
+                empty=""
+              />
+            )}
           </div>
         )}
       </CardContent>

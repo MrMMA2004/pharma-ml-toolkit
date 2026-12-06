@@ -218,6 +218,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/amr/genomes/uploads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Genome Uploads
+         * @description The session's genome-upload provenance records (newest last).
+         *
+         *     Every accepted upload is re-checkable after the fact: isolate +
+         *     organism, filename, format, sha256, parser version, the parsed
+         *     normalized summary, and the duplicate flags.  The retained
+         *     original bytes are held in the session store beside these records
+         *     (the raw lane reports the retained byte total).
+         */
+        get: operations["list_genome_uploads_api_v1_amr_genomes_uploads_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/amr/genomics/import": {
         parameters: {
             query?: never;
@@ -267,6 +293,36 @@ export interface paths {
          * @description Load the clearly-labelled SYNTHETIC demo cohort + AST panel.
          */
         post: operations["load_demo_cohort_api_v1_amr_isolates_demo_cohort_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/amr/isolates/{isolate_id}/genomes/upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload Genome
+         * @description Upload a validated genome-assembly file for one isolate.
+         *
+         *     The validated formats: FASTA/FA/FNA and GenBank/GBK/GBFF
+         *     (extension AND content must agree).  FASTQ is refused — no
+         *     validated read-processing workflow ships, so raw reads are never
+         *     accepted; archives are refused (extract offline first); nothing
+         *     uploaded is ever executed or extracted.  The original is hashed
+         *     (sha256) and retained immutably beside its parsed normalized
+         *     representation, with provenance linked to the isolate + organism
+         *     taxonomy.  Duplicates (same isolate + same sha256) are FLAGGED
+         *     with the earlier upload id — never merged.
+         */
+        post: operations["upload_genome_api_v1_amr_isolates__isolate_id__genomes_upload_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4806,6 +4862,14 @@ export interface components {
             target?: string | null;
             /** Task */
             task?: string | null;
+        };
+        /** Body_upload_genome_api_v1_amr_isolates__isolate_id__genomes_upload_post */
+        Body_upload_genome_api_v1_amr_isolates__isolate_id__genomes_upload_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
         };
         /**
          * BulkDatasetDeleteRequest
@@ -9797,6 +9861,28 @@ export interface operations {
             };
         };
     };
+    list_genome_uploads_api_v1_amr_genomes_uploads_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     import_genomics_api_v1_amr_genomics_import_post: {
         parameters: {
             query?: never;
@@ -9918,6 +10004,43 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    upload_genome_api_v1_amr_isolates__isolate_id__genomes_upload_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                isolate_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_genome_api_v1_amr_isolates__isolate_id__genomes_upload_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

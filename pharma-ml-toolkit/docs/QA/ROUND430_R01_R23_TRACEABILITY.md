@@ -159,3 +159,31 @@ replacement, already shipped); R11's remaining job-lane pages
 idempotency-key API stays queued. The packaged-Windows dimensions and
 the remaining rows (R05 R06 R10 R12 R13 R18 R19 R20 R22) queue as
 before.
+
+## Round 434 update — the genome-upload + docking-lifecycle batch (2026-12-06, NO-RELEASE round continues)
+
+Two rows advance; every other row stands. part26 now stands at
+16/23 lanes PASS at source level (R01 R02 R03 R04 R07 R08 R09 R11
+R12 R14 R15 R16 R17 R21 R23 + the R04 pilot — R12 joins PASS at
+source; R20's first increment stays queued). This round ships code +
+docs at v1.2.295 unchanged — the owner's no-release directive stands
+(no version bump, no zip, no tag, no CHANGELOG/RELEASE_READINESS
+release entries).
+
+| ID | Requirement | Status after r434 | Evidence this round |
+|----|-------------|-------------------|---------------------|
+| R12 | Bacteriology real file upload | **PASS (source + tests; packaged install untested)** | `pharmaml/amr/genome_upload.py` — the validated assembly-upload engine: FASTA/FA/FNA + GenBank/GBK/GBFF (content AND extension must agree — mislabelled files refused), magic/archive refusal (zip/gzip/bzip2/xz/7z/RAR magics rejected unopened — no untrusted extraction, ever), binary/NUL + non-UTF-8 refusal, the strict IUPAC nucleotide alphabet with position-named errors (protein-FASTA letters refused as non-assemblies), per-record + total length caps, record-count caps, path-safe bare filenames only (no traversal/absolute/drive letters), sha256 of every original, the immutable original retained in the session store SEPARATE from the parsed normalized representation, the normalized summary with independently-known-answered N50/GC(unambiguous denominator)/ambiguous fraction + per-record details, and FASTQ refused with the honest reason (no validated read-processing workflow ships — the microbiology-amr skill's own honest-gap rule). 27 engine tests (`test_amr_genome_upload.py`) with independently stated known answers. `POST /api/v1/amr/isolates/{id}/genomes/upload` (multipart) + `GET /api/v1/amr/genomes/uploads` — provenance linked to isolate + organism taxonomy + parser version, duplicates (same isolate + sha256) FLAGGED with the earlier upload id, never merged; the boundary statement rides both. 9 api tests (`test_amr.py`: the 401 guard, the FASTA/GenBank round trips, 404/415/422 refusals, the duplicate flag, the listing). The frontend lane: `amrApi.uploadGenome`/`genomeUploads` (FormData multipart) + the BacteriologyPage Genomics-stage upload card (isolate select, real file input over the validated extensions, provenance + normalized-summary + per-record tables, the duplicate banner, verbatim refusal surfaces) — 5 component tests (`BacteriologyPage.genomeUpload.test.tsx`). The contract re-exported (228 paths / 170 schemas), api.d.ts regenerated, the four path-count pins + two schema pins trued; the connection audit re-run: 235 ops connected, 0 backend-only, 0 contract gaps. Honest limit: the installed-Tauri-app round trip (the packaged Windows dimension) is NOT tested this round; the tabular isolate/AST import with its documented schema + sample template queues as the Phase-12 follow-up. |
+| R11 | (continuation) the remaining job-lane pages migrate one per round | **DockingPage migrated (both lanes)** | The DockingPage audit found the OPPOSITE defect from the pilot's duplicate-submission class: its two managed-job lanes gated on `dockJobId !== null` / `campaignJobId !== null` — a gate that NEVER RELEASES after a terminal state (one job-mode run left the button disabled forever; a valid new run was impossible without a remount). Both lanes now migrate to the shared `useActiveManagedRun` guard (`disabled={busy \|\| runActive}`): QUEUED/RUNNING/CANCELLATION_REQUESTED occupy the lane (no duplicate active submission), a terminal state re-enables a valid new run immediately. 1 lifecycle test (`DockingLifecycleLane.test.tsx`: the full mount — submit in job mode, the tracked job reads RUNNING with the button occupied, the authoritative REST read flips COMPLETED and the button re-enables). The a11y gap closed in passing: the ligand SMILES textarea gains its missing `aria-label`. Remaining: ML/DL/PK-PD/Generative pages migrate one per round. |
+
+Honest limits: R12's packaged-Windows round trip NOT tested (the
+installed-app lane rides the release matrix); the tabular
+isolate/AST import with schema + template queues; R20's chart set
+(MIC distributions, S/I/R heatmaps + stacked bars, prevalence with
+denominators/CI, gene-phenotype concordance, temporal trends,
+ROC/PR/calibration for AMR ML) remains the queued Phase-11/12
+increment — the Epidemiology stage still renders tables only; the
+user's real inputs (n_jobs>1 config, the 01_cco Vina files) remain
+unsupplied; the pen-test rides remain NOT TESTED (both checked
+cancelled on the GitHub API this round). The packaged-Windows
+dimensions and the remaining rows (R05 R06 R10 R13 R18 R19 R20 R22)
+queue as before.
