@@ -132,7 +132,13 @@ describe("part26 R17 — the poses-vs-control GUI lane", () => {
     ).toHaveValue("");
   });
 
-  it("refuses the request without an explicit control score — the honest error, never an invented reference", { timeout: 20000 }, async () => {
+  // r434: the explicit per-test timeouts ride at 30000 — the CI
+  // component-test lane's own --testTimeout=30000 headroom value (the
+  // per-test override beats the CLI flag, and the r430-era 20000 cap
+  // flaked red once on the r434 run under the heavier 157-file
+  // worker contention; green 3/3 locally at 7 s — no assertion
+  // weakened, the lane's documented headroom applied)
+  it("refuses the request without an explicit control score — the honest error, never an invented reference", { timeout: 30000 }, async () => {
     render(<DockingPage />);
 
     await screen.findByRole("button", { name: /Plot poses vs control/ });
@@ -163,7 +169,7 @@ describe("part26 R17 — the poses-vs-control GUI lane", () => {
     expect(dockingMocks.dockingFigure).not.toHaveBeenCalled();
   });
 
-  it("fires the poses-vs-control family with the parse_vina_output rows and the verbatim control provenance", { timeout: 20000 }, async () => {
+  it("fires the poses-vs-control family with the parse_vina_output rows and the verbatim control provenance", { timeout: 30000 }, async () => {
     render(<DockingPage />);
 
     await screen.findByRole("button", { name: /Plot poses vs control/ });
