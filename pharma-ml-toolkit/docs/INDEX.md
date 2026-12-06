@@ -948,7 +948,6 @@ after adding new public functions.
 | `plot_applicability_domain` | function | The uploaded AD workflow's combined two-panel reliability figure. |
 | `plot_ast_sir_heatmap` | function | Render the S/I/R categorical heatmap (the honest states grey). |
 | `plot_calibration_curve` | function | Reliability diagram — are the predicted probabilities honest? |
-| `plot_gene_phenotype_concordance` | function | Per-isolate stacked concordance bars with the session CI. |
 | `plot_class_distribution` | function | Bar chart of class balance (accepts a mapping or a ``Dataset``). |
 | `plot_concentration_profile` | function | Plot one PK profile: linear + semi-log panels with AUC shading. |
 | `plot_confusion_matrix` | function | Heat-map of predicted-vs-true class counts. |
@@ -961,6 +960,7 @@ after adding new public functions.
 | `plot_edf` | function | The empirical CDF of the completed trials' scores (100x-160). |
 | `plot_energy_distribution` | function | Histogram of per-ligand best binding energies (kcal/mol). |
 | `plot_feature_importance` | function | Top-N feature importances as horizontal bars. |
+| `plot_gene_phenotype_concordance` | function | Per-isolate stacked concordance bars with the session CI. |
 | `plot_genome_qc` | function | The two-panel assembly-QC figure (N50 vs length; GC vs ambiguous). |
 | `plot_gmm_selection` | function | AIC/BIC vs component count -- the handbook's own GMM selector. |
 | `plot_gp_uncertainty` | function | Parity scatter with ``± z·σ`` error bars — the GP's honest readout. |
