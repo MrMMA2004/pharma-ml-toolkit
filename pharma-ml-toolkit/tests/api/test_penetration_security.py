@@ -1149,3 +1149,7 @@ class TestZapStageArchitecture:
         # (the trailing line-continuation distinguishes the two docker
         # invocations from the header comment's mention)
         assert wf.count("-e HOME=/zap/wrk \\") == 2  # baseline + stages
+        # ride 18's decode: -autofile does not exist -- the invocation
+        # flag is -autorun (ZAP's own usage text), in BOTH docker runs
+        assert wf.count("-autorun /zap/wrk/") == 2
+        assert "-autofile" not in wf

@@ -18,6 +18,13 @@ name: penetration-test
 # staging remains (bounded budgets, discoverability, the partition)
 # but the hang was never scan duration.
 #
+# RIDE 18's decode (the SECOND stacked bug, exposed once the prefs
+# hang cleared): the original invocation's automation flag was
+# invalid -- ZAP's own usage text names it -autorun <source>. The 16
+# hung rides never reached flag validation; with HOME writable ZAP
+# rejected the old flag in seconds and exited 1. Both invocations
+# now use -autorun.
+#
 # THE FIX -- partition, never reduce (the threat-model justification
 # lives in the forensics doc §4): every active rule still exercises
 # every endpoint; the SAME coverage is split into nine bounded
@@ -158,7 +165,7 @@ jobs:
             -v "$PWD/packaging/security:/zap/cfg:ro" \
             ghcr.io/zaproxy/zaproxy:stable \
             zap.sh -cmd -dir /zap/wrk \
-            -autofile /zap/wrk/baseline.yaml \
+            -autorun /zap/wrk/baseline.yaml \
             -config "replacer.add.rule(0).description=session-token" \
             -config "replacer.add.rule(0).enabled=true" \
             -config "replacer.add.rule(0).matchtype=REQ_HEADER" \
@@ -314,7 +321,7 @@ jobs:
             -v "$PWD/packaging/security:/zap/cfg:ro" \
             ghcr.io/zaproxy/zaproxy:stable \
             zap.sh -cmd -dir /zap/wrk \
-            -autofile /zap/wrk/stage.yaml \
+            -autorun /zap/wrk/stage.yaml \
             -config "replacer.add.rule(0).description=session-token" \
             -config "replacer.add.rule(0).enabled=true" \
             -config "replacer.add.rule(0).matchtype=REQ_HEADER" \
