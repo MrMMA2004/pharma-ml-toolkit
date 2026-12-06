@@ -107,12 +107,10 @@ env:
 jobs:
 """
 
-_ADDONS_JOB = """\
-  - type: addOns
-    parameters:
-      install: ["openapi"]
-      update: []
-
+#: r437b ride 19: the addOns job is deprecated in zaproxy:stable (the
+#: openapi engine is bundled) -- "The addOns job no longer does
+#: anything and should be removed"; the generated configs drop it.
+_OPENAPI_JOB = """\
 """
 
 _OPENAPI_JOB = """\
@@ -201,7 +199,7 @@ def build_stage_config(
             "# NOT a complete penetration test and is never reported as one"
         )
         report_base = "zap-baseline-report"
-        jobs = _ADDONS_JOB + _OPENAPI_JOB + _SPIDER_JOB + _PASSIVE_WAIT_JOB
+        jobs = _OPENAPI_JOB + _SPIDER_JOB + _PASSIVE_WAIT_JOB
     else:
         mode = f"active stage {stage!r}"
         mode_note = (
@@ -210,7 +208,7 @@ def build_stage_config(
             "# never reduce)"
         )
         report_base = f"zap-report-{stage}"
-        jobs = _ADDONS_JOB + _OPENAPI_JOB + _PASSIVE_WAIT_JOB + _ACTIVE_JOB
+        jobs = _OPENAPI_JOB + _PASSIVE_WAIT_JOB + _ACTIVE_JOB
     text = _HEADER.format(mode=mode, mode_note=mode_note)
     text += _ENV_BLOCK.format(stage=stage, url=_TARGET_URL, include=include)
     for job in (jobs.split("  - type: ")[1:]):

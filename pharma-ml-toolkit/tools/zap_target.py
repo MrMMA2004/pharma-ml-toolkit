@@ -122,14 +122,23 @@ def seed(client) -> dict[str, Any]:
     }
 
 
-def dump_openapi(client, out: Path) -> dict:
-    """Retrieve the exact OpenAPI contract for ZAP's openapi job."""
+def dump_openapi(client, out: Path, port: int = DEFAULT_PORT) -> dict:
+    """Retrieve the exact OpenAPI contract for ZAP's openapi job.
+
+    The ephemeral dump declares its OWN server URL (r437b ride 19's
+    decode: FastAPI omits the ``servers`` field by default, and ZAP's
+    openapi job dies with "Unable to obtain any server URL from the
+    definition" without it — the dump is FOR ZAP, so it names the
+    loopback instance it was dumped from; the repository's own
+    contracts/openapi.json is untouched by this).
+    """
     response = client.get(
         "/api/openapi.json",
         headers={"X-Session-Token": ZAP_TEST_TOKEN},
     )
     response.raise_for_status()
     contract = response.json()
+    contract.setdefault("servers", [{"url": f"http://127.0.0.1:{port}"}])
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(
         json.dumps(contract, indent=2, sort_keys=True) + "\n",

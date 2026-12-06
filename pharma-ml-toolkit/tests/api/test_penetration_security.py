@@ -821,6 +821,11 @@ class TestZapTargetTooling:
             contract = json.loads(out.read_text(encoding="utf-8"))
         assert contract["openapi"].startswith("3.")
         assert "/api/v1/datasets" in contract["paths"]
+        # r437b ride 19: the ephemeral dump declares its own server URL
+        # (ZAP's openapi job dies without one; FastAPI omits the field)
+        assert contract["servers"] == [
+            {"url": "http://127.0.0.1:8737"}
+        ]
 
     def test_gate_fails_on_high_findings(self, tmp_path):
         from tools.zap_gate import gate_report
@@ -995,7 +1000,9 @@ class TestZapStageArchitecture:
         assert 'name: pharmaml-ephemeral-amr' in text
         assert 'includePaths: ["^/api/v1/amr/.*"]' in text
         assert 'apiFile: "/zap/wrk/openapi.json"' in text
-        assert "- type: addOns" in text
+        # r437b ride 19: the addOns job is deprecated (the openapi
+        # engine is bundled in zaproxy:stable) -- dropped, not warned
+        assert "- type: addOns" not in text
         assert "- type: openapi" in text
         assert "- type: passiveScan-wait" in text
         assert "- type: activeScan" in text
