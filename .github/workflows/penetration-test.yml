@@ -7,12 +7,16 @@ name: penetration-test
 #
 # FORENSICS (docs/QA/R437_PEN_TEST_CANCELLATION_FORENSICS.md): all
 # sixteen rides before this rework ended "cancelled" at the JOB
-# TIMEOUT -- never a manual cancel. Rides 4-7 died at the 30/60/75/
-# 120-minute budgets; rides 8-16 each at exactly 360 minutes (the
-# widest budget ever tried). The single-job active scan over the full
-# OpenAPI tree (229 endpoints x every active rule at maxRuleTime 1)
-# needs MORE than six runner-hours, so no budget makes one job of it
-# finish.
+# TIMEOUT -- never a manual cancel. The FIRST decode (the scan needs
+# > 6 runner-hours) was WRONG, corrected by the staged ride 17's own
+# logs: ZAP's JVM hung at STARTUP in every ride (the Java
+# user-preferences lock retry loop -- the container ran as the
+# runner's uid with no writable $HOME, so java.util.prefs could never
+# create its directory and zap.sh -cmd never reached the automation
+# jobs; ride 16's log: 716 lock warnings, ZERO scan progress). The
+# root fix rides EVERY docker invocation: -e HOME=/zap/wrk. The
+# staging remains (bounded budgets, discoverability, the partition)
+# but the hang was never scan duration.
 #
 # THE FIX -- partition, never reduce (the threat-model justification
 # lives in the forensics doc §4): every active rule still exercises
@@ -149,6 +153,7 @@ jobs:
           date -u +"baseline: ZAP container start %FT%TZ"
           docker run --rm --network host \
             --user "$(id -u):$(id -g)" \
+            -e HOME=/zap/wrk \
             -v "$RUNNER_TEMP:/zap/wrk:rw" \
             -v "$PWD/packaging/security:/zap/cfg:ro" \
             ghcr.io/zaproxy/zaproxy:stable \
@@ -304,6 +309,7 @@ jobs:
           date -u +"stage ${{ matrix.group }}: ZAP container start %FT%TZ"
           docker run --rm --network host \
             --user "$(id -u):$(id -g)" \
+            -e HOME=/zap/wrk \
             -v "$RUNNER_TEMP:/zap/wrk:rw" \
             -v "$PWD/packaging/security:/zap/cfg:ro" \
             ghcr.io/zaproxy/zaproxy:stable \

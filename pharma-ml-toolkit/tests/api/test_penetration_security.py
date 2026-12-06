@@ -1141,3 +1141,11 @@ class TestZapStageArchitecture:
         # the standing boundaries survive the rework verbatim
         assert "cancel-in-progress: false" in wf
         assert "zap-synthetic-session-token-fixed" in wf
+        # the ROOT fix (ride 17's decode): every docker invocation
+        # gives ZAP's JVM a writable HOME -- without it the container
+        # hangs in the Java prefs lock-retry loop at startup (716
+        # warnings in ride 16's log, zero scan progress: NO ride
+        # before the fix ever started a scan)
+        # (the trailing line-continuation distinguishes the two docker
+        # invocations from the header comment's mention)
+        assert wf.count("-e HOME=/zap/wrk \\") == 2  # baseline + stages

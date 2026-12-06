@@ -43,30 +43,50 @@ Python, install, target boot) all `success`; step 6 (the ZAP scan)
 `cancelled`; step 7 (severity gate) `skipped`; steps 8–9 (`if:
 always()` archive + target stop) `success`.
 
-## 3. The decode
+## 3. The decode — CORRECTED by the staged ride's own logs
 
 **Every cancellation is the job timeout, not a manual cancel.** The
 durations cluster at exactly the budgets the workflow carried at each
-era (30 → 60 → 75 → 120 → 360 minutes; the r364 comment records the
-first widening, the 360 the last). No ride was cancelled by an actor;
-none reached the severity gate.
+era (30 → 60 → 75 → 120 → 360 minutes). No ride was cancelled by an
+actor; none reached the severity gate.
 
-The root cause is arithmetic, not flakiness: the OpenAPI import
-brings **229 endpoints** into one context, and the active scan runs
-every active rule over every endpoint at the disclosed
-`maxRuleTime: 1` (minutes per rule). Even at the most optimistic
-per-endpoint cost the full tree needs far more than six runner-hours
-— so the single-job architecture **cannot complete under any budget
-that GitHub Actions reasonably grants one job**. Raising the timeout
-again is not a fix; Phase 16 forbids it ("do not simply … raise
-timeouts indefinitely").
+The FIRST decode (this document's original §3, 2026-12-06 ~21:00 UTC)
+attributed the timeouts to scan duration: 229 endpoints × every rule
+at `maxRuleTime 1` needing more than six runner-hours. **That decode
+was WRONG.** The staged ride dispatched at 22:17:35Z (run
+47709185302, ride 17) hung in ALL TEN of its jobs at ZAP STARTUP, and
+re-reading ride 16's job log with that lens found the same signature:
+**716 `Could not lock User prefs` warnings (a 30-second Java retry
+loop) and ZERO automation progress** — no addOns install, no OpenAPI
+import, no spider, no scan. The "six-hour scans" were six-hour
+STARTUP HANGS.
+
+The true root cause: the workflow runs the zaproxy container as
+`--user "$(id -u):$(id -g)"` (the r364 writable-workdir fix), but a
+container run as an arbitrary uid gets **no writable `$HOME`** — the
+zaproxy image's `/zap` home belongs to its own zapuser. ZAP's JVM
+(`java.util.prefs.FileSystemPreferences`) tries to create
+`$HOME/.java/.userPrefs`, gets `No such file or directory`, and
+`zap.sh -cmd` sits in the lock-retry loop forever. **No ride ever
+started a scan.** Raising the timeout was never going to fix this;
+the r364-era "the scan overran the budget" reading mistook the hang
+for scan work.
+
+The fix rides every docker invocation:
+`-e HOME=/zap/wrk` (the mounted writable workdir) — the Java prefs
+root becomes writable and ZAP proceeds to the automation jobs. The
+staged architecture (§4) remains the right structure — bounded
+budgets, discoverability, the partition — and it is exactly what made
+the true root cause VISIBLE: ten bounded jobs with timestamped
+markers and manifests, instead of one six-hour silent wait.
 
 ## 4. The fix — partition, never reduce (the threat-model justification)
 
 The staged architecture (`.github/workflows/penetration-test.yml`,
 Round 437) splits the scan into **nine bounded route-family stages**
 (the canonical table: `packaging/security/zap-stages.json`), each its
-own job with its own ephemeral target and its own explicit budget:
+own job with its own ephemeral target and its own explicit budget,
+with the `-e HOME=/zap/wrk` root fix on every docker invocation:
 
 * **Coverage is partitioned, not reduced.** Every active rule still
   exercises every endpoint of its stage's route family at the same
