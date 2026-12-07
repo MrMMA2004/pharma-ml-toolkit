@@ -212,6 +212,12 @@ def build_stage_config(
         )
         report_base = "zap-baseline-report"
         jobs = _OPENAPI_JOB + _SPIDER_JOB + _PASSIVE_WAIT_JOB
+        # r437b ride 21: the spider ALWAYS checks the context's base
+        # URL -- the bare host root answers 404 (no root route), so
+        # the baseline's context base is a real 200 endpoint (the
+        # active stages keep the bare host: their openapi job binds
+        # the definition's own server URL and never checks the root)
+        context_url = _HEALTH_URL
     else:
         mode = f"active stage {stage!r}"
         mode_note = (
@@ -221,8 +227,11 @@ def build_stage_config(
         )
         report_base = f"zap-report-{stage}"
         jobs = _OPENAPI_JOB + _PASSIVE_WAIT_JOB + _ACTIVE_JOB
+        context_url = _TARGET_URL
     text = _HEADER.format(mode=mode, mode_note=mode_note)
-    text += _ENV_BLOCK.format(stage=stage, url=_TARGET_URL, include=include)
+    text += _ENV_BLOCK.format(
+        stage=stage, url=context_url, include=include,
+    )
     for job in (jobs.split("  - type: ")[1:]):
         text += "  - type: " + job.format(stage=stage, health_url=_HEALTH_URL)
     text += _report_jobs(

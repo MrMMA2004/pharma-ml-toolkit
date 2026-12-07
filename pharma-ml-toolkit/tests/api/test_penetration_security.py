@@ -999,6 +999,10 @@ class TestZapStageArchitecture:
         # the reference config's job chain, scoped to the stage
         assert 'name: pharmaml-ephemeral-amr' in text
         assert 'includePaths: ["^/api/v1/amr/.*"]' in text
+        # the active stages keep the bare-host context base (their
+        # openapi job binds the definition's own server URL -- ride 21
+        # proved the stages green on it)
+        assert 'urls: ["http://127.0.0.1:8737"]' in text
         assert 'apiFile: "/zap/wrk/openapi.json"' in text
         # r437b ride 19: the addOns job is deprecated (the openapi
         # engine is bundled in zaproxy:stable) -- dropped, not warned
