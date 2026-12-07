@@ -1002,4 +1002,47 @@ own terms. The release ships at the round's terminal.
   external); the installed-app dimensions of R05/R06/R13/R22 stay NOT
   TESTED until reproduced on a real Windows machine; F-356-02 OPEN;
   the part27 Phases 5-17 lanes queue.
+---
 
+## r440 addendum — 2026-12-07 (part27 Phase 1 lands: the machine-readable Playground/Studio parity matrix; the NO-RELEASE rule stands, the tree ships at v1.2.296)
+
+- **The recovery**: no rollback this round — the round opened with the
+  concurrent session's cut-off local commit (the 2265f9b6 session:
+  the twelve download/ evidence PNGs + the owner's legacy ML-code
+  archive under `scratch/ml-codes-extract/`, 118 files) absorbed with
+  a real message after verification against every gate (both trees
+  live outside the census walk — re-measured 2,273 at the absorb
+  point — and outside the release zip by the build_zip EXCLUDE_DIRS
+  rule; origin was still at the r439 terminal `9511f1b1`).
+- **The absorb correction**: the ten-chunk gate's q-s leg caught two
+  repository-hygiene violations in flight — the G-5 mirror
+  (`scratch/ml-codes-extract`, retired r398; every file sha256-identical
+  to the canonical `extracted/` copies, re-verified by the preflight
+  re-run before removal) and the five r400-retired evidence twins (each
+  byte-identical to its kept canonical, verified before removal)
+  re-removed; the seven legitimate r436/r438 evidence PNGs stay tracked;
+  the hygiene suite green at the fixed tree, the q-s leg re-run green in
+  isolation.
+- **CI at the r439 terminal verified**: run 47786961611 + the push
+  event both completed/success — the round's first poll per the
+  honest-ledger pattern.
+- **part27 Phase 1 (the legacy archaeology + the parity matrix)**:
+  `docs/QA/R440_PLAYGROUND_STUDIO_PARITY_MATRIX.json` (82 rows = 13
+  playground tabs + 62 studio capabilities + 7 cross-cutting; the
+  spec's nine columns; the backend-API column measured from the live
+  routers, the React surfaces existence-checked, the studio rows
+  set-equal to the live registry) + the 15-test guard
+  `tests/test_parity_matrix_r440.py` + the companion QA doc. The
+  verdict: **zero missing-but-valid rows** (78 already-present / 3
+  superseded-by-safer-method, each named / 1 not-applicable Tk
+  chrome); the retired roots stay absent (re-asserted by the guard:
+  no root playground/studio, the quarantine banner, no active
+  PySide6 pin).
+- **The collection**: 10,108 collected, 0 errors (+15 = the guard
+  suite); the census walk 2,276 files / 700,837 lines (+3 files =
+  the deliverable set); the web pins trued measurement-last.
+- **Honest limits**: the part27 Phase 4 lane (the Modular Monolith
+  ADR + the representative use-case migration) and Phases 5–17
+  queue; signing BLOCKED; the installed-app dimensions of
+  R05/R06/R13/R22 NOT TESTED until a real Windows machine;
+  F-356-02 OPEN; Figma editing BLOCKED (View seat, no source URL).

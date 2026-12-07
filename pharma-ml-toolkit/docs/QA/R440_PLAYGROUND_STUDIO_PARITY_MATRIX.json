@@ -1,0 +1,1585 @@
+{
+  "round": 440,
+  "part": "part27 Phase 1 — legacy Playground/Studio archaeology and parity migration",
+  "generated": "2026-12-07",
+  "historical_sources": {
+    "playground_final_commit": "3d64ad86^ (the parent of the round-304 retirement commit)",
+    "playground_path": "pharma-ml-toolkit/playground.py",
+    "playground_lines": 30047,
+    "retirement_round": 304,
+    "studio_quarantine": "pharma-ml-toolkit/legacy/ (part18 section 10)",
+    "studio_pages": 29,
+    "studio_sections": 18,
+    "legacy_suite": "legacy/tests_ui/ (74 files, archival, outside the default pytest gate)"
+  },
+  "classification_vocabulary": [
+    "already-present",
+    "missing-but-valid",
+    "superseded-by-safer-method",
+    "deprecated-unsafe",
+    "duplicate",
+    "not-applicable"
+  ],
+  "evidence_carriers": [
+    "docs/QA/R433_PLAYGROUND_PARITY_MATRIX.md (the 20-family feature factory matrix)",
+    "docs/QA/BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md (236 ops connected / 0 backend-only / 0 contract-gap)",
+    "tests/test_legacy_retirement.py (the 13 retirement pins)",
+    "src/pharmaml/studio/capability_registry.py (the 62-row capability inventory this matrix bridges)"
+  ],
+  "playground_tabs": [
+    {
+      "legacy_feature": "playground tab: Home — The landing tab: the toolkit census, example-dataset index, the hint bar, the card finder",
+      "historical_source": "3d64ad86^:pharma-ml-toolkit/playground.py",
+      "underlying_engine": "pharmaml.studio.workspace",
+      "current_backend_api": [],
+      "current_react_workflow": {
+        "workspace": "introduction",
+        "surface": "IntroductionPage + JobCenterCard",
+        "surface_path": "frontend/src/features/introduction/IntroductionPage.tsx"
+      },
+      "tests": [
+        "tests/test_legacy_retirement.py (the retirement pins)",
+        "the per-lane suites under frontend/src/features/**/__tests__"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The modern Introduction workspace owns the census/index/job-center roles; the Tk hint-bar chrome is retired with the shell (not-applicable by construction, never a GUI regression)."
+    },
+    {
+      "legacy_feature": "playground tab: Chemistry — IC50/Ki conversion, molar mass, the RDKit descriptor table, Tanimoto similarity, the RISM-KH solvation card, the 20-family feature factory with Top-K, tautomer/3D cards, MACCS, SELFIES codec + robustness",
+      "historical_source": "3d64ad86^:pharma-ml-toolkit/playground.py",
+      "underlying_engine": "pharmaml.chem.features",
+      "current_backend_api": [
+        "/api/v1/chemistry/descriptors",
+        "/api/v1/chemistry/fingerprints",
+        "/api/v1/chemistry/feature-frames/register"
+      ],
+      "current_react_workflow": {
+        "workspace": "datasets",
+        "surface": "DescriptorCatalogPanel + the ML feature lanes",
+        "surface_path": "frontend/src/features/datasets/DescriptorCatalogPanel.tsx"
+      },
+      "tests": [
+        "tests/test_legacy_retirement.py (the retirement pins)",
+        "the per-lane suites under frontend/src/features/**/__tests__"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The 20-family factory parity is the R433 matrix (docs/QA/R433_PLAYGROUND_PARITY_MATRIX.md): every family reachable via the catalog + the feature-frames route; the flat Top-K was corrected to FoldAwareTopK (supervised ranking fitted inside folds only)."
+    },
+    {
+      "legacy_feature": "playground tab: PK/PD — Half-life/k(e), accumulation, IV bolus, Emax curves, oral Cmax/tmax, Cockcroft-Gault, loading/maintenance dosing, BSA/pediatric rules, NCA (AUC/AUMC/MRT/Cmax/Tmax/t-half)",
+      "historical_source": "3d64ad86^:pharma-ml-toolkit/playground.py",
+      "underlying_engine": "pharmaml.pkpd",
+      "current_backend_api": [
+        "/api/v1/pkpd"
+      ],
+      "current_react_workflow": {
+        "workspace": "pkpd",
+        "surface": "PKPDPage",
+        "surface_path": "frontend/src/features/pkpd/PKPDPage.tsx"
+      },
+      "tests": [
+        "tests/test_legacy_retirement.py (the retirement pins)",
+        "the per-lane suites under frontend/src/features/**/__tests__"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The PK/PD workflow owns the full lane; the Stage-4 chart contract (PKPD_CHART_CONTRACT.md) pins the numerical correctness."
+    },
+    {
+      "legacy_feature": "playground tab: Cell Lines — GDSC-style screens: load/audit, the sensitivity matrix pivot, sensitive-vs-resistant calls, LN_IC50 conversion, expression-biomarker discovery",
+      "historical_source": "3d64ad86^:pharma-ml-toolkit/playground.py",
+      "underlying_engine": "pharmaml.biology",
+      "current_backend_api": [
+        "/api/v1/drugresponse",
+        "/api/v1/pharmacogenomics"
+      ],
+      "current_react_workflow": {
+        "workspace": "machine-learning",
+        "surface": "MLPage drug-response + pharmacogenomics stages",
+        "surface_path": "frontend/src/features/ml/MLPage.tsx"
+      },
+      "tests": [
+        "tests/test_legacy_retirement.py (the retirement pins)",
+        "the per-lane suites under frontend/src/features/**/__tests__"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The drug-response lane rides routes/drugresponse.py; the expression/biomarker lane rides pharmacogenomics; both are ML workflow stages (the biology engine also serves the CLI)."
+    },
+    {
+      "legacy_feature": "playground tab: Docking — Ligand/receptor preparation to PDBQT (the auto-remove bad-residues fallback), grid box + GPF/DPF configs, batch campaign trees, DLG/Vina result parsing, the rescore report",
+      "historical_source": "3d64ad86^:pharma-ml-toolkit/playground.py",
+      "underlying_engine": "pharmaml.docking",
+      "current_backend_api": [
+        "/api/v1/docking"
+      ],
+      "current_react_workflow": {
+        "workspace": "molecular-docking",
+        "surface": "DockingPage",
+        "surface_path": "frontend/src/features/docking/DockingPage.tsx"
+      },
+      "tests": [
+        "tests/test_legacy_retirement.py (the retirement pins)",
+        "the per-lane suites under frontend/src/features/**/__tests__"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The bad-residue auto-remove fallback was corrected to the safer opt-in allow_bad_res (default OFF, every removed residue ID shown, the typed 422 confirmation when a removal falls inside the binding site) -- superseded-by-safer-method inside an already-present lane."
+    },
+    {
+      "legacy_feature": "playground tab: Data & ML — CSV open, target pick, registry-model train with the toolkit preprocessing, metrics + parity/confusion figure, CV leaderboard, VOTING/STACKING ensembles, the report bundle",
+      "historical_source": "3d64ad86^:pharma-ml-toolkit/playground.py",
+      "underlying_engine": "pharmaml.ml",
+      "current_backend_api": [
+        "/api/v1/ml",
+        "/api/v1/algorithms",
+        "/api/v1/model-evaluation"
+      ],
+      "current_react_workflow": {
+        "workspace": "machine-learning",
+        "surface": "MLPage train/evaluate/CV/ensemble stages + WorkflowBuilderLane",
+        "surface_path": "frontend/src/features/ml/MLPage.tsx"
+      },
+      "tests": [
+        "tests/test_legacy_retirement.py (the retirement pins)",
+        "the per-lane suites under frontend/src/features/**/__tests__"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The CV interface (strategies incl. scaffold/group, the honest refusals) and the ensemble builder live in the ML workflow; the report bundle is the current artifacts export lane."
+    },
+    {
+      "legacy_feature": "playground tab: Unsupervised — Clustering + dimensionality reduction",
+      "historical_source": "3d64ad86^:pharma-ml-toolkit/playground.py",
+      "underlying_engine": "pharmaml.ml.unsupervised",
+      "current_backend_api": [
+        "/api/v1/unsupervised"
+      ],
+      "current_react_workflow": {
+        "workspace": "machine-learning",
+        "surface": "UnsupervisedLearningLane + UnsupervisedMethodsLane",
+        "surface_path": "frontend/src/features/ml/UnsupervisedLearningLane.tsx"
+      },
+      "tests": [
+        "tests/test_legacy_retirement.py (the retirement pins)",
+        "the per-lane suites under frontend/src/features/**/__tests__"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The ML workflow's unsupervised lane."
+    },
+    {
+      "legacy_feature": "playground tab: Deep Learning — The PyTorch estimators behind one card",
+      "historical_source": "3d64ad86^:pharma-ml-toolkit/playground.py",
+      "underlying_engine": "pharmaml.ml.deepensemble",
+      "current_backend_api": [
+        "/api/v1/dl"
+      ],
+      "current_react_workflow": {
+        "workspace": "deep-learning",
+        "surface": "DLPage",
+        "surface_path": "frontend/src/features/dl/DLPage.tsx"
+      },
+      "tests": [
+        "tests/test_legacy_retirement.py (the retirement pins)",
+        "the per-lane suites under frontend/src/features/**/__tests__"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The DL workflow (live loss/val curves, checkpoints, the device selector lane)."
+    },
+    {
+      "legacy_feature": "playground tab: Foundations — Statistical foundations: ANOVA, distributions, profiling",
+      "historical_source": "3d64ad86^:pharma-ml-toolkit/playground.py",
+      "underlying_engine": "pharmaml.ml.stats",
+      "current_backend_api": [
+        "/api/v1/distributions"
+      ],
+      "current_react_workflow": {
+        "workspace": "machine-learning",
+        "surface": "DistributionsLane",
+        "surface_path": "frontend/src/features/ml/DistributionsLane.tsx"
+      },
+      "tests": [
+        "tests/test_legacy_retirement.py (the retirement pins)",
+        "the per-lane suites under frontend/src/features/**/__tests__"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The ML workflow's distributions lane owns the foundations."
+    },
+    {
+      "legacy_feature": "playground tab: Best of ML — Model-catalog search + privacy accounting",
+      "historical_source": "3d64ad86^:pharma-ml-toolkit/playground.py",
+      "underlying_engine": "pharmaml.ml.catalog",
+      "current_backend_api": [
+        "/api/v1/algorithms"
+      ],
+      "current_react_workflow": {
+        "workspace": "machine-learning",
+        "surface": "AlgorithmCatalogLane + AdCatalogLane",
+        "surface_path": "frontend/src/features/ml/AlgorithmCatalogLane.tsx"
+      },
+      "tests": [
+        "tests/test_legacy_retirement.py (the retirement pins)",
+        "the per-lane suites under frontend/src/features/**/__tests__"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The catalog lanes (search + applicability-domain catalog)."
+    },
+    {
+      "legacy_feature": "playground tab: ResponseAI — Dose-response fitting + metrics",
+      "historical_source": "3d64ad86^:pharma-ml-toolkit/playground.py",
+      "underlying_engine": "pharmaml.ml.drugresponse",
+      "current_backend_api": [
+        "/api/v1/drugresponse"
+      ],
+      "current_react_workflow": {
+        "workspace": "machine-learning",
+        "surface": "MLPage drug-response stage (DrugResponseLane)",
+        "surface_path": "frontend/src/features/ml/MLPage.tsx"
+      },
+      "tests": [
+        "tests/test_legacy_retirement.py (the retirement pins)",
+        "the per-lane suites under frontend/src/features/**/__tests__"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The drug-response ML stage."
+    },
+    {
+      "legacy_feature": "playground tab: Generative — Generative molecular design",
+      "historical_source": "3d64ad86^:pharma-ml-toolkit/playground.py",
+      "underlying_engine": "pharmaml.generative",
+      "current_backend_api": [
+        "/api/v1/generative"
+      ],
+      "current_react_workflow": {
+        "workspace": "generative-ai",
+        "surface": "GenerativePage",
+        "surface_path": "frontend/src/features/generative/GenerativePage.tsx"
+      },
+      "tests": [
+        "tests/test_legacy_retirement.py (the retirement pins)",
+        "the per-lane suites under frontend/src/features/**/__tests__"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The Generative AI workflow."
+    },
+    {
+      "legacy_feature": "playground tab: Utilities — Format conversion, CSV tools, report generation, workflow templates + the pipeline engine",
+      "historical_source": "3d64ad86^:pharma-ml-toolkit/playground.py",
+      "underlying_engine": "pharmaml.chem.converters",
+      "current_backend_api": [
+        "/api/v1/datasets",
+        "/api/v1/runs"
+      ],
+      "current_react_workflow": {
+        "workspace": "datasets",
+        "surface": "DatasetsPage convert + the runs/WorkflowBuilder lanes",
+        "surface_path": "frontend/src/features/datasets/DatasetsPage.tsx"
+      },
+      "tests": [
+        "tests/test_legacy_retirement.py (the retirement pins)",
+        "the per-lane suites under frontend/src/features/**/__tests__"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "Conversion lives in Datasets; the section-17A/B template + pipeline engine rides the WorkflowBuilderLane (runs)."
+    }
+  ],
+  "studio_capabilities": [
+    {
+      "legacy_feature": "studio dashboard: Live toolkit census (intro.census)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/dashboard.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "legacy.ui.pages.dashboard",
+      "current_backend_api": [],
+      "current_react_workflow": {
+        "workspace": "introduction",
+        "surface": "IntroductionPage (+ JobCenterCard, DesignDirectionsCard)",
+        "surface_path": "frontend/src/features/introduction/IntroductionPage.tsx"
+      },
+      "tests": [
+        "legacy/tests_ui/test_pages_smoke.py::test_dashboard_shows_live_census"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The dashboard capability is connected: the engine module is live (legacy.ui.pages.dashboard), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    },
+    {
+      "legacy_feature": "studio dashboard: Example-dataset index (intro.datasets)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/dashboard.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "legacy.ui.pages.dashboard",
+      "current_backend_api": [],
+      "current_react_workflow": {
+        "workspace": "introduction",
+        "surface": "IntroductionPage (+ JobCenterCard, DesignDirectionsCard)",
+        "surface_path": "frontend/src/features/introduction/IntroductionPage.tsx"
+      },
+      "tests": [
+        "legacy/tests_ui/test_pages_smoke.py::test_dashboard_shows_live_census"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The dashboard capability is connected: the engine module is live (legacy.ui.pages.dashboard), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    },
+    {
+      "legacy_feature": "studio dashboard: Global capability search / command palette (intro.search)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/dashboard.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "legacy.ui.search_index",
+      "current_backend_api": [],
+      "current_react_workflow": {
+        "workspace": "introduction",
+        "surface": "IntroductionPage (+ JobCenterCard, DesignDirectionsCard)",
+        "surface_path": "frontend/src/features/introduction/IntroductionPage.tsx"
+      },
+      "tests": [
+        "legacy/tests_ui/test_phase4.py"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The dashboard capability is connected: the engine module is live (legacy.ui.search_index), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    },
+    {
+      "legacy_feature": "studio dashboard: Shared session workspace (recents + registries) (intro.workspace)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/dashboard.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "pharmaml.studio.workspace",
+      "current_backend_api": [],
+      "current_react_workflow": {
+        "workspace": "introduction",
+        "surface": "IntroductionPage (+ JobCenterCard, DesignDirectionsCard)",
+        "surface_path": "frontend/src/features/introduction/IntroductionPage.tsx"
+      },
+      "tests": [
+        "legacy/tests_ui/test_phase4.py"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The dashboard capability is connected: the engine module is live (pharmaml.studio.workspace), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    },
+    {
+      "legacy_feature": "studio dashboard: Unified job center (live job + run history) (intro.job_center)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/dashboard.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "legacy.ui.widgets.job_center",
+      "current_backend_api": [],
+      "current_react_workflow": {
+        "workspace": "introduction",
+        "surface": "IntroductionPage (+ JobCenterCard, DesignDirectionsCard)",
+        "surface_path": "frontend/src/features/introduction/IntroductionPage.tsx"
+      },
+      "tests": [
+        "legacy/tests_ui/test_phase4.py"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The dashboard capability is connected: the engine module is live (legacy.ui.widgets.job_center), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    },
+    {
+      "legacy_feature": "studio settings: Contextual scientific help (glossary tooltips) (intro.glossary)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/settings_page.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "pharmaml.studio.glossary",
+      "current_backend_api": [
+        "/api/v1/glossary"
+      ],
+      "current_react_workflow": {
+        "workspace": "introduction",
+        "surface": "app SettingsPanel + system presets/doctor + glossary HelpTerm",
+        "surface_path": "frontend/src/components/system/JobCenterCard.tsx"
+      },
+      "tests": [
+        "tests/test_phase5_backends.py",
+        "legacy/tests_ui/test_phase5.py"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The settings capability is connected: the engine module is live (pharmaml.studio.glossary), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    },
+    {
+      "legacy_feature": "studio settings: Memory-aware execution presets + resource probe (intro.presets)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/settings_page.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "pharmaml.utils.resources",
+      "current_backend_api": [],
+      "current_react_workflow": {
+        "workspace": "introduction",
+        "surface": "app SettingsPanel + system presets/doctor + glossary HelpTerm",
+        "surface_path": "frontend/src/components/system/JobCenterCard.tsx"
+      },
+      "tests": [
+        "tests/test_phase5_backends.py",
+        "legacy/tests_ui/test_phase5.py"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The settings capability is connected: the engine module is live (pharmaml.utils.resources), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    },
+    {
+      "legacy_feature": "studio settings: Dependency diagnostics panel (GUI doctor) (intro.doctor_panel)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/settings_page.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "legacy.ui.pages.settings_page",
+      "current_backend_api": [],
+      "current_react_workflow": {
+        "workspace": "introduction",
+        "surface": "app SettingsPanel + system presets/doctor + glossary HelpTerm",
+        "surface_path": "frontend/src/components/system/JobCenterCard.tsx"
+      },
+      "tests": [
+        "legacy/tests_ui/test_phase5.py"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The settings capability is connected: the engine module is live (legacy.ui.pages.settings_page), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    },
+    {
+      "legacy_feature": "studio data: CSV/TSV/Excel ingestion (data.ingest)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/data_explorer.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "pharmaml.utils.io",
+      "current_backend_api": [
+        "/api/v1/artifacts",
+        "/api/v1/datasets"
+      ],
+      "current_react_workflow": {
+        "workspace": "datasets",
+        "surface": "DatasetsPage",
+        "surface_path": "frontend/src/features/datasets/DatasetsPage.tsx"
+      },
+      "tests": [
+        "legacy/tests_ui/test_pages_smoke.py::test_data_explorer_loads_real_csv",
+        "legacy/tests_ui/test_pages_smoke.py::test_data_explorer_reads_excel_too"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The data capability is connected: the engine module is live (pharmaml.utils.io), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    },
+    {
+      "legacy_feature": "studio data: Profiling + quality reports (data.profile)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/data_explorer.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "pharmaml.data_profiling",
+      "current_backend_api": [
+        "/api/v1/datasets"
+      ],
+      "current_react_workflow": {
+        "workspace": "datasets",
+        "surface": "DatasetsPage",
+        "surface_path": "frontend/src/features/datasets/DatasetsPage.tsx"
+      },
+      "tests": [
+        "tests/test_csv_standardize.py"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The data capability is connected: the engine module is live (pharmaml.data_profiling), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    },
+    {
+      "legacy_feature": "studio chemistry: Molecular standardization (data.standardize)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/chemistry.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "pharmaml.chem.standardize",
+      "current_backend_api": [
+        "/api/v1/chemistry"
+      ],
+      "current_react_workflow": {
+        "workspace": "datasets",
+        "surface": "DescriptorCatalogPanel (+ the ML feature lanes)",
+        "surface_path": "frontend/src/features/datasets/DescriptorCatalogPanel.tsx"
+      },
+      "tests": [
+        "tests/test_chem_standardize.py"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The chemistry capability is connected: the engine module is live (pharmaml.chem.standardize), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    },
+    {
+      "legacy_feature": "studio chemistry: Descriptor computation (data.descriptors)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/chemistry.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "pharmaml.chem.descriptors",
+      "current_backend_api": [
+        "/api/v1/visualization"
+      ],
+      "current_react_workflow": {
+        "workspace": "datasets",
+        "surface": "DescriptorCatalogPanel (+ the ML feature lanes)",
+        "surface_path": "frontend/src/features/datasets/DescriptorCatalogPanel.tsx"
+      },
+      "tests": [
+        "tests/test_descriptors.py"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The chemistry capability is connected: the engine module is live (pharmaml.chem.descriptors), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    },
+    {
+      "legacy_feature": "studio chemistry: Morgan fingerprint computation (data.fingerprints)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/chemistry.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "pharmaml.chem.descriptors",
+      "current_backend_api": [
+        "/api/v1/visualization"
+      ],
+      "current_react_workflow": {
+        "workspace": "datasets",
+        "surface": "DescriptorCatalogPanel (+ the ML feature lanes)",
+        "surface_path": "frontend/src/features/datasets/DescriptorCatalogPanel.tsx"
+      },
+      "tests": [
+        "tests/test_descriptors.py"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The chemistry capability is connected: the engine module is live (pharmaml.chem.descriptors), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    },
+    {
+      "legacy_feature": "studio utilities: Format conversion (data.convert)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/utilities.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "pharmaml.chem.converters",
+      "current_backend_api": [
+        "/api/v1/datasets"
+      ],
+      "current_react_workflow": {
+        "workspace": "datasets",
+        "surface": "DatasetsPage convert + the runs/WorkflowBuilder lanes",
+        "surface_path": "frontend/src/features/datasets/DatasetsPage.tsx"
+      },
+      "tests": [
+        "tests/test_converters.py"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The utilities capability is connected: the engine module is live (pharmaml.chem.converters), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    },
+    {
+      "legacy_feature": "studio data: Identifier-overlap audit across splits (data.split_audit)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/data_explorer.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "pharmaml.ml.split_audit",
+      "current_backend_api": [],
+      "current_react_workflow": {
+        "workspace": "datasets",
+        "surface": "DatasetsPage",
+        "surface_path": "frontend/src/features/datasets/DatasetsPage.tsx"
+      },
+      "tests": [
+        "tests/test_split_overlap_audit.py",
+        "legacy/tests_ui/test_phase3_batch4.py"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The data capability is connected: the engine module is live (pharmaml.ml.split_audit), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    },
+    {
+      "legacy_feature": "studio models: Classical model training (ml.train)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/model_analysis.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "pharmaml.ml.training",
+      "current_backend_api": [
+        "/api/v1/ml"
+      ],
+      "current_react_workflow": {
+        "workspace": "machine-learning",
+        "surface": "MLPage train/evaluate stages + ModelRegistry",
+        "surface_path": "frontend/src/features/ml/MLPage.tsx"
+      },
+      "tests": [
+        "legacy/tests_ui/test_pages_smoke.py::test_model_page_training_end_to_end"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The models capability is connected: the engine module is live (pharmaml.ml.training), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    },
+    {
+      "legacy_feature": "studio models: Metrics + held-out evaluation (ml.evaluate)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/model_analysis.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "pharmaml.ml.evaluation",
+      "current_backend_api": [],
+      "current_react_workflow": {
+        "workspace": "machine-learning",
+        "surface": "MLPage train/evaluate stages + ModelRegistry",
+        "surface_path": "frontend/src/features/ml/MLPage.tsx"
+      },
+      "tests": [
+        "tests/test_ml_pipeline.py"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The models capability is connected: the engine module is live (pharmaml.ml.evaluation), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    },
+    {
+      "legacy_feature": "studio mlworkbench: Splitting + benchmarking schemes (ml.bench)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/ml_workbench.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "pharmaml.ml.benchmark",
+      "current_backend_api": [],
+      "current_react_workflow": {
+        "workspace": "machine-learning",
+        "surface": "MLPage workbench stages (AlgorithmCatalogLane, FeatureSelectionLane, WorkflowBuilderLane)",
+        "surface_path": "frontend/src/features/ml/MLPage.tsx"
+      },
+      "tests": [
+        "tests/test_ml_pipeline.py",
+        "tests/test_checkpoints.py"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The mlworkbench capability is connected: the engine module is live (pharmaml.ml.benchmark), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    },
+    {
+      "legacy_feature": "studio unsupervised: Clustering + dimensionality reduction (ml.unsupervised)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/unsupervised.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "pharmaml.ml.unsupervised",
+      "current_backend_api": [
+        "/api/v1/unsupervised"
+      ],
+      "current_react_workflow": {
+        "workspace": "machine-learning",
+        "surface": "UnsupervisedLearningLane (+ UnsupervisedMethodsLane)",
+        "surface_path": "frontend/src/features/ml/UnsupervisedLearningLane.tsx"
+      },
+      "tests": [
+        "legacy/tests_ui/test_unsupervised_page.py"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The unsupervised capability is connected: the engine module is live (pharmaml.ml.unsupervised), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    },
+    {
+      "legacy_feature": "studio mlworkbench: Probability calibration + recalibration (ml.calibration)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/ml_workbench.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "pharmaml.ml.calibration",
+      "current_backend_api": [],
+      "current_react_workflow": {
+        "workspace": "machine-learning",
+        "surface": "MLPage workbench stages (AlgorithmCatalogLane, FeatureSelectionLane, WorkflowBuilderLane)",
+        "surface_path": "frontend/src/features/ml/MLPage.tsx"
+      },
+      "tests": [
+        "tests/test_calibration.py",
+        "tests/test_probability_calibration.py",
+        "legacy/tests_ui/test_ml_statistical_tools.py"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The mlworkbench capability is connected: the engine module is live (pharmaml.ml.calibration), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    },
+    {
+      "legacy_feature": "studio mlworkbench: Paired model-comparison tests (ml.comparison)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/ml_workbench.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "pharmaml.ml.comparison",
+      "current_backend_api": [],
+      "current_react_workflow": {
+        "workspace": "machine-learning",
+        "surface": "MLPage workbench stages (AlgorithmCatalogLane, FeatureSelectionLane, WorkflowBuilderLane)",
+        "surface_path": "frontend/src/features/ml/MLPage.tsx"
+      },
+      "tests": [
+        "tests/test_comparison.py",
+        "legacy/tests_ui/test_ml_statistics_batch2.py"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The mlworkbench capability is connected: the engine module is live (pharmaml.ml.comparison), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    },
+    {
+      "legacy_feature": "studio mlworkbench: Split-conformal regression intervals (ml.conformal)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/ml_workbench.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "pharmaml.ml.conformal",
+      "current_backend_api": [
+        "/api/v1/model-evaluation"
+      ],
+      "current_react_workflow": {
+        "workspace": "machine-learning",
+        "surface": "MLPage workbench stages (AlgorithmCatalogLane, FeatureSelectionLane, WorkflowBuilderLane)",
+        "surface_path": "frontend/src/features/ml/MLPage.tsx"
+      },
+      "tests": [
+        "tests/test_conformal.py",
+        "legacy/tests_ui/test_ml_statistical_tools.py"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The mlworkbench capability is connected: the engine module is live (pharmaml.ml.conformal), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    },
+    {
+      "legacy_feature": "studio mlworkbench: Conformal classification sets (ml.conformal_cls)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/ml_workbench.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "pharmaml.ml.conformal_classification",
+      "current_backend_api": [
+        "/api/v1/model-evaluation"
+      ],
+      "current_react_workflow": {
+        "workspace": "machine-learning",
+        "surface": "MLPage workbench stages (AlgorithmCatalogLane, FeatureSelectionLane, WorkflowBuilderLane)",
+        "surface_path": "frontend/src/features/ml/MLPage.tsx"
+      },
+      "tests": [
+        "tests/test_conformal_classification.py",
+        "tests/test_label_conditional_conformal.py",
+        "legacy/tests_ui/test_phase3_batch4.py"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The mlworkbench capability is connected: the engine module is live (pharmaml.ml.conformal_classification), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    },
+    {
+      "legacy_feature": "studio mlworkbench: Coverage-shortfall diagnostics (ml.coverage_diag)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/ml_workbench.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "pharmaml.ml.coverage_diagnostics",
+      "current_backend_api": [
+        "/api/v1/model-evaluation"
+      ],
+      "current_react_workflow": {
+        "workspace": "machine-learning",
+        "surface": "MLPage workbench stages (AlgorithmCatalogLane, FeatureSelectionLane, WorkflowBuilderLane)",
+        "surface_path": "frontend/src/features/ml/MLPage.tsx"
+      },
+      "tests": [
+        "tests/test_coverage_diagnostics.py",
+        "legacy/tests_ui/test_ml_statistics_batch2.py"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The mlworkbench capability is connected: the engine module is live (pharmaml.ml.coverage_diagnostics), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    },
+    {
+      "legacy_feature": "studio mlworkbench: Decision-curve analysis (ml.decision)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/ml_workbench.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "pharmaml.ml.decision",
+      "current_backend_api": [],
+      "current_react_workflow": {
+        "workspace": "machine-learning",
+        "surface": "MLPage workbench stages (AlgorithmCatalogLane, FeatureSelectionLane, WorkflowBuilderLane)",
+        "surface_path": "frontend/src/features/ml/MLPage.tsx"
+      },
+      "tests": [
+        "tests/test_decision.py",
+        "legacy/tests_ui/test_ml_statistical_tools.py"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The mlworkbench capability is connected: the engine module is live (pharmaml.ml.decision), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    },
+    {
+      "legacy_feature": "studio mlworkbench: Distribution-shift detection (ml.drift)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/ml_workbench.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "pharmaml.ml.drift",
+      "current_backend_api": [
+        "/api/v1/ml"
+      ],
+      "current_react_workflow": {
+        "workspace": "machine-learning",
+        "surface": "MLPage workbench stages (AlgorithmCatalogLane, FeatureSelectionLane, WorkflowBuilderLane)",
+        "surface_path": "frontend/src/features/ml/MLPage.tsx"
+      },
+      "tests": [
+        "tests/test_drift.py",
+        "legacy/tests_ui/test_ml_statistical_tools.py"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The mlworkbench capability is connected: the engine module is live (pharmaml.ml.drift), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    },
+    {
+      "legacy_feature": "studio models: Model cards / provenance sheets (ml.model_card)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/model_analysis.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "pharmaml.ml.model_card",
+      "current_backend_api": [],
+      "current_react_workflow": {
+        "workspace": "machine-learning",
+        "surface": "MLPage train/evaluate stages + ModelRegistry",
+        "surface_path": "frontend/src/features/ml/MLPage.tsx"
+      },
+      "tests": [
+        "tests/test_model_card.py",
+        "legacy/tests_ui/test_ml_statistics_batch2.py"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The models capability is connected: the engine module is live (pharmaml.ml.model_card), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    },
+    {
+      "legacy_feature": "studio mlworkbench: Multiple-comparison corrections (ml.multiplicity)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/ml_workbench.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "pharmaml.ml.multiplicity",
+      "current_backend_api": [],
+      "current_react_workflow": {
+        "workspace": "machine-learning",
+        "surface": "MLPage workbench stages (AlgorithmCatalogLane, FeatureSelectionLane, WorkflowBuilderLane)",
+        "surface_path": "frontend/src/features/ml/MLPage.tsx"
+      },
+      "tests": [
+        "tests/test_comparison.py",
+        "legacy/tests_ui/test_ml_statistics_batch2.py"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The mlworkbench capability is connected: the engine module is live (pharmaml.ml.multiplicity), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    },
+    {
+      "legacy_feature": "studio mlworkbench: Fold-count power analysis (ml.power)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/ml_workbench.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "pharmaml.ml.power",
+      "current_backend_api": [],
+      "current_react_workflow": {
+        "workspace": "machine-learning",
+        "surface": "MLPage workbench stages (AlgorithmCatalogLane, FeatureSelectionLane, WorkflowBuilderLane)",
+        "surface_path": "frontend/src/features/ml/MLPage.tsx"
+      },
+      "tests": [
+        "tests/test_power.py",
+        "legacy/tests_ui/test_ml_statistics_batch2.py"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The mlworkbench capability is connected: the engine module is live (pharmaml.ml.power), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    },
+    {
+      "legacy_feature": "studio mlworkbench: MMP / activity cliffs / R-groups (ml.sar)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/ml_workbench.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "pharmaml.ml.sar",
+      "current_backend_api": [],
+      "current_react_workflow": {
+        "workspace": "machine-learning",
+        "surface": "MLPage workbench stages (AlgorithmCatalogLane, FeatureSelectionLane, WorkflowBuilderLane)",
+        "surface_path": "frontend/src/features/ml/MLPage.tsx"
+      },
+      "tests": [
+        "tests/test_sar.py",
+        "legacy/tests_ui/test_phase3_batch4.py"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The mlworkbench capability is connected: the engine module is live (pharmaml.ml.sar), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    },
+    {
+      "legacy_feature": "studio mlworkbench: Subgroup performance audits (ml.subgroups)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/ml_workbench.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "pharmaml.ml.subgroups",
+      "current_backend_api": [],
+      "current_react_workflow": {
+        "workspace": "machine-learning",
+        "surface": "MLPage workbench stages (AlgorithmCatalogLane, FeatureSelectionLane, WorkflowBuilderLane)",
+        "surface_path": "frontend/src/features/ml/MLPage.tsx"
+      },
+      "tests": [
+        "tests/test_subgroups.py",
+        "legacy/tests_ui/test_ml_statistics_batch2.py"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The mlworkbench capability is connected: the engine module is live (pharmaml.ml.subgroups), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    },
+    {
+      "legacy_feature": "studio deep_learning: Deep-network training (dl.train)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/deep_learning.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "pharmaml.ml.neural",
+      "current_backend_api": [
+        "/api/v1/dl"
+      ],
+      "current_react_workflow": {
+        "workspace": "deep-learning",
+        "surface": "DLPage",
+        "surface_path": "frontend/src/features/dl/DLPage.tsx"
+      },
+      "tests": [
+        "legacy/tests_ui/test_deep_learning_page.py"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The deep_learning capability is connected: the engine module is live (pharmaml.ml.neural), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    },
+    {
+      "legacy_feature": "studio deep_learning: Geometric deep-learning primitives (dl.geometric)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/deep_learning.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "pharmaml.ml.geometric",
+      "current_backend_api": [],
+      "current_react_workflow": {
+        "workspace": "deep-learning",
+        "surface": "DLPage",
+        "surface_path": "frontend/src/features/dl/DLPage.tsx"
+      },
+      "tests": [
+        "tests/test_geometric.py",
+        "legacy/tests_ui/test_dl_efficiency_lab.py"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The deep_learning capability is connected: the engine module is live (pharmaml.ml.geometric), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    },
+    {
+      "legacy_feature": "studio deep_learning: GNN training + graph featurisation (dl.gnn)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/deep_learning.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "pharmaml.ml.gnn",
+      "current_backend_api": [
+        "/api/v1/dl",
+        "/api/v1/ml"
+      ],
+      "current_react_workflow": {
+        "workspace": "deep-learning",
+        "surface": "DLPage",
+        "surface_path": "frontend/src/features/dl/DLPage.tsx"
+      },
+      "tests": [
+        "tests/test_gnn.py",
+        "legacy/tests_ui/test_dl_efficiency_lab.py"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The deep_learning capability is connected: the engine module is live (pharmaml.ml.gnn), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    },
+    {
+      "legacy_feature": "studio deep_learning: GNN explainability (dl.gnnxai)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/deep_learning.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "pharmaml.ml.gnnxai",
+      "current_backend_api": [
+        "/api/v1/dl"
+      ],
+      "current_react_workflow": {
+        "workspace": "deep-learning",
+        "surface": "DLPage",
+        "surface_path": "frontend/src/features/dl/DLPage.tsx"
+      },
+      "tests": [
+        "tests/test_gnn.py",
+        "legacy/tests_ui/test_dl_efficiency_lab.py"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The deep_learning capability is connected: the engine module is live (pharmaml.ml.gnnxai), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    },
+    {
+      "legacy_feature": "studio deep_learning: Offline sharded-training harness (dl.harness)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/deep_learning.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "pharmaml.ml.harness",
+      "current_backend_api": [],
+      "current_react_workflow": {
+        "workspace": "deep-learning",
+        "surface": "DLPage",
+        "surface_path": "frontend/src/features/dl/DLPage.tsx"
+      },
+      "tests": [
+        "tests/test_harness.py",
+        "legacy/tests_ui/test_dl_efficiency_lab.py"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The deep_learning capability is connected: the engine module is live (pharmaml.ml.harness), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    },
+    {
+      "legacy_feature": "studio deep_learning: Magnitude/structured pruning (dl.pruning)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/deep_learning.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "pharmaml.ml.pruning",
+      "current_backend_api": [
+        "/api/v1/dl"
+      ],
+      "current_react_workflow": {
+        "workspace": "deep-learning",
+        "surface": "DLPage",
+        "surface_path": "frontend/src/features/dl/DLPage.tsx"
+      },
+      "tests": [
+        "tests/test_pruning.py",
+        "legacy/tests_ui/test_dl_efficiency_lab.py"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The deep_learning capability is connected: the engine module is live (pharmaml.ml.pruning), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    },
+    {
+      "legacy_feature": "studio deep_learning: Quantisation arithmetic (dl.quantization)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/deep_learning.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "pharmaml.ml.quantization",
+      "current_backend_api": [
+        "/api/v1/dl"
+      ],
+      "current_react_workflow": {
+        "workspace": "deep-learning",
+        "surface": "DLPage",
+        "surface_path": "frontend/src/features/dl/DLPage.tsx"
+      },
+      "tests": [
+        "tests/test_quantization.py",
+        "legacy/tests_ui/test_dl_efficiency_lab.py"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The deep_learning capability is connected: the engine module is live (pharmaml.ml.quantization), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    },
+    {
+      "legacy_feature": "studio generative: Genetic-algorithm molecule design (gen.ga)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/generative.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "pharmaml.generative.genetic",
+      "current_backend_api": [
+        "/api/v1/generative"
+      ],
+      "current_react_workflow": {
+        "workspace": "generative-ai",
+        "surface": "GenerativePage",
+        "surface_path": "frontend/src/features/generative/GenerativePage.tsx"
+      },
+      "tests": [
+        "legacy/tests_ui/test_generative_page.py"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The generative capability is connected: the engine module is live (pharmaml.generative.genetic), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    },
+    {
+      "legacy_feature": "studio generative: SMILES RNN sampling (gen.rnn)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/generative.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "pharmaml.generative.rnn",
+      "current_backend_api": [
+        "/api/v1/generative"
+      ],
+      "current_react_workflow": {
+        "workspace": "generative-ai",
+        "surface": "GenerativePage",
+        "surface_path": "frontend/src/features/generative/GenerativePage.tsx"
+      },
+      "tests": [
+        "legacy/tests_ui/test_generative_page.py"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The generative capability is connected: the engine module is live (pharmaml.generative.rnn), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    },
+    {
+      "legacy_feature": "studio generative: Oracle scoring + SA scoring (gen.oracle)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/generative.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "pharmaml.generative.scoring",
+      "current_backend_api": [
+        "/api/v1/generative"
+      ],
+      "current_react_workflow": {
+        "workspace": "generative-ai",
+        "surface": "GenerativePage",
+        "surface_path": "frontend/src/features/generative/GenerativePage.tsx"
+      },
+      "tests": [
+        "legacy/tests_ui/test_generative_page.py"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The generative capability is connected: the engine module is live (pharmaml.generative.scoring), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    },
+    {
+      "legacy_feature": "studio generative: REINVENT-style reinforcement learning (gen.rl)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/generative.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "pharmaml.generative.rl",
+      "current_backend_api": [
+        "/api/v1/generative"
+      ],
+      "current_react_workflow": {
+        "workspace": "generative-ai",
+        "surface": "GenerativePage",
+        "surface_path": "frontend/src/features/generative/GenerativePage.tsx"
+      },
+      "tests": [
+        "legacy/tests_ui/test_generative_page.py"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The generative capability is connected: the engine module is live (pharmaml.generative.rl), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    },
+    {
+      "legacy_feature": "studio generative: Monte Carlo tree search (MCTS) molecule design (gen.mcts)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/generative.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "pharmaml.generative.mcts",
+      "current_backend_api": [
+        "/api/v1/generative"
+      ],
+      "current_react_workflow": {
+        "workspace": "generative-ai",
+        "surface": "GenerativePage",
+        "surface_path": "frontend/src/features/generative/GenerativePage.tsx"
+      },
+      "tests": [
+        "legacy/tests_ui/test_generative_page.py"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The generative capability is connected: the engine module is live (pharmaml.generative.mcts), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    },
+    {
+      "legacy_feature": "studio docking: Vina docking campaigns (dock.vina)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/docking.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "pharmaml.docking.workflow",
+      "current_backend_api": [
+        "/api/v1/docking",
+        "/api/v1/system"
+      ],
+      "current_react_workflow": {
+        "workspace": "molecular-docking",
+        "surface": "DockingPage",
+        "surface_path": "frontend/src/features/docking/DockingPage.tsx"
+      },
+      "tests": [
+        "legacy/tests_ui/test_docking_page.py"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The docking capability is connected: the engine module is live (pharmaml.docking.workflow), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    },
+    {
+      "legacy_feature": "studio docking: Pose scoring + interaction fingerprints (dock.scoring)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/docking.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "pharmaml.docking.scoring",
+      "current_backend_api": [
+        "/api/v1/docking"
+      ],
+      "current_react_workflow": {
+        "workspace": "molecular-docking",
+        "surface": "DockingPage",
+        "surface_path": "frontend/src/features/docking/DockingPage.tsx"
+      },
+      "tests": [
+        "tests/test_docking.py"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The docking capability is connected: the engine module is live (pharmaml.docking.scoring), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    },
+    {
+      "legacy_feature": "studio pkpd: PK parameter calculation (pkpd.pk)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/pkpd.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "pharmaml.pharma.pk",
+      "current_backend_api": [
+        "/api/v1/pkpd"
+      ],
+      "current_react_workflow": {
+        "workspace": "pkpd",
+        "surface": "PKPDPage",
+        "surface_path": "frontend/src/features/pkpd/PKPDPage.tsx"
+      },
+      "tests": [
+        "legacy/tests_ui/test_pkpd_page.py"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The pkpd capability is connected: the engine module is live (pharmaml.pharma.pk), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    },
+    {
+      "legacy_feature": "studio pkpd: Non-compartmental analysis (pkpd.nca)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/pkpd.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "pharmaml.pkpd.nca_ext",
+      "current_backend_api": [
+        "/api/v1/pkpd"
+      ],
+      "current_react_workflow": {
+        "workspace": "pkpd",
+        "surface": "PKPDPage",
+        "surface_path": "frontend/src/features/pkpd/PKPDPage.tsx"
+      },
+      "tests": [
+        "tests/test_pkpd_engines.py"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The pkpd capability is connected: the engine module is live (pharmaml.pkpd.nca_ext), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    },
+    {
+      "legacy_feature": "studio pkpd: Compartmental ODE simulation (pkpd.ode)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/pkpd.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "pharmaml.pkpd.ode",
+      "current_backend_api": [],
+      "current_react_workflow": {
+        "workspace": "pkpd",
+        "surface": "PKPDPage",
+        "surface_path": "frontend/src/features/pkpd/PKPDPage.tsx"
+      },
+      "tests": [
+        "legacy/tests_ui/test_pkpd_page.py"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The pkpd capability is connected: the engine module is live (pharmaml.pkpd.ode), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    },
+    {
+      "legacy_feature": "studio pkpd: PBPK simulation (pkpd.pbpk)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/pkpd.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "pharmaml.pkpd.pbpk",
+      "current_backend_api": [
+        "/api/v1/pkpd"
+      ],
+      "current_react_workflow": {
+        "workspace": "pkpd",
+        "surface": "PKPDPage",
+        "surface_path": "frontend/src/features/pkpd/PKPDPage.tsx"
+      },
+      "tests": [
+        "tests/test_pkpd_engines.py"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The pkpd capability is connected: the engine module is live (pharmaml.pkpd.pbpk), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    },
+    {
+      "legacy_feature": "studio molecular_dynamics: Trajectory loading + XVG/COLVAR parsing (md.trajectory)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/molecular_dynamics.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "pharmaml.md.trajectory",
+      "current_backend_api": [
+        "/api/v1/md"
+      ],
+      "current_react_workflow": {
+        "workspace": "molecular-dynamics",
+        "surface": "MDPage",
+        "surface_path": "frontend/src/features/md/MDPage.tsx"
+      },
+      "tests": [
+        "legacy/tests_ui/test_molecular_dynamics_page.py"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The molecular_dynamics capability is connected: the engine module is live (pharmaml.md.trajectory), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    },
+    {
+      "legacy_feature": "studio molecular_dynamics: RMSD/RMSF/Rg/H-bonds/salt bridges/PLIF/PCA (md.analysis)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/molecular_dynamics.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "pharmaml.md.metrics",
+      "current_backend_api": [
+        "/api/v1/md"
+      ],
+      "current_react_workflow": {
+        "workspace": "molecular-dynamics",
+        "surface": "MDPage",
+        "surface_path": "frontend/src/features/md/MDPage.tsx"
+      },
+      "tests": [
+        "tests/test_md_analysis.py"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The molecular_dynamics capability is connected: the engine module is live (pharmaml.md.metrics), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    },
+    {
+      "legacy_feature": "studio molecular_dynamics: Elastic network models (md.enm)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/molecular_dynamics.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "pharmaml.md.enm",
+      "current_backend_api": [
+        "/api/v1/md"
+      ],
+      "current_react_workflow": {
+        "workspace": "molecular-dynamics",
+        "surface": "MDPage",
+        "surface_path": "frontend/src/features/md/MDPage.tsx"
+      },
+      "tests": [
+        "tests/test_md_analysis.py"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The molecular_dynamics capability is connected: the engine module is live (pharmaml.md.enm), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    },
+    {
+      "legacy_feature": "studio biology: Gene-expression + sensitivity analysis (bio.analysis)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/biology.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "pharmaml.biology",
+      "current_backend_api": [],
+      "current_react_workflow": {
+        "workspace": "machine-learning",
+        "surface": "MLPage drug-response + pharmacogenomics stages",
+        "surface_path": "frontend/src/features/ml/MLPage.tsx"
+      },
+      "tests": [
+        "tests/test_biology.py",
+        "legacy/tests_ui/test_biology_page.py"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The biology capability is connected: the engine module is live (pharmaml.biology), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    },
+    {
+      "legacy_feature": "studio foundations: Statistical foundations (ANOVA, distributions, profiling) (ml.foundations)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/foundations.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "pharmaml.ml.stats",
+      "current_backend_api": [],
+      "current_react_workflow": {
+        "workspace": "machine-learning",
+        "surface": "DistributionsLane (statistical foundations)",
+        "surface_path": "frontend/src/features/ml/DistributionsLane.tsx"
+      },
+      "tests": [
+        "legacy/tests_ui/test_foundations_page.py"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The foundations capability is connected: the engine module is live (pharmaml.ml.stats), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    },
+    {
+      "legacy_feature": "studio bestofml: Model catalog search + privacy accounting (ml.bestofml)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/bestofml.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "pharmaml.ml.catalog",
+      "current_backend_api": [],
+      "current_react_workflow": {
+        "workspace": "machine-learning",
+        "surface": "AlgorithmCatalogLane + AdCatalogLane",
+        "surface_path": "frontend/src/features/ml/AlgorithmCatalogLane.tsx"
+      },
+      "tests": [
+        "legacy/tests_ui/test_bestofml_page.py",
+        "tests/test_catalog_foldins.py"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The bestofml capability is connected: the engine module is live (pharmaml.ml.catalog), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    },
+    {
+      "legacy_feature": "studio responseai: Dose-response fitting + metrics (ml.drugresponse)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/responseai.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "pharmaml.ml.drugresponse",
+      "current_backend_api": [
+        "/api/v1/drugresponse"
+      ],
+      "current_react_workflow": {
+        "workspace": "machine-learning",
+        "surface": "MLPage drug-response stage (DrugResponseLane)",
+        "surface_path": "frontend/src/features/ml/MLPage.tsx"
+      },
+      "tests": [
+        "legacy/tests_ui/test_responseai_page.py"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The responseai capability is connected: the engine module is live (pharmaml.ml.drugresponse), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    },
+    {
+      "legacy_feature": "studio imagelab: Scientific + statistical charts (viz.charts)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/image_lab.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "pharmaml.viz.statplots",
+      "current_backend_api": [
+        "/api/v1/visualization"
+      ],
+      "current_react_workflow": {
+        "workspace": "visualization",
+        "surface": "the workflow-owned export stack (four-format, incl. TIFF)",
+        "surface_path": "frontend/src/components/artifacts/WorkflowArtifactsCard.tsx"
+      },
+      "tests": [
+        "tests/test_viz.py"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The imagelab capability is connected: the engine module is live (pharmaml.viz.statplots), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    },
+    {
+      "legacy_feature": "studio imagelab: Image inspection + metadata (viz.images)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/image_lab.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "pharmaml.viz.export",
+      "current_backend_api": [
+        "/api/v1/amr",
+        "/api/v1/applicability-domain",
+        "/api/v1/artifacts",
+        "/api/v1/docking",
+        "/api/v1/ml",
+        "/api/v1/visualization"
+      ],
+      "current_react_workflow": {
+        "workspace": "visualization",
+        "surface": "the workflow-owned export stack (four-format, incl. TIFF)",
+        "surface_path": "frontend/src/components/artifacts/WorkflowArtifactsCard.tsx"
+      },
+      "tests": [
+        "tests/test_export_images.py"
+      ],
+      "status": "superseded-by-safer-method",
+      "scientific_validity": "engine-valid-gui-retired",
+      "migration_decision": "The PySide6 image-viewer surface is retired with the quarantine; the engine functions (export_image/sniff_format) live on in the current four-format artifact export lane. A standalone microscopy-image viewer is outside the current product's scientific scope; re-open only if the owner supplies a concrete image-inspection requirement."
+    },
+    {
+      "legacy_feature": "studio imagelab: Lossless high-bit-depth TIFF handling (viz.tiff)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/image_lab.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "pharmaml.viz.export",
+      "current_backend_api": [
+        "/api/v1/amr",
+        "/api/v1/applicability-domain",
+        "/api/v1/artifacts",
+        "/api/v1/docking",
+        "/api/v1/ml",
+        "/api/v1/visualization"
+      ],
+      "current_react_workflow": {
+        "workspace": "visualization",
+        "surface": "the workflow-owned export stack (four-format, incl. TIFF)",
+        "surface_path": "frontend/src/components/artifacts/WorkflowArtifactsCard.tsx"
+      },
+      "tests": [
+        "tests/test_export_images.py"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The imagelab capability is connected: the engine module is live (pharmaml.viz.export), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    },
+    {
+      "legacy_feature": "studio utilities: Report generation + figure export (viz.reports)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/utilities.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "pharmaml.viz.report",
+      "current_backend_api": [
+        "/api/v1/dl",
+        "/api/v1/visualization"
+      ],
+      "current_react_workflow": {
+        "workspace": "datasets",
+        "surface": "DatasetsPage convert + the runs/WorkflowBuilder lanes",
+        "surface_path": "frontend/src/features/datasets/DatasetsPage.tsx"
+      },
+      "tests": [
+        "tests/test_viz.py"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The utilities capability is connected: the engine module is live (pharmaml.viz.report), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    },
+    {
+      "legacy_feature": "studio utilities: §17A workflow-template library (7 scientific chains) (utilities.templates)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/utilities.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "pharmaml.studio.pipelines",
+      "current_backend_api": [],
+      "current_react_workflow": {
+        "workspace": "datasets",
+        "surface": "DatasetsPage convert + the runs/WorkflowBuilder lanes",
+        "surface_path": "frontend/src/features/datasets/DatasetsPage.tsx"
+      },
+      "tests": [
+        "tests/test_workflow_pipelines.py",
+        "legacy/tests_ui/test_workflow_templates.py"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The utilities capability is connected: the engine module is live (pharmaml.studio.pipelines), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    },
+    {
+      "legacy_feature": "studio utilities: §17B sequential pipeline engine (utilities.pipelines)",
+      "historical_source": "pharma-ml-toolkit/legacy/ui/pages/utilities.py (the part18 section-10 quarantine copy; git history before the move at ui/pages/)",
+      "underlying_engine": "pharmaml.studio.pipelines",
+      "current_backend_api": [],
+      "current_react_workflow": {
+        "workspace": "datasets",
+        "surface": "DatasetsPage convert + the runs/WorkflowBuilder lanes",
+        "surface_path": "frontend/src/features/datasets/DatasetsPage.tsx"
+      },
+      "tests": [
+        "tests/test_workflow_pipelines.py"
+      ],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The utilities capability is connected: the engine module is live (pharmaml.studio.pipelines), the current surface is named in the bridge row, and the connection audit (BACKEND_FRONTEND_CONNECTION_AUDIT_R436.md: 236 ops connected / 0 backend-only / 0 contract-gap) plus the lane suites carry the evidence."
+    }
+  ],
+  "cross_cutting_features": [
+    {
+      "legacy_feature": "cross-cutting: Suggested inputs (every parameter input offered a suggested value)",
+      "historical_source": "3d64ad86^:pharma-ml-toolkit/playground.py",
+      "underlying_engine": "(varies — see the row's decision)",
+      "current_backend_api": [],
+      "current_react_workflow": {
+        "workspace": "(per-feature — see the row)",
+        "surface": "(see the decision)",
+        "surface_path": ""
+      },
+      "tests": [],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "frontend/src/components/inputs/SuggestedValueInput.tsx is the current carrier (the StageD suggested-inputs suites pin it)."
+    },
+    {
+      "legacy_feature": "cross-cutting: Resource controls / memory-aware presets",
+      "historical_source": "3d64ad86^:pharma-ml-toolkit/playground.py",
+      "underlying_engine": "(varies — see the row's decision)",
+      "current_backend_api": [],
+      "current_react_workflow": {
+        "workspace": "(per-feature — see the row)",
+        "surface": "(see the decision)",
+        "surface_path": ""
+      },
+      "tests": [],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "frontend/src/services/system/presets.ts over the resource probe (the intro.presets registry row)."
+    },
+    {
+      "legacy_feature": "cross-cutting: Contextual scientific help (glossary tooltips)",
+      "historical_source": "3d64ad86^:pharma-ml-toolkit/playground.py",
+      "underlying_engine": "(varies — see the row's decision)",
+      "current_backend_api": [],
+      "current_react_workflow": {
+        "workspace": "(per-feature — see the row)",
+        "surface": "(see the decision)",
+        "surface_path": ""
+      },
+      "tests": [],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "HelpTerm + frontend/src/services/glossary/client.ts over pharmaml.studio.glossary."
+    },
+    {
+      "legacy_feature": "cross-cutting: The hints bar / per-tab reset / Ctrl+PgDn tab cycling / the card finder (the Tk widget chrome)",
+      "historical_source": "3d64ad86^:pharma-ml-toolkit/playground.py",
+      "underlying_engine": "(varies — see the row's decision)",
+      "current_backend_api": [],
+      "current_react_workflow": {
+        "workspace": "(per-feature — see the row)",
+        "surface": "(see the decision)",
+        "surface_path": ""
+      },
+      "tests": [],
+      "status": "not-applicable",
+      "scientific_validity": "n-a",
+      "migration_decision": "Tk-shell chrome retired with playground.py; the React shell has its own navigation/section menus (the part27 Phase 5 lane)."
+    },
+    {
+      "legacy_feature": "cross-cutting: The playground's flat Top-K-with-target feature ranking",
+      "historical_source": "3d64ad86^:pharma-ml-toolkit/playground.py",
+      "underlying_engine": "(varies — see the row's decision)",
+      "current_backend_api": [],
+      "current_react_workflow": {
+        "workspace": "(per-feature — see the row)",
+        "surface": "(see the decision)",
+        "surface_path": ""
+      },
+      "tests": [],
+      "status": "superseded-by-safer-method",
+      "scientific_validity": "corrected",
+      "migration_decision": "FoldAwareTopK: supervised ranking fitted inside training folds only — a deliberate scientific correction (the R433 record)."
+    },
+    {
+      "legacy_feature": "cross-cutting: The auto-remove-bad-residues docking fallback (automatic)",
+      "historical_source": "3d64ad86^:pharma-ml-toolkit/playground.py",
+      "underlying_engine": "(varies — see the row's decision)",
+      "current_backend_api": [],
+      "current_react_workflow": {
+        "workspace": "(per-feature — see the row)",
+        "surface": "(see the decision)",
+        "surface_path": ""
+      },
+      "tests": [],
+      "status": "superseded-by-safer-method",
+      "scientific_validity": "corrected",
+      "migration_decision": "The opt-in allow_bad_res (default OFF) with every removed residue ID displayed and the typed 422 near-binding-site confirmation."
+    },
+    {
+      "legacy_feature": "cross-cutting: Report bundle (report.html + figures + data)",
+      "historical_source": "3d64ad86^:pharma-ml-toolkit/playground.py",
+      "underlying_engine": "(varies — see the row's decision)",
+      "current_backend_api": [],
+      "current_react_workflow": {
+        "workspace": "(per-feature — see the row)",
+        "surface": "(see the decision)",
+        "surface_path": ""
+      },
+      "tests": [],
+      "status": "already-present",
+      "scientific_validity": "valid",
+      "migration_decision": "The digest-verified artifacts export lane (the four-format stack incl. TIFF; the WorkflowArtifactsCard refresh lane)."
+    }
+  ],
+  "summary": {
+    "playground_tabs": 13,
+    "studio_capabilities": 62,
+    "cross_cutting": 7,
+    "total_rows": 82,
+    "by_status": {
+      "already-present": 78,
+      "superseded-by-safer-method": 3,
+      "not-applicable": 1
+    },
+    "missing_but_valid": 0,
+    "verdict": "PASS — every recovered legacy capability is already-present, superseded by a safer method (each named), or not-applicable Tk chrome; ZERO missing-but-valid rows; the retired roots stay absent (test_legacy_retirement.py) and no legacy source was copied wholesale."
+  }
+}
