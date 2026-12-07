@@ -1170,3 +1170,9 @@ class TestZapStageArchitecture:
         # flag is -autorun (ZAP's own usage text), in BOTH docker runs
         assert wf.count("-autorun /zap/wrk/") == 2
         assert "-autofile" not in wf
+        # ride 22's decode: the Replacer add-on reads rules from
+        # replacer.full_list (ReplacerParam.ALL_RULES_KEY) -- the
+        # r356-era replacer.add.rule(0) path never existed, so no
+        # request ever carried the token (every endpoint answered 401)
+        assert wf.count("replacer.full_list(0).matchstr=X-Session-Token") == 2
+        assert "replacer.add.rule" not in wf

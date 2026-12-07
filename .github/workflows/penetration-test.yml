@@ -25,6 +25,15 @@ name: penetration-test
 # rejected the old flag in seconds and exited 1. Both invocations
 # now use -autorun.
 #
+# RIDE 22's decode (root cause #5 in the r356 stack): the Replacer
+# add-on reads its rules from replacer.full_list (ReplacerParam's
+# ALL_RULES_KEY) -- the original add-dot-rule config path NEVER
+# existed (and the regex key is 'regex', not 'matchregex'), so no
+# request ever carried the session token and every authenticated
+# endpoint answered 401. The corrected path applies REQ_HEADER's
+# add-if-absent semantics (ExtensionReplacer.setHeader) to every
+# outgoing request.
+#
 # THE FIX -- partition, never reduce (the threat-model justification
 # lives in the forensics doc §4): every active rule still exercises
 # every endpoint; the SAME coverage is split into nine bounded
@@ -166,12 +175,12 @@ jobs:
             ghcr.io/zaproxy/zaproxy:stable \
             zap.sh -cmd -dir /zap/wrk \
             -autorun /zap/wrk/baseline.yaml \
-            -config "replacer.add.rule(0).description=session-token" \
-            -config "replacer.add.rule(0).enabled=true" \
-            -config "replacer.add.rule(0).matchtype=REQ_HEADER" \
-            -config "replacer.add.rule(0).matchregex=false" \
-            -config "replacer.add.rule(0).matchstr=X-Session-Token" \
-            -config "replacer.add.rule(0).replacement=$ZAP_TOKEN"
+            -config "replacer.full_list(0).description=session-token" \
+            -config "replacer.full_list(0).enabled=true" \
+            -config "replacer.full_list(0).matchtype=REQ_HEADER" \
+            -config "replacer.full_list(0).regex=false" \
+            -config "replacer.full_list(0).matchstr=X-Session-Token" \
+            -config "replacer.full_list(0).replacement=$ZAP_TOKEN"
           date -u +"baseline: ZAP container done %FT%TZ"
 
       - name: Archive the baseline reports and the target provenance
@@ -322,12 +331,12 @@ jobs:
             ghcr.io/zaproxy/zaproxy:stable \
             zap.sh -cmd -dir /zap/wrk \
             -autorun /zap/wrk/stage.yaml \
-            -config "replacer.add.rule(0).description=session-token" \
-            -config "replacer.add.rule(0).enabled=true" \
-            -config "replacer.add.rule(0).matchtype=REQ_HEADER" \
-            -config "replacer.add.rule(0).matchregex=false" \
-            -config "replacer.add.rule(0).matchstr=X-Session-Token" \
-            -config "replacer.add.rule(0).replacement=$ZAP_TOKEN"
+            -config "replacer.full_list(0).description=session-token" \
+            -config "replacer.full_list(0).enabled=true" \
+            -config "replacer.full_list(0).matchtype=REQ_HEADER" \
+            -config "replacer.full_list(0).regex=false" \
+            -config "replacer.full_list(0).matchstr=X-Session-Token" \
+            -config "replacer.full_list(0).replacement=$ZAP_TOKEN"
           date -u +"stage ${{ matrix.group }}: ZAP container done %FT%TZ"
 
       - name: Archive the stage reports, provenance and the progress manifest
