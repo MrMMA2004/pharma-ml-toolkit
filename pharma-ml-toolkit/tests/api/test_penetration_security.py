@@ -1176,3 +1176,333 @@ class TestZapStageArchitecture:
         # request ever carried the token (every endpoint answered 401)
         assert wf.count("replacer.full_list(0).matchstr=X-Session-Token") == 2
         assert "replacer.add.rule" not in wf
+
+
+class TestZapFindingsR438:
+    """part27 Phase 2 — the r437b ride-23 staged-scan findings, triaged
+    and pinned at source.
+
+    The five Highs (four plugin-40018 SQL-injection candidates on
+    ``POST /api/v1/chemistry/sa-score``, one plugin-6 path-traversal
+    candidate on ``/api/v1/database/preferences/*``) are evidenced
+    false positives with runtime proofs below; the 80 Low
+    error-disclosure instances traced to a REAL root cause — the
+    zap_target launcher's TestClient-then-uvicorn lifecycle serving a
+    shut-down JobManager, every job-mode submission answering a bare
+    500 — fixed in ``tools/zap_target.py`` (one lifespan, seeding
+    through the live socket) plus the app-level revival lane; and the
+    47 missing-``nosniff`` Lows are fixed by the response middleware.
+    The narrow, expiry-bearing suppressions live in
+    ``packaging/security/zap-suppressions.json`` (the only channel),
+    each entry scoped by the r438 ``uri_regex`` gate extension.
+    """
+
+    def test_sa_score_boolean_payloads_are_equivalent(self, client):
+        # the exact boolean pair ZAP sent: both degrade to the SAME
+        # typed invalid-SMILES row — there is no boolean oracle here
+        a = client.post(
+            "/api/v1/chemistry/sa-score",
+            headers=auth_headers(),
+            json={"smiles": ["John Doe AND 1=1 --"]},
+        )
+        b = client.post(
+            "/api/v1/chemistry/sa-score",
+            headers=auth_headers(),
+            json={"smiles": ["John Doe AND 1=2 --"]},
+        )
+        assert a.status_code == b.status_code == 200
+        body_a, body_b = a.json(), b.json()
+        for payload in (body_a, body_b):
+            row = payload["results"][0]
+            assert row["valid"] is False
+            assert row["error"] == (
+                "SMILES did not parse to a valid molecule"
+            )
+            assert row["score"] is None
+        # strip the caller's own echoed input and the timing field:
+        # the rest is identical — ZAP's "restricted the data
+        # originally returned" signal was the valid-vs-invalid row
+        # differential every scientific API produces, not a SQL
+        # boolean oracle
+        for payload in (body_a, body_b):
+            payload.pop("elapsed_seconds")
+            payload["results"][0].pop("smiles")
+        assert body_a == body_b
+
+    def test_sa_score_never_touches_sql(self, tmp_path, monkeypatch):
+        # the dataflow proof: poison every SQL entrypoint while the
+        # DURABLE app (a real SQLite persistence home) serves the
+        # request — the route still scores, because the parameter
+        # never reaches any SQL parser
+        import sqlite3
+
+        app = create_app(token=TEST_TOKEN, data_dir=tmp_path / "home")
+        with TestClient(app, base_url="http://127.0.0.1") as tc:
+
+            def _poisoned(*args, **kwargs):
+                raise AssertionError(
+                    "sa-score must never open a SQL connection"
+                )
+
+            monkeypatch.setattr(sqlite3, "connect", _poisoned)
+            r = tc.post(
+                "/api/v1/chemistry/sa-score",
+                headers=auth_headers(),
+                json={"smiles": ["CCO", "John Doe AND 1=1 --"]},
+            )
+        assert r.status_code == 200
+        body = r.json()
+        assert body["n_scored"] == 1
+        assert body["n_invalid"] == 1
+
+    def test_preferences_traversal_payloads_are_inert(self, tmp_path):
+        # the plugin-6 candidate: traversal-shaped keys get plain 404s
+        # with the FIXED message (no key echo since r438) and never
+        # any file content
+        app = create_app(token=TEST_TOKEN, data_dir=tmp_path / "home")
+        with TestClient(app, base_url="http://127.0.0.1") as tc:
+            for key in (
+                "../../../etc/passwd",
+                "thishouldnotexistandhopefullyitwillnot",
+            ):
+                for method in ("get", "delete"):
+                    r = getattr(tc, method)(
+                        f"/api/v1/database/preferences/{key}",
+                        headers=auth_headers(),
+                    )
+                    assert r.status_code == 404, (method, key)
+                    assert "root:" not in r.text  # no file read back
+                    assert key not in r.text  # no key echo either
+        # the static lane: no filesystem API anywhere in the route
+        # module — the key flows only into the parameterized lookup
+        import inspect
+
+        import pharmaml.api.routes.database as dbmod
+
+        source = inspect.getsource(dbmod)
+        for banned in (
+            "open(",
+            "read_text",
+            "read_bytes",
+            "os.path.join",
+            "shutil",
+        ):
+            assert banned not in source, banned
+
+    def test_job_mode_survives_lifespan_restart(self):
+        # the 80 error-disclosure Lows' root cause: the r437b target
+        # seeded through a `with TestClient(app)` block (whose exit
+        # ran the lifespan shutdown) and then served the same app —
+        # every job-mode submission answered a bare 500. A restarted
+        # lifespan now revives the JobManager instead.
+        app = create_app(token=TEST_TOKEN)
+        with TestClient(app, base_url="http://127.0.0.1") as first:
+            r1 = first.post(
+                "/api/v1/chemistry/descriptors",
+                headers=auth_headers(),
+                json={"smiles": ["CCO"]},
+            )
+            assert r1.status_code == 200  # lifetime 1: jobs work
+        # lifetime 2 on the SAME app object (the old zap_target
+        # pattern): was a bare 500 "Internal Server Error"
+        with TestClient(app, base_url="http://127.0.0.1") as second:
+            r2 = second.post(
+                "/api/v1/chemistry/descriptors",
+                headers=auth_headers(),
+                json={"smiles": ["CCO"]},
+            )
+        assert r2.status_code == 200
+        assert r2.json()["mode"] == "job"
+        assert r2.json()["job"]["job_id"].startswith("job-")
+
+    def test_nosniff_on_every_response(self, client):
+        # the 47 plugin-10021 Lows: every response carries the header
+        r = client.get(
+            "/api/v1/system/resources", headers=auth_headers()
+        )
+        assert r.status_code == 200
+        assert r.headers["X-Content-Type-Options"] == "nosniff"
+        # 404s too
+        r404 = client.get(
+            "/api/v1/artifacts/does-not-exist", headers=auth_headers()
+        )
+        assert r404.status_code == 404
+        assert r404.headers["X-Content-Type-Options"] == "nosniff"
+        # and the unauthenticated 401 lane
+        r401 = client.get("/api/v1/system/resources")
+        assert r401.status_code == 401
+        assert r401.headers["X-Content-Type-Options"] == "nosniff"
+
+    def test_zap_target_seeds_through_the_live_socket(self):
+        # the launcher pin: the r437b lifecycle bug must not return —
+        # the served app is seeded over the live loopback socket in a
+        # server thread, never through a TestClient `with` block whose
+        # exit kills the JobManager before ZAP arrives
+        source = (Path(__file__).resolve().parents[2]
+                  / "tools" / "zap_target.py").read_text(encoding="utf-8")
+        assert "with TestClient(app" not in source
+        assert "httpx.Client(" in source
+        assert "threading.Thread(" in source
+
+    def test_gate_uri_regex_narrows_suppressions(self, tmp_path):
+        # the r438 gate extension: an entry carrying ``uri_regex``
+        # suppresses ONLY alerts whose every instance URI matches —
+        # the same plugin firing on another endpoint still fails
+        from tools.zap_gate import gate_report
+
+        report = tmp_path / "zap-report.json"
+        report.write_text(
+            json.dumps(
+                {
+                    "site": [
+                        {
+                            "alerts": [
+                                {
+                                    "pluginid": "40018",
+                                    "name": "SQL Injection",
+                                    "riskcode": 3,
+                                    "instances": [
+                                        {
+                                            "uri": (
+                                                "http://127.0.0.1:8737"
+                                                "/api/v1/chemistry/"
+                                                "sa-score"
+                                            )
+                                        }
+                                    ],
+                                },
+                                {
+                                    "pluginid": "40018",
+                                    "name": "SQL Injection",
+                                    "riskcode": 3,
+                                    "instances": [
+                                        {
+                                            "uri": (
+                                                "http://127.0.0.1:8737"
+                                                "/api/v1/other/login"
+                                            )
+                                        }
+                                    ],
+                                },
+                            ]
+                        }
+                    ]
+                }
+            ),
+            encoding="utf-8",
+        )
+        suppressed = tmp_path / "suppress.json"
+        suppressed.write_text(
+            json.dumps(
+                [
+                    {
+                        "pluginid": "40018",
+                        "regex": "^SQL Injection$",
+                        "uri_regex": "/api/v1/chemistry/sa-score$",
+                        "justification": "narrow test entry",
+                        "expires": "2099-01-01",
+                    }
+                ]
+            ),
+            encoding="utf-8",
+        )
+        verdict = gate_report(report, suppressed)
+        assert verdict.counts["High"] == 2
+        assert verdict.suppressed == 1
+        assert verdict.exit_code == 1  # the other-endpoint alert fires
+
+    def test_gate_uri_regex_never_suppresses_mixed_locations(
+        self, tmp_path
+    ):
+        # an alert spanning the scoped endpoint AND another one is
+        # never blanket-suppressed (the conservative rule)
+        from tools.zap_gate import gate_report
+
+        report = tmp_path / "zap-report.json"
+        report.write_text(
+            json.dumps(
+                {
+                    "site": [
+                        {
+                            "alerts": [
+                                {
+                                    "pluginid": "40018",
+                                    "name": "SQL Injection",
+                                    "riskcode": 3,
+                                    "instances": [
+                                        {
+                                            "uri": (
+                                                "http://127.0.0.1:8737"
+                                                "/api/v1/chemistry/"
+                                                "sa-score"
+                                            )
+                                        },
+                                        {
+                                            "uri": (
+                                                "http://127.0.0.1:8737"
+                                                "/api/v1/other/login"
+                                            )
+                                        },
+                                    ],
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ),
+            encoding="utf-8",
+        )
+        suppressed = tmp_path / "suppress.json"
+        suppressed.write_text(
+            json.dumps(
+                [
+                    {
+                        "pluginid": "40018",
+                        "regex": "^SQL Injection$",
+                        "uri_regex": "/api/v1/chemistry/sa-score$",
+                        "justification": "narrow test entry",
+                        "expires": "2099-01-01",
+                    }
+                ]
+            ),
+            encoding="utf-8",
+        )
+        verdict = gate_report(report, suppressed)
+        assert verdict.counts["High"] == 1
+        assert verdict.suppressed == 0
+        assert verdict.exit_code == 1
+
+    def test_shipped_suppressions_are_narrow_and_current(self):
+        # the shipped channel: exactly the two r438 entries, each
+        # plugin-scoped, name-scoped, uri-scoped, justified, owned,
+        # and expiring (the register's standing rule)
+        path = (
+            Path(__file__).resolve().parents[2]
+            / "packaging"
+            / "security"
+            / "zap-suppressions.json"
+        )
+        entries = json.loads(path.read_text(encoding="utf-8"))
+        assert len(entries) == 2
+        by_plugin = {str(e["pluginid"]): e for e in entries}
+        assert set(by_plugin) == {"40018", "6"}
+        for entry in entries:
+            for key in (
+                "pluginid",
+                "regex",
+                "uri_regex",
+                "justification",
+                "expires",
+                "owner",
+            ):
+                assert entry.get(key), key
+            assert entry["owner"] == "MrMMA2004"
+            assert entry["expires"] > "2027-01-01"  # ISO, not expired
+            # the justification must cite evidence, not a blanket claim
+            assert len(entry["justification"]) > 120
+        assert by_plugin["40018"]["uri_regex"].endswith(
+            "/api/v1/chemistry/sa-score$"
+        )
+        assert "/api/v1/database/preferences/" in by_plugin["6"][
+            "uri_regex"
+        ]

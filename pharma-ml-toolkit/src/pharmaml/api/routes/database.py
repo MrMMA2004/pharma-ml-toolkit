@@ -114,8 +114,12 @@ def get_preference(key: str, request: Request) -> dict:
         "SELECT key FROM user_preferences WHERE key = ?", (key,)
     )
     if not rows:
+        # r438 (part27 Phase 2): a fixed message -- the r437b scan's
+        # plugin-6 path-traversal candidate was fed by the 404 body
+        # echoing {key!r}; the key flows ONLY into the parameterized
+        # lookup above and never touches a filesystem API
         raise HTTPException(
-            status_code=404, detail=f"Unknown preference: {key!r}."
+            status_code=404, detail="Unknown preference key."
         )
     return {"key": key, "value": persistence.get_preference(key)}
 
@@ -141,8 +145,9 @@ def set_preference(
 def delete_preference(key: str, request: Request) -> dict:
     persistence = _persistence(request)
     if not persistence.delete_preference(key):
+        # r438: fixed message (no key echo) -- same lane as GET above
         raise HTTPException(
-            status_code=404, detail=f"Unknown preference: {key!r}."
+            status_code=404, detail="Unknown preference key."
         )
     return {"key": key, "deleted": True}
 

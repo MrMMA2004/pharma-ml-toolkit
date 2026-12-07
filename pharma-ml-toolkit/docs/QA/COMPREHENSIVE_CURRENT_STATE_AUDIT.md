@@ -1,3 +1,10 @@
+> **HISTORICAL / SUPERSEDED** — Round 344 snapshot (audits commit
+> `8940bd42`). Superseded by
+> `docs/QA/COMPREHENSIVE_CURRENT_STATE_AUDIT_R438.md` (the part27
+> Phase-0 current-state report, pinned to the r437b baseline
+> `5a28cfe6`). Preserved as history; its conclusions are not the
+> current source of truth.
+
 # COMPREHENSIVE CURRENT STATE AUDIT — part16 §3 (Phase 0) deliverable
 
 The part16 Phase-Zero evidence report: the 9-class current-state

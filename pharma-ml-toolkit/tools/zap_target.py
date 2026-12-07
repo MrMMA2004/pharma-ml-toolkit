@@ -43,6 +43,8 @@ import argparse
 import json
 import signal
 import sys
+import threading
+import time
 from pathlib import Path
 from typing import Any
 
@@ -163,23 +165,21 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--port", type=int, default=DEFAULT_PORT)
     args = parser.parse_args(argv)
 
+    import httpx
     import uvicorn
-    from fastapi.testclient import TestClient
 
     app = build_target_app(data_dir=args.data_dir)
 
-    # seed + contract through the real ASGI stack (the full
-    # middleware/guard lanes included), synchronously, BEFORE the
-    # socket serves its first ZAP request.
-    with TestClient(app, base_url="http://127.0.0.1") as tc:
-        report = seed(tc)
-        dump_openapi(tc, args.openapi_out)
-    args.seed_report_out.parent.mkdir(parents=True, exist_ok=True)
-    args.seed_report_out.write_text(
-        json.dumps(report, indent=2, sort_keys=True) + "\n",
-        encoding="utf-8",
-    )
-
+    # r438 (part27 Phase 2) -- ONE lifespan, ONE socket.  The r437b
+    # launcher seeded via a TestClient context manager and then served
+    # the SAME app object with uvicorn: the context exit ran the
+    # lifespan shutdown, the JobManager died, and every job-mode
+    # submission on the served socket answered a bare 500 (the scan's
+    # 80 error-disclosure findings' root cause).  The server now runs
+    # in a daemon thread and seeding goes through the LIVE loopback
+    # socket -- the exact surface ZAP will scan, with the middleware,
+    # guard and job lanes all alive -- and nothing is torn down
+    # before the scan arrives.
     config = uvicorn.Config(
         app,
         host="127.0.0.1",
@@ -188,6 +188,35 @@ def main(argv: list[str] | None = None) -> int:
         access_log=False,
     )
     server = uvicorn.Server(config)
+    thread = threading.Thread(
+        target=server.run, name="zap-target-server", daemon=True
+    )
+    thread.start()
+    deadline = time.monotonic() + 60.0
+    while not server.started and time.monotonic() < deadline:
+        time.sleep(0.25)
+    if not server.started:
+        print(
+            "zap_target: the server thread never came up",
+            file=sys.stderr,
+        )
+        return 1
+
+    # seed + contract through the real ASGI stack (the full
+    # middleware/guard lanes included) over the live socket, BEFORE
+    # the ready line releases the workflow to point ZAP here.
+    with httpx.Client(
+        base_url=f"http://127.0.0.1:{args.port}",
+        headers={"X-Session-Token": ZAP_TEST_TOKEN},
+        timeout=120.0,
+    ) as client:
+        report = seed(client)
+        dump_openapi(client, args.openapi_out, port=args.port)
+    args.seed_report_out.parent.mkdir(parents=True, exist_ok=True)
+    args.seed_report_out.write_text(
+        json.dumps(report, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
 
     for sig in (signal.SIGTERM, signal.SIGINT):
         try:
@@ -195,7 +224,11 @@ def main(argv: list[str] | None = None) -> int:
         except ValueError:  # pragma: no cover - non-main thread
             pass
     print(_ready_line(args.port, report), flush=True)
-    server.run()
+    try:
+        while not server.should_exit:
+            time.sleep(0.5)
+    finally:
+        thread.join(timeout=30.0)
     return 0
 
 

@@ -17,7 +17,11 @@ matrix is an explicit INCOMPLETE, never a silent PASS).
 The suppression list (``packaging/security/zap-suppressions.json``)
 is the ONLY suppression channel, and every entry must carry:
 
-* ``pluginid`` + ``regex`` — what is suppressed;
+* ``pluginid`` + ``regex`` — what is suppressed (the alert-name
+  pattern; since r438 an optional ``uri_regex`` narrows the entry
+  to finding instances on specific endpoints, and such an entry
+  applies only when EVERY instance URI matches — a mixed-location
+  alert is never blanket-suppressed);
 * ``justification`` — why it is a false positive (never blanket);
 * ``expires`` — an ISO date after which the entry is dead (the
   standing rule: expired suppressions are silently ignored, so the
@@ -108,6 +112,20 @@ def _suppression_applies(
         return False
     if not re.search(suppression["regex"], str(alert.get("name", ""))):
         return False
+    # r438 (part27 Phase 2): an optional ``uri_regex`` narrows an
+    # entry to finding instances on specific endpoints — the entry
+    # then suppresses ONLY when every instance URI matches (an alert
+    # spanning other endpoints is left to fail the gate honestly).
+    # Entries without the field keep the pre-r438 name-only semantics.
+    if "uri_regex" in suppression:
+        uris = [
+            str(instance.get("uri", ""))
+            for instance in (alert.get("instances") or [])
+        ]
+        if not uris or not all(
+            re.search(suppression["uri_regex"], uri) for uri in uris
+        ):
+            return False
     if suppression["expires"] < today:
         return None  # expired: the finding comes back
     return True

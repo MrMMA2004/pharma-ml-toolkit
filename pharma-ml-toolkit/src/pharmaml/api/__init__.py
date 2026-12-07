@@ -209,15 +209,46 @@ def create_app(
         max_age=86400,
     )
 
+    # part27 Phase 2 (r438) -- the nosniff lane: every response the
+    # backend serves carries ``X-Content-Type-Options: nosniff`` (the
+    # r437b ride-23 scan's 47 Low findings, plugin 10021).  A JSON
+    # API never wants browser MIME sniffing; the header is set with
+    # ``setdefault`` so a route that already set it (none today)
+    # keeps its value.
+    @app.middleware("http")
+    async def _nosniff_header(request: Request, call_next):
+        response = await call_next(request)
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        return response
+
     app.include_router(
         api_router,
         dependencies=[Depends(guard)],
     )
     app.include_router(ws_router)
 
+    # part27 Phase 2 (r438) -- the lifespan-restart lane.  The r437b
+    # ride-23 scan target seeded through a ``with TestClient(app)``
+    # block and then served the SAME app object with uvicorn: the
+    # TestClient exit ran the lifespan shutdown, the JobManager died,
+    # and every job-mode submission on the served socket answered a
+    # bare 500 (the scan's 80 error-disclosure findings' root cause).
+    # A restarted lifespan now revives a shut-down manager instead of
+    # serving a dead one -- defense-in-depth for any embedding host
+    # that recycles the lifespan on one app instance (the zap_target
+    # launcher itself was also fixed to seed through the live socket,
+    # so the product's one-lifespan contract is unchanged).
+    @app.on_event("startup")
+    async def _revive_jobs_after_lifespan_restart() -> None:
+        if app.state.job_manager.is_shutdown:
+            app.state.job_manager = JobManager(bus, persistence=persistence)
+
     @app.on_event("shutdown")
     async def _shutdown_jobs() -> None:
-        job_manager.shutdown()
+        # the CURRENT manager (the startup lane may have replaced the
+        # construction-time one), so a revived lifetime shuts down
+        # what it actually served
+        app.state.job_manager.shutdown()
         if persistence is not None:
             try:  # §16.4 retention rule: prune after every graceful stop
                 persistence.prune_jobs()

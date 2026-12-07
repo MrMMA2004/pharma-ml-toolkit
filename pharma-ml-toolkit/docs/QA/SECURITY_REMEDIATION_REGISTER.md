@@ -31,3 +31,42 @@ require `pluginid` + `regex` + `justification` + `expires` (ISO
 date); an expired entry is silently ignored by `tools/zap_gate.py`
 (the finding returns and the gate fails again). Blanket suppressions
 are never valid.
+
+---
+
+## Round 437b staged-scan findings — appended r438 (part27 Phase 2)
+
+The r437b ride-23 authenticated staged scan (penetration-test #22 =
+run 47719590885 and #23 = run 47721939376 — both terminal `failure`
+**BY the severity gate**, never a crash) archived 30 reports across
+10 bounded route-family stages over the 229-path contract:
+`High=5 Informational=9 Low=46 suppressed=0 -> FAIL`. The r438
+triage resolved every High with a code-level disposition, found and
+fixed the REAL root cause behind the 80 error-disclosure Lows, and
+hardened the response surface. The authenticated re-scan that
+re-proves the gate is the open lane — dispatched at this round's
+terminal commit and never counted green before its own terminal
+verdict (the standing R418 honesty rule).
+
+| ID | Finding | Severity | Status | Evidence / Reproduction | Remediation | Retest |
+| --- | --- | --- | --- | --- | --- | --- |
+| F-437b-01 | SQL Injection (plugin 40018, Medium confidence) on `POST /api/v1/chemistry/sa-score` — 4 alert instances (one per stage report whose active rules touched the chemistry family) | High | **SUPPRESSED (evidenced false positive)** | ZAP's boolean heuristic otherinfo: "The vulnerability was detected by successfully restricting the data originally returned" — the seeded request scored; every attacked payload (`John Doe AND 1=1 --` / `John Doe AND 1=2 --`) degraded to the SAME typed invalid-SMILES row (`SMILES did not parse to a valid molecule`); empty `evidence` field on all four instances | No SQL anywhere in the route's call graph (pydantic → `chem.sa_scoring.sa_scores` → RDKit). Runtime proofs: `TestZapFindingsR438::test_sa_score_never_touches_sql` (sqlite3.connect poisoned on the DURABLE app — the route still scores) and `test_sa_score_boolean_payloads_are_equivalent` (both payloads byte-identical modulo the caller's own echoed input and timing) | `packaging/security/zap-suppressions.json` entry (pluginid 40018 + name + `uri_regex` scoping to the sa-score endpoint, expires 2027-03-07); the next authenticated staged scan re-proves |
+| F-437b-02 | Path Traversal (plugin 6, **Low** confidence) on `DELETE /api/v1/database/preferences/{key}` | High | **SUPPRESSED (evidenced false positive) + reflection hardened** | The attack was a non-traversal probe string (`thishouldnotexistandhopefullyitwillnot`); the signal was fed by the 404 body echoing `{key!r}` back; the key flows ONLY into the parameterized `SELECT key FROM user_preferences WHERE key = ?` / `delete_preference` — no filesystem API exists in the route module (statically pinned) | The 404s now carry the fixed message "Unknown preference key." (no echo); traversal-shaped keys provably return plain 404s with no file content: `TestZapFindingsR438::test_preferences_traversal_payloads_are_inert` | suppression entry (pluginid 6 + `uri_regex` on the preferences path, expires 2027-03-07); the next staged scan re-proves |
+| F-437b-03 | Application Error Disclosure (plugin 90022) + Debug Error Messages (plugin 10023) — 40+40 instances, every stage report, on `POST /api/v1/chemistry/descriptors` and `POST /api/v1/chemistry/fingerprints` | Low | **FIXED+PINNED (real defect — in the scan launcher, not the API)** | Reproduced locally: the r437b `zap_target.py` seeded through a TestClient context manager (whose exit ran the ASGI lifespan shutdown — the JobManager died) and then served the SAME app object with uvicorn, so every `mode:"job"` submission (the OpenAPI default!) on the scanned socket answered a bare `500 Internal Server Error` — that response body is exactly both plugins' evidence string | `tools/zap_target.py` rewritten: the uvicorn server runs in a daemon thread and seeding goes through the LIVE loopback socket (one lifespan — the scanned surface is the real app, jobs alive); defense-in-depth: `create_app` now revives a shut-down JobManager on a restarted lifespan and the shutdown handler closes the CURRENT manager | `TestZapFindingsR438::test_job_mode_survives_lifespan_restart` (the old pattern was a bare 500; now a real job record) + `test_zap_target_seeds_through_the_live_socket` (launcher pin); live end-to-end: job-mode 200 with a RUNNING job record on the relaunched target, 229-path OpenAPI dumped |
+| F-437b-04 | X-Content-Type-Options Header Missing (plugin 10021) — 47 instances, every stage | Low | **FIXED+PINNED** | every scanned response lacked `X-Content-Type-Options: nosniff` | response middleware sets the header on every served response (`setdefault`, so a route-set value wins) | `TestZapFindingsR438::test_nosniff_on_every_response` (200/404/401 lanes) + the next staged scan |
+| F-437b-05 | Cross Site Scripting Weakness, Persistent in JSON Response (plugin 40014, Low confidence) — 8 instances on `GET /api/v1/artifacts?filename=<script>` | Low | **ACCEPTED (documented false positive)** | the endpoint has NO `filename` parameter (ignored query param; the registry filter set is workflow/run/job/dataset/model/unowned/limit) — ZAP's own otherinfo concedes "Raised with LOW confidence as the Content-Type is not HTML"; the typed client never renders payloads as HTML | none needed (documented; no suppression — Low does not gate) | the next staged scan |
+| F-437b-06 | Timestamp Disclosure - Unix (plugin 10096) — 8 instances on `GET /api/v1/system/resources` | Low | **ACCEPTED (documented)** | the monitoring lane's legitimate `updated_at` epoch fields — a resource monitor that hides its timestamps is useless | none (design) | the next staged scan |
+| F-437b-07 | User Agent Fuzzer (plugin 10104, Informational) — 27 instances | Informational | **ACCEPTED (documented)** | odd user agents receive the same typed handling as normal ones (no differential) | none (design) | the next staged scan |
+
+Standing r438 notes: F-356-02 (the cosmetic `branches: ain]` CI
+trigger filter) remains **OPEN** pending the owner's preference; the
+suppression channel gained the r438 `uri_regex` narrowing field
+(`tools/zap_gate.py` — an entry so scoped applies only when EVERY
+instance URI matches; mixed-location alerts are never
+blanket-suppressed; entries without the field keep the pre-r438
+semantics), pinned by `TestZapFindingsR438::test_gate_uri_regex_*`.
+The five Highs are gone at source (two suppressed-with-evidence,
+one root-fixed, two hardened) — **the severity gate itself is NOT
+re-proven until the next authenticated staged scan terminal**, and
+until then part26's R18 lane stays PARTIAL, exactly as the honesty
+ledger requires.

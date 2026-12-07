@@ -1,3 +1,10 @@
+> **HISTORICAL / SUPERSEDED** — Round 406 snapshot. The current
+> state of truth is
+> `docs/QA/COMPREHENSIVE_CURRENT_STATE_AUDIT_R438.md` (part27
+> Phase 0, pinned to the r437b baseline `5a28cfe6`); the open
+> security lanes live in `SECURITY_REMEDIATION_REGISTER.md`'s
+> Round 437b section. Preserved as history.
+
 # FINAL_AUDIT_SUMMARY — part23 §9.3 / the FINAL ACCEPTANCE RULES view
 
 Created round 406 (the 199th recorded run — MASTER_PROMPT part23 Stage E).

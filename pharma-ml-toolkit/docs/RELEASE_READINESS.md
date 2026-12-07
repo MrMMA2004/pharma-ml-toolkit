@@ -933,3 +933,41 @@ own terms. The release ships at the round's terminal.
   stay NOT TESTED until actually reproduced; the user's real inputs
   remain unsupplied; the remaining part26 rows (R05 R06 R13 R18)
   queue with the packaged dimensions named.
+
+---
+
+## r438 addendum — 2026-12-07 (part27 opens: the rollback recovery + Phase 0 baseline + Phase 3 Superpowers import + the Phase-2 ride-23 triage; the NO-RELEASE rule stands, the tree ships at v1.2.296)
+
+- **The baseline**: main reconciled at `5a28cfe6` after the fifteenth
+  sandbox rollback (`.git` at the round-186 snapshot; the recovery
+  per the runbook — credentials disk-only, remote re-added, debris
+  swept, no `arena/*` refs, offsite rebuilt by the ship ritual).
+  Live-GitHub lanes re-verified this round: v1.2.296 release assets
+  byte-exact (EXE 564,788,800 B / MSI 717,318,573 B / manifest /
+  SBOM / SHA256SUMS); CI 47725566473 green at `5a28cfe6`; install
+  smoke #17, uninstaller matrix #19, security-scan #5 green at their
+  terminals; penetration-test #22/#23 terminal **failure BY the
+  severity gate** (`High=5 Informational=9 Low=46 -> FAIL`) — the
+  honest ride-23 verdict, never a crash.
+- **The security lane (the P1)**: all five Highs dispositioned at
+  source with runtime proofs (the register's Round 437b section):
+  two evidenced-false-positive suppressions (uri_regex-scoped,
+  owner-stamped, expiring 2027-03-07), one REAL root-cause fix
+  (the zap_target lifecycle bug behind all 80 error-disclosure
+  Lows: one lifespan, live-socket seeding, JobManager revival),
+  the nosniff middleware (47 Lows), the preferences echo removal.
+  **The authenticated re-scan is dispatched at the terminal commit
+  and its verdict is NOT counted until its own terminal** — the
+  severity gate stays unproven; part26 R18 remains PARTIAL.
+- **The gates**: the ten-chunk gate (chunk_gate_r438) + the
+  security suite (86 green, +9 tests) + the skills suites (52
+  green) at the terminal tree; the frontend suite untouched this
+  round (no .tsx lane changed — the r437 measurement of 159 files /
+  1097 passed stands, the r428 unchanged-round precedent).
+- **Honest limits**: signing BLOCKED (the owner certificate stays
+  external); the installed-app dimensions of R05/R06/R13/R22 stay
+  NOT TESTED until reproduced on a real Windows machine; REQ-15
+  (SVG themes) BLOCKED on the exact untracked
+  `upload/Design System.svg`; the part27 Phases 5-17 lanes queue
+  (the register's open-lane table).
+

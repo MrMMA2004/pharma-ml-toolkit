@@ -325,6 +325,18 @@ class JobManager:
 
     # -- shutdown -----------------------------------------------------
 
+    @property
+    def is_shutdown(self) -> bool:
+        """True once :meth:`shutdown` has run.
+
+        The r438 revival lane's probe: an ASGI host that restarts the
+        lifespan on an already-built app (the zap_target seeding
+        pattern, part27 Phase 2's decode of the r437b ride-23 500s)
+        reads this to decide whether a fresh manager must replace the
+        shut-down one before the socket serves again.
+        """
+        return self._shutdown
+
     def shutdown(self, drain_timeout: float = 5.0) -> dict:
         """Graceful stop (part10 §10.3): no new jobs, drain, cancel."""
         self._shutdown = True

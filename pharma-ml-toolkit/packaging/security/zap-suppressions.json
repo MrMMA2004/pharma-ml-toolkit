@@ -1,1 +1,18 @@
-[]
+[
+  {
+    "pluginid": "40018",
+    "regex": "^SQL Injection$",
+    "uri_regex": "/api/v1/chemistry/sa-score$",
+    "justification": "Evidenced false positive (r438 triage of the r437b ride-23 staged scan). The sa-score route's entire dataflow is pydantic validation -> pharmaml.chem.sa_scoring.sa_scores -> RDKit; no SQL statement, engine, or database API exists anywhere in the call graph. Runtime proof: tests/api/test_penetration_security.py::TestZapFindingsR438::test_sa_score_never_touches_sql poisons sqlite3.connect on the DURABLE app (a real SQLite persistence home) and the route still scores -- the parameter never reaches any SQL parser. ZAP's boolean heuristic fired because both attacked payloads ('John Doe AND 1=1 --' and 'John Doe AND 1=2 --') degrade to the identical typed invalid-SMILES row ('SMILES did not parse to a valid molecule') while the seeded original request scored -- a content differential every scientific API produces, not a boolean SQL oracle (test_sa_score_boolean_payloads_are_equivalent pins the responses byte-identical modulo the caller's own echoed input). Exploitation is impossible: the smiles parameter is an opaque string to a chemistry engine. Re-review at expiry: re-run the authenticated staged scan and re-triage; if the signal persists the entry must be re-justified against the then-current code.",
+    "expires": "2027-03-07",
+    "owner": "MrMMA2004"
+  },
+  {
+    "pluginid": "6",
+    "regex": "^Path Traversal$",
+    "uri_regex": "/api/v1/database/preferences/",
+    "justification": "Evidenced false positive (r438 triage of the r437b ride-23 staged scan). The preferences {key} path parameter flows ONLY into the parameterized SQLite lookup 'SELECT key FROM user_preferences WHERE key = ?' and persistence.delete_preference -- no filesystem, path-concatenation, or open() call exists anywhere in the route module (static proof pinned by tests/api/test_penetration_security.py::TestZapFindingsR438::test_preferences_traversal_payloads_are_inert, which also proves traversal-shaped keys get plain fixed-message 404s with no file content and, since r438, no key echo -- the echo was what fed the plugin-6 heuristic). Exploitation is impossible: the key never reaches a filesystem API. Re-review at expiry: re-run the authenticated staged scan and re-triage.",
+    "expires": "2027-03-07",
+    "owner": "MrMMA2004"
+  }
+]

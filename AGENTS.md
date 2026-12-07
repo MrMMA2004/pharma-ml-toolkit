@@ -19,8 +19,8 @@ Every instruction below applies repo-wide; per-scope rules follow.
 | **Root web app** | `src/`, `src/app/page.tsx` | The Next.js 16 web dashboard (App Router, TypeScript, Tailwind 4, shadcn/ui). The only user-visible route is `/`. |
 | **Desktop application** | `pharma-ml-toolkit/` | PharmaML Studio: the FastAPI Python sidecar (`src/`), the React+Vite frontend (`frontend/`), the Tauri/Rust host (`src-tauri/`), PyInstaller/Inno packaging (`packaging/`), tests (`tests/`), docs (`docs/`), demo data (`examples/data/`). |
 | **Shared automation** | `scripts/`, `tools/`, `worklog.md`, `scratch/` (untracked), CI `.github/` | Round automation, evidence capture, the worklog ledger. |
-| **Skills** | `skills/` | Project skills at the top level (ASR, LLM, TTS, VLM, charts, docx, pdf, xlsx, pptx, …) and the imported ECC collection under `skills/ecc/` (328 skills, MIT, upstream-pinned — see `skills/ecc/README.md`). |
-| **Codex integration** | `.agents/skills/` | The curated routing set (26 ECC skills) as REAL FILE COPIES (Windows-compatible; never symlinks). Hash-parity with `skills/ecc/` is verified by test. |
+| **Skills** | `skills/` | Project skills at the top level (ASR, LLM, TTS, VLM, charts, docx, pdf, xlsx, pptx, …), the imported ECC collection under `skills/ecc/` (328 skills, MIT, upstream-pinned — see `skills/ecc/README.md`), and the imported Superpowers process-skill collection under `skills/superpowers/` (15 skills, MIT, upstream-pinned at `22f0b46` v7.0.2 — see `skills/superpowers/MANIFEST.json`). |
+| **Codex integration** | `.agents/skills/` | The curated routing set (26 ECC skills) as REAL FILE COPIES (Windows-compatible; never symlinks). Hash-parity with `skills/ecc/` is verified by test. The Superpowers skills are NOT copied here — they are read directly from `skills/superpowers/`. |
 
 Rules:
 - Work on the root Next.js app NEVER edits `pharma-ml-toolkit/` and vice
@@ -48,25 +48,33 @@ Before starting ANY non-trivial engineering task in this repository:
 
 ## Task-to-skill routing table
 
-The router implements this table (run `scripts/skill_router.py --list`):
+The router implements this table (run `scripts/skill_router.py --list`).
+Superpowers skills (part27 Phase 3) are process-methodology skills that
+ride ALONGSIDE the per-lane ECC/project skills — they never replace them,
+and only the relevant subset is recommended per lane (the `content` lane
+intentionally has none: it is document/media production, not engineering
+methodology):
 
-| Task lane | ECC skills (`.agents/skills/<name>/SKILL.md`) | Project skills |
-|---|---|---|
-| Python backend / FastAPI | python-patterns, python-testing, fastapi-patterns, api-design | — |
-| ML / scientific | mle-workflow, pytorch-patterns, ai-regression-testing, benchmark-methodology | — |
-| React frontend | react-patterns, react-testing, react-performance, frontend-a11y | — |
-| Tauri / Rust / Windows | rust-patterns, rust-testing, windows-desktop-e2e | — |
-| Testing / QA | tdd-workflow, verification-loop, e2e-testing, browser-qa | agent-browser |
-| Security | security-review | — |
-| Release / packaging | deployment-patterns, generating-python-installer, windows-desktop-e2e | — |
-| Docs / repository | repo-scan, codebase-onboarding, living-docs-governance, architecture-decision-records | — |
-| Content (documents, charts, media) | — | docx, pdf, xlsx, pptx, charts, image-generation, image-search, ASR, TTS, LLM, VLM |
-| Bacteriology / AMR (part24 tenth workspace) | python-patterns, python-testing, fastapi-patterns, api-design, mle-workflow, ai-regression-testing, benchmark-methodology, react-patterns, react-testing, frontend-a11y, security-review, verification-loop, repo-scan, living-docs-governance | microbiology-amr |
+| Task lane | ECC skills (`.agents/skills/<name>/SKILL.md`) | Superpowers skills (`skills/superpowers/<name>/SKILL.md`) | Project skills |
+|---|---|---|---|
+| Python backend / FastAPI | python-patterns, python-testing, fastapi-patterns, api-design | brainstorming, writing-plans, executing-plans, test-driven-development, systematic-debugging | — |
+| ML / scientific | mle-workflow, pytorch-patterns, ai-regression-testing, benchmark-methodology | brainstorming, writing-plans, subagent-driven-development, test-driven-development, systematic-debugging, verification-before-completion | — |
+| React frontend | react-patterns, react-testing, react-performance, frontend-a11y | brainstorming, writing-plans, executing-plans, test-driven-development, systematic-debugging | — |
+| Tauri / Rust / Windows | rust-patterns, rust-testing, windows-desktop-e2e | brainstorming, writing-plans, executing-plans, test-driven-development, systematic-debugging | — |
+| Testing / QA | tdd-workflow, verification-loop, e2e-testing, browser-qa | test-driven-development, systematic-debugging, verification-before-completion, receiving-code-review, dispatching-parallel-agents | agent-browser |
+| Security | security-review | systematic-debugging | — |
+| Release / packaging | deployment-patterns, generating-python-installer, windows-desktop-e2e | verification-before-completion, requesting-code-review, finishing-a-development-branch, using-git-worktrees | — |
+| Docs / repository | repo-scan, codebase-onboarding, living-docs-governance, architecture-decision-records | writing-skills, using-superpowers, diagnosing-superpowers | — |
+| Content (documents, charts, media) | — | — | docx, pdf, xlsx, pptx, charts, image-generation, image-search, ASR, TTS, LLM, VLM |
+| Bacteriology / AMR (part24 tenth workspace) | python-patterns, python-testing, fastapi-patterns, api-design, mle-workflow, ai-regression-testing, benchmark-methodology, react-patterns, react-testing, frontend-a11y, security-review, verification-loop, repo-scan, living-docs-governance | brainstorming, test-driven-development, systematic-debugging, verification-before-completion | microbiology-amr |
 
 The full 328-skill ECC collection remains available for lookup at
 `skills/ecc/<name>/` when a task falls outside the curated lanes (find one:
-`ls skills/ecc/ | grep -i <topic>`), but the curated set above covers the
-repository's engineering lanes.
+`ls skills/ecc/ | grep -i <topic>`), and the 15 Superpowers process skills
+at `skills/superpowers/<name>/` cover the general engineering workflow
+(brainstorm → plan → implement TDD → debug systematically → verify before
+claiming done → review → finish the branch) for any lane; the curated set
+above covers the repository's engineering lanes.
 
 ## Enforcement model (honest statement)
 
@@ -79,6 +87,12 @@ repository's engineering lanes.
   integrity (content hashes vs `skills/ecc/MANIFEST.json`, curated-copy hash
   parity, no silent omissions) is pinned by
   `pharma-ml-toolkit/tests/test_ecc_manifest.py`.
+- The Superpowers import integrity (15-skill inventory, per-file SHA-256
+  parity vs `skills/superpowers/MANIFEST.json`, deterministic manifest
+  regeneration, MIT attribution, no duplication with `skills/ecc/` or
+  `.agents/skills/`, and the developer-time exclusion from release
+  packaging) is pinned by
+  `pharma-ml-toolkit/tests/test_superpowers_import.py`.
 - A normal AGENTS.md does NOT automatically intercept every
   operating-system command. Do not claim it does.
 
@@ -89,3 +103,20 @@ Upstream `https://github.com/affaan-m/ECC` at commit
 preserved at `skills/ecc/LICENSE`, 328 skills / 660 files imported verbatim
 on 2026-12-01, manifest at `skills/ecc/MANIFEST.json`, sync procedure at
 `skills/ecc/README.md`. Existing project skills were NOT modified.
+
+## Superpowers import provenance (part27 Phase 3 summary)
+
+Upstream `https://github.com/obra/superpowers` at pinned commit
+`22f0b463e7a5e579904dd6211a520321035526f7` (2026-11-03, release v7.0.2),
+MIT license preserved at `skills/superpowers/LICENSE` (Copyright (c) 2025
+Jesse Vincent), upstream README preserved at `skills/superpowers/README.md`,
+15 skills / 80 files imported verbatim on 2026-12-07, manifest at
+`skills/superpowers/MANIFEST.json` (deterministic: sorted skills, sorted
+files, per-file SHA-256, per-skill digest — regeneration is byte-identical
+and test-pinned). Only the 15 upstream skill directories, LICENSE, and
+README were imported — upstream plugin installers, hooks, scripts, and
+runtime dependencies were NOT. Existing project skills, `skills/ecc/`, and
+the curated `.agents/skills/` copies were NOT modified. The collection is
+developer-time only: it never enters the EXE/MSI or release zips (all
+packaging inputs live under `pharma-ml-toolkit/`; `skills/` is outside
+them — pinned by test).

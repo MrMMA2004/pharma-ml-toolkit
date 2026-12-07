@@ -14,8 +14,11 @@ Usage:
 
 Output: the matched lane(s), the ECC skills to read (path = the
 Windows-compatible .agents/skills/ real-file copy; the verbatim upstream
-source of truth lives at skills/ecc/<name>/), any relevant project skills,
-and the workflow reminder. Selection is keyword-based and deterministic.
+source of truth lives at skills/ecc/<name>/), the relevant Superpowers
+process skills (part27 Phase 3; verbatim upstream v7.0.2 import at
+skills/superpowers/<name>/ — read directly from the import tree), any
+relevant project skills, and the workflow reminder. Selection is
+keyword-based and deterministic.
 """
 from __future__ import annotations
 
@@ -24,13 +27,19 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 
-# task lane -> (keywords, ecc skills, project skills)
+# task lane -> (keywords, ecc skills, superpowers skills, project skills)
 # The ECC skills listed here are exactly the curated .agents/skills/ copies.
+# The superpowers skills (part27 Phase 3) are the upstream process
+# methodology (brainstorm → plan → implement TDD → debug systematically →
+# verify before claiming done) imported verbatim at skills/superpowers/;
+# they ride ALONGSIDE the ECC/project skills and never replace them.
 LANES: dict[str, dict] = {
     "python-backend": {
         "keywords": ["python", "backend", "fastapi", "api", "route", "schema",
                      "pydantic", "service", "sidecar", "pytest"],
         "ecc": ["python-patterns", "python-testing", "fastapi-patterns", "api-design"],
+        "superpowers": ["brainstorming", "writing-plans", "executing-plans",
+                        "test-driven-development", "systematic-debugging"],
         "project": [],
     },
     "ml-scientific": {
@@ -39,30 +48,43 @@ LANES: dict[str, dict] = {
                      "molecular", "descriptor", "qsar", "benchmark", "scientific"],
         "ecc": ["mle-workflow", "pytorch-patterns", "ai-regression-testing",
                 "benchmark-methodology"],
+        "superpowers": ["brainstorming", "writing-plans",
+                        "subagent-driven-development",
+                        "test-driven-development", "systematic-debugging",
+                        "verification-before-completion"],
         "project": [],
     },
     "react-frontend": {
         "keywords": ["react", "frontend", "component", "vitest", "tsx", "vite",
                      "chart", "plotly", "css", "responsive", "ui", "workspace"],
         "ecc": ["react-patterns", "react-testing", "react-performance", "frontend-a11y"],
+        "superpowers": ["brainstorming", "writing-plans", "executing-plans",
+                        "test-driven-development", "systematic-debugging"],
         "project": [],
     },
     "tauri-rust": {
         "keywords": ["tauri", "rust", "cargo", "desktop", "window", "sidecar",
                      "inno", "installer", "exe", "msi"],
         "ecc": ["rust-patterns", "rust-testing", "windows-desktop-e2e"],
+        "superpowers": ["brainstorming", "writing-plans", "executing-plans",
+                        "test-driven-development", "systematic-debugging"],
         "project": [],
     },
     "testing-qa": {
         "keywords": ["test", "testing", "qa", "e2e", "end-to-end", "verification",
                      "gate", "acceptance", "regression", "browser"],
         "ecc": ["tdd-workflow", "verification-loop", "e2e-testing", "browser-qa"],
+        "superpowers": ["test-driven-development", "systematic-debugging",
+                        "verification-before-completion",
+                        "receiving-code-review",
+                        "dispatching-parallel-agents"],
         "project": ["agent-browser"],
     },
     "security": {
         "keywords": ["security", "csp", "cors", "token", "secret", "leak",
                      "vulnerability", "threat", "penetration"],
         "ecc": ["security-review"],
+        "superpowers": ["systematic-debugging"],
         "project": [],
     },
     "release-packaging": {
@@ -70,6 +92,10 @@ LANES: dict[str, dict] = {
                      "deployment", "ship", "version", "checksums", "sbom"],
         "ecc": ["deployment-patterns", "generating-python-installer",
                 "windows-desktop-e2e"],
+        "superpowers": ["verification-before-completion",
+                        "requesting-code-review",
+                        "finishing-a-development-branch",
+                        "using-git-worktrees"],
         "project": [],
     },
     "docs-repository": {
@@ -78,6 +104,8 @@ LANES: dict[str, dict] = {
                      "decision", "reorganiz", "traceability"],
         "ecc": ["repo-scan", "codebase-onboarding", "living-docs-governance",
                 "architecture-decision-records"],
+        "superpowers": ["writing-skills", "using-superpowers",
+                        "diagnosing-superpowers"],
         "project": [],
     },
     "content": {
@@ -87,7 +115,9 @@ LANES: dict[str, dict] = {
         "ecc": [],
         "project": ["docx", "pdf", "xlsx", "pptx", "charts", "image-generation",
                     "image-search", "ASR", "TTS", "LLM", "VLM"],
-    },
+    },  # (no superpowers process skills: the content lane is document/media
+        # production, not engineering methodology — the part27 Phase 3 rule
+        # is "only relevant Superpowers skills" along each lane)
     # part24 Stage 14 — the tenth workspace's dedicated lane. Keywords
     # use space-padded short forms (" ast ", " mic ", " amr ") so the
     # substring match stays word-scoped (no "dynamic"-style false
@@ -103,6 +133,9 @@ LANES: dict[str, dict] = {
                 "benchmark-methodology", "react-patterns", "react-testing",
                 "frontend-a11y", "security-review", "verification-loop",
                 "repo-scan", "living-docs-governance"],
+        "superpowers": ["brainstorming", "test-driven-development",
+                        "systematic-debugging",
+                        "verification-before-completion"],
         "project": ["microbiology-amr"],
     },
 }
@@ -136,11 +169,15 @@ def render(task: str) -> str:
         return "\n".join(out)
     out.append(f"matched lane(s): {', '.join(lanes)}")
     ecc_seen: list[str] = []
+    sp_seen: list[str] = []
     proj_seen: list[str] = []
     for lane in lanes:
-        for s in LANES[lane]["ecc"]:
+        for s in LANES[lane].get("ecc", []):
             if s not in ecc_seen:
                 ecc_seen.append(s)
+        for s in LANES[lane].get("superpowers", []):
+            if s not in sp_seen:
+                sp_seen.append(s)
         for s in LANES[lane]["project"]:
             if s not in proj_seen:
                 proj_seen.append(s)
@@ -154,6 +191,11 @@ def render(task: str) -> str:
         # source. Output identical on POSIX.)
         out.append(f"ECC skill: {s} — read completely: {p.relative_to(REPO).as_posix()} "
                    f"[{status}] (verbatim source: {src.relative_to(REPO).as_posix()})")
+    for s in sp_seen:
+        p = REPO / "skills" / "superpowers" / s / "SKILL.md"
+        status = "READY" if p.is_file() else f"MISSING ({p})"
+        out.append(f"superpowers skill: {s} — read completely: "
+                   f"{p.relative_to(REPO).as_posix()} [{status}]")
     for s in proj_seen:
         p = REPO / "skills" / s / "SKILL.md"
         status = "READY" if p.is_file() else f"MISSING ({p})"
@@ -168,6 +210,7 @@ def main(argv: list[str]) -> int:
             print(f"{lane}:")
             print(f"  keywords: {', '.join(spec['keywords'])}")
             print(f"  ecc: {', '.join(spec['ecc']) or '(none)'}")
+            print(f"  superpowers: {', '.join(spec.get('superpowers', [])) or '(none)'}")
             print(f"  project: {', '.join(spec['project']) or '(none)'}")
         return 0
     task = " ".join(a for a in argv if not a.startswith("-")).strip()
