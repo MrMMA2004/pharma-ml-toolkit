@@ -160,6 +160,48 @@ describe("WorkflowShell (part26 R02 — the shared shell contract)", () => {
     expect(screen.queryByText("stage content marker")).toBeNull();
   });
 
+  // r444 — the overview's caller-owned domain slot: Bacteriology & AMR's
+  // live module-status board is the first consumer; the slot rides UNDER
+  // the registry cards and never replaces the shell's own chrome.
+  it("the overview renders the caller's overviewExtra content under the registry cards (r444)", () => {
+    renderShell({
+      activeStage: "overview",
+      overviewExtra: <p>the live module-status board marker</p>,
+    });
+    const overview = screen.getByRole("region", { name: "workflow overview" });
+    expect(
+      within(overview).getByText("the live module-status board marker"),
+    ).toBeInTheDocument();
+    // the registry cards still render above the extra slot
+    expect(within(overview).getByText("Import Data")).toBeInTheDocument();
+    // and the children slot stays out of the overview
+    expect(screen.queryByText("stage content marker")).toBeNull();
+  });
+
+  it("the overviewExtra slot renders only on the overview stage (r444)", () => {
+    renderShell({
+      activeStage: "run",
+      overviewExtra: <p>the live module-status board marker</p>,
+    });
+    expect(
+      screen.queryByText("the live module-status board marker"),
+    ).toBeNull();
+    expect(screen.getByText("stage content marker")).toBeInTheDocument();
+  });
+
+  it("every nav and overview-card button carries the keyboard focus ring class (the G-8 invariant, shell-wide since r444)", () => {
+    renderShell({
+      stageStatus: { import: "done" },
+    });
+    const nav = screen.getByRole("navigation", { name: "PK/PD stages" });
+    for (const b of within(nav).getAllByRole("button")) {
+      expect(b.className).toMatch(/focus-visible:ring/);
+    }
+    // the overview card Open buttons carry it too
+    const open = screen.getByRole("button", { name: /go to stage 2/i });
+    expect(open.className).toMatch(/focus-visible:ring/);
+  });
+
   it("renders an honest stage-status legend when statuses are supplied", () => {
     renderShell({ stageStatus: { import: "done" } });
     expect(

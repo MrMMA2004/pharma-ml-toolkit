@@ -251,3 +251,43 @@ class TestWorkflowDefinitionCarrier:
                 ]
                 return
         raise AssertionError("pkpd block not found")
+
+    def test_the_bacteriology_stage_ids_match_the_shipped_registry(self) -> None:
+        # r444 — the second shell migration. The registry was trued to
+        # the shipped BacteriologyPage at r444 (the r442 draft had split
+        # the AST lane into ast-mic + breakpoint-interpretation and
+        # missed the part25 Phase-16 audit board); this Python twin of
+        # the vitest parity pin keeps the source contract honest even
+        # when the frontend suite is not the one running.
+        src = _defs_source()
+        for block in _definition_blocks(src):
+            if 'id: "bacteriology-amr"' in block:
+                stages = _extract_stage_calls(block)
+                ids = [sid for sid, _ in stages]
+                assert ids == [
+                    "organisms",
+                    "isolates",
+                    "antibiotics",
+                    "ast",
+                    "resistance",
+                    "genomics",
+                    "epidemiology",
+                    "ml",
+                    "reports",
+                    "audit",
+                ]
+                labels = [label for _, label in stages]
+                assert labels == [
+                    "Organisms",
+                    "Isolates",
+                    "Antibiotics",
+                    "AST & Breakpoints",
+                    "Resistance",
+                    "Genomics",
+                    "Epidemiology",
+                    "AMR ML",
+                    "Reports",
+                    "Workspace Audit",
+                ]
+                return
+        raise AssertionError("bacteriology-amr block not found")

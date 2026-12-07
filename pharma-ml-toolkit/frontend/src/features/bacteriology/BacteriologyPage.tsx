@@ -37,7 +37,6 @@ import {
   LineChart,
   Microscope,
   Search,
-  ShieldAlert,
   Upload,
 } from "lucide-react";
 
@@ -46,6 +45,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { amrApi } from "@/services/amr/client";
 import { artifactsApi } from "@/services/artifacts/client";
 import type { ArtifactView } from "@/services/artifacts/client";
+import {
+  WorkflowShell,
+  type WorkflowStageDef,
+} from "@/components/workflow/WorkflowShell";
 import type {
   AmrFigureFamily,
   AmrStatusView,
@@ -63,22 +66,95 @@ import type {
   WorkspaceAuditView,
 } from "@/services/amr/client";
 
-/** The workflow stages — the part24 Stage 10 sequence, in order. */
-const STAGES = [
-  { id: "overview", label: "Overview" },
-  { id: "organisms", label: "Organisms" },
-  { id: "isolates", label: "Isolates" },
-  { id: "antibiotics", label: "Antibiotics" },
-  { id: "ast", label: "AST & Breakpoints" },
-  { id: "resistance", label: "Resistance" },
-  { id: "genomics", label: "Genomics" },
-  { id: "epidemiology", label: "Epidemiology" },
-  { id: "ml", label: "AMR ML" },
-  { id: "reports", label: "Reports" },
-  { id: "audit", label: "Workspace Audit" },
-] as const;
+/**
+ * part27 Phase 5 (r444) — the shared-workflow-shell migration: the
+ * ten stage lanes (Overview + the part24 Stage-10 sequence, the
+ * Workspace Audit board included) ride the generic WorkflowShell.
+ * The stage ids/labels/descriptions mirror the
+ * workflows/definitions.ts registry verbatim (the parity pin in
+ * definitions.test.ts fails the suite if either side drifts); every
+ * domain lane, input, API call and result type stays in this page
+ * exactly as part24/part25 built it — the shell owns only the chrome.
+ */
+const BACT_STAGES: readonly WorkflowStageDef[] = [
+  {
+    id: "organisms",
+    label: "Organisms",
+    description:
+      "Manage the reference organism vocabulary the surveillance hangs on.",
+  },
+  {
+    id: "isolates",
+    label: "Isolates",
+    description:
+      "Register the isolates — the laboratory's own entities with their provenance.",
+  },
+  {
+    id: "antibiotics",
+    label: "Antibiotics",
+    description: "Manage the antibiotic vocabulary and its classes.",
+  },
+  {
+    id: "ast",
+    label: "AST & Breakpoints",
+    description:
+      "Enter the susceptibility measurements and interpret them through the versioned EUCAST / CLSI / FDA rulesets — raw AST/MIC becomes S/I/R calls.",
+  },
+  {
+    id: "resistance",
+    label: "Resistance",
+    description:
+      "Classify the resistance phenotypes — MDR/XDR/PDR by the standard definitions.",
+  },
+  {
+    id: "genomics",
+    label: "Genomics",
+    description:
+      "The genomics lane — resistance determinants over the isolate set.",
+  },
+  {
+    id: "epidemiology",
+    label: "Epidemiology",
+    description:
+      "The surveillance view — the resistance epidemiology over the isolate set.",
+  },
+  {
+    id: "ml",
+    label: "AMR ML",
+    description:
+      "The leakage-controlled genotype→phenotype training lane over clearly-labelled SYNTHETIC cohorts — no clinical claim.",
+  },
+  {
+    id: "reports",
+    label: "Reports",
+    description:
+      "Assemble the audit-ready outputs — the workflow's own report artifacts.",
+  },
+  {
+    id: "audit",
+    label: "Workspace Audit",
+    description:
+      "The live workspace audit — the executable findings board over this workspace's own lanes (items 93–102).",
+  },
+];
 
-type StageId = (typeof STAGES)[number]["id"];
+type BacteriologyStageId = "overview" | (typeof BACT_STAGES)[number]["id"];
+
+/** The global search's exact-section request (part27 Phase 5, r443,
+ *  extended to this workspace at r444): { stageId, nonce } or null —
+ *  the App forwards the routing pair for the shell-migrated workflows
+ *  and the page consumes it once. */
+export interface BacteriologyStageRequest {
+  readonly stageId: string | null;
+  readonly nonce: number;
+}
+
+export interface BacteriologyPageProps {
+  /** The pending search request (null when none is pending). */
+  readonly stageRequest?: BacteriologyStageRequest | null;
+  /** Called exactly once per consumed request, so App can clear it. */
+  readonly onStageRequestConsumed?: () => void;
+}
 
 const CATEGORY_STYLES: Record<string, string> = {
   S: "border-[var(--color-border)] bg-[var(--color-muted)] text-[var(--color-foreground)]",
@@ -98,59 +174,39 @@ const STATUS_STYLES: Record<string, string> = {
   not_applicable: "text-[var(--color-muted-foreground)]",
 };
 
-export function BacteriologyPage() {
-  const [stage, setStage] = useState<StageId>("overview");
+export function BacteriologyPage({
+  stageRequest = null,
+  onStageRequestConsumed,
+}: BacteriologyPageProps) {
+  const [stage, setStage] = useState<BacteriologyStageId>("overview");
+
+  // part27 Phase 5 (r444) — the global subsection search's exact-section
+  // routing: consume the pending request once (the nonce lets repeated
+  // requests to the same stage re-fire), and only honor stage ids the
+  // shipped registry actually contains — an unknown id degrades to the
+  // Overview, never a silent wrong-section jump.
+  useEffect(() => {
+    if (stageRequest === null) {
+      return;
+    }
+    const requested = stageRequest.stageId;
+    const known =
+      requested !== null && BACT_STAGES.some((s) => s.id === requested);
+    setStage(known ? (requested as BacteriologyStageId) : "overview");
+    onStageRequestConsumed?.();
+  }, [stageRequest]);
 
   return (
-    <div className="mx-auto max-w-screen-2xl px-4 py-8 sm:px-6 lg:px-8">
-      {/* the research boundary banner — part24 §2.4, on every screen */}
-      <div className="mb-4 flex items-start gap-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] px-4 py-3">
-        <ShieldAlert aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-primary)]" />
-        <p className="text-sm leading-relaxed text-[var(--color-muted-foreground)]">
-          <span className="font-medium text-[var(--color-foreground)]">
-            Research &amp; laboratory data analysis only.
-          </span>{" "}
-          Bacteriology &amp; AMR is not a clinical diagnosis,
-          treatment-selection or dosing system, and does not replace an
-          accredited laboratory or an infectious-diseases specialist.
-          Breakpoint tables ship as clearly-labelled synthetic demo rows
-          until licensed verified data is imported.
-        </p>
-      </div>
-
-      <header className="mb-5">
-        <h1 className="text-2xl font-bold tracking-tight text-[var(--color-foreground)]">
-          Bacteriology &amp; Antimicrobial Resistance
-        </h1>
-        <p className="mt-1 max-w-3xl text-sm text-[var(--color-muted-foreground)]">
-          Organisms → Isolates → Antibiotics → AST/MIC → versioned
-          breakpoint interpretation (EUCAST / CLSI / FDA) → resistance
-          phenotypes with MDR/XDR/PDR coverage → genomics adapters →
-          antibiograms with Wilson 95% CIs → manifest exports.
-        </p>
-      </header>
-
-      {/* the stage stepper — a sequential workflow (§10.1 pattern) */}
-      <nav aria-label="Bacteriology workflow stages" className="mb-6 flex flex-wrap gap-2">
-        {STAGES.map((s, i) => (
-          <button
-            key={s.id}
-            type="button"
-            onClick={() => setStage(s.id)}
-            aria-current={stage === s.id ? "step" : undefined}
-            className={`rounded-full border px-3 py-1.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] ${
-              stage === s.id
-                ? "border-[var(--color-primary)] bg-[var(--color-primary)] font-medium text-[var(--color-primary-foreground)]"
-                : "border-[var(--color-border)] bg-[var(--color-card)] text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)]"
-            }`}
-          >
-            <span className="mr-1.5 text-xs tabular-nums opacity-70">{i + 1}</span>
-            {s.label}
-          </button>
-        ))}
-      </nav>
-
-      {stage === "overview" && <OverviewStage onGo={setStage} />}
+    <WorkflowShell
+      workflowId="bacteriology-amr"
+      title="Bacteriology & AMR"
+      purpose="Organisms → Isolates → Antibiotics → AST/MIC → versioned breakpoint interpretation (EUCAST / CLSI / FDA) → resistance phenotypes with MDR/XDR/PDR coverage → genomics adapters → antibiograms with Wilson 95% CIs → manifest exports."
+      boundaryNotice="Research & laboratory data analysis only. Bacteriology & AMR is not a clinical diagnosis, treatment-selection or dosing system, and does not replace an accredited laboratory or an infectious-diseases specialist. Breakpoint tables ship as clearly-labelled synthetic demo rows until licensed verified data is imported."
+      stages={BACT_STAGES}
+      activeStage={stage}
+      onStageChange={(id) => setStage(id as BacteriologyStageId)}
+      overviewExtra={<OverviewStage onGo={setStage} />}
+    >
       {stage === "organisms" && <OrganismsStage />}
       {stage === "isolates" && <IsolatesStage />}
       {stage === "antibiotics" && <AntibioticsStage />}
@@ -161,7 +217,7 @@ export function BacteriologyPage() {
       {stage === "ml" && <MlStage />}
       {stage === "reports" && <ReportsStage />}
       {stage === "audit" && <WorkspaceAuditStage />}
-    </div>
+    </WorkflowShell>
   );
 }
 
@@ -252,10 +308,12 @@ function DataTable({
 }
 
 // ---------------------------------------------------------------------------
-// Stage 1 — Overview
+// The overview's own domain content (r444: the shell's overviewExtra slot) —
+// the live module-status board + the three guidance cards, exactly as
+// part24 built them. The shell renders the registry cards above this.
 // ---------------------------------------------------------------------------
 
-function OverviewStage({ onGo }: { onGo: (s: StageId) => void }) {
+function OverviewStage({ onGo }: { onGo: (s: BacteriologyStageId) => void }) {
   const [status, setStatus] = useState<AmrStatusView | null>(null);
   const [error, setError] = useState("");
 

@@ -73,6 +73,17 @@ export interface WorkflowShellProps {
   readonly onStageChange: (stageId: string) => void;
   /** The active stage's content — the shell never owns domain logic. */
   readonly children: ReactNode;
+  /**
+   * part27 Phase 5 (r444) — the overview's optional domain slot: the
+   * caller's own overview content (a live status board, guidance
+   * cards) rendered UNDER the registry cards. The shell still owns
+   * the overview chrome (the registry grid + the honest-status
+   * note); everything in this slot is caller-owned, exactly like
+   * the stage children. Bacteriology & AMR's live module-status
+   * board is the first consumer — dropping real overview content
+   * on migration was never an option.
+   */
+  readonly overviewExtra?: ReactNode;
 }
 
 /** The status badge (nav + overview share it). */
@@ -97,6 +108,7 @@ export function WorkflowShell({
   activeStage,
   onStageChange,
   children,
+  overviewExtra,
 }: WorkflowShellProps) {
   const activeStageDef =
     stages.find((stage) => stage.id === activeStage) ?? null;
@@ -254,7 +266,7 @@ export function WorkflowShell({
           type="button"
           onClick={() => onStageChange("overview")}
           aria-current={activeStage === "overview" ? "step" : undefined}
-          className={`rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
+          className={`rounded-md border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] ${
             activeStage === "overview"
               ? "border-[var(--color-foreground)] bg-[var(--color-muted)] text-[var(--color-foreground)]"
               : "border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)]"
@@ -272,7 +284,7 @@ export function WorkflowShell({
               title={stage.description}
               onClick={() => onStageChange(stage.id)}
               aria-current={active ? "step" : undefined}
-              className={`flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
+              className={`flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] ${
                 active
                   ? "border-[var(--color-foreground)] bg-[var(--color-muted)] text-[var(--color-foreground)]"
                   : "border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)]"
@@ -316,7 +328,7 @@ export function WorkflowShell({
                     type="button"
                     aria-label={`go to stage ${index + 1}`}
                     onClick={() => onStageChange(stage.id)}
-                    className="rounded-md border border-[var(--color-border)] px-2.5 py-1 text-xs text-[var(--color-foreground)] hover:bg-[var(--color-muted)]"
+                    className="rounded-md border border-[var(--color-border)] px-2.5 py-1 text-xs text-[var(--color-foreground)] hover:bg-[var(--color-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
                   >
                     Open
                   </button>
@@ -331,6 +343,14 @@ export function WorkflowShell({
               stays independently navigable and no stage is ever blocked on
               another's completion.
             </p>
+          ) : null}
+          {/* r444 — the caller's own overview content rides UNDER the
+              registry cards (Bacteriology's live module-status board
+              is the first consumer); the shell keeps owning the chrome. */}
+          {overviewExtra ? (
+            <div className="mt-6" data-workflow-overview-extra>
+              {overviewExtra}
+            </div>
           ) : null}
         </section>
       ) : activeStageDef !== null ? (

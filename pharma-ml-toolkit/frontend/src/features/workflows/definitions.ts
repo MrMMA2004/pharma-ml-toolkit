@@ -562,20 +562,25 @@ export const WORKFLOW_DEFINITIONS: readonly WorkflowDefinition[] = [
       "Bacteriology & AMR organizes antimicrobial-resistance surveillance: the reference entities (organisms, isolates, antibiotics) first, the measurements (AST/MIC) second, and the interpretations built on documented breakpoint rules.",
       "Breakpoint Interpretation applies the standard rule sets to raw measurements — the step that turns a MIC value into S/I/R calls a laboratory can stand behind.",
       "Resistance classification (MDR/XDR/PDR), genomics, and epidemiology layer the surveillance view; Reports assemble the audit-ready outputs.",
-      "The ML lane inside this workspace states its honest queued status on the module board — nothing pretends to be fitted until it is.",
+      "The ML lane's state is whatever its module board honestly reports — the synthetic cohorts train a real leakage-controlled model, and nothing pretends to be fitted until it is.",
       "Limitation: breakpoint rules are standard-specific and revision-controlled — record which ruleset version interpreted every call, and re-interpret when the standard changes.",
     ],
     stages: [
       stage("organisms", "Organisms", "Manage the reference organism vocabulary the surveillance hangs on.", ["the organism reference data"], ["the organism registry"]),
       stage("isolates", "Isolates", "Register the isolates — the laboratory's own entities with their provenance.", ["the isolate records"], ["the isolate registry"]),
       stage("antibiotics", "Antibiotics", "Manage the antibiotic vocabulary and its classes.", ["the antibiotic reference data"], ["the antibiotic registry"]),
-      stage("ast-mic", "AST/MIC", "Enter or import the susceptibility measurements — the raw AST/MIC results.", ["the measurement records"], ["the measurement set"]),
-      stage("breakpoint-interpretation", "Breakpoint Interpretation", "Apply the documented breakpoint rulesets — raw measurements become S/I/R calls.", ["the measurement set", "the breakpoint ruleset"], ["the interpretation calls"]),
-      stage("resistance", "Resistance (MDR/XDR/PDR)", "Classify the resistance phenotypes — MDR/XDR/PDR by the standard definitions.", ["the interpretation calls"], ["the resistance classifications"]),
+      // r444 — trued to the shipped page: the live AST stage covers BOTH
+      // the measurement entry AND the versioned interpretation in one
+      // stage (the r442 draft had split them and invented a board-only
+      // ML lane; the shipped page runs the real leakage-controlled
+      // training and carries the part25 Phase-16 audit board).
+      stage("ast", "AST & Breakpoints", "Enter the susceptibility measurements and interpret them through the versioned EUCAST / CLSI / FDA rulesets — raw AST/MIC becomes S/I/R calls.", ["the measurement records", "the breakpoint ruleset"], ["the interpretation calls"]),
+      stage("resistance", "Resistance", "Classify the resistance phenotypes — MDR/XDR/PDR by the standard definitions.", ["the interpretation calls"], ["the resistance classifications"]),
       stage("genomics", "Genomics", "The genomics lane — resistance determinants over the isolate set.", ["the genomics inputs"], ["the determinant report"]),
       stage("epidemiology", "Epidemiology", "The surveillance view — the resistance epidemiology over the isolate set.", ["the classified isolates"], ["the epidemiology summaries"]),
-      stage("ml", "AMR-ML Lane", "The AMR-ML lane — honestly queued on the module board until it is real.", ["the surveillance dataset"], ["the ML board state"]),
+      stage("ml", "AMR ML", "The leakage-controlled genotype→phenotype training lane over clearly-labelled SYNTHETIC cohorts — no clinical claim.", ["the surveillance dataset"], ["the leakage-controlled training run"]),
       stage("reports", "Reports", "Assemble the audit-ready outputs — the workflow's own report artifacts.", ["the interpretation and classification results"], ["the report artifacts"]),
+      stage("audit", "Workspace Audit", "The live workspace audit — the executable findings board over this workspace's own lanes (items 93–102).", ["the workspace's own lanes"], ["the audit findings board"]),
     ],
     requiredInputs: ["isolate records with AST/MIC measurements"],
     supportedAlgorithms: [],

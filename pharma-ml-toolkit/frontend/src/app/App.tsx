@@ -43,13 +43,13 @@ import { INITIAL_WORKSPACE, WORKSPACES, type WorkspaceId } from "@/app/workspace
  * part27 Phase 5 (r443) — the global subsection search rides the
  * header too, present on EVERY workspace; a chosen hit carries the
  * exact routing pair (workflow id + stage id | null). The pair is
- * honored end-to-end for the shell-migrated workflows (PK/PD today):
- * the App switches the workspace AND forwards the requested stage as
- * a typed stage request the page consumes and then clears. For the
- * not-yet-migrated workflows the pair degrades honestly to the
- * workflow root (their stage targeting rides each page's shell
- * migration — the pilot-first rule), never a silent wrong-section
- * jump.
+ * honored end-to-end for the shell-migrated workflows (PK/PD and,
+ * from r444, Bacteriology & AMR): the App switches the workspace AND
+ * forwards the requested stage as a typed stage request the page
+ * consumes and then clears. For the not-yet-migrated workflows the
+ * pair degrades honestly to the workflow root (their stage targeting
+ * rides each page's shell migration — the pilot-first rule), never a
+ * silent wrong-section jump.
  */
 export function App() {
   const [active, setActive] = useState<WorkspaceId>(INITIAL_WORKSPACE);
@@ -68,7 +68,9 @@ export function App() {
 
   const handleSearchNavigate = useCallback((id: WorkspaceId, stageId: string | null) => {
     setActive(id);
-    if (id === "pkpd") {
+    // r444 — Bacteriology & AMR joins PK/PD as a shell-migrated
+    // workflow: the exact-section pair routes end-to-end.
+    if (id === "pkpd" || id === "bacteriology-amr") {
       stageRequestNonce.current += 1;
       setStageRequest({ stageId, nonce: stageRequestNonce.current });
     } else {
@@ -136,7 +138,10 @@ export function App() {
           ) : entry.id === "visualization" ? (
             <VisualizationPage />
           ) : entry.id === "bacteriology-amr" ? (
-            <BacteriologyPage />
+            <BacteriologyPage
+              stageRequest={stageRequest}
+              onStageRequestConsumed={consumeStageRequest}
+            />
           ) : (
             <WorkspaceShell entry={entry} />
           )}

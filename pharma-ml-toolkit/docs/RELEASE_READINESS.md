@@ -1004,6 +1004,82 @@ own terms. The release ships at the round's terminal.
   the part27 Phases 5-17 lanes queue.
 ---
 
+## r444 addendum — 2026-12-08 (part27 Phase 5 continues: the second per-workspace shell migration — Bacteriology & AMR rides the shared WorkflowShell; the registry trued to the shipped page; the NO-RELEASE rule stands, the tree ships at v1.2.296)
+
+- **The migration**: the origin workspace of the shell's own interaction
+  pattern now rides that chrome itself — `BacteriologyPage` mounts
+  `WorkflowShell` with a page-local `BACT_STAGES` registry mirroring
+  `workflows/definitions.ts` verbatim (ids, labels, one-line
+  descriptions); the title becomes the disclosure trigger, the nav the
+  number-prefixed stage rail with `aria-current="step"` and the G-8
+  painted focus rings, the research boundary banner the shell's
+  `boundaryNotice` on every stage. Every domain lane stays in the page
+  verbatim (the organisms catalog, the AST/MIC interpretation with
+  versioned EUCAST/CLSI/FDA rulesets, the MDR/XDR/PDR classification
+  with the honest INSUFFICIENT_COVERAGE refusal, the genomics adapters,
+  the antibiogram epidemiology, the leakage-controlled AMR ML training,
+  the manifest reports, the part25 Phase-16 audit board) — no
+  mega-component, the shell owns only the chrome.
+- **The registry truing (the real catch)**: the r442 draft registry had
+  forked from the shipped page — the AST lane split into `ast-mic` +
+  `breakpoint-interpretation` where the page ships ONE combined
+  "AST & Breakpoints" stage, the ML lane misdescribed as "honestly
+  queued" where the module board reads "implemented (synthetic
+  cohorts)" and the stage runs the real leakage-controlled training,
+  and the part25 Phase-16 `audit` stage was missing entirely. The
+  registry now carries the ten shipped stages; the single-source
+  direction is pinned BOTH language sides (the vitest parity pin on
+  ids AND labels + the Python contract twin — the suite 10 → 11).
+- **The shell extension**: the optional `overviewExtra` slot — the
+  caller's own overview content rendered UNDER the registry cards,
+  overview-stage only — because Bacteriology's overview carries LIVE
+  domain content (the module-status board + the three guidance cards)
+  that a migration must never drop. The G-8 focus-ring classes move
+  onto the shared shell's nav + overview-card Open buttons (the
+  painted-2px-ring invariant becomes shell-wide chrome).
+- **The App wiring**: the global subsection search's exact-section
+  routing extends to the second workspace — `{stageId, nonce}` forwarded
+  for `pkpd` AND `bacteriology-amr`, consumed once, unknown ids
+  degrading to Overview (never a wrong-section jump); four NEW
+  page-level plumbing tests pin it, and the G-8 keyboard invariants
+  carried forward onto the shell's naming.
+- **The gates**: the ten-chunk gate ran twice (the sandbox's mid-round
+  rollback killed the first pass's detached api leg; both passes'
+  legs agree): a-c/d-e/h-l/m-o/p/q-s/t-v rc=0 both passes (the m-o
+  statsmodels `fits` tail the known non-failing class), f-g pass-2's
+  single failure = the freeze-smoke driver under concurrent load
+  (re-proven green in isolation, 15.5s), w-z rc=1 both passes = the
+  documented node_modules-janitor class (`Cannot find package
+  'zustand'`, 8 bun-probe tests) — each re-proven green in isolation
+  with the tree alive (the zone batch 15/15 + the twins/inspect 7/7);
+  the api leg re-proven at the round's terminal; collection
+  re-measured **10,130 / 0 errors** (+1 = the Python contract twin);
+  ruff clean in BOTH scopes (the CI scope `src/pharmaml` AND the full
+  `.` after the rollback's executable-bit filesystem damage was
+  repaired tree-wide — git `core.fileMode=false`, zero commit impact);
+  `bun run lint` rc=0; `tsc --noEmit` rc=0; the frontend suite
+  **162 files / 1,149 passed** first-pass green at the CI parameters
+  (+8 = three shell pins, the registry parity pin, four stage-request
+  tests).
+- **The carriers (measurement-last)**: the live `?fresh=1` walk
+  re-measured **2,291 files / 702,544 lines** (+40 lines, files
+  unchanged — the round edits in place); `src/lib/toolkit-stats.ts`
+  re-trued — **10,130 / 2,291 / 702,544 / 1,149** each with the
+  provenance note; the REPOSITORY_STRUCTURE Phase-5 parenthetical
+  extended (the per-workspace shell migrations named).
+- **The same-version re-ship**: the zip rebuilt at the terminal tree
+  and re-shipped six-home byte-identical + testzip ×6 (the details in
+  the round's worklog entry); v1.2.296 stands, no version bump.
+- Honest queue: eight workspaces still to migrate onto the shell (ML,
+  DL, Generative, Docking, MD, Datasets, Visualization, Introduction —
+  each its own round, the pilot-first rule), the Phase-4 register-lane
+  + route-family + infrastructure-extraction migrations queue, part27
+  Phases 6-17 queue; Figma BLOCKED (View seat, no exact source URL);
+  the installed-app dimensions NOT TESTED until a real Windows
+  machine; signing BLOCKED; F-356-02 OPEN.
+
+---
+
 ## r443 addendum — 2026-12-07 (part27 Phase 5 continues: the shell UI extensions — the section menu, the search wiring, the typography, the stage-heading review; the NO-RELEASE rule stands, the tree ships at v1.2.296)
 
 - **The workflow-title section menu** (`WorkflowShell`): the h1 title is a

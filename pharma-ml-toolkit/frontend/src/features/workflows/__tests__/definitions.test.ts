@@ -254,4 +254,30 @@ describe("the WorkflowDefinition registry (Phase 5)", () => {
     ];
     expect(getWorkflowDefinition("pkpd").stages.map((s) => s.id)).toEqual(expected);
   });
+
+  it("keeps the Bacteriology & AMR stage registry identical to the shipped page's ids and labels (r444)", () => {
+    // the second shell migration. The r442 draft registry had split
+    // the AST lane into ast-mic + breakpoint-interpretation and
+    // carried a board-only "AMR-ML Lane" that never matched the
+    // shipped page; r444 trued the registry to the live carrier
+    // (the combined AST & Breakpoints stage, the real leakage-
+    // controlled AMR ML lane, the part25 Phase-16 audit board) —
+    // this pin keeps the two sides from ever forking again.
+    expect(
+      getWorkflowDefinition("bacteriology-amr").stages.map(
+        (s) => `${s.id}:${s.label}`,
+      ),
+    ).toEqual([
+      "organisms:Organisms",
+      "isolates:Isolates",
+      "antibiotics:Antibiotics",
+      "ast:AST & Breakpoints",
+      "resistance:Resistance",
+      "genomics:Genomics",
+      "epidemiology:Epidemiology",
+      "ml:AMR ML",
+      "reports:Reports",
+      "audit:Workspace Audit",
+    ]);
+  });
 });

@@ -2,6 +2,13 @@
  * The Bacteriology & AMR workspace page tests — part24 Stage 13
  * (frontend layer).
  *
+ * part27 Phase 5 (r444) — the workspace rides the shared
+ * WorkflowShell: the G-8 keyboard invariants carry forward onto the
+ * shell's own nav (aria-current, focus rings, keyboard switching),
+ * and the global-search stage-request plumbing gains its page-level
+ * pin here (the exact-section pair honored once, unknown ids
+ * degrading to the Overview).
+ *
  * The user flows under test (services mocked at the network boundary
  * only; the page component, its state machine and the DOM are real):
  *
@@ -183,7 +190,7 @@ describe("the workspace registry (part24 Stage 3 + part26 R03)", () => {
 });
 
 describe("the BacteriologyPage", () => {
-  it("renders the research boundary banner and the stage stepper", async () => {
+  it("renders the research boundary banner and the shell stage nav (r444)", async () => {
     render(<BacteriologyPage />);
     expect(
       screen.getByText(/Research & laboratory data analysis only/i),
@@ -191,6 +198,7 @@ describe("the BacteriologyPage", () => {
     expect(
       screen.getByText(/not a clinical diagnosis/i),
     ).toBeInTheDocument();
+    // the shell nav: Overview + the ten number-prefixed stage lanes
     for (const label of [
       "Overview",
       "Organisms",
@@ -202,10 +210,13 @@ describe("the BacteriologyPage", () => {
       "Epidemiology",
       "AMR ML",
       "Reports",
+      "Workspace Audit",
     ]) {
       expect(screen.getByRole("button", { name: new RegExp(label) })).toBeInTheDocument();
     }
-    // the overview module board loads from the status lane
+    // the overview module board loads from the status lane (the
+    // shell's overviewExtra slot — the domain board survives the
+    // migration, under the registry cards)
     await waitFor(() => expect(statusMock).toHaveBeenCalled());
     expect(
       await screen.findAllByText(/organism taxonomy/i).then((els) => els.length),
@@ -393,12 +404,13 @@ describe("the G-8 keyboard accessibility guard (part24 Batch-6 follow-up, r410)"
 
   it("exposes the stage nav by name with exactly one aria-current step", () => {
     render(<BacteriologyPage />);
+    // r444: the shared shell's nav — "Bacteriology & AMR stages"
     const nav = screen.getByRole("navigation", {
-      name: "Bacteriology workflow stages",
+      name: "Bacteriology & AMR stages",
     });
     const stages = within(nav).getAllByRole("button");
-    // 11 stages since part25 Phase 16 (the Workspace Audit lane joined
-    // the part24 ten)
+    // 11 buttons since part25 Phase 16 (Overview + the ten stages,
+    // the Workspace Audit lane included)
     expect(stages).toHaveLength(11);
     const current = stages.filter(
       (b) => b.getAttribute("aria-current") === "step",
@@ -406,7 +418,8 @@ describe("the G-8 keyboard accessibility guard (part24 Batch-6 follow-up, r410)"
     expect(current).toHaveLength(1);
     expect(current[0]?.textContent).toMatch(/Overview/);
     // every stage button carries the visible keyboard focus ring class
-    // (the audit verified the painted 2px --color-ring at :focus-visible)
+    // (the audit verified the painted 2px --color-ring at :focus-visible;
+    // since r444 the ring classes live on the shared shell's chrome)
     for (const b of stages) {
       expect(b.className).toMatch(/focus-visible:ring/);
     }
@@ -415,22 +428,22 @@ describe("the G-8 keyboard accessibility guard (part24 Batch-6 follow-up, r410)"
   it("switches stages by keyboard: Enter on the Organisms stage button", async () => {
     const user = userEvent.setup();
     render(<BacteriologyPage />);
-    const organisms = screen.getByRole("button", { name: /2Organisms/ });
+    // the shell numbers the stage lanes from 1 (Overview is unnumbered)
+    const organisms = screen.getByRole("button", { name: /1 · Organisms/ });
     organisms.focus();
     await user.keyboard("{Enter}");
     expect(
       await screen.findByLabelText(/Search organisms/i),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /2Organisms/ })).toHaveAttribute(
-      "aria-current",
-      "step",
-    );
+    expect(
+      screen.getByRole("button", { name: /1 · Organisms/ }),
+    ).toHaveAttribute("aria-current", "step");
   });
 
   it("labels the organism search input and tabs it before its submit", async () => {
     const user = userEvent.setup();
     render(<BacteriologyPage />);
-    await user.click(screen.getByRole("button", { name: /2Organisms/ }));
+    await user.click(screen.getByRole("button", { name: /1 · Organisms/ }));
     const input = await screen.findByLabelText(/Search organisms/i);
     input.focus();
     await user.tab();
@@ -458,5 +471,79 @@ describe("the G-8 keyboard accessibility guard (part24 Batch-6 follow-up, r410)"
         expect(th.getAttribute("scope")).toBe("col");
       }
     }
+  });
+});
+
+describe("the global-search stage-request plumbing (part27 Phase 5, r444)", () => {
+  it("routes a known stage id to that exact stage and consumes the request once", async () => {
+    const onConsumed = vi.fn();
+    render(
+      <BacteriologyPage
+        stageRequest={{ stageId: "ast", nonce: 1 }}
+        onStageRequestConsumed={onConsumed}
+      />,
+    );
+    // the AST stage is active: the nav button carries aria-current
+    expect(
+      screen.getByRole("button", { name: /4 · AST & Breakpoints/ }),
+    ).toHaveAttribute("aria-current", "step");
+    // the stage's own content renders (the demo panel entry point)
+    expect(
+      await screen.findByRole("button", { name: /Run the demo panel/i }),
+    ).toBeInTheDocument();
+    expect(onConsumed).toHaveBeenCalledTimes(1);
+  });
+
+  it("degrades an unknown stage id to the Overview — never a wrong-section jump", async () => {
+    const onConsumed = vi.fn();
+    render(
+      <BacteriologyPage
+        stageRequest={{ stageId: "ast-mic", nonce: 2 }}
+        onStageRequestConsumed={onConsumed}
+      />,
+    );
+    // the r442 draft id no longer routes anywhere (the r444 registry
+    // truing merged it into "ast") — the Overview stands
+    expect(
+      screen.getByRole("button", { name: "Overview" }),
+    ).toHaveAttribute("aria-current", "step");
+    await waitFor(() => expect(statusMock).toHaveBeenCalled());
+    expect(onConsumed).toHaveBeenCalledTimes(1);
+  });
+
+  it("a null request is a no-op (no consumption, overview stands)", () => {
+    const onConsumed = vi.fn();
+    render(
+      <BacteriologyPage stageRequest={null} onStageRequestConsumed={onConsumed} />,
+    );
+    expect(
+      screen.getByRole("button", { name: "Overview" }),
+    ).toHaveAttribute("aria-current", "step");
+    expect(onConsumed).not.toHaveBeenCalled();
+  });
+
+  it("repeated requests to the same stage re-fire through the nonce", async () => {
+    const onConsumed = vi.fn();
+    const view = render(
+      <BacteriologyPage
+        stageRequest={{ stageId: "resistance", nonce: 3 }}
+        onStageRequestConsumed={onConsumed}
+      />,
+    );
+    expect(
+      screen.getByRole("button", { name: /5 · Resistance/ }),
+    ).toHaveAttribute("aria-current", "step");
+    // a second request with the same stage id but a new nonce re-routes
+    // (the user navigated away in between; the pair re-consumes)
+    view.rerender(
+      <BacteriologyPage
+        stageRequest={{ stageId: "resistance", nonce: 4 }}
+        onStageRequestConsumed={onConsumed}
+      />,
+    );
+    expect(
+      screen.getByRole("button", { name: /5 · Resistance/ }),
+    ).toHaveAttribute("aria-current", "step");
+    expect(onConsumed).toHaveBeenCalledTimes(2);
   });
 });

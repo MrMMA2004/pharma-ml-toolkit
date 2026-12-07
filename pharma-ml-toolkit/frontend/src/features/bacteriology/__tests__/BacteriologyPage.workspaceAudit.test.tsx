@@ -179,7 +179,7 @@ describe("the data-driven taxonomy import card (item 95)", () => {
   it("renders inside the Organisms stage with the license discipline", async () => {
     render(<BacteriologyPage />);
     await userEvent.click(
-      await screen.findByRole("button", { name: /2Organisms/ }),
+      await screen.findByRole("button", { name: /1 · Organisms/ }),
     );
     await screen.findByText(/Escherichia coli/i);
     expect(
@@ -226,7 +226,7 @@ describe("the data-driven taxonomy import card (item 95)", () => {
     });
     render(<BacteriologyPage />);
     await userEvent.click(
-      await screen.findByRole("button", { name: /2Organisms/ }),
+      await screen.findByRole("button", { name: /1 · Organisms/ }),
     );
     await screen.findByText(/Escherichia coli/i);
 
@@ -252,7 +252,7 @@ describe("the data-driven taxonomy import card (item 95)", () => {
     );
     render(<BacteriologyPage />);
     await userEvent.click(
-      await screen.findByRole("button", { name: /2Organisms/ }),
+      await screen.findByRole("button", { name: /1 · Organisms/ }),
     );
     await screen.findByText(/Escherichia coli/i);
     await userEvent.click(screen.getByRole("button", { name: /run import/i }));

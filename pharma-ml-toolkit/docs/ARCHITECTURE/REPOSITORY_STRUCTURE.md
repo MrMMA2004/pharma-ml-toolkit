@@ -51,7 +51,10 @@ companion deliverable; this document is the navigation layer.
     │                           # components/, features/workflows/ (the part27 Phase-5
     │                           # WorkflowDefinition contract + the subsection-search core
     │                           # + the shell UI extensions: the title section menu, the
-    │                           # header search wiring, the heading subtitles);
+    │                           # header search wiring, the heading subtitles; the
+    │                           # per-workspace shell migrations — PK/PD the pilot,
+    │                           # Bacteriology & AMR at r444 with the registry trued to
+    │                           # the shipped page + the overviewExtra domain slot);
     │                           # the component-test lane lives in src/**/__tests__)
     ├── src-tauri/              # the Rust host (backend_manager.rs = the sidecar supervisor
     │                           # with the D-11 job object + D-12 restart; commands.rs = the
