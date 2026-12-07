@@ -1,0 +1,228 @@
+"""part27 Phase 5 (r442) — the WorkflowDefinition contract guards.
+
+The shared workflow framework's machine-readable half lives in the
+frontend carrier ``frontend/src/features/workflows/definitions.ts``;
+this suite keeps it honest from the Python side, the same way
+``test_frontend_foundation.py`` pins the §10.1 navigation order:
+
+* the ten definition ids ARE the §10.1 workspace order, with
+  bacteriology-amr immediately before visualization;
+* ``displayName``/``summary`` mirror the navigation carrier
+  (``frontend/src/app/workspaces.ts``) verbatim — no forked copy;
+* ``supportedAlgorithms`` claims are confined to the LIVE backend
+  vocabularies — the algorithm taxonomy's categories
+  (``pharmaml.ml.algorithm_catalog``) and the docking route's engine
+  trio — so a renamed category or engine turns this suite red before
+  the frontend can drift;
+* the capability flags stay honest: ``runHistory`` is true only for
+  the ML family, exactly the families the ``/api/v1/runs`` registry
+  records (ml.train / ml.rsm / ml.multiresponse);
+* every workflow carries a 4–6 line introduction ending in the
+  honest limitation, ≥3 stages with kebab-case ids, and no generic
+  stage label (the Phase-5 heading rule: headings name the actual
+  scientific task).
+"""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+FRONTEND = ROOT / "frontend"
+DEFS = FRONTEND / "src" / "features" / "workflows" / "definitions.ts"
+WORKSPACES = FRONTEND / "src" / "app" / "workspaces.ts"
+
+# part11 §10.1 as amended by part26 R03 — the exact order.
+EXPECTED_ORDER = [
+    "introduction",
+    "datasets",
+    "machine-learning",
+    "deep-learning",
+    "generative-ai",
+    "molecular-docking",
+    "pkpd",
+    "molecular-dynamics",
+    "bacteriology-amr",
+    "visualization",
+]
+
+GENERIC_LABELS = {"process", "results", "output", "step", "data", "run", "view"}
+
+
+def _defs_source() -> str:
+    return DEFS.read_text(encoding="utf-8")
+
+
+def _definition_blocks(src: str) -> list[str]:
+    """The per-workflow object literals inside WORKFLOW_DEFINITIONS."""
+    start = src.index("export const WORKFLOW_DEFINITIONS")
+    body = src[start:]
+    return [m for m in re.split(r"\n  \},", body) if 'id: "' in m]
+
+
+def _extract_ids(src: str) -> list[str]:
+    start = src.index("export const WORKFLOW_DEFINITIONS")
+    # only the top-level per-definition ids (the WorkspaceId field)
+    return re.findall(r'\n    id: "([a-z-]+)",', src[start:])
+
+
+def _extract_stage_calls(block: str) -> list[tuple[str, str]]:
+    return re.findall(r'stage\(\s*\n?\s*"([a-z0-9-]+)",\s*\n?\s*"([^"]+)"', block)
+
+
+def _extract_supported_algorithms(block: str) -> list[str]:
+    m = re.search(r"supportedAlgorithms: \[(.*?)\]", block, re.DOTALL)
+    if m is None:
+        return []
+    return re.findall(r'"([^"]+)"', m.group(1))
+
+
+def _extract_capabilities(block: str) -> dict[str, bool]:
+    m = re.search(
+        r"capabilities: \{ cancellation: (true|false),"
+        r" runHistory: (true|false), persistence: (true|false) \}",
+        block,
+    )
+    if m is None:
+        pytest_fail = "capabilities block not found"
+        raise AssertionError(pytest_fail)
+    cancel, history, persist = m.groups()
+    return {
+        "cancellation": cancel == "true",
+        "runHistory": history == "true",
+        "persistence": persist == "true",
+    }
+
+
+def _extract_introduction(block: str) -> list[str]:
+    m = re.search(r"introduction: \[(.*?)\],\n    stages:", block, re.DOTALL)
+    if m is None:
+        raise AssertionError("introduction block not found")
+    return re.findall(r'"([^"]+)"', m.group(1))
+
+
+def _workspaces_pairs() -> list[tuple[str, str, str]]:
+    src = WORKSPACES.read_text(encoding="utf-8")
+    rows = re.findall(
+        r'\{\s*id: "([a-z-]+)",\s*label: "([^"]+)",\s*summary:\s*\n?\s*"([^"]+)",',
+        src,
+    )
+    return [(i, l, s) for i, l, s in rows]
+
+
+class TestWorkflowDefinitionCarrier:
+    def test_the_carrier_file_exists(self) -> None:
+        assert DEFS.is_file(), f"missing {DEFS}"
+
+    def test_ten_definitions_in_the_ten_workspace_order(self) -> None:
+        ids = _extract_ids(_defs_source())
+        assert ids == EXPECTED_ORDER
+        assert len(ids) == 10
+
+    def test_bacteriology_amr_immediately_before_visualization(self) -> None:
+        ids = _extract_ids(_defs_source())
+        assert ids.index("bacteriology-amr") + 1 == ids.index("visualization")
+
+    def test_display_names_and_summaries_mirror_the_navigation_carrier(self) -> None:
+        src = _defs_source()
+        nav = {i: (label, summary) for i, label, summary in _workspaces_pairs()}
+        assert set(nav) == set(EXPECTED_ORDER)
+        for block in _definition_blocks(src):
+            idm = re.search(r'id: "([a-z-]+)"', block)
+            assert idm is not None
+            wid = idm.group(1)
+            name = re.search(r'displayName: "([^"]+)"', block)
+            summary = re.search(r'summary:\s*\n?\s*"([^"]+)"', block)
+            assert name is not None and summary is not None, wid
+            label, nav_summary = nav[wid]
+            assert name.group(1) == label, f"{wid} displayName drifted"
+            assert summary.group(1) == nav_summary, f"{wid} summary drifted"
+
+    def test_algorithm_claims_confine_to_the_live_backend_vocabularies(self) -> None:
+        from pharmaml.api.routes.docking import _ENGINES
+        from pharmaml.ml.algorithm_catalog import CATEGORIES
+
+        allowed = set(CATEGORIES) | set(_ENGINES)
+        src = _defs_source()
+        claims: list[tuple[str, str]] = []
+        for block in _definition_blocks(src):
+            idm = re.search(r'id: "([a-z-]+)"', block)
+            assert idm is not None
+            for claim in _extract_supported_algorithms(block):
+                claims.append((idm.group(1), claim))
+        assert claims, "no algorithm claims found — the extraction broke"
+        for wid, claim in claims:
+            assert claim in allowed, f"{wid} claims {claim!r} — not a live vocabulary term"
+
+    def test_docking_claims_the_engine_trio_exactly(self) -> None:
+        from pharmaml.api.routes.docking import _ENGINES
+
+        src = _defs_source()
+        for block in _definition_blocks(src):
+            if 'id: "molecular-docking"' in block:
+                assert sorted(_extract_supported_algorithms(block)) == sorted(_ENGINES)
+                engine_m = re.search(r"engineSelection: \[(.*?)\]", block, re.DOTALL)
+                assert engine_m is not None
+                assert sorted(re.findall(r'"([^"]+)"', engine_m.group(1))) == sorted(_ENGINES)
+                return
+        raise AssertionError("molecular-docking block not found")
+
+    def test_run_history_is_the_ml_family_only(self) -> None:
+        src = _defs_source()
+        for block in _definition_blocks(src):
+            idm = re.search(r'id: "([a-z-]+)"', block)
+            assert idm is not None
+            caps = _extract_capabilities(block)
+            if idm.group(1) == "machine-learning":
+                assert caps["runHistory"] is True
+            else:
+                assert caps["runHistory"] is False, f"{idm.group(1)} claimed runHistory"
+
+    def test_every_workflow_carries_a_four_to_six_line_introduction_with_limitation(
+        self,
+    ) -> None:
+        src = _defs_source()
+        for block in _definition_blocks(src):
+            idm = re.search(r'id: "([a-z-]+)"', block)
+            assert idm is not None
+            intro = _extract_introduction(block)
+            assert 4 <= len(intro) <= 6, f"{idm.group(1)} introduction is {len(intro)} lines"
+            assert "limitation" in intro[-1].lower(), f"{idm.group(1)} lacks the limitation line"
+
+    def test_stages_are_kebab_case_unique_and_scientifically_labelled(self) -> None:
+        src = _defs_source()
+        total = 0
+        for block in _definition_blocks(src):
+            idm = re.search(r'id: "([a-z-]+)"', block)
+            assert idm is not None
+            stages = _extract_stage_calls(block)
+            assert len(stages) >= 3, f"{idm.group(1)} has {len(stages)} stages"
+            ids = [sid for sid, _ in stages]
+            assert len(ids) == len(set(ids)), f"{idm.group(1)} duplicate stage ids"
+            for sid, label in stages:
+                assert re.fullmatch(r"[a-z][a-z0-9-]*", sid), f"bad id {sid}"
+                assert label.strip().lower() not in GENERIC_LABELS, (
+                    f"{idm.group(1)}/{sid} generic label {label!r}"
+                )
+                assert len(label.strip()) > 2, f"{idm.group(1)}/{sid} label too short"
+            total += len(stages)
+        assert total >= 70, f"only {total} stages across the ten workflows"
+
+    def test_the_pkpd_stage_ids_match_the_shipped_registry(self) -> None:
+        src = _defs_source()
+        for block in _definition_blocks(src):
+            if 'id: "pkpd"' in block:
+                ids = [sid for sid, _ in _extract_stage_calls(block)]
+                assert ids == [
+                    "import",
+                    "inspect",
+                    "select-model",
+                    "configure",
+                    "fit",
+                    "diagnostics",
+                    "visualize",
+                    "export",
+                ]
+                return
+        raise AssertionError("pkpd block not found")

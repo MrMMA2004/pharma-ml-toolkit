@@ -48,7 +48,9 @@ companion deliverable; this document is the navigation layer.
     │                           # ml/ dl/ chem/ docking/ pkpd/ md/ viz/ data/ (the science),
     │                           # studio/ (legacy-quarantined GUI internals), cli.py
     ├── frontend/               # the Studio GUI (Vite + React + TS; services/, app/, hooks/,
-    │                           # components/; the component-test lane lives in src/**/__tests__)
+    │                           # components/, features/workflows/ (the part27 Phase-5
+    │                           # WorkflowDefinition contract + the subsection-search core);
+    │                           # the component-test lane lives in src/**/__tests__)
     ├── src-tauri/              # the Rust host (backend_manager.rs = the sidecar supervisor
     │                           # with the D-11 job object + D-12 restart; commands.rs = the
     │                           # two IPC bridges; security.rs = the loopback/token contract)

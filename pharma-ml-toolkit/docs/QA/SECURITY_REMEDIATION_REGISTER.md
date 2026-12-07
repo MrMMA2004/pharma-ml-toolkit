@@ -97,3 +97,41 @@ dispositions ride the archived stage reports (artifacts
 adds no interpretation. F-356-02 (the cosmetic `branches: ain]` CI
 trigger filter) remains **OPEN** pending the owner's preference —
 unchanged.
+
+
+---
+
+## Round 442 — the ride-25 staged-scan terminal (the first ride at the
+ADR-migrated tree; the gate re-proven PASS, the three-instance decode)
+
+The next authenticated staged scan in the standing schedule (penetration-test
+#25 = run 47860985284 at `e6f1ad85`, the r441 terminal — the first full ride
+over the tree carrying the Modular Monolith ADR + the `pharmaml.application`
+migration) reached its own terminal 2026-12-07T16:23:00Z: every job green
+(the passive baseline, all nine active stages, the aggregate gate), and the
+aggregate gate's own verdict line (quoted verbatim, never read off a bare
+job-success):
+
+`zap-gate: High=3 Informational=9 Low=13 suppressed=3 expired_suppressions=0 reports=10 -> PASS`
+
+The severity gate therefore stands re-proven PASS at the migrated tree — the
+r438 caveat stays closed (the r439 ride-24 re-proof is now confirmed by a
+second consecutive terminal, not a one-off). Instance decode: all three High
+instances are plugin-40018 "SQL Injection" on `/api/v1/chemistry/sa-score` —
+the exact class the r438 triage dispositioned as an evidenced false positive
+(no SQL anywhere in the call graph; the poisoned-sqlite runtime proof +
+the boolean-payload equivalence test, both pinned in
+`tests/api/test_penetration_security.py::TestZapFindingsR438`, re-verified
+green in this repository's own gate legs at the same tree). Ride 24 saw the
+class in two stage reports (High=2/suppressed=2); ride 25 sees it in three
+(viz-chem-artifacts, docking-pkpd, datasets-db-runs — the chemistry surface
+overlaps three stage partitions) — the single `uri_regex`-scoped suppression
+(F-437b-01) covered all three instances, hence suppressed=3; no new finding
+class appeared anywhere in the ten reports. `expired_suppressions=0` confirms
+both owned entries (expiry 2027-03-07) remain live. The per-instance
+population and its dispositions ride the archived stage reports (artifacts
+`zap-baseline`, `zap-stage-*`, `zap-aggregate-verdict` of run 47860985284) —
+this register records the gate's own verdict line and adds no interpretation
+beyond the three-instance decode above. F-356-02 (the cosmetic
+`branches: ain]` CI trigger filter) remains **OPEN** pending the owner's
+preference — unchanged.

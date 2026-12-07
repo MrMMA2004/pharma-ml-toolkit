@@ -1,0 +1,207 @@
+import { describe, expect, it } from "vitest";
+
+import { WORKSPACES } from "@/app/workspaces";
+import {
+  TOTAL_WORKFLOW_STAGES,
+  WORKFLOW_DEFINITIONS,
+  getWorkflowDefinition,
+} from "@/features/workflows/definitions";
+
+/**
+ * part27 Phase 5 — the WorkflowDefinition contract guards.
+ *
+ * The registry is the machine-readable half of the shared workflow
+ * framework: this suite locks it to the navigation carrier
+ * (WORKSPACES — the §10.1 order), enforces the contract's
+ * completeness rules, and polices the Phase-5 honesty rules (stage
+ * titles name the actual scientific task; capability flags state
+ * what the clients implement; algorithm claims are taxonomy/engine
+ * vocabulary, never free text).
+ */
+describe("the WorkflowDefinition registry (Phase 5)", () => {
+  it("carries exactly the ten §10.1 workspaces in the WORKSPACES order", () => {
+    expect(WORKFLOW_DEFINITIONS).toHaveLength(10);
+    expect(WORKFLOW_DEFINITIONS.map((d) => d.id)).toEqual(WORKSPACES.map((w) => w.id));
+  });
+
+  it("keeps Bacteriology & AMR immediately before Visualization", () => {
+    const ids = WORKFLOW_DEFINITIONS.map((d) => d.id);
+    const amr = ids.indexOf("bacteriology-amr");
+    expect(ids[amr + 1]).toBe("visualization");
+  });
+
+  it("mirrors displayName and summary verbatim from WORKSPACES (no drift)", () => {
+    for (const def of WORKFLOW_DEFINITIONS) {
+      const nav = WORKSPACES.find((w) => w.id === def.id);
+      expect(nav, `WORKSPACES row for ${def.id}`).toBeDefined();
+      expect(def.displayName).toBe(nav?.label);
+      expect(def.summary).toBe(nav?.summary);
+    }
+  });
+
+  it("gives every workflow a 4–6 line original introduction ending in the honest limitation", () => {
+    for (const def of WORKFLOW_DEFINITIONS) {
+      expect(
+        def.introduction.length,
+        `${def.id} introduction lines`,
+      ).toBeGreaterThanOrEqual(4);
+      expect(def.introduction.length).toBeLessThanOrEqual(6);
+      for (const line of def.introduction) {
+        expect(line.trim().length).toBeGreaterThan(40);
+      }
+      const last = def.introduction[def.introduction.length - 1] ?? "";
+      expect(last.toLowerCase()).toContain("limitation");
+    }
+  });
+
+  it("declares at least three stages per staged workflow, ids stable kebab-case and unique", () => {
+    for (const def of WORKFLOW_DEFINITIONS) {
+      expect(def.stages.length, `${def.id} stage count`).toBeGreaterThanOrEqual(3);
+      const ids = def.stages.map((s) => s.id);
+      expect(new Set(ids).size).toBe(ids.length);
+      for (const id of ids) {
+        expect(id).toMatch(/^[a-z][a-z0-9-]*$/);
+      }
+    }
+  });
+
+  it("never uses a generic stage label (the Phase-5 heading rule)", () => {
+    const generic = new Set(["process", "results", "output", "step", "data", "run", "view"]);
+    for (const def of WORKFLOW_DEFINITIONS) {
+      for (const s of def.stages) {
+        expect(
+          generic.has(s.label.trim().toLowerCase()),
+          `${def.id}/${s.id} label "${s.label}" is generic`,
+        ).toBe(false);
+        expect(s.label.trim().length).toBeGreaterThan(2);
+      }
+    }
+  });
+
+  it("gives every stage a non-empty schema, description, and distinct scientific labels", () => {
+    for (const def of WORKFLOW_DEFINITIONS) {
+      const labels = new Set<string>();
+      for (const s of def.stages) {
+        expect(s.description.trim().length).toBeGreaterThan(10);
+        expect(s.schema.inputs.length).toBeGreaterThan(0);
+        expect(s.schema.outputs.length).toBeGreaterThan(0);
+        for (const item of [...s.schema.inputs, ...s.schema.outputs]) {
+          expect(item.trim().length).toBeGreaterThan(3);
+        }
+        // labels distinct within a workflow (no copy-paste stages)
+        expect(labels.has(s.label), `${def.id} duplicate label ${s.label}`).toBe(false);
+        labels.add(s.label);
+      }
+    }
+  });
+
+  it("states required inputs and dependencies for every workflow", () => {
+    for (const def of WORKFLOW_DEFINITIONS) {
+      expect(def.requiredInputs.length).toBeGreaterThan(0);
+      for (const item of def.requiredInputs) {
+        expect(item.trim().length).toBeGreaterThan(5);
+      }
+      // dependencies may be empty for self-contained workflows, but
+      // Visualization (the comparison workspace) MUST declare its
+      // source dependency — the Phase-15 rule.
+      if (def.id === "visualization") {
+        expect(def.dependencies.length).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it("confines algorithm claims to the taxonomy/engine vocabulary (verified at r442)", () => {
+    const taxonomyCategories = new Set([
+      "anomaly_detection",
+      "clustering",
+      "dimensionality_reduction",
+      "evolutionary_optimization",
+      "framework",
+      "neural_architecture",
+      "reinforcement_learning",
+      "supervised_classification",
+      "supervised_regression",
+    ]);
+    const dockingEngines = new Set(["vina", "autogrid4", "autodock4"]);
+    for (const def of WORKFLOW_DEFINITIONS) {
+      for (const claim of def.supportedAlgorithms) {
+        const ok = taxonomyCategories.has(claim) || dockingEngines.has(claim);
+        expect(
+          ok,
+          `${def.id} algorithm claim "${claim}" is neither taxonomy category nor verified engine`,
+        ).toBe(true);
+      }
+    }
+    // the algorithm-centric workflows DO claim (never an empty cop-out)
+    const ml = getWorkflowDefinition("machine-learning");
+    expect(ml.supportedAlgorithms).toContain("supervised_regression");
+    expect(ml.supportedAlgorithms).toContain("supervised_classification");
+    expect(getWorkflowDefinition("deep-learning").supportedAlgorithms).toContain(
+      "neural_architecture",
+    );
+    const docking = getWorkflowDefinition("molecular-docking");
+    expect([...docking.supportedAlgorithms].sort()).toEqual(["autodock4", "autogrid4", "vina"]);
+    expect(docking.computeProfile.engineSelection).toEqual(["vina", "autogrid4", "autodock4"]);
+  });
+
+  it("states capability flags honestly (run history is the ML family only)", () => {
+    for (const def of WORKFLOW_DEFINITIONS) {
+      if (def.id === "machine-learning") {
+        expect(def.capabilities.runHistory).toBe(true);
+        expect(def.capabilities.cancellation).toBe(true);
+        expect(def.capabilities.persistence).toBe(true);
+      } else {
+        // the /api/v1/runs registry records ml.train/ml.rsm/ml.multiresponse only
+        expect(def.capabilities.runHistory, `${def.id} runHistory`).toBe(false);
+      }
+    }
+    // the audited cancellation lanes (r442 client audit)
+    const cancellable = new Set([
+      "machine-learning",
+      "generative-ai",
+      "molecular-docking",
+      "pkpd",
+      "molecular-dynamics",
+    ]);
+    for (const def of WORKFLOW_DEFINITIONS) {
+      expect(def.capabilities.cancellation).toBe(cancellable.has(def.id));
+    }
+    // the audited persistence lanes (studio database / run registry / checkpoints)
+    const persistent = new Set(["datasets", "machine-learning", "deep-learning"]);
+    for (const def of WORKFLOW_DEFINITIONS) {
+      expect(def.capabilities.persistence).toBe(persistent.has(def.id));
+    }
+  });
+
+  it("declares artifacts and workflow-owned visualizations for every workflow", () => {
+    for (const def of WORKFLOW_DEFINITIONS) {
+      expect(def.artifacts.length).toBeGreaterThan(0);
+      expect(def.visualizations.length).toBeGreaterThan(0);
+    }
+  });
+
+  it("exposes the typed lookup and the census number", () => {
+    expect(getWorkflowDefinition("pkpd").displayName).toBe("PK/PD");
+    expect(() => getWorkflowDefinition("nope" as never)).toThrow();
+    expect(TOTAL_WORKFLOW_STAGES).toBe(
+      WORKFLOW_DEFINITIONS.reduce((n, d) => n + d.stages.length, 0),
+    );
+    expect(TOTAL_WORKFLOW_STAGES).toBeGreaterThanOrEqual(70);
+  });
+
+  it("keeps the PK/PD stage registry identical to the shipped PKPD_STAGES ids", () => {
+    // the shell's pilot workflow — the contract must never fork from
+    // the live stage registry the PKPDPage renders.
+    const expected = [
+      "import",
+      "inspect",
+      "select-model",
+      "configure",
+      "fit",
+      "diagnostics",
+      "visualize",
+      "export",
+    ];
+    expect(getWorkflowDefinition("pkpd").stages.map((s) => s.id)).toEqual(expected);
+  });
+});

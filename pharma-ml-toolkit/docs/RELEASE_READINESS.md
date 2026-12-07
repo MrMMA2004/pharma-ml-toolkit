@@ -1004,7 +1004,81 @@ own terms. The release ships at the round's terminal.
   the part27 Phases 5-17 lanes queue.
 ---
 
+## r442 addendum — 2026-12-07 (part27 Phase 5 opens: the WorkflowDefinition contract + the global subsection-search core; the rollback-17 recovery round; the NO-RELEASE rule stands, the tree ships at v1.2.296)
+
+- **The round opened with the seventeenth sandbox rollback**: `.git`
+  reverted to the round-186-era snapshot (the remote unconfigured, the
+  PAT credential home wiped, the offsite zip home + the repo-root
+  `dist-archive/` gone, both `node_modules` trees and the venv
+  degraded) while the working tree stayed R441-final. Recovered per
+  the runbook: the PAT re-established disk-only (93 chars, mode 600,
+  askpass shim — never printed), `origin` re-added, the fetch + the
+  clean `reset --hard` at the durable R441 terminal `e6f1ad85`
+  (origin/main == main, no arena refs), the six zip homes re-verified
+  byte-identical at `f0c312ea…` with the canvas durability copy
+  restored (`417bd670…`), the venv pin-repair via the canonical
+  `scratch/venv_repair.sh` (numpy 1.26.4 / torch 2.14.1+cpu /
+  matplotlib 3.10.9 / pharmaml 1.2.296 editable, the rdkit-stub patch,
+  the Studio headless check), and — the new lesson codified —
+  `scratch/nm_restore.sh`: this sandbox instance reaps every
+  `node_modules` tree inside the project at each tool-call boundary,
+  so the dependency trees live durably at `~/.depstore/`
+  (outside the project, the `.venv` precedent) and every call that
+  needs the dev server or vitest begins with a metadata-only `cp -al`
+  restore (symlinks being forbidden here, the hardlink tree is the
+  closest durable shape). CI at the R441 terminal verified green
+  first: runs 47812441292 (CI) + 47812441529 (Push), both
+  completed/success at `e6f1ad85`.
+- **Phase 5's machine-readable half lands**: the `WorkflowDefinition`
+  contract (`frontend/src/features/workflows/definitions.ts`) — one
+  typed, complete, self-contained description per workspace: the
+  stable `WorkspaceId`, displayName + summary parity-locked to the
+  `WORKSPACES` navigation carrier, the ~five-line original
+  introductions (progressive beginner→advanced, the honest limitation
+  last), the stage list with per-stage input/output schemas (ten
+  workflows / 85 stages; the PK/PD ids identical to the shipped
+  `PKPD_STAGES`), required inputs, supported algorithms confined to
+  the live backend vocabularies (the algorithm-taxonomy categories +
+  the docking engine trio), dependencies, the compute profile,
+  artifacts/visualizations, and the capability flags audited per
+  client (cancellation exactly ml/generative/docking/pkpd/md; runHistory
+  exactly the ML family — the `/api/v1/runs` registry; persistence
+  exactly datasets/ML/DL).
+- **The global subsection search core**
+  (`frontend/src/features/workflows/search.ts`): pure ranked search
+  over every workflow's name, summary, introduction, stage labels,
+  descriptions and schema keywords — the routing pair on every hit,
+  registry-order tie-breaking, explicit blank/no-result states.
+- **The guards**: 23 vitest tests (the 13-test contract suite + the
+  10-test search suite — the frontend suite 161 files / 1,120 passed
+  at the CI parameters, tsc rc=0) + the 10-test cross-language carrier
+  guard `tests/test_workflow_contract_r442.py` pinning the TS carrier
+  against the LIVE Python vocabularies (`algorithm_catalog.CATEGORIES`,
+  `docking._ENGINES`).
+- **The ride-25 staged-scan terminal absorbed this round**: the standing
+  schedule's next authenticated scan (penetration-test #25 = run
+  47860985284 at `e6f1ad85`) completed 2026-12-07T16:23:00Z — the gate's
+  own verdict line `zap-gate: High=3 Informational=9 Low=13 suppressed=3 expired_suppressions=0 reports=10 -> PASS`: the severity gate re-proven PASS
+  at the ADR-migrated tree (the second consecutive terminal after the
+  r439 ride-24 re-proof). All three High instances are the known
+  plugin-40018 sa-score evidenced false positive appearing in three
+  overlapping stage partitions (ride 24 saw two); the single
+  `uri_regex`-scoped suppression covered all three; no new finding
+  class; `expired_suppressions=0`. The register's Round 442 section
+  records the decode.
+- **Honest limits**: Phase 5's exit gate stays OPEN — the shell UI
+  extensions (the hover/focus/click section menu, the search box
+  wiring, the header typography) and the per-page stage-heading
+  review ride the remaining Phase-5 rounds; the register-lane +
+  route-family + infrastructure-extraction migrations (the Phase-4
+  queue) stand; Figma editing BLOCKED (View seat, no exact source
+  URL); the installed-app dimensions of R05/R06/R13/R22 stay NOT
+  TESTED until a real Windows machine; signing BLOCKED; F-356-02 OPEN.
+
+---
+
 ## r441 addendum — 2026-12-07 (part27 Phase 4 lands: the Modular Monolith ADR + the representative use-case migration; the NO-RELEASE rule stands, the tree ships at v1.2.296)
+
 
 - **CI at the r440 terminal verified first**: run 47799307237 (CI) +
   47799306591 (Push), both completed/success at `500f11d8` — the
