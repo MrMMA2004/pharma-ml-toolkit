@@ -131,13 +131,51 @@ historical record of what the single job ran); the CI workflow no
 longer invokes it — stage configs are generated per job by
 `tools/zap_stage_config.py`.
 
-## 5. The evidence rule (unchanged, restated)
+## 5. The ride-17→23 iteration (FIVE stacked root causes — the r356 lane was never once functional)
+
+Every layer masked the next; each staged ride failed FAST (8-20
+minutes) with a decodeable error, which is precisely what the
+bounded-jobs-with-manifests design was for:
+
+| ride | finding | fix |
+| --- | --- | --- |
+| 17 (47709185302) | ALL TEN jobs hung at ZAP startup (the 30-second Java prefs lock retry loop — `Couldn't create user preferences directory`, `No such file or directory`); ride 16 re-read: 716 lock warnings, ZERO scan progress — **the ">6-hour scan" thesis was wrong; no ride ever started a scan** | `-e HOME=/zap/wrk` on every docker invocation (root fix #1) |
+| 18 (47714836168) | ZAP printed its usage + exit 1: the original invocation flag `-autofile` does not exist — the 16 hung rides never reached flag validation | `-autorun` (root fix #2, from ZAP's own usage text) |
+| 19 (47717092270… first dispatch) | "Unable to obtain any server URL from the definition" — FastAPI omits the `servers` field; the deprecated `addOns` job warned | the ephemeral dump declares its own server URL + the addOns job dropped (root fixes #3a/#3b) |
+| 20 | The scan RAN (amr: 4m22s) but ZAP exited 2 on unrecognized parameter names — the r356 config was never validated: `failOnWarnings`/`timeToWait`/`probe` (env), `time` (passiveScan-wait), `maxRuleTime` (activeScan) | only `failOnError` in env; `maxDuration`; `maxRuleDurationInMins` (root fix #4) |
+| 21 | All NINE active stages GREEN, the aggregate gate GREEN — but the spider always checks the context base URL and the bare host root answers 404 | the baseline context base = `/api/v1/health` (root fix #4b) |
+| 22 | The spider's health check answered **401** — decoding: the Replacer add-on reads rules from `replacer.full_list` (ReplacerParam's `ALL_RULES_KEY`); the original `add.rule(0)` config path NEVER existed — **no request ever carried the session token; rides 20–21's green stages had scanned only the UNAUTHENTICATED refusal surface** (their zero-alert reports decoded honestly) | `replacer.full_list(0).*` with `regex=false` — REQ_HEADER's add-if-absent semantics (`ExtensionReplacer.setHeader`) injects X-Session-Token on every request (root fix #5) |
+| **23** | **ALL TEN scan jobs GREEN — the first complete, uncancelled, AUTHENTICATED staged scan. The aggregate gate honestly FAILED: `High=5 Informational=9 Low=46 suppressed=0 reports=10 -> FAIL`** | none — the gate working as designed (§5 of the plan) |
+
+## 6. Ride 23's findings (the remediation register's new lane)
+
+* **[40018] SQL Injection — 4 alerts on `/api/v1/chemistry/sa-score`**
+  (flagged across the stage reports that reached it). The
+  application contains NO SQL engine (FastAPI + in-memory stores) —
+  a strong false-positive candidate (ZAP's SQLi heuristics reacting
+  to the endpoint's 422 validation responses), but per §6 of the
+  plan a suppression needs the documented justification + expiry
+  after reading the response evidence in the archived reports.
+* **[6] Path Traversal — 1 alert on
+  `/api/v1/database/preferences/<traversal-probe>`** — the
+  preferences key-value lane; the validated-key refusal surfaces need
+  the same evidence read before the verdict.
+
+The next round's lane: read the instances' request/response evidence
+from the archived artifacts, remediate what is real, suppress what is
+documented false positive (justification + expiry in
+`packaging/security/zap-suppressions.json`), and re-ride to green.
+**The workflow's failure conclusion is the severity policy operating
+correctly — never a broken pipeline.**
+
+## 7. The evidence rule (met)
 
 Phase 16's acceptance: "an uncancelled complete ZAP active scan
-produces archived reports and a severity gate; until then status
-stays NOT TESTED/BLOCKED." The staged rework is SOURCE-VERIFIED only
-(`TestZapStageArchitecture`: 10 tests — the table, the generator,
-the union gate, the workflow pins). The first staged dispatch —
-after this lands — is the executed-dimension test. The traceability
-matrix's R18 row must not leave NOT TESTED until a staged ride
-completes terminal with its artifacts archived.
+produces archived reports and a severity gate." Ride 23 delivered
+exactly that: 10/10 scan jobs terminal-green, 30 report files
+archived across 10 artifacts (JSON/HTML/MD), the coverage
+cross-check green (9 stages / every path of the 229-path contract),
+and the severity gate's honest verdict over the authenticated
+surface. R18's original complaint — "penetration test no result" —
+is resolved: the program now produces results, and the results are
+findings that enter the remediation register.

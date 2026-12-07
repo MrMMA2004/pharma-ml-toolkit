@@ -243,10 +243,43 @@ entries land with it).
 
 Honest limits: the packaged-Windows dimensions of R05/R06/R13/R22 stay
 NOT tested until the release binaries are installed (the release this
-round ships makes that verification POSSIBLE, not done); R18's staged
-rides stay NOT TESTED at the executed dimension until one completes
-terminal (the sixteen pre-rework rides re-checked cancelled this round
-via the GitHub API); the user's real inputs remain unsupplied. The
-remaining executed dimensions (R05 R06 R13 + R18's terminal staged
-ride) queue, the packaged ones now exercisable against the v1.2.296
-installers.
+round ships makes that verification POSSIBLE, not done); the user's
+real inputs remain unsupplied. The packaged dimensions are now
+exercisable against the v1.2.296 installers.
+
+## Round 437 close-out — the R18 staged pen-test program EXECUTED (the interactive session's reconciliation, rides 17–23)
+
+The R18 row advances past its NOT TESTED executed dimension — the
+program's first complete, uncancelled, AUTHENTICATED scan ran to
+terminal (ride 23): **10/10 scan jobs green** (the passive baseline +
+all nine route-family stages), 30 report files archived across 10
+artifacts, the coverage cross-check green (9 stages / every path of
+the 229-path contract), and **the severity gate honestly FAILING:
+`High=5 Informational=9 Low=46 suppressed=0 reports=10 -> FAIL`** —
+the workflow's failure conclusion is the severity policy operating
+correctly, never a broken pipeline. The findings (4× SQL Injection on
+`/api/v1/chemistry/sa-score`, 1× Path Traversal on
+`/api/v1/database/preferences/*`) enter the remediation register as
+the next round's lane: read the archived response evidence, remediate
+what is real, suppress what is a documented false positive
+(justification + expiry), re-ride to green.
+
+Getting there took the ride-17→23 iteration
+(`docs/QA/R437_PEN_TEST_CANCELLATION_FORENSICS.md` §5): FIVE stacked
+root causes in the r356 lane, every one masked by the one before it —
+(1) the ZAP JVM's startup hang without a writable `$HOME` (the true
+cause of ALL sixteen cancelled rides: no ride ever started a scan);
+(2) the invocation flag `-autofile` never existed (`-autorun`);
+(3) the ephemeral OpenAPI dump carried no `servers` URL + the
+deprecated `addOns` job; (4) the unrecognized parameter names
+(`failOnWarnings`/`timeToWait`/`probe`/`time`/`maxRuleTime` — the
+r356 config was never once validated) + the spider's context-base
+404; (5) the Replacer rules lived at `replacer.full_list` while the
+invocation wrote the never-existent `add.rule(0)` path — **no request
+had EVER carried the session token** (rides 20–21's green stages had
+scanned only the unauthenticated refusal surface, their zero-alert
+reports decoded honestly). The staged architecture is what made the
+root causes visible: bounded jobs, timestamped markers, pre-scan
+manifests, and the aggregate's completeness-first refusal. R18's
+original complaint — "penetration test no result" — is resolved: the
+program produces results, and the results are findings.
