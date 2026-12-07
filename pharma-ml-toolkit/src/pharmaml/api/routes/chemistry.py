@@ -38,11 +38,18 @@ import pandas as pd
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field, field_validator
 
+from pharmaml.application.descriptors import (
+    UseCaseCancelled,
+    fingerprint_payload,
+    frame_to_payload,
+    generate_descriptors,
+    generate_fingerprints,
+    reject_accounting,
+)
 from pharmaml.chem import descriptors as chem_descriptors
 from pharmaml.chem.csv_standardize import detect_smiles_column
 from pharmaml.chem.descriptor_catalog import (
     estimate_selection,
-    rdkit_descriptor_names,
     search_catalog,
 )
 from pharmaml.chem.sa_scoring import (
@@ -198,49 +205,92 @@ class FramesRegisterRequest(BaseModel):
         return v
 
 
-def _frame_to_payload(df: pd.DataFrame) -> dict:
-    """JSON-safe projection of the backend's DataFrame result."""
-    return {
-        "shape": list(df.shape),
-        "columns": [str(c) for c in df.columns.tolist()],
-        "rows": [
-            [None if (isinstance(v, float) and np.isnan(v)) else v
-             for v in row]
-            for row in df.itertuples(index=False)
-        ],
-        "index": [str(i) for i in df.index.tolist()],
-    }
+# ---------------------------------------------------------------------------
+# part27 Phase 4 (R441) — the SMILES featurization use case (descriptor
+# + fingerprint generation) moved to ``pharmaml.application.descriptors``
+# (the Application layer; ADR: docs/ARCHITECTURE/ADR_MODULAR_MONOLITH.md).
+# The names below are the **compatibility facades**: the job-body
+# signatures, the JobManager wiring and the public API contract are
+# unchanged.  This adapter layer translates the use case's
+# ``UseCaseCancelled`` into the Job Manager's ``CancelledJob`` and
+# builds the progress port that carries ``descriptor.progress``
+# events; auth, validation and DTO policy stay at this boundary.
+# ---------------------------------------------------------------------------
+
+#: Facades — the payload projections moved to the application layer;
+#: the aliases keep the historical import surface of this module
+#: stable for every existing importer.
+_frame_to_payload = frame_to_payload
+_reject_accounting = reject_accounting
+_fp_to_payload = fingerprint_payload
 
 
-def _reject_accounting(
-    values: list[str], kept: list[int]
-) -> list[dict]:
-    """part23 §2.1 — the honest per-row reject list for the compute
-    lane (the register lane's own contract): every dropped row carries
-    its original position, its input, and its reason — unparseable by
-    the engine's own parser (the only reject class the compute
-    endpoints produce; the register lane additionally separates
-    per-molecule computation failures)."""
-    kept_set = set(kept)
-    return [
-        {"row": i, "input": str(values[i]), "reason": "unparseable"}
-        for i in range(len(values))
-        if i not in kept_set
-    ]
+def _progress_port(manager: JobManager | None, job_id: str | None):
+    """Adapt the Job Manager into the use case's progress port.
+
+    ``None`` unless both the manager and the job id are present —
+    the exact condition the pre-migration bodies checked.
+    """
+    if manager is None or job_id is None:
+        return None
+
+    def _report(percent: int, message: str) -> None:
+        manager.report_progress(
+            job_id, percent, message, event=EventType.DESCRIPTOR_PROGRESS
+        )
+
+    return _report
 
 
-def _fp_to_payload(
-    arr: np.ndarray, invalid: list[int], rejected: list[dict] | None = None
+def _descriptors_body(
+    smiles: list[str],
+    descriptor_set: str,
+    columns: list[str] | None = None,
+    cancel_event=None,
+    job_id: str | None = None,
+    manager: JobManager | None = None,
 ) -> dict:
-    payload = {
-        "shape": list(arr.shape),
-        "dtype": str(arr.dtype),
-        "invalid_indices": invalid,
-        "matrix": arr.astype(int).tolist() if arr.size else [],
-    }
-    if rejected is not None:
-        payload["rejected"] = rejected
-    return payload
+    """Compatibility facade →
+    :func:`pharmaml.application.descriptors.generate_descriptors`.
+
+    Job body: the real backend call, cooperative between stages —
+    the orchestration lives in the application layer now.
+    """
+    try:
+        return generate_descriptors(
+            smiles,
+            descriptor_set,
+            columns,
+            cancel_event=cancel_event,
+            report_progress=_progress_port(manager, job_id),
+        )
+    except UseCaseCancelled as exc:
+        raise CancelledJob(str(exc)) from exc
+
+
+def _fingerprints_body(
+    smiles: list[str],
+    kind: str,
+    radius: int,
+    n_bits: int,
+    as_counts: bool,
+    include_chirality: bool = False,
+    cancel_event=None,
+) -> dict:
+    """Compatibility facade →
+    :func:`pharmaml.application.descriptors.generate_fingerprints`."""
+    try:
+        return generate_fingerprints(
+            smiles,
+            kind,
+            radius,
+            n_bits,
+            as_counts,
+            include_chirality,
+            cancel_event=cancel_event,
+        )
+    except UseCaseCancelled as exc:
+        raise CancelledJob(str(exc)) from exc
 
 
 #: How many values the SMILES-column gate probes before declaring a
@@ -566,79 +616,6 @@ def _frames_register_body(
         "provenance": provenance,
         "dataset": record.view(preview_rows=10),
     }
-
-
-def _descriptors_body(
-    smiles: list[str],
-    descriptor_set: str,
-    columns: list[str] | None = None,
-    cancel_event=None,
-    job_id: str | None = None,
-    manager: JobManager | None = None,
-) -> dict:
-    """Job body: the real backend call, cooperative between stages."""
-    if cancel_event is not None and cancel_event.is_set():
-        raise CancelledJob("Cancelled before descriptor stage.")
-    if (
-        manager is not None
-        and job_id is not None
-        and len(smiles) > 25
-    ):
-        manager.report_progress(
-            job_id, 50, "computing descriptors",
-            event=EventType.DESCRIPTOR_PROGRESS,
-        )
-    if cancel_event is not None and cancel_event.is_set():
-        raise CancelledJob("Cancelled between descriptor stages.")
-    # part25 Phase 3 item 18 — catalog ids -> engine names at the
-    # boundary (unknown / non-rdkit ids are typed 422s here)
-    engine_columns = rdkit_descriptor_names(columns) if columns else None
-    df = chem_descriptors.compute_descriptors(
-        smiles,
-        descriptor_set=cast(
-            "Literal['rdkit_all', 'morgan', 'mordred']", descriptor_set
-        ),
-        progress=False,
-        columns=engine_columns,
-    )
-    payload = _frame_to_payload(df)
-    # part23 §2.1 — the compute lane's own reject accounting (the
-    # frame's index carries the kept positions; the dropped rows ride
-    # as row/input/reason, the register lane's contract)
-    payload["rejected"] = _reject_accounting(
-        smiles, [int(i) for i in df.index.tolist()]
-    )
-    return payload
-
-
-def _fingerprints_body(
-    smiles: list[str],
-    kind: str,
-    radius: int,
-    n_bits: int,
-    as_counts: bool,
-    include_chirality: bool = False,
-    cancel_event=None,
-) -> dict:
-    if cancel_event is not None and cancel_event.is_set():
-        raise CancelledJob("Cancelled before fingerprint stage.")
-    arr, valid = chem_descriptors.compute_fingerprints(
-        smiles,
-        kind=cast("Literal['morgan', 'rdkit', 'atom_pair', 'avalon']", kind),
-        radius=radius,
-        n_bits=n_bits,
-        as_counts=as_counts,
-        include_chirality=include_chirality,
-    )
-    # part23 §2.1 — the HONEST invalid accounting: the engine returns
-    # the VALID indices (a pre-existing misnomer had the payload's
-    # "invalid_indices" carrying them); the true invalid list is the
-    # complement, and the per-row rejects ride alongside it
-    valid_set = {int(i) for i in valid}
-    true_invalid = [i for i in range(len(smiles)) if i not in valid_set]
-    return _fp_to_payload(
-        arr, true_invalid, _reject_accounting(smiles, [int(i) for i in valid])
-    )
 
 
 @router.get("/descriptor-catalog")

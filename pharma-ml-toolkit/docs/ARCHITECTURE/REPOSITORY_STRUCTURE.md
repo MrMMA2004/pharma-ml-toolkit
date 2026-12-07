@@ -44,6 +44,7 @@ companion deliverable; this document is the navigation layer.
 ├── PROJECT_AUDIT_PROGRESS.md   # HISTORICAL (2026-11-05; labeled, part22 Phase 6)
 └── pharma-ml-toolkit/          # ── the toolkit proper ──
     ├── src/pharmaml/           # the Python package: api/ (FastAPI routes + server),
+    │                           # application/ (the use-case layer — part27 Phase 4 ADR),
     │                           # ml/ dl/ chem/ docking/ pkpd/ md/ viz/ data/ (the science),
     │                           # studio/ (legacy-quarantined GUI internals), cli.py
     ├── frontend/               # the Studio GUI (Vite + React + TS; services/, app/, hooks/,
@@ -74,6 +75,7 @@ companion deliverable; this document is the navigation layer.
 | Path | What it is | The gate that owns it |
 | --- | --- | --- |
 | `pharma-ml-toolkit/src/pharmaml/api/` | The FastAPI app: routes/, server.py, security.py (the trusted-origin/CORS/session-token policy) | `tests/api/` (incl. `test_trusted_origins.py`, `test_ws_origin.py`, `test_penetration_security.py`) |
+| `pharma-ml-toolkit/src/pharmaml/application/` | The use-case layer (part27 Phase 4, `ADR_MODULAR_MONOLITH.md`): orchestration behind ports — never imports `pharmaml.api` | `tests/test_architecture_boundaries_r441.py` (the dependency-direction + cycle + facade guards) |
 | `pharma-ml-toolkit/src/pharmaml/{ml,dl,chem,docking,pkpd,md,viz,data}/` | The scientific engines — no GUI logic ever | the per-module suites + the scientific validation tests |
 | `pharma-ml-toolkit/frontend/` | The Studio GUI (the nine workspaces behind the StartupGate) | vitest (the component lane) + tsc + the Python drift guards in `tests/test_frontend_*.py` |
 | `pharma-ml-toolkit/src-tauri/` | The Rust host — minimal by rule (no scientific logic) | `tests/test_windows_pipeline.py` (the static pins) + the windows-release runner (the only cargo environment) |

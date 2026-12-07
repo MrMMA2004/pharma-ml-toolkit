@@ -1004,6 +1004,63 @@ own terms. The release ships at the round's terminal.
   the part27 Phases 5-17 lanes queue.
 ---
 
+## r441 addendum — 2026-12-07 (part27 Phase 4 lands: the Modular Monolith ADR + the representative use-case migration; the NO-RELEASE rule stands, the tree ships at v1.2.296)
+
+- **CI at the r440 terminal verified first**: run 47799307237 (CI) +
+  47799306591 (Push), both completed/success at `500f11d8` — the
+  round's first poll per the honest-ledger pattern.
+- **The fresh architecture measurement** (no stale claims — the new
+  `tools/architecture_metrics.py`, output committed as
+  `docs/QA/R441_ARCHITECTURE_MEASUREMENTS.json`): 353 modules / 980
+  internal edges over `src/pharmaml`; **0 module-scope cycles / 0
+  forbidden-direction edges** (the domain engines import nothing
+  from the API layer today — the target direction is enforceable
+  repo-wide from day one); 184 sanctioned function-local lazy edges;
+  the route-complexity table (dl.py 2,334 lines / 12 endpoints the
+  largest) and the 24-name duplicate-helper queue recorded.
+- **The ADR** (`docs/ARCHITECTURE/ADR_MODULAR_MONOLITH.md`): the
+  four boundaries — API adapters / Application use cases (new
+  `pharmaml.application`) / Domain engines / Infrastructure (still
+  resident under `pharmaml.api`, extraction queued) — with the one
+  direction api → application → domain enforced over every import
+  including lazy ones; ports-not-frameworks; cycle prevention
+  (module-scope acyclic, lazy imports the sanctioned breaker);
+  facade-stable one-use-case-at-a-time migrations; typed client +
+  OpenAPI contract parity; legacy-runtime exclusion.
+- **The representative migration (end-to-end with parity)**: the
+  SMILES featurization use case — `generate_descriptors` /
+  `generate_fingerprints` + the payload projections — moved verbatim
+  from `api/routes/chemistry.py` (1,263 → 1,240 lines) into
+  `pharmaml/application/descriptors.py` behind compatibility facades
+  with identical signatures; the managed-job contract preserved
+  (`UseCaseCancelled` → `CancelledJob` at the adapter, the
+  >25-batch 50%-progress policy intact); **the OpenAPI schema
+  byte-identical** —
+  no re-export, the contract-drift gate green at the migrated tree.
+- **The guard** `tests/test_architecture_boundaries_r441.py` (11
+  tests, riding the a-c chunk leg): the two direction rules, Tarjan
+  cycle detection, the migrated lane's exact dependency set, facade
+  stability, the cancellation translation, endpoint↔use-case payload
+  parity (sync mode, the mixed valid/invalid batch), and the
+  committed-measurement freshness check — **fail-first proven both
+  ways** (an injected `pharmaml.api.jobs` import + a loadable
+  `_cycle_a ↔ _cycle_b` pair → 4 tests red with the violation named;
+  clean tree 11/11). The chemistry parity suites (compute-rejects /
+  catalog / contracts / sa-score): 36 green.
+- **No microservice, no new process, no new dependency, no public
+  contract change** — the incremental monolith stays monolithic.
+- **Honest limits**: the register lanes (`standardize`,
+  `frames/register`, `feature-frames/register`) are the next queued
+  migrations (same pattern), then the other route families, then the
+  infrastructure extraction (jobs/stores out of `pharmaml.api`);
+  `ml/catalog.py` (9,121 lines) is a data table — no move claimed;
+  the React page-split leg rides the Phase 5+ workflow-shell work;
+  signing BLOCKED; the installed-app dimensions of R05/R06/R13/R22
+  NOT TESTED until a real Windows machine; F-356-02 OPEN; Figma
+  editing BLOCKED (View seat, no exact source URL).
+
+---
+
 ## r440 addendum — 2026-12-07 (part27 Phase 1 lands: the machine-readable Playground/Studio parity matrix; the NO-RELEASE rule stands, the tree ships at v1.2.296)
 
 - **The recovery**: no rollback this round — the round opened with the
