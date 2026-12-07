@@ -70,3 +70,30 @@ one root-fixed, two hardened) — **the severity gate itself is NOT
 re-proven until the next authenticated staged scan terminal**, and
 until then part26's R18 lane stays PARTIAL, exactly as the honesty
 ledger requires.
+
+---
+
+## Round 439 — the ride-24 re-scan verdict (the r438 open lane closed) — appended r439 (part27 continues)
+
+The dispatched authenticated staged re-scan (penetration-test #24 =
+run 47767639461 at `b81b8a2e`, the r438 terminal commit) reached its
+own terminal 2026-12-07T07:18:17Z: every job green — the passive
+baseline, all nine active stages, and the aggregate gate — and the
+aggregate gate's own verdict line (quoted verbatim, never read off a
+bare job-success):
+
+`zap-gate: High=2 Informational=9 Low=13 suppressed=2 expired_suppressions=0 reports=10 -> PASS`
+
+The severity gate is therefore **re-proven PASS at the remediated
+tree**, closing the standing r438 caveat above and moving part26's
+R18 lane from PARTIAL to gate-proven. Residual accounting: the 2
+suppressed instances are the two evidenced false-positive entries
+(F-437b-01/F-437b-02, `uri_regex`-scoped, expiring 2027-03-07,
+`expired_suppressions=0` confirming both still live); the residual
+High=2 / Informational=9 / Low=13 population and its per-instance
+dispositions ride the archived stage reports (artifacts
+`zap-baseline`, `zap-stage-*`, `zap-aggregate-verdict` of run
+47767639461) — this register records the gate's own verdict line and
+adds no interpretation. F-356-02 (the cosmetic `branches: ain]` CI
+trigger filter) remains **OPEN** pending the owner's preference —
+unchanged.

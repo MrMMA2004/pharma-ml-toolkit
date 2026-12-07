@@ -11,6 +11,14 @@ on must pass WCAG 2.1 AA (4.5:1 body text; 3:1 the UI-component
 floor for the ring); the global focus-visible baseline and the
 reduced-motion rule must exist; the chart palette must stay the
 CVD-safe Okabe-Ito set in both themes + the .charts-cvd lane.
+
+The r439 lane (part27 REQ-15, the exact-asset unblock): the canvas
+extraction registry (canvasTokens.ts) and the CSS carrier
+(globals.css) must agree exactly — the paired data palettes and the
+semantic status roles drift in lockstep or the guard fails — and the
+provenance pin inside the audit tool (the re-uploaded asset's byte
+size + sha256) is itself guarded, so the identity can never drift
+silently.
 """
 from __future__ import annotations
 
@@ -21,6 +29,9 @@ from pathlib import Path
 
 TOOLKIT = Path(__file__).resolve().parents[1]
 GLOBALS = TOOLKIT / "frontend" / "src" / "styles" / "globals.css"
+CANVAS_TOKENS = (
+    TOOLKIT / "frontend" / "src" / "services" / "design" / "canvasTokens.ts"
+)
 AUDIT_DOC = TOOLKIT / "docs" / "QA" / "TRACKED_SVG_TOKEN_AUDIT.md"
 AUDIT_TOOL = TOOLKIT / "tools" / "audit_tracked_svgs.py"
 
@@ -207,3 +218,92 @@ def test_the_audit_tool_runs_green_from_the_suite() -> None:
         cwd=TOOLKIT,
     )
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+# ---- the r439 lane (part27 REQ-15): registry <-> carrier parity ----
+
+
+def _canvas_data_palettes() -> dict[str, list[str]]:
+    """The canvas registry's data palettes, parsed live from the TS."""
+    text = CANVAS_TOKENS.read_text(encoding="utf-8")
+    start = text.find("CANVAS_DATA_PALETTES")
+    block = text[start : text.find("} as const", start)]
+    out: dict[str, list[str]] = {}
+    for surface in ("light", "dark"):
+        m = re.search(surface + r": \[(.*?)\]", block, re.DOTALL)
+        assert m is not None, f"CANVAS_DATA_PALETTES lost its {surface} set"
+        out[surface] = [
+            h.lower() for h in re.findall(r'"(#[0-9A-Fa-f]{6})"', m.group(1))
+        ]
+    return out
+
+
+def test_canvas_data_palettes_match_the_css_carrier() -> None:
+    """The extraction registry and globals.css must carry the SAME
+    paired data palettes — the canvas's seven-color light set in :root
+    and its own brightened dark set in .dark (data never borrows the
+    action teal; the registry and the carrier drift in lockstep or
+    this fails)."""
+    palettes = _canvas_data_palettes()
+    t = _tokens()
+    for i, color in enumerate(palettes["light"], start=1):
+        assert t[":root"][f"--chart-{i}"] == color, (
+            f":root --chart-{i} drifted from canvasTokens' light set"
+        )
+    for i, color in enumerate(palettes["dark"], start=1):
+        assert t[".dark"][f"--chart-{i}"] == color, (
+            f".dark --chart-{i} drifted from canvasTokens' dark set"
+        )
+
+
+def _canvas_status_roles() -> dict[str, dict[str, dict[str, str]]]:
+    """The canvas registry's semantic status roles, parsed live."""
+    text = CANVAS_TOKENS.read_text(encoding="utf-8")
+    start = text.find("CANVAS_STATUS_ROLES")
+    block = text[start : text.find("];", start)]
+    roles: dict[str, dict[str, dict[str, str]]] = {}
+    for m in re.finditer(
+        r'role: "(\w+)",\s*'
+        r'light: \{ fg: "(#[0-9A-Fa-f]{6})", bg: "(#[0-9A-Fa-f]{6})" \},\s*'
+        r'dark: \{ fg: "(#[0-9A-Fa-f]{6})", bg: "(#[0-9A-Fa-f]{6})" \}',
+        block,
+    ):
+        role, lfg, lbg, dfg, dbg = m.groups()
+        roles[role] = {
+            "light": {"fg": lfg.lower(), "bg": lbg.lower()},
+            "dark": {"fg": dfg.lower(), "bg": dbg.lower()},
+        }
+    return roles
+
+
+def test_canvas_status_roles_match_the_css_carrier() -> None:
+    """The four semantic state roles (error/warning/success/info) must
+    agree between the extraction registry and the --status-* tokens in
+    both themes — states stay separate from data and actions."""
+    roles = _canvas_status_roles()
+    assert set(roles) == {"error", "warning", "success", "info"}
+    t = _tokens()
+    for role, pair in roles.items():
+        assert t[":root"][f"--status-{role}"] == pair["light"]["fg"], (
+            f":root --status-{role} drifted from canvasTokens"
+        )
+        assert t[":root"][f"--status-{role}-bg"] == pair["light"]["bg"], (
+            f":root --status-{role}-bg drifted from canvasTokens"
+        )
+        assert t[".dark"][f"--status-{role}"] == pair["dark"]["fg"], (
+            f".dark --status-{role} drifted from canvasTokens"
+        )
+        assert t[".dark"][f"--status-{role}-bg"] == pair["dark"]["bg"], (
+            f".dark --status-{role}-bg drifted from canvasTokens"
+        )
+
+
+def test_the_canvas_provenance_pin_is_guarded() -> None:
+    """The r439 identity pin (the exact re-uploaded asset) lives inside
+    the audit tool's source; this guard pins the pin — byte size and
+    sha256 can never drift silently."""
+    src = AUDIT_TOOL.read_text(encoding="utf-8")
+    assert (
+        "417bd670d3f86ada600a43e7cda97891e31e468da3307372607b714daeeddb4c" in src
+    ), "the canvas asset sha256 pin drifted"
+    assert "19_899_234" in src, "the canvas asset byte-size pin drifted"

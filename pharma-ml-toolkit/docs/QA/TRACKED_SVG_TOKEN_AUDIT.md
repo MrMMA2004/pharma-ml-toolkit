@@ -9,6 +9,21 @@ exists. The tokens' provenance stays documented in
 docs/QA/PART23_STAGE_D_BASELINE_AND_ACCEPTANCE.md §D.1.1. Nothing
 here guesses at a reference; the audit maps what IS tracked.
 
+## The exact asset, re-verified (r439 / REQ-15)
+
+The owner re-supplied the exact reference (`upload/Design System.svg`,
+19,899,234 B) on 2026-12-07. It is byte-identical to the part23 provenance record
+and now carries a sha256 identity pin:
+
+- bytes: `19,899,234` (pinned 19,899,234)
+- sha256: `417bd670d3f86ada600a43e7cda97891e31e468da3307372607b714daeeddb4c`
+- extraction cross-check: 49 primitive paint-count claims re-verified against the actual asset (every fill/stroke histogram count recorded in `canvasTokens.ts`)
+- histogram parity: the set of hexes actually painted on the canvas equals `CANVAS_HISTOGRAM_HEXES` exactly
+
+The asset remains untracked in the GitHub tree (the recorded
+absence above stands); this section pins its identity so any
+substitute fails the audit loudly instead of passing silently.
+
 ## frontend/public/brand-mark.svg (designed)
 
 structure: 0 gradients, 0 shadow filters, 1 paths, 0 circles, 0 text elements

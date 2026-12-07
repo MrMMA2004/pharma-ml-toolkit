@@ -2,53 +2,86 @@
 
 This document is the single reference for the product's visual
 language.  It describes what IS (the shipped token set, the Mineral
-Design System direction the part11 §10.3 migration established) and
-the rules that keep scientific output readable.  It is authored from
-the live token sources — `frontend/src/styles/globals.css` (the
-React/Tauri app), `ui/design_tokens.py` (the legacy GUI's token twin,
-kept in lockstep) — not from aspirations.
+Design System direction the part11 §10.3 migration established and
+part23 Stage D re-derived from the authoritative canvas) and the rules
+that keep scientific output readable.  It is authored from the live
+token sources — `frontend/src/styles/globals.css` (the React/Tauri
+app), `frontend/src/services/design/canvasTokens.ts` (the extraction
+registry) and `ui/design_tokens.py` (the legacy GUI's token twin, kept
+in lockstep) — not from aspirations.
 
-## 1. Color tokens
+## 0. The authoritative source and its provenance (r439 / REQ-15)
 
-### 1.1 The React/Tauri app (Tailwind v4, oklch)
+Every token value below is extracted from `upload/Design System.svg`
+— the "Mineral" canvas: 19,899,234 B, viewBox 8900×10012, vector-only,
+sha256 `417bd670d3f86ada600a43e7cda97891e31e468da3307372607b714daeeddb4c`
+(re-supplied by the owner 2026-12-07 and verified byte-identical to
+the part23 §D.1.1 record).  `tools/audit_tracked_svgs.py` re-verifies
+the exact asset against the tracked extraction whenever it is present
+— all 49 primitive paint-count claims plus the 48-hex histogram set
+parity — and fails loudly on any substitute; when it is absent (every
+CI machine), the recorded-absence branch stands.  The canvas is NOT
+tracked in the GitHub tree; the recorded absence and the identity pin
+live in `docs/QA/TRACKED_SVG_TOKEN_AUDIT.md`.
+
+The canvas documents exactly ONE full theme — 01/MINERAL (Selected,
+"evidence before decoration"), light and dark.  The 02/SPECTRAL and
+03/CATALYST cards are direction documentation (a handful of swatches,
+no semantic token set); offering them as themes would invent tokens,
+so they are not themes.  The registry keeps their extracted cards in
+`canvasTokens.ts` (`DESIGN_DIRECTIONS`) for provenance.
+
+## 1. Color tokens (hex, sampled from the canvas)
+
+### 1.1 The React/Tauri app (Tailwind v4)
 
 | Token | Light | Dark | Role |
 |---|---|---|---|
-| `--background` | `oklch(1 0 0)` | `oklch(0.145 0 0)` | canvas |
-| `--foreground` | `oklch(0.145 0 0)` | `oklch(0.985 0 0)` | primary text |
-| `--card` / `--card-foreground` | `oklch(1 0 0)` / `oklch(0.145 0 0)` | `oklch(0.205 0 0)` / `oklch(0.985 0 0)` | surface + text |
-| `--muted` / `--muted-foreground` | `oklch(0.97 0 0)` / `oklch(0.556 0 0)` | `oklch(0.269 0 0)` / `oklch(0.709 0 0)` | quiet fills / secondary text |
-| `--primary` / `--primary-foreground` | `oklch(0.596 0.145 163.225)` / `oklch(0.985 0 0)` | `oklch(0.696 0.17 162.48)` / `oklch(0.393 0.095 163.225)` | the teal action colour |
-| `--secondary` / `--accent` | `oklch(0.97 0 0)` | `oklch(0.269 0 0)` | neutral fills |
-| `--destructive` | `oklch(0.577 0.245 27.325)` | `oklch(0.704 0.191 22.216)` | errors / destructive actions |
-| `--border` / `--input` | `oklch(0.922 0 0)` | `oklch(1 0 0 / 10%)` / `oklch(1 0 0 / 15%)` | outlines |
-| `--ring` | `--primary` | `--primary` | focus ring |
+| `--background` | `#F4F7F8` (slate/25) | `#0D1B23` | canvas |
+| `--foreground` | `#14232C` (slate/950) | `#EAF0F2` (slate/50) | primary text |
+| `--card` / `--card-foreground` | `#FFFFFF` (slate/0) / `#14232C` | `#14232C` / `#EAF0F2` | surface + text |
+| `--muted` / `--muted-foreground` | `#EAF0F2` (slate/50) / `#4D6572` (slate/600) | `#1B2C35` (slate/900) / `#A9BCC6` (slate/300) | quiet fills / secondary text |
+| `--primary` / `--primary-foreground` | `#076F73` (teal/700) / `#F4F7F8` | `#79D9CF` (teal/250) / `#052A2E` | the teal action colour |
+| `--secondary` / `--secondary-foreground` | `#EAF0F2` / `#14232C` | `#1B2C35` / `#EAF0F2` | neutral fills |
+| `--accent` / `--accent-foreground` | `#E3F3F1` (teal/50) / `#06494E` (teal/900) | `#263A45` (slate/850) / `#EAF0F2` | tinted fills |
+| `--destructive` | `#B33840` (red/700) | `#E56A71`† | errors / destructive actions |
+| `--border` / `--input` | `#CCD8DE` (slate/150) / `#DCE6EB` (slate/100) | `#263A45` / `#1B2C35` | outlines |
+| `--ring` | `#076F73` | `#79D9CF` | focus ring |
 
-The Mineral direction is canonical: **teal action, neutral greys,
-no indigo/blue primaries** (the part11 rule the web console
-established; the design-research sources of §12 — Liquid Glass,
-Aceternity, etc. — are references for restraint, never wholesale
-adoptions).
+† the canvas's own dark destructive `#D24952` measures 3.69:1 on the
+dark card — below the 4.5:1 text floor — so the shipped token is the
+same-red-family `#E56A71` (5.08:1 card / 5.53:1 page / 4.55:1 muted);
+the canvas value stays recorded here as provenance.
 
-### 1.2 Status colours (the legacy GUI's semantic twin, in lockstep)
+The Mineral direction is canonical: **teal actions, cool slate
+neutrals, no indigo/blue primaries** (the part11 rule; the canvas's
+own "data ≠ actions ≠ states" separation).  Direction-card hexes
+(`#5048A5` spectral indigo, `#172F43`/`#C6E84B` catalyst) are
+documentation swatches, never UI tokens.
 
-| Status | Foreground | Soft background |
+### 1.2 The semantic STATE colours (fg on bg pairs, both themes)
+
+| Status | Light fg / bg | Dark fg / bg |
 |---|---|---|
-| error | `#B33840` | `#FCECEE` |
-| warning | `#805400` | `#FFF4DC` |
-| success | `#246C48` | `#E8F4EC` |
-| info | `#2468A0` | `#E9F2FA` |
+| error | `#B33840` / `#FCECEE` | `#FFADB1` / `#263A45` |
+| warning | `#805400` / `#FFF4DC` | `#F3CB7A` / `#263A45` |
+| success | `#246C48` / `#E8F4EC` | `#8DD6AC` / `#263A45` |
+| info | `#2468A0` / `#E9F2FA` | `#99CAEF` / `#263A45` |
 
-Contrast was tuned for the accessibility gates (v1.2.204): text
-muted ≥ 4.5:1 on canvas AND surface; disabled ≥ 3:1.
+States are separate tokens (`--status-*` and `--status-*-bg`) — they
+never borrow the data palette, and the data palette never borrows
+them.  Contrast is tuned for the accessibility gates (v1.2.204):
+body text ≥ 4.5:1 on canvas AND surface; disabled ≥ 3:1; the guards
+live in `tests/test_design_system_guards.py`.
 
 ## 2. Typography
 
-* Family: `ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
-  "Helvetica Neue", Arial, sans-serif` — the native stack (Windows
-  workstations get Segoe UI; no webfont dependency for the product's
-  core UI).
-* Monospace (`font-mono`) renders code, identifiers, model IDs, and
+* Families: **IBM Plex Sans** (UI) + **JetBrains Mono** (molecular
+  strings, identifiers, technical labels) — the canvas's own Mineral
+  pairing, bundled via `@fontsource` (OFL) and imported in
+  `main.tsx`; the system stacks cover only the offline fallback
+  window before the woff2 assets resolve.
+* `font-mono` renders code, identifiers, model IDs, SMILES and
   scientific result summaries verbatim.
 * Scale: Tailwind's default type scale; body text `text-sm` (14px),
   card descriptions `text-xs`, numeric tables `text-xs`–`text-sm`,
@@ -58,19 +91,22 @@ muted ≥ 4.5:1 on canvas AND surface; disabled ≥ 3:1.
 ## 3. Spacing
 
 The 4px base grid (Tailwind's spacing scale): intra-card gaps
-`gap-2`/`gap-3`, control rows `gap-3`, section spacing `mt-8`,
-card padding `p-4`–`p-6`.  Cards never mix paddings within one
-stage; lane stacks use `space-y-6`.
+`gap-2`/`gap-3`, control rows `gap-3`, section spacing `mt-8`, card
+padding `p-4`–`p-6`.  Cards never mix paddings within one stage; lane
+stacks use `space-y-6`.  The canvas's Mineral card: "compact 36 px
+controls; 1 px rules" — dense scientific work is the design target,
+not a compromise.
 
 ## 4. Border radii
 
-`--radius: 0.625rem` (10px); derived `--radius-sm = radius − 4px`,
-`--radius-md = radius − 2px`, `--radius-lg = radius`.  Controls take
-`--radius-md`, cards `--radius-lg`, chips `rounded` (4px).
+`--radius: 0.375rem` (the canvas's "6 px corners"); derived
+`--radius-sm = radius − 4px`, `--radius-md = radius − 2px`,
+`--radius-lg = radius`.  Controls take `--radius-md`, cards
+`--radius-lg`, chips `rounded` (4px).
 
 ## 5. Shadows and surface hierarchy
 
-Three levels, all in oklch/neutral — the app is flat-by-default:
+Three levels, all neutral — the app is flat-by-default:
 
 1. **canvas** (`--background`);
 2. **card** (`--card`, the workspace surface, 1px `--border`);
@@ -81,24 +117,36 @@ Three levels, all in oklch/neutral — the app is flat-by-default:
 
 Both themes share the same token names (§1.1); the `.dark` class on
 the root flips them.  First paint respects `prefers-color-scheme`;
-the host toggle is instant (no flash).  Plotly charts re-theme live
-through the `PlotlyFigure` MutationObserver on the same class
+the host toggle is instant (no flash).  The settings panel offers
+Light / Dark / System plus the density switch.  Plotly charts re-theme
+live through the `PlotlyFigure` MutationObserver on the same class
 attribute — charts never carry stale theme colours.
 
-## 7. Chart palette
+## 7. Chart palettes (data ≠ actions)
 
-| Slot | Light | Dark |
-|---|---|---|
-| `--chart-1` | teal `oklch(0.596 0.145 163.225)` | bright teal `oklch(0.696 0.17 162.48)` |
-| `--chart-2` | amber `oklch(0.769 0.188 70.08)` | amber |
-| `--chart-3` | red `oklch(0.645 0.246 16.439)` | red |
-| `--chart-4` | cyan `oklch(0.704 0.14 182.503)` | cyan |
-| `--chart-5` | purple `oklch(0.553 0.016 285.938)` | purple |
+The canvas's own `chart/*` family — SEVEN data colors per surface,
+with the dark surface carrying its OWN brightened set, not a reuse
+(the part23 five-color pin's `#5048A5` was 02/SPECTRAL's indigo
+swatch, not a data color — corrected in part26 R08):
 
-The **colorblind-safe override** (`.charts-cvd`, Okabe-Ito: blue
-`#0072b2`, orange `#e69f00`, green `#009e73`, purple `#cc79a7`, sky
-`#56b4e9`) wins in both themes by source order — a settings toggle,
-never a silent replacement.
+| Slot | Light | Dark | Canvas name |
+|---|---|---|---|
+| `--chart-1` | `#0072B2` | `#69BDE8` | chart/blue (Okabe-Ito blue) |
+| `--chart-2` | `#D55E00` | `#F49A6A` | chart/orange (vermillion) |
+| `--chart-3` | `#009E73` | `#63D3AC` | chart/green (bluish green) |
+| `--chart-4` | `#CC79A7` | `#E4A6CF` | chart/purple (reddish purple) |
+| `--chart-5` | `#E69F00` | `#F0CC68` | chart/yellow |
+| `--chart-6` | `#56B4E9` | `#56B4E9` | chart/sky (shared — CVD-safe on both) |
+| `--chart-7` | `#444444` | `#E1E7EB` | chart/ink (text-adjacent data) |
+
+The settings picker offers exactly the two palettes the canvas
+documents: the **canvas paired set** (default; follows the theme) and
+the classic **five-color Okabe-Ito lane** (`.charts-cvd` — the same
+five hexes on both surfaces: blue `#0072B2`, orange `#E69F00`, green
+`#009E73`, purple `#CC79A7`, sky `#56B4E9`; plus yellow-dark/ink
+carried so six/seven-trace charts stay distinct).  Nothing else is
+invented; data traces never borrow the action teal, and the guard
+pins registry ↔ carrier parity (`test_design_system_guards.py`).
 
 ## 8. Motion principles
 
@@ -127,7 +175,8 @@ unbounded.
 * Errors surface through `role="alert"` paragraphs; status text is
   text (colour never the only signal).
 * Focus rings (`--ring`) never removed; keyboard order follows DOM
-  order.
+  order; the global `*:focus-visible` baseline backstops anything
+  that forgot its own ring.
 * Contrast gates: body text ≥ 4.5:1, large text/UI ≥ 3:1 (the
   v1.2.204 tuning, §1.2).
 
@@ -144,8 +193,9 @@ unbounded.
 4. **Never fabricated**: synthetic/demo results carry their labels
    wherever they render; degenerate statistical answers (`n/a`, null
    metrics) print as their own states, never as 0.
-5. **Colourblind lane**: the Okabe-Ito override is one toggle away
-   and theme-stable.
+5. **Colourblind lane**: the canvas paired set is CVD-safe by design
+   and the classic Okabe-Ito lane is one toggle away, both
+   theme-stable.
 6. **Export parity**: PNG/SVG/PDF exports come from the same figure
    the screen shows.
 

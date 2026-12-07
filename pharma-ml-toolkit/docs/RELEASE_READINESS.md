@@ -971,3 +971,35 @@ own terms. The release ships at the round's terminal.
   `upload/Design System.svg`; the part27 Phases 5-17 lanes queue
   (the register's open-lane table).
 
+---
+
+## r439 addendum — 2026-12-07 (part27 continues: the REQ-15 exact-asset unblock + the ride-24 gate verdict; the NO-RELEASE rule stands, the tree ships at v1.2.296)
+
+- **The recovery**: the sixteenth sandbox rollback (the same
+  round-186 `.git` anchor) recovered per the runbook — the PAT
+  re-established disk-only, `origin` re-added, the fetch + mixed-reset
+  reconciliation at `79e06233` (the r438 counter commit), no
+  `arena/*` refs, the venv re-pinned by the canonical repair, the dev
+  server serving.
+- **The ride-24 verdict (the r438 open lane closed)**: run
+  47767639461 at `b81b8a2e` — the aggregate gate's own line
+  `zap-gate: High=2 Informational=9 Low=13 suppressed=2
+  expired_suppressions=0 reports=10 -> PASS`; part26's R18 lane moves
+  PARTIAL → gate-proven at the remediated tree (the register's Round
+  439 section quotes the line verbatim).
+- **REQ-15 unblocked and completed at the verification layer**: the
+  owner re-supplied the exact `upload/Design System.svg`
+  (19,899,234 B, byte-identical to the part23 record) — the identity
+  now pinned (sha256 `417bd670…db4c`) and verified against the
+  tracked extraction (49/49 primitive paint-counts + the 48-hex
+  histogram parity) by `tools/audit_tracked_svgs.py` whenever the
+  asset is present, failing loudly on any substitute; the
+  registry↔carrier parity guards added; `DESIGN.md` trued to the live
+  carriers with the §0 provenance section. Figma editing stays
+  BLOCKED (View seat, no exact source URL — Phase 7's own
+  conditionality).
+- **Honest limits**: signing BLOCKED (the owner certificate stays
+  external); the installed-app dimensions of R05/R06/R13/R22 stay NOT
+  TESTED until reproduced on a real Windows machine; F-356-02 OPEN;
+  the part27 Phases 5-17 lanes queue.
+

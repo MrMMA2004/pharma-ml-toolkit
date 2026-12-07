@@ -1,0 +1,729 @@
+
+PHARMAML STUDIO
+Round 438Engineering & UI ModernizationMaster Implementation Prompt
+GitHub-verified baseline • Figma-aware design workflow • English execution prompt
+BASELINE
+main @ 5a28cfe6dc265ef95f6c7ffffa8d64d3e728e5e9Source version 1.2.296 • Latest release v1.2.296 • 7 December 2026
+Prepared from the supplied requirements file and a live repository review.This document is an execution specification; it does not claim that code changes have already been applied.
+
+1. Executive brief and verified baseline
+This master prompt directs a coding agent to audit, complete, and improve PharmaML Studio without losing existing scientific functionality or duplicating features that are already implemented. Work must be evidence-driven, incremental, test-first, and compatible with the offline Windows desktop product.
+Baseline item
+Verified state at review
+Action implied
+Repository HEAD
+Round 437b close-out; commit 5a28cfe6dc265ef95f6c7ffffa8d64d3e728e5e9 on main.
+Start from this exact tree; re-fetch before editing.
+Release
+v1.2.296 published with EXE, MSI, manifest, SBOM, and SHA256SUMS.
+Do not bump or re-ship until release gates and policy are satisfied.
+Latest push CI
+CI run 47725566473 completed successfully.
+Re-run required gates after each implementation batch.
+Penetration test
+Round 437b staged authenticated scan completed: 10/10 scan jobs green, 30 reports archived, coverage checked over the 229-path contract; severity gate FAILS with High=5, Info=9, Low=46.
+Security remediation is an open P1 lane; never call the scan PASS merely because jobs completed.
+Workspace ordering
+Current registry places Bacteriology & AMR immediately before Visualization; all ten workspace IDs are stable.
+Preserve IDs and the verified order; add regression tests.
+Legacy Playground
+The current tree has no active root playground.py. It was retired in Round 304; the final file is recoverable from Git history at 3d64ad86^ (nested path pharma-ml-toolkit/playground.py).
+Use Git history for parity archaeology; do not resurrect the Tk GUI.
+Legacy Studio
+The PySide6 launcher is quarantined under pharma-ml-toolkit/legacy/studio.py; legacy UI pages are unsupported/maintenance-only.
+Do not restore it as the supported application or add Qt to the shipped runtime.
+Existing feature parity evidence
+R433_PLAYGROUND_PARITY_MATRIX documents 20 descriptor/fingerprint families and Top-K behavior.
+Verify the live UI against that matrix; implement only demonstrated gaps.
+Existing visualization evidence
+R436 workflow-owned visualization audit records PASS for the workflow result cards and the comparison-only generic Visualization boundary.
+Re-run live tests; do not rebuild already-working cards.
+Publication chart evidence
+R437 publication-chart gallery matrix exists with per-chart data preconditions, contracts and export parity.
+Use it as a checklist; add only missing scientifically valid charts.
+Design reference
+TRACKED_SVG_TOKEN_AUDIT says the authoritative upload/Design System.svg is not tracked in the GitHub tree.
+Do not infer missing palette/theme tokens from unrelated SVGs.
+Matplotlib style
+No paper.mplstyle file was found in the repository search.
+Evaluate whether a scoped paper style is useful; do not apply it globally.
+Figma access
+Connected Figma identity reports a View seat; no Figma design URL was found in repository search.
+Figma editing is conditional on editor permission and the exact source file URL.
+
+Important status reconciliation: FINAL_AUDIT_SUMMARY.md is a Round 406 snapshot; COMPREHENSIVE_CURRENT_STATE_AUDIT.md is a Round 344 snapshot; PROJECT_STATUS.md declares itself historical (Round 307); the security remediation register still identifies itself as a Round 356 deliverable. These are historical evidence, not the current source of truth. Preserve them as history, but publish a new, commit-pinned current-state report and append the Round 437b security findings to the remediation register.
+2. Repository boundaries and non-negotiable constraints
+The repository contains three distinct application surfaces. Do not conflate them:
+Surface
+Location
+Scope
+Scientific toolkit + FastAPI backend
+pharma-ml-toolkit/src/pharmaml/
+Scientific engines, API, persistent state, jobs and artifact services.
+Supported desktop Studio
+pharma-ml-toolkit/frontend/ + pharma-ml-toolkit/src-tauri/
+React/Vite/TypeScript GUI hosted by Tauri 2; Python backend sidecar.
+Root web console
+root src/, package.json, prisma/, public/
+Separate Next.js dashboard; modify only when a requirement explicitly targets it.
+
+Keep the supported product Python + FastAPI + React/TypeScript + Vite + Tauri 2/Rust. Do not migrate to WinUI, C#, PySide6 or a browser-hosted cloud service.
+Preserve offline-first behavior, local storage, EXE/MSI packaging, secure loopback APIs, current sidecar lifecycle, typed OpenAPI contracts and user-data retention policies.
+Prefer an incremental Modular Monolith over Microservices. Do not add Redis, Kafka, Celery or a distributed service topology without a measured requirement and an approved architecture decision record (ADR).
+Never delete or rewrite historical audit evidence. Mark stale files as HISTORICAL/SUPERSEDED and add a new current report.
+Never claim a feature, security scan, GPU path, Windows desktop behavior or Figma change is complete without direct executed evidence.
+Keep GUI language English by default; add Persian as an optional locale, not as the only or hard-coded language.
+No fabricated scientific outputs, performance values, chart points, GPU support, temperature measurements, breakpoints or model metrics.
+Work on a feature branch or isolated Git worktree. No force-push, history rewrite, destructive cleanup, release deletion or version bump without explicit authorization.
+3. Existing evidence to reuse — do not duplicate blindly
+Existing source
+What it already records
+Required treatment
+docs/QA/R433_PLAYGROUND_PARITY_MATRIX.md
+20 feature families, fixed widths, engine mappings, 3D shape (ETKDG/MMFF), RISM-KH, Mordred and fold-aware Top-K.
+Validate UI visibility, controls, error behavior, estimates and artifact outputs against every row.
+docs/QA/WORKFLOW_OWNED_VISUALIZATION_AUDIT_R436.md
+Workflow-owned results and charts for Datasets, ML, DL, Generative, Docking, PK/PD, MD and AMR; comparison-only Visualization requires two distinct workflow IDs.
+Re-run the relevant tests and confirm current provenance ownership and refresh-after-success.
+docs/QA/PUBLICATION_CHART_GALLERY_MATRIX_R437.md
+Publication-style chart families, availability preconditions, data contracts, axis conventions and export parity.
+Do not add duplicates; find only unsupported or broken families.
+docs/QA/PKPD_CHART_CONTRACT.md
+PK/PD axes, units, exact time grids, population percentiles, sensitivity tornado semantics and test probe.
+Use the Stage-4 probe and signed-elasticity rules to audit any wrong PK/PD chart.
+docs/DESIGN.md
+Mineral identity, semantic tokens, light/dark theme behavior, chart palette and Okabe-Ito colorblind override.
+Extend the existing token system; do not introduce a competing theme system.
+docs/QA/TRACKED_SVG_TOKEN_AUDIT.md
+The original upload/Design System.svg is untracked; currently tracked SVGs include brand-mark.svg, favicon.svg, github-hero.svg and a program output.
+Obtain the exact reference SVG before claiming complete theme/palette parity.
+AGENTS.md + scripts/skill_router.py
+Mandatory skill-selection workflow, two application scopes and current routing table.
+Extend these in tests when Superpowers skills are imported.
+
+4. Numbered requirement register
+ID
+Requirement
+Detailed intent
+REQ-01
+Re-audit previous rounds
+Reconcile main HEAD, release tag, Actions, worklog, current code and stale QA reports. Report PASS/PARTIAL/FAIL/BLOCKED/NOT TESTED.
+REQ-02
+Security findings
+Investigate the 5 High, 9 Info and 46 Low alerts from the authenticated Round 437b ZAP run; remediate real findings and evidence-based suppressions only.
+REQ-03
+Legacy feature parity
+Compare historical playground.py, studio.py and related legacy modules/tests with the supported React/Tauri GUI; recover only missing, still-valid capabilities.
+REQ-04
+Superpowers skills
+Import all 15 upstream Superpowers skills under skills/superpowers with MIT attribution, a pinned upstream commit, checksums, router integration and tests.
+REQ-05
+Modular Monolith
+Introduce/reinforce clean Domain, Application/Use Case, API and Infrastructure boundaries incrementally.
+REQ-06
+Shared workflow structure
+Give every workflow a coherent input → validate → process → configure → run → results/visualizations → export → history lifecycle while retaining domain-specific steps.
+REQ-07
+Workflow ordering
+Keep stable IDs and place Bacteriology & AMR immediately before Visualization; do not reorder again without a new reason.
+REQ-08
+Workflow titles and navigation
+Increase workflow title prominence; revise every section/stage title to be precise; provide an accessible title menu with hover, focus and click behavior.
+REQ-09
+Workflow introductions
+Add an original, approximately five-line introduction in each workflow, written from beginner to advanced without plagiarism.
+REQ-10
+Cross-workflow search
+Add global search for workflow sections/subsections, with direct navigation to the selected destination.
+REQ-11
+Persian localization
+Add Persian as an optional locale with true RTL layout, locale persistence and translation coverage; keep English default.
+REQ-12
+Plot point interaction
+Hover on Actual-vs-Predicted points shows only Actual and Predicted; click opens a compact non-fullscreen detail surface with SMILES, 2D structure and associated row/run data.
+REQ-13
+Performance Monitoring
+Rename Resource Monitor to Performance Monitoring; show the text label beside the icon; include supported temperature sensors and honest unavailable states.
+REQ-14
+Settings label
+Show the Settings text label beside its icon; preserve accessible naming and compact responsive behavior.
+REQ-15
+SVG themes and chart palettes
+Extract only tokens from the exact Design System.svg once available; integrate each supported theme and chart palette into the existing tokens/settings system.
+REQ-16
+Paper plotting style
+Evaluate plt.style.use("paper.mplstyle") for scientific Matplotlib figures; create and scope a style file only if visual and scientific review supports it.
+REQ-17
+Descriptor/Fingerprint coverage
+Expose all supported descriptor/fingerprint families, including 2D, 3D, Mordred, shape and RISM where dependencies permit.
+REQ-18
+Exact feature configuration
+Let the user choose exact families/subsets and each supported bit size/radius/count/chirality/conformer option; hide controls that a family does not support.
+REQ-19
+User-controlled Top-K
+After generation, select the user-specified number of top features using leakage-safe supervised selection or clearly-labelled unsupervised selection.
+REQ-20
+ML parallel stability
+Fix real n_jobs>1 worker termination on Windows and frozen builds; retain safe fallback, clear diagnostics and memory-aware concurrency.
+REQ-21
+CPU/GPU selection
+Expose CPU/GPU only for algorithms with verified hardware support; detect runtime capability and report unsupported combinations.
+REQ-22
+ML/DL diagnostics
+Verify SHAP/explainability and publication-chart catalogues; add only missing chart families and preserve data-contract correctness.
+REQ-23
+Semi-supervised regression
+Support regression with partially labelled data under the correct semi-supervised terminology; do not mislabel ordinary supervised regression as unsupervised.
+REQ-24
+Docking MOL2
+Accept MOL2 input with validated parsing, atom/bond semantics, provenance and error reporting.
+REQ-25
+Docking engine diagnostics
+Expose Vina non-zero exit status, stdout/stderr, engine version, failed stage and validated temporary-file evidence.
+REQ-26
+Meeko receptor preparation
+Expose optional bad-residue handling, default off, with explicit deleted-residue report and safe preservation of original receptor.
+REQ-27
+Docking Grid Box
+Support automatic grid-box estimation and a 3D view with visible molecular bonds, faint grid points and vivid box edges.
+REQ-28
+Docking post-analysis
+Generate the requested docking summary/comparison chart using real affinity/pose/interactions data; verify the exact reference image before attempting a visual match.
+REQ-29
+Molecular Dynamics import
+Provide functional file import for supported topology/trajectory/series formats, validation, provenance and preview.
+REQ-30
+PK/PD Stage-4 charts
+Audit and correct every Stage-4 chart against the PKPD chart contract and live engine output; especially signed sensitivity tornado semantics.
+REQ-31
+Bacteriology & AMR import
+Support validated isolate, AST, genome and surveillance imports with documented supported formats and license/provenance checks.
+REQ-32
+AMR visualization
+Provide domain-appropriate antibiogram, MIC, resistance, genomic and surveillance figures inside the AMR workflow.
+REQ-33
+Workflow-owned visualization
+Every computation displays its own result summary, warnings, parameters, provenance, charts and export actions directly below/adjacent to the producing section.
+REQ-34
+Comparison-only Visualization
+Generic Visualization compares artifacts from at least two distinct workflow IDs; reject single-workflow comparisons with a clear explanation.
+REQ-35
+Publication chart families
+Verify a suitable set of research-paper chart types per workflow using real data and explicit availability assumptions.
+REQ-36
+Export save dialog
+All export buttons must produce files and invoke a native save dialog or supported destination picker; preserve digest/size verification.
+REQ-37
+Bulk deletion
+Allow multi-select deletion of datasets and Dataset/Analysis Results with dependency preview, confirmation, transaction safety and audit records.
+REQ-38
+Uninstaller data policy
+Offer an explicit remove-user-data option during uninstall; default to preserving data; clearly enumerate affected locations and never delete external paths.
+REQ-39
+Fullscreen startup
+Launch maximized/fullscreen according to the agreed Windows window policy, with ordinary restore/minimize controls and no kiosk lock.
+REQ-40
+Scientific packaging fixes
+Carry forward SA_Score Contrib data packaging, Meeko preparation and other previously reported runtime defects if they remain reproducible.
+REQ-41
+Windows release verification
+Run CI, frozen-sidecar, EXE/MSI, clean-machine install/uninstall/upgrade and owner desktop acceptance; keep real GPU and desktop-only checks honest.
+REQ-42
+Documentation and traceability
+Update current architecture, capability, security, feature-parity and QA reports with commit-pinned evidence; preserve historical reports.
+
+5. Global execution instructions — paste this section into the coding agent
+You are the principal engineer responsible for the next PharmaML Studio engineering campaign. Execute every applicable requirement in this document individually and in the phase order below. Do not replace implementation with a plan, checklist, mockup or claim of completion. The deliverable is working, tested source code plus evidence. The only acceptable partial result is an explicitly documented blocker with its cause, evidence and next required capability.
+Begin with a read-only audit. Verify the current origin/main SHA, clean/dirty worktree, latest release/tag, version carriers, latest successful/failed/cancelled Actions runs, artifact manifests, install-smoke evidence and newest worklog entry. Do not trust an old report as current merely because it exists.
+Keep the root Next.js web console separate from the desktop application under pharma-ml-toolkit/. Every edit must state its intended application scope.
+Use the repository skill router before engineering work: python scripts/skill_router.py "<task description>". Read every selected SKILL.md completely. Record actual skills used in the round worklog and commit message.
+Use Superpowers as a development method: clarify requirements, produce an approved design/spec, write a detailed plan, perform TDD, debug root causes systematically, use subagents only for separable tasks, request review, and verify before completion. Do not skip tests or fake a green result.
+Work in a dedicated branch/worktree. Make small, reviewable commits. Keep each phase buildable and testable. Do not mix unrelated refactors with scientific behavior changes.
+Before each implementation batch, identify existing engines, endpoints, frontend services, UI consumers, schemas, tests, docs, and packaging hooks. Reuse existing code where it is correct. Add a feature only if a verified gap exists.
+Never resurrect the retired Tk/PySide6 GUI or its application architecture. Use legacy source and Git history as a feature reference only. The supported GUI remains React + TypeScript + Vite inside Tauri 2.
+No silent fallback to a different scientific algorithm, no invented breakpoints, no false GPU capability, no placeholder charts and no silent deletion of user data.
+Every new computation must have a reproducible Run record, validated input schema, resource profile, job lifecycle, structured error, output artifact registration and workflow-owned visualization where applicable.
+All exports must be real files with known MIME type, size and SHA-256. A digest verification message is not a successful export unless the destination file exists and its digest matches.
+All status claims must use PASS, PARTIAL, FAIL, BLOCKED, NOT TESTED or NOT APPLICABLE, with the exact evidence and run/commit ID.
+For scientific/clinical-adjacent features, maintain research/education boundaries. Predictions are not laboratory AST results, diagnosis or treatment advice.
+6. Target architecture and design rules
+6.1 Architecture decision
+Adopt an incremental Modular Monolith with explicit dependency direction. Do not create microservices. Preserve the current local process boundary: Tauri host → React frontend → authenticated FastAPI sidecar → scientific package and local infrastructure.
+Tauri 2 / Rust host
+  - native window lifecycle, OS dialogs, sidecar supervisor, scoped IPC
+        |
+React + TypeScript presentation layer
+  - app shell, workflow pages, reusable stages, charts, forms, localization
+        | typed REST + WebSocket
+FastAPI adapter layer
+  - auth/origin checks, request validation, DTO mapping, thin routes
+        |
+Application / Use Case layer
+  - train model, compute features, dock ligands, analyze trajectory, interpret AST
+        |
+Scientific Domain layer
+  - ML / DL / chemistry / docking / PKPD / MD / AMR / visualization
+        |
+Infrastructure layer
+  - ComputeScheduler, JobManager, EventBus, SQLite repositories,
+    FileVault, ArtifactStore, telemetry, import/export
+6.2 Recommended logical package boundaries
+pharma-ml-toolkit/src/pharmaml/
+  domain/                 # stable scientific concepts and validation rules
+  application/            # use cases and orchestration
+  infrastructure/         # persistence, compute, files, artifacts, telemetry
+  api/                    # thin FastAPI routes, schemas and dependencies
+  ml/ dl/ chem/ docking/ pkpd/ md/ amr/ viz/ data/  # domain engines
+  workflow/ capabilities/ # workflow contracts and capability registries
+This is a target logical map, not a bulk file-move command. First establish import boundaries and service contracts; migrate one module at a time behind compatibility facades. Preserve current public Python APIs, REST paths, WebSocket events and generated OpenAPI TypeScript clients unless a versioned migration is justified.
+6.3 Shared platform services
+Service
+Required responsibility
+WorkflowDefinition / CapabilityRegistry
+Stable workflow ID, stage metadata, input/output schemas, dependencies, supported algorithms, compute profile, artifact types, visualization declarations and cancellation support.
+ComputeScheduler
+Global CPU/GPU/RAM/VRAM admission, per-job and global concurrency, BLAS/OpenMP/native thread caps, anti-oversubscription, queue fairness, resource reservations and audit trail.
+JobLifecycle
+One state machine for submit, validate, queue, run, progress, cancel, retry, terminal status, restart recovery and result registration.
+Repository/Storage layer
+Dataset, Run, Model, Artifact and Trajectory repositories; schema-versioned SQLite migrations; FileVault and content-addressed artifacts.
+EventBus
+Typed progress/status/result events with bounded buffering, reconnection semantics and no secret-bearing logs.
+Artifact service
+Single registration/download/export contract, provenance, SHA-256, byte count, MIME type and native save-location selection.
+Telemetry
+Separate host vs backend-process metrics; optional CPU/GPU temperature providers and explicit capability/unavailable states.
+
+6.4 Shared workflow contract
+Every workflow uses the same interaction grammar while retaining scientific stages appropriate to its domain:
+Workflow header and introduction
+  -> Data/Input selection and preview
+  -> Validation / quality checks
+  -> Processing / feature preparation (where relevant)
+  -> Method, parameters and compute-device configuration
+  -> Execute / progress / cancel / retry
+  -> Immediate result summary + domain-specific figures and tables
+  -> Export / artifact registration / digest verification
+  -> Run history / reproducibility / lineage
+Do not force meaningless generic stages into workflows. A workflow is independent when a user can provide valid inputs, perform the complete domain process, inspect results, visualize them and export outputs without visiting an unrelated workflow. Common UI components may be reused; scientific stage sequences must not be copied blindly from Bacteriology & AMR.
+6.5 Architecture governance
+Add import-boundary tests: Domain must not import FastAPI, React, Tauri or storage adapters.
+Add dependency-cycle checks and enforce a dependency graph that points inward toward the domain.
+Keep API schemas explicit and generated OpenAPI types in parity with the live FastAPI schema.
+Keep one typed frontend client per service domain; prohibit ad-hoc raw fetch calls from page components.
+Pin Job lifecycle transitions and artifact provenance in tests.
+Add architecture smoke checks for packaging boundaries, optional dependencies, no legacy GUI imports in the shipped backend and no skills bundled into the end-user installer.
+Publish ADRs for decisions affecting process isolation, persistence, plugin loading, GPU support, i18n or schema changes.
+7. Phased implementation plan
+PHASE 0 — Recovery, baseline and audit evidence
+Purpose. Create a reproducible description of the exact source state before changing it.
+Required work
+Fetch origin/main and verify HEAD against 5a28cfe6dc265ef95f6c7ffffa8d64d3e728e5e9; if main has advanced, record the new SHA and re-run this baseline.
+Check branch/worktree cleanliness, tags, current VERSION carriers, latest Release assets, RELEASE_MANIFEST.json, SHA256SUMS.txt and SBOM parity.
+Inspect latest GitHub Actions runs, including CI, Windows Release, install-smoke and staged penetration tests. Capture run IDs, conclusion, timestamps and artifacts.
+Read the newest worklog entry and the latest round-specific reports. Label Round 406, 344, 307 and 356 documents as historical where appropriate; do not rewrite their historical conclusions.
+Re-run scripts/skill_router.py for the full campaign description. Inventory the actual skill paths and confirm every named SKILL.md exists before referring to it.
+Create a current baseline report with a source-to-evidence map and a defect/gap register. Every item must identify file/module, user-visible symptom, test coverage, severity and status.
+Exit / acceptance gate
+Baseline records exact commit, version, tag, workflow run IDs and repository scopes.
+No source code has been modified in this phase.
+Every existing finding is classified as verified current, historical, fixed, partially fixed, blocked or not reproduced.
+Recommended skills: repo-scan, codebase-onboarding, living-docs-governance, verification-loop, using-superpowers, writing-plans, using-git-worktrees
+PHASE 1 — Legacy Playground/Studio archaeology and parity migration
+Purpose. Recover valid capabilities from historical GUI code without restoring obsolete desktop architecture.
+Required work
+Inspect Git history, not the current filesystem alone. The final retired playground is documented at commit 3d64ad86^, path pharma-ml-toolkit/playground.py; use git log --follow and git show for relevant revisions.
+Inspect pharma-ml-toolkit/legacy/studio.py, legacy/ui/, legacy/tests_ui/ and their migration/retirement documentation. Identify which files are launcher-only, which contain working algorithms, and which are quarantined tests.
+Read R433_PLAYGROUND_PARITY_MATRIX.md first. It records the 20 feature families and modern feature-frame route. Verify the current UI exposes each supported family and exact controls; do not assume backend presence equals GUI parity.
+Build a machine-readable parity matrix with columns: legacy feature, historical source/commit, underlying engine, current backend API, current React workflow, tests, status, scientific validity, migration decision.
+Compare old workflows, tabs, descriptor options, feature selectors, models, validation, plots, exports, dialogs, suggested inputs, resource controls and parameter defaults. Search adjacent helpers and tests, not only the two launchers.
+Classify each item: already present; missing but valid; superseded by a safer method; deprecated/unsafe; duplicate; not applicable. Implement only missing valid features.
+Keep the retired roots absent: no root playground.py, no root studio.py, no revived PySide6 launch target, no shipped Qt dependency. Extend retirement tests if needed.
+Exit / acceptance gate
+Every recovered feature has a row in the parity matrix with source evidence and a final disposition.
+Every genuinely missing feature is implemented in the current React/Tauri GUI and connected to its real backend engine.
+Legacy-retirement and package-boundary tests continue to pass; old source is not copied wholesale.
+Recommended skills: repo-scan, codebase-onboarding, living-docs-governance, mle-workflow, python-patterns, python-testing, react-patterns, react-testing, verification-loop, systematic-debugging, test-driven-development
+PHASE 2 — Penetration-test finding triage and remediation
+Purpose. Convert the Round 437b authenticated ZAP output into verified fixes and a genuinely passing security gate.
+Required work
+Retrieve the complete 30 archived JSON/HTML/Markdown reports from the Round 437b ride-23 artifacts. Verify that reports correspond to the authenticated session-token surface and full 229-path coverage.
+Investigate all 5 High alerts, especially four SQL Injection alerts on /api/v1/chemistry/sa-score and one Path Traversal alert on /api/v1/database/preferences/*; also triage all 9 Informational and 46 Low findings.
+For each alert, examine exact request, response, evidence, parameter, status code, encoding, route handler and reproduction. Do not classify as false positive merely because the application uses in-memory stores or validation errors.
+If a finding is real, implement the smallest secure root fix and add a fail-first test. If it is false positive, document evidence, why exploitation is impossible, test proof, plugin ID, matching expression, owner and expiry.
+Use only packaging/security/zap-suppressions.json for justified, narrowly scoped, expiry-bearing suppressions. No broad plugin or URL suppressions. Expired suppressions must fail closed.
+Re-run the authenticated staged scan (not passive baseline only), verify every scan stage produced reports and the coverage cross-check still covers every OpenAPI path.
+Update SECURITY_REMEDIATION_REGISTER.md with new Round 437b rows and append an evidence-based current verdict. Preserve the older Round 356 section as historical.
+Exit / acceptance gate
+All true High/Critical vulnerabilities are fixed and regression-pinned.
+All false-positive suppressions are narrowly scoped, evidenced and expire; no unresolved unexplained High/Critical remains.
+Authenticated scan coverage and all stage reports are complete; the aggregate severity gate passes under its policy.
+If any genuine finding remains, status is FAIL/PARTIAL, not PASS; include reproduction, exploitability and remediation owner.
+Recommended skills: security-review, python-testing, fastapi-patterns, api-design, tdd-workflow, verification-loop, systematic-debugging, verification-before-completion, requesting-code-review
+PHASE 3 — Import the Superpowers skills framework into the project
+Purpose. Add the upstream development-methodology skills as versioned project assets and connect them to the existing router.
+Required work
+Use the upstream repository https://github.com/obra/superpowers. The reviewed upstream main commit is 22f0b463e7a5e579904dd6211a520321035526f7 (Superpowers v7.0.2 commit) and repository metadata identifies the license as MIT. Re-fetch the upstream commit before import.
+Import the 15 upstream skill directories verbatim under skills/superpowers/: brainstorming, diagnosing-superpowers, dispatching-parallel-agents, executing-plans, finishing-a-development-branch, receiving-code-review, requesting-code-review, subagent-driven-development, systematic-debugging, test-driven-development, using-git-worktrees, using-superpowers, verification-before-completion, writing-plans and writing-skills.
+Include upstream LICENSE and README/attribution. Record upstream URL, pinned commit, import date, skill name, upstream path, local path and per-file SHA-256 in a deterministic manifest.
+Update AGENTS.md and scripts/skill_router.py so task lanes recommend only relevant Superpowers skills alongside the existing ECC/project skills. Do not replace or overwrite skills/ecc/, project skills, or the 26 curated .agents/skills copies.
+Preserve Windows compatibility and the no-symlink rule. Do not import unrelated shell scripts, plugin installers or runtime dependencies unless explicitly approved; skills are developer-time assets and must not enter the end-user EXE/MSI.
+Add tests for imported skill inventory, checksum parity, manifest regeneration, attribution, router output and no accidental duplication.
+Exit / acceptance gate
+All 15 expected skill folders and SKILL.md files exist under skills/superpowers.
+Every imported file matches the pinned upstream commit and has a verified hash.
+AGENTS.md and router selection output show the correct skills for each task lane.
+Existing ECC manifest, current project skills and routing tests remain green; no skill is silently overwritten.
+Recommended skills: skill-creator, writing-skills, repo-scan, living-docs-governance, python-patterns, python-testing, using-superpowers, writing-plans, verification-before-completion
+PHASE 4 — Modular Monolith architecture and ADRs
+Purpose. Reduce coupling and make the scientific toolkit, workflow engine, APIs and infrastructure independently testable.
+Required work
+Re-measure current large files, import graph, cycles, duplicate responsibilities and route complexity. Do not reuse stale file-size claims from older rounds.
+Create an ADR for incremental Modular Monolith boundaries: Domain, Application/Use Cases, API adapters and Infrastructure. Keep scientific algorithms in the domain engines and orchestration in Application services.
+Move no large file tree in one pass. Start with one use case (for example descriptor generation or docking); retain stable imports and API contracts through compatibility facades.
+Split oversized React pages into workflow coordinators, stage components, shared controls, hooks, service clients, typed schemas and result cards. The page coordinator should compose, not contain all business logic.
+Split oversized API routes into thin request/response adapters and use-case functions. Keep auth, origin and validation policy at the API boundary.
+Extract repository interfaces for datasets, runs, models, trajectories and artifacts only where current storage responsibilities are demonstrably mixed. Keep SQLite and FileVault; make migrations explicit and reversible.
+Add architecture rules for dependency direction, cycle prevention, typed client usage, API contract parity and legacy-runtime exclusion.
+Exit / acceptance gate
+An ADR and current dependency graph are committed.
+At least one representative use case is migrated end-to-end with parity tests and no public-contract regression.
+No microservices or unnecessary infrastructure is introduced.
+Architecture tests fail on forbidden imports/cycles and pass on the target structure.
+Recommended skills: architecture-decision-records, repo-scan, codebase-onboarding, python-patterns, fastapi-patterns, api-design, react-patterns, react-performance, tdd-workflow, verification-loop
+PHASE 5 — Shared workflow framework and navigation architecture
+Purpose. Give every workflow a consistent and self-contained user experience without flattening scientific differences.
+Required work
+Define a WorkflowDefinition contract containing stable ID, display name, summary, stage list, stage schemas, required inputs, supported algorithms, dependencies, compute profile, artifacts, visualizations, cancellation and persistence capability.
+Implement a common workflow shell: workflow title, original five-line introduction, accessible section menu, step navigation, input/data area, validation, processing, configuration, execution, inline results, export and run history.
+Keep each workflow complete and independent. Do not require a user to switch to Datasets or Visualization for a domain-specific step that belongs inside the originating workflow.
+Preserve the current 10 Workspace IDs and the order: Introduction, Datasets, Machine Learning, Deep Learning, Generative AI, Molecular Docking, PK/PD, Molecular Dynamics Analysis, Bacteriology & AMR, Visualization.
+Keep Bacteriology & AMR immediately before Visualization. Add a registry-order test and verify navigation, deep links, search results and saved workspace state remain stable.
+Increase workflow header typography consistently; revise every stage heading so it names the actual scientific task rather than generic words such as “Process” or “Results”. Preserve concise navigation labels and use explanatory subtitles where useful.
+On workflow title hover, focus or click, provide a section/subsection menu with direct navigation. Hover must not be the only interaction; support keyboard focus, Escape, touch and screen readers.
+Add global subsection search across all workflows. Search title, description and keywords; show workflow + subsection context; route to the exact section; handle empty/no-result states.
+Add an original approximately five-line introduction to every workflow, progressive from beginner concepts to advanced use. Write independently, avoid copied documentation and include relevant limitations.
+Exit / acceptance gate
+All ten workflows conform to the shared structural contract and preserve their domain-specific sequence.
+All workflow labels and stage titles are reviewed against actual behavior.
+Hover/focus/click navigation and global section search pass keyboard, touch and accessibility tests.
+Workspace order/IDs are pinned; Bacteriology & AMR remains immediately before Visualization.
+Recommended skills: react-patterns, react-testing, react-performance, frontend-a11y, api-design, verification-loop, brainstorming, writing-plans, test-driven-development
+PHASE 6 — English/Persian localization and right-to-left layout
+Purpose. Introduce a genuine optional Persian UI while preserving English as the default and maintaining scientific clarity.
+Required work
+Audit the current localization approach and installed packages before selecting or adding a library. Avoid home-grown translation state scattered through components.
+Extract visible UI strings from all workflows, stage menus, dialogs, validation errors, tables, chart labels, settings, Performance Monitoring and exports into versioned locale resources.
+Keep English default. Add Persian as an explicitly selectable optional locale and persist the choice in the existing settings store.
+Implement document-level lang/dir, RTL-aware layouts, mirrored navigation where appropriate, logical CSS properties, bidirectional scientific expressions and correct mixed Latin/SMILES/chemical notation.
+Use correct Persian typography, numerals and date formatting where appropriate, but preserve machine-readable raw values, units, identifiers, SMILES, file extensions and scientific symbols.
+Ensure tables, Plotly charts, menus, tooltips, keyboard shortcuts, modals and export reports remain usable in both directions. Never translate code, chemical identifiers or external standard names inconsistently.
+Add per-locale completeness checks and visual/browser tests across all workflows.
+Exit / acceptance gate
+English and Persian can be switched at runtime and survive application restart.
+All user-visible controls and errors are translated; no accidental mixed-language UI remains except appropriate scientific identifiers.
+RTL layout has no horizontal clipping, broken navigation, reversed chemical notation or inaccessible controls.
+Recommended skills: react-patterns, react-testing, frontend-a11y, living-docs-governance, verification-loop, figma-generate-design
+PHASE 7 — Design system, SVG tokens, chart palettes and Figma-assisted UI
+Purpose. Unify themes and visual language using the actual design reference and existing Mineral tokens.
+Required work
+Read docs/DESIGN.md and docs/QA/TRACKED_SVG_TOKEN_AUDIT.md. The referenced upload/Design System.svg is not tracked. Search current attached/project files for that exact asset; if unavailable, record the blocker and request the exact source rather than treating github-hero.svg as a substitute.
+When the exact SVG is available, parse all theme names, semantic colors, chart palettes, font families, spacing, radii, shadows, icon style and component patterns. Produce a source-to-token mapping with evidence and visual swatches.
+Extend the existing settings/theme tokens and Plotly theme observer. Preserve Light/Dark/System and the existing explicit Okabe-Ito colorblind override. Add every verified SVG palette/theme as a selectable option, not as an unlabelled override.
+Ensure each palette is colorblind-aware, contrast-tested and consistent in light and dark modes. Do not encode meaning by color alone. Add chart series differentiation for more than five categories without relying only on hues.
+Use the existing design system and components before creating new ones. Keep spacing, typography, surfaces, focus rings, reduced motion and responsive rules consistent.
+Figma is conditional: the connected account currently reports a View seat and no design URL was found in the repository. Do not attempt edits or create duplicate files without an Editor seat and exact source file URL.
+When Figma editing access is granted, use Figma to inspect the existing design system and prototype the workflow shell, workflow title menu, global subsection search, Persian RTL layout, Performance Monitoring panel, point-detail modal and representative ML/Docking/AMR stages. Reuse current library components and variables; do not create an isolated second design system.
+For Figma tasks, load the appropriate plugin skills first: figma-use; figma-generate-design for visible UI changes; figma-generate-library for reusable libraries; figma-use-figjam for architecture/process boards; figma-spec for a formal design/PRD spec. If access remains read-only, complete code-side work and mark the Figma edit as BLOCKED, not done.
+Exit / acceptance gate
+The exact SVG source is obtained and its palette/theme set is mapped, or the missing input is explicitly BLOCKED.
+All selectable themes and chart palettes persist through settings and pass contrast/colorblind checks.
+Light/Dark/System and CVD behavior remain stable in Plotly and Matplotlib outputs.
+Any Figma deliverable has a known file URL, editor permission, component/token reuse and screenshot evidence; otherwise no false Figma-completion claim.
+Recommended skills: charts, react-patterns, react-testing, frontend-a11y, figma-use, figma-generate-design, figma-generate-library, figma-use-figjam, figma-spec, verification-loop
+PHASE 8 — ComputeScheduler, parallel ML stability and device selection
+Purpose. Provide controlled and diagnosable CPU/GPU execution across compatible algorithms, including Windows multiprocessing.
+Required work
+Inspect the current JobManager, _resolve_parallelism, threadpoolctl limits, joblib backend choices, estimator constructors, nested parallel settings, process-spawn entrypoints and packaged PyInstaller runtime.
+Reproduce the reported TerminatedWorkerError with a real representative dataset and n_jobs values greater than one on Windows. Capture worker stderr/faulthandler, exit code, RAM/commit usage, thread count, native-library versions and the exact estimator/pipeline.
+Check nested parallelism (outer joblib × estimator n_jobs × BLAS/OpenMP × XGBoost/LightGBM/CatBoost pools). Define one effective concurrency budget and make internal thread caps explicit.
+Use memory-aware admission: estimate dataset/model copies, bound concurrent workers, avoid pickling/copying large matrices unnecessarily, and refuse or clamp only with a visible advisory. Preserve algorithmic semantics and random seeds.
+Test Windows spawn behavior and frozen application worker bootstrapping (multiprocessing freeze support, executable path, worker importability, temporary directory and cleanup). Do not assume Linux-only success proves packaged Windows correctness.
+Implement a fallback that preserves the original error chain and tells the user the actual reason. Sequential fallback must be explicit or offered after failure; never report success from a different configuration without recording it.
+Add CPU/GPU selector only where the actual selected algorithm and installed build support the chosen device. Use capability metadata, runtime detection, device memory and a clear disabled reason for unsupported options.
+For boosting models, verify the specific XGBoost/LightGBM/CatBoost version/build and parameter spelling; do not infer GPU from package presence. Vina/CPU-only tools must not show a fake GPU switch.
+Centralize global job slots, per-job workers, RAM/VRAM budgets, native thread caps, cancellation and telemetry in ComputeScheduler. Prevent two heavy workflows from overcommitting the laptop simultaneously.
+Re-detect machine capabilities at runtime. Previous user hardware notes (Windows 10, eight-core-class CPU, 32 GB RAM, Quadro T2000 Max-Q 4 GB) are context only, not a hard-coded capability claim.
+Exit / acceptance gate
+Windows real-estimator tests cover n_jobs=1, 2, 4 and a resource-safe upper bound on representative ML pipelines.
+Frozen Windows backend test runs multiprocessing without worker termination, orphan workers or leaked temporary files.
+Parallel and sequential paths produce consistent outputs under controlled seeds within estimator-appropriate tolerances.
+CPU/GPU UI only offers verified supported combinations; actual device and resource use are recorded in run metadata.
+Recommended skills: mle-workflow, python-patterns, python-testing, pytorch-patterns, benchmark-methodology, systematic-debugging, test-driven-development, verification-before-completion, windows-desktop-e2e
+PHASE 9 — Complete descriptor/fingerprint generation and Top-K selection
+Purpose. Expose the full scientifically supported chemistry feature engine in the current GUI with precise per-family controls.
+Required work
+Use R433_PLAYGROUND_PARITY_MATRIX.md as the starting contract and re-check the live FEATURE_FAMILIES, _FAMILY_BITS, FeatureConfig, descriptor catalog, estimates and feature-frame registration route.
+Expose the full supported family inventory: RDKit descriptors; Atom-pair counts; ECFP; ECFP3; Avalon counts; RDKit fingerprint; Morgan full; Morgan scaffold; MACCS; FCFP bits; FCFP counts; topological torsion bits; topological torsion counts; RDKit path counts; Pattern; Layered; E-State; ERG; 3D shape; 3D-RISM-KH; and the supported Mordred 2D descriptors.
+Allow exact family selection and, where supported by the real engine, per-family bit size, radius, count/binary mode, chirality, conformer count and descriptor subset. Do not show a parameter as editable if the engine does not consume it.
+Use family-aware control schemas. Do not present one global radius/bits field as if it affects all families. Explain fixed-width families and family-specific defaults.
+For 3D shape, validate conformer generation, ETKDG/MMFF availability, convergence/failure counts and expensive runtime. For RISM-KH, detect optional dependency availability and report the engine’s honest dependency state.
+Estimate output column count, memory and runtime before execution. Show the selected family, planned width, actual columns, skipped/failure reasons and final artifact summary.
+After calculation, offer Top-K selection with user-entered K. Supervised ranking must be fitted inside training folds only; use the existing FoldAwareTopK where suitable. Unsupervised selectors must be clearly labelled variance/redundancy or another actual unsupervised method.
+Persist feature configuration and selected feature names with the derived dataset/model run for reproducibility. Keep bit names stable and exportable.
+Exit / acceptance gate
+Every R433 family has a GUI selection/control path or a documented honest unsupported state due to dependency/engine constraints.
+Exact parameter behavior is proven by API/unit tests; unsupported parameters are not silently accepted.
+Feature count and schema match the engine output; Top-K count equals the user’s choice subject to valid available columns.
+Leakage tests prove supervised feature ranking is fitted within folds only.
+Recommended skills: mle-workflow, python-patterns, python-testing, react-patterns, react-testing, benchmark-methodology, charts, verification-loop
+PHASE 10 — Machine Learning and Deep Learning scientific UX
+Purpose. Complete real ML/DL workflow diagnostics, explainability, prediction inspection and semi-supervised regression.
+Required work
+Audit each current ML/DL model family, feature preparation, splitting, cross-validation, evaluation, calibration, applicability domain, explainability and export against the capability matrix and current GUI.
+Verify SHAP global importance bar, beeswarm, dependence/interaction views where supported, and the existing ML/DL publication-chart catalogue. Add a chart only if a real data source and meaningful method exist.
+For Actual-vs-Predicted scatter plots, restrict the hover tooltip to the two requested values only: Actual and Predicted. Do not expose row IDs, SMILES, residual or other fields in hover.
+On point click, open a compact modal or side sheet (not fullscreen) showing stable row/sample identity, SMILES, RDKit-generated 2D structure when available, actual/predicted values, residual/error, units, target, relevant descriptors, model/run IDs and input provenance. Handle absent SMILES/structure with an explicit unavailable state.
+Keep point selection keyboard-accessible and provide a textual alternative to molecular drawings. Ensure modal focus, escape, scroll and screen-reader labels work.
+Implement/verify semi-supervised regression for partially labelled continuous targets. Clearly separate it from unsupervised clustering, ordinary supervised regression and self-training/pseudo-labelling methods.
+Add validation for label masks, data leakage, group/scaffold/time splits when appropriate, pseudo-label confidence/thresholds, holdout integrity and calibration. Never use held-out test labels for pseudo-label generation.
+Expose CPU/GPU selection based on real model support; record device, library versions, fallback and VRAM use. Keep the CPU path valid.
+Ensure every model run produces full result metrics, per-class/per-target support, confusion/ROC/PR/calibration or regression diagnostics as applicable, learning curves, residual analysis and exportable model/run lineage.
+Exit / acceptance gate
+ML/DL model families pass real backend and UI integration tests.
+Actual-vs-Predicted hover contains exactly Actual and Predicted; point click opens the compact detail surface with SMILES and a 2D structure when derivable.
+SHAP and other explainability figures use the trained run’s data and are omitted with an honest explanation if unsupported.
+Semi-supervised regression is scientifically distinct and leakage-tested.
+Recommended skills: mle-workflow, pytorch-patterns, ai-regression-testing, benchmark-methodology, python-testing, react-patterns, react-testing, frontend-a11y, charts, test-driven-development
+PHASE 11 — Molecular Docking input, execution and post-analysis
+Purpose. Make docking failures diagnosable and complete the ligand, receptor, grid-box and results workflow.
+Required work
+Add MOL2 to the supported ligand import formats. Validate atom/bond tables, aromaticity, charges, stereochemistry, residue names, coordinates and conversion provenance. Preserve the uploaded source file.
+Reproduce the reported Vina exit status 1 from a real fixture or supplied structure. Capture return code, stdout, stderr, Vina version, resolved executable path, command arguments (redacted), failed stage, receptor/ligand file sizes and whether expected output files exist.
+Never display only Python CalledProcessError. Translate it into a structured DockingExecutionError with a concise user message plus an expandable diagnostic report.
+Check receptor preparation, ligand preparation, PDBQT validity, box bounds, atom typing, permissions, timeout and Windows process invocation separately. Distinguish invalid scientific input from missing engine or OS failure.
+Add optional Meeko bad-residue handling (allow_bad_res / auto-remove) with default OFF. Show exact removed residue IDs (for example A:972) and alternate-location handling; keep original receptor unchanged and preserve a prepared copy.
+Add automatic binding-site/Grid Box detection using the selected reference ligand or validated binding-site definition. Explain the method and confidence; allow manual editing and exact numeric override.
+Improve GridBoxViewer: render molecular bonds, not only atom point clouds; use faint/translucent grid points; use high-contrast vivid box edges; maintain receptor-coordinate alignment; keep visibility toggles and numeric controls synchronized with the serialized request.
+After a successful run, show pose affinity, best pose, score distribution, ligand/control comparison when present, interaction/residue summaries and pose-quality warnings. Use real returned pose data.
+Generate the requested post-docking chart resembling the previously supplied reference image only after locating that exact image. If the image is not available in the active files, do not claim an exact match; use the current chart gallery and report the reference as missing.
+Keep docking compute-device controls capability-driven. Do not expose GPU for Vina unless the configured docking engine demonstrably supports it.
+Exit / acceptance gate
+MOL2 fixture import is validated end-to-end and retains source provenance.
+Vina failure shows structured diagnostics and no false-success artifact.
+Meeko bad-residue option is opt-in and reports every removed residue.
+Grid box auto-detection is reproducible and editable; 3D view passes interaction/visual regression checks.
+Post-docking plots are built from real pose/affinity data and export correctly.
+Recommended skills: python-patterns, python-testing, fastapi-patterns, react-patterns, react-testing, security-review, windows-desktop-e2e, charts, systematic-debugging, test-driven-development
+PHASE 12 — Molecular Dynamics Analysis input and workflow completeness
+Purpose. Ensure MD trajectory/topology import is accessible, validated and connected to workflow-owned analysis results.
+Required work
+Audit the existing trajectory upload endpoints and current MD file-import UI first; previous audits report trajectory loading already exists, so extend only missing formats or broken user paths.
+Support the formats the installed engines actually parse (for example PDB/GRO topology and XTC/TRR/DCD trajectory or XVG series where supported). Do not claim unsupported readers.
+Provide file picker, drag/drop, multi-file pairing (topology + trajectory), preview, file size/format checks, atom-count and frame/time metadata, unit handling and clear error messages.
+Use secure upload limits, archive/path traversal protections and safe temporary-file cleanup. Preserve originals and hash every input.
+After each calculation show the relevant RMSD, RMSF, radius of gyration, hydrogen-bond, RDF, dihedral, PCA, PLIF/CV and other supported results immediately in the MD workflow with provenance and export.
+Exit / acceptance gate
+Real topology/trajectory fixtures import from the GUI into the same validated backend lane.
+Invalid/mismatched topology and trajectory files fail with actionable details and no partial corrupted records.
+Each MD analysis result is visible within MD and linked to its Run ID and source files.
+Recommended skills: python-patterns, python-testing, fastapi-patterns, react-patterns, react-testing, charts, verification-loop
+PHASE 13 — PK/PD scientific chart and model correctness
+Purpose. Correct Stage-4 plots by enforcing exact numerical contracts rather than styling alone.
+Required work
+Read docs/QA/PKPD_CHART_CONTRACT.md and run tools/pkpd_stage4_probe.py against the real API. Trace each raw response field into the plotted series.
+For sensitivity tornado, plot signed elasticity on X and parameter on Y; show the zero baseline; sort by absolute effect while retaining sign; label dimensionless units. Do not replace signed values by absolute values.
+For concentration-time plots, use the backend response’s own time grid, correct units (h, mg/L or stated model units), exact series lengths and sorted coordinate pairs. Do not use the UI request array or row indices.
+For population curves, use the backend mean/p5/p95 values and distinct legends. For PD, label concentration and effect units correctly. Missing/non-finite data must not be converted to zero.
+Add or repair Stage-4 visual tests with known-answer arrays and a real-engine integration probe. Compare axis, sign, sort, series and export payload to the source response.
+Exit / acceptance gate
+PK/PD chart-contract API tests, Python guards and vitest suites pass.
+Stage-4 sensitivity chart matches the engine values exactly with expected signed ranking and zero reference line.
+All chart axis units and legends match PK/PD_CHART_CONTRACT.md.
+Recommended skills: python-patterns, python-testing, fastapi-patterns, react-testing, charts, benchmark-methodology, verification-before-completion
+PHASE 14 — Bacteriology & AMR workflow input and visualization
+Purpose. Complete the AMR workflow as an independent research/laboratory data-analysis workspace.
+Required work
+Use skills/microbiology-amr/SKILL.md and docs/ARCHITECTURE/AMR_WORKSPACE_ADR.md as the scientific contract. Preserve the research/education-only boundary; no diagnosis, prescription or dosing recommendations.
+Add/verify accessible file loading for isolates, raw AST/MIC/zone tables, metadata, supported FASTA/GenBank/assemblies and surveillance datasets. Clearly label unsupported FASTQ unless a validated pipeline exists.
+Validate schema, organism/taxonomy, antibiotic, method, units, censoring, duplicated isolates, required metadata and file safety; preserve raw AST observations immutably.
+Keep breakpoint providers/versioning separate (EUCAST, CLSI, FDA). No cross-standard fallback; EUCAST I semantics remain “Susceptible, Increased Exposure”. No invented values or unlicensed breakpoint/database bundles.
+Keep phenotype AST distinct from genotypic resistance predictions. Genotype alone cannot produce a definitive phenotype; absence of a detected gene does not mean susceptible.
+Add/verify AMR charts using the current publication chart gallery and AmrFiguresCard: antibiograms with denominator/first-isolate policy/Wilson CI, MIC distribution, S/I/R distribution, resistance mechanism/organism distribution, trend/surveillance and genomic summaries only when source data support them.
+Use safe, transparent import provenance, license metadata, small-cell suppression and no incidence claims without population/time denominators.
+Exit / acceptance gate
+AMR imports work through the actual GUI and validated APIs with real sample files.
+Raw AST values remain immutable and separate from interpreted results.
+AMR charts show denominator, method, provider/version and source cohort where applicable.
+All required AMR skill scientific tests and API tests pass; no clinical-use claim appears.
+Recommended skills: microbiology-amr, python-patterns, python-testing, fastapi-patterns, api-design, mle-workflow, ai-regression-testing, benchmark-methodology, react-patterns, react-testing, frontend-a11y, security-review, charts, verification-loop
+PHASE 15 — Workflow-owned visualizations and comparison-only Visualization
+Purpose. Enforce clear ownership of every calculation output and reserve the generic Visualization workspace for cross-workflow comparison.
+Required work
+Re-audit docs/QA/WORKFLOW_OWNED_VISUALIZATION_AUDIT_R436.md against current source and current tests. It records PASS; treat this as a baseline to verify, not a reason to rebuild.
+Every computation must render a result card adjacent to or immediately below the producing stage: summary, values/table, applicable charts, warnings, parameters, run ID, provenance, artifact ID, export and refresh/re-run action.
+After a successful new calculation, refresh the correct workflow-owned card. Support multiple run history entries and keep previous results identifiable.
+All figure registrations must include provenance.workflow and provenance.run_id (or the approved equivalent); do not silently register an owned plot as unowned.
+Generic Visualization must operate as a comparison workspace only: require artifacts from at least two distinct workflow IDs; show artifact/source IDs, Run IDs, metrics, units, kind and compatibility verdict.
+Reject single-workflow comparisons and explain that single-workflow analysis belongs to the source workflow. Never imply metric comparability for different chart kinds or incompatible units.
+Keep AMR and other domain visuals inside their own workflows. Use Visualization only for cross-workflow comparisons.
+Exit / acceptance gate
+Every calculation result is visible and downloadable in its owner workflow.
+All owned artifacts carry workflow/run provenance and are absent from the generic unowned gallery.
+Two-distinct-workflow comparison rule is enforced by frontend and backend tests.
+R436 visualization audit remains green or all discovered regressions are corrected and documented.
+Recommended skills: react-patterns, react-testing, python-testing, api-design, charts, frontend-a11y, verification-loop, test-driven-development
+PHASE 16 — Export, datasets/results lifecycle and uninstall policy
+Purpose. Make exports dependable and provide safe batch data management.
+Required work
+Audit all export buttons and output paths. For each, follow the path from GUI click to API/host save dialog, artifact fetch, bytes, digest and final destination.
+Use a native save dialog or supported Tauri destination picker. Respect extension/MIME type, default filename, overwrite confirmation, cancellation and path permissions.
+After writing, verify the saved file exists, byte count matches and SHA-256 matches. A UI message such as “digest verified” is insufficient without successful destination write and read-back verification.
+Add a unified artifact/export service for CSV, JSON, XLSX, PDF, PNG, SVG, TIFF, JPEG and scientific source files only where each artifact type supports that format.
+Add multi-select bulk deletion for datasets and Dataset/Analysis Results. Before confirmation, show selected names/counts, dependent artifacts/models/runs and whether deletion is reversible.
+Use a transaction or recoverable tombstone strategy; do not leave orphaned blobs or delete an artifact still referenced by an immutable run unless policy explicitly permits it.
+Add a clear uninstall option to remove user data. Default to keeping data; enumerate database, FileVault, cache and user-selected locations; require explicit confirmation; never delete external arbitrary paths.
+Add install/uninstall/upgrade tests verifying preservation when “keep data” is selected and complete scoped removal when “remove data” is selected.
+Exit / acceptance gate
+Every export action saves a usable file to the selected location and passes a digest round-trip test.
+Bulk deletion has confirmation, dependency handling, rollback/error behavior and audit evidence.
+Uninstaller defaults to preserving data; explicit remove-data path is tested for NSIS and MSI without deleting unrelated folders.
+Recommended skills: python-patterns, python-testing, fastapi-patterns, react-patterns, react-testing, rust-patterns, rust-testing, windows-desktop-e2e, generating-python-installer, security-review, verification-loop
+PHASE 17 — Application shell, Performance Monitoring and startup behavior
+Purpose. Improve desktop usability and resource visibility without making unsupported hardware claims.
+Required work
+Rename Resource Monitor to Performance Monitoring across panel title, settings, menus, aria labels, documentation and tests. Show the text label next to its header icon; do the same for Settings.
+Keep host metrics distinct from backend process metrics. Display CPU, memory, process, disk, queue, GPU/VRAM and supported temperatures with explicit source and update timestamp.
+Add CPU and GPU temperature only when a valid sensor provider is available. If Windows does not expose a sensor, show “Not available” and explain why; never estimate or invent a number. GPU temperature can use a verified provider if compatible; avoid installing privileged drivers silently.
+Preserve low polling overhead, no polling when hidden, safe fallback and honest null values. Add warning thresholds only when based on known hardware/vendor data and clearly label them.
+On launch, open the main application maximized/fullscreen as requested, but retain standard OS window behavior (restore, minimize, close); no kiosk/always-on-top lock.
+Ensure the default startup workspace remains Introduction unless a persisted user preference is an approved current behavior; do not unexpectedly bypass startup/security gates.
+Exit / acceptance gate
+All header icons have visible and accessible text labels.
+Performance Monitoring provides real values with source/timestamp or an explicit unavailable state.
+Window starts maximized on supported Windows environments and remains restorable/resizable.
+No sensor polling or window behavior regresses startup, memory or accessibility tests.
+Recommended skills: react-patterns, react-testing, frontend-a11y, python-patterns, python-testing, rust-patterns, rust-testing, windows-desktop-e2e, verification-loop
+PHASE 18 — Cross-cutting validation, Windows packaging, docs and release
+Purpose. Prove the integrated product works as source, frozen backend and installed EXE/MSI.
+Required work
+Run focused unit tests first, then API integration, frontend component tests, typecheck/lint, OpenAPI contract drift, architecture tests, notebook/scientific checks and packaging validation.
+Run browser E2E for every workflow: upload/input, validation, compute, progress, cancellation, repeat calculation, result rendering, visualization, export and history.
+Run the Windows Release workflow and inspect every step: Python freeze, sidecar handshake/health/auth/shutdown, React build, Rust/Tauri compile, NSIS EXE, WiX MSI, WebView2 offline bundle, manifest, checksums and SBOM.
+Run clean-machine install smoke for both EXE and MSI: install, launch, backend handshake, workflow smoke, save/export, uninstall, reinstall, upgrade and user-data retention/removal choice.
+Retest the security scan after Phase 2. A green build does not waive the security severity gate.
+Run hardware-dependent GPU and thermal checks only on suitable physical hardware. GitHub-hosted runners do not prove Quadro/CUDA behavior; keep that dimension BLOCKED until physical verification.
+Update docs/ARCHITECTURE, current QA summary, capability map, workflow matrix, parity matrix, security register, release notes, README and worklog. Preserve the older reports and mark them HISTORICAL/SUPERSEDED.
+Create a final traceability matrix mapping every REQ ID to changed files, test names, Actions run IDs, evidence artifact URLs and verdict. Identify remaining manual checks with an owner and exact reproduction steps.
+Exit / acceptance gate
+All code/test/contract/package gates pass at one terminal commit; latest CI and release workflow statuses are verified from GitHub.
+EXE and MSI are both built and tested against the same commit/version/manifest.
+Security severity gate passes or the release remains blocked/partial by explicit policy.
+No unverified claim about owner desktop, GPU, sensor, offline WebView2 or signing is marked PASS.
+Final docs are current and consistent with the final commit, release and test counts.
+Recommended skills: tdd-workflow, verification-loop, e2e-testing, browser-qa, python-testing, react-testing, rust-testing, windows-desktop-e2e, deployment-patterns, generating-python-installer, security-review, living-docs-governance, requesting-code-review, finishing-a-development-branch, verification-before-completion
+8. Scientific and visual acceptance rules
+Every plot must use real output arrays/records, correct axes, units, legends, cohort counts and confidence intervals where defensible. A chart must not invent a datapoint to avoid an empty state.
+Use appropriate publication-chart types from the current R437 matrix. Choose chart form based on the scientific data and statistical assumptions, not on visual variety alone.
+Use colorblind-safe palettes and visible non-color cues (markers, line styles, labels). Maintain contrast in both light and dark modes.
+For Matplotlib-only figures, assess a project paper.mplstyle using Matplotlib style contexts. Do not let a Matplotlib rc style modify Plotly, CSS or the rest of the GUI.
+Preserve exact scientific semantics: regression and classification metrics, semi-supervised labels, Docking affinity units, MD time axes, PK/PD time/concentration units, AMR breakpoints and AST provenance.
+Any molecular 2D depiction must be generated from the actual SMILES/structure using the existing chemistry dependency; missing/invalid structures display an honest failure, not a generic molecule image.
+Every figure shown in a workflow must also be exportable in the supported formats and match the on-screen content; the generic Visualization workspace does not own individual workflow plots.
+9. Final deliverables required from the coding agent
+Current-state audit pinned to final source SHA.
+Updated defect register with severity, reproduction, owner, fix, tests and status.
+Historical Playground/Studio feature parity matrix with disposition for every discovered capability.
+Superpowers import under skills/superpowers with source commit, license, checksum manifest, router integration and tests.
+ADRs and updated architecture diagrams/documents for the modular monolith and shared workflow/compute/artifact services.
+Implemented code changes with a commit-level traceability matrix for REQ-01 through REQ-42.
+Unit, API, frontend, architecture, browser E2E, Windows packaging and security test evidence.
+Figma link and screenshots for any design work only if editor access and the exact source file are available; otherwise an explicit BLOCKED Figma note.
+Final Actions run IDs, release tag/assets and exact known limitations.
+No unresolved critical/high security issue may be hidden behind a passing CI badge.
+10. Source links and reference material
+Repository: https://github.com/MrMMA2004/pharma-ml-toolkit
+Verified Round 437b commit: https://github.com/MrMMA2004/pharma-ml-toolkit/commit/5a28cfe6dc265ef95f6c7ffffa8d64d3e728e5e9
+Latest release v1.2.296: https://github.com/MrMMA2004/pharma-ml-toolkit/releases/tag/v1.2.296
+Repository agent rules: https://github.com/MrMMA2004/pharma-ml-toolkit/blob/main/AGENTS.md
+Skill router: https://github.com/MrMMA2004/pharma-ml-toolkit/blob/main/scripts/skill_router.py
+R433 Playground parity matrix: https://github.com/MrMMA2004/pharma-ml-toolkit/blob/main/pharma-ml-toolkit/docs/QA/R433_PLAYGROUND_PARITY_MATRIX.md
+R436 workflow-owned visualization audit: https://github.com/MrMMA2004/pharma-ml-toolkit/blob/main/pharma-ml-toolkit/docs/QA/WORKFLOW_OWNED_VISUALIZATION_AUDIT_R436.md
+R437 publication chart gallery: https://github.com/MrMMA2004/pharma-ml-toolkit/blob/main/pharma-ml-toolkit/docs/QA/PUBLICATION_CHART_GALLERY_MATRIX_R437.md
+R437 penetration-test forensics: https://github.com/MrMMA2004/pharma-ml-toolkit/blob/main/pharma-ml-toolkit/docs/QA/R437_PEN_TEST_CANCELLATION_FORENSICS.md
+Security remediation register: https://github.com/MrMMA2004/pharma-ml-toolkit/blob/main/pharma-ml-toolkit/docs/QA/SECURITY_REMEDIATION_REGISTER.md
+Tracked SVG token audit: https://github.com/MrMMA2004/pharma-ml-toolkit/blob/main/pharma-ml-toolkit/docs/QA/TRACKED_SVG_TOKEN_AUDIT.md
+Design system rules: https://github.com/MrMMA2004/pharma-ml-toolkit/blob/main/pharma-ml-toolkit/docs/DESIGN.md
+PK/PD chart contract: https://github.com/MrMMA2004/pharma-ml-toolkit/blob/main/pharma-ml-toolkit/docs/QA/PKPD_CHART_CONTRACT.md
+AMR engineering skill: https://github.com/MrMMA2004/pharma-ml-toolkit/blob/main/skills/microbiology-amr/SKILL.md
+Charts skill: https://github.com/MrMMA2004/pharma-ml-toolkit/blob/main/skills/charts/SKILL.md
+Superpowers upstream repository: https://github.com/obra/superpowers
+Superpowers skills directory: https://github.com/obra/superpowers/tree/main/skills
+Superpowers pinned commit: https://github.com/obra/superpowers/commit/22f0b463e7a5e579904dd6211a520321035526f7
+Matplotlib style customization: https://matplotlib.org/stable/users/explain/customizing.html
+Figma developer documentation: https://developers.figma.com/docs/
+Tauri v2 documentation: https://v2.tauri.app/
+Meeko repository: https://github.com/forlilab/Meeko
+AutoDock Vina repository: https://github.com/ccsb-scripps/AutoDock-Vina
+11. Stop/go rules
+Decision point
+GO only when
+STOP / BLOCK when
+After Phase 0
+Exact tree, current evidence and stale-doc discrepancies are understood.
+Unknown baseline, dirty worktree, missing source evidence or untracked destructive changes.
+After Phase 1
+Legacy feature parity is mapped and only valid gaps are selected.
+A proposed change would resurrect the retired PySide6/Tk runtime or duplicate an already-complete feature.
+After Phase 2
+Authenticated security findings are triaged and severity gate meets policy.
+Any true High/Critical remains unexplained or is suppressed without evidence/expiry.
+After Phase 4
+Architecture ADR, dependency boundaries and representative migration test pass.
+Bulk rewrite, new distributed infrastructure or broken compatibility contract.
+After each workflow migration
+Input→compute→result→visualize→export→history passes in UI and API.
+A stage is a mock, a control is disconnected or the result is not reproducible.
+Before release
+All CI, Windows package, install/uninstall/upgrade and security gates have final evidence.
+Release build is green but authenticated security gate, install smoke or version/manifest parity fails.
+
+12. Closing instruction to the engineering agent
+Execute the phases sequentially, but parallelize only independent workstreams after their interfaces and acceptance criteria are defined. Keep every phase independently reviewable. The objective is not maximum file movement or maximum feature count; it is a stable, reproducible, offline-first scientific desktop application with complete workflows, precise scientific behavior, clear ownership of visualizations, trustworthy exports, secure inputs and a maintainable architecture. At the end, report what changed, what passed, what failed, what remains blocked and where each claim can be verified in GitHub. Do not state “done” for anything without evidence.
+13. Final round report template
+Complete this table at the terminal commit. Do not leave a field blank: use an exact value, a link, or NOT TESTED/BLOCKED with a reason.
+Close-out field
+Required result
+Evidence / link
+Terminal source
+Commit SHA, branch, version carriers and release tag.
+
+Security
+ZAP run, coverage, High/Medium/Low/Info counts, fixes and suppressions.
+
+Superpowers import
+15/15 skill folders, pinned upstream SHA, license and manifest checksum.
+
+Architecture
+ADRs, dependency boundary test result, migrated modules and known compatibility limits.
+
+Workflow parity
+All ten workflows, stage navigation, introductions, locale/RTL and accessibility.
+
+Scientific behavior
+Descriptor/Fingerprint parity, ML parallelism, CPU/GPU capability, Docking, MD, PK/PD and AMR tests.
+
+Visualization and export
+Workflow ownership, two-workflow comparison gate, chart contracts, file-save and digest round-trip.
+
+Desktop release
+EXE/MSI build, install/uninstall/upgrade, offline launch, data policy and physical-machine checks.
+
+Figma and design source
+Exact Figma URL + editor access and Design System.svg provenance, or explicit BLOCKED status.
+
+Requirement traceability
+REQ-01 through REQ-42 with PASS/PARTIAL/FAIL/BLOCKED/NOT TESTED and evidence.
+
+
+A successful CI run is necessary but not sufficient. The round is complete only when the code, scientific results, installed Windows behavior, security gate and final evidence set agree at the same terminal commit.
