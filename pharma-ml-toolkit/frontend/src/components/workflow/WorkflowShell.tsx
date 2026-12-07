@@ -21,8 +21,13 @@
  * error/loading/empty states").
  */
 
-import type { ReactNode } from "react";
-import { CircleAlert, CircleDashed, CircleDotDashed } from "lucide-react";
+import { useCallback, useRef, useState, type ReactNode } from "react";
+import {
+  CircleAlert,
+  CircleDashed,
+  CircleDotDashed,
+  ChevronDown,
+} from "lucide-react";
 
 /**
  * A stage registry entry — part26 §4's "domain stage registry":
@@ -98,15 +103,136 @@ export function WorkflowShell({
   const activeIndex =
     activeStageDef === null ? -1 : stages.indexOf(activeStageDef);
 
+  // part27 Phase 5 — the workflow-title section menu (r443). Hover
+  // opens it, but hover is NEVER the only interaction: keyboard focus
+  // opens it, click opens it too (the touch path — idempotent, since
+  // a tap usually fires focus before click), and Escape, a selection,
+  // focus leaving the whole disclosure, and mouse-leave all close it.
+  // The menu is the stage registry verbatim — Overview first, then
+  // every stage in display order — so direct navigation can never
+  // fork from the registry (the single-source rule the definitions
+  // parity tests pin).
+  const [sectionMenuOpen, setSectionMenuOpen] = useState(false);
+  const titleTriggerRef = useRef<HTMLButtonElement | null>(null);
+  // the programmatic refocus (Escape / selection) re-fires the trigger's
+  // onFocus synchronously — this flag keeps that refocus from reopening
+  // the menu the close just dismissed.
+  const suppressFocusOpenRef = useRef(false);
+  const closeSectionMenu = useCallback((refocusTrigger = false) => {
+    setSectionMenuOpen(false);
+    if (refocusTrigger) {
+      suppressFocusOpenRef.current = true;
+      titleTriggerRef.current?.focus();
+      suppressFocusOpenRef.current = false;
+    }
+  }, []);
+  const chooseFromMenu = useCallback(
+    (stageId: string) => {
+      onStageChange(stageId);
+      closeSectionMenu(true);
+    },
+    [onStageChange, closeSectionMenu],
+  );
+
   return (
     <div
       data-workflow={workflowId}
       className="mx-auto max-w-screen-2xl px-4 py-8 sm:px-6 lg:px-8"
     >
       <header>
-        <h1 className="text-2xl font-bold tracking-tight text-[var(--color-foreground)]">
-          {title}
-        </h1>
+        <div
+          className="relative inline-block"
+          onMouseOut={(event) => {
+            // the pointer-out close uses the relatedTarget containment
+            // check (not onMouseLeave): mouseout with a null relatedTarget
+            // (programmatic pointer moves, some touch sequences) keeps
+            // the menu open — only a real exit to an outside target
+            // closes it.
+            if (
+              event.relatedTarget !== null &&
+              !event.currentTarget.contains(event.relatedTarget as Node | null)
+            ) {
+              closeSectionMenu();
+            }
+          }}
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+              closeSectionMenu();
+            }
+          }}
+        >
+          <h1 className="text-3xl font-bold tracking-tight text-[var(--color-foreground)]">
+            <button
+              ref={titleTriggerRef}
+              type="button"
+              aria-haspopup="menu"
+              aria-expanded={sectionMenuOpen}
+              aria-controls={sectionMenuOpen ? `${workflowId}-section-menu` : undefined}
+              title={`${title} — show sections`}
+              className="inline-flex items-center gap-2 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
+              onMouseEnter={() => setSectionMenuOpen(true)}
+              onFocus={() => {
+                if (suppressFocusOpenRef.current) return;
+                setSectionMenuOpen(true);
+              }}
+              onClick={() => setSectionMenuOpen(true)}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") {
+                  event.stopPropagation();
+                  closeSectionMenu(true);
+                } else if (event.key === "ArrowDown") {
+                  event.preventDefault();
+                  setSectionMenuOpen(true);
+                }
+              }}
+            >
+              {title}
+              <ChevronDown
+                aria-hidden
+                className={`h-5 w-5 shrink-0 text-[var(--color-muted-foreground)] transition-transform ${
+                  sectionMenuOpen ? "rotate-180" : ""
+                }`}
+              />
+            </button>
+          </h1>
+          {sectionMenuOpen ? (
+            <div
+              id={`${workflowId}-section-menu`}
+              role="menu"
+              aria-label={`${title} sections`}
+              className="absolute left-0 z-30 mt-2 w-72 rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] p-2 shadow-lg"
+            >
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => chooseFromMenu("overview")}
+                className={`block w-full rounded-md px-3 py-1.5 text-left text-sm transition-colors hover:bg-[var(--color-muted)] ${
+                  activeStage === "overview"
+                    ? "font-semibold text-[var(--color-foreground)]"
+                    : "text-[var(--color-muted-foreground)]"
+                }`}
+              >
+                Overview
+              </button>
+              {stages.map((stage) => (
+                <button
+                  key={stage.id}
+                  type="button"
+                  role="menuitem"
+                  onClick={() => chooseFromMenu(stage.id)}
+                  title={stage.description}
+                  className={`block w-full rounded-md px-3 py-1.5 text-left text-sm transition-colors hover:bg-[var(--color-muted)] ${
+                    stage.id === activeStage
+                      ? "font-semibold text-[var(--color-foreground)]"
+                      : "text-[var(--color-muted-foreground)]"
+                  }`}
+                >
+                  {stage.label}
+                </button>
+              ))}
+            </div>
+          ) : null}
+        </div>
         <p className="mt-1 text-sm text-[var(--color-muted-foreground)]">{purpose}</p>
       </header>
 
@@ -217,6 +343,13 @@ export function WorkflowShell({
               {activeStageDef.label}
             </h2>
           </div>
+          {/* part27 Phase 5 — the explanatory subtitle: the stage's own
+              description under the heading, so a concise nav label never
+              has to carry the whole scientific task (the Phase-5 rule:
+              concise labels, explanatory subtitles where useful). */}
+          <p className="mt-1 text-xs leading-relaxed text-[var(--color-muted-foreground)]">
+            {activeStageDef.description}
+          </p>
           <div className="mt-3">{children}</div>
         </section>
       ) : null}

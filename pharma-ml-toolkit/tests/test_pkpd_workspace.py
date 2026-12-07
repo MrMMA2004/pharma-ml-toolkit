@@ -643,7 +643,10 @@ def test_stage_order_matches_the_spec_chain() -> None:
     labels = [label for label in pairs]
     expected = [
         "Import Data",
-        "Inspect",
+        # r443's Phase-5 heading review: the label names the actual
+        # scientific task now (the §11.6 chain's order and stage ids
+        # unchanged — the definitions registry carries the same label)
+        "Non-Compartmental Analysis",
         "Select Model",
         "Configure Parameters",
         "Fit/Simulate",

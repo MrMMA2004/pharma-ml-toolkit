@@ -1004,6 +1004,76 @@ own terms. The release ships at the round's terminal.
   the part27 Phases 5-17 lanes queue.
 ---
 
+## r443 addendum — 2026-12-07 (part27 Phase 5 continues: the shell UI extensions — the section menu, the search wiring, the typography, the stage-heading review; the NO-RELEASE rule stands, the tree ships at v1.2.296)
+
+- **The workflow-title section menu** (`WorkflowShell`): the h1 title is a
+  disclosure trigger (`aria-haspopup="menu"` / `aria-expanded` /
+  `aria-controls` when open). Hover opens it, but hover is never the only
+  interaction: keyboard focus opens it, click opens it idempotently (the
+  touch path — a tap usually fires focus before click, so the open must
+  survive both), Escape closes it and returns focus to the title, a
+  selection closes it and refocuses, focus leaving the whole disclosure
+  closes it, and a real pointer exit closes it via the
+  `relatedTarget`-guarded `onMouseOut` (a null-related out event — the
+  programmatic-pointer case — deliberately keeps the menu open). The menu
+  lists Overview + every stage straight from the stage registry; direct
+  navigation can never fork from the registry. Two jsdom-real lessons
+  pinned as tests: the userEvent pointer move dispatches `mouseout` with
+  a null `relatedTarget` (React synthesizes `onMouseLeave` — the close
+  must carry the containment guard or in-app pointer travel closes the
+  menu mid-click), and the selection's programmatic refocus re-fires
+  `onFocus` synchronously (the reopen must be suppressed or the close
+  batches into a reopen).
+- **The global subsection search wired into the app header**
+  (`WorkflowSectionSearch.tsx`, mounted in `App` beside the resource
+  monitor — present on EVERY workspace): the input feeds the r442 pure
+  core; results render grouped by workflow with the subsection context;
+  every hit routes the exact pair — end-to-end for the shell-migrated
+  workflows via the typed stage-request plumbing (`App` switches the
+  workspace and forwards `{stageId, nonce}`; `PKPDPage` consumes it once,
+  honoring only stage ids the shipped registry contains — an unknown id
+  degrades to Overview), honest degradation to the workflow root for the
+  not-yet-migrated pages. Blank query → the census hint; no-match → the
+  explicit `role=status` line; Escape clears-then-closes; focus-out
+  closes.
+- **Typography + subtitles**: the workflow h1 steps text-2xl → text-3xl
+  shell-wide; every active stage renders its registry description as the
+  explanatory subtitle under the heading (concise nav labels + subtitles,
+  applied to all 85 stages without forking a parity-locked summary).
+- **The stage-heading review** (all 85 registry labels + the shipped PKPD
+  registry): six bare action-void labels renamed to name their tasks —
+  PK/PD inspect → "Non-Compartmental Analysis" (registry + `PKPD_STAGES`
+  together; the §11.6 chain pin carried the rename), MD execute → "Run
+  Selected Analysis", Visualization choose-visualization → "Choose
+  Visualization" (de-collided from its own workflow name), Docking
+  prepare → "Prepare Ligands" / engine → "Select Engine", DL configure →
+  "Configure Training". Stage ids and the parity-locked `WORKSPACES`
+  summaries untouched. The two-language generic-label blocklist extends
+  (`execute`/`engine`/`prepare`/`configure`/`visualization`) with the new
+  self-collision rule — pinned in `definitions.test.ts` AND
+  `tests/test_workflow_contract_r442.py`; "Inspect"/"Generate" stay legal
+  (the parity-locked summaries pin them verbatim; the subtitles carry the
+  task).
+- **The gates**: the ten-chunk gate — the p leg re-proven green after the
+  §11.6 chain pin carried the rename; the w-z first-pass red the
+  documented node_modules-janitor class, re-proven green in isolation
+  (106 tests at the identical collection); api rc=0 783s (the known
+  `to_datetime` tail); the collection re-measured 10,129 / 0 errors
+  (unchanged); ruff clean on the touched Python (the bare scan's 95
+  findings the documented pre-existing EXE001/EXE002 executable-bit
+  class); `bun run lint` rc=0 (one unused-directive warning caught and
+  removed in flight); the frontend suite 162 files / 1,141 passed at the
+  CI parameters, `tsc --noEmit` rc=0; CI at the r442 terminal verified
+  green first (runs 47892569648 + 47892565013). The web pins re-trued
+  measurement-last (10,129 / 2,291 / 702,504 / 1,141).
+- **Honest queue**: the remaining Phase-5 exit-gate legs (the
+  per-workspace shell migrations — PK/PD rides the shell today;
+  cross-workflow exact-section targeting deepens with each migration),
+  the Phase-4 queue lanes, Phases 6-17 queue; Figma BLOCKED (View seat,
+  no exact source URL); signing BLOCKED; the installed-app dimensions of
+  R05/R06/R13/R22 stay NOT TESTED until a real Windows machine;
+  F-356-02 OPEN.
+
 ## r442 addendum — 2026-12-07 (part27 Phase 5 opens: the WorkflowDefinition contract + the global subsection-search core; the rollback-17 recovery round; the NO-RELEASE rule stands, the tree ships at v1.2.296)
 
 - **The round opened with the seventeenth sandbox rollback**: `.git`

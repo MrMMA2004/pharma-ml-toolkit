@@ -47,7 +47,24 @@ EXPECTED_ORDER = [
     "visualization",
 ]
 
-GENERIC_LABELS = {"process", "results", "output", "step", "data", "run", "view"}
+GENERIC_LABELS = {
+    "process",
+    "results",
+    "output",
+    "step",
+    "data",
+    "run",
+    "view",
+    # r443's heading review retired these bare action-void labels from
+    # the registry ("Execute", "Prepare", "Engine", "Configure", and
+    # the self-colliding "Visualization"); the words themselves are
+    # now banned on BOTH language sides so no future stage regresses.
+    "execute",
+    "engine",
+    "prepare",
+    "configure",
+    "visualization",
+}
 
 
 def _defs_source() -> str:
@@ -196,6 +213,7 @@ class TestWorkflowDefinitionCarrier:
         for block in _definition_blocks(src):
             idm = re.search(r'id: "([a-z-]+)"', block)
             assert idm is not None
+            display = re.search(r'displayName: "([^"]+)"', block)
             stages = _extract_stage_calls(block)
             assert len(stages) >= 3, f"{idm.group(1)} has {len(stages)} stages"
             ids = [sid for sid, _ in stages]
@@ -206,6 +224,13 @@ class TestWorkflowDefinitionCarrier:
                     f"{idm.group(1)}/{sid} generic label {label!r}"
                 )
                 assert len(label.strip()) > 2, f"{idm.group(1)}/{sid} label too short"
+                # the r443 self-collision rule: no stage label may equal
+                # its own workflow's display name (the visualization
+                # workflow once carried a stage labelled "Visualization")
+                if display is not None:
+                    assert label.strip().lower() != display.group(1).strip().lower(), (
+                        f"{idm.group(1)}/{sid} label {label!r} collides with the workflow name"
+                    )
             total += len(stages)
         assert total >= 70, f"only {total} stages across the ten workflows"
 

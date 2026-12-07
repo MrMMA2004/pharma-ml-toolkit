@@ -66,7 +66,27 @@ describe("the WorkflowDefinition registry (Phase 5)", () => {
   });
 
   it("never uses a generic stage label (the Phase-5 heading rule)", () => {
-    const generic = new Set(["process", "results", "output", "step", "data", "run", "view"]);
+    // r443's review retired the bare action-void labels the registry
+    // still carried ("Execute", "Prepare", "Engine", "Configure",
+    // the self-colliding "Visualization") — the words themselves are
+    // now banned so no future stage regresses to them. "Inspect" and
+    // "Generate" stay legal: the parity-locked WORKSPACES summaries
+    // pin them verbatim (Datasets/MD/Visualization arrows), and the
+    // shell's explanatory subtitle carries the actual task.
+    const generic = new Set([
+      "process",
+      "results",
+      "output",
+      "step",
+      "data",
+      "run",
+      "view",
+      "execute",
+      "engine",
+      "prepare",
+      "configure",
+      "visualization",
+    ]);
     for (const def of WORKFLOW_DEFINITIONS) {
       for (const s of def.stages) {
         expect(
@@ -76,6 +96,36 @@ describe("the WorkflowDefinition registry (Phase 5)", () => {
         expect(s.label.trim().length).toBeGreaterThan(2);
       }
     }
+  });
+
+  it("no stage label collides with its own workflow's display name (the r443 self-collision rule)", () => {
+    // r443's review: the visualization workflow had a stage literally
+    // labelled "Visualization" — indistinguishable from the workflow
+    // itself in the search results and the section menu.
+    for (const def of WORKFLOW_DEFINITIONS) {
+      for (const s of def.stages) {
+        expect(
+          s.label.trim().toLowerCase(),
+          `${def.id}/${s.id} label "${s.label}" collides with the workflow name`,
+        ).not.toBe(def.displayName.trim().toLowerCase());
+      }
+    }
+  });
+
+  it("the r443-reviewed headings name their actual scientific tasks (spot pins)", () => {
+    const labelOf = (workflowId: string, stageId: string): string => {
+      const def = getWorkflowDefinition(workflowId as Parameters<typeof getWorkflowDefinition>[0]);
+      const stage = def.stages.find((s) => s.id === stageId);
+      expect(stage, `${workflowId}/${stageId}`).toBeDefined();
+      return stage!.label;
+    };
+    // the six retired bare labels, each now naming the task
+    expect(labelOf("pkpd", "inspect")).toBe("Non-Compartmental Analysis");
+    expect(labelOf("molecular-dynamics", "execute")).toBe("Run Selected Analysis");
+    expect(labelOf("visualization", "choose-visualization")).toBe("Choose Visualization");
+    expect(labelOf("molecular-docking", "engine")).toBe("Select Engine");
+    expect(labelOf("molecular-docking", "prepare")).toBe("Prepare Ligands");
+    expect(labelOf("deep-learning", "configure")).toBe("Configure Training");
   });
 
   it("gives every stage a non-empty schema, description, and distinct scientific labels", () => {

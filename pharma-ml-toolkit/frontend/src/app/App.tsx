@@ -1,6 +1,7 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { BackToTop } from "@/components/layout/BackToTop";
 import { WorkspaceNav } from "@/components/layout/WorkspaceNav";
+import { WorkflowSectionSearch } from "@/components/workflow/WorkflowSectionSearch";
 import { WorkspaceShell } from "@/components/layout/WorkspaceShell";
 import { ResourceMonitorHost } from "@/components/system/ResourceMonitor";
 import { SettingsEntry } from "@/components/settings/SettingsEntry";
@@ -38,13 +39,44 @@ import { INITIAL_WORKSPACE, WORKSPACES, type WorkspaceId } from "@/app/workspace
  * — openable and closable through the persisted visible preference,
  * polling the existing /api/v1/system/resources service at the
  * interval the settings panel owns (never simulated values).
+ *
+ * part27 Phase 5 (r443) — the global subsection search rides the
+ * header too, present on EVERY workspace; a chosen hit carries the
+ * exact routing pair (workflow id + stage id | null). The pair is
+ * honored end-to-end for the shell-migrated workflows (PK/PD today):
+ * the App switches the workspace AND forwards the requested stage as
+ * a typed stage request the page consumes and then clears. For the
+ * not-yet-migrated workflows the pair degrades honestly to the
+ * workflow root (their stage targeting rides each page's shell
+ * migration — the pilot-first rule), never a silent wrong-section
+ * jump.
  */
 export function App() {
   const [active, setActive] = useState<WorkspaceId>(INITIAL_WORKSPACE);
+  // the pending exact-section request from the global search (r443):
+  // { stageId, nonce } — the nonce makes repeated requests to the same
+  // stage re-consume even when the values are referentially equal.
+  const [stageRequest, setStageRequest] = useState<{
+    stageId: string | null;
+    nonce: number;
+  } | null>(null);
+  const stageRequestNonce = useRef(0);
 
   const handleSelect = useCallback((id: WorkspaceId) => {
     setActive(id);
   }, []);
+
+  const handleSearchNavigate = useCallback((id: WorkspaceId, stageId: string | null) => {
+    setActive(id);
+    if (id === "pkpd") {
+      stageRequestNonce.current += 1;
+      setStageRequest({ stageId, nonce: stageRequestNonce.current });
+    } else {
+      setStageRequest(null);
+    }
+  }, []);
+
+  const consumeStageRequest = useCallback(() => setStageRequest(null), []);
 
   const entry = WORKSPACES.find((w) => w.id === active);
   if (!entry) {
@@ -73,7 +105,8 @@ export function App() {
                 Offline computational pharmacy workbench
               </div>
             </div>
-            <div className="ml-auto">
+            <div className="ml-auto flex items-center gap-2">
+              <WorkflowSectionSearch onNavigate={handleSearchNavigate} />
               <ResourceMonitorHost />
               <SettingsEntry />
             </div>
@@ -94,7 +127,10 @@ export function App() {
           ) : entry.id === "molecular-docking" ? (
             <DockingPage />
           ) : entry.id === "pkpd" ? (
-            <PKPDPage />
+            <PKPDPage
+              stageRequest={stageRequest}
+              onStageRequestConsumed={consumeStageRequest}
+            />
           ) : entry.id === "molecular-dynamics" ? (
             <MDPage />
           ) : entry.id === "visualization" ? (

@@ -742,7 +742,7 @@ const PKPD_STAGES: readonly WorkflowStageDef[] = [
   },
   {
     id: "inspect",
-    label: "Inspect",
+    label: "Non-Compartmental Analysis",
     description:
       "The REAL non-compartmental analysis: NCA, the terminal-phase regression, and the steady-state interval metrics.",
   },
@@ -786,9 +786,43 @@ const PKPD_STAGES: readonly WorkflowStageDef[] = [
 
 type PkpdStageId = "overview" | (typeof PKPD_STAGES)[number]["id"];
 
-export function PKPDPage() {
+/** The global search's exact-section request (part27 Phase 5, r443):
+ *  { stageId, nonce } or null — the App forwards the routing pair for
+ *  the shell-migrated workflows and the page consumes it once. */
+export interface PKPDStageRequest {
+  readonly stageId: string | null;
+  readonly nonce: number;
+}
+
+export interface PKPDPageProps {
+  /** The pending search request (null when none is pending). */
+  readonly stageRequest?: PKPDStageRequest | null;
+  /** Called exactly once per consumed request, so App can clear it. */
+  readonly onStageRequestConsumed?: () => void;
+}
+
+export function PKPDPage({
+  stageRequest = null,
+  onStageRequestConsumed,
+}: PKPDPageProps) {
   // part26 R02 — the shell's active stage (Overview is the default)
   const [stage, setStage] = useState<PkpdStageId>("overview");
+
+  // part27 Phase 5 (r443) — the global subsection search's exact-section
+  // routing: consume the pending request once (the nonce lets repeated
+  // requests to the same stage re-fire), and only honor stage ids the
+  // shipped registry actually contains — an unknown id degrades to the
+  // Overview, never a silent wrong-section jump.
+  useEffect(() => {
+    if (stageRequest === null) {
+      return;
+    }
+    const requested = stageRequest.stageId;
+    const known =
+      requested !== null && PKPD_STAGES.some((s) => s.id === requested);
+    setStage(known ? (requested as PkpdStageId) : "overview");
+    onStageRequestConsumed?.();
+  }, [stageRequest]);
 
   // stage 1: the imported series
   const [seriesText, setSeriesText] = useState("");

@@ -51,17 +51,44 @@ describe("the global subsection search (Phase 5)", () => {
   });
 
   it("carries the workflow + subsection context and the routing pair on stage hits", () => {
-    // "NCA" matches only the PK/PD inspect stage (the vocabulary the
-    // stage owns) — a clean stage-detail hit.
+    // "NCA" matches only the PK/PD non-compartmental-analysis stage
+    // (the vocabulary the stage owns) — a clean stage-detail hit.
     const hits = searchWorkflows("NCA");
     expect(hits.length).toBeGreaterThan(0);
     const hit = hits[0]!;
     expect(hit.workflowId).toBe("pkpd");
     expect(hit.workflowLabel).toBe("PK/PD");
     expect(hit.stageId).toBe("inspect");
-    expect(hit.stageLabel).toBe("Inspect");
+    // r443's heading review renamed the stage to name its task
+    expect(hit.stageLabel).toBe("Non-Compartmental Analysis");
     // the routing pair the UI navigates with
     expect([hit.workflowId, hit.stageId]).toEqual(["pkpd", "inspect"]);
+  });
+
+  it("finds the r443-reviewed headings by their task names (the renamed labels)", () => {
+    // the six r443 renames — each stage is now reachable by the
+    // scientific task it performs, not the bare action word
+    const renamed: ReadonlyArray<[string, string, string]> = [
+      ["run selected analysis", "molecular-dynamics", "execute"],
+      ["choose visualization", "visualization", "choose-visualization"],
+      ["select engine", "molecular-docking", "engine"],
+      ["prepare ligands", "molecular-docking", "prepare"],
+      ["configure training", "deep-learning", "configure"],
+      ["non-compartmental", "pkpd", "inspect"],
+    ];
+    for (const [query, workflowId, stageId] of renamed) {
+      const hits = searchWorkflows(query);
+      expect(hits.length, query).toBeGreaterThan(0);
+      expect(
+        hits.some(
+          (h) =>
+            h.workflowId === workflowId &&
+            h.stageId === stageId &&
+            (h.kind === "stage-label" || h.kind === "stage-detail"),
+        ),
+        `${query} should land a stage hit on ${workflowId}/${stageId}`,
+      ).toBe(true);
+    }
   });
 
   it("searches the stage schema items (the keywords)", () => {

@@ -88,7 +88,7 @@ describe("part23 Stage D §6.3 — the PK/PD suggested value fields", () => {
     await user.click(screen.getByRole("button", { name: "Load steady-state 0…τ sample" }));
     await user.click(screen.getByRole("button", { name: "Import series" }));
     await user.click(
-      screen.getByRole("button", { name: "2 · Inspect" }),
+      screen.getByRole("button", { name: "2 · Non-Compartmental Analysis" }),
     );
 
     // the dosing interval field: label, the regimen suggestions, the

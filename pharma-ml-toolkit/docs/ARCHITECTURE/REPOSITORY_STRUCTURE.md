@@ -49,7 +49,9 @@ companion deliverable; this document is the navigation layer.
     │                           # studio/ (legacy-quarantined GUI internals), cli.py
     ├── frontend/               # the Studio GUI (Vite + React + TS; services/, app/, hooks/,
     │                           # components/, features/workflows/ (the part27 Phase-5
-    │                           # WorkflowDefinition contract + the subsection-search core);
+    │                           # WorkflowDefinition contract + the subsection-search core
+    │                           # + the shell UI extensions: the title section menu, the
+    │                           # header search wiring, the heading subtitles);
     │                           # the component-test lane lives in src/**/__tests__)
     ├── src-tauri/              # the Rust host (backend_manager.rs = the sidecar supervisor
     │                           # with the D-11 job object + D-12 restart; commands.rs = the
