@@ -61,4 +61,4 @@ assert bad is None, bad
 print(f"testzip OK: {sys.argv[1]} ({len(z.namelist())} entries)")
 PY
 done
-echo "SHIP R440 COMPLETE"
+echo "SHIP R442 COMPLETE"
