@@ -345,9 +345,19 @@ def test_workspace_flipped_to_workflow() -> None:
 
 
 def test_stage_order_matches_the_spec_chain() -> None:
-    """The page's StageHeader sequence = §11.3's fixed workflow order."""
+    """The page's stage rail = §11.3's fixed workflow order.
+
+    r447 (part27 Phase 5, the fourth shell migration): the numbered
+    StageHeader chrome is gone — the rail derives from the page's own
+    DL_STAGES registry, so the §11.3 chain pins the registry's labels
+    in rail order (the 11 core stages first, the four annex lanes
+    after Save Checkpoint / Export) — a STRONGER pin than the retired
+    one (the annex surface rides the chain now too).
+    """
     page = _read(FEATURES / "dl" / "DLPage.tsx")
-    titles = re.findall(r'<StageHeader\b[^>]*?title="([^"]+)"', page, re.DOTALL)
+    start = page.index("const DL_STAGES")
+    end = page.index("];", start)
+    labels = re.findall(r'label:\s*"([^"]+)"', page[start:end])
     expected = [
         "Select Dataset",
         "Validate",
@@ -360,10 +370,14 @@ def test_stage_order_matches_the_spec_chain() -> None:
         "Evaluate — Inspect Predictions",
         "Visualize",
         "Save Checkpoint / Export",
+        "GNN / MPNN — the graph lane",
+        "D-MPNN — the molecular lane",
+        "Sequence CNN — the convolutional lane",
+        "Tabular autoencoder — the representation lane",
     ]
-    assert titles == expected, (
+    assert labels == expected, (
         "the §11.3 stage order drifted "
-        f"(got {titles}, expected {expected})"
+        f"(got {labels}, expected {expected})"
     )
 
 

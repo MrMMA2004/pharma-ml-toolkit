@@ -1,8 +1,8 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { DLPage } from "@/features/dl/DLPage";
+import { gotoStage, renderAtStage } from "./dlStageNav";
 import { ApiError } from "@/services/api/client";
 import type { JobView } from "@/services/jobs/types";
 
@@ -319,18 +319,20 @@ beforeEach(() => {
 });
 
 async function armTheSearchLane(user: ReturnType<typeof userEvent.setup>) {
-  render(<DLPage />);
+  await renderAtStage("Select Dataset");
   // stage 1: select the dataset (the registry row click)
   await waitFor(() => {
     expect(screen.getByText("binary.csv")).toBeInTheDocument();
   });
   await user.click(screen.getByText("binary.csv"));
   // stage 2: select the network (the catalog row click)
+  await gotoStage("Select Architecture");
   await waitFor(() => {
     expect(screen.getByText("deep_mlp")).toBeInTheDocument();
   });
   await user.click(screen.getByText("deep_mlp"));
   // DL-1: arm the search lane
+  await gotoStage("Train");
   await user.click(
     screen.getByLabelText("arm the hyperparameter search"),
   );

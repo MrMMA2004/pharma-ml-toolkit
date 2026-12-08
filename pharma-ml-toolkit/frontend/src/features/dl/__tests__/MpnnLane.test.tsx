@@ -1,8 +1,8 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { DLPage } from "@/features/dl/DLPage";
+import { renderAtStage } from "./dlStageNav";
 import { ApiError } from "@/services/api/client";
 import type { JobView } from "@/services/jobs/types";
 
@@ -218,7 +218,7 @@ beforeEach(() => {
 });
 
 async function armTheMolecularLane(_user: ReturnType<typeof userEvent.setup>) {
-  render(<DLPage />);
+  await renderAtStage("D-MPNN — the molecular lane");
   // the molecular lane's own dataset pick (its own select — the
   // tabular registry stands untouched)
   const datasetSelect = await screen.findByLabelText(
@@ -299,7 +299,7 @@ describe("DLPage — the DL-4 molecular (D-MPNN) lane", () => {
   });
 
   it("refuses a classification dataset before any request fires", async () => {
-    render(<DLPage />);
+    await renderAtStage("D-MPNN — the molecular lane");
     // the view answers a classification task — the honest gate
     datasetsMocks.view.mockResolvedValue({
       ...MPNN_VIEW,
@@ -340,7 +340,7 @@ describe("DLPage — the DL-4 molecular (D-MPNN) lane", () => {
   });
 
   it("stays unarmed before a dataset + column pick", async () => {
-    render(<DLPage />);
+    await renderAtStage("D-MPNN — the molecular lane");
     expect(
       await screen.findByText("Train the molecular model"),
     ).toBeDisabled();

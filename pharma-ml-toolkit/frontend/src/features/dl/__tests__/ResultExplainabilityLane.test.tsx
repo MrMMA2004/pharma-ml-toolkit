@@ -1,8 +1,8 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { DLPage } from "@/features/dl/DLPage";
+import { gotoStage, renderAtStage } from "./dlStageNav";
 import type { JobView } from "@/services/jobs/types";
 
 /**
@@ -263,15 +263,17 @@ beforeEach(() => {
 
 async function driveToCompletedTrain() {
   const user = userEvent.setup();
-  render(<DLPage />);
+  await renderAtStage("Select Dataset");
   await waitFor(() => {
     expect(screen.getByText("binary.csv")).toBeInTheDocument();
   });
   await user.click(screen.getByText("binary.csv"));
+  await gotoStage("Select Architecture");
   await waitFor(() => {
     expect(screen.getByText("deep_mlp_classifier")).toBeInTheDocument();
   });
   await user.click(screen.getByText("deep_mlp_classifier"));
+  await gotoStage("Train");
   const trainButton = await screen.findByText("Train the network");
   await user.click(trainButton);
   const lane = await screen.findByTestId("result-explainability");

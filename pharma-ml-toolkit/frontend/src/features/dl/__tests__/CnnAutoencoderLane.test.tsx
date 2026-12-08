@@ -1,8 +1,8 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { DLPage } from "@/features/dl/DLPage";
+import { gotoStage, renderAtStage } from "./dlStageNav";
 
 /**
  * part18 §5.2 / §5.5 / §5.4 — the Deep Learning workspace's new
@@ -312,8 +312,7 @@ beforeEach(() => {
 
 describe("the transformer family — the catalog's own entries", () => {
   it("lists the tabular transformer families off the live catalog", async () => {
-    render(<DLPage />);
-    await screen.findByRole("heading", { name: "GNN / MPNN — the graph lane" });
+    await renderAtStage("Select Architecture");
     // the architecture stage renders the catalog's own network entries —
     // the two transformer families appear with their live defaults
     expect(
@@ -327,7 +326,7 @@ describe("the transformer family — the catalog's own entries", () => {
 
 describe("the sequence CNN lane", () => {
   it("renders the lane with the motif fixture controls", async () => {
-    render(<DLPage />);
+    await renderAtStage("Sequence CNN — the convolutional lane");
     expect(
       await screen.findByRole("heading", {
         name: "Sequence CNN — the convolutional lane",
@@ -347,7 +346,7 @@ describe("the sequence CNN lane", () => {
     });
     jobState.snapshots["job-cnn-1"] = { view: completedJobView("job-cnn-1", "dl.cnn-train") };
     jobsMocks.result.mockResolvedValue({ result: CNN_TRAIN_RESULT });
-    render(<DLPage />);
+    await renderAtStage("Sequence CNN — the convolutional lane");
     const trainButton = await screen.findByRole("button", {
       name: "Train the sequence model",
     });
@@ -377,7 +376,7 @@ describe("the sequence CNN lane", () => {
       probabilities: [[0.1, 0.9]],
       classes: [0, 1],
     });
-    render(<DLPage />);
+    await renderAtStage("Sequence CNN — the convolutional lane");
     const trainButton = await screen.findByRole("button", {
       name: "Train the sequence model",
     });
@@ -404,7 +403,7 @@ describe("the sequence CNN lane", () => {
 
 describe("the tabular autoencoder lane", () => {
   it("gates the train on a selected dataset", async () => {
-    render(<DLPage />);
+    await renderAtStage("Tabular autoencoder — the representation lane");
     const trainButton = await screen.findByRole("button", {
       name: "Train the autoencoder",
     });
@@ -421,7 +420,7 @@ describe("the tabular autoencoder lane", () => {
       result: AE_TRAIN_RESULT,
     });
     dlMocks.autoencoderEncode.mockResolvedValue(AE_ENCODE_RESULT);
-    render(<DLPage />);
+    await renderAtStage("Select Dataset");
     // select the dataset by clicking its registry row (the page's own
     // table-row selection lane)
     const nameCell = await screen.findByText("demo");
@@ -431,6 +430,7 @@ describe("the tabular autoencoder lane", () => {
     await waitFor(() => {
       expect(datasetsMocks.view).toHaveBeenCalledWith("ds-1");
     });
+    await gotoStage("Tabular autoencoder — the representation lane");
     const trainButton = await screen.findByRole("button", {
       name: "Train the autoencoder",
     });

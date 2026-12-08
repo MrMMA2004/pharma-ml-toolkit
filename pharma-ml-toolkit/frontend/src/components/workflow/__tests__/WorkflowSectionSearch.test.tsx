@@ -40,14 +40,14 @@ describe("WorkflowSectionSearch (part27 Phase 5, r443)", () => {
       name: "Search workflow sections",
     });
     expect(input).toBeInTheDocument();
-    expect(input).toHaveAttribute("placeholder", "Search 112 sections…");
+    expect(input).toHaveAttribute("placeholder", "Search 119 sections…");
   });
 
   it("focus with a blank query shows the census hint (never 'everything')", async () => {
     const { user } = renderSearch();
     await user.click(screen.getByRole("searchbox"));
     expect(
-      screen.getByText(/search 112 sections across the ten workflows/i),
+      screen.getByText(/search 119 sections across the ten workflows/i),
     ).toBeInTheDocument();
     expect(screen.queryByRole("group", { name: "Section search results" })).toBeNull();
   });
@@ -131,11 +131,11 @@ describe("WorkflowSectionSearch (part27 Phase 5, r443)", () => {
     expect(input).toHaveValue("");
     // still open after the clearing Escape (the census hint shows)
     expect(
-      screen.getByText(/search 112 sections across the ten workflows/i),
+      screen.getByText(/search 119 sections across the ten workflows/i),
     ).toBeInTheDocument();
     await user.keyboard("{Escape}");
     expect(
-      screen.queryByText(/search 112 sections across the ten workflows/i),
+      screen.queryByText(/search 119 sections across the ten workflows/i),
     ).toBeNull();
   });
 

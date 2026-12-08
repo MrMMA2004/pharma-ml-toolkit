@@ -71,7 +71,12 @@ export function App() {
     setActive(id);
     // r446 — Machine Learning joins PK/PD + Bacteriology & AMR as a
     // shell-migrated workflow: the exact-section pair routes end-to-end.
-    if (id === "pkpd" || id === "machine-learning" || id === "bacteriology-amr") {
+    if (
+      id === "pkpd" ||
+      id === "machine-learning" ||
+      id === "bacteriology-amr" ||
+      id === "deep-learning"
+    ) {
       stageRequestNonce.current += 1;
       setStageRequest({ stageId, nonce: stageRequestNonce.current });
     } else {
@@ -127,7 +132,10 @@ export function App() {
               onStageRequestConsumed={consumeStageRequest}
             />
           ) : entry.id === "deep-learning" ? (
-            <DLPage />
+            <DLPage
+              stageRequest={stageRequest}
+              onStageRequestConsumed={consumeStageRequest}
+            />
           ) : entry.id === "generative-ai" ? (
             <GenerativePage />
           ) : entry.id === "molecular-docking" ? (

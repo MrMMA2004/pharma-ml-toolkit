@@ -115,8 +115,12 @@ def test_the_client_carries_the_operations_and_parsers() -> None:
 def test_the_page_carries_the_molecular_lane() -> None:
     """The lane: the dataset pick + the verdict card + the predict table."""
     src = _page()
-    assert 'id="mpnn-lane-title"' in src, (
-        "the molecular lane section was removed"
+    # r447 (part27 Phase 5, the fourth shell migration): the lane rides
+    # the shell's directed-mpnn stage — the internal h2 + its
+    # aria-labelledby went with the migration (the shell owns the stage
+    # heading); the lane's own controls + cards stay verbatim.
+    assert '{stage === "directed-mpnn" && (' in src, (
+        "the molecular lane stage gate was removed"
     )
     assert 'aria-label="the molecular lane\'s dataset"' in src
     assert 'aria-label="the SMILES column"' in src

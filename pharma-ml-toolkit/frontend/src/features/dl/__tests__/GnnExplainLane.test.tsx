@@ -1,8 +1,8 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { DLPage } from "@/features/dl/DLPage";
+import { renderAtStage } from "./dlStageNav";
 import { ApiError } from "@/services/api/client";
 import type { JobView } from "@/services/jobs/types";
 
@@ -316,7 +316,7 @@ beforeEach(() => {
 });
 
 async function trainAndArm(user: ReturnType<typeof userEvent.setup>) {
-  render(<DLPage />);
+  await renderAtStage("GNN / MPNN — the graph lane");
   await user.click(
     await screen.findByRole("button", { name: "Train the graph model" }),
   );

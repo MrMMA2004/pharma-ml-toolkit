@@ -2,6 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDownToLine } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DemoDataSection } from "@/components/demo/DemoDataSection";
+import {
+  WorkflowShell,
+  type WorkflowStageDef,
+} from "@/components/workflow/WorkflowShell";
 import { SuggestedValueInput } from "@/components/inputs/SuggestedValueInput";
 import {
   Card,
@@ -216,31 +220,6 @@ function JobRunCard({
   );
 }
 
-/** A numbered workflow stage header (§11.3's fixed order). */
-function StageHeader({
-  index,
-  title,
-  hint,
-  children,
-}: {
-  index: number;
-  title: string;
-  hint: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <section className="mt-8">
-      <div className="flex items-center gap-2">
-        <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[var(--color-muted)] text-xs font-semibold text-[var(--color-muted-foreground)]">
-          {index}
-        </span>
-        <h2 className="text-lg font-semibold text-[var(--color-foreground)]">{title}</h2>
-        <span className="text-xs text-[var(--color-muted-foreground)]">{hint}</span>
-      </div>
-      <div className="mt-3">{children}</div>
-    </section>
-  );
-}
 
 /** One table cell's honest rendering (§17.3: type-aware, bounded). */
 function formatValue(value: unknown): string {
@@ -944,7 +923,142 @@ function TuneTrialsChart({ report }: { report: DLTuneReport }) {
   );
 }
 
-export function DLPage() {
+/**
+ * part27 Phase 5 (r447) — the shared-workflow-shell migration: the
+ * 15 stage lanes (the 11 numbered workflow sections + the four
+ * annex lanes) ride the generic WorkflowShell. The stage
+ * ids/labels/descriptions mirror the workflows/definitions.ts
+ * registry verbatim (the parity pin in definitions.test.ts fails
+ * the suite if either side drifts); every domain lane, input, API
+ * call and result type stays in this page exactly as it shipped —
+ * the shell owns only the chrome.
+ */
+const DL_STAGES: readonly WorkflowStageDef[] = [
+  {
+    id: "select-dataset",
+    label: "Select Dataset",
+    description: "The session registry, one dataset selected.",
+  },
+  {
+    id: "validate",
+    label: "Validate",
+    description: "Read-only, from the registered dataset's own loader policy.",
+  },
+  {
+    id: "preprocess",
+    label: "Preprocess",
+    description: "The torch estimator's own standardisation, fitted on the training rows.",
+  },
+  {
+    id: "select-architecture",
+    label: "Select Architecture",
+    description: "The live torch catalog, task-matched.",
+  },
+  {
+    id: "configure-model",
+    label: "Configure Model",
+    description: "The architecture overrides (hidden layers, dropout, activation, batchnorm).",
+  },
+  {
+    id: "configure-training",
+    label: "Configure Training",
+    description:
+      "Epochs, batch size, optimiser, early stopping, " +
+      "the validation split, seed, device.",
+  },
+  {
+    id: "train",
+    label: "Train",
+    description: "Job mode — the torch network's own fit, tracked live.",
+  },
+  {
+    id: "monitor",
+    label: "Monitor",
+    description: "The live loss and validation curves — the REAL per-epoch telemetry.",
+  },
+  {
+    id: "evaluate-predictions",
+    label: "Evaluate — Inspect Predictions",
+    description: "The SINGLE session prediction path, dataset mode, sync.",
+  },
+  {
+    id: "visualize",
+    label: "Visualize",
+    description: "The loss-curve figure artifact through the real export stack.",
+  },
+  {
+    id: "save-checkpoint",
+    label: "Save Checkpoint / Export",
+    description: "The joblib bundle with the metadata sidecar + the digest-verified table export.",
+  },
+  {
+    id: "graph-neural-network",
+    label: "GNN / MPNN — the graph lane",
+    description:
+      "The REAL GraphClassifier (conv stack → pool → linear head) " +
+      "over inline graphs or the synthetic motif fixture.",
+  },
+  {
+    id: "directed-mpnn",
+    label: "D-MPNN — the molecular lane",
+    description: "The REAL numpy chemprop-style directed message passing — SMILES in, property out.",
+  },
+  {
+    id: "sequence-cnn",
+    label: "Sequence CNN — the convolutional lane",
+    description:
+      "The REAL 1-D temporal conv (kernel → batch-norm → ReLU, " +
+      "avg+max pool) over 3-D sequences or the motif fixture.",
+  },
+  {
+    id: "tabular-autoencoder",
+    label: "Tabular autoencoder — the representation lane",
+    description:
+      "The REAL encoder/decoder pair — latent representation, reconstruction, " +
+      "dimensionality reduction, anomaly ranking by reconstruction error.",
+  },
+];
+
+type DLStageId = "overview" | (typeof DL_STAGES)[number]["id"];
+
+/** The global search's exact-section request (part27 Phase 5,
+ *  r443; extended to this workspace at r447): { stageId, nonce }
+ *  or null — the App forwards the routing pair for the
+ *  shell-migrated workflows and the page consumes it once. */
+export interface DLStageRequest {
+  readonly stageId: string | null;
+  readonly nonce: number;
+}
+
+export interface DLPageProps {
+  /** The pending search request (null when none is pending). */
+  readonly stageRequest?: DLStageRequest | null;
+  /** Called exactly once per consumed request, so App can clear it. */
+  readonly onStageRequestConsumed?: () => void;
+}
+
+export function DLPage({
+  stageRequest = null,
+  onStageRequestConsumed,
+}: DLPageProps) {
+  const [stage, setStage] = useState<DLStageId>("overview");
+
+  // part27 Phase 5 (r447) — the global subsection search's
+  // exact-section routing: consume the pending request once (the
+  // nonce lets repeated requests to the same stage re-fire), and
+  // only honor stage ids the shipped registry actually contains —
+  // an unknown id degrades to the Overview, never a silent
+  // wrong-section jump.
+  useEffect(() => {
+    if (stageRequest === null) {
+      return;
+    }
+    const requested = stageRequest.stageId;
+    const known =
+      requested !== null && DL_STAGES.some((s) => s.id === requested);
+    setStage(known ? (requested as DLStageId) : "overview");
+    onStageRequestConsumed?.();
+  }, [stageRequest]);
   // stage 1: the dataset registry + selection
   const [datasets, setDatasets] = useState<readonly DatasetView[]>([]);
   const [registryError, setRegistryError] = useState<string | null>(null);
@@ -2203,52 +2317,52 @@ export function DLPage() {
     networks.find((entry) => entry.network === selectedNetwork) ?? null;
 
   return (
-    <div className="mx-auto max-w-screen-2xl px-4 py-10 sm:px-6 lg:px-8">
-      {/* §6.2 — the page lane spans to the wide canvas cap (1536px)
-          with fluid padding matching the app shell header: the old
-          max-w-7xl centered column starved the multi-stage workflow
-          at 1440p+. The prose lane below stays narrow (a readable
-          measure), while the parameter and result lanes ride
-          responsive grids. */}
-      <div className="max-w-3xl">
-        <h1 className="text-2xl font-bold tracking-tight text-[var(--color-foreground)]">
-          Deep Learning
-        </h1>
-        <p className="mt-2 text-sm leading-relaxed text-[var(--color-muted-foreground)]">
-          The complete sequential workflow — select dataset, validate,
-          preprocess, select the torch architecture, configure the model
-          and the training, train, monitor the live loss and validation
-          curves, evaluate, inspect predictions, visualize, save the
-          checkpoint, export — every step runs the real Python backend
-          through the local API.
-        </p>
-        <p className="mt-2 text-xs leading-relaxed text-[var(--color-muted-foreground)]">
-          State, honestly: the train lane runs as a managed background
-          job whose REAL per-epoch `training.metrics` telemetry drives
-          the Monitor stage; predictions ride the SINGLE session
-          prediction path `/api/v1/ml/predict` (a DL-trained model
-          registers in the same model store — never a second path); the
-          checkpoint is the estimator&apos;s own joblib bundle with the
-          full provenance metadata sidecar. The DL train route carries
-          no preprocess toggle and no CV scores — both stated plainly
-          in their own stages below. No feature on this page is a claim
-          that was not executed.
-        </p>
-      </div>
-
-      <div className="mt-6">
-        {/* part16 §8 (Phase 5): the workspace's demo-data entry point */}
-        <DemoDataSection
-          workflow="deep-learning"
-          onDatasetLoaded={() => void refreshRegistry()}
-        />
-      </div>
-
-      <StageHeader
-        index={1}
-        title="Select Dataset"
-        hint="the session registry, one dataset selected"
-      >
+    <WorkflowShell
+      workflowId="deep-learning"
+      title="Deep Learning"
+      purpose="Select Dataset → Validate → Preprocess → Select Architecture → Configure Model → Configure Training → Train → Monitor → Evaluate → Visualize → Save Checkpoint / Export — with the representation annexes (GNN/MPNN, D-MPNN, Sequence CNN, the tabular autoencoder)."
+      boundaryNotice="Research modeling only — a deep model is only as good as its split and its domain: treat a small-molecule network's gains over tuned classical models as real only when the split and the domain say so, and never use these outputs for clinical or regulatory decisions."
+      stages={DL_STAGES}
+      activeStage={stage}
+      onStageChange={(id) => setStage(id as DLStageId)}
+      overviewExtra={
+        <div className="space-y-4">
+          {/* part16 §8 (Phase 5): the workspace's demo-data entry point */}
+          <DemoDataSection
+            workflow="deep-learning"
+            onDatasetLoaded={() => void refreshRegistry()}
+          />
+          {/* the §6.2 prose lane — the page's own orientation,
+              verbatim from the pre-migration header (the shell
+              owns the h1 + purpose; this honesty statement stays
+              caller-owned) */}
+          <div className="max-w-3xl">
+                  <p className="mt-2 text-sm leading-relaxed text-[var(--color-muted-foreground)]">
+                    The complete sequential workflow — select dataset, validate,
+                    preprocess, select the torch architecture, configure the model
+                    and the training, train, monitor the live loss and validation
+                    curves, evaluate, inspect predictions, visualize, save the
+                    checkpoint, export — every step runs the real Python backend
+                    through the local API.
+                  </p>
+                  <p className="mt-2 text-xs leading-relaxed text-[var(--color-muted-foreground)]">
+                    State, honestly: the train lane runs as a managed background
+                    job whose REAL per-epoch `training.metrics` telemetry drives
+                    the Monitor stage; predictions ride the SINGLE session
+                    prediction path `/api/v1/ml/predict` (a DL-trained model
+                    registers in the same model store — never a second path); the
+                    checkpoint is the estimator&apos;s own joblib bundle with the
+                    full provenance metadata sidecar. The DL train route carries
+                    no preprocess toggle and no CV scores — both stated plainly
+                    in their own stages below. No feature on this page is a claim
+                    that was not executed.
+                  </p>
+          </div>
+        </div>
+      }
+    >
+      {stage === "select-dataset" && (
+        <>
         {registryError !== null ? <ErrorBanner message={registryError} /> : null}
         <div className="overflow-hidden rounded-lg border border-[var(--color-border)]">
           <div className="max-h-48 overflow-auto">
@@ -2293,13 +2407,11 @@ export function DLPage() {
           </div>
         </div>
         {selectionError !== null ? <div className="mt-3"><ErrorBanner message={selectionError} /></div> : null}
-      </StageHeader>
+        </>
+      )}
 
-      <StageHeader
-        index={2}
-        title="Validate"
-        hint="read-only, from the registered dataset's own loader policy"
-      >
+      {stage === "validate" && (
+        <>
         <Card>
           <CardContent>
             {selected === null ? (
@@ -2348,13 +2460,11 @@ export function DLPage() {
             )}
           </CardContent>
         </Card>
-      </StageHeader>
+        </>
+      )}
 
-      <StageHeader
-        index={3}
-        title="Preprocess"
-        hint="the torch estimator's own standardisation, fitted on the training rows"
-      >
+      {stage === "preprocess" && (
+        <>
         <Card>
           <CardContent>
             {selected === null ? (
@@ -2379,13 +2489,11 @@ export function DLPage() {
             )}
           </CardContent>
         </Card>
-      </StageHeader>
+        </>
+      )}
 
-      <StageHeader
-        index={4}
-        title="Select Architecture"
-        hint="the live torch catalog, task-matched"
-      >
+      {stage === "select-architecture" && (
+        <>
         {catalogError !== null ? <ErrorBanner message={catalogError} /> : null}
         <div className="overflow-hidden rounded-lg border border-[var(--color-border)]">
           <div className="max-h-72 overflow-auto">
@@ -2513,13 +2621,11 @@ export function DLPage() {
             </CardContent>
           </Card>
         ) : null}
-      </StageHeader>
+        </>
+      )}
 
-      <StageHeader
-        index={5}
-        title="Configure Model"
-        hint="the architecture overrides (hidden layers, dropout, activation, batchnorm)"
-      >
+      {stage === "configure-model" && (
+        <>
         <Card>
           <CardContent>
             <div className="flex flex-wrap items-end gap-3">
@@ -2634,13 +2740,11 @@ export function DLPage() {
             </p>
           </CardContent>
         </Card>
-      </StageHeader>
+        </>
+      )}
 
-      <StageHeader
-        index={6}
-        title="Configure Training"
-        hint="epochs, batch size, optimiser, early stopping, the validation split, seed, device"
-      >
+      {stage === "configure-training" && (
+        <>
         <Card>
           <CardContent>
             <div className="flex flex-wrap items-end gap-3">
@@ -2781,13 +2885,11 @@ export function DLPage() {
             </p>
           </CardContent>
         </Card>
-      </StageHeader>
+        </>
+      )}
 
-      <StageHeader
-        index={7}
-        title="Train"
-        hint="job mode — the torch network's own fit, tracked live"
-      >
+      {stage === "train" && (
+        <>
         <Card>
           <CardContent>
             {/* DL-1: the hyperparameter search lane — the same route
@@ -2990,13 +3092,11 @@ export function DLPage() {
             </p>
           </CardContent>
         </Card>
-      </StageHeader>
+        </>
+      )}
 
-      <StageHeader
-        index={8}
-        title="Monitor"
-        hint="the live loss and validation curves — the REAL per-epoch telemetry"
-      >
+      {stage === "monitor" && (
+        <>
         <Card>
           <CardContent>
             {trainJobId === null ? (
@@ -3076,13 +3176,11 @@ export function DLPage() {
             </p>
           </CardContent>
         </Card>
-      </StageHeader>
+        </>
+      )}
 
-      <StageHeader
-        index={9}
-        title="Evaluate — Inspect Predictions"
-        hint="the SINGLE session prediction path, dataset mode, sync"
-      >
+      {stage === "evaluate-predictions" && (
+        <>
         <Card>
           <CardContent>
             <div className="flex flex-wrap items-center gap-3">
@@ -3163,13 +3261,11 @@ export function DLPage() {
             ) : null}
           </CardContent>
         </Card>
-      </StageHeader>
+        </>
+      )}
 
-      <StageHeader
-        index={10}
-        title="Visualize"
-        hint="the loss-curve figure artifact through the real export stack"
-      >
+      {stage === "visualize" && (
+        <>
         <Card>
           <CardContent>
             <div className="flex flex-wrap items-end gap-3">
@@ -3226,13 +3322,11 @@ export function DLPage() {
             ) : null}
           </CardContent>
         </Card>
-      </StageHeader>
+        </>
+      )}
 
-      <StageHeader
-        index={11}
-        title="Save Checkpoint / Export"
-        hint="the joblib bundle with the metadata sidecar + the digest-verified table export"
-      >
+      {stage === "save-checkpoint" && (
+        <>
         <Card>
           <CardContent>
             <div className="grid gap-4 md:grid-cols-2">
@@ -3547,7 +3641,8 @@ export function DLPage() {
             </div>
           </CardContent>
         </Card>
-      </StageHeader>
+        </>
+      )}
 
       {/*
        * The GNN/MPNN lane — part13 Phase 5's graph card, deliberately
@@ -3555,488 +3650,484 @@ export function DLPage() {
        * graph models' own lane over /api/v1/dl/gnn-train +
        * /api/v1/dl/gnn-predict, not the tabular workflow's stages).
        */}
-      <section className="mt-12" aria-labelledby="gnn-lane-title">
-        <div className="flex flex-wrap items-baseline gap-2 border-t border-[var(--color-border)] pt-6">
-          <h2
-            id="gnn-lane-title"
-            className="text-lg font-semibold text-[var(--color-foreground)]"
-          >
-            GNN / MPNN — the graph lane
-          </h2>
-          <span className="text-xs text-[var(--color-muted-foreground)]">
-            part13 Phase 5 · the REAL GraphClassifier (conv stack → pool →
-            linear head) over inline graphs or the synthetic motif fixture
-          </span>
-        </div>
-        <Card className="mt-3">
-          <CardHeader>
-            <CardTitle className="text-base">Train a graph model</CardTitle>
-            <CardDescription>
-              the source (synthetic motifs or inline graphs) + the
-              architecture (conv · pool, the live vocabulary below) + the
-              trainer’s own controls — job mode, stage-level telemetry
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="flex flex-wrap items-end gap-3">
-              <label className="text-xs text-[var(--color-muted-foreground)]">
-                source
-                <select
-                  value={gnnSource}
-                  onChange={(event) =>
-                    setGnnSource(event.target.value as typeof gnnSource)
-                  }
-                  className="mt-1 w-32 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                  aria-label="gnn source"
-                >
-                  <option value="synthetic">synthetic motifs</option>
-                  <option value="inline">inline graphs</option>
-                </select>
-              </label>
-              {gnnSource === "synthetic" ? (
+      {stage === "graph-neural-network" && (
+        <section className="mt-12">
+          <div className="flex flex-wrap items-baseline gap-2 border-t border-[var(--color-border)] pt-6">
+            <span className="text-xs text-[var(--color-muted-foreground)]">
+              part13 Phase 5 · the REAL GraphClassifier (conv stack → pool →
+              linear head) over inline graphs or the synthetic motif fixture
+            </span>
+          </div>
+          <Card className="mt-3">
+            <CardHeader>
+              <CardTitle className="text-base">Train a graph model</CardTitle>
+              <CardDescription>
+                the source (synthetic motifs or inline graphs) + the
+                architecture (conv · pool, the live vocabulary below) + the
+                trainer’s own controls — job mode, stage-level telemetry
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="flex flex-wrap items-end gap-3">
                 <label className="text-xs text-[var(--color-muted-foreground)]">
-                  motif count (10–500)
-                  <input
-                    type="number"
-                    min={10}
-                    max={500}
-                    value={gnnSyntheticN}
-                    onChange={(event) => setGnnSyntheticN(Number(event.target.value))}
-                    className="mt-1 w-24 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                  />
+                  source
+                  <select
+                    value={gnnSource}
+                    onChange={(event) =>
+                      setGnnSource(event.target.value as typeof gnnSource)
+                    }
+                    className="mt-1 w-32 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+                    aria-label="gnn source"
+                  >
+                    <option value="synthetic">synthetic motifs</option>
+                    <option value="inline">inline graphs</option>
+                  </select>
                 </label>
-              ) : null}
-              <label className="text-xs text-[var(--color-muted-foreground)]">
-                seed
-                <input
-                  type="number"
-                  min={0}
-                  value={gnnSeed}
-                  onChange={(event) => setGnnSeed(Number(event.target.value))}
-                  className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                />
-              </label>
-              <label className="text-xs text-[var(--color-muted-foreground)]">
-                conv
-                <select
-                  value={gnnConv}
-                  onChange={(event) => setGnnConv(event.target.value as GnnConv)}
-                  className="mt-1 w-24 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                  aria-label="gnn conv"
-                >
-                  {(gnnVocab?.convs ?? ["gcn", "sage", "gin", "gat", "edge"]).map(
-                    (token) => (
-                      <option key={token} value={token}>{token}</option>
-                    ),
-                  )}
-                </select>
-              </label>
-              <label className="text-xs text-[var(--color-muted-foreground)]">
-                pool
-                <select
-                  value={gnnPool}
-                  onChange={(event) => setGnnPool(event.target.value as GnnPool)}
-                  className="mt-1 w-24 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                  aria-label="gnn pool"
-                >
-                  {(gnnVocab?.pools ?? ["mean", "sum", "max", "topk", "sag"]).map(
-                    (token) => (
-                      <option key={token} value={token}>{token}</option>
-                    ),
-                  )}
-                </select>
-              </label>
-              <label className="text-xs text-[var(--color-muted-foreground)]">
-                hidden
-                <input
-                  type="number"
-                  min={1}
-                  max={128}
-                  value={gnnHidden}
-                  onChange={(event) => setGnnHidden(Number(event.target.value))}
-                  className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                />
-              </label>
-              <label className="text-xs text-[var(--color-muted-foreground)]">
-                layers
-                <input
-                  type="number"
-                  min={1}
-                  max={6}
-                  value={gnnLayers}
-                  onChange={(event) => setGnnLayers(Number(event.target.value))}
-                  className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                />
-              </label>
-              <label className="text-xs text-[var(--color-muted-foreground)]">
-                epochs
-                <input
-                  type="number"
-                  min={1}
-                  max={2000}
-                  step={20}
-                  value={gnnEpochs}
-                  onChange={(event) => setGnnEpochs(Number(event.target.value))}
-                  className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                />
-              </label>
-              <label className="text-xs text-[var(--color-muted-foreground)]">
-                lr
-                <input
-                  type="number"
-                  min={0.001}
-                  max={1}
-                  step={0.01}
-                  value={gnnLr}
-                  onChange={(event) => setGnnLr(Number(event.target.value))}
-                  className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                />
-              </label>
-              <label className="text-xs text-[var(--color-muted-foreground)]">
-                weight decay
-                <input
-                  type="number"
-                  min={0}
-                  max={1}
-                  step={0.0001}
-                  value={gnnWeightDecay}
-                  onChange={(event) => setGnnWeightDecay(Number(event.target.value))}
-                  className="mt-1 w-24 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                />
-              </label>
-              <label className="text-xs text-[var(--color-muted-foreground)]">
-                heads (gat)
-                <input
-                  type="number"
-                  min={1}
-                  max={8}
-                  value={gnnHeads}
-                  onChange={(event) => setGnnHeads(Number(event.target.value))}
-                  className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                />
-              </label>
-              <label className="text-xs text-[var(--color-muted-foreground)]">
-                ratio (topk/sag)
-                <input
-                  type="number"
-                  min={0.05}
-                  max={0.95}
-                  step={0.05}
-                  value={gnnRatio}
-                  onChange={(event) => setGnnRatio(Number(event.target.value))}
-                  className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                />
-              </label>
-            </div>
-            {gnnSource === "inline" ? (
-              <div className="mt-3">
-                <label className="text-xs text-[var(--color-muted-foreground)]">
-                  inline graphs + labels (JSON)
-                  <textarea
-                    value={gnnGraphsText}
-                    onChange={(event) => setGnnGraphsText(event.target.value)}
-                    rows={6}
-                    placeholder='{"graphs": [{"x": [[1, 0], [0, 1]], "edge_index": [[0, 1], [1, 0]]}, …], "labels": [0, 1, …]}'
-                    className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 font-mono text-xs"
-                  />
-                </label>
-                {gnnGraphsError !== null ? (
-                  <p className="mt-1 text-xs text-[var(--color-destructive)]">{gnnGraphsError}</p>
-                ) : null}
-                <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
-                  Every row validates BEFORE any request fires — node
-                  features as number arrays, one width per graph, 2×E
-                  endpoints within the graph’s node count, one integer label
-                  per graph; a malformed block never leaves the page.
-                </p>
-              </div>
-            ) : null}
-            <div className="mt-3 flex flex-wrap items-center gap-3">
-              <Button
-                size="sm"
-                disabled={gnnTrainBusy || (gnnSource === "inline" && gnnGraphsText.trim() === "")}
-                onClick={() => void handleGnnTrain()}
-              >
-                {gnnTrainBusy ? "Submitting…" : "Train the graph model"}
-              </Button>
-              <span className="text-xs text-[var(--color-muted-foreground)]">
-                {gnnSource === "synthetic"
-                  ? `synthetic motif fixture · ${gnnSyntheticN} graphs · seed ${gnnSeed}`
-                  : "inline graphs · job mode"}
-              </span>
-            </div>
-            {gnnTrainError !== null ? (
-              <div className="mt-3"><ErrorBanner message={gnnTrainError} /></div>
-            ) : null}
-            {gnnTrainJobId !== null ? (
-              <div className="mt-3">
-                <JobRunCard
-                  jobId={gnnTrainJobId}
-                  resultLabel="the trained GNN model view"
-                  onResult={handleGnnTrainResult}
-                />
-              </div>
-            ) : null}
-            {gnnTrainResult !== null ? <GnnModelCard result={gnnTrainResult} /> : null}
-            <p className="mt-3 text-xs leading-relaxed text-[var(--color-muted-foreground)]">
-              The lane rides `POST /api/v1/dl/gnn-train` in job mode — the
-              REAL `GraphClassifier` fit with HONEST stage-level telemetry
-              (assembling → training): the torch GNN trainer exposes its
-              `loss_history_` only AFTER the fit, so this card never
-              fabricates a per-epoch stream (unlike the tabular lane’s
-              real `on_epoch` callback, there is none to subscribe to).
-              The conv/pool vocabularies above arrive live from the same
-              catalog call (`gnn.convs` / `gnn.pools` — the backend’s own
-              CONV_NAMES / POOL_NAMES, never re-declared here).
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card className="mt-4">
-          <CardHeader>
-            <CardTitle className="text-base">Predict on graphs</CardTitle>
-            <CardDescription>
-              the graph models’ OWN prediction path — `/api/v1/dl/gnn-predict`,
-              never the tabular `/api/v1/ml/predict` (which refuses graph
-              models up front)
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="flex flex-wrap items-center gap-3">
-              <label className="flex items-center gap-2 text-xs text-[var(--color-muted-foreground)]">
-                <input
-                  type="checkbox"
-                  checked={gnnPredictProba}
-                  onChange={(event) => setGnnPredictProba(event.target.checked)}
-                  className="h-4 w-4"
-                />
-                class probabilities
-              </label>
-              <Button
-                size="sm"
-                disabled={gnnTrainResult === null || gnnPredictBusy || gnnPredictText.trim() === ""}
-                onClick={() => void handleGnnPredict()}
-              >
-                {gnnPredictBusy ? "Predicting…" : "Predict on the graphs"}
-              </Button>
-            </div>
-            <label className="mt-3 block text-xs text-[var(--color-muted-foreground)]">
-              graphs to predict (JSON — same shape as the train block, no labels)
-              <textarea
-                value={gnnPredictText}
-                onChange={(event) => setGnnPredictText(event.target.value)}
-                rows={5}
-                placeholder='{"graphs": [{"x": [[…]], "edge_index": [[…], […]]}, …]}'
-                className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 font-mono text-xs"
-              />
-            </label>
-            {gnnPredictError !== null ? (
-              <div className="mt-3"><ErrorBanner message={gnnPredictError} /></div>
-            ) : null}
-            {gnnPredictResult !== null ? (
-              <div className="mt-3">
-                <p className="text-xs text-[var(--color-muted-foreground)]">
-                  model {gnnPredictResult.model_id} · {gnnPredictResult.n_graphs} graphs ·
-                  classes {gnnPredictResult.classes.map((c) => formatValue(c)).join(" / ")}
-                </p>
-                <div className="mt-2 overflow-hidden rounded-lg border border-[var(--color-border)]">
-                  <div className="max-h-64 overflow-auto">
-                    <table className="w-full border-collapse text-[11px]">
-                      <thead className="sticky top-0 bg-[var(--color-muted)]">
-                        <tr>
-                          <th scope="col" className="whitespace-nowrap px-3 py-1.5 text-left font-semibold text-[var(--color-foreground)]">graph</th>
-                          <th scope="col" className="whitespace-nowrap px-3 py-1.5 text-left font-semibold text-[var(--color-foreground)]">prediction</th>
-                          {gnnPredictResult.probabilities !== null
-                            ? gnnPredictResult.classes.map((cls, i) => (
-                                <th key={`${String(cls)}-${i}`} scope="col" className="whitespace-nowrap px-3 py-1.5 text-left font-semibold text-[var(--color-foreground)]">
-                                  p({formatValue(cls)})
-                                </th>
-                              ))
-                            : null}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {gnnPredictResult.predictions.map((prediction, i) => (
-                          <tr key={i} className="border-t border-[var(--color-border)] bg-[var(--color-card)]">
-                            <td className="whitespace-nowrap px-3 py-1 text-[var(--color-muted-foreground)]">{i}</td>
-                            <td className="whitespace-nowrap px-3 py-1 font-medium text-[var(--color-foreground)]">{formatValue(prediction)}</td>
-                            {gnnPredictResult.probabilities !== null
-                              ? (gnnPredictResult.probabilities[i] ?? []).map((p, j) => (
-                                  <td key={j} className="whitespace-nowrap px-3 py-1 text-[var(--color-muted-foreground)]">
-                                    {typeof p === "number" ? p.toFixed(4) : "—"}
-                                  </td>
-                                ))
-                              : null}
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <p className="mt-3 text-sm text-[var(--color-muted-foreground)]">
-                Train above first — a mismatched node-feature width surfaces
-                the backend’s own 422 verbatim (“the GNN was trained on W-wide
-                node features; graph i has V”), never a silent failure.
-              </p>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* DL-2: the edge-attribution card — the gnnxai engine's
-            per-edge importance + the sized-edge scatter over the
-            backend's own circular layout */}
-        <Card className="mt-4">
-          <CardHeader>
-            <CardTitle className="text-base">Edge attribution (GNN explainability)</CardTitle>
-            <CardDescription>
-              DL-2 — `/api/v1/dl/gnn-explain`, the REAL gnnxai engine: the
-              per-edge importance + the fidelity verdicts over the trained
-              graph model (the role SHAP plays for the tabular models)
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {gnnTrainResult === null ? (
-              <p className="text-sm text-[var(--color-muted-foreground)]">
-                Train a graph model above first — the explainability lane
-                runs over the session-trained GNN.
-              </p>
-            ) : (
-              <>
-                <div className="flex flex-wrap items-end gap-3">
+                {gnnSource === "synthetic" ? (
                   <label className="text-xs text-[var(--color-muted-foreground)]">
-                    method
-                    <select
-                      aria-label="the explain method"
-                      value={gnnExplainMethod}
-                      onChange={(event) =>
-                        setGnnExplainMethod(
-                          event.target.value as
-                            | "gnnexplainer"
-                            | "pgexplainer"
-                            | "attention"
-                            | "subgraphx",
-                        )
-                      }
-                      className="mt-1 block w-32 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                    >
-                      <option value="gnnexplainer">gnnexplainer</option>
-                      <option value="pgexplainer">pgexplainer</option>
-                      <option value="attention">attention</option>
-                      <option value="subgraphx">subgraphx</option>
-                    </select>
-                  </label>
-                  <label className="text-xs text-[var(--color-muted-foreground)]">
-                    top_k
-                    <input
-                      type="number"
-                      min={1}
-                      max={100}
-                      value={gnnExplainTopK}
-                      onChange={(event) => setGnnExplainTopK(Number(event.target.value))}
-                      className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                    />
-                  </label>
-                  <label className="text-xs text-[var(--color-muted-foreground)]">
-                    seed
-                    <input
-                      type="number"
-                      min={0}
-                      value={gnnExplainSeed}
-                      onChange={(event) => setGnnExplainSeed(Number(event.target.value))}
-                      className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                    />
-                  </label>
-                  <label className="text-xs text-[var(--color-muted-foreground)]">
-                    iters (optimizer methods)
+                    motif count (10–500)
                     <input
                       type="number"
                       min={10}
-                      max={2000}
-                      value={gnnExplainItersText}
-                      onChange={(event) => setGnnExplainItersText(event.target.value)}
-                      placeholder="engine default"
-                      className="mt-1 w-28 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                    />
-                  </label>
-                  <label className="text-xs text-[var(--color-muted-foreground)]">
-                    target class
-                    <input
-                      type="number"
-                      min={0}
-                      value={gnnExplainTargetText}
-                      onChange={(event) => setGnnExplainTargetText(event.target.value)}
-                      placeholder="argmax"
+                      max={500}
+                      value={gnnSyntheticN}
+                      onChange={(event) => setGnnSyntheticN(Number(event.target.value))}
                       className="mt-1 w-24 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
                     />
                   </label>
-                  <label className="text-xs text-[var(--color-muted-foreground)]">
-                    labels (pgexplainer only — JSON list)
-                    <input
-                      type="text"
-                      value={gnnExplainLabelsText}
-                      onChange={(event) => setGnnExplainLabelsText(event.target.value)}
-                      placeholder="[0, 1]"
-                      className="mt-1 w-28 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 font-mono text-xs"
-                    />
-                  </label>
-                </div>
-                <label className="mt-3 block text-xs text-[var(--color-muted-foreground)]">
-                  graphs to explain (JSON — the same shape as the predict block)
-                  <textarea
-                    aria-label="the graphs to explain"
-                    value={gnnExplainText}
-                    onChange={(event) => setGnnExplainText(event.target.value)}
-                    rows={5}
-                    placeholder='{"graphs": [{"x": [[…]], "edge_index": [[…], […]]}, …]}'
-                    className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-2 font-mono text-xs"
+                ) : null}
+                <label className="text-xs text-[var(--color-muted-foreground)]">
+                  seed
+                  <input
+                    type="number"
+                    min={0}
+                    value={gnnSeed}
+                    onChange={(event) => setGnnSeed(Number(event.target.value))}
+                    className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
                   />
                 </label>
-                <div className="mt-3 flex flex-wrap items-center gap-3">
-                  <Button
-                    size="sm"
-                    disabled={gnnExplainBusy || gnnExplainText.trim() === ""}
-                    onClick={() => void handleGnnExplain()}
+                <label className="text-xs text-[var(--color-muted-foreground)]">
+                  conv
+                  <select
+                    value={gnnConv}
+                    onChange={(event) => setGnnConv(event.target.value as GnnConv)}
+                    className="mt-1 w-24 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+                    aria-label="gnn conv"
                   >
-                    {gnnExplainBusy ? "Explaining…" : "Explain the edges"}
-                  </Button>
-                  <span className="text-xs text-[var(--color-muted-foreground)]">
-                    model {gnnTrainResult.model.model_id} · sync · method{" "}
-                    {gnnExplainMethod} · masked forward passes
-                  </span>
+                    {(gnnVocab?.convs ?? ["gcn", "sage", "gin", "gat", "edge"]).map(
+                      (token) => (
+                        <option key={token} value={token}>{token}</option>
+                      ),
+                    )}
+                  </select>
+                </label>
+                <label className="text-xs text-[var(--color-muted-foreground)]">
+                  pool
+                  <select
+                    value={gnnPool}
+                    onChange={(event) => setGnnPool(event.target.value as GnnPool)}
+                    className="mt-1 w-24 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+                    aria-label="gnn pool"
+                  >
+                    {(gnnVocab?.pools ?? ["mean", "sum", "max", "topk", "sag"]).map(
+                      (token) => (
+                        <option key={token} value={token}>{token}</option>
+                      ),
+                    )}
+                  </select>
+                </label>
+                <label className="text-xs text-[var(--color-muted-foreground)]">
+                  hidden
+                  <input
+                    type="number"
+                    min={1}
+                    max={128}
+                    value={gnnHidden}
+                    onChange={(event) => setGnnHidden(Number(event.target.value))}
+                    className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+                  />
+                </label>
+                <label className="text-xs text-[var(--color-muted-foreground)]">
+                  layers
+                  <input
+                    type="number"
+                    min={1}
+                    max={6}
+                    value={gnnLayers}
+                    onChange={(event) => setGnnLayers(Number(event.target.value))}
+                    className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+                  />
+                </label>
+                <label className="text-xs text-[var(--color-muted-foreground)]">
+                  epochs
+                  <input
+                    type="number"
+                    min={1}
+                    max={2000}
+                    step={20}
+                    value={gnnEpochs}
+                    onChange={(event) => setGnnEpochs(Number(event.target.value))}
+                    className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+                  />
+                </label>
+                <label className="text-xs text-[var(--color-muted-foreground)]">
+                  lr
+                  <input
+                    type="number"
+                    min={0.001}
+                    max={1}
+                    step={0.01}
+                    value={gnnLr}
+                    onChange={(event) => setGnnLr(Number(event.target.value))}
+                    className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+                  />
+                </label>
+                <label className="text-xs text-[var(--color-muted-foreground)]">
+                  weight decay
+                  <input
+                    type="number"
+                    min={0}
+                    max={1}
+                    step={0.0001}
+                    value={gnnWeightDecay}
+                    onChange={(event) => setGnnWeightDecay(Number(event.target.value))}
+                    className="mt-1 w-24 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+                  />
+                </label>
+                <label className="text-xs text-[var(--color-muted-foreground)]">
+                  heads (gat)
+                  <input
+                    type="number"
+                    min={1}
+                    max={8}
+                    value={gnnHeads}
+                    onChange={(event) => setGnnHeads(Number(event.target.value))}
+                    className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+                  />
+                </label>
+                <label className="text-xs text-[var(--color-muted-foreground)]">
+                  ratio (topk/sag)
+                  <input
+                    type="number"
+                    min={0.05}
+                    max={0.95}
+                    step={0.05}
+                    value={gnnRatio}
+                    onChange={(event) => setGnnRatio(Number(event.target.value))}
+                    className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+                  />
+                </label>
+              </div>
+              {gnnSource === "inline" ? (
+                <div className="mt-3">
+                  <label className="text-xs text-[var(--color-muted-foreground)]">
+                    inline graphs + labels (JSON)
+                    <textarea
+                      value={gnnGraphsText}
+                      onChange={(event) => setGnnGraphsText(event.target.value)}
+                      rows={6}
+                      placeholder='{"graphs": [{"x": [[1, 0], [0, 1]], "edge_index": [[0, 1], [1, 0]]}, …], "labels": [0, 1, …]}'
+                      className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 font-mono text-xs"
+                    />
+                  </label>
+                  {gnnGraphsError !== null ? (
+                    <p className="mt-1 text-xs text-[var(--color-destructive)]">{gnnGraphsError}</p>
+                  ) : null}
+                  <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
+                    Every row validates BEFORE any request fires — node
+                    features as number arrays, one width per graph, 2×E
+                    endpoints within the graph’s node count, one integer label
+                    per graph; a malformed block never leaves the page.
+                  </p>
                 </div>
-                {gnnExplainError !== null ? (
-                  <div className="mt-3"><ErrorBanner message={gnnExplainError} /></div>
-                ) : null}
-                {gnnExplainResult !== null ? (
-                  <div className="mt-3">
-                    <p className="text-xs text-[var(--color-muted-foreground)]">
-                      {gnnExplainResult.graphs.length} graph(s) explained ·
-                      top_k {gnnExplainResult.top_k} · seed{" "}
-                      {gnnExplainResult.seed}
-                    </p>
-                    {gnnExplainResult.graphs.map((row) => (
-                      <GnnExplainRow key={row.index} row={row} />
-                    ))}
-                  </div>
-                ) : null}
-                <p className="mt-3 text-xs leading-relaxed text-[var(--color-muted-foreground)]">
-                  The lane rides `POST /api/v1/dl/gnn-explain` — the
-                  gnnxai engine’s per-edge scores aligned with each graph’s
-                  own edge_index columns, the fidelity_plus/minus drops, and
-                  the deterministic circular layout (the sized-edge
-                  scatter’s canvas). The `pgexplainer` lane trains its
-                  parametric scorer over the request’s own labeled graphs
-                  (one label per graph); the `attention` lane needs a GAT
-                  model (the engine’s own honest refusal otherwise).
-                </p>
-              </>
-            )}
-          </CardContent>
-        </Card>
+              ) : null}
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <Button
+                  size="sm"
+                  disabled={gnnTrainBusy || (gnnSource === "inline" && gnnGraphsText.trim() === "")}
+                  onClick={() => void handleGnnTrain()}
+                >
+                  {gnnTrainBusy ? "Submitting…" : "Train the graph model"}
+                </Button>
+                <span className="text-xs text-[var(--color-muted-foreground)]">
+                  {gnnSource === "synthetic"
+                    ? `synthetic motif fixture · ${gnnSyntheticN} graphs · seed ${gnnSeed}`
+                    : "inline graphs · job mode"}
+                </span>
+              </div>
+              {gnnTrainError !== null ? (
+                <div className="mt-3"><ErrorBanner message={gnnTrainError} /></div>
+              ) : null}
+              {gnnTrainJobId !== null ? (
+                <div className="mt-3">
+                  <JobRunCard
+                    jobId={gnnTrainJobId}
+                    resultLabel="the trained GNN model view"
+                    onResult={handleGnnTrainResult}
+                  />
+                </div>
+              ) : null}
+              {gnnTrainResult !== null ? <GnnModelCard result={gnnTrainResult} /> : null}
+              <p className="mt-3 text-xs leading-relaxed text-[var(--color-muted-foreground)]">
+                The lane rides `POST /api/v1/dl/gnn-train` in job mode — the
+                REAL `GraphClassifier` fit with HONEST stage-level telemetry
+                (assembling → training): the torch GNN trainer exposes its
+                `loss_history_` only AFTER the fit, so this card never
+                fabricates a per-epoch stream (unlike the tabular lane’s
+                real `on_epoch` callback, there is none to subscribe to).
+                The conv/pool vocabularies above arrive live from the same
+                catalog call (`gnn.convs` / `gnn.pools` — the backend’s own
+                CONV_NAMES / POOL_NAMES, never re-declared here).
+              </p>
+            </CardContent>
+          </Card>
 
-      </section>
+          <Card className="mt-4">
+            <CardHeader>
+              <CardTitle className="text-base">Predict on graphs</CardTitle>
+              <CardDescription>
+                the graph models’ OWN prediction path — `/api/v1/dl/gnn-predict`,
+                never the tabular `/api/v1/ml/predict` (which refuses graph
+                models up front)
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="flex flex-wrap items-center gap-3">
+                <label className="flex items-center gap-2 text-xs text-[var(--color-muted-foreground)]">
+                  <input
+                    type="checkbox"
+                    checked={gnnPredictProba}
+                    onChange={(event) => setGnnPredictProba(event.target.checked)}
+                    className="h-4 w-4"
+                  />
+                  class probabilities
+                </label>
+                <Button
+                  size="sm"
+                  disabled={gnnTrainResult === null || gnnPredictBusy || gnnPredictText.trim() === ""}
+                  onClick={() => void handleGnnPredict()}
+                >
+                  {gnnPredictBusy ? "Predicting…" : "Predict on the graphs"}
+                </Button>
+              </div>
+              <label className="mt-3 block text-xs text-[var(--color-muted-foreground)]">
+                graphs to predict (JSON — same shape as the train block, no labels)
+                <textarea
+                  value={gnnPredictText}
+                  onChange={(event) => setGnnPredictText(event.target.value)}
+                  rows={5}
+                  placeholder='{"graphs": [{"x": [[…]], "edge_index": [[…], […]]}, …]}'
+                  className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 font-mono text-xs"
+                />
+              </label>
+              {gnnPredictError !== null ? (
+                <div className="mt-3"><ErrorBanner message={gnnPredictError} /></div>
+              ) : null}
+              {gnnPredictResult !== null ? (
+                <div className="mt-3">
+                  <p className="text-xs text-[var(--color-muted-foreground)]">
+                    model {gnnPredictResult.model_id} · {gnnPredictResult.n_graphs} graphs ·
+                    classes {gnnPredictResult.classes.map((c) => formatValue(c)).join(" / ")}
+                  </p>
+                  <div className="mt-2 overflow-hidden rounded-lg border border-[var(--color-border)]">
+                    <div className="max-h-64 overflow-auto">
+                      <table className="w-full border-collapse text-[11px]">
+                        <thead className="sticky top-0 bg-[var(--color-muted)]">
+                          <tr>
+                            <th scope="col" className="whitespace-nowrap px-3 py-1.5 text-left font-semibold text-[var(--color-foreground)]">graph</th>
+                            <th scope="col" className="whitespace-nowrap px-3 py-1.5 text-left font-semibold text-[var(--color-foreground)]">prediction</th>
+                            {gnnPredictResult.probabilities !== null
+                              ? gnnPredictResult.classes.map((cls, i) => (
+                                  <th key={`${String(cls)}-${i}`} scope="col" className="whitespace-nowrap px-3 py-1.5 text-left font-semibold text-[var(--color-foreground)]">
+                                    p({formatValue(cls)})
+                                  </th>
+                                ))
+                              : null}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {gnnPredictResult.predictions.map((prediction, i) => (
+                            <tr key={i} className="border-t border-[var(--color-border)] bg-[var(--color-card)]">
+                              <td className="whitespace-nowrap px-3 py-1 text-[var(--color-muted-foreground)]">{i}</td>
+                              <td className="whitespace-nowrap px-3 py-1 font-medium text-[var(--color-foreground)]">{formatValue(prediction)}</td>
+                              {gnnPredictResult.probabilities !== null
+                                ? (gnnPredictResult.probabilities[i] ?? []).map((p, j) => (
+                                    <td key={j} className="whitespace-nowrap px-3 py-1 text-[var(--color-muted-foreground)]">
+                                      {typeof p === "number" ? p.toFixed(4) : "—"}
+                                    </td>
+                                  ))
+                                : null}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <p className="mt-3 text-sm text-[var(--color-muted-foreground)]">
+                  Train above first — a mismatched node-feature width surfaces
+                  the backend’s own 422 verbatim (“the GNN was trained on W-wide
+                  node features; graph i has V”), never a silent failure.
+                </p>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* DL-2: the edge-attribution card — the gnnxai engine's
+              per-edge importance + the sized-edge scatter over the
+              backend's own circular layout */}
+          <Card className="mt-4">
+            <CardHeader>
+              <CardTitle className="text-base">Edge attribution (GNN explainability)</CardTitle>
+              <CardDescription>
+                DL-2 — `/api/v1/dl/gnn-explain`, the REAL gnnxai engine: the
+                per-edge importance + the fidelity verdicts over the trained
+                graph model (the role SHAP plays for the tabular models)
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {gnnTrainResult === null ? (
+                <p className="text-sm text-[var(--color-muted-foreground)]">
+                  Train a graph model above first — the explainability lane
+                  runs over the session-trained GNN.
+                </p>
+              ) : (
+                <>
+                  <div className="flex flex-wrap items-end gap-3">
+                    <label className="text-xs text-[var(--color-muted-foreground)]">
+                      method
+                      <select
+                        aria-label="the explain method"
+                        value={gnnExplainMethod}
+                        onChange={(event) =>
+                          setGnnExplainMethod(
+                            event.target.value as
+                              | "gnnexplainer"
+                              | "pgexplainer"
+                              | "attention"
+                              | "subgraphx",
+                          )
+                        }
+                        className="mt-1 block w-32 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+                      >
+                        <option value="gnnexplainer">gnnexplainer</option>
+                        <option value="pgexplainer">pgexplainer</option>
+                        <option value="attention">attention</option>
+                        <option value="subgraphx">subgraphx</option>
+                      </select>
+                    </label>
+                    <label className="text-xs text-[var(--color-muted-foreground)]">
+                      top_k
+                      <input
+                        type="number"
+                        min={1}
+                        max={100}
+                        value={gnnExplainTopK}
+                        onChange={(event) => setGnnExplainTopK(Number(event.target.value))}
+                        className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+                      />
+                    </label>
+                    <label className="text-xs text-[var(--color-muted-foreground)]">
+                      seed
+                      <input
+                        type="number"
+                        min={0}
+                        value={gnnExplainSeed}
+                        onChange={(event) => setGnnExplainSeed(Number(event.target.value))}
+                        className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+                      />
+                    </label>
+                    <label className="text-xs text-[var(--color-muted-foreground)]">
+                      iters (optimizer methods)
+                      <input
+                        type="number"
+                        min={10}
+                        max={2000}
+                        value={gnnExplainItersText}
+                        onChange={(event) => setGnnExplainItersText(event.target.value)}
+                        placeholder="engine default"
+                        className="mt-1 w-28 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+                      />
+                    </label>
+                    <label className="text-xs text-[var(--color-muted-foreground)]">
+                      target class
+                      <input
+                        type="number"
+                        min={0}
+                        value={gnnExplainTargetText}
+                        onChange={(event) => setGnnExplainTargetText(event.target.value)}
+                        placeholder="argmax"
+                        className="mt-1 w-24 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+                      />
+                    </label>
+                    <label className="text-xs text-[var(--color-muted-foreground)]">
+                      labels (pgexplainer only — JSON list)
+                      <input
+                        type="text"
+                        value={gnnExplainLabelsText}
+                        onChange={(event) => setGnnExplainLabelsText(event.target.value)}
+                        placeholder="[0, 1]"
+                        className="mt-1 w-28 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 font-mono text-xs"
+                      />
+                    </label>
+                  </div>
+                  <label className="mt-3 block text-xs text-[var(--color-muted-foreground)]">
+                    graphs to explain (JSON — the same shape as the predict block)
+                    <textarea
+                      aria-label="the graphs to explain"
+                      value={gnnExplainText}
+                      onChange={(event) => setGnnExplainText(event.target.value)}
+                      rows={5}
+                      placeholder='{"graphs": [{"x": [[…]], "edge_index": [[…], […]]}, …]}'
+                      className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-2 font-mono text-xs"
+                    />
+                  </label>
+                  <div className="mt-3 flex flex-wrap items-center gap-3">
+                    <Button
+                      size="sm"
+                      disabled={gnnExplainBusy || gnnExplainText.trim() === ""}
+                      onClick={() => void handleGnnExplain()}
+                    >
+                      {gnnExplainBusy ? "Explaining…" : "Explain the edges"}
+                    </Button>
+                    <span className="text-xs text-[var(--color-muted-foreground)]">
+                      model {gnnTrainResult.model.model_id} · sync · method{" "}
+                      {gnnExplainMethod} · masked forward passes
+                    </span>
+                  </div>
+                  {gnnExplainError !== null ? (
+                    <div className="mt-3"><ErrorBanner message={gnnExplainError} /></div>
+                  ) : null}
+                  {gnnExplainResult !== null ? (
+                    <div className="mt-3">
+                      <p className="text-xs text-[var(--color-muted-foreground)]">
+                        {gnnExplainResult.graphs.length} graph(s) explained ·
+                        top_k {gnnExplainResult.top_k} · seed{" "}
+                        {gnnExplainResult.seed}
+                      </p>
+                      {gnnExplainResult.graphs.map((row) => (
+                        <GnnExplainRow key={row.index} row={row} />
+                      ))}
+                    </div>
+                  ) : null}
+                  <p className="mt-3 text-xs leading-relaxed text-[var(--color-muted-foreground)]">
+                    The lane rides `POST /api/v1/dl/gnn-explain` — the
+                    gnnxai engine’s per-edge scores aligned with each graph’s
+                    own edge_index columns, the fidelity_plus/minus drops, and
+                    the deterministic circular layout (the sized-edge
+                    scatter’s canvas). The `pgexplainer` lane trains its
+                    parametric scorer over the request’s own labeled graphs
+                    (one label per graph); the `attention` lane needs a GAT
+                    model (the engine’s own honest refusal otherwise).
+                  </p>
+                </>
+              )}
+            </CardContent>
+          </Card>
+
+        </section>
+      )}
 
       {/*
        * The D-MPNN lane — DL-4 (the roadmap's row 16): the molecular
@@ -4044,270 +4135,266 @@ export function DLPage() {
        * column — "give a SMILES column, get a property model" — with
        * the molecular models' OWN predict path over raw SMILES.
        */}
-      <section className="mt-12" aria-labelledby="mpnn-lane-title">
-        <div className="flex flex-wrap items-baseline gap-2 border-t border-[var(--color-border)] pt-6">
-          <h2
-            id="mpnn-lane-title"
-            className="text-lg font-semibold text-[var(--color-foreground)]"
-          >
-            D-MPNN — the molecular lane
-          </h2>
-          <span className="text-xs text-[var(--color-muted-foreground)]">
-            DL-4 · the REAL numpy chemprop-style directed message passing —
-            SMILES in, property out
-          </span>
-        </div>
+      {stage === "directed-mpnn" && (
+        <section className="mt-12">
+          <div className="flex flex-wrap items-baseline gap-2 border-t border-[var(--color-border)] pt-6">
+            <span className="text-xs text-[var(--color-muted-foreground)]">
+              DL-4 · the REAL numpy chemprop-style directed message passing —
+              SMILES in, property out
+            </span>
+          </div>
 
-        <Card className="mt-4">
-          <CardHeader>
-            <CardTitle className="text-base">Train over a SMILES column</CardTitle>
-            <CardDescription>
-              `/api/v1/dl/mpnn-train` — the registered dataset&apos;s own
-              SMILES column re-read server-side, the honest rejected-rows
-              accounting, the seeded held-out carve, the shipped model as the
-              full-corpus refit
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="flex flex-wrap items-end gap-3">
-              <label className="text-xs text-[var(--color-muted-foreground)]">
-                dataset
-                <select
-                  aria-label="the molecular lane's dataset"
-                  value={mpnnDatasetId ?? ""}
-                  onChange={(event) => {
-                    const value = event.target.value;
-                    if (value !== "") {
-                      void handleMpnnDatasetPick(value);
-                    } else {
-                      setMpnnDatasetId(null);
-                      setMpnnView(null);
-                      setMpnnSmilesColumn("");
-                    }
-                  }}
-                  className="mt-1 block w-48 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                >
-                  <option value="">— pick a dataset —</option>
-                  {datasets.map((row) => (
-                    <option key={row.dataset_id} value={row.dataset_id}>
-                      {row.name} · {row.shape[0]} rows
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="text-xs text-[var(--color-muted-foreground)]">
-                SMILES column
-                <select
-                  aria-label="the SMILES column"
-                  value={mpnnSmilesColumn}
-                  onChange={(event) => setMpnnSmilesColumn(event.target.value)}
-                  className="mt-1 block w-36 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                >
-                  <option value="">— pick —</option>
-                  {(mpnnView?.columns ?? [])
-                    .filter((column) => column !== mpnnView?.target)
-                    .map((column) => (
-                      <option key={column} value={column}>
-                        {column}
+          <Card className="mt-4">
+            <CardHeader>
+              <CardTitle className="text-base">Train over a SMILES column</CardTitle>
+              <CardDescription>
+                `/api/v1/dl/mpnn-train` — the registered dataset&apos;s own
+                SMILES column re-read server-side, the honest rejected-rows
+                accounting, the seeded held-out carve, the shipped model as the
+                full-corpus refit
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="flex flex-wrap items-end gap-3">
+                <label className="text-xs text-[var(--color-muted-foreground)]">
+                  dataset
+                  <select
+                    aria-label="the molecular lane's dataset"
+                    value={mpnnDatasetId ?? ""}
+                    onChange={(event) => {
+                      const value = event.target.value;
+                      if (value !== "") {
+                        void handleMpnnDatasetPick(value);
+                      } else {
+                        setMpnnDatasetId(null);
+                        setMpnnView(null);
+                        setMpnnSmilesColumn("");
+                      }
+                    }}
+                    className="mt-1 block w-48 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+                  >
+                    <option value="">— pick a dataset —</option>
+                    {datasets.map((row) => (
+                      <option key={row.dataset_id} value={row.dataset_id}>
+                        {row.name} · {row.shape[0]} rows
                       </option>
                     ))}
-                </select>
-              </label>
-              <label className="text-xs text-[var(--color-muted-foreground)]">
-                hidden
-                <input
-                  type="number"
-                  min={1}
-                  max={512}
-                  value={mpnnHidden}
-                  onChange={(event) => setMpnnHidden(Number(event.target.value))}
-                  className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                />
-              </label>
-              <label className="text-xs text-[var(--color-muted-foreground)]">
-                depth
-                <input
-                  type="number"
-                  min={1}
-                  max={8}
-                  value={mpnnDepth}
-                  onChange={(event) => setMpnnDepth(Number(event.target.value))}
-                  className="mt-1 w-16 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                />
-              </label>
-              <label className="text-xs text-[var(--color-muted-foreground)]">
-                epochs
-                <input
-                  type="number"
-                  min={1}
-                  max={2000}
-                  value={mpnnEpochs}
-                  onChange={(event) => setMpnnEpochs(Number(event.target.value))}
-                  className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                />
-              </label>
-              <label className="text-xs text-[var(--color-muted-foreground)]">
-                lr
-                <input
-                  type="number"
-                  min={0.0001}
-                  max={1}
-                  step={0.001}
-                  value={mpnnLr}
-                  onChange={(event) => setMpnnLr(Number(event.target.value))}
-                  className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                />
-              </label>
-              <label className="text-xs text-[var(--color-muted-foreground)]">
-                seed
-                <input
-                  type="number"
-                  min={0}
-                  value={mpnnSeed}
-                  onChange={(event) => setMpnnSeed(Number(event.target.value))}
-                  className="mt-1 w-16 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                />
-              </label>
-              <Button
-                size="sm"
-                disabled={
-                  mpnnDatasetId === null ||
-                  mpnnSmilesColumn === "" ||
-                  mpnnTrainBusy ||
-                  (mpnnView !== null && mpnnView.task !== "regression")
-                }
-                onClick={() => void handleMpnnTrain()}
-              >
-                {mpnnTrainBusy ? "Submitting…" : "Train the molecular model"}
-              </Button>
-            </div>
-            {mpnnView !== null && mpnnView.task !== "regression" ? (
-              <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                this dataset&apos;s task is {mpnnView.task} — the D-MPNN is a
-                regressor; the lane needs a regression target (the route&apos;s
-                own refusal)
-              </p>
-            ) : null}
-            {mpnnViewError !== null ? (
-              <div className="mt-2">
-                <ErrorBanner message={mpnnViewError} />
+                  </select>
+                </label>
+                <label className="text-xs text-[var(--color-muted-foreground)]">
+                  SMILES column
+                  <select
+                    aria-label="the SMILES column"
+                    value={mpnnSmilesColumn}
+                    onChange={(event) => setMpnnSmilesColumn(event.target.value)}
+                    className="mt-1 block w-36 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+                  >
+                    <option value="">— pick —</option>
+                    {(mpnnView?.columns ?? [])
+                      .filter((column) => column !== mpnnView?.target)
+                      .map((column) => (
+                        <option key={column} value={column}>
+                          {column}
+                        </option>
+                      ))}
+                  </select>
+                </label>
+                <label className="text-xs text-[var(--color-muted-foreground)]">
+                  hidden
+                  <input
+                    type="number"
+                    min={1}
+                    max={512}
+                    value={mpnnHidden}
+                    onChange={(event) => setMpnnHidden(Number(event.target.value))}
+                    className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+                  />
+                </label>
+                <label className="text-xs text-[var(--color-muted-foreground)]">
+                  depth
+                  <input
+                    type="number"
+                    min={1}
+                    max={8}
+                    value={mpnnDepth}
+                    onChange={(event) => setMpnnDepth(Number(event.target.value))}
+                    className="mt-1 w-16 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+                  />
+                </label>
+                <label className="text-xs text-[var(--color-muted-foreground)]">
+                  epochs
+                  <input
+                    type="number"
+                    min={1}
+                    max={2000}
+                    value={mpnnEpochs}
+                    onChange={(event) => setMpnnEpochs(Number(event.target.value))}
+                    className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+                  />
+                </label>
+                <label className="text-xs text-[var(--color-muted-foreground)]">
+                  lr
+                  <input
+                    type="number"
+                    min={0.0001}
+                    max={1}
+                    step={0.001}
+                    value={mpnnLr}
+                    onChange={(event) => setMpnnLr(Number(event.target.value))}
+                    className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+                  />
+                </label>
+                <label className="text-xs text-[var(--color-muted-foreground)]">
+                  seed
+                  <input
+                    type="number"
+                    min={0}
+                    value={mpnnSeed}
+                    onChange={(event) => setMpnnSeed(Number(event.target.value))}
+                    className="mt-1 w-16 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+                  />
+                </label>
+                <Button
+                  size="sm"
+                  disabled={
+                    mpnnDatasetId === null ||
+                    mpnnSmilesColumn === "" ||
+                    mpnnTrainBusy ||
+                    (mpnnView !== null && mpnnView.task !== "regression")
+                  }
+                  onClick={() => void handleMpnnTrain()}
+                >
+                  {mpnnTrainBusy ? "Submitting…" : "Train the molecular model"}
+                </Button>
               </div>
-            ) : null}
-            {mpnnTrainError !== null ? (
-              <div className="mt-2">
-                <ErrorBanner message={mpnnTrainError} />
-              </div>
-            ) : null}
-            {mpnnTrainJobId !== null ? (
-              <div className="mt-3">
-                <JobRunCard
-                  jobId={mpnnTrainJobId}
-                  resultLabel="the trained D-MPNN model view"
-                  onResult={handleMpnnTrainResult}
-                />
-              </div>
-            ) : null}
-            {mpnnTrainResult !== null ? <MpnnModelCard result={mpnnTrainResult} /> : null}
-            <p className="mt-3 text-xs leading-relaxed text-[var(--color-muted-foreground)]">
-              The lane rides `POST /api/v1/dl/mpnn-train` in job mode — the
-              REAL `DMPNN` fit (chemprop&apos;s directed message passing over
-              the house graphs) with stage-level progress only (assembling
-              → the carve → the refit) — the per-iteration history lands
-              AFTER the run, never a fabricated epoch stream: the held-out
-              carve&apos;s RMSE and correlation ride the result, the shipped
-              model is the FULL-corpus refit, and every unparseable row
-              rides its own rejection accounting (never dropped silently).
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card className="mt-4">
-          <CardHeader>
-            <CardTitle className="text-base">Predict on molecules</CardTitle>
-            <CardDescription>
-              the molecular models&apos; OWN prediction path —
-              `/api/v1/dl/mpnn-predict` over raw SMILES (never the tabular
-              `/api/v1/ml/predict`)
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <label className="block text-xs text-[var(--color-muted-foreground)]">
-              SMILES (one per line)
-              <textarea
-                aria-label="the SMILES to predict"
-                rows={4}
-                value={mpnnPredictText}
-                onChange={(event) => setMpnnPredictText(event.target.value)}
-                placeholder={"CCO\nCCN\nc1ccccc1"}
-                className="mt-1 block w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 font-mono text-xs"
-              />
-            </label>
-            <div className="mt-2 flex flex-wrap items-center gap-2">
-              <Button
-                size="sm"
-                disabled={mpnnTrainResult === null || mpnnPredictBusy}
-                onClick={() => void handleMpnnPredict()}
-              >
-                {mpnnPredictBusy ? "Predicting…" : "Predict the properties"}
-              </Button>
-              {mpnnTrainResult === null ? (
-                <span className="text-xs text-[var(--color-muted-foreground)]">
-                  train a molecular model above first
-                </span>
-              ) : null}
-            </div>
-            {mpnnPredictError !== null ? (
-              <div className="mt-2">
-                <ErrorBanner message={mpnnPredictError} />
-              </div>
-            ) : null}
-            {mpnnPredictResult !== null ? (
-              <div className="mt-3">
-                <p className="text-xs font-medium text-[var(--color-foreground)]">
-                  {mpnnPredictResult.n_valid} prediction(s) ·{" "}
-                  {mpnnPredictResult.n_rejected} rejected
+              {mpnnView !== null && mpnnView.task !== "regression" ? (
+                <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
+                  this dataset&apos;s task is {mpnnView.task} — the D-MPNN is a
+                  regressor; the lane needs a regression target (the route&apos;s
+                  own refusal)
                 </p>
-                <div className="mt-2 max-h-64 overflow-y-auto rounded-md border border-[var(--color-border)]">
-                  <table className="w-full text-xs">
-                    <thead className="sticky top-0 bg-[var(--color-muted)]">
-                      <tr className="text-left text-[var(--color-muted-foreground)]">
-                        <th scope="col" className="px-3 py-2">row</th>
-                        <th scope="col" className="px-3 py-2">SMILES</th>
-                        <th scope="col" className="px-3 py-2">prediction</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {mpnnPredictResult.predictions.map((row) => (
-                        <tr
-                          key={row.index}
-                          className="border-t border-[var(--color-border)] text-[var(--color-foreground)]"
-                        >
-                          <td className="px-3 py-1.5">{row.index}</td>
-                          <td className="px-3 py-1.5 font-mono">{row.smiles}</td>
-                          <td className="px-3 py-1.5">{row.prediction.toFixed(3)}</td>
-                        </tr>
-                      ))}
-                      {mpnnPredictResult.rejected.map((row) => (
-                        <tr
-                          key={`rejected-${row.index}`}
-                          className="border-t border-[var(--color-border)] text-[var(--color-muted-foreground)]"
-                        >
-                          <td className="px-3 py-1.5">{row.index}</td>
-                          <td className="px-3 py-1.5 font-mono">
-                            {row.smiles ?? "—"}
-                          </td>
-                          <td className="px-3 py-1.5">rejected: {row.error}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+              ) : null}
+              {mpnnViewError !== null ? (
+                <div className="mt-2">
+                  <ErrorBanner message={mpnnViewError} />
                 </div>
-              </div>
-            ) : null}
-          </CardContent>
-        </Card>
+              ) : null}
+              {mpnnTrainError !== null ? (
+                <div className="mt-2">
+                  <ErrorBanner message={mpnnTrainError} />
+                </div>
+              ) : null}
+              {mpnnTrainJobId !== null ? (
+                <div className="mt-3">
+                  <JobRunCard
+                    jobId={mpnnTrainJobId}
+                    resultLabel="the trained D-MPNN model view"
+                    onResult={handleMpnnTrainResult}
+                  />
+                </div>
+              ) : null}
+              {mpnnTrainResult !== null ? <MpnnModelCard result={mpnnTrainResult} /> : null}
+              <p className="mt-3 text-xs leading-relaxed text-[var(--color-muted-foreground)]">
+                The lane rides `POST /api/v1/dl/mpnn-train` in job mode — the
+                REAL `DMPNN` fit (chemprop&apos;s directed message passing over
+                the house graphs) with stage-level progress only (assembling
+                → the carve → the refit) — the per-iteration history lands
+                AFTER the run, never a fabricated epoch stream: the held-out
+                carve&apos;s RMSE and correlation ride the result, the shipped
+                model is the FULL-corpus refit, and every unparseable row
+                rides its own rejection accounting (never dropped silently).
+              </p>
+            </CardContent>
+          </Card>
 
-      </section>
+          <Card className="mt-4">
+            <CardHeader>
+              <CardTitle className="text-base">Predict on molecules</CardTitle>
+              <CardDescription>
+                the molecular models&apos; OWN prediction path —
+                `/api/v1/dl/mpnn-predict` over raw SMILES (never the tabular
+                `/api/v1/ml/predict`)
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <label className="block text-xs text-[var(--color-muted-foreground)]">
+                SMILES (one per line)
+                <textarea
+                  aria-label="the SMILES to predict"
+                  rows={4}
+                  value={mpnnPredictText}
+                  onChange={(event) => setMpnnPredictText(event.target.value)}
+                  placeholder={"CCO\nCCN\nc1ccccc1"}
+                  className="mt-1 block w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 font-mono text-xs"
+                />
+              </label>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <Button
+                  size="sm"
+                  disabled={mpnnTrainResult === null || mpnnPredictBusy}
+                  onClick={() => void handleMpnnPredict()}
+                >
+                  {mpnnPredictBusy ? "Predicting…" : "Predict the properties"}
+                </Button>
+                {mpnnTrainResult === null ? (
+                  <span className="text-xs text-[var(--color-muted-foreground)]">
+                    train a molecular model above first
+                  </span>
+                ) : null}
+              </div>
+              {mpnnPredictError !== null ? (
+                <div className="mt-2">
+                  <ErrorBanner message={mpnnPredictError} />
+                </div>
+              ) : null}
+              {mpnnPredictResult !== null ? (
+                <div className="mt-3">
+                  <p className="text-xs font-medium text-[var(--color-foreground)]">
+                    {mpnnPredictResult.n_valid} prediction(s) ·{" "}
+                    {mpnnPredictResult.n_rejected} rejected
+                  </p>
+                  <div className="mt-2 max-h-64 overflow-y-auto rounded-md border border-[var(--color-border)]">
+                    <table className="w-full text-xs">
+                      <thead className="sticky top-0 bg-[var(--color-muted)]">
+                        <tr className="text-left text-[var(--color-muted-foreground)]">
+                          <th scope="col" className="px-3 py-2">row</th>
+                          <th scope="col" className="px-3 py-2">SMILES</th>
+                          <th scope="col" className="px-3 py-2">prediction</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {mpnnPredictResult.predictions.map((row) => (
+                          <tr
+                            key={row.index}
+                            className="border-t border-[var(--color-border)] text-[var(--color-foreground)]"
+                          >
+                            <td className="px-3 py-1.5">{row.index}</td>
+                            <td className="px-3 py-1.5 font-mono">{row.smiles}</td>
+                            <td className="px-3 py-1.5">{row.prediction.toFixed(3)}</td>
+                          </tr>
+                        ))}
+                        {mpnnPredictResult.rejected.map((row) => (
+                          <tr
+                            key={`rejected-${row.index}`}
+                            className="border-t border-[var(--color-border)] text-[var(--color-muted-foreground)]"
+                          >
+                            <td className="px-3 py-1.5">{row.index}</td>
+                            <td className="px-3 py-1.5 font-mono">
+                              {row.smiles ?? "—"}
+                            </td>
+                            <td className="px-3 py-1.5">rejected: {row.error}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              ) : null}
+            </CardContent>
+          </Card>
+
+        </section>
+      )}
 
       {/*
        * The sequence-CNN lane — part18 §5.2's convolutional card: the
@@ -4315,298 +4402,294 @@ export function DLPage() {
        * deterministic motif fixture, with the sequence models' OWN
        * predict path (never the tabular /ml/predict).
        */}
-      <section className="mt-12" aria-labelledby="cnn-lane-title">
-        <div className="flex flex-wrap items-baseline gap-2 border-t border-[var(--color-border)] pt-6">
-          <h2
-            id="cnn-lane-title"
-            className="text-lg font-semibold text-[var(--color-foreground)]"
-          >
-            Sequence CNN — the convolutional lane
-          </h2>
-          <span className="text-xs text-[var(--color-muted-foreground)]">
-            part18 §5.2 · the REAL 1-D temporal conv (kernel → batch-norm →
-            ReLU, avg+max pool) over 3-D sequences or the motif fixture
-          </span>
-        </div>
-        <Card className="mt-3">
-          <CardHeader>
-            <CardTitle className="text-base">Train a sequence model</CardTitle>
-            <CardDescription>
-              the source (the motif fixture or inline sequences) + the
-              architecture (channels · kernel · layers) + the trainer’s
-              own controls — job mode, the estimator’s real per-epoch
-              telemetry
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="flex flex-wrap items-end gap-3">
-              <label className="text-xs text-[var(--color-muted-foreground)]">
-                source
-                <select
-                  value={cnnSource}
-                  onChange={(event) =>
-                    setCnnSource(event.target.value as typeof cnnSource)
-                  }
-                  className="mt-1 w-32 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                  aria-label="cnn source"
-                >
-                  <option value="synthetic">synthetic motifs</option>
-                  <option value="inline">inline sequences</option>
-                </select>
-              </label>
-              {cnnSource === "synthetic" ? (
+      {stage === "sequence-cnn" && (
+        <section className="mt-12">
+          <div className="flex flex-wrap items-baseline gap-2 border-t border-[var(--color-border)] pt-6">
+            <span className="text-xs text-[var(--color-muted-foreground)]">
+              part18 §5.2 · the REAL 1-D temporal conv (kernel → batch-norm →
+              ReLU, avg+max pool) over 3-D sequences or the motif fixture
+            </span>
+          </div>
+          <Card className="mt-3">
+            <CardHeader>
+              <CardTitle className="text-base">Train a sequence model</CardTitle>
+              <CardDescription>
+                the source (the motif fixture or inline sequences) + the
+                architecture (channels · kernel · layers) + the trainer’s
+                own controls — job mode, the estimator’s real per-epoch
+                telemetry
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="flex flex-wrap items-end gap-3">
                 <label className="text-xs text-[var(--color-muted-foreground)]">
-                  motif count (10–500)
-                  <input
-                    type="number"
-                    min={10}
-                    max={500}
-                    value={cnnSyntheticN}
-                    onChange={(event) => setCnnSyntheticN(Number(event.target.value))}
-                    className="mt-1 w-24 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                  />
-                </label>
-              ) : (
-                <label className="text-xs text-[var(--color-muted-foreground)]">
-                  task
+                  source
                   <select
-                    value={cnnTask}
+                    value={cnnSource}
                     onChange={(event) =>
-                      setCnnTask(event.target.value as typeof cnnTask)
+                      setCnnSource(event.target.value as typeof cnnSource)
                     }
                     className="mt-1 w-32 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                    aria-label="cnn task"
+                    aria-label="cnn source"
                   >
-                    <option value="classification">classification</option>
-                    <option value="regression">regression</option>
+                    <option value="synthetic">synthetic motifs</option>
+                    <option value="inline">inline sequences</option>
                   </select>
                 </label>
-              )}
-              <label className="text-xs text-[var(--color-muted-foreground)]">
-                seed
-                <input
-                  type="number"
-                  min={0}
-                  value={cnnSeed}
-                  onChange={(event) => setCnnSeed(Number(event.target.value))}
-                  className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                />
-              </label>
-              <label className="text-xs text-[var(--color-muted-foreground)]">
-                channels
-                <input
-                  type="number"
-                  min={1}
-                  max={128}
-                  value={cnnChannels}
-                  onChange={(event) => setCnnChannels(Number(event.target.value))}
-                  className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                />
-              </label>
-              <label className="text-xs text-[var(--color-muted-foreground)]">
-                kernel (odd)
-                <input
-                  type="number"
-                  min={1}
-                  max={31}
-                  value={cnnKernel}
-                  onChange={(event) => setCnnKernel(Number(event.target.value))}
-                  className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                />
-              </label>
-              <label className="text-xs text-[var(--color-muted-foreground)]">
-                layers
-                <input
-                  type="number"
-                  min={1}
-                  max={6}
-                  value={cnnLayers}
-                  onChange={(event) => setCnnLayers(Number(event.target.value))}
-                  className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                />
-              </label>
-              <label className="text-xs text-[var(--color-muted-foreground)]">
-                epochs
-                <input
-                  type="number"
-                  min={1}
-                  max={2000}
-                  step={5}
-                  value={cnnEpochs}
-                  onChange={(event) => setCnnEpochs(Number(event.target.value))}
-                  className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                />
-              </label>
-              <label className="text-xs text-[var(--color-muted-foreground)]">
-                lr
-                <input
-                  type="number"
-                  min={0.0001}
-                  max={1}
-                  step={0.001}
-                  value={cnnLr}
-                  onChange={(event) => setCnnLr(Number(event.target.value))}
-                  className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                />
-              </label>
-            </div>
-            {cnnSource === "inline" ? (
-              <div className="mt-3">
+                {cnnSource === "synthetic" ? (
+                  <label className="text-xs text-[var(--color-muted-foreground)]">
+                    motif count (10–500)
+                    <input
+                      type="number"
+                      min={10}
+                      max={500}
+                      value={cnnSyntheticN}
+                      onChange={(event) => setCnnSyntheticN(Number(event.target.value))}
+                      className="mt-1 w-24 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+                    />
+                  </label>
+                ) : (
+                  <label className="text-xs text-[var(--color-muted-foreground)]">
+                    task
+                    <select
+                      value={cnnTask}
+                      onChange={(event) =>
+                        setCnnTask(event.target.value as typeof cnnTask)
+                      }
+                      className="mt-1 w-32 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+                      aria-label="cnn task"
+                    >
+                      <option value="classification">classification</option>
+                      <option value="regression">regression</option>
+                    </select>
+                  </label>
+                )}
                 <label className="text-xs text-[var(--color-muted-foreground)]">
-                  inline sequences + labels (JSON)
-                  <textarea
-                    value={cnnInlineText}
-                    onChange={(event) => setCnnInlineText(event.target.value)}
-                    rows={6}
-                    placeholder='{"sequences": [[[0.1, 0.2], [0.3, 0.4], …], …], "labels": [0, 1, …]}'
-                    className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 font-mono text-xs"
+                  seed
+                  <input
+                    type="number"
+                    min={0}
+                    value={cnnSeed}
+                    onChange={(event) => setCnnSeed(Number(event.target.value))}
+                    className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
                   />
                 </label>
-                {cnnInlineError !== null ? (
-                  <p className="mt-1 text-xs text-[var(--color-destructive)]">{cnnInlineError}</p>
-                ) : null}
-                <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
-                  Every row validates BEFORE any request fires — rectangular
-                  step lists (one width per sequence), one numeric label
-                  per sequence; a malformed block never leaves the page.
-                  A plain tabular matrix is refused by the backend&apos;s
-                  own 422 with the pointer to the DeepMLP / Tabular
-                  Transformer families — never a fake image reshape.
-                </p>
+                <label className="text-xs text-[var(--color-muted-foreground)]">
+                  channels
+                  <input
+                    type="number"
+                    min={1}
+                    max={128}
+                    value={cnnChannels}
+                    onChange={(event) => setCnnChannels(Number(event.target.value))}
+                    className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+                  />
+                </label>
+                <label className="text-xs text-[var(--color-muted-foreground)]">
+                  kernel (odd)
+                  <input
+                    type="number"
+                    min={1}
+                    max={31}
+                    value={cnnKernel}
+                    onChange={(event) => setCnnKernel(Number(event.target.value))}
+                    className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+                  />
+                </label>
+                <label className="text-xs text-[var(--color-muted-foreground)]">
+                  layers
+                  <input
+                    type="number"
+                    min={1}
+                    max={6}
+                    value={cnnLayers}
+                    onChange={(event) => setCnnLayers(Number(event.target.value))}
+                    className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+                  />
+                </label>
+                <label className="text-xs text-[var(--color-muted-foreground)]">
+                  epochs
+                  <input
+                    type="number"
+                    min={1}
+                    max={2000}
+                    step={5}
+                    value={cnnEpochs}
+                    onChange={(event) => setCnnEpochs(Number(event.target.value))}
+                    className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+                  />
+                </label>
+                <label className="text-xs text-[var(--color-muted-foreground)]">
+                  lr
+                  <input
+                    type="number"
+                    min={0.0001}
+                    max={1}
+                    step={0.001}
+                    value={cnnLr}
+                    onChange={(event) => setCnnLr(Number(event.target.value))}
+                    className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+                  />
+                </label>
               </div>
-            ) : null}
-            <div className="mt-3 flex flex-wrap items-center gap-3">
-              <Button
-                size="sm"
-                disabled={cnnTrainBusy || (cnnSource === "inline" && cnnInlineText.trim() === "")}
-                onClick={() => void handleCnnTrain()}
-              >
-                {cnnTrainBusy ? "Submitting…" : "Train the sequence model"}
-              </Button>
-              <span className="text-xs text-[var(--color-muted-foreground)]">
-                {cnnSource === "synthetic"
-                  ? `synthetic motif fixture · ${cnnSyntheticN} sequences · seed ${cnnSeed}`
-                  : "inline sequences · job mode"}
-              </span>
-            </div>
-            {cnnTrainError !== null ? (
-              <div className="mt-3"><ErrorBanner message={cnnTrainError} /></div>
-            ) : null}
-            {cnnTrainJobId !== null ? (
-              <div className="mt-3">
-                <JobRunCard
-                  jobId={cnnTrainJobId}
-                  resultLabel="the trained sequence model view"
-                  onResult={handleCnnTrainResult}
-                />
+              {cnnSource === "inline" ? (
+                <div className="mt-3">
+                  <label className="text-xs text-[var(--color-muted-foreground)]">
+                    inline sequences + labels (JSON)
+                    <textarea
+                      value={cnnInlineText}
+                      onChange={(event) => setCnnInlineText(event.target.value)}
+                      rows={6}
+                      placeholder='{"sequences": [[[0.1, 0.2], [0.3, 0.4], …], …], "labels": [0, 1, …]}'
+                      className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 font-mono text-xs"
+                    />
+                  </label>
+                  {cnnInlineError !== null ? (
+                    <p className="mt-1 text-xs text-[var(--color-destructive)]">{cnnInlineError}</p>
+                  ) : null}
+                  <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
+                    Every row validates BEFORE any request fires — rectangular
+                    step lists (one width per sequence), one numeric label
+                    per sequence; a malformed block never leaves the page.
+                    A plain tabular matrix is refused by the backend&apos;s
+                    own 422 with the pointer to the DeepMLP / Tabular
+                    Transformer families — never a fake image reshape.
+                  </p>
+                </div>
+              ) : null}
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <Button
+                  size="sm"
+                  disabled={cnnTrainBusy || (cnnSource === "inline" && cnnInlineText.trim() === "")}
+                  onClick={() => void handleCnnTrain()}
+                >
+                  {cnnTrainBusy ? "Submitting…" : "Train the sequence model"}
+                </Button>
+                <span className="text-xs text-[var(--color-muted-foreground)]">
+                  {cnnSource === "synthetic"
+                    ? `synthetic motif fixture · ${cnnSyntheticN} sequences · seed ${cnnSeed}`
+                    : "inline sequences · job mode"}
+                </span>
               </div>
-            ) : null}
-            {cnnTrainResult !== null ? <CnnModelCard result={cnnTrainResult} /> : null}
-            <p className="mt-3 text-xs leading-relaxed text-[var(--color-muted-foreground)]">
-              The lane rides `POST /api/v1/dl/cnn-train` in job mode — the
-              REAL `SequenceCNN` fit with the estimator&apos;s own
-              per-epoch `training.metrics` telemetry (the same
-              `on_epoch` contract as the tabular lane). The convolution
-              is scientifically meaningful ONLY over real sequence
-              representations: a tabular matrix is refused up front
-              (part18 §5.2&apos;s no-fake-images rule, on the wire).
-            </p>
-          </CardContent>
-        </Card>
+              {cnnTrainError !== null ? (
+                <div className="mt-3"><ErrorBanner message={cnnTrainError} /></div>
+              ) : null}
+              {cnnTrainJobId !== null ? (
+                <div className="mt-3">
+                  <JobRunCard
+                    jobId={cnnTrainJobId}
+                    resultLabel="the trained sequence model view"
+                    onResult={handleCnnTrainResult}
+                  />
+                </div>
+              ) : null}
+              {cnnTrainResult !== null ? <CnnModelCard result={cnnTrainResult} /> : null}
+              <p className="mt-3 text-xs leading-relaxed text-[var(--color-muted-foreground)]">
+                The lane rides `POST /api/v1/dl/cnn-train` in job mode — the
+                REAL `SequenceCNN` fit with the estimator&apos;s own
+                per-epoch `training.metrics` telemetry (the same
+                `on_epoch` contract as the tabular lane). The convolution
+                is scientifically meaningful ONLY over real sequence
+                representations: a tabular matrix is refused up front
+                (part18 §5.2&apos;s no-fake-images rule, on the wire).
+              </p>
+            </CardContent>
+          </Card>
 
-        <Card className="mt-4">
-          <CardHeader>
-            <CardTitle className="text-base">Predict on sequences</CardTitle>
-            <CardDescription>
-              the sequence models&apos; OWN prediction path —
-              `/api/v1/dl/cnn-predict`, never the tabular
-              `/api/v1/ml/predict` (which refuses sequence models up front)
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="flex flex-wrap items-center gap-3">
-              <label className="flex items-center gap-2 text-xs text-[var(--color-muted-foreground)]">
-                <input
-                  type="checkbox"
-                  checked={cnnPredictProba}
-                  onChange={(event) => setCnnPredictProba(event.target.checked)}
-                  className="h-4 w-4"
+          <Card className="mt-4">
+            <CardHeader>
+              <CardTitle className="text-base">Predict on sequences</CardTitle>
+              <CardDescription>
+                the sequence models&apos; OWN prediction path —
+                `/api/v1/dl/cnn-predict`, never the tabular
+                `/api/v1/ml/predict` (which refuses sequence models up front)
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="flex flex-wrap items-center gap-3">
+                <label className="flex items-center gap-2 text-xs text-[var(--color-muted-foreground)]">
+                  <input
+                    type="checkbox"
+                    checked={cnnPredictProba}
+                    onChange={(event) => setCnnPredictProba(event.target.checked)}
+                    className="h-4 w-4"
+                  />
+                  class probabilities
+                </label>
+                <Button
+                  size="sm"
+                  disabled={cnnTrainResult === null || cnnPredictBusy || cnnPredictText.trim() === ""}
+                  onClick={() => void handleCnnPredict()}
+                >
+                  {cnnPredictBusy ? "Predicting…" : "Predict on the sequences"}
+                </Button>
+              </div>
+              <label className="mt-3 block text-xs text-[var(--color-muted-foreground)]">
+                sequences to predict (JSON — same shape as the train block, no labels)
+                <textarea
+                  value={cnnPredictText}
+                  onChange={(event) => setCnnPredictText(event.target.value)}
+                  rows={5}
+                  placeholder='{"sequences": [[[…steps…], …], …]}'
+                  className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 font-mono text-xs"
                 />
-                class probabilities
               </label>
-              <Button
-                size="sm"
-                disabled={cnnTrainResult === null || cnnPredictBusy || cnnPredictText.trim() === ""}
-                onClick={() => void handleCnnPredict()}
-              >
-                {cnnPredictBusy ? "Predicting…" : "Predict on the sequences"}
-              </Button>
-            </div>
-            <label className="mt-3 block text-xs text-[var(--color-muted-foreground)]">
-              sequences to predict (JSON — same shape as the train block, no labels)
-              <textarea
-                value={cnnPredictText}
-                onChange={(event) => setCnnPredictText(event.target.value)}
-                rows={5}
-                placeholder='{"sequences": [[[…steps…], …], …]}'
-                className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 font-mono text-xs"
-              />
-            </label>
-            {cnnPredictError !== null ? (
-              <div className="mt-3"><ErrorBanner message={cnnPredictError} /></div>
-            ) : null}
-            {cnnPredictResult !== null ? (
-              <div className="mt-3">
-                <p className="text-xs text-[var(--color-muted-foreground)]">
-                  model {cnnPredictResult.modelId} · {cnnPredictResult.nSequences} sequences
-                  {cnnPredictResult.classes !== null
-                    ? ` · classes ${cnnPredictResult.classes.map((c) => formatValue(c)).join(" / ")}`
-                    : ""}
-                </p>
-                <div className="mt-2 overflow-hidden rounded-lg border border-[var(--color-border)]">
-                  <div className="max-h-64 overflow-auto">
-                    <table className="w-full border-collapse text-[11px]">
-                      <thead className="sticky top-0 bg-[var(--color-muted)]">
-                        <tr>
-                          <th scope="col" className="whitespace-nowrap px-3 py-1.5 text-left font-semibold text-[var(--color-foreground)]">sequence</th>
-                          <th scope="col" className="whitespace-nowrap px-3 py-1.5 text-left font-semibold text-[var(--color-foreground)]">prediction</th>
-                          {cnnPredictResult.probabilities !== null && cnnPredictResult.classes !== null
-                            ? cnnPredictResult.classes.map((cls, i) => (
-                                <th key={`${String(cls)}-${i}`} scope="col" className="whitespace-nowrap px-3 py-1.5 text-left font-semibold text-[var(--color-foreground)]">
-                                  p({formatValue(cls)})
-                                </th>
-                              ))
-                            : null}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {cnnPredictResult.predictions.map((prediction, i) => (
-                          <tr key={i} className="border-t border-[var(--color-border)] bg-[var(--color-card)]">
-                            <td className="whitespace-nowrap px-3 py-1 text-[var(--color-muted-foreground)]">{i}</td>
-                            <td className="whitespace-nowrap px-3 py-1 font-medium text-[var(--color-foreground)]">{formatValue(prediction)}</td>
-                            {cnnPredictResult.probabilities !== null
-                              ? (cnnPredictResult.probabilities[i] ?? []).map((p, j) => (
-                                  <td key={j} className="whitespace-nowrap px-3 py-1 text-[var(--color-muted-foreground)]">
-                                    {typeof p === "number" ? p.toFixed(4) : "—"}
-                                  </td>
+              {cnnPredictError !== null ? (
+                <div className="mt-3"><ErrorBanner message={cnnPredictError} /></div>
+              ) : null}
+              {cnnPredictResult !== null ? (
+                <div className="mt-3">
+                  <p className="text-xs text-[var(--color-muted-foreground)]">
+                    model {cnnPredictResult.modelId} · {cnnPredictResult.nSequences} sequences
+                    {cnnPredictResult.classes !== null
+                      ? ` · classes ${cnnPredictResult.classes.map((c) => formatValue(c)).join(" / ")}`
+                      : ""}
+                  </p>
+                  <div className="mt-2 overflow-hidden rounded-lg border border-[var(--color-border)]">
+                    <div className="max-h-64 overflow-auto">
+                      <table className="w-full border-collapse text-[11px]">
+                        <thead className="sticky top-0 bg-[var(--color-muted)]">
+                          <tr>
+                            <th scope="col" className="whitespace-nowrap px-3 py-1.5 text-left font-semibold text-[var(--color-foreground)]">sequence</th>
+                            <th scope="col" className="whitespace-nowrap px-3 py-1.5 text-left font-semibold text-[var(--color-foreground)]">prediction</th>
+                            {cnnPredictResult.probabilities !== null && cnnPredictResult.classes !== null
+                              ? cnnPredictResult.classes.map((cls, i) => (
+                                  <th key={`${String(cls)}-${i}`} scope="col" className="whitespace-nowrap px-3 py-1.5 text-left font-semibold text-[var(--color-foreground)]">
+                                    p({formatValue(cls)})
+                                  </th>
                                 ))
                               : null}
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                        </thead>
+                        <tbody>
+                          {cnnPredictResult.predictions.map((prediction, i) => (
+                            <tr key={i} className="border-t border-[var(--color-border)] bg-[var(--color-card)]">
+                              <td className="whitespace-nowrap px-3 py-1 text-[var(--color-muted-foreground)]">{i}</td>
+                              <td className="whitespace-nowrap px-3 py-1 font-medium text-[var(--color-foreground)]">{formatValue(prediction)}</td>
+                              {cnnPredictResult.probabilities !== null
+                                ? (cnnPredictResult.probabilities[i] ?? []).map((p, j) => (
+                                    <td key={j} className="whitespace-nowrap px-3 py-1 text-[var(--color-muted-foreground)]">
+                                      {typeof p === "number" ? p.toFixed(4) : "—"}
+                                    </td>
+                                  ))
+                                : null}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ) : (
-              <p className="mt-3 text-sm text-[var(--color-muted-foreground)]">
-                Train above first — a mismatched channel width surfaces the
-                backend&apos;s own 422 verbatim, never a silent failure.
-              </p>
-            )}
-          </CardContent>
-        </Card>
-      </section>
+              ) : (
+                <p className="mt-3 text-sm text-[var(--color-muted-foreground)]">
+                  Train above first — a mismatched channel width surfaces the
+                  backend&apos;s own 422 verbatim, never a silent failure.
+                </p>
+              )}
+            </CardContent>
+          </Card>
+        </section>
+      )}
 
       {/*
        * The tabular-autoencoder lane — part18 §5.5's representation
@@ -4614,159 +4697,155 @@ export function DLPage() {
        * outlier ranking over the SELECTED dataset (unsupervised — its
        * own encode lane, never the supervised predict path).
        */}
-      <section className="mt-12" aria-labelledby="ae-lane-title">
-        <div className="flex flex-wrap items-baseline gap-2 border-t border-[var(--color-border)] pt-6">
-          <h2
-            id="ae-lane-title"
-            className="text-lg font-semibold text-[var(--color-foreground)]"
-          >
-            Tabular autoencoder — the representation lane
-          </h2>
-          <span className="text-xs text-[var(--color-muted-foreground)]">
-            part18 §5.5 · the REAL encoder/decoder pair — latent
-            representation, reconstruction, dimensionality reduction,
-            anomaly ranking by reconstruction error
-          </span>
-        </div>
-        <Card className="mt-3">
-          <CardHeader>
-            <CardTitle className="text-base">Train an autoencoder</CardTitle>
-            <CardDescription>
-              the SELECTED dataset&apos;s feature matrix · the bottleneck
-              width (2–3 gives the scatter-plotable projection) · job
-              mode with the real per-epoch reconstruction telemetry
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="flex flex-wrap items-end gap-3">
-              <label className="text-xs text-[var(--color-muted-foreground)]">
-                latent dim
-                <input
-                  type="number"
-                  min={1}
-                  max={64}
-                  value={aeLatentDim}
-                  onChange={(event) => setAeLatentDim(Number(event.target.value))}
-                  className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                  aria-label="autoencoder latent dim"
-                />
-              </label>
-              <label className="text-xs text-[var(--color-muted-foreground)]">
-                hidden (JSON list)
-                <input
-                  type="text"
-                  value={aeHiddenText}
-                  onChange={(event) => setAeHiddenText(event.target.value)}
-                  placeholder="[16] — the encoder stack, the decoder mirrors"
-                  className="mt-1 w-48 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                />
-              </label>
-              <label className="text-xs text-[var(--color-muted-foreground)]">
-                epochs
-                <input
-                  type="number"
-                  min={1}
-                  max={2000}
-                  step={10}
-                  value={aeEpochs}
-                  onChange={(event) => setAeEpochs(Number(event.target.value))}
-                  className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
-                />
-              </label>
-            </div>
-            <div className="mt-3 flex flex-wrap items-center gap-3">
-              <Button
-                size="sm"
-                disabled={aeTrainBusy || selectedId === null}
-                onClick={() => void handleAeTrain()}
-              >
-                {aeTrainBusy ? "Submitting…" : "Train the autoencoder"}
-              </Button>
-              <span className="text-xs text-[var(--color-muted-foreground)]">
-                {selectedId !== null
-                  ? `dataset ${selectedId} · ${selected?.n_features ?? "?"} features`
-                  : "select a dataset above"}
-              </span>
-            </div>
-            {aeTrainError !== null ? (
-              <div className="mt-3"><ErrorBanner message={aeTrainError} /></div>
-            ) : null}
-            {aeTrainJobId !== null ? (
-              <div className="mt-3">
-                <JobRunCard
-                  jobId={aeTrainJobId}
-                  resultLabel="the trained autoencoder view"
-                  onResult={handleAeTrainResult}
-                />
+      {stage === "tabular-autoencoder" && (
+        <section className="mt-12">
+          <div className="flex flex-wrap items-baseline gap-2 border-t border-[var(--color-border)] pt-6">
+            <span className="text-xs text-[var(--color-muted-foreground)]">
+              part18 §5.5 · the REAL encoder/decoder pair — latent
+              representation, reconstruction, dimensionality reduction,
+              anomaly ranking by reconstruction error
+            </span>
+          </div>
+          <Card className="mt-3">
+            <CardHeader>
+              <CardTitle className="text-base">Train an autoencoder</CardTitle>
+              <CardDescription>
+                the SELECTED dataset&apos;s feature matrix · the bottleneck
+                width (2–3 gives the scatter-plotable projection) · job
+                mode with the real per-epoch reconstruction telemetry
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="flex flex-wrap items-end gap-3">
+                <label className="text-xs text-[var(--color-muted-foreground)]">
+                  latent dim
+                  <input
+                    type="number"
+                    min={1}
+                    max={64}
+                    value={aeLatentDim}
+                    onChange={(event) => setAeLatentDim(Number(event.target.value))}
+                    className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+                    aria-label="autoencoder latent dim"
+                  />
+                </label>
+                <label className="text-xs text-[var(--color-muted-foreground)]">
+                  hidden (JSON list)
+                  <input
+                    type="text"
+                    value={aeHiddenText}
+                    onChange={(event) => setAeHiddenText(event.target.value)}
+                    placeholder="[16] — the encoder stack, the decoder mirrors"
+                    className="mt-1 w-48 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+                  />
+                </label>
+                <label className="text-xs text-[var(--color-muted-foreground)]">
+                  epochs
+                  <input
+                    type="number"
+                    min={1}
+                    max={2000}
+                    step={10}
+                    value={aeEpochs}
+                    onChange={(event) => setAeEpochs(Number(event.target.value))}
+                    className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+                  />
+                </label>
               </div>
-            ) : null}
-            {aeTrainResult !== null ? (
-              <div className="mt-3">
-                <p className="text-xs text-[var(--color-muted-foreground)]">
-                  model {aeTrainResult.model.model_id} · task{" "}
-                  {aeTrainResult.model.task} · latent dim{" "}
-                  {aeTrainResult.latentDim} · {aeTrainResult.nIter} epochs ·
-                  mean reconstruction error{" "}
-                  {typeof aeTrainResult.meanReconstructionError === "number"
-                    ? aeTrainResult.meanReconstructionError.toFixed(4)
-                    : "—"}
-                </p>
-              </div>
-            ) : null}
-            {aeTrainResult !== null ? (
-              <div className="mt-3">
+              <div className="mt-3 flex flex-wrap items-center gap-3">
                 <Button
                   size="sm"
-                  variant="outline"
-                  disabled={aeEncodeBusy || selectedId === null}
-                  onClick={() => void handleAeEncode()}
+                  disabled={aeTrainBusy || selectedId === null}
+                  onClick={() => void handleAeTrain()}
                 >
-                  {aeEncodeBusy ? "Encoding…" : "Encode the dataset"}
+                  {aeTrainBusy ? "Submitting…" : "Train the autoencoder"}
                 </Button>
-                <span className="ml-2 text-xs text-[var(--color-muted-foreground)]">
-                  latent coordinates + per-row reconstruction errors + the
-                  honest outlier ranking
+                <span className="text-xs text-[var(--color-muted-foreground)]">
+                  {selectedId !== null
+                    ? `dataset ${selectedId} · ${selected?.n_features ?? "?"} features`
+                    : "select a dataset above"}
                 </span>
               </div>
-            ) : null}
-            {aeEncodeError !== null ? (
-              <div className="mt-3"><ErrorBanner message={aeEncodeError} /></div>
-            ) : null}
-            {aeEncodeResult !== null ? (
-              <div className="mt-3">
-                {aeEncodeResult.latentDim === 2 ? (
-                  <AeLatentScatter result={aeEncodeResult} />
-                ) : null}
-                <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                  {aeEncodeResult.nRows} rows · mean reconstruction error{" "}
-                  {typeof aeEncodeResult.meanReconstructionError === "number"
-                    ? aeEncodeResult.meanReconstructionError.toFixed(4)
-                    : "—"}
-                  {" · top-"}{aeEncodeResult.topOutliers.length}{" outliers: "}
-                  {aeEncodeResult.topOutliers
-                    .map((o) =>
-                      `#${o.index} (${typeof o.error === "number" ? o.error.toFixed(3) : "—"})`,
-                    )
-                    .join(", ")}
-                </p>
-                <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
-                  {aeEncodeResult.note} — the reconstruction error is a
-                  heuristic ranking, never ground truth (the dedicated
-                  anomaly lane owns Isolation Forest).
-                </p>
-              </div>
-            ) : null}
-            <p className="mt-3 text-xs leading-relaxed text-[var(--color-muted-foreground)]">
-              The lane rides `POST /api/v1/dl/autoencoder-train` +
-              `POST /api/v1/dl/autoencoder-encode` — unsupervised, the
-              model registers with task `unsupervised` and its own encode
-              URL; the supervised `/api/v1/ml/predict` refuses it up
-              front (one path per model class, never two).
-            </p>
-          </CardContent>
-        </Card>
-      </section>
-    </div>
+              {aeTrainError !== null ? (
+                <div className="mt-3"><ErrorBanner message={aeTrainError} /></div>
+              ) : null}
+              {aeTrainJobId !== null ? (
+                <div className="mt-3">
+                  <JobRunCard
+                    jobId={aeTrainJobId}
+                    resultLabel="the trained autoencoder view"
+                    onResult={handleAeTrainResult}
+                  />
+                </div>
+              ) : null}
+              {aeTrainResult !== null ? (
+                <div className="mt-3">
+                  <p className="text-xs text-[var(--color-muted-foreground)]">
+                    model {aeTrainResult.model.model_id} · task{" "}
+                    {aeTrainResult.model.task} · latent dim{" "}
+                    {aeTrainResult.latentDim} · {aeTrainResult.nIter} epochs ·
+                    mean reconstruction error{" "}
+                    {typeof aeTrainResult.meanReconstructionError === "number"
+                      ? aeTrainResult.meanReconstructionError.toFixed(4)
+                      : "—"}
+                  </p>
+                </div>
+              ) : null}
+              {aeTrainResult !== null ? (
+                <div className="mt-3">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={aeEncodeBusy || selectedId === null}
+                    onClick={() => void handleAeEncode()}
+                  >
+                    {aeEncodeBusy ? "Encoding…" : "Encode the dataset"}
+                  </Button>
+                  <span className="ml-2 text-xs text-[var(--color-muted-foreground)]">
+                    latent coordinates + per-row reconstruction errors + the
+                    honest outlier ranking
+                  </span>
+                </div>
+              ) : null}
+              {aeEncodeError !== null ? (
+                <div className="mt-3"><ErrorBanner message={aeEncodeError} /></div>
+              ) : null}
+              {aeEncodeResult !== null ? (
+                <div className="mt-3">
+                  {aeEncodeResult.latentDim === 2 ? (
+                    <AeLatentScatter result={aeEncodeResult} />
+                  ) : null}
+                  <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
+                    {aeEncodeResult.nRows} rows · mean reconstruction error{" "}
+                    {typeof aeEncodeResult.meanReconstructionError === "number"
+                      ? aeEncodeResult.meanReconstructionError.toFixed(4)
+                      : "—"}
+                    {" · top-"}{aeEncodeResult.topOutliers.length}{" outliers: "}
+                    {aeEncodeResult.topOutliers
+                      .map((o) =>
+                        `#${o.index} (${typeof o.error === "number" ? o.error.toFixed(3) : "—"})`,
+                      )
+                      .join(", ")}
+                  </p>
+                  <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
+                    {aeEncodeResult.note} — the reconstruction error is a
+                    heuristic ranking, never ground truth (the dedicated
+                    anomaly lane owns Isolation Forest).
+                  </p>
+                </div>
+              ) : null}
+              <p className="mt-3 text-xs leading-relaxed text-[var(--color-muted-foreground)]">
+                The lane rides `POST /api/v1/dl/autoencoder-train` +
+                `POST /api/v1/dl/autoencoder-encode` — unsupervised, the
+                model registers with task `unsupervised` and its own encode
+                URL; the supervised `/api/v1/ml/predict` refuses it up
+                front (one path per model class, never two).
+              </p>
+            </CardContent>
+          </Card>
+        </section>
+      )}
+    </WorkflowShell>
   );
 }
 

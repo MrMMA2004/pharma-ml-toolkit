@@ -73,7 +73,7 @@ describe("the global subsection search (Phase 5)", () => {
       ["choose visualization", "visualization", "choose-visualization"],
       ["select engine", "molecular-docking", "engine"],
       ["prepare ligands", "molecular-docking", "prepare"],
-      ["configure training", "deep-learning", "configure"],
+      ["configure training", "deep-learning", "configure-training"],
       ["non-compartmental", "pkpd", "inspect"],
     ];
     for (const [query, workflowId, stageId] of renamed) {

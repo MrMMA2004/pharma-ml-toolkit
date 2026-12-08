@@ -1,8 +1,8 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { DLPage } from "@/features/dl/DLPage";
+import { gotoStage, renderAtStage } from "./dlStageNav";
 import {
   parseComputeDevicesReport,
   type ComputeDevicesReport,
@@ -243,13 +243,15 @@ beforeEach(() => {
 });
 
 async function driveToConfigureTraining() {
-  render(<DLPage />);
+  await renderAtStage("Select Dataset");
   const rows = await screen.findAllByText("binary.csv");
   await userEvent.click(rows[0]!);
+  await gotoStage("Select Architecture");
   await waitFor(() => {
     expect(screen.getAllByText("deep_mlp").length).toBeGreaterThan(0);
   });
   await userEvent.click(screen.getAllByText("deep_mlp")[0]!);
+  await gotoStage("Configure Training");
 }
 
 async function openDeviceSelect(): Promise<HTMLSelectElement> {
@@ -292,6 +294,7 @@ describe("DLPage stage 6 — the capability-aware device selector (part26 R16)",
 
     // the picked token rides the train request's hyperparams.device
     await userEvent.selectOptions(select, "cpu");
+    await gotoStage("Train");
     await userEvent.click(screen.getByText("Train the network"));
     await waitFor(() => {
       expect(dlMocks.train).toHaveBeenCalledTimes(1);
@@ -381,6 +384,7 @@ describe("DLPage stage 6 — the capability-aware device selector (part26 R16)",
     ).toBeInTheDocument();
 
     await userEvent.selectOptions(select, "cuda");
+    await gotoStage("Train");
     await userEvent.click(screen.getByText("Train the network"));
     await waitFor(() => {
       expect(dlMocks.train).toHaveBeenCalledTimes(1);
@@ -410,6 +414,7 @@ describe("DLPage stage 6 — the capability-aware device selector (part26 R16)",
     ).toEqual([]);
 
     // the default token still rides the request honestly
+    await gotoStage("Train");
     await userEvent.click(screen.getByText("Train the network"));
     await waitFor(() => {
       expect(dlMocks.train).toHaveBeenCalledTimes(1);
@@ -492,6 +497,7 @@ describe("DLPage stage 6 — the capability-aware device selector (part26 R16)",
     });
     expect(cudaOption).toBeInTheDocument();
     await userEvent.selectOptions(select, "cuda");
+    await gotoStage("Train");
     await userEvent.click(screen.getByText("Train the network"));
     await waitFor(() => {
       expect(dlMocks.train).toHaveBeenCalledTimes(1);

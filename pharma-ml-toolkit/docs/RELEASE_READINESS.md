@@ -1004,6 +1004,100 @@ own terms. The release ships at the round's terminal.
   the part27 Phases 5-17 lanes queue.
 ---
 
+## r447 addendum — 2026-12-08 (part27 Phase 5 continues: the fourth per-workspace shell migration — Deep Learning rides the shared WorkflowShell; the 15-stage registry truing; the round's own annex-heading dedup + the nineteenth-rollback recovery; the NO-RELEASE rule stands, the tree ships at v1.2.296)
+
+- **The migration**: the representation-learning workspace (a 5,025-line
+  page, 11 numbered §11.3 stages + 4 annex lanes — GNN/MPNN, D-MPNN,
+  Sequence CNN, the tabular autoencoder) mounts `WorkflowShell` with a
+  page-local `DL_STAGES` registry — 15 stages mirroring
+  `workflows/definitions.ts` verbatim (pinned id-and-label identical in
+  order by the vitest parity pin AND the Python contract twin — the
+  suite 12 → 13); the title becomes the disclosure trigger, the nav the
+  number-prefixed stage rail with `aria-current="step"` + the G-8
+  painted focus rings, the research boundary banner the shell's
+  `boundaryNotice`. Every domain lane stays in the page verbatim (the
+  dataset registry, the loader-policy validation, the torch-
+  standardisation preprocess, the live catalog + the architecture
+  overrides, the training knobs with the capability-aware device
+  selector, the job-mode train with the live telemetry monitor, the
+  single-path evaluate with the shared chart families, the loss-curve
+  visualize, the checkpoint/export pair + the efficiency lab, the four
+  representation annexes) — no mega-component; the page's own
+  orientation prose + `DemoDataSection` ride the `overviewExtra` slot.
+- **The registry truing**: the r442 draft registry had eight DL stages
+  and forked from the shipped page at every seam — `architecture`/
+  `configure` as single stages where the page ships Select Architecture
+  plus Configure Model AND Configure Training, no `monitor`, no
+  `visualize`, and the whole annex surface missing. The registry now
+  carries the fifteen shipped stages; the summary trued in lockstep
+  with `workspaces.ts`; the single-source direction pinned BOTH
+  language sides.
+- **The round's own catches**: (1) the annex-heading dedup — the annex
+  labels mirror the shipped lane headings verbatim, so post-migration
+  the four internal `<h2>`s DUPLICATED the shell's active-stage heading
+  (the carried suites' `findByRole("heading")` caught it in flight);
+  the four internal h2s removed with their `aria-labelledby` ids, zero
+  references left. (2) two backend probe pins on the retired structure
+  — `test_dl_workspace.py`'s §11.3 stage-order pin (the retired
+  `<StageHeader title=>` extraction, an empty chain) carried to the
+  `DL_STAGES` registry labels in rail order — a STRONGER pin (the
+  annex surface rides the chain now too) — and `test_frontend_dl_mpnn`'s
+  lane-title pin carried to the `directed-mpnn` stage gate. (3) the
+  batchnorm test walks Configure Model → Configure Training (the toggle
+  and the batch-size field ride different stages); the AE train test
+  walks Select Dataset → the AE stage.
+- **The App wiring + the search census**: the exact-section routing
+  extends to the fourth workspace (`pkpd`, `machine-learning`,
+  `bacteriology-amr` AND `deep-learning`); the census 112 → **119**
+  sections (+7 = the registry's stage growth 8 → 15, all four pins
+  trued); the r443-renames search pin carried to `configure-training`.
+- **The tests**: the NEW `DLPagePlumbing` suite (5 tests — the shell
+  mount + the four stage-request behaviors) + the shared `dlStageNav`
+  helper; the ten lane suites carried to the stage-gated pattern; the
+  vitest parity pin + the Python contract twin. The frontend suite
+  **164 files / 1,161 passed** (+1 file / +6), first-pass green after
+  the dedup + the two carried-suite corrections; `tsc --noEmit` rc=0;
+  `bun run lint` rc=0; ruff clean BOTH toolkit scopes.
+- **The nineteenth rollback (the round's second half)**: the closing
+  wait was cut off by the deepest-class rollback again — `.git`
+  reverted to the round-187 terminal with the remote wiped, the PAT +
+  the offsite home + the depstore gone, the venv unpinned (torch +
+  pharmaml), /tmp wiped (the first gate pass's state, the api leg
+  unproven), and the full ghost set re-resurrected (the five r400
+  twins + pg131, the 118-file G-5 mirror, the playground pair, the
+  corrupted subdirectory `.github/workflows/ci.yml` with the literal
+  `branches: ain]` bytes, seven stale home zips, the SKILL.md
+  reversion). Recovered per the r306/r446 recipe: the PAT disk-only
+  (93 B, 600, never printed), the remote re-added, the full refetch,
+  `git reset --mixed ba1cf1d2` preserving the UNCOMMITTED migration
+  whole (the local absorb commit f4d2a53d was lost to the object-store
+  reversion — its tree lives on in the working tree; the askpass shim
+  rides this round's commit), the venv re-pinned by the proven repair
+  script (VENV-REPAIR-DONE numpy 1.26.4 / torch 2.14.1+cpu /
+  matplotlib 3.10.9 / pharmaml 1.2.296 editable + the full GUI/API
+  stack), both node_modules trees rebuilt from network (bun + npm ci)
+  and the depstore recodified 562+148, the ghosts re-swept, the
+  tracked SKILL.md restored, the dev daemon at GET / 200, the gates
+  re-launched at the recovered terminal.
+- **The gates (at the recovered terminal)**: the ten-chunk gate
+  re-run double-forked; the first pass's honest ledger (pre-rollback):
+  a-c/h-l/m-o/p/q-s/t-v rc=0, d-e + f-g rc=1 = the two probe catches
+  above (both corrected, 18/18 green at the corrected files), w-z rc=1
+  = the documented node_modules-janitor class (all 7 flagged
+  `test_web_parity` bun probes re-proven green in isolation with the
+  tree alive); the api leg unproven (the /tmp wipe) — re-run at the
+  recovered terminal in this pass. The collection re-measured
+  **10,132 / 0 errors** exactly (the +1 = the DL contract twin); the
+  census replica re-measured **2,295 files / 702,965 lines**; the web
+  pins re-trued measurement-last — **10,132 / 2,295 / 702,965 /
+  1,161**. CI at the r446 post-close push `ba1cf1d2` polled green
+  first (runs 48005319190 CI + 48005318291 Push, both success).
+- Honest queue: the six remaining Phase-5 shell migrations (Generative,
+  Docking, MD, Datasets, Visualization, Introduction — each its own
+  round per the pilot-first rule), the Phase-5 exit-gate verification,
+  the Phase-4 queue, Phases 6–17; Figma BLOCKED (View seat, no exact
+  source URL); signing BLOCKED; F-356-02 OPEN.
+
 ## r446 addendum — 2026-12-08 (part27 Phase 5 continues: the third per-workspace shell migration — Machine Learning rides the shared WorkflowShell; the 29-stage registry truing; the absorb round over the concurrent session's in-flight commit; the NO-RELEASE rule stands, the tree ships at v1.2.296)
 
 - **The migration**: the toolkit's largest page (22 numbered stages + 7

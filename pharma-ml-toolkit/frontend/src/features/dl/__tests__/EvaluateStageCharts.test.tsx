@@ -26,11 +26,11 @@
  * parseEvaluationBlock — spread from the actual modules) run the
  * real code.
  */
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { DLPage } from "@/features/dl/DLPage";
+import { gotoStage, renderAtStage } from "./dlStageNav";
 import type { JobView } from "@/services/jobs/types";
 
 const jobState = vi.hoisted(() => {
@@ -301,21 +301,24 @@ beforeEach(() => {
 
 async function driveTabularPredict() {
   const user = userEvent.setup();
-  render(<DLPage />);
+  await renderAtStage("Select Dataset");
   // stage 1: select the dataset (the registry row click)
   await waitFor(() => {
     expect(screen.getByText("binary.csv")).toBeInTheDocument();
   });
   await user.click(screen.getByText("binary.csv"));
   // stage 2: select the network (the catalog row click)
+  await gotoStage("Select Architecture");
   await waitFor(() => {
     expect(screen.getByText("deep_mlp")).toBeInTheDocument();
   });
   await user.click(screen.getByText("deep_mlp"));
   // stage: train (job mode — the relayed result sets the model card)
+  await gotoStage("Train");
   const trainButton = await screen.findByText("Train the network");
   await user.click(trainButton);
   // stage 9: predict on the dataset
+  await gotoStage("Evaluate — Inspect Predictions");
   const predictButton = await screen.findByText("Predict on the dataset");
   await waitFor(() => {
     expect(predictButton).toBeEnabled();

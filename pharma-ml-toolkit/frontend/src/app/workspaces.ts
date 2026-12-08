@@ -65,7 +65,7 @@ export const WORKSPACES: readonly WorkspaceEntry[] = [
     id: "deep-learning",
     label: "Deep Learning",
     summary:
-      "Select Dataset → Validate → Preprocess → Architecture → Configure → Train with live loss/val curves → Inspect Predictions → Save Checkpoint.",
+      "Select Dataset → Validate → Preprocess → Select Architecture → Configure Model → Configure Training → Train → Monitor → Evaluate → Visualize → Save Checkpoint / Export — with the representation annexes (GNN/MPNN, D-MPNN, Sequence CNN, the tabular autoencoder).",
     state: "workflow",
   },
   {

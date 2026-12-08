@@ -373,3 +373,58 @@ class TestWorkflowDefinitionCarrier:
                 assert "reinforcement_learning" in algorithms
                 return
         raise AssertionError("machine-learning block not found")
+
+    def test_the_dl_stage_ids_match_the_shipped_registry(self) -> None:
+        # r447 — the fourth shell migration. The registry was trued to
+        # the shipped DLPage at r447 (the r442 draft had 8 stages that
+        # forked from the page at every seam: Architecture/Configure as
+        # single stages where the page ships Select Architecture plus
+        # Configure Model AND Configure Training, no Monitor, no
+        # Visualize, the whole annex surface missing); this Python twin
+        # of the vitest parity pin keeps the source contract honest
+        # even when the frontend suite is not running.
+        src = _defs_source()
+        for block in _definition_blocks(src):
+            if 'id: "deep-learning"' in block:
+                stages = _extract_stage_calls(block)
+                ids = [sid for sid, _ in stages]
+                assert ids == [
+                    "select-dataset",
+                    "validate",
+                    "preprocess",
+                    "select-architecture",
+                    "configure-model",
+                    "configure-training",
+                    "train",
+                    "monitor",
+                    "evaluate-predictions",
+                    "visualize",
+                    "save-checkpoint",
+                    "graph-neural-network",
+                    "directed-mpnn",
+                    "sequence-cnn",
+                    "tabular-autoencoder",
+                ]
+                labels = [label for _, label in stages]
+                assert labels == [
+                    "Select Dataset",
+                    "Validate",
+                    "Preprocess",
+                    "Select Architecture",
+                    "Configure Model",
+                    "Configure Training",
+                    "Train",
+                    "Monitor",
+                    "Evaluate — Inspect Predictions",
+                    "Visualize",
+                    "Save Checkpoint / Export",
+                    "GNN / MPNN — the graph lane",
+                    "D-MPNN — the molecular lane",
+                    "Sequence CNN — the convolutional lane",
+                    "Tabular autoencoder — the representation lane",
+                ]
+                # the neural_architecture claim survives the truing
+                algorithms = _extract_supported_algorithms(block)
+                assert "neural_architecture" in algorithms
+                return
+        raise AssertionError("deep-learning block not found")

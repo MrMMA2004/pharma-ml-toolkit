@@ -1,8 +1,8 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { DLPage } from "@/features/dl/DLPage";
+import { renderAtStage } from "./dlStageNav";
 import { ApiError } from "@/services/api/client";
 import type { JobView } from "@/services/jobs/types";
 
@@ -196,7 +196,7 @@ beforeEach(() => {
 
 describe("the GNN lane — the live vocabulary + the honest empty state", () => {
   it("renders the lane beside the tabular workflow, with the catalog's own conv/pool tokens", async () => {
-    render(<DLPage />);
+    await renderAtStage("GNN / MPNN — the graph lane");
     expect(
       await screen.findByRole("heading", { name: "GNN / MPNN — the graph lane" }),
     ).toBeVisible();
@@ -216,7 +216,7 @@ describe("the GNN lane — the live vocabulary + the honest empty state", () => 
   });
 
   it("states the no-fabricated-epoch-stream honesty where the lane lives", async () => {
-    render(<DLPage />);
+    await renderAtStage("GNN / MPNN — the graph lane");
     await screen.findByRole("heading", { name: "GNN / MPNN — the graph lane" });
     // the torch GNN trainer exposes loss_history_ only AFTER the fit —
     // the lane never fabricates a per-epoch stream
@@ -232,7 +232,7 @@ describe("the GNN lane — the live vocabulary + the honest empty state", () => 
 describe("the GNN train lane — submission, relay, the graph model card", () => {
   it("submits the synthetic fixture's honest request shape in job mode", async () => {
     const user = userEvent.setup();
-    render(<DLPage />);
+    await renderAtStage("GNN / MPNN — the graph lane");
     const trainButton = await screen.findByRole("button", {
       name: "Train the graph model",
     });
@@ -260,7 +260,7 @@ describe("the GNN train lane — submission, relay, the graph model card", () =>
 
   it("relays the COMPLETED job's authoritative REST result into the graph model card", async () => {
     const user = userEvent.setup();
-    render(<DLPage />);
+    await renderAtStage("GNN / MPNN — the graph lane");
     await user.click(
       await screen.findByRole("button", { name: "Train the graph model" }),
     );
@@ -287,7 +287,7 @@ describe("the GNN train lane — submission, relay, the graph model card", () =>
         "the trainer needs inline graphs+labels or synthetic_n",
       ),
     );
-    render(<DLPage />);
+    await renderAtStage("GNN / MPNN — the graph lane");
     await user.click(
       await screen.findByRole("button", { name: "Train the graph model" }),
     );
@@ -300,7 +300,7 @@ describe("the GNN train lane — submission, relay, the graph model card", () =>
 describe("the GNN predict lane — the graph models' own path", () => {
   it("predicts on inline graphs through /dl/gnn-predict with the class probabilities", async () => {
     const user = userEvent.setup();
-    render(<DLPage />);
+    await renderAtStage("GNN / MPNN — the graph lane");
     await user.click(
       await screen.findByRole("button", { name: "Train the graph model" }),
     );
@@ -358,7 +358,7 @@ describe("the GNN predict lane — the graph models' own path", () => {
 
   it("keeps a malformed inline train block client-side — the request never fires", async () => {
     const user = userEvent.setup();
-    render(<DLPage />);
+    await renderAtStage("GNN / MPNN — the graph lane");
     await screen.findByRole("heading", { name: "GNN / MPNN — the graph lane" });
     await user.selectOptions(screen.getByLabelText("gnn source"), "inline");
     fireEvent.change(

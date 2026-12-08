@@ -1,8 +1,8 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { DLPage } from "@/features/dl/DLPage";
+import { gotoStage, renderAtStage } from "./dlStageNav";
 
 /**
  * part23 Stage D §6.3/§6.4 — the Configure Training stage's three
@@ -171,16 +171,18 @@ beforeEach(() => {
 });
 
 async function driveToConfigureTraining() {
-  render(<DLPage />);
+  await renderAtStage("Select Dataset");
   // stage 1: the dataset row selection (always click a freshly queried
   // node — the registry re-renders on selection)
   const rows = await screen.findAllByText("binary.csv");
   await userEvent.click(rows[0]!);
   // stage 2: the architecture row selection arms the Train button
+  await gotoStage("Select Architecture");
   await waitFor(() => {
     expect(screen.getAllByText("deep_mlp").length).toBeGreaterThan(0);
   });
   await userEvent.click(screen.getAllByText("deep_mlp")[0]!);
+  await gotoStage("Configure Training");
 }
 
 describe("DLPage stage 6 — the training knobs ride the shared SuggestedValueInput", () => {
@@ -227,6 +229,7 @@ describe("DLPage stage 6 — the training knobs ride the shared SuggestedValueIn
 
     // the picked value rides the request under the SAME wire keys, the
     // untouched knobs carry their defaults
+    await gotoStage("Train");
     await userEvent.click(screen.getByText("Train the network"));
     await waitFor(() => {
       expect(dlMocks.train).toHaveBeenCalledTimes(1);
@@ -254,6 +257,8 @@ describe("DLPage stage 6 — the training knobs ride the shared SuggestedValueIn
     // the field snaps back to the retained value once the blur commits
     expect(screen.getByLabelText("Epochs")).toHaveValue("40");
 
+    await gotoStage("Train");
+
     await userEvent.click(screen.getByText("Train the network"));
     await waitFor(() => {
       expect(dlMocks.train).toHaveBeenCalledTimes(1);
@@ -269,10 +274,15 @@ describe("DLPage stage 6 — the training knobs ride the shared SuggestedValueIn
 
     // the backend's own rule (neural.py _validate_hyperparameters):
     // batch_size must be >= 2 when batchnorm=True — BatchNorm1d
-    // statistics are undefined on single samples
+    // statistics are undefined on single samples. The batchnorm
+    // toggle rides the Configure Model stage; the batch-size field
+    // rides Configure Training (the shell renders one stage at a
+    // time, so the test walks the stages the way a user does).
+    await gotoStage("Configure Model");
     await userEvent.click(
       screen.getByRole("checkbox", { name: "batch normalisation" }),
     );
+    await gotoStage("Configure Training");
     const input = screen.getByLabelText("Batch size") as HTMLInputElement;
     fireEvent.change(input, { target: { value: "1" } });
     expect(input.getAttribute("aria-invalid")).toBe("true");
@@ -336,6 +346,7 @@ describe("DLPage stage 6 — the training knobs ride the shared SuggestedValueIn
     const input = screen.getByLabelText("Batch size") as HTMLInputElement;
     await userEvent.clear(input);
     await userEvent.type(input, "24");
+    await gotoStage("Train");
     await userEvent.click(screen.getByText("Train the network"));
     await waitFor(() => {
       expect(dlMocks.train).toHaveBeenCalledTimes(1);

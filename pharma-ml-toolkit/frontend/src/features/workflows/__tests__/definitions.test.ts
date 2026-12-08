@@ -125,7 +125,7 @@ describe("the WorkflowDefinition registry (Phase 5)", () => {
     expect(labelOf("visualization", "choose-visualization")).toBe("Choose Visualization");
     expect(labelOf("molecular-docking", "engine")).toBe("Select Engine");
     expect(labelOf("molecular-docking", "prepare")).toBe("Prepare Ligands");
-    expect(labelOf("deep-learning", "configure")).toBe("Configure Training");
+    expect(labelOf("deep-learning", "configure-training")).toBe("Configure Training");
   });
 
   it("gives every stage a non-empty schema, description, and distinct scientific labels", () => {
@@ -326,6 +326,39 @@ describe("the WorkflowDefinition registry (Phase 5)", () => {
       "algorithm-catalog:Algorithm Catalog",
       "feature-selection:Feature Selection",
       "ad-method-catalog:AD Method Catalog",
+    ]);
+  });
+
+  it("keeps the Deep Learning stage registry identical to the shipped page's ids and labels (r447)", () => {
+    // the fourth shell migration. The r442 draft registry had forked
+    // from the shipped page at every seam: "Architecture"/"Configure"
+    // as single stages where the page ships Select Architecture plus
+    // Configure Model AND Configure Training, no Monitor, no
+    // Visualize, and the whole annex surface (GNN/MPNN, D-MPNN,
+    // Sequence CNN, the tabular autoencoder) missing entirely — eight
+    // stages against the fifteen the page actually ships. r447 trued
+    // the registry to the live carrier; this pin keeps the two sides
+    // from forking.
+    expect(
+      getWorkflowDefinition("deep-learning").stages.map(
+        (s) => `${s.id}:${s.label}`,
+      ),
+    ).toEqual([
+      "select-dataset:Select Dataset",
+      "validate:Validate",
+      "preprocess:Preprocess",
+      "select-architecture:Select Architecture",
+      "configure-model:Configure Model",
+      "configure-training:Configure Training",
+      "train:Train",
+      "monitor:Monitor",
+      "evaluate-predictions:Evaluate — Inspect Predictions",
+      "visualize:Visualize",
+      "save-checkpoint:Save Checkpoint / Export",
+      "graph-neural-network:GNN / MPNN — the graph lane",
+      "directed-mpnn:D-MPNN — the molecular lane",
+      "sequence-cnn:Sequence CNN — the convolutional lane",
+      "tabular-autoencoder:Tabular autoencoder — the representation lane",
     ]);
   });
 });

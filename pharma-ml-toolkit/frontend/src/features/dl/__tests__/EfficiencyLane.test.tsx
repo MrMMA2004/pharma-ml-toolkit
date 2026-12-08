@@ -1,8 +1,8 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { DLPage } from "@/features/dl/DLPage";
+import { gotoStage, renderAtStage } from "./dlStageNav";
 import { ApiError } from "@/services/api/client";
 import type { JobView } from "@/services/jobs/types";
 
@@ -328,18 +328,20 @@ beforeEach(() => {
 });
 
 async function armTheTrainedModel(user: ReturnType<typeof userEvent.setup>) {
-  render(<DLPage />);
+  await renderAtStage("Select Dataset");
   // stage 1: select the dataset (the registry row click)
   await waitFor(() => {
     expect(screen.getByText("binary.csv")).toBeInTheDocument();
   });
   await user.click(screen.getByText("binary.csv"));
   // stage 2: select the network (the catalog row click)
+  await gotoStage("Select Architecture");
   await waitFor(() => {
     expect(screen.getByText("deep_mlp")).toBeInTheDocument();
   });
   await user.click(screen.getByText("deep_mlp"));
   // stage 6: train (the job completes and arms the model)
+  await gotoStage("Train");
   await user.click(screen.getByText("Train the network"));
   await waitFor(() => {
     expect(jobsMocks.result).toHaveBeenCalled();
@@ -350,6 +352,7 @@ describe("DLPage stage 11c — the DL-3 efficiency lab", () => {
   it("runs the int8 lane off the trained model and renders the engine's own report", async () => {
     const user = userEvent.setup();
     await armTheTrainedModel(user);
+    await gotoStage("Save Checkpoint / Export");
 
     dlMocks.efficiency.mockResolvedValueOnce(INT8_RESULT);
     await user.click(screen.getByText("Run the efficiency pass"));
@@ -384,6 +387,7 @@ describe("DLPage stage 11c — the DL-3 efficiency lab", () => {
   it("rides the prune lane with the parsed level and the scope, rendering the counts + the metric delta", async () => {
     const user = userEvent.setup();
     await armTheTrainedModel(user);
+    await gotoStage("Save Checkpoint / Export");
 
     // switch to the prune mode (the level + scope controls appear)
     fireEvent.change(screen.getByLabelText("the efficiency mode"), {
@@ -424,6 +428,7 @@ describe("DLPage stage 11c — the DL-3 efficiency lab", () => {
   it("refuses a level outside [0, 1) pre-flight, no request fired", async () => {
     const user = userEvent.setup();
     await armTheTrainedModel(user);
+    await gotoStage("Save Checkpoint / Export");
 
     fireEvent.change(screen.getByLabelText("the efficiency mode"), {
       target: { value: "prune" },
@@ -444,6 +449,7 @@ describe("DLPage stage 11c — the DL-3 efficiency lab", () => {
   it("surfaces the backend's own 422 verbatim, never swallowed", async () => {
     const user = userEvent.setup();
     await armTheTrainedModel(user);
+    await gotoStage("Save Checkpoint / Export");
 
     dlMocks.efficiency.mockRejectedValueOnce(
       new ApiError(
@@ -459,7 +465,7 @@ describe("DLPage stage 11c — the DL-3 efficiency lab", () => {
   });
 
   it("stays unarmed before a model exists (the honest gate)", async () => {
-    render(<DLPage />);
+    await renderAtStage("Save Checkpoint / Export");
     const button = await screen.findByText("Run the efficiency pass");
     expect(button).toBeDisabled();
     expect(
