@@ -1116,6 +1116,34 @@ own terms. The release ships at the round's terminal.
   own 28 counted lines; the mode flips add zero), the
   10,134 / 2,299 / 1,173 pins re-proven UNCHANGED; the same-version
   re-ship rides this addendum.
+- **The r453 addendum (same version — the NO-RELEASE rule stands; the
+  2h-sync housekeeping round arriving over the TWENTY-THIRD sandbox
+  rollback — the rollback-recovery lane, no migration opened)**: the
+  rollback damaged the working tree itself for the first time (2,404
+  tracked files missing ~969k lines) and the r306/r449 recipe recovered
+  the environment whole (the PAT re-spliced disk-only 93 chars 600 mode
+  never printed, the remote re-added, the 846-commit fetch + `reset
+  --hard` onto `74c3b857`, the ghost sweep — six old-zip resurrections
+  quarantined — the fifth + sixth zip homes rebuilt byte-identical
+  `239e12fd…` with testzip ×6 and the offsite canvas `417bd670…`);
+  VENV-REPAIR-DONE (torch AND rdkit MISSING + numpy 2.1.3 drift on
+  arrival, every pin restored exact); the reaper struck node_modules
+  FULL-scale three witnessed times with the healer landing heal #1
+  (20:52:29), paused for the api window; the round's own catch — the
+  r452 gate-byte fix itself was re-eaten by the bracket-eating
+  persistence class — answered by the r453 runner's PROGRAMMATIC
+  letter-range leg derivation (zero bracket globs, 278/278 coverage
+  asserted) with the tracked bytes running green first-hand (h-l 19s /
+  m-o 76s); the exec-mode re-true fifth ride re-trued 4,690 of 4,711
+  files from the index (ruff both scopes rc=0); the ten-chunk gate legs
+  green (w-z re-proven environmental WHOLE-FILE: the full parity file
+  72 passed, 1 skip in a same-call install window; the api leg SIGKILL'd
+  at 567s re-run whole: rc=0 748s); the collection **10,134 / 588 / 0**
+  exactly; `tsc` rc=0 at the recorded scope; the source-line pin
+  re-trued MEASUREMENT-LAST to **703,450** (the r452 terminal
+  703,421 + this addenda set's own 29 counted lines), the
+  10,134 / 2,299 / 1,173 pins re-proven UNCHANGED; the same-version
+  re-ship rides this addendum.
 - **Honest limits**: the four remaining Phase-5 shell migrations (MD,
   Datasets, Visualization, Introduction — each its own round per the
   pilot-first rule) + the exit-gate verification queue; the Phase-4
