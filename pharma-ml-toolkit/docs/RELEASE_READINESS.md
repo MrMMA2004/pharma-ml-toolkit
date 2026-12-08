@@ -1089,6 +1089,33 @@ own terms. The release ships at the round's terminal.
   703,226 + 145 = **703,371** vs the recorded 703,357; the pins
   re-trued MEASUREMENT-LAST (**2,299 files / 703,393 lines** — the terminal including this addendum's own 22 counted lines), the
   web pins trued in lockstep (10,134 / 2,299 / 703,393 / 1,173).
+- **The r452 addendum (same version — the NO-RELEASE rule stands; the
+  2h-sync housekeeping round arriving over the TWENTY-SECOND sandbox
+  rollback — the rollback-recovery lane, no migration opened)**: the
+  r306/r449 recipe recovered the environment whole (the PAT re-spliced
+  disk-only 93 chars 600 mode never printed, the remote re-added, the
+  845-commit fetch + `reset --mixed` onto `0c2a4097` with the tree
+  byte-identical, the ghost sweep — five old-zip resurrections + the
+  corrupted `.github/` artifact + the playground pair — the fifth +
+  sixth zip homes restored byte-identical `fb03208a…` with testzip ×6
+  and the offsite canvas `417bd670…`); VENV-REPAIR-DONE (torch MISSING
+  + numpy 2.1.3 drift on arrival, every pin restored exact); the reaper
+  struck the root node_modules FULL-scale five witnessed times with the
+  healer landing heal #1 (18:57:25) + heal #2 (19:34:34); the round's
+  own catch — the tracked r450 gate template's broken bracket patterns
+  (`test_-l]` / `test_-o]` — the `[h`/`[m` openers lost) FATAL'd the
+  h-l/m-o legs zero-match, fixed + re-run green via the supp runner
+  (h-l 52s / m-o 185s); the exec-mode re-true re-trued 4,669 files from
+  the index and completed the r448 four-shebang-tools index correction
+  (EXE001 class closed, ruff both scopes rc=0); the ten-chunk gate
+  ALL-TEN legs green (w-z re-proven environmental WHOLE-FILE: the full
+  parity file 0 failures, 1 skip in a same-call install window); the
+  collection **10,134 / 588 / 0** exactly; `tsc` rc=0 at the recorded
+  scope; the source-line pin re-trued MEASUREMENT-LAST to
+  **703,421** (the r451 terminal 703,393 + this addenda set's
+  own 28 counted lines; the mode flips add zero), the
+  10,134 / 2,299 / 1,173 pins re-proven UNCHANGED; the same-version
+  re-ship rides this addendum.
 - **Honest limits**: the four remaining Phase-5 shell migrations (MD,
   Datasets, Visualization, Introduction — each its own round per the
   pilot-first rule) + the exit-gate verification queue; the Phase-4

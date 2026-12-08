@@ -1,93 +1,78 @@
 #!/usr/bin/env python3
-"""Recover the GitHub PAT from upload/MASTER_PROMPT.pdf.
+"""Recover the 93-char PAT from upload/MASTER_PROMPT.pdf (two-line splice).
 
-Two-line splice: the 93-char fine-grained token is split across two
-lines of the PDF text. This script splices, validates (93 chars,
-github_pat_ prefix, token charset), and stores it in a 600-mode file.
-The token is NEVER printed; only length/pattern booleans are emitted.
+Safety: never prints the token or any fragment; writes directly to the
+600-mode credential file and reports only shape diagnostics.
 """
+import os
 import re
 import subprocess
 import sys
-from pathlib import Path
 
-PDF = Path("/home/z/my-project/upload/MASTER_PROMPT.pdf")
-OUT_DIR = Path("/home/z/my-project/.credentials")
-OUT_FILE = OUT_DIR / "github_pat"
-EXPECTED_LEN = 93
-PREFIX = "github_pat_"
-CHARSET = re.compile(r"^[A-Za-z0-9_]+$")
+PDF = "/home/z/my-project/upload/MASTER_PROMPT.pdf"
+OUT = "/home/z/my-project/.credentials/github_pat"
 
+txt = subprocess.run(
+    ["pdftotext", "-layout", PDF, "-"], capture_output=True, text=True
+).stdout
 
-def extract_text() -> str:
-    # Try pdftotext first, fall back to pypdf.
-    try:
-        r = subprocess.run(
-            ["pdftotext", "-layout", str(PDF), "-"],
-            capture_output=True, text=True, timeout=60,
-        )
-        if r.returncode == 0 and r.stdout.strip():
-            return r.stdout
-    except FileNotFoundError:
-        pass
-    try:
-        from pypdf import PdfReader
-        reader = PdfReader(str(PDF))
-        return "\n".join(page.extract_text() or "" for page in reader.pages)
-    except Exception as e:  # noqa: BLE001
-        print(f"FAIL: pdf text extraction failed: {e}", file=sys.stderr)
-        sys.exit(2)
+lines = [ln.rstrip("\n") for ln in txt.splitlines()]
+TOKEN_RE = re.compile(r"^[A-Za-z0-9_]{40,}$")
+CHARSET_RE = re.compile(r"^[A-Za-z0-9_]+$")
 
+# Diagnostics only: index, length, 10-char shape prefix class
+def shape(s: str) -> str:
+    return re.sub(r"[A-Za-z]", "a", re.sub(r"[0-9]", "9", s))[:12]
 
-def candidate_splices(lines: list[str]):
-    """Yield (token, context) pairs from two-line splices."""
-    for i in range(len(lines) - 1):
-        a, b = lines[i], lines[i + 1]
-        for head_line, tail_line in ((a, b),):
-            idx = head_line.find(PREFIX)
-            if idx < 0:
-                continue
-            frag1 = head_line[idx:].strip()
-            # Take leading token-charset chars from the next line.
-            m = re.match(r"[A-Za-z0-9_]+", tail_line.strip())
-            frag2 = m.group(0) if m else ""
-            # Splice: frag1 + as much of frag2 as needed / all of it.
-            for take in range(len(frag2), -1, -1):
-                tok = frag1 + frag2[:take]
-                yield tok, (i, take)
+print(f"candidate lines: {sum(1 for ln in lines if TOKEN_RE.match(ln.strip()))}")
+for i, ln in enumerate(lines):
+    s = ln.strip()
+    if s.startswith("github_pat_"):
+        print(f"  prefix line {i}: len={len(s)} shape={shape(s)}")
 
-
-def main() -> None:
-    text = extract_text()
-    lines = text.splitlines()
-    found = None
-    for tok, ctx in candidate_splices(lines):
-        if len(tok) == EXPECTED_LEN and tok.startswith(PREFIX) and CHARSET.match(tok):
-            found = (tok, ctx)
+spliced = None
+# Primary ritual shape: prefix line (github_pat_ + part1) + continuation line
+# on the next 1-3 lines, total exactly 93, github_pat_ prefix, valid charset.
+for i, ln in enumerate(lines):
+    s1 = ln.strip()
+    if not (s1.startswith("github_pat_") and CHARSET_RE.match(s1)):
+        continue
+    for off in range(1, 4):
+        if i + off >= len(lines):
             break
-    if not found:
-        # Diagnostic without leaking content: show line count and any
-        # line lengths around the prefix occurrences.
-        hits = [i for i, ln in enumerate(lines) if PREFIX in ln]
-        print(f"FAIL: no 93-char splice found; prefix lines at {hits}")
-        for h in hits:
-            tail = lines[h][lines[h].find(PREFIX):]
-            print(f"  line {h}: frag len {len(tail.strip())} (charset ok={bool(CHARSET.match(tail.strip()))})")
-            if h + 1 < len(lines):
-                nxt = lines[h + 1].strip()
-                print(f"  next line: len {len(nxt)}, head charset frag len {len(re.match(r'[A-Za-z0-9_]+', nxt).group(0)) if re.match(r'[A-Za-z0-9_]+', nxt) else 0}")
-        sys.exit(3)
+        s2 = lines[i + off].strip()
+        if not s2 or not CHARSET_RE.match(s2):
+            continue
+        joined = s1 + s2
+        print(f"  try {i}+{i+off}: {len(s1)}+{len(s2)}={len(joined)}")
+        if len(joined) == 93 and joined.startswith("github_pat_"):
+            spliced = joined
+            print(f"splice: lines {i}+{i+off} -> len={len(joined)} prefix-ok")
+            break
+    if spliced:
+        break
 
-    tok, ctx = found
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
-    # Write without echoing content.
-    OUT_FILE.write_text(tok + "\n", encoding="utf-8")
-    OUT_FILE.chmod(0o600)
-    import os
-    mode = os.stat(OUT_FILE).st_mode & 0o777
-    print(f"OK: token recovered via splice {ctx}; stored at {OUT_FILE}; "
-          f"length={len(tok)}; prefix_ok={tok.startswith(PREFIX)}; mode={oct(mode)}")
+if spliced is None:
+    # fallback: a single 93-char line
+    for s in (ln.strip() for ln in lines):
+        if len(s) == 93 and s.startswith("github_pat_"):
+            spliced = s
+            print("single-line token found")
+            break
 
+if spliced is None:
+    print("FAILED: no valid 93-char github_pat_ token found")
+    sys.exit(1)
 
-if __name__ == "__main__":
-    main()
+# Final validation: charset, length, underscore positions (github_pat_11 chars)
+assert len(spliced) == 93
+assert re.fullmatch(r"github_pat_[A-Za-z0-9_]{82}", spliced)
+
+os.makedirs(os.path.dirname(OUT), exist_ok=True)
+with open(OUT, "w") as f:
+    f.write(spliced + "\n")
+os.chmod(OUT, 0o600)
+
+st = os.stat(OUT)
+print(f"written: {OUT} mode={oct(st.st_mode & 0o777)} bytes={st.st_size} (incl. newline)")
+print("OK")
