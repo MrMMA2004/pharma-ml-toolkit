@@ -1,9 +1,9 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { MLPage } from "@/features/ml/MLPage";
 import { ApiError } from "@/services/api/client";
+import { renderAtStage } from "./mlStageNav";
 
 /**
  * part17 §5 (the M1 lane) — the generic multi-response regression
@@ -890,7 +890,7 @@ beforeEach(() => {
 
 describe("the Multi-Response regression lane of the Machine Learning workspace", () => {
   it("renders the stage with the registry vocabulary", async () => {
-    render(<MLPage />);
+    await renderAtStage("Multi-Response Regression");
     await waitFor(() => {
       expect(screen.getByText("Multi-Response Regression")).toBeInTheDocument();
     });
@@ -914,7 +914,7 @@ describe("the Multi-Response regression lane of the Machine Learning workspace",
       models: [train.model],
       metrics: ["r2", "rmse"],
     });
-    render(<MLPage />);
+    await renderAtStage("Multi-Response Regression");
     // check the feature and target columns (the demo frame's own)
     await userEvent.click(await screen.findByLabelText("x1"));
     await userEvent.click(await screen.findByLabelText("x2"));
@@ -983,7 +983,7 @@ describe("the Multi-Response regression lane of the Machine Learning workspace",
       models: [train.model],
       metrics: ["r2"],
     });
-    render(<MLPage />);
+    await renderAtStage("Multi-Response Regression");
     await userEvent.click(await screen.findByLabelText("x1"));
     await userEvent.click(await screen.findByLabelText("response_a"));
     await userEvent.click(await screen.findByLabelText("response_b"));
@@ -1110,7 +1110,7 @@ describe("the Multi-Response regression lane of the Machine Learning workspace",
       n_rows: 2,
       note: "predictions arrive in the model's STABLE contract target order",
     });
-    render(<MLPage />);
+    await renderAtStage("Multi-Response Regression");
     await userEvent.click(await screen.findByLabelText("x1"));
     await userEvent.click(await screen.findByLabelText("response_a"));
     await userEvent.click(await screen.findByLabelText("response_b"));
@@ -1141,7 +1141,7 @@ describe("the Multi-Response regression lane of the Machine Learning workspace",
         "per_target missing handling rides the multi_output wrapper mechanism only",
       ),
     );
-    render(<MLPage />);
+    await renderAtStage("Multi-Response Regression");
     await userEvent.click(await screen.findByLabelText("x1"));
     await userEvent.click(await screen.findByLabelText("response_a"));
     await userEvent.click(await screen.findByLabelText("response_b"));
@@ -1156,7 +1156,7 @@ describe("the Multi-Response regression lane of the Machine Learning workspace",
   });
 
   it("gates a one-target selection client-side — no request fires", async () => {
-    render(<MLPage />);
+    await renderAtStage("Multi-Response Regression");
     await userEvent.click(await screen.findByLabelText("x1"));
     await userEvent.click(await screen.findByLabelText("response_a"));
     const button = await screen.findByRole("button", {
@@ -1183,7 +1183,7 @@ describe("the Multi-Response regression lane of the Machine Learning workspace",
       meta: {},
       digest_sha256: "abc",
     });
-    render(<MLPage />);
+    await renderAtStage("Multi-Response Regression");
     await userEvent.click(await screen.findByLabelText("x1"));
     await userEvent.click(await screen.findByLabelText("response_a"));
     await userEvent.click(await screen.findByLabelText("response_b"));

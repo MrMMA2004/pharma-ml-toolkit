@@ -1,9 +1,9 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { MLPage } from "@/features/ml/MLPage";
 import type { DatasetView } from "@/services/datasets/client";
+import { gotoStage, renderAtStage } from "./mlStageNav";
 
 /**
  * part23 Stage D §6.3/§6.4 — the Configure Split/CV stage's numeric
@@ -230,20 +230,24 @@ beforeEach(() => {
 });
 
 async function driveToTrainReady() {
-  render(<MLPage />);
+  await renderAtStage("Select Dataset");
   // stage 1: the dataset row selection loads the view + the catalog
   // (the name renders in the registry row and the selection summary —
   // always click a freshly queried node: the registry re-renders)
   const rows = await screen.findAllByText("scaffold-fixture.csv");
   await userEvent.click(rows[0]!);
-  // stage 5: the model row selection — wait for the catalog row to
-  // mount (the fetch follows the selection), then click the CURRENT
-  // node and gate on the Train button actually arming (the drive's
-  // real contract)
+  // stage 5: the model row selection — open the Select Algorithm stage
+  // (the shell renders one stage at a time; page state rides along),
+  // wait for the catalog row to mount (the fetch follows the
+  // selection), then click the CURRENT node
+  await gotoStage("Select Algorithm");
   await waitFor(() => {
     expect(screen.getAllByText("random_forest").length).toBeGreaterThan(0);
   });
   await userEvent.click(screen.getAllByText("random_forest")[0]!);
+  // stage 7: gate on the Train button actually arming (the drive's
+  // real contract)
+  await gotoStage("Train");
   await waitFor(() => {
     expect(
       screen.getByRole("button", { name: /Train the model/ }),
@@ -256,7 +260,11 @@ async function driveToTrainReady() {
 // fold field over the synthetic screen), so every stage-4 query is
 // scoped to the Configure Split/CV section: the assertions stay pinned
 // to THIS lane's fields, never to a same-named satellite field.
-function splitCvStage(): HTMLElement {
+async function splitCvStage(): Promise<HTMLElement> {
+  // the heading renders only on the Configure Split / CV stage — open
+  // it the way a user does (the shell's stage heading IS the h2; its
+  // section wraps the lane content)
+  await gotoStage("Configure Split / CV");
   return screen
     .getByText("Configure Split / CV")
     .closest("section") as HTMLElement;
@@ -264,6 +272,9 @@ function splitCvStage(): HTMLElement {
 
 async function trainPayload(): Promise<Record<string, unknown>> {
   mlMocks.train.mockResolvedValue({ mode: "job", job: JOB });
+  // the drive may stand on the Configure Split / CV stage — the Train
+  // button lives on the Train stage
+  await gotoStage("Train");
   await userEvent.click(screen.getByRole("button", { name: /Train the model/ }));
   await waitFor(() => {
     expect(mlMocks.train).toHaveBeenCalledTimes(1);
@@ -277,7 +288,7 @@ async function trainPayload(): Promise<Record<string, unknown>> {
 describe("MLPage stage 4 — the split/CV knobs ride the shared SuggestedValueInput", () => {
   it("renders the §6.3 qualities and rides the picked fold count through the request", async () => {
     await driveToTrainReady();
-    const stage = splitCvStage();
+    const stage = await splitCvStage();
 
     // the label + the one-line scientific explanation render, and the
     // schema's own bound rides the hint line (TrainRequest cv: ge=2,
@@ -315,7 +326,7 @@ describe("MLPage stage 4 — the split/CV knobs ride the shared SuggestedValueIn
 
   it("rides the picked seed through the request and states the reproducibility contract", async () => {
     await driveToTrainReady();
-    const stage = splitCvStage();
+    const stage = await splitCvStage();
 
     expect(within(stage).getByText("Random seed")).toBeInTheDocument();
     expect(
@@ -346,7 +357,7 @@ describe("MLPage stage 4 — the split/CV knobs ride the shared SuggestedValueIn
 
   it("rides the picked held-out fraction through the split section and retains the value when the field is emptied", async () => {
     await driveToTrainReady();
-    const stage = splitCvStage();
+    const stage = await splitCvStage();
 
     // the held-out size appears only on a strategy-aware lane
     await userEvent.selectOptions(

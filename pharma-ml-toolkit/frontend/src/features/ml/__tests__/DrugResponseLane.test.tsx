@@ -1,9 +1,9 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { MLPage } from "@/features/ml/MLPage";
 import { ApiError } from "@/services/api/client";
+import { renderAtStage } from "./mlStageNav";
 
 /**
  * part13 Phase 5's next remainder item — the cancer cell-line
@@ -478,7 +478,7 @@ beforeEach(() => {
 
 describe("the cancer cell-line drug-response lane of the Machine Learning workspace", () => {
   it("renders the stage with the registry vocabulary line", async () => {
-    render(<MLPage />);
+    await renderAtStage("Cancer Cell-Line Drug Response");
     await waitFor(() => {
       expect(
         screen.getByText("Cancer Cell-Line Drug Response"),
@@ -501,7 +501,7 @@ describe("the cancer cell-line drug-response lane of the Machine Learning worksp
 
   it("runs the analyze round trip and renders the ranking + biomarker tables", async () => {
     mlMocks.drugResponseAnalyze.mockResolvedValue(analyzeResponse());
-    render(<MLPage />);
+    await renderAtStage("Cancer Cell-Line Drug Response");
     const button = await screen.findByRole("button", {
       name: "Run the analysis",
     });
@@ -588,7 +588,7 @@ describe("the cancer cell-line drug-response lane of the Machine Learning worksp
         },
       }),
     );
-    render(<MLPage />);
+    await renderAtStage("Cancer Cell-Line Drug Response");
     const button = await screen.findByRole("button", {
       name: "Run the analysis",
     });
@@ -612,7 +612,7 @@ describe("the cancer cell-line drug-response lane of the Machine Learning worksp
         detail: "n_folds must not exceed the number of cell lines (4), got 5",
       }),
     );
-    render(<MLPage />);
+    await renderAtStage("Cancer Cell-Line Drug Response");
     const button = await screen.findByRole("button", {
       name: "Run the analysis",
     });
@@ -627,7 +627,7 @@ describe("the cancer cell-line drug-response lane of the Machine Learning worksp
   });
 
   it("gates a below-bound screen client-side — no request fires", async () => {
-    render(<MLPage />);
+    await renderAtStage("Cancer Cell-Line Drug Response");
     const cells = within(await drugResponseLane()).getByLabelText("Cell lines");
     await userEvent.clear(cells);
     await userEvent.type(cells, "3");
@@ -640,7 +640,7 @@ describe("the cancer cell-line drug-response lane of the Machine Learning worksp
   });
 
   it("gates an over-cap screen client-side — no request fires", async () => {
-    render(<MLPage />);
+    await renderAtStage("Cancer Cell-Line Drug Response");
     const cells = within(await drugResponseLane()).getByLabelText("Cell lines");
     await userEvent.clear(cells);
     await userEvent.type(cells, "41");
@@ -653,7 +653,7 @@ describe("the cancer cell-line drug-response lane of the Machine Learning worksp
   });
 
   it("gates a folds-exceed-cells request client-side — no request fires", async () => {
-    render(<MLPage />);
+    await renderAtStage("Cancer Cell-Line Drug Response");
     const lane = await drugResponseLane();
     const cells = within(lane).getByLabelText("Cell lines");
     await userEvent.clear(cells);
@@ -671,7 +671,7 @@ describe("the cancer cell-line drug-response lane of the Machine Learning worksp
 
   it("carries the honest provenance and disclaimer on every answer", async () => {
     mlMocks.drugResponseAnalyze.mockResolvedValue(analyzeResponse());
-    render(<MLPage />);
+    await renderAtStage("Cancer Cell-Line Drug Response");
     const button = await screen.findByRole("button", {
       name: "Run the analysis",
     });

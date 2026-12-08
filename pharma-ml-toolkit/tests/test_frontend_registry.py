@@ -187,6 +187,15 @@ def test_the_deletion_lane_is_scoped_on_the_backend() -> None:
 # the ML workspace mount + the generated contract
 
 
+def _ml_stage_ids(page: str) -> list[str]:
+    """The page's own ML_STAGES registry, ids in rail order (the r446
+    shell migration: the numbered StageHeader chrome is gone, the rail
+    derives from this array — so the stage-position pins carry here)."""
+    start = page.index("const ML_STAGES")
+    end = page.index("];", start)
+    return re.findall(r'id:\s*"([^"]+)",', page[start:end])
+
+
 def test_the_registry_card_mounts_inside_the_compare_stage() -> None:
     page = _read(ML_PAGE)
     assert "<ModelRegistry" in page, "the registry card is not mounted"
@@ -194,9 +203,23 @@ def test_the_registry_card_mounts_inside_the_compare_stage() -> None:
     assert re.search(
         r"<RunLineage[^>]*/>\s*\n\s*<ModelRegistry", page
     ), "the registry card rides beside the lineage card in the Compare stage"
-    # no stage renumbering: the Compare stage keeps its index 9 title
-    compare = re.search(r'index=\{9\}\s*\n\s*title="Compare"', page)
-    assert compare is not None, "the Compare stage lost its index-9 pin"
+    # no stage renumbering (part27 Phase 5, r446): the numbered
+    # StageHeader chrome is gone — the Compare stage keeps its rail
+    # position 9 as the 0-based index 8 in the page's own ML_STAGES
+    # registry
+    ids = _ml_stage_ids(page)
+    assert ids.index("compare") == 8, (
+        "the Compare stage lost its position-9 pin"
+    )
+    # and both cards ride INSIDE the Compare stage's own conditional —
+    # a stronger pin than the old mount-only checks: the cards may
+    # never drift out of the Compare section
+    start = page.index('{stage === "compare" && (')
+    end = page.index('{stage === "', start + 10)
+    compare_block = page[start:end]
+    assert "<RunLineage" in compare_block and "<ModelRegistry" in (
+        compare_block
+    ), "the lineage + registry cards must mount inside the Compare stage"
 
 
 def test_the_generated_types_carry_the_deletion_path() -> None:

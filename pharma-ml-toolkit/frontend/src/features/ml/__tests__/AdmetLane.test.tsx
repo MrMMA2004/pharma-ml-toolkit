@@ -1,9 +1,9 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { MLPage } from "@/features/ml/MLPage";
 import { ApiError } from "@/services/api/client";
+import { renderAtStage } from "./mlStageNav";
 
 /**
  * part13 Phase 5's next remainder item — the ADMET lane of the
@@ -209,7 +209,7 @@ beforeEach(() => {
 
 describe("the ADMET lane of the Machine Learning workspace", () => {
   it("renders the stage with the registry vocabulary line", async () => {
-    render(<MLPage />);
+    await renderAtStage("ADMET Profile");
     await waitFor(() => {
       expect(screen.getByText("ADMET Profile")).toBeInTheDocument();
     });
@@ -229,7 +229,7 @@ describe("the ADMET lane of the Machine Learning workspace", () => {
     mlMocks.admetScore.mockResolvedValue(
       scoreResponse([ASPIRIN_CARD, CAFFEINE_CARD]),
     );
-    render(<MLPage />);
+    await renderAtStage("ADMET Profile");
     const scoreButton = await screen.findByRole("button", {
       name: "Score ADMET",
     });
@@ -266,7 +266,7 @@ describe("the ADMET lane of the Machine Learning workspace", () => {
         },
       ]),
     );
-    render(<MLPage />);
+    await renderAtStage("ADMET Profile");
     const scoreButton = await screen.findByRole("button", {
       name: "Score ADMET",
     });
@@ -286,7 +286,7 @@ describe("the ADMET lane of the Machine Learning workspace", () => {
         detail: "Every SMILES must be a non-empty string.",
       }),
     );
-    render(<MLPage />);
+    await renderAtStage("ADMET Profile");
     const scoreButton = await screen.findByRole("button", {
       name: "Score ADMET",
     });
@@ -298,7 +298,7 @@ describe("the ADMET lane of the Machine Learning workspace", () => {
   });
 
   it("gates an empty batch client-side — no request fires", async () => {
-    render(<MLPage />);
+    await renderAtStage("ADMET Profile");
     const textarea = await screen.findByLabelText("ADMET SMILES batch");
     await userEvent.clear(textarea);
     const scoreButton = screen.getByRole("button", { name: "Score ADMET" });
@@ -310,7 +310,7 @@ describe("the ADMET lane of the Machine Learning workspace", () => {
   });
 
   it("gates an over-cap batch client-side — no request fires", async () => {
-    render(<MLPage />);
+    await renderAtStage("ADMET Profile");
     const textarea = await screen.findByLabelText("ADMET SMILES batch");
     // one change event, not ~2,000 simulated keystrokes (the r316 CI
     // catch: the DTA sibling timed out at the 5 s test budget typing
@@ -328,7 +328,7 @@ describe("the ADMET lane of the Machine Learning workspace", () => {
 
   it("carries the honest provenance and disclaimer on every answer", async () => {
     mlMocks.admetScore.mockResolvedValue(scoreResponse([ASPIRIN_CARD]));
-    render(<MLPage />);
+    await renderAtStage("ADMET Profile");
     const scoreButton = await screen.findByRole("button", {
       name: "Score ADMET",
     });

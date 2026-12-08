@@ -1,9 +1,9 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { MLPage } from "@/features/ml/MLPage";
 import { ApiError } from "@/services/api/client";
+import { renderAtStage } from "./mlStageNav";
 
 /**
  * part13 Phase 5's next remainder item — the drug-repurposing lane of
@@ -353,7 +353,7 @@ beforeEach(() => {
 
 describe("the drug repurposing lane of the Machine Learning workspace", () => {
   it("renders the stage with the registry vocabulary line", async () => {
-    render(<MLPage />);
+    await renderAtStage("Drug Repurposing");
     await waitFor(() => {
       expect(screen.getByText("Drug Repurposing")).toBeInTheDocument();
     });
@@ -374,7 +374,7 @@ describe("the drug repurposing lane of the Machine Learning workspace", () => {
 
   it("runs the screen and renders the ranked candidate tables", async () => {
     mlMocks.repurposingScreen.mockResolvedValue(screenResponse());
-    render(<MLPage />);
+    await renderAtStage("Drug Repurposing");
     const button = await screen.findByRole("button", {
       name: "Run the screen",
     });
@@ -450,7 +450,7 @@ describe("the drug repurposing lane of the Machine Learning workspace", () => {
         },
       }),
     );
-    render(<MLPage />);
+    await renderAtStage("Drug Repurposing");
     const button = await screen.findByRole("button", {
       name: "Run the screen",
     });
@@ -475,7 +475,7 @@ describe("the drug repurposing lane of the Machine Learning workspace", () => {
         detail: "observed must be in [0.3, 1.0], got 0.2",
       }),
     );
-    render(<MLPage />);
+    await renderAtStage("Drug Repurposing");
     const button = await screen.findByRole("button", {
       name: "Run the screen",
     });
@@ -490,7 +490,7 @@ describe("the drug repurposing lane of the Machine Learning workspace", () => {
   });
 
   it("gates a below-bound screen client-side — no request fires", async () => {
-    render(<MLPage />);
+    await renderAtStage("Drug Repurposing");
     const cells = within(await repurposingLane()).getByLabelText("Cell lines");
     await userEvent.clear(cells);
     await userEvent.type(cells, "3");
@@ -503,7 +503,7 @@ describe("the drug repurposing lane of the Machine Learning workspace", () => {
   });
 
   it("gates an over-cap screen client-side — no request fires", async () => {
-    render(<MLPage />);
+    await renderAtStage("Drug Repurposing");
     const cells = within(await repurposingLane()).getByLabelText("Cell lines");
     await userEvent.clear(cells);
     await userEvent.type(cells, "41");
@@ -516,7 +516,7 @@ describe("the drug repurposing lane of the Machine Learning workspace", () => {
   });
 
   it("gates a bad learning rate client-side — no request fires", async () => {
-    render(<MLPage />);
+    await renderAtStage("Drug Repurposing");
     const lr = within(await repurposingLane()).getByLabelText("Learning rate");
     await userEvent.clear(lr);
     await userEvent.type(lr, "0.6");
@@ -530,7 +530,7 @@ describe("the drug repurposing lane of the Machine Learning workspace", () => {
 
   it("carries the honest provenance and disclaimer on every answer", async () => {
     mlMocks.repurposingScreen.mockResolvedValue(screenResponse());
-    render(<MLPage />);
+    await renderAtStage("Drug Repurposing");
     const button = await screen.findByRole("button", {
       name: "Run the screen",
     });

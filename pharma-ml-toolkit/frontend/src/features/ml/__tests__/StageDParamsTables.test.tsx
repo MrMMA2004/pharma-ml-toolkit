@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { MLPage } from "@/features/ml/MLPage";
+import { gotoStage } from "./mlStageNav";
 
 /**
  * part23 Stage D §6.3/§6.4 — the satellite lanes' parameter tables
@@ -274,6 +275,9 @@ beforeEach(() => {
 });
 
 async function repurposingLane(): Promise<HTMLElement> {
+  // the lane renders only on its own stage — open it first (the
+  // heading is the shell's stage h2; its section wraps the lane)
+  await gotoStage("Drug Repurposing");
   const heading = await screen.findByRole("heading", {
     name: "Drug Repurposing",
   });
@@ -281,6 +285,9 @@ async function repurposingLane(): Promise<HTMLElement> {
 }
 
 async function multiobjectiveLane(): Promise<HTMLElement> {
+  // the lane renders only on its own stage — open it first (the
+  // heading is the shell's stage h2; its section wraps the lane)
+  await gotoStage("Multi-objective Optimization");
   const heading = await screen.findByRole("heading", {
     name: "Multi-objective Optimization",
   });

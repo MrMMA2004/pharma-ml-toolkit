@@ -291,3 +291,85 @@ class TestWorkflowDefinitionCarrier:
                 ]
                 return
         raise AssertionError("bacteriology-amr block not found")
+
+    def test_the_ml_stage_ids_match_the_shipped_registry(self) -> None:
+        # r446 — the third shell migration. The registry was trued to
+        # the shipped MLPage at r446 (the r442 draft had 12 stages that
+        # forked from the page at every seam: Target/Features split,
+        # no Compare, the whole specialist + annex surface missing);
+        # this Python twin of the vitest parity pin keeps the source
+        # contract honest even when the frontend suite is not running.
+        src = _defs_source()
+        for block in _definition_blocks(src):
+            if 'id: "machine-learning"' in block:
+                stages = _extract_stage_calls(block)
+                ids = [sid for sid, _ in stages]
+                assert ids == [
+                    "select-dataset",
+                    "target-features",
+                    "preprocess",
+                    "configure-split-cv",
+                    "select-algorithm",
+                    "configure-hyperparameters",
+                    "train",
+                    "evaluate-predictions",
+                    "compare",
+                    "applicability-domain",
+                    "admet-profile",
+                    "drug-target-interaction",
+                    "drug-repurposing",
+                    "drug-response",
+                    "pharmacogenomics",
+                    "multiobjective-optimization",
+                    "workflow-builder",
+                    "semi-supervised-learning",
+                    "explainability",
+                    "multiresponse-regression",
+                    "experimental-design",
+                    "export",
+                    "unsupervised-learning",
+                    "reinforcement-learning",
+                    "distributions",
+                    "cleaning-sampling",
+                    "algorithm-catalog",
+                    "feature-selection",
+                    "ad-method-catalog",
+                ]
+                labels = [label for _, label in stages]
+                assert labels == [
+                    "Select Dataset",
+                    "Target & Features",
+                    "Preprocess",
+                    "Configure Split / CV",
+                    "Select Algorithm",
+                    "Configure Hyperparameters",
+                    "Train",
+                    "Evaluate — Inspect Predictions",
+                    "Compare",
+                    "Applicability Domain",
+                    "ADMET Profile",
+                    "Drug–Target Interaction",
+                    "Drug Repurposing",
+                    "Cancer Cell-Line Drug Response",
+                    "Pharmacogenomics",
+                    "Multi-objective Optimization",
+                    "Workflow Builder",
+                    "Semi-supervised Learning",
+                    "Explainability & Uncertainty",
+                    "Multi-Response Regression",
+                    "Experimental Design & Response Surface",
+                    "Export",
+                    "Unsupervised Learning",
+                    "Reinforcement Learning",
+                    "Statistical Distributions",
+                    "Data Cleaning & Sampling",
+                    "Algorithm Catalog",
+                    "Feature Selection",
+                    "AD Method Catalog",
+                ]
+                # the r446 truing also adds the EXPERIMENTAL
+                # reinforcement-learning lane's taxonomy claim
+                algorithms = _extract_supported_algorithms(block)
+                assert "reinforcement_learning" in algorithms
+                return
+        raise AssertionError("machine-learning block not found")

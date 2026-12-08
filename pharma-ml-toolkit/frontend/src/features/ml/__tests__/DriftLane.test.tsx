@@ -1,12 +1,12 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { MLPage } from "@/features/ml/MLPage";
 import { ApiError } from "@/services/api/client";
 import type {
   DatasetView,
 } from "@/services/datasets/client";
+import { renderAtStage } from "./mlStageNav";
 
 /**
  * ML-5 (the WORKFLOW_ENHANCEMENT_ROADMAP's row 12) — the data-drift
@@ -345,7 +345,7 @@ describe("MLPage stage 10f — the ML-5 data-drift lane (the batch-level AD comp
   it("renders the PSI table with the drifted rows highlighted", async () => {
     mlMocks.drift.mockResolvedValueOnce(DRIFT_ANSWER);
 
-    render(<MLPage />);
+    await renderAtStage("Applicability Domain");
 
     await selectLane();
     // the dataset-reference kind (flip away from the default model
@@ -443,7 +443,7 @@ describe("MLPage stage 10f — the ML-5 data-drift lane (the batch-level AD comp
       },
     });
 
-    render(<MLPage />);
+    await renderAtStage("Applicability Domain");
 
     await selectLane();
     // the default kind is the model lane — the trained registry
@@ -478,7 +478,7 @@ describe("MLPage stage 10f — the ML-5 data-drift lane (the batch-level AD comp
       ),
     );
 
-    render(<MLPage />);
+    await renderAtStage("Applicability Domain");
 
     await selectLane();
     await userEvent.selectOptions(
@@ -503,7 +503,7 @@ describe("MLPage stage 10f — the ML-5 data-drift lane (the batch-level AD comp
   });
 
   it("refuses a missing current dataset pre-flight, no request fired", async () => {
-    render(<MLPage />);
+    await renderAtStage("Applicability Domain");
 
     await selectLane();
     await userEvent.selectOptions(
@@ -536,7 +536,7 @@ describe("MLPage stage 10f — the ML-5 data-drift lane (the batch-level AD comp
       summary: "drift: no numeric features compared",
     });
 
-    render(<MLPage />);
+    await renderAtStage("Applicability Domain");
 
     await selectLane();
     await userEvent.selectOptions(

@@ -9,24 +9,13 @@ import {
 } from "react";
 import {
   ArrowDownToLine,
-  Activity,
-  Braces,
   Brain,
   ClipboardCheck,
-  Database,
-  Dna,
-  Filter,
-  FlaskConical,
   GitCompare,
   Info,
-  Layers,
   Network,
-  Pill,
   Radar,
-  Scale,
-  SlidersHorizontal,
   Sparkles,
-  Target,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DemoDataSection } from "@/components/demo/DemoDataSection";
@@ -45,6 +34,10 @@ import { ResultExplainabilityLane } from "@/features/ml/ResultExplainabilityLane
 import { ExplainResultCard } from "@/components/explainability/ShapResultViews";
 import { RunLineage } from "@/components/runs/RunLineage";
 import { ModelRegistry } from "@/components/registry/ModelRegistry";
+import {
+  WorkflowShell,
+  type WorkflowStageDef,
+} from "@/components/workflow/WorkflowShell";
 import {
   Card,
   CardContent,
@@ -1066,36 +1059,6 @@ function JobRunCard({
   );
 }
 
-/** A numbered workflow stage header (§11.2's fixed order). */
-function StageHeader({
-  index,
-  title,
-  hint,
-  icon,
-  children,
-}: {
-  index: number;
-  title: string;
-  hint: string;
-  icon: React.ReactNode;
-  children: React.ReactNode;
-}) {
-  return (
-    <section className="mt-8">
-      <div className="flex items-center gap-2">
-        <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[var(--color-muted)] text-xs font-semibold text-[var(--color-muted-foreground)]">
-          {index}
-        </span>
-        <h2 className="text-lg font-semibold text-[var(--color-foreground)]">{title}</h2>
-        <span className="text-xs text-[var(--color-muted-foreground)]">{hint}</span>
-        <span aria-hidden className="flex items-center text-[var(--color-muted-foreground)]">{icon}</span>
-      </div>
-      <div className="mt-3">{children}</div>
-    </section>
-  );
-}
-
-
 
 /**
  * Validate the hyperparameter overrides BEFORE any request fires
@@ -1329,7 +1292,248 @@ function DtaPairCardView({ row }: { row: DtaPairCard }) {
   );
 }
 
-export function MLPage() {
+/**
+ * part27 Phase 5 (r446) — the shared-workflow-shell migration: the
+ * 29 stage lanes (the 22 numbered workflow sections + the seven
+ * annex lanes) ride the generic WorkflowShell. The stage
+ * ids/labels/descriptions mirror the workflows/definitions.ts
+ * registry verbatim (the parity pin in definitions.test.ts fails
+ * the suite if either side drifts); every domain lane, input, API
+ * call and result type stays in this page exactly as it shipped —
+ * the shell owns only the chrome.
+ */
+const ML_STAGES: readonly WorkflowStageDef[] = [
+  {
+    id: "select-dataset",
+    label: "Select Dataset",
+    description: "Pick the prepared dataset — the session registry, one dataset selected.",
+  },
+  {
+    id: "target-features",
+    label: "Target & Features",
+    description:
+      "The read-only target and feature columns, from " +
+      "the registered dataset's own loader policy.",
+  },
+  {
+    id: "preprocess",
+    label: "Preprocess",
+    description:
+      "The training pipeline's own imputation and scaling " +
+      "— fitted inside the split, never before it.",
+  },
+  {
+    id: "configure-split-cv",
+    label: "Configure Split / CV",
+    description:
+      "The CV folds, hyperparameter search, workers, and " +
+      "seed — the guard against optimistic metrics.",
+  },
+  {
+    id: "select-algorithm",
+    label: "Select Algorithm",
+    description:
+      "Pick the estimator from the registry catalog, " +
+      "task-synced to the dataset's own task.",
+  },
+  {
+    id: "configure-hyperparameters",
+    label: "Configure Hyperparameters",
+    description:
+      "The estimator's parameter overrides as JSON — " +
+      "the route's own defaults unless overridden.",
+  },
+  {
+    id: "train",
+    label: "Train",
+    description:
+      "Fit the model as a real managed job — live progress, " +
+      "cancellation, and a lineage run record.",
+  },
+  {
+    id: "evaluate-predictions",
+    label: "Evaluate — Inspect Predictions",
+    description:
+      "The model's predictions over the selected dataset — the parity scatter " +
+      "with per-click sample metadata and the confusion heatmap.",
+  },
+  {
+    id: "compare",
+    label: "Compare",
+    description: "The session's trained models side by side, ranked by CV mean.",
+  },
+  {
+    id: "applicability-domain",
+    label: "Applicability Domain",
+    description:
+      "The bounded column bridge + the bootstrap ensemble " +
+      "— where the model may be trusted.",
+  },
+  {
+    id: "admet-profile",
+    label: "ADMET Profile",
+    description: "The vendored admet_ai registry + the physchem panel — sync, per molecule.",
+  },
+  {
+    id: "drug-target-interaction",
+    label: "Drug–Target Interaction",
+    description: "DeepDTA's alphabets + the paired ECFP/AAC featurization — sync, per pair.",
+  },
+  {
+    id: "drug-repurposing",
+    label: "Drug Repurposing",
+    description:
+      "The CaDRReS recommender over the seeded SYNTHETIC " +
+      "screen — ranked candidates, sync.",
+  },
+  {
+    id: "drug-response",
+    label: "Cancer Cell-Line Drug Response",
+    description:
+      "The bilinear CaDRReS-style model over the seeded SYNTHETIC " +
+      "screen — sensitivity ranking + biomarkers, sync.",
+  },
+  {
+    id: "pharmacogenomics",
+    label: "Pharmacogenomics",
+    description:
+      "The classic GDSC ANOVA over the seeded SYNTHETIC screen — " +
+      "top associations + volcano + the guarded baseline, sync.",
+  },
+  {
+    id: "multiobjective-optimization",
+    label: "Multi-objective Optimization",
+    description:
+      "The Pareto HPO study over the seeded SYNTHETIC frame " +
+      "— front + crowding + the 2-D indicator, sync.",
+  },
+  {
+    id: "workflow-builder",
+    label: "Workflow Builder",
+    description:
+      "The construct/save/reproduce surface over the in-tree engines — templates, " +
+      "the editable spec, validation, sync + job runs, the ledger.",
+  },
+  {
+    id: "semi-supervised-learning",
+    label: "Semi-supervised Learning",
+    description:
+      "The classification lane + the part26 R21 regression " +
+      "lane — each refuses the other's datasets by design.",
+  },
+  {
+    id: "explainability",
+    label: "Explainability & Uncertainty",
+    description: "The real SHAP lane + the AD bootstrap's uncertainty surface.",
+  },
+  {
+    id: "multiresponse-regression",
+    label: "Multi-Response Regression",
+    description:
+      "The generic multi-output ML lane — per-target metrics, the " +
+      "masked multi-task missing lane, ordered predictions.",
+  },
+  {
+    id: "experimental-design",
+    label: "Experimental Design & Response Surface",
+    description:
+      "The RSM engine — design generators, the second-order " +
+      "fit, contours, desirability optimisation.",
+  },
+  {
+    id: "export",
+    label: "Export",
+    description: "A registered table artifact + a digest-verified download.",
+  },
+  {
+    id: "unsupervised-learning",
+    label: "Unsupervised Learning",
+    description:
+      "Density, mode-seeking, graph clustering and anomaly detection over the REAL " +
+      "backend — no target column, degenerate outcomes reported honestly.",
+  },
+  {
+    id: "reinforcement-learning",
+    label: "Reinforcement Learning",
+    description: "The EXPERIMENTAL Q-learning / SARSA lane over the real engine.",
+  },
+  {
+    id: "distributions",
+    label: "Statistical Distributions",
+    description:
+      "The nine scipy-backed families — density/mass + CDF evaluation, PPF quantiles, " +
+      "and the seeded sampling with goodness-of-fit diagnostics.",
+  },
+  {
+    id: "cleaning-sampling",
+    label: "Data Cleaning & Sampling",
+    description:
+      "The auditable cleaning pipeline with preview/apply/undo and per-row reasons, " +
+      "plus the survey sampling designs with their honest statements.",
+  },
+  {
+    id: "algorithm-catalog",
+    label: "Algorithm Catalog",
+    description:
+      "The algorithm taxonomy over the live registry — categorised model " +
+      "cards with the engine audit (native / external / reference).",
+  },
+  {
+    id: "feature-selection",
+    label: "Feature Selection",
+    description:
+      "The leakage-safe Top-K lane — supervised methods select INSIDE each " +
+      "CV fold; unsupervised methods never claim predictive relevance.",
+  },
+  {
+    id: "ad-method-catalog",
+    label: "AD Method Catalog",
+    description:
+      "The applicability-domain method catalog — the registry's own answer " +
+      "for the four AD entry points: engines, defaults, result columns.",
+  },
+];
+
+type MLStageId = "overview" | (typeof ML_STAGES)[number]["id"];
+
+/** The global search's exact-section request (part27 Phase 5,
+ *  r443; extended to this workspace at r446): { stageId, nonce }
+ *  or null — the App forwards the routing pair for the
+ *  shell-migrated workflows and the page consumes it once. */
+export interface MLStageRequest {
+  readonly stageId: string | null;
+  readonly nonce: number;
+}
+
+export interface MLPageProps {
+  /** The pending search request (null when none is pending). */
+  readonly stageRequest?: MLStageRequest | null;
+  /** Called exactly once per consumed request, so App can clear it. */
+  readonly onStageRequestConsumed?: () => void;
+}
+
+export function MLPage({
+  stageRequest = null,
+  onStageRequestConsumed,
+}: MLPageProps) {
+  const [stage, setStage] = useState<MLStageId>("overview");
+
+  // part27 Phase 5 (r446) — the global subsection search's
+  // exact-section routing: consume the pending request once (the
+  // nonce lets repeated requests to the same stage re-fire), and
+  // only honor stage ids the shipped registry actually contains —
+  // an unknown id degrades to the Overview, never a silent
+  // wrong-section jump.
+  useEffect(() => {
+    if (stageRequest === null) {
+      return;
+    }
+    const requested = stageRequest.stageId;
+    const known =
+      requested !== null && ML_STAGES.some((s) => s.id === requested);
+    setStage(known ? (requested as MLStageId) : "overview");
+    onStageRequestConsumed?.();
+  }, [stageRequest]);
   // stage 1: the dataset registry + selection
   const [datasets, setDatasets] = useState<readonly DatasetView[]>([]);
   const [registryError, setRegistryError] = useState<string | null>(null);
@@ -4329,55 +4533,54 @@ export function MLPage() {
   );
 
   return (
-    <div className="mx-auto max-w-screen-2xl px-4 py-10 sm:px-6 lg:px-8">
-      {/* §6.2 — the page lane spans to the wide canvas cap (1536px)
-          with fluid padding matching the app shell header: the old
-          max-w-7xl centered column starved the multi-stage workflow
-          at 1440p+. The prose lane below stays narrow (a readable
-          measure), while the parameter and result lanes ride
-          responsive grids. */}
-      <div className="max-w-3xl">
-        <h1 className="text-2xl font-bold tracking-tight text-[var(--color-foreground)]">
-          Machine Learning
-        </h1>
-        <p className="mt-2 text-sm leading-relaxed text-[var(--color-muted-foreground)]">
-          The complete sequential workflow — select dataset, target and
-          features, preprocess, configure split/CV, algorithm,
-          hyperparameters, train, evaluate, compare, applicability
-          domain, semi-supervised learning, explainability, export —
-          every step runs the real Python backend through the local API.
-        </p>
-        <p className="mt-2 text-xs leading-relaxed text-[var(--color-muted-foreground)]">
-          State, honestly: the train and semi-supervised lanes run as
-          managed background jobs with the authoritative REST result
-          relay; the predict lane runs sync over the registered
-          dataset&apos;s own feature matrix (its evaluation block now
-          plots through the interactive Plotly lanes — the parity
-          scatter with per-click sample metadata, the confusion
-          heatmap, the AD query-distance view, the mean-|SHAP| bar);
-          the applicability-domain stage assembles x_test through
-          the bounded column bridge; the explainability stage runs
-          the real shap_summary engine sync over a bounded sample
-          (job mode available) and refuses non-tree estimators
-          honestly. No feature on this page is a claim that was not
-          executed.
-        </p>
-      </div>
-
-      <div className="mt-6">
-        {/* part16 §8 (Phase 5): the workspace's demo-data entry point */}
-        <DemoDataSection
-          workflow="machine-learning"
-          onDatasetLoaded={() => void refreshRegistry()}
-        />
-      </div>
-
-      <StageHeader
-        index={1}
-        title="Select Dataset"
-        hint="the session registry, one dataset selected"
-        icon={<Database aria-hidden className="h-4 w-4" />}
-      >
+    <WorkflowShell
+      workflowId="machine-learning"
+      title="Machine Learning"
+      purpose="Select Dataset → Target & Features → Preprocess → Configure Split/CV → Select Algorithm → Configure Hyperparameters → Train → Evaluate → Compare → Applicability Domain → Explainability & Uncertainty → Export — with the specialist modeling lanes (ADMET, DTI, repurposing, drug response, pharmacogenomics, multi-objective, workflow builder, semi-supervised, multi-response, experimental design) and the catalog annexes."
+      boundaryNotice="Research modeling only — a fitted model is only as good as its split and its applicability domain: trust predictions inside the domain, treat extrapolation as a hypothesis rather than a result, and never use these outputs for clinical or regulatory decisions."
+      stages={ML_STAGES}
+      activeStage={stage}
+      onStageChange={(id) => setStage(id as MLStageId)}
+      overviewExtra={
+        <div className="space-y-4">
+          {/* part16 §8 (Phase 5): the workspace's demo-data entry point */}
+          <DemoDataSection
+            workflow="machine-learning"
+            onDatasetLoaded={() => void refreshRegistry()}
+          />
+          {/* the §6.2 prose lane — the page's own orientation,
+              verbatim from the pre-migration header (the shell
+              owns the h1 + purpose; this honesty statement stays
+              caller-owned) */}
+          <div className="max-w-3xl">
+            <p className="mt-2 text-sm leading-relaxed text-[var(--color-muted-foreground)]">
+              The complete sequential workflow — select dataset, target and
+              features, preprocess, configure split/CV, algorithm,
+              hyperparameters, train, evaluate, compare, applicability
+              domain, semi-supervised learning, explainability, export —
+              every step runs the real Python backend through the local API.
+            </p>
+            <p className="mt-2 text-xs leading-relaxed text-[var(--color-muted-foreground)]">
+              State, honestly: the train and semi-supervised lanes run as
+              managed background jobs with the authoritative REST result
+              relay; the predict lane runs sync over the registered
+              dataset&apos;s own feature matrix (its evaluation block now
+              plots through the interactive Plotly lanes — the parity
+              scatter with per-click sample metadata, the confusion
+              heatmap, the AD query-distance view, the mean-|SHAP| bar);
+              the applicability-domain stage assembles x_test through
+              the bounded column bridge; the explainability stage runs
+              the real shap_summary engine sync over a bounded sample
+              (job mode available) and refuses non-tree estimators
+              honestly. No feature on this page is a claim that was not
+              executed.
+            </p>
+          </div>
+        </div>
+      }
+    >
+      {stage === "select-dataset" && (
+        <>
         {registryError !== null ? <ErrorBanner message={registryError} /> : null}
         <div className="overflow-hidden rounded-lg border border-[var(--color-border)]">
           <div className="max-h-48 overflow-auto">
@@ -4442,14 +4645,11 @@ export function MLPage() {
             </CardContent>
           </Card>
         ) : null}
-      </StageHeader>
+        </>
+      )}
 
-      <StageHeader
-        index={2}
-        title="Target & Features"
-        hint="read-only, from the registered dataset's own loader policy"
-        icon={<Target aria-hidden className="h-4 w-4" />}
-      >
+      {stage === "target-features" && (
+        <>
         <Card>
           <CardContent>
             {selected === null ? (
@@ -4483,14 +4683,11 @@ export function MLPage() {
             )}
           </CardContent>
         </Card>
-      </StageHeader>
+        </>
+      )}
 
-      <StageHeader
-        index={3}
-        title="Preprocess"
-        hint="the training pipeline's own imputation and scaling"
-        icon={<Filter aria-hidden className="h-4 w-4" />}
-      >
+      {stage === "preprocess" && (
+        <>
         <Card>
           <CardContent>
             <label className="flex items-center gap-2 text-sm text-[var(--color-foreground)]">
@@ -4512,14 +4709,11 @@ export function MLPage() {
             </p>
           </CardContent>
         </Card>
-      </StageHeader>
+        </>
+      )}
 
-      <StageHeader
-        index={4}
-        title="Configure Split / CV"
-        hint="cv folds, hyperparameter search, workers, seed"
-        icon={<SlidersHorizontal aria-hidden className="h-4 w-4" />}
-      >
+      {stage === "configure-split-cv" && (
+        <>
         <Card>
           <CardContent>
             <div className="flex flex-wrap items-end gap-3">
@@ -4677,14 +4871,11 @@ export function MLPage() {
             </p>
           </CardContent>
         </Card>
-      </StageHeader>
+        </>
+      )}
 
-      <StageHeader
-        index={5}
-        title="Select Algorithm"
-        hint="the registry catalog, task-synced"
-        icon={<Layers aria-hidden className="h-4 w-4" />}
-      >
+      {stage === "select-algorithm" && (
+        <>
         <Card>
           <CardContent>
             {selectedTask === null ? (
@@ -4774,14 +4965,11 @@ export function MLPage() {
             )}
           </CardContent>
         </Card>
-      </StageHeader>
+        </>
+      )}
 
-      <StageHeader
-        index={6}
-        title="Configure Hyperparameters"
-        hint="estimator parameter overrides as JSON"
-        icon={<Braces aria-hidden className="h-4 w-4" />}
-      >
+      {stage === "configure-hyperparameters" && (
+        <>
         <Card>
           <CardContent>
             <label className="block text-sm">
@@ -4815,14 +5003,11 @@ export function MLPage() {
             </p>
           </CardContent>
         </Card>
-      </StageHeader>
+        </>
+      )}
 
-      <StageHeader
-        index={7}
-        title="Train"
-        hint="the REAL train_model engine as a managed job"
-        icon={<Brain aria-hidden className="h-4 w-4" />}
-      >
+      {stage === "train" && (
+        <>
         <Card>
           <CardContent>
             <div className="flex flex-wrap items-center gap-3">
@@ -4955,14 +5140,11 @@ export function MLPage() {
             ) : null}
           </CardContent>
         </Card>
-      </StageHeader>
+        </>
+      )}
 
-      <StageHeader
-        index={8}
-        title="Evaluate — Inspect Predictions"
-        hint="the model's predictions over the selected dataset"
-        icon={<ClipboardCheck aria-hidden className="h-4 w-4" />}
-      >
+      {stage === "evaluate-predictions" && (
+        <>
         <Card>
           <CardContent>
             <div className="flex flex-wrap items-end gap-3">
@@ -5113,14 +5295,11 @@ export function MLPage() {
             )}
           </CardContent>
         </Card>
-      </StageHeader>
+        </>
+      )}
 
-      <StageHeader
-        index={9}
-        title="Compare"
-        hint="the session's trained models by CV mean"
-        icon={<GitCompare aria-hidden className="h-4 w-4" />}
-      >
+      {stage === "compare" && (
+        <>
         <Card>
           <CardContent>
             <div className="flex items-center gap-3">
@@ -5197,14 +5376,11 @@ export function MLPage() {
         </Card>
         <RunLineage className="mt-4" />
         <ModelRegistry className="mt-4" />
-      </StageHeader>
+        </>
+      )}
 
-      <StageHeader
-        index={10}
-        title="Applicability Domain"
-        hint="the bounded column bridge + the bootstrap ensemble"
-        icon={<Radar aria-hidden className="h-4 w-4" />}
-      >
+      {stage === "applicability-domain" && (
+        <>
         <Card>
           <CardContent>
             {selectedTrained === null ? (
@@ -5857,14 +6033,11 @@ export function MLPage() {
             </div>
           </CardContent>
         </Card>
-      </StageHeader>
+        </>
+      )}
 
-      <StageHeader
-        index={11}
-        title="ADMET Profile"
-        hint="the vendored admet_ai registry + the physchem panel — sync, per molecule"
-        icon={<FlaskConical aria-hidden className="h-4 w-4" />}
-      >
+      {stage === "admet-profile" && (
+        <>
         <Card>
           <CardContent>
             <p className="text-xs leading-relaxed text-[var(--color-muted-foreground)]">
@@ -5935,14 +6108,11 @@ export function MLPage() {
             ) : null}
           </CardContent>
         </Card>
-      </StageHeader>
+        </>
+      )}
 
-      <StageHeader
-        index={12}
-        title="Drug–Target Interaction"
-        hint="DeepDTA's alphabets + the paired ECFP/AAC featurization — sync, per pair"
-        icon={<Dna aria-hidden className="h-4 w-4" />}
-      >
+      {stage === "drug-target-interaction" && (
+        <>
         <Card>
           <CardContent>
             <p className="text-xs leading-relaxed text-[var(--color-muted-foreground)]">
@@ -6041,14 +6211,11 @@ export function MLPage() {
             ) : null}
           </CardContent>
         </Card>
-      </StageHeader>
+        </>
+      )}
 
-      <StageHeader
-        index={13}
-        title="Drug Repurposing"
-        hint="the CaDRReS recommender over the seeded SYNTHETIC screen — ranked candidates, sync"
-        icon={<Pill aria-hidden className="h-4 w-4" />}
-      >
+      {stage === "drug-repurposing" && (
+        <>
         <Card>
           <CardContent>
             <p className="text-xs leading-relaxed text-[var(--color-muted-foreground)]">
@@ -6174,14 +6341,11 @@ export function MLPage() {
             ) : null}
           </CardContent>
         </Card>
-      </StageHeader>
+        </>
+      )}
 
-      <StageHeader
-        index={14}
-        title="Cancer Cell-Line Drug Response"
-        hint="the bilinear CaDRReS-style model over the seeded SYNTHETIC screen — sensitivity ranking + biomarkers, sync"
-        icon={<Activity aria-hidden className="h-4 w-4" />}
-      >
+      {stage === "drug-response" && (
+        <>
         <Card>
           <CardContent>
             <p className="text-xs leading-relaxed text-[var(--color-muted-foreground)]">
@@ -6338,14 +6502,11 @@ export function MLPage() {
             ) : null}
           </CardContent>
         </Card>
-      </StageHeader>
+        </>
+      )}
 
-      <StageHeader
-        index={15}
-        title="Pharmacogenomics"
-        hint="the classic GDSC ANOVA over the seeded SYNTHETIC screen — top associations + volcano + the guarded baseline, sync"
-        icon={<Dna aria-hidden className="h-4 w-4" />}
-      >
+      {stage === "pharmacogenomics" && (
+        <>
         <Card>
           <CardContent>
             <p className="text-xs leading-relaxed text-[var(--color-muted-foreground)]">
@@ -6496,14 +6657,11 @@ export function MLPage() {
             ) : null}
           </CardContent>
         </Card>
-      </StageHeader>
+        </>
+      )}
 
-      <StageHeader
-        index={16}
-        title="Multi-objective Optimization"
-        hint="the Pareto HPO study over the seeded SYNTHETIC frame — front + crowding + the 2-D indicator, sync"
-        icon={<Scale aria-hidden className="h-4 w-4" />}
-      >
+      {stage === "multiobjective-optimization" && (
+        <>
         <Card>
           <CardContent>
             <p className="text-xs leading-relaxed text-[var(--color-muted-foreground)]">
@@ -6727,14 +6885,11 @@ export function MLPage() {
             ) : null}
           </CardContent>
         </Card>
-      </StageHeader>
+        </>
+      )}
 
-      <StageHeader
-        index={17}
-        title="Workflow Builder"
-        hint="§8's construct/save/reproduce surface over the in-tree engine — templates, the editable spec, validation, sync + job runs, the ledger"
-        icon={<Braces aria-hidden className="h-4 w-4" />}
-      >
+      {stage === "workflow-builder" && (
+        <>
         <Card>
           <CardContent>
             <p className="text-xs leading-relaxed text-[var(--color-muted-foreground)]">
@@ -7055,14 +7210,11 @@ export function MLPage() {
             ) : null}
           </CardContent>
         </Card>
-      </StageHeader>
+        </>
+      )}
 
-      <StageHeader
-        index={18}
-        title="Semi-supervised Learning"
-        hint="the classification lane + the part26 R21 regression lane — each refuses the other's datasets by design"
-        icon={<Network aria-hidden className="h-4 w-4" />}
-      >
+      {stage === "semi-supervised-learning" && (
+        <>
         <Card>
           <CardContent>
             {selected === null ? (
@@ -7575,14 +7727,11 @@ export function MLPage() {
             )}
           </CardContent>
         </Card>
-      </StageHeader>
+        </>
+      )}
 
-      <StageHeader
-        index={19}
-        title="Explainability & Uncertainty"
-        hint="the real SHAP lane + the AD bootstrap's uncertainty surface"
-        icon={<Info aria-hidden className="h-4 w-4" />}
-      >
+      {stage === "explainability" && (
+        <>
         <Card>
           <CardContent>
             {selectedTrained === null ? (
@@ -8062,14 +8211,11 @@ export function MLPage() {
             )}
           </CardContent>
         </Card>
-      </StageHeader>
+        </>
+      )}
 
-      <StageHeader
-        index={20}
-        title="Multi-Response Regression"
-        hint="the generic multi-output ML lane (part17 §5) — per-target metrics, the masked multi-task missing lane, ordered predictions"
-        icon={<Sparkles aria-hidden className="h-4 w-4" />}
-      >
+      {stage === "multiresponse-regression" && (
+        <>
         <Card>
           <CardContent>
             <p className="text-xs leading-relaxed text-[var(--color-muted-foreground)]">
@@ -8696,14 +8842,11 @@ export function MLPage() {
             ) : null}
           </CardContent>
         </Card>
-      </StageHeader>
+        </>
+      )}
 
-      <StageHeader
-        index={21}
-        title="Experimental Design & Response Surface"
-        hint="the RSM engine (part17 §6) — design generators, the second-order fit, contours, desirability optimisation"
-        icon={<FlaskConical aria-hidden className="h-4 w-4" />}
-      >
+      {stage === "experimental-design" && (
+        <>
         <Card>
           <CardContent>
             <p className="text-xs leading-relaxed text-[var(--color-muted-foreground)]">
@@ -9829,14 +9972,11 @@ export function MLPage() {
             ) : null}
           </CardContent>
         </Card>
-      </StageHeader>
+        </>
+      )}
 
-      <StageHeader
-        index={22}
-        title="Export"
-        hint="a registered table artifact + a digest-verified download"
-        icon={<ArrowDownToLine aria-hidden className="h-4 w-4" />}
-      >
+      {stage === "export" && (
+        <>
         <Card>
           <CardContent>
             <div className="flex flex-wrap items-end gap-3">
@@ -9884,20 +10024,27 @@ export function MLPage() {
             ) : null}
           </CardContent>
         </Card>
-      </StageHeader>
+        </>
+      )}
 
       {/* part18 §4.3 + §4.5 — the Unsupervised Learning section (the
         clustering families + Isolation Forest) and part18 §6 — the
         EXPERIMENTAL reinforcement-learning section, both over the REAL
         backend through the generated-contract clients. */}
-      <UnsupervisedLearningLane selected={selected} />
-      <ReinforceLane />
+      {stage === "unsupervised-learning" && (
+        <UnsupervisedLearningLane selected={selected} />
+      )}
+      {stage === "reinforcement-learning" && (
+        <ReinforceLane />
+      )}
 
       {/* part25 Phase 13 — the statistical distributions lane (the
         nine scipy-backed families over /api/v1/distributions): the
         density/mass + CDF evaluation, the PPF quantiles, the seeded
         sampling with its goodness-of-fit diagnostics. */}
-      <DistributionsLane />
+      {stage === "distributions" && (
+        <DistributionsLane />
+      )}
 
       {/* part25 Phase 14 — the auditable cleaning pipeline + the
         survey sampling designs over /api/v1/cleaning and
@@ -9905,25 +10052,33 @@ export function MLPage() {
         per-row reasons, the fit-frame leakage discipline, the
         derived-dataset registry, and the probability vs
         non-probability draws with the honest statements. */}
-      <CleaningSamplingLane />
+      {stage === "cleaning-sampling" && (
+        <CleaningSamplingLane />
+      )}
 
       {/* part25 Phase 15 — the algorithm taxonomy over
         /api/v1/algorithms: the categorised model cards with the
         engine audit (native / external / reference). */}
-      <AlgorithmCatalogLane />
+      {stage === "algorithm-catalog" && (
+        <AlgorithmCatalogLane />
+      )}
 
       {/* part25 Phase 3 (the r426 connect-up) — the leakage-safe
         Top-K feature-selection lane over /api/v1/ml/feature-selection:
         supervised methods select INSIDE each CV fold; unsupervised
         methods never claim predictive relevance. */}
-      <FeatureSelectionLane selected={selected} />
+      {stage === "feature-selection" && (
+        <FeatureSelectionLane selected={selected} />
+      )}
 
       {/* the r426 connect-up — the AD-method catalog lane over
         /api/v1/applicability-domain/catalog: the four analyze lanes'
         live registry answer (engines, defaults, result columns) the
         AD cards' hardcoded pickers are checked against. */}
-      <AdCatalogLane />
-    </div>
+      {stage === "ad-method-catalog" && (
+        <AdCatalogLane />
+      )}
+    </WorkflowShell>
   );
 }
 

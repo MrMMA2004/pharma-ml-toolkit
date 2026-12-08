@@ -315,9 +315,18 @@ def test_workspace_flipped_to_workflow() -> None:
 
 
 def test_stage_order_matches_the_spec_chain() -> None:
-    """The page's StageHeader sequence = §11.2's fixed workflow order."""
+    """The page's stage rail = §11.2's fixed workflow order.
+
+    r446 (part27 Phase 5, the absorb round's sixth correction): the
+    numbered StageHeader chrome is gone — the rail derives from the
+    page's own ML_STAGES registry, so the §11.2 chain pins the
+    registry's labels in rail order (the 22 core stages first, the
+    seven annex lanes after Export).
+    """
     page = _read(FEATURES / "ml" / "MLPage.tsx")
-    titles = re.findall(r'<StageHeader\b[^>]*?title="([^"]+)"', page, re.DOTALL)
+    start = page.index("const ML_STAGES")
+    end = page.index("];", start)
+    labels = re.findall(r'label:\s*"([^"]+)"', page[start:end])
     expected = [
         "Select Dataset",
         "Target & Features",
@@ -346,10 +355,20 @@ def test_stage_order_matches_the_spec_chain() -> None:
         "Experimental Design & Response Surface",
         "Export",
     ]
-    assert titles == expected, (
+    assert labels[:22] == expected, (
         "the §11.2 stage order drifted "
-        f"(got {titles}, expected {expected})"
+        f"(got {labels[:22]}, expected {expected})"
     )
+    # r446: the seven annex lanes ride after Export, in the shipped order
+    assert labels[22:] == [
+        "Unsupervised Learning",
+        "Reinforcement Learning",
+        "Statistical Distributions",
+        "Data Cleaning & Sampling",
+        "Algorithm Catalog",
+        "Feature Selection",
+        "AD Method Catalog",
+    ], "the seven annex lanes must ride after Export in the rail"
 
 
 def test_honesty_blocks_present() -> None:

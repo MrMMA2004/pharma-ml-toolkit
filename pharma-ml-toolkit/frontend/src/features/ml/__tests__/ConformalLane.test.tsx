@@ -1,9 +1,9 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { MLPage } from "@/features/ml/MLPage";
 import type { DatasetView } from "@/services/datasets/client";
+import { gotoStage, renderAtStage } from "./mlStageNav";
 
 /**
  * ML-1 — the Explainability & Uncertainty stage's conformal panel as a
@@ -349,7 +349,7 @@ beforeEach(() => {
 });
 
 async function driveToConformalReady() {
-  render(<MLPage />);
+  await renderAtStage("Select Dataset");
   // stage 1: select the dataset
   const rows = await screen.findAllByText("conformal-fixture.csv");
   await userEvent.click(rows[0]!);
@@ -358,11 +358,15 @@ async function driveToConformalReady() {
   });
   // the trained registry row click selects the model (the Compare
   // stage's trained table — the same lane the SHAP card rides)
+  await gotoStage("Compare");
   const trainedRows = await screen.findAllByText("mdl-cf1");
   await userEvent.click(trainedRows[0]!);
   await waitFor(() => {
     expect(mlMocks.trainedView).toHaveBeenCalledWith("mdl-cf1");
   });
+  // the conformal panel renders on the Explainability & Uncertainty
+  // stage — end the drive there so the its start at the panel
+  await gotoStage("Explainability & Uncertainty");
 }
 
 describe("the ML-1 conformal panel of the Machine Learning workspace", () => {

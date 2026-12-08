@@ -280,4 +280,52 @@ describe("the WorkflowDefinition registry (Phase 5)", () => {
       "audit:Workspace Audit",
     ]);
   });
+
+  it("keeps the Machine Learning stage registry identical to the shipped page's ids and labels (r446)", () => {
+    // the third shell migration. The r442 draft registry had forked
+    // from the shipped page at every seam: "Target"/"Features" as two
+    // stages where the page ships one combined lane, no Compare, and
+    // the whole specialist + annex surface (ADMET, DTI, repurposing,
+    // drug response, pharmacogenomics, multi-objective, workflow
+    // builder, semi-supervised, multi-response, experimental design,
+    // unsupervised, reinforcement, distributions, cleaning/sampling,
+    // the two catalogs) missing entirely — twelve stages against the
+    // twenty-nine the page actually ships. r446 trued the registry to
+    // the live carrier; this pin keeps the two sides from forking.
+    expect(
+      getWorkflowDefinition("machine-learning").stages.map(
+        (s) => `${s.id}:${s.label}`,
+      ),
+    ).toEqual([
+      "select-dataset:Select Dataset",
+      "target-features:Target & Features",
+      "preprocess:Preprocess",
+      "configure-split-cv:Configure Split / CV",
+      "select-algorithm:Select Algorithm",
+      "configure-hyperparameters:Configure Hyperparameters",
+      "train:Train",
+      "evaluate-predictions:Evaluate — Inspect Predictions",
+      "compare:Compare",
+      "applicability-domain:Applicability Domain",
+      "admet-profile:ADMET Profile",
+      "drug-target-interaction:Drug–Target Interaction",
+      "drug-repurposing:Drug Repurposing",
+      "drug-response:Cancer Cell-Line Drug Response",
+      "pharmacogenomics:Pharmacogenomics",
+      "multiobjective-optimization:Multi-objective Optimization",
+      "workflow-builder:Workflow Builder",
+      "semi-supervised-learning:Semi-supervised Learning",
+      "explainability:Explainability & Uncertainty",
+      "multiresponse-regression:Multi-Response Regression",
+      "experimental-design:Experimental Design & Response Surface",
+      "export:Export",
+      "unsupervised-learning:Unsupervised Learning",
+      "reinforcement-learning:Reinforcement Learning",
+      "distributions:Statistical Distributions",
+      "cleaning-sampling:Data Cleaning & Sampling",
+      "algorithm-catalog:Algorithm Catalog",
+      "feature-selection:Feature Selection",
+      "ad-method-catalog:AD Method Catalog",
+    ]);
+  });
 });

@@ -1,9 +1,9 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { MLPage } from "@/features/ml/MLPage";
 import { ApiError } from "@/services/api/client";
+import { renderAtStage } from "./mlStageNav";
 
 /**
  * part17 §6 (the R1 lane) — the Experimental Design & Response Surface
@@ -632,7 +632,7 @@ beforeEach(() => {
 
 describe("the Experimental Design & Response Surface lane of the Machine Learning workspace", () => {
   it("renders the stage with the registry vocabulary and the factor editor", async () => {
-    render(<MLPage />);
+    await renderAtStage("Experimental Design & Response Surface");
     await waitFor(() => {
       expect(
         screen.getByText("Experimental Design & Response Surface"),
@@ -671,7 +671,7 @@ describe("the Experimental Design & Response Surface lane of the Machine Learnin
 
   it("generates a design and renders the run table with the assumptions", async () => {
     mlMocks.rsmDesign.mockResolvedValue(designResponse());
-    render(<MLPage />);
+    await renderAtStage("Experimental Design & Response Surface");
     await userEvent.click(await screen.findByRole("button", {
       name: "Generate design",
     }));
@@ -713,7 +713,7 @@ describe("the Experimental Design & Response Surface lane of the Machine Learnin
     const fit = fitResponse();
     mlMocks.rsmFit.mockResolvedValue(fit);
     mlMocks.rsmModels.mockResolvedValue({ models: [fit.model] });
-    render(<MLPage />);
+    await renderAtStage("Experimental Design & Response Surface");
     await userEvent.click(await screen.findByRole("button", {
       name: "Fit response surface",
     }));
@@ -752,7 +752,7 @@ describe("the Experimental Design & Response Surface lane of the Machine Learnin
     mlMocks.rsmFit.mockResolvedValue(fit);
     mlMocks.rsmPredict.mockResolvedValue(predictResponse());
     mlMocks.rsmModels.mockResolvedValue({ models: [fit.model] });
-    render(<MLPage />);
+    await renderAtStage("Experimental Design & Response Surface");
     await userEvent.click(await screen.findByRole("button", {
       name: "Fit response surface",
     }));
@@ -792,7 +792,7 @@ describe("the Experimental Design & Response Surface lane of the Machine Learnin
     mlMocks.rsmFit.mockResolvedValue(fit);
     mlMocks.rsmContour.mockResolvedValue(contourResponse());
     mlMocks.rsmModels.mockResolvedValue({ models: [fit.model] });
-    render(<MLPage />);
+    await renderAtStage("Experimental Design & Response Surface");
     await userEvent.click(await screen.findByRole("button", {
       name: "Fit response surface",
     }));
@@ -855,7 +855,7 @@ describe("the Experimental Design & Response Surface lane of the Machine Learnin
     mlMocks.rsmFit.mockResolvedValue(fit);
     mlMocks.rsmOptimize.mockResolvedValue(optimizeResponsePayload());
     mlMocks.rsmModels.mockResolvedValue({ models: [fit.model] });
-    render(<MLPage />);
+    await renderAtStage("Experimental Design & Response Surface");
     await userEvent.click(await screen.findByRole("button", {
       name: "Fit response surface",
     }));
@@ -928,7 +928,7 @@ describe("the Experimental Design & Response Surface lane of the Machine Learnin
         "the design has fewer runs (8) than model terms (10) -- the second-order model is not estimable; use a bigger design",
       ),
     );
-    render(<MLPage />);
+    await renderAtStage("Experimental Design & Response Surface");
     await userEvent.click(await screen.findByRole("button", {
       name: "Fit response surface",
     }));
@@ -941,7 +941,7 @@ describe("the Experimental Design & Response Surface lane of the Machine Learnin
 
   it("gates an invalid factor row client-side — no request fires", async () => {
     mlMocks.rsmDesign.mockResolvedValue(designResponse());
-    render(<MLPage />);
+    await renderAtStage("Experimental Design & Response Surface");
     // blank the first factor's name (wait for the editor to pre-fill)
     const nameInput = await screen.findByLabelText("rsm factor 1 name");
     await userEvent.clear(nameInput);
@@ -972,7 +972,7 @@ describe("the Experimental Design & Response Surface lane of the Machine Learnin
       provenance: {},
       download_url: "/api/v1/artifacts/art-rsm-1/download",
     });
-    render(<MLPage />);
+    await renderAtStage("Experimental Design & Response Surface");
     await userEvent.click(await screen.findByRole("button", {
       name: "Fit response surface",
     }));

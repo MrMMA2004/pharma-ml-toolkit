@@ -1,13 +1,13 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { MLPage } from "@/features/ml/MLPage";
 import { ApiError } from "@/services/api/client";
 import type {
   ColumnValues,
   DatasetView,
 } from "@/services/datasets/client";
+import { renderAtStage } from "./mlStageNav";
 
 /**
  * ML-2 (the WORKFLOW_ENHANCEMENT_ROADMAP's row 10) — the two AD
@@ -256,7 +256,7 @@ describe("MLPage stage 10 — the ML-2 sub-lanes (the distance-only kNN + the do
   it("lets a matrix-only user reach a verdict without a trained model", async () => {
     mlMocks.knnDomain.mockResolvedValueOnce(KNN_ANSWER);
 
-    render(<MLPage />);
+    await renderAtStage("Applicability Domain");
 
     // the sub-lane renders with NO trained model selected — the
     // unsupervised case the roadmap names
@@ -299,7 +299,7 @@ describe("MLPage stage 10 — the ML-2 sub-lanes (the distance-only kNN + the do
       ),
     );
 
-    render(<MLPage />);
+    await renderAtStage("Applicability Domain");
     await userEvent.click(
       screen.getByRole("button", { name: "Run the distance-only AD" }),
     );
@@ -312,7 +312,7 @@ describe("MLPage stage 10 — the ML-2 sub-lanes (the distance-only kNN + the do
   });
 
   it("refuses a feature-count disagreement the page can see coming — no request fired", async () => {
-    render(<MLPage />);
+    await renderAtStage("Applicability Domain");
 
     const train = screen.getByLabelText("the x_train matrix");
     await userEvent.clear(train);
@@ -344,7 +344,7 @@ describe("MLPage stage 10 — the ML-2 sub-lanes (the distance-only kNN + the do
       out: [false, true, true],
     });
 
-    render(<MLPage />);
+    await renderAtStage("Applicability Domain");
 
     // the default metadata + rows samples ride the lane verbatim
     await userEvent.click(
@@ -376,7 +376,7 @@ describe("MLPage stage 10 — the ML-2 sub-lanes (the distance-only kNN + the do
       n_rows: 3,
     });
 
-    render(<MLPage />);
+    await renderAtStage("Applicability Domain");
 
     const metadata = screen.getByLabelText(
       "the persisted bundle's metadata JSON",
@@ -409,7 +409,7 @@ describe("MLPage stage 10 — the ML-2 sub-lanes (the distance-only kNN + the do
       },
     );
 
-    render(<MLPage />);
+    await renderAtStage("Applicability Domain");
 
     // scope to the box-bridge select's own options — stage 10 now
     // carries the ML-5 drift lane's dataset selects beside it (the

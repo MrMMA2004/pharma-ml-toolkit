@@ -1,9 +1,9 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { MLPage } from "@/features/ml/MLPage";
 import type { DatasetView } from "@/services/datasets/client";
+import { gotoStage, renderAtStage } from "./mlStageNav";
 
 /**
  * part26 R21 — the semi-supervised REGRESSION card (the stage-18 twin
@@ -252,8 +252,10 @@ async function selectDataset(name: string): Promise<void> {
 
 describe("part26 R21 — the semi-supervised regression card", () => {
   it("refuses classification datasets by design — the mirror gate, never a doomed request", async () => {
-    render(<MLPage />);
+    await renderAtStage("Select Dataset");
     await selectDataset("ssc-fixture.csv");
+    // the semi-supervised cards render on their own stage
+    await gotoStage("Semi-supervised Learning");
 
     expect(
       await screen.findByText(
@@ -269,8 +271,9 @@ describe("part26 R21 — the semi-supervised regression card", () => {
   });
 
   it("trains over the regression dataset and renders the audit + the baseline comparison", { timeout: 30000 }, async () => {
-    render(<MLPage />);
+    await renderAtStage("Select Dataset");
     await selectDataset("ssr-fixture.csv");
+    await gotoStage("Semi-supervised Learning");
 
     // the card arms over the regression dataset (the twin of the
     // classification card's gate)
@@ -326,8 +329,9 @@ describe("part26 R21 — the semi-supervised regression card", () => {
   });
 
   it("refuses an out-of-range mask_fraction client-side — the request never fires", { timeout: 30000 }, async () => {
-    render(<MLPage />);
+    await renderAtStage("Select Dataset");
     await selectDataset("ssr-fixture.csv");
+    await gotoStage("Semi-supervised Learning");
 
     await screen.findByRole("button", {
       name: /Train semi-supervised regression/,

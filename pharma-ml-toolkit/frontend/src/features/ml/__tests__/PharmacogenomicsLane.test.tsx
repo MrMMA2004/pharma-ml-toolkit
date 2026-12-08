@@ -1,9 +1,9 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { MLPage } from "@/features/ml/MLPage";
 import { ApiError } from "@/services/api/client";
+import { renderAtStage } from "./mlStageNav";
 
 /**
  * part13 Phase 5's next remainder item — the pharmacogenomics lane
@@ -505,7 +505,7 @@ beforeEach(() => {
 
 describe("the pharmacogenomics lane of the Machine Learning workspace", () => {
   it("renders the stage with the registry vocabulary line", async () => {
-    render(<MLPage />);
+    await renderAtStage("Pharmacogenomics");
     await waitFor(() => {
       expect(screen.getByText("Pharmacogenomics")).toBeInTheDocument();
     });
@@ -526,7 +526,7 @@ describe("the pharmacogenomics lane of the Machine Learning workspace", () => {
 
   it("runs the analyze round trip and renders the association table", async () => {
     mlMocks.pharmacogenomicsAnalyze.mockResolvedValue(analyzeResponse());
-    render(<MLPage />);
+    await renderAtStage("Pharmacogenomics");
     const button = await screen.findByRole("button", {
       name: "Run the ANOVA",
     });
@@ -601,7 +601,7 @@ describe("the pharmacogenomics lane of the Machine Learning workspace", () => {
         },
       }),
     );
-    render(<MLPage />);
+    await renderAtStage("Pharmacogenomics");
     const button = await screen.findByRole("button", {
       name: "Run the ANOVA",
     });
@@ -629,7 +629,7 @@ describe("the pharmacogenomics lane of the Machine Learning workspace", () => {
         detail: "top_k must be within 1..20 (got 21)",
       }),
     );
-    render(<MLPage />);
+    await renderAtStage("Pharmacogenomics");
     const button = await screen.findByRole("button", {
       name: "Run the ANOVA",
     });
@@ -644,7 +644,7 @@ describe("the pharmacogenomics lane of the Machine Learning workspace", () => {
   });
 
   it("gates a negative seed client-side — no request fires", async () => {
-    render(<MLPage />);
+    await renderAtStage("Pharmacogenomics");
     const seed = within(await pharmacogenomicsLane()).getByLabelText("Seed");
     // one fireEvent.change instead of keystroke simulation (the
     // r316 lesson: the gate assertion is the point, the typing is not)
@@ -658,7 +658,7 @@ describe("the pharmacogenomics lane of the Machine Learning workspace", () => {
   });
 
   it("gates an over-range seed client-side — no request fires", async () => {
-    render(<MLPage />);
+    await renderAtStage("Pharmacogenomics");
     const seed = within(await pharmacogenomicsLane()).getByLabelText("Seed");
     await userEvent.clear(seed);
     await userEvent.type(seed, "2147483648");
@@ -671,7 +671,7 @@ describe("the pharmacogenomics lane of the Machine Learning workspace", () => {
   });
 
   it("gates an out-of-band top-k client-side — no request fires", async () => {
-    render(<MLPage />);
+    await renderAtStage("Pharmacogenomics");
     const topK = within(await pharmacogenomicsLane()).getByLabelText(
       "Top associations",
     );
@@ -687,7 +687,7 @@ describe("the pharmacogenomics lane of the Machine Learning workspace", () => {
 
   it("carries the honest provenance and disclaimer on every answer", async () => {
     mlMocks.pharmacogenomicsAnalyze.mockResolvedValue(analyzeResponse());
-    render(<MLPage />);
+    await renderAtStage("Pharmacogenomics");
     const button = await screen.findByRole("button", {
       name: "Run the ANOVA",
     });

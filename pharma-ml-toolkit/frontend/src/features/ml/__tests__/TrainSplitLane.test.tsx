@@ -1,9 +1,9 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { MLPage } from "@/features/ml/MLPage";
 import type { DatasetView } from "@/services/datasets/client";
+import { gotoStage, renderAtStage } from "./mlStageNav";
 
 /**
  * ML-3 — the Configure Split/CV stage's strategy lane of the Machine
@@ -268,20 +268,24 @@ beforeEach(() => {
 });
 
 async function driveToTrainReady() {
-  render(<MLPage />);
+  await renderAtStage("Select Dataset");
   // stage 1: the dataset row selection loads the view + the catalog
   // (the name renders in the registry row and the selection summary —
   // always click a freshly queried node: the registry re-renders)
   const rows = await screen.findAllByText("scaffold-fixture.csv");
   await userEvent.click(rows[0]!);
-  // stage 5: the model row selection — wait for the catalog row to
-  // mount (the fetch follows the selection), then click the CURRENT
-  // node and gate on the Train button actually arming (the summary's
-  // model slot + the enabled button — the drive's real contract)
+  // stage 5: the model row selection — open the Select Algorithm stage
+  // (the shell renders one stage at a time; page state rides along),
+  // wait for the catalog row to mount (the fetch follows the
+  // selection), then click the CURRENT node
+  await gotoStage("Select Algorithm");
   await waitFor(() => {
     expect(screen.getAllByText("random_forest").length).toBeGreaterThan(0);
   });
   await userEvent.click(screen.getAllByText("random_forest")[0]!);
+  // stage 7: gate on the Train button actually arming (the summary's
+  // model slot + the enabled button — the drive's real contract)
+  await gotoStage("Train");
   await waitFor(() => {
     expect(
       screen.getByRole("button", { name: /Train the model/ }),
@@ -292,6 +296,9 @@ async function driveToTrainReady() {
 describe("the ML-3 split strategy lane of the Machine Learning workspace", () => {
   it("sends the scaffold section through and renders the carve + the verdict", async () => {
     await driveToTrainReady();
+    // the split strategy selector renders on the Configure Split / CV
+    // stage; the Train button on the Train stage — carry between them
+    await gotoStage("Configure Split / CV");
     await userEvent.selectOptions(
       screen.getByLabelText("split strategy"),
       "scaffold",
@@ -309,6 +316,7 @@ describe("the ML-3 split strategy lane of the Machine Learning workspace", () =>
     };
     jobsMocks.result.mockResolvedValue({ result: TRAIN_RESULT });
 
+    await gotoStage("Train");
     await userEvent.click(screen.getByRole("button", { name: /Train the model/ }));
 
     await waitFor(() => {
@@ -365,20 +373,31 @@ describe("the ML-3 split strategy lane of the Machine Learning workspace", () =>
 
   it("keeps the group strategy gated until an explicit column is picked", async () => {
     await driveToTrainReady();
+    await gotoStage("Configure Split / CV");
     await userEvent.selectOptions(
       screen.getByLabelText("split strategy"),
       "group",
     );
     // the group column select appears with the dataset's own columns
-    const groupSelect = screen.getByLabelText("group column");
+    expect(screen.getByLabelText("group column")).toBeInTheDocument();
     expect(screen.getByText(/group labels are never guessed/)).toBeInTheDocument();
+    // the Train button lives on the Train stage — the gate is stated
+    // there (disabled until the column is picked)
+    await gotoStage("Train");
     expect(
       screen.getByRole("button", { name: /Train the model/ }),
     ).toBeDisabled();
 
-    await userEvent.selectOptions(groupSelect, "grp");
+    // the stage-4 select re-mounts on the return — re-query the node
+    // at selection time (the detached-node hazard)
+    await gotoStage("Configure Split / CV");
+    await userEvent.selectOptions(
+      screen.getByLabelText("group column"),
+      "grp",
+    );
     // the gate opens — re-query the button at click time (the re-render
     // after the selection re-creates the node)
+    await gotoStage("Train");
     await waitFor(() => {
       expect(
         screen.getByRole("button", { name: /Train the model/ }),

@@ -58,7 +58,7 @@ export const WORKSPACES: readonly WorkspaceEntry[] = [
     id: "machine-learning",
     label: "Machine Learning",
     summary:
-      "Select Dataset → Target → Features → Preprocess → Configure Split/CV → Algorithm → Hyperparameters → Train → Evaluate → Applicability Domain → Explainability → Export.",
+      "Select Dataset → Target & Features → Preprocess → Configure Split/CV → Select Algorithm → Configure Hyperparameters → Train → Evaluate → Compare → Applicability Domain → Explainability & Uncertainty → Export — with the specialist modeling lanes (ADMET, DTI, repurposing, drug response, pharmacogenomics, multi-objective, workflow builder, semi-supervised, multi-response, experimental design) and the catalog annexes.",
     state: "workflow",
   },
   {

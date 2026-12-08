@@ -45,6 +45,10 @@ VITEST_CLIENT = (
     REPO / "frontend" / "src" / "services" / "ml" / "__tests__"
     / "ad-distance-box.test.ts"
 )
+STAGE_NAV = (
+    REPO / "frontend" / "src" / "features" / "ml" / "__tests__"
+    / "mlStageNav.tsx"
+)
 ROADMAP = REPO / "docs" / "QA" / "WORKFLOW_ENHANCEMENT_ROADMAP.md"
 
 
@@ -208,8 +212,20 @@ def test_vitest_pair_pins_the_acceptance_clauses() -> None:
         assert clause in page_src, (
             f"the page vitest lost its acceptance clause: {clause}"
         )
-    assert page_src.count("render(<MLPage />)") >= 6, (
-        "the page vitest no longer mounts the full page on every clause"
+    # the r446 WorkflowShell migration: only one stage renders at a
+    # time, so every clause drives the page through the shared
+    # stage-nav helper (renderAtStage) — which itself mounts the FULL
+    # page (the helper's own render(<MLPage />)); the full-mount
+    # intent carries, factored
+    assert page_src.count("renderAtStage(") >= 6, (
+        "the page vitest no longer drives the full page on every clause"
+    )
+    nav_src = STAGE_NAV.read_text(encoding="utf-8")
+    assert "render(<MLPage />)" in nav_src, (
+        "the stage-nav helper must mount the full MLPage"
+    )
+    assert 'from "./mlStageNav"' in page_src, (
+        "the page vitest must import the shared stage-nav helper"
     )
     client_src = VITEST_CLIENT.read_text(encoding="utf-8")
     for clause in (

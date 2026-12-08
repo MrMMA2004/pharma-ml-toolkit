@@ -1,9 +1,9 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { MLPage } from "@/features/ml/MLPage";
 import { ApiError } from "@/services/api/client";
+import { renderAtStage } from "./mlStageNav";
 
 /**
  * part13 Phase 5's next remainder item — the drug–target interaction
@@ -249,7 +249,7 @@ beforeEach(() => {
 
 describe("the drug–target interaction lane of the Machine Learning workspace", () => {
   it("renders the stage with the registry vocabulary line", async () => {
-    render(<MLPage />);
+    await renderAtStage("Drug–Target Interaction");
     await waitFor(() => {
       expect(screen.getByText("Drug–Target Interaction")).toBeInTheDocument();
     });
@@ -276,7 +276,7 @@ describe("the drug–target interaction lane of the Machine Learning workspace",
         pairCard(2, "CCC", "ACDEFGHIKLMNPQRSTVWY"),
       ]),
     );
-    render(<MLPage />);
+    await renderAtStage("Drug–Target Interaction");
     const button = await screen.findByRole("button", {
       name: "Featurize pairs",
     });
@@ -336,7 +336,7 @@ describe("the drug–target interaction lane of the Machine Learning workspace",
         ],
       ),
     );
-    render(<MLPage />);
+    await renderAtStage("Drug–Target Interaction");
     const button = await screen.findByRole("button", {
       name: "Featurize pairs",
     });
@@ -360,7 +360,7 @@ describe("the drug–target interaction lane of the Machine Learning workspace",
           "alphabet: J; accepted symbols are ACDEFGHIKLMNPQRSTVWYBXZOU",
       }),
     );
-    render(<MLPage />);
+    await renderAtStage("Drug–Target Interaction");
     const button = await screen.findByRole("button", {
       name: "Featurize pairs",
     });
@@ -375,7 +375,7 @@ describe("the drug–target interaction lane of the Machine Learning workspace",
   });
 
   it("gates an empty batch client-side — no request fires", async () => {
-    render(<MLPage />);
+    await renderAtStage("Drug–Target Interaction");
     const textarea = await screen.findByLabelText("DTA pairs batch");
     await userEvent.clear(textarea);
     const button = screen.getByRole("button", { name: "Featurize pairs" });
@@ -387,7 +387,7 @@ describe("the drug–target interaction lane of the Machine Learning workspace",
   });
 
   it("gates an over-cap batch client-side — no request fires", async () => {
-    render(<MLPage />);
+    await renderAtStage("Drug–Target Interaction");
     const textarea = await screen.findByLabelText("DTA pairs batch");
     // one change event, not ~2,000 simulated keystrokes: the CI runner
     // tips over the 5 s test timeout typing a 101-line batch into the
@@ -404,7 +404,7 @@ describe("the drug–target interaction lane of the Machine Learning workspace",
   });
 
   it("gates a malformed line client-side — no request fires", async () => {
-    render(<MLPage />);
+    await renderAtStage("Drug–Target Interaction");
     const textarea = await screen.findByLabelText("DTA pairs batch");
     await userEvent.clear(textarea);
     await userEvent.type(textarea, "CCO-only-no-protein-field");
@@ -420,7 +420,7 @@ describe("the drug–target interaction lane of the Machine Learning workspace",
     mlMocks.dtaFeatures.mockResolvedValue(
       featuresResponse([pairCard(0, "CCO", "MKTAYIAKQRQISFVKSHFSRQ")]),
     );
-    render(<MLPage />);
+    await renderAtStage("Drug–Target Interaction");
     const button = await screen.findByRole("button", {
       name: "Featurize pairs",
     });

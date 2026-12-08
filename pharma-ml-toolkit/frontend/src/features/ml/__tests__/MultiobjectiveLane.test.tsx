@@ -1,9 +1,9 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { MLPage } from "@/features/ml/MLPage";
 import { ApiError } from "@/services/api/client";
+import { renderAtStage } from "./mlStageNav";
 
 /**
  * part13 Phase 5's LAST remainder item — the multi-objective
@@ -706,7 +706,7 @@ beforeEach(() => {
 
 describe("the multi-objective optimization lane of the Machine Learning workspace", () => {
   it("renders the stage with the registry vocabulary line", async () => {
-    render(<MLPage />);
+    await renderAtStage("Multi-objective Optimization");
     await waitFor(() => {
       expect(screen.getByText("Multi-objective Optimization")).toBeInTheDocument();
     });
@@ -725,7 +725,7 @@ describe("the multi-objective optimization lane of the Machine Learning workspac
 
   it("runs the study round trip and renders the front table", async () => {
     mlMocks.multiobjectiveOptimize.mockResolvedValue(optimizeResponse());
-    render(<MLPage />);
+    await renderAtStage("Multi-objective Optimization");
     const button = await screen.findByRole("button", {
       name: "Run the study",
     });
@@ -842,7 +842,7 @@ describe("the multi-objective optimization lane of the Machine Learning workspac
         },
       }),
     );
-    render(<MLPage />);
+    await renderAtStage("Multi-objective Optimization");
     const button = await screen.findByRole("button", {
       name: "Run the study",
     });
@@ -873,7 +873,7 @@ describe("the multi-objective optimization lane of the Machine Learning workspac
           "dimension 'max_depth' needs low < high, got 10 !< 3",
       }),
     );
-    render(<MLPage />);
+    await renderAtStage("Multi-objective Optimization");
     const button = await screen.findByRole("button", {
       name: "Run the study",
     });
@@ -888,7 +888,7 @@ describe("the multi-objective optimization lane of the Machine Learning workspac
   });
 
   it("gates an out-of-band n_trials client-side — no request fires", async () => {
-    render(<MLPage />);
+    await renderAtStage("Multi-objective Optimization");
     const trials = within(await multiobjectiveLane()).getByLabelText("Trials");
     fireEvent.change(trials, { target: { value: "61" } });
     const button = screen.getByRole("button", { name: "Run the study" });
@@ -900,7 +900,7 @@ describe("the multi-objective optimization lane of the Machine Learning workspac
   });
 
   it("gates a one-objective study client-side — no request fires", async () => {
-    render(<MLPage />);
+    await renderAtStage("Multi-objective Optimization");
     // uncheck fit_seconds: the default pair drops to a single
     // objective, which is not a Pareto study
     const fitSeconds = await screen.findByLabelText(
@@ -918,7 +918,7 @@ describe("the multi-objective optimization lane of the Machine Learning workspac
   });
 
   it("gates a negative seed client-side — no request fires", async () => {
-    render(<MLPage />);
+    await renderAtStage("Multi-objective Optimization");
     const seed = within(await multiobjectiveLane()).getByLabelText("Seed");
     fireEvent.change(seed, { target: { value: "-1" } });
     const button = screen.getByRole("button", { name: "Run the study" });
@@ -931,7 +931,7 @@ describe("the multi-objective optimization lane of the Machine Learning workspac
 
   it("carries the honest provenance and disclaimer on every answer", async () => {
     mlMocks.multiobjectiveOptimize.mockResolvedValue(optimizeResponse());
-    render(<MLPage />);
+    await renderAtStage("Multi-objective Optimization");
     const button = await screen.findByRole("button", {
       name: "Run the study",
     });

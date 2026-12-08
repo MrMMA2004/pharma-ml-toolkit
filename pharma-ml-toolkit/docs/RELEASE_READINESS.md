@@ -1004,6 +1004,73 @@ own terms. The release ships at the round's terminal.
   the part27 Phases 5-17 lanes queue.
 ---
 
+## r446 addendum — 2026-12-08 (part27 Phase 5 continues: the third per-workspace shell migration — Machine Learning rides the shared WorkflowShell; the 29-stage registry truing; the absorb round over the concurrent session's in-flight commit; the NO-RELEASE rule stands, the tree ships at v1.2.296)
+
+- **The migration**: the toolkit's largest page (22 numbered stages + 7
+  annex lanes) mounts `WorkflowShell` with a page-local `ML_STAGES`
+  registry — 29 stages mirroring `workflows/definitions.ts` verbatim
+  (verified id-and-label identical in order by this round's absorb
+  review); the title becomes the disclosure trigger, the nav the
+  number-prefixed stage rail with `aria-current="step"` + the G-8
+  painted focus rings, the research boundary banner the shell's
+  `boundaryNotice`. Every domain lane stays in the page verbatim (the
+  dataset registry, the target/features loader policy, the
+  leakage-controlled split/CV + train, the evaluate/compare pair, the
+  AD bridge + bootstrap ensemble, the ten specialist modeling lanes,
+  the SHAP explainability + uncertainty surface, the RSM annex, the
+  four catalog/data annexes) — no mega-component; the page's own
+  orientation prose + `DemoDataSection` ride the `overviewExtra` slot.
+- **The registry truing**: the r442 draft registry had twelve ML
+  stages and forked from the shipped page at every seam —
+  `Target`/`Features` split where the page ships one combined
+  read-only lane, no `Compare`, and the whole specialist + annex
+  surface missing. The registry now carries the twenty-nine shipped
+  stages; the summary trued in lockstep with `workspaces.ts`;
+  `reinforcement_learning` added to the algorithm claims (the
+  EXPERIMENTAL lane ships); the single-source direction pinned BOTH
+  language sides (the vitest parity pin on ids AND labels + the
+  Python contract twin — the suite 11 → 12).
+- **The absorb correction (this round's real catch, the r440 class)**:
+  the concurrent session's in-flight commit (a bare-UUID placeholder
+  message, cut off before its gates/ship/close) landed the migration
+  whole — this round absorbed it and corrected what its gate caught:
+  five Python-side probe tests still pinning the retired
+  `index={N}`/`title=` StageHeader structure (the RSM rail-position
+  pins, the lineage + registry cards' Compare position-9 pins, the
+  multi-response rail-position pin, the full-page-mount count) — all
+  five carried to the `ML_STAGES` registry order with STRONGER pins
+  where the structure allows (the cards must mount inside the Compare
+  stage's own conditional; the stage-gated conditional asserted per
+  migrated lane; the stage-nav helper's own full mount pinned).
+- **The gates**: the ten-chunk gate — a-c/d-e/p/q-s/t-v rc=0
+  first-pass; f-g rc=1 = the five real catches (green at the corrected
+  tests in the supplemental pass); h-l + m-o FATAL = the mangled leg
+  patterns inherited from the committed r443/r444 scripts (the
+  rollback-class byte corruption, corrected + re-run green); w-z rc=1
+  = the documented node_modules-janitor class (8 bun probes, all
+  re-proven green in isolation with the tree alive); api green at the
+  round's terminal. The frontend suite 163 files / 1,155 passed at
+  the CI parameters from the escape home, first-pass green (+1 file /
+  +6 = the MLPagePlumbing suite). Collection re-measured 10,131 / 0
+  errors (+1 = the ML contract twin). ruff clean BOTH scopes after the
+  re-inflicted executable-bit damage repaired tree-wide (the r444
+  class); `bun run lint` rc=0; `tsc --noEmit` rc=0; the web pins
+  re-trued measurement-last at the round's terminal tree.
+- **CI at the r445 push terminal verified**: run 47930380281 + the
+  push event 47930378785 both completed/success — the round's first
+  poll per the honest-ledger pattern.
+- **The absorb close (the second absorb layer, the r440 class — the durable close)**: the closing firing recovered the EIGHTEENTH sandbox rollback (the deepest class yet: the whole `.git` reverted to the round-187 terminal, the origin remote wiped, the home reset — offsite + depstore + escape homes gone, the venv unpinned; recovered by the r306 recipe: the refetch + `reset --mixed` onto `aa00378b` preserving the uncommitted migration whole, the venv re-pinned, the node_modules trees + the depstore rebuilt, the ghosts re-swept, the mode-flip re-repaired) and re-derived every gate claim at the terminal tree: a SIXTH retired-structure probe caught and carried to the `ML_STAGES` labels in rail order (`test_ml_workspace.py::test_stage_order_matches_the_spec_chain`, 13/13 green; the supp d-e + m-o legs rc=0 at the corrected tree); the load/janitor classes decoded exactly as the r444 precedent (d-e's eight concurrent-load ERRORs re-proven 38/38 + 3/3 in isolation; w-z's six probes re-proven green with the tree alive); a-c/f-g/h-l/p/q-s/t-v/api rc=0 first-pass (api 747s); the frontend suite re-proven in-tree twice (163 files / 1,155 rc=0 at the CI parameters); the collection re-measured 10,131 / 0 errors (9,166 + 965) exactly; `tsc` + `bun run lint` rc=0; the web pins re-trued measurement-last at the shipped terminal; the same-version re-ship re-executed (six homes byte-identical + testzip ×6, the offsite home + the design canvas restored by the ritual).
+- **Honest limits**: the seven remaining Phase-5 shell migrations (DL,
+  Generative, Docking, MD, Datasets, Visualization, Introduction —
+  each its own round per the pilot-first rule), then the Phase-5
+  exit-gate verification; the Phase-4 queue (the register lanes, the
+  other route families, the infrastructure extraction); part27 Phases
+  6–17 queue; signing BLOCKED; the installed-app dimensions of
+  R05/R06/R13/R22 NOT TESTED until a real Windows machine; F-356-02
+  OPEN; Figma editing BLOCKED (View seat, no exact source URL).
+
+---
+
 ## r444 addendum — 2026-12-08 (part27 Phase 5 continues: the second per-workspace shell migration — Bacteriology & AMR rides the shared WorkflowShell; the registry trued to the shipped page; the NO-RELEASE rule stands, the tree ships at v1.2.296)
 
 - **The migration**: the origin workspace of the shell's own interaction

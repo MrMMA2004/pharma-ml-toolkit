@@ -1,10 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { MLPage } from "@/features/ml/MLPage";
 import { ApiError } from "@/services/api/client";
 import type { JobView } from "@/services/jobs/types";
+import { renderAtStage } from "./mlStageNav";
 
 /**
  * part13 Phase 6 — the §8 Workflow Builder lane of the Machine
@@ -994,7 +994,7 @@ beforeEach(() => {
 
 describe("the §8 Workflow Builder lane of the Machine Learning workspace", () => {
   it("renders the stage with the engine block's own vocabulary line", async () => {
-    render(<MLPage />);
+    await renderAtStage("Workflow Builder");
     await waitFor(() => {
       expect(screen.getByText("Workflow Builder")).toBeInTheDocument();
     });
@@ -1016,7 +1016,7 @@ describe("the §8 Workflow Builder lane of the Machine Learning workspace", () =
   });
 
   it("seeds the editable spec from the saved template and renders the chain with the honest leakage note", async () => {
-    render(<MLPage />);
+    await renderAtStage("Workflow Builder");
     // the select's options come off the templates answer
     const templateSelect = await screen.findByLabelText("workflow template");
     const options = Array.from(templateSelect.querySelectorAll("option")).map(
@@ -1061,7 +1061,7 @@ describe("the §8 Workflow Builder lane of the Machine Learning workspace", () =
       spec_digest: "3f2a".repeat(16),
       node_count: 10,
     });
-    render(<MLPage />);
+    await renderAtStage("Workflow Builder");
     await user.click(
       await screen.findByRole("button", { name: "Validate the spec" }),
     );
@@ -1090,7 +1090,7 @@ describe("the §8 Workflow Builder lane of the Machine Learning workspace", () =
       mode: "sync",
       run: runRecord(),
     });
-    render(<MLPage />);
+    await renderAtStage("Workflow Builder");
     await user.click(
       await screen.findByRole("button", { name: "Run the workflow" }),
     );
@@ -1136,7 +1136,7 @@ describe("the §8 Workflow Builder lane of the Machine Learning workspace", () =
         ],
       }),
     );
-    render(<MLPage />);
+    await renderAtStage("Workflow Builder");
     await user.click(
       await screen.findByRole("button", { name: "Run the workflow" }),
     );
@@ -1156,7 +1156,7 @@ describe("the §8 Workflow Builder lane of the Machine Learning workspace", () =
 
   it("gates a negative seed client-side — the request never leaves the page", async () => {
     const user = userEvent.setup();
-    render(<MLPage />);
+    await renderAtStage("Workflow Builder");
     const seedField = await screen.findByLabelText("workflow seed");
     fireEvent.change(seedField, { target: { value: "-1" } });
     await user.click(
@@ -1185,7 +1185,7 @@ describe("the §8 Workflow Builder lane of the Machine Learning workspace", () =
       view: completedJobView("job-wf-1") as unknown as Record<string, unknown>,
     };
     jobsMocks.result.mockResolvedValue({ result: runRecord() });
-    render(<MLPage />);
+    await renderAtStage("Workflow Builder");
     // switch to job mode — the EXISTING JobManager lane
     await user.selectOptions(
       await screen.findByLabelText("workflow run mode"),
@@ -1228,7 +1228,7 @@ describe("the §8 Workflow Builder lane of the Machine Learning workspace", () =
         "the in-session ledger lives as long as the process; job-mode " +
         "runs persist through the JobManager's own SQLite history",
     });
-    render(<MLPage />);
+    await renderAtStage("Workflow Builder");
     await user.click(
       await screen.findByRole("button", { name: "Refresh the runs ledger" }),
     );

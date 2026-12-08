@@ -1,11 +1,11 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { MLPage } from "@/features/ml/MLPage";
 import { parseExplainResult } from "@/services/ml/client";
 import { ApiError } from "@/services/api/client";
 import type { DatasetView } from "@/services/datasets/client";
+import { gotoStage, renderAtStage } from "./mlStageNav";
 
 /**
  * part26 R15 — the ML train result card's "Explainability & plots"
@@ -370,13 +370,18 @@ async function driveToCompletedTrain(
   jobsMocks.result.mockResolvedValue({ result });
 
   const user = userEvent.setup();
-  render(<MLPage />);
+  await renderAtStage("Select Dataset");
   const rows = await screen.findAllByText("r15-fixture.csv");
   await user.click(rows[0]!);
+  // the catalog row renders on the Select Algorithm stage — open it
+  // (the shell renders one stage at a time; page state rides along)
+  await gotoStage("Select Algorithm");
   await waitFor(() => {
     expect(screen.getAllByText(modelName).length).toBeGreaterThan(0);
   });
   await user.click(screen.getAllByText(modelName)[0]!);
+  // the Train button + the result lane render on the Train stage
+  await gotoStage("Train");
   await waitFor(() => {
     expect(
       screen.getByRole("button", { name: /Train the model/ }),

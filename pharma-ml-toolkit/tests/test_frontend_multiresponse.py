@@ -228,16 +228,44 @@ def test_the_typed_client_carries_the_five_methods() -> None:
 # the workspace integration (no tenth workspace)
 
 
+def _ml_stage_ids(page: str) -> list[str]:
+    """The page's own ML_STAGES registry, ids in rail order (the r446
+    shell migration: the numbered StageHeader chrome is gone, the rail
+    derives from this array — so the stage-position pins carry here)."""
+    start = page.index("const ML_STAGES")
+    end = page.index("];", start)
+    return re.findall(r'id:\s*"([^"]+)",', page[start:end])
+
+
 def test_the_section_rides_the_existing_ml_workspace() -> None:
     page = _read(MLPAGE)
-    assert 'title="Multi-Response Regression"' in page
-    # stage 20 inside the SAME workspace, Export renumbered 21
-    m = re.search(r'index=\{20\}\s*\n\s*title="Multi-Response Regression"', page)
-    assert m is not None, "the section must hold stage index 20"
-    # the r359 RSM lane inserted stage 21 (Experimental Design &
-    # Response Surface) -- the Export stage renumbered 21 -> 22
-    m = re.search(r'index=\{22\}\s*\n\s*title="Export"', page)
-    assert m is not None, "the Export stage must renumber to 22"
+    # part27 Phase 5 (r446): the section rides the shared WorkflowShell —
+    # the position pins carry to the page's ML_STAGES registry order
+    # (1-based rail position N == 0-based index N-1)
+    ids = _ml_stage_ids(page)
+    assert "multiresponse-regression" in ids, (
+        "the multi-response lane must stay inside the Machine Learning "
+        "workspace"
+    )
+    # stage 20 inside the SAME workspace
+    assert ids.index("multiresponse-regression") == 19, (
+        "the section must hold rail position 20"
+    )
+    # the r359 RSM lane keeps stage 21 (Experimental Design & Response
+    # Surface) -- the Export stage keeps its renumbered position 22
+    assert ids.index("experimental-design") == 20, (
+        "the RSM lane must hold rail position 21"
+    )
+    assert ids.index("export") == 21, "the Export stage must hold position 22"
+    # the shipped label rides the registry entry
+    m = re.search(
+        r'id:\s*"multiresponse-regression",\s*\n\s*label:\s*"Multi-Response '
+        r'Regression"',
+        page,
+    )
+    assert m is not None, "the section must carry its shipped label"
+    # the section itself stays stage-gated in the page
+    assert '{stage === "multiresponse-regression" && (' in page
     # the mandate's own vocabulary rides the section prose
     assert "no tenth workspace" not in page  # never re-stated as a claim
     assert "part17 §5 (M1) lane" in page or "part17 §5, the M1 lane" in page

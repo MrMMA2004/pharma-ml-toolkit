@@ -1,9 +1,9 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { MLPage } from "@/features/ml/MLPage";
 import type { DatasetView } from "@/services/datasets/client";
+import { gotoStage, renderAtStage } from "./mlStageNav";
 
 /**
  * part23 §5.2/§5.3 — the Applicability Domain stage's two scatters as
@@ -408,7 +408,7 @@ describe("the AD stage's query-distance and Williams scatters (part23 §5.3 poin
         : { result: WILLIAMS_RESULT },
     );
 
-    render(<MLPage />);
+    await renderAtStage("Select Dataset");
     // stage 1: select the dataset (the registry row click)
     const rows = await screen.findAllByText("adwilliams-fixture.csv");
     await userEvent.click(rows[0]!);
@@ -416,11 +416,14 @@ describe("the AD stage's query-distance and Williams scatters (part23 §5.3 poin
       expect(datasetsMocks.view).toHaveBeenCalled();
     });
     // the trained registry row click selects the regression model
+    // (the Compare stage's trained table)
+    await gotoStage("Compare");
     const trainedRows = await screen.findAllByText("mdl-adw1");
     await userEvent.click(trainedRows[0]!);
     await waitFor(() => {
       expect(mlMocks.trainedView).toHaveBeenCalledWith("mdl-adw1");
     });
+    await gotoStage("Applicability Domain");
 
     // assemble x_test through the bounded column bridge
     await userEvent.click(
@@ -526,17 +529,19 @@ describe("the AD stage's query-distance and Williams scatters (part23 §5.3 poin
         : { result: WILLIAMS_RESULT },
     );
 
-    render(<MLPage />);
+    await renderAtStage("Select Dataset");
     const rows = await screen.findAllByText("adwilliams-fixture.csv");
     await userEvent.click(rows[0]!);
     await waitFor(() => {
       expect(datasetsMocks.view).toHaveBeenCalled();
     });
+    await gotoStage("Compare");
     const trainedRows = await screen.findAllByText("mdl-adw1");
     await userEvent.click(trainedRows[0]!);
     await waitFor(() => {
       expect(mlMocks.trainedView).toHaveBeenCalledWith("mdl-adw1");
     });
+    await gotoStage("Applicability Domain");
     // assemble x_test so the query extrapolation view rides real rows
     await userEvent.click(
       screen.getByRole("button", { name: "Assemble x_test" }),

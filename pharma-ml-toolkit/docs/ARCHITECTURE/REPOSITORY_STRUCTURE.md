@@ -54,7 +54,10 @@ companion deliverable; this document is the navigation layer.
     │                           # header search wiring, the heading subtitles; the
     │                           # per-workspace shell migrations — PK/PD the pilot,
     │                           # Bacteriology & AMR at r444 with the registry trued to
-    │                           # the shipped page + the overviewExtra domain slot);
+    │                           # the shipped page + the overviewExtra domain slot;
+    │                           # Machine Learning at r446, the 29-stage registry truing
+    │                           # (the specialist + annex lanes the r442 draft missed)
+    │                           # + the five probe-test carries);
     │                           # the component-test lane lives in src/**/__tests__)
     ├── src-tauri/              # the Rust host (backend_manager.rs = the sidecar supervisor
     │                           # with the D-11 job object + D-12 restart; commands.rs = the

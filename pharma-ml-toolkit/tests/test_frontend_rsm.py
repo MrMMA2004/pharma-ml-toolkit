@@ -28,9 +28,12 @@ drifts:
   parsers + the export lane exist in ``services/ml/client.ts``;
 * the workspace integration: the Experimental Design & Response
   Surface section rides the EXISTING Machine Learning workspace
-  (stage index 21, the Export stage renumbered 22 — no tenth
-  workspace, the mandate's own rule), and its contour visualisations
-  stay in the Machine Learning workspace, NOT the Visualization one;
+  (rail position 21 in the page's ML_STAGES registry, the Export
+  stage at 22 — no tenth workspace, the mandate's own rule; the r446
+  WorkflowShell migration carried the pin from the retired
+  StageHeader indices to the registry order), and its contour
+  visualisations stay in the Machine Learning workspace, NOT the
+  Visualization one;
 * the client-side gates: the factor validation + the goal validation
   fire BEFORE any request;
 * the honest renders: the coded AND actual run table, the
@@ -279,17 +282,40 @@ def test_the_typed_client_carries_the_eight_methods() -> None:
 # the workspace integration (no tenth workspace)
 
 
+def _ml_stage_ids(page: str) -> list[str]:
+    """The page's own ML_STAGES registry, ids in rail order (the r446
+    shell migration: the numbered StageHeader chrome is gone, the rail
+    derives from this array — so the stage-position pins carry here)."""
+    start = page.index("const ML_STAGES")
+    end = page.index("];", start)
+    return re.findall(r'id:\s*"([^"]+)",', page[start:end])
+
+
 def test_the_section_rides_the_existing_ml_workspace() -> None:
     page = _read(MLPAGE)
-    assert 'title="Experimental Design & Response Surface"' in page
+    # part27 Phase 5 (r446): the section rides the shared WorkflowShell —
+    # the stage rail derives from the page's own ML_STAGES registry, so
+    # the position pins carry to the registry order (1-based rail
+    # position N == 0-based index N-1) + the stage-gated conditional.
+    ids = _ml_stage_ids(page)
+    assert "experimental-design" in ids, (
+        "the RSM lane must stay inside the Machine Learning workspace"
+    )
     # stage 21 inside the SAME workspace, Export renumbered 22
+    assert ids.index("experimental-design") == 20, (
+        "the section must hold rail position 21"
+    )
+    assert ids.index("export") == 21, "the Export stage must hold position 22"
+    # the shipped label rides the registry entry
     m = re.search(
-        r'index=\{21\}\s*\n\s*title="Experimental Design & Response Surface"',
+        r'id:\s*"experimental-design",\s*\n\s*label:\s*"Experimental Design '
+        r'& Response Surface"',
         page,
     )
-    assert m is not None, "the section must hold stage index 21"
-    m = re.search(r'index=\{22\}\s*\n\s*title="Export"', page)
-    assert m is not None, "the Export stage must renumber to 22"
+    assert m is not None, "the section must carry its shipped label"
+    # the section itself stays stage-gated in the page (the lane's own
+    # content, verbatim, behind the shell's nav)
+    assert '{stage === "experimental-design" && (' in page
     # the mandate's own vocabulary rides the section prose
     assert "part17 §6 (R1) lane" in page or "part17 §6, the R1 lane" in page
 
