@@ -1,8 +1,8 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { renderAtStage } from "./dockStageNav";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { DockingPage } from "@/features/docking/DockingPage";
 
 // The full DockingPage mount is the heaviest lane in the suite (4,000+
 // lines, a dozen mocked services); under full-suite worker contention
@@ -252,7 +252,7 @@ beforeEach(() => {
 
 describe("part23 §5.2/§5.3 — the Docking inline result charts", () => {
   it("renders the parsed poses' affinity profile as a real bar chart beside the table", async () => {
-    render(<DockingPage />);
+    await renderAtStage("Inspect Poses");
 
     await screen.findByRole("button", { name: /Plot energy distribution/ });
     dockingMocks.parseVina.mockResolvedValue(structuredClone(POSES));
@@ -302,7 +302,7 @@ describe("part23 §5.2/§5.3 — the Docking inline result charts", () => {
   });
 
   it("states the honest note when no pose carries a finite affinity", async () => {
-    render(<DockingPage />);
+    await renderAtStage("Inspect Poses");
 
     await screen.findByRole("button", { name: /Plot energy distribution/ });
     dockingMocks.parseVina.mockResolvedValue({
@@ -331,7 +331,7 @@ describe("part23 §5.2/§5.3 — the Docking inline result charts", () => {
   });
 
   it("renders the PLIF matrix as a real heatmap with the cell-click detail", async () => {
-    render(<DockingPage />);
+    await renderAtStage("Analyze Interactions");
 
     await screen.findByRole("button", { name: /Plot contact map/ });
     // the sample CSVs ride the default state; parse both atom lists
@@ -395,7 +395,7 @@ describe("part23 §5.2/§5.3 — the Docking inline result charts", () => {
   });
 
   it("states the honest note when the contacts answer carries no PLIF rows", async () => {
-    render(<DockingPage />);
+    await renderAtStage("Analyze Interactions");
 
     await screen.findByRole("button", { name: /Plot contact map/ });
     await userEvent.click(

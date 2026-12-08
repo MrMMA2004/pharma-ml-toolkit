@@ -1,20 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowDownToLine,
-  Boxes,
   Crosshair,
-  Cpu,
-  Dna,
-  FileSearch,
   FileUp,
-  LineChart,
-  Network,
-  Pill,
-  Play,
-  Target,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DemoDataSection } from "@/components/demo/DemoDataSection";
+import {
+  WorkflowShell,
+  type WorkflowStageDef,
+} from "@/components/workflow/WorkflowShell";
 import { SuggestedValueInput } from "@/components/inputs/SuggestedValueInput";
 import {
   Card,
@@ -532,35 +527,6 @@ function JobRunCard({
   );
 }
 
-/** A numbered workflow stage header (§11.5's fixed order). */
-function StageHeader({
-  index,
-  title,
-  hint,
-  icon,
-  children,
-}: {
-  index: number;
-  title: string;
-  hint: string;
-  icon?: React.ReactNode;
-  children: React.ReactNode;
-}) {
-  return (
-    <section className="mt-8">
-      <div className="flex items-center gap-2">
-        <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[var(--color-muted)] text-xs font-semibold text-[var(--color-muted-foreground)]">
-          {index}
-        </span>
-        <h2 className="text-lg font-semibold text-[var(--color-foreground)]">{title}</h2>
-        {icon ?? null}
-        <span className="text-xs text-[var(--color-muted-foreground)]">{hint}</span>
-      </div>
-      <div className="mt-3">{children}</div>
-    </section>
-  );
-}
-
 /** One table cell's honest rendering (§17.3: type-aware, bounded). */
 function formatValue(value: unknown): string {
   if (value === null || value === undefined) {
@@ -1005,7 +971,116 @@ function PlifHeatmapFigure({
   );
 }
 
-export function DockingPage() {
+/** part27 Phase 5 (r450) — the Docking page's stage registry,
+ *  mirroring the definitions.ts block verbatim: the ten §11.5 stages
+ *  in the shipped order (the r442 draft registry forked from the page
+ *  on seven labels and missed the Visualize stage entirely — nine
+ *  stages against the ten the page ships; the registry now carries
+ *  the page's own rail). */
+const DOCKING_STAGES: readonly WorkflowStageDef[] = [
+  {
+    id: "ligands",
+    label: "Select Ligands",
+    description:
+      "Paste one SMILES per row — parsed to the deduplicated list the dock lane docks.",
+  },
+  {
+    id: "prepare",
+    label: "Prepare Ligands",
+    description:
+      "The REAL RDKit ETKDG embedding + Meeko typing — a registered, digest-verified artifact.",
+  },
+  {
+    id: "receptor",
+    label: "Prepare Receptor",
+    description:
+      "The REAL prepare_protein audit + the cleaned receptor artifact.",
+  },
+  {
+    id: "binding-site-grid",
+    label: "Define Binding Site/Grid",
+    description: "A manual center/size box or a REAL DOCKSTRING target box.",
+  },
+  {
+    id: "engine",
+    label: "Configure Engine",
+    description:
+      "The route's own honest catalog + the DOCKSTRING benchmark objectives.",
+  },
+  {
+    id: "dock",
+    label: "Run Docking",
+    description:
+      "The REAL dock_smiles_array — job mode by default, REST-authoritative.",
+  },
+  {
+    id: "poses",
+    label: "Inspect Poses",
+    description:
+      "The REAL parsers over pasted engine logs — vina table + AutoDock4 DLG.",
+  },
+  {
+    id: "interactions",
+    label: "Analyze Interactions",
+    description:
+      "Contacts + PLIF, symmetry-aware pose RMSD, ligand efficiency, consensus.",
+  },
+  {
+    id: "visualize",
+    label: "Visualize",
+    description:
+      "The parsed poses' REAL affinity profile — a bar chart per mode.",
+  },
+  {
+    id: "export",
+    label: "Export",
+    description:
+      "The pose/dock rows through the rows-based table lane, digest-verified.",
+  },
+];
+
+type DockStageId = "overview" | (typeof DOCKING_STAGES)[number]["id"];
+
+/** The global search's exact-section request (part27 Phase 5,
+ *  r443; extended to this workspace at r450): { stageId, nonce }
+ *  or null — the App forwards the routing pair for the
+ *  shell-migrated workflows and the page consumes it once. */
+export interface DockStageRequest {
+  readonly stageId: string | null;
+  readonly nonce: number;
+}
+
+export interface DockingPageProps {
+  /** The pending search request (null when none is pending). */
+  readonly stageRequest?: DockStageRequest | null;
+  /** Called exactly once per consumed request, so App can clear it. */
+  readonly onStageRequestConsumed?: () => void;
+}
+
+export function DockingPage({  stageRequest = null,
+  onStageRequestConsumed,
+}: DockingPageProps) {
+  // part27 Phase 5 (r450) — the shell stage state: "overview" is the
+  // shell's own first stage; the ten §11.5 lanes follow in rail order.
+  const [stage, setStage] = useState<DockStageId>("overview");
+
+  // part27 Phase 5 (r450) — the global subsection search's
+  // exact-section routing: consume the pending request once (the
+  // nonce lets repeated requests to the same stage re-fire), and
+  // only honor stage ids the shipped registry actually contains —
+  // an unknown id degrades to the Overview, never a silent
+  // wrong-section jump.
+  useEffect(() => {
+    if (stageRequest === null) {
+      return;
+    }
+    const requested = stageRequest.stageId;
+    const known =
+      requested !== null && DOCKING_STAGES.some((s) => s.id === requested);
+    setStage(known ? (requested as DockStageId) : "overview");
+    onStageRequestConsumed?.();
+  }, [stageRequest]);
+
   // stage 1 — the ligand list
   const [ligandText, setLigandText] = useState<string>(
     "CCO\nCCN\nCC(=O)O\nc1ccccc1C\nCCO",
@@ -2505,47 +2580,49 @@ export function DockingPage() {
       : null;
 
   return (
-    <div className="mx-auto max-w-screen-2xl px-4 pb-16 pt-6 sm:px-6 lg:px-8">
-      {/* §6.2 — the page lane spans to the wide canvas cap (1536px):
-          the old max-w-7xl centered column starved the stage grid at
-          1440p+. The padding is fluid with the app shell (px-4 →
-          sm:px-6 → lg:px-8) so the widened canvas never crowds the
-          viewport edge; the inner two-column lanes keep their own
-          responsive grids unchanged. */}
-      <h1 className="text-xl font-semibold text-[var(--color-foreground)]">
-        Molecular Docking
-      </h1>
-      <p className="mt-1 text-sm text-[var(--color-muted-foreground)]">
-        The §11.5 workflow on the REAL backend: ligand and receptor
-        preparation with registered artifacts, a DOCKSTRING-or-manual
-        binding box, the honest engine catalog, docking as a managed
-        job, pasted-log pose inspection, contacts + PLIF + RMSD +
-        scoring analysis, and digest-verified figure/table exports.
-      </p>
+    <WorkflowShell
+      workflowId="molecular-docking"
+      title="Molecular Docking"
+      purpose="Select Ligands → Prepare Ligands → Prepare Receptor → Define Binding Site/Grid → Configure Engine → Run Docking → Inspect Poses → Analyze Interactions → Visualize → Export."
+      boundaryNotice="Research hypothesis ranking only — docking scores are engine-specific rankings, not binding free energies: compare poses within one engine's run, validate top hypotheses experimentally, and never use these outputs for clinical or regulatory decisions."
+      stages={DOCKING_STAGES}
+      activeStage={stage}
+      onStageChange={(id) => setStage(id as DockStageId)}
+      overviewExtra={
+        <div className="space-y-4">
+          {/* part16 §8 (Phase 5): the workspace's demo-data entry point —
+              a library load fills stage one's ligand list; a DLG load
+              fills the pasted-log parse textarea verbatim */}
+          <DemoDataSection
+            workflow="molecular-docking"
+            onLibraryLoaded={(payload) => {
+              setLigandText(payload.smiles.join("\n"));
+            }}
+            onTextLoaded={(payload) => {
+              if (payload.file_type === "dlg") {
+                setDlgText(payload.content);
+              }
+            }}
+          />
+          {/* the §11.5 orientation lane — the page's own honesty
+              statement, verbatim from the pre-migration header (the
+              shell owns the h1 + purpose; this statement stays
+              caller-owned) */}
+          <div className="max-w-3xl">
+            <p className="mt-1 text-sm leading-relaxed text-[var(--color-muted-foreground)]">
+              The §11.5 workflow on the REAL backend: ligand and receptor
+              preparation with registered artifacts, a DOCKSTRING-or-manual
+              binding box, the honest engine catalog, docking as a managed
+              job, pasted-log pose inspection, contacts + PLIF + RMSD +
+              scoring analysis, and digest-verified figure/table exports.
+            </p>
+          </div>
+        </div>
+      }
+    >
 
-      <div className="mt-6">
-        {/* part16 §8 (Phase 5): the workspace's demo-data entry point —
-            a library load fills stage one's ligand list; a DLG load
-            fills the pasted-log parse textarea verbatim */}
-        <DemoDataSection
-          workflow="molecular-docking"
-          onLibraryLoaded={(payload) => {
-            setLigandText(payload.smiles.join("\n"));
-          }}
-          onTextLoaded={(payload) => {
-            if (payload.file_type === "dlg") {
-              setDlgText(payload.content);
-            }
-          }}
-        />
-      </div>
-
-      <StageHeader
-        index={1}
-        title="Select Ligands"
-        hint="paste one SMILES per row — parsed to the deduplicated list the dock lane docks"
-        icon={<Pill aria-hidden className="h-4 w-4" />}
-      >
+      {stage === "ligands" && (
+        <>
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Ligand list</CardTitle>
@@ -2578,14 +2655,11 @@ export function DockingPage() {
             </p>
           </CardContent>
         </Card>
-      </StageHeader>
+        </>
+      )}
 
-      <StageHeader
-        index={2}
-        title="Prepare Ligands"
-        hint="the REAL RDKit ETKDG embedding + Meeko typing — a registered, digest-verified artifact"
-        icon={<Boxes aria-hidden className="h-4 w-4" />}
-      >
+      {stage === "prepare" && (
+        <>
         {ligandError !== null ? <ErrorBanner message={ligandError} /> : null}
         <div className="grid gap-4 lg:grid-cols-2">
           <Card>
@@ -2700,14 +2774,11 @@ export function DockingPage() {
             </Card>
           )}
         </div>
-      </StageHeader>
+        </>
+      )}
 
-      <StageHeader
-        index={3}
-        title="Prepare Receptor"
-        hint="the REAL prepare_protein audit + the cleaned receptor artifact"
-        icon={<Dna aria-hidden className="h-4 w-4" />}
-      >
+      {stage === "receptor" && (
+        <>
         {receptorError !== null ? <ErrorBanner message={receptorError} /> : null}
         {/* part23 §3.1 — the real file import lane: an ADDITION to the
             paste lanes below (manual file import AND the demo dataset
@@ -3024,14 +3095,11 @@ export function DockingPage() {
             </Card>
           )}
         </div>
-      </StageHeader>
+        </>
+      )}
 
-      <StageHeader
-        index={4}
-        title="Define Binding Site/Grid"
-        hint="a manual center/size box or a REAL DOCKSTRING target box"
-        icon={<Target aria-hidden className="h-4 w-4" />}
-      >
+      {stage === "binding-site-grid" && (
+        <>
         {targetViewError !== null ? <ErrorBanner message={targetViewError} /> : null}
         <div className="grid gap-4 lg:grid-cols-2">
           <Card>
@@ -3635,14 +3703,11 @@ export function DockingPage() {
           }}
           spacing={gridSpacing}
         />
-      </StageHeader>
+        </>
+      )}
 
-      <StageHeader
-        index={5}
-        title="Configure Engine"
-        hint="the route's own honest catalog + the DOCKSTRING benchmark objectives"
-        icon={<Cpu aria-hidden className="h-4 w-4" />}
-      >
+      {stage === "engine" && (
+        <>
         {enginesError !== null ? <ErrorBanner message={enginesError} /> : null}
         <div className="mt-1 overflow-hidden rounded-lg border border-[var(--color-border)]">
           <div className="max-h-64 overflow-auto">
@@ -3812,14 +3877,11 @@ export function DockingPage() {
             </CardContent>
           </Card>
         </div>
-      </StageHeader>
+        </>
+      )}
 
-      <StageHeader
-        index={6}
-        title="Run Docking"
-        hint="the REAL dock_smiles_array — job mode by default, REST-authoritative"
-        icon={<Play aria-hidden className="h-4 w-4" />}
-      >
+      {stage === "dock" && (
+        <>
         {dockError !== null ? <ErrorBanner message={dockError} /> : null}
         {noEngineLaunchable ? (
           <div
@@ -4296,14 +4358,11 @@ export function DockingPage() {
             ) : null}
           </CardContent>
         </Card>
-      </StageHeader>
+        </>
+      )}
 
-      <StageHeader
-        index={7}
-        title="Inspect Poses"
-        hint="the REAL parsers over pasted engine logs — vina table + AutoDock4 DLG"
-        icon={<FileSearch aria-hidden className="h-4 w-4" />}
-      >
+      {stage === "poses" && (
+        <>
         <div className="grid gap-4 lg:grid-cols-2">
           <Card>
             <CardHeader>
@@ -4648,14 +4707,11 @@ export function DockingPage() {
             </CardContent>
           </Card>
         </div>
-      </StageHeader>
+        </>
+      )}
 
-      <StageHeader
-        index={8}
-        title="Analyze Interactions"
-        hint="contacts + PLIF, symmetry-aware pose RMSD, ligand efficiency, consensus"
-        icon={<Network aria-hidden className="h-4 w-4" />}
-      >
+      {stage === "interactions" && (
+        <>
         <div className="grid gap-4 lg:grid-cols-2">
           <Card>
             <CardHeader>
@@ -5211,14 +5267,11 @@ export function DockingPage() {
             </CardContent>
           </Card>
         </div>
-      </StageHeader>
+        </>
+      )}
 
-      <StageHeader
-        index={9}
-        title="Visualize"
-        hint="the parsed poses' REAL affinity profile — a bar chart per mode"
-        icon={<LineChart aria-hidden className="h-4 w-4" />}
-      >
+      {stage === "visualize" && (
+        <>
         {figureError !== null ? <ErrorBanner message={figureError} /> : null}
         <div className="flex flex-wrap items-end gap-3">
           <label className="flex flex-col gap-1 text-xs">
@@ -5348,14 +5401,11 @@ export function DockingPage() {
             )}
           </div>
         </div>
-      </StageHeader>
+        </>
+      )}
 
-      <StageHeader
-        index={10}
-        title="Export"
-        hint="the pose/dock rows through the rows-based table lane, digest-verified"
-        icon={<ArrowDownToLine aria-hidden className="h-4 w-4" />}
-      >
+      {stage === "export" && (
+        <>
         {exportError !== null ? <ErrorBanner message={exportError} /> : null}
         <div className="flex flex-wrap items-end gap-3">
           <label className="flex flex-col gap-1 text-xs">
@@ -5440,11 +5490,12 @@ export function DockingPage() {
             with digest verification.
           </p>
         )}
-      </StageHeader>
       {/* part25 Phase 8 — the workflow's own artifacts under the
           workflow (the ownership rule: this card, not the generic
           Visualization, owns the docking-tagged outputs) */}
       <WorkflowArtifactsCard workflow="docking" title="Docking workflow artifacts" />
-    </div>
+        </>
+      )}
+    </WorkflowShell>
   );
 }

@@ -1,8 +1,8 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { gotoStage, renderAtStage } from "./dockStageNav";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { DockingPage } from "@/features/docking/DockingPage";
 
 /**
  * part23 §3.1 — the real structure file import lane of the Docking
@@ -175,7 +175,7 @@ beforeEach(() => {
 
 describe("the part23 §3.1 structure import lane of the Docking workspace", () => {
   it("renders both drop zones with the Import button disabled until a file is staged", async () => {
-    render(<DockingPage />);
+    await renderAtStage("Prepare Receptor");
 
     expect(
       await screen.findByLabelText(
@@ -197,7 +197,7 @@ describe("the part23 §3.1 structure import lane of the Docking workspace", () =
   it("a staged receptor file fires the import and fills the paste lane + preview state", async () => {
     const user = userEvent.setup();
     dockingMocks.importStructures.mockResolvedValue(RECEPTOR_IMPORT_ANSWER);
-    render(<DockingPage />);
+    await renderAtStage("Prepare Receptor");
 
     const input = (await screen.findByLabelText(
       "receptor structure file",
@@ -246,7 +246,7 @@ describe("the part23 §3.1 structure import lane of the Docking workspace", () =
   it("a staged ligand file appends the parsed SMILES and surfaces the rejected rows", async () => {
     const user = userEvent.setup();
     dockingMocks.importStructures.mockResolvedValue(LIGAND_IMPORT_ANSWER);
-    render(<DockingPage />);
+    await renderAtStage("Prepare Receptor");
 
     const input = (await screen.findByLabelText(
       "ligand structures file",
@@ -278,9 +278,13 @@ describe("the part23 §3.1 structure import lane of the Docking workspace", () =
     ).toBeInTheDocument();
     // the canonical SMILES appended to the stage-one list: the page's
     // own badges state the dedup (5 rows before + 2 new = 7 rows,
-    // 4 unique before + 1 new = 5 unique)
+    // 4 unique before + 1 new = 5 unique) — the r450 carry walk: the
+    // ligand list rides the Select Ligands stage (stage 1), so the
+    // badge pin walks there and back for the reject list (stage 3)
+    await gotoStage("Select Ligands");
     expect(screen.getByText("7 rows")).toBeInTheDocument();
     expect(screen.getByText("5 unique")).toBeInTheDocument();
+    await gotoStage("Prepare Receptor");
     // the bounded expandable reject list carries the row it serves
     const toggle = screen.getByRole("button", {
       name: /Show the 1 rejected row/,
@@ -298,7 +302,7 @@ describe("the part23 §3.1 structure import lane of the Docking workspace", () =
     // dialog; a real drop (the zone's other lane) bypasses it, which is
     // exactly what the client-side suffix check guards
     const user = userEvent.setup({ applyAccept: false });
-    render(<DockingPage />);
+    await renderAtStage("Prepare Receptor");
 
     const input = (await screen.findByLabelText(
       "receptor structure file",

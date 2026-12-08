@@ -119,11 +119,14 @@ describe("the WorkflowDefinition registry (Phase 5)", () => {
       expect(stage, `${workflowId}/${stageId}`).toBeDefined();
       return stage!.label;
     };
-    // the six retired bare labels, each now naming the task
+    // the six retired bare labels, each now naming the task (the
+    // docking engine pin trued at r450: the shipped page's own
+    // "Configure Engine" label is the authority, per the r448
+    // fork-truing discipline)
     expect(labelOf("pkpd", "inspect")).toBe("Non-Compartmental Analysis");
     expect(labelOf("molecular-dynamics", "execute")).toBe("Run Selected Analysis");
     expect(labelOf("visualization", "choose-visualization")).toBe("Choose Visualization");
-    expect(labelOf("molecular-docking", "engine")).toBe("Select Engine");
+    expect(labelOf("molecular-docking", "engine")).toBe("Configure Engine");
     expect(labelOf("molecular-docking", "prepare")).toBe("Prepare Ligands");
     expect(labelOf("deep-learning", "configure-training")).toBe("Configure Training");
   });
@@ -389,6 +392,34 @@ describe("the WorkflowDefinition registry (Phase 5)", () => {
       "export:Export",
       "selfies-robustness:SELFIES robustness — validity under corruption",
       "feature-generative:Feature-space GAN & diffusion — the generative model lanes",
+    ]);
+  });
+
+  it("keeps the Molecular Docking stage registry identical to the shipped page's ids and labels (r450)", () => {
+    // the sixth shell migration. The r442 draft registry had forked
+    // from the shipped page on labels (Ligands vs the page's Select
+    // Ligands, Receptor vs Prepare Receptor, Binding Site/Grid vs
+    // Define Binding Site/Grid, Select Engine vs Configure Engine,
+    // Dock vs Run Docking, Poses vs Inspect Poses, Interactions vs
+    // Analyze Interactions) and missed the Visualize stage entirely —
+    // nine stages against the ten the page actually ships. r450 trued
+    // the registry to the live carrier; this pin keeps the two sides
+    // from forking.
+    expect(
+      getWorkflowDefinition("molecular-docking").stages.map(
+        (s) => `${s.id}:${s.label}`,
+      ),
+    ).toEqual([
+      "ligands:Select Ligands",
+      "prepare:Prepare Ligands",
+      "receptor:Prepare Receptor",
+      "binding-site-grid:Define Binding Site/Grid",
+      "engine:Configure Engine",
+      "dock:Run Docking",
+      "poses:Inspect Poses",
+      "interactions:Analyze Interactions",
+      "visualize:Visualize",
+      "export:Export",
     ]);
   });
 });

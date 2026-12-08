@@ -40,7 +40,8 @@ frontend drifts:
   backend's own 5000-row cap mirrored client-side;
 * the workspace registry flip (molecular-docking ``shell`` →
   ``workflow``) + the App wiring + the unchanged §10.1 order;
-* the §11.5 stage order (the page's StageHeader sequence) and the
+* the §11.5 stage order (the page's DOCKING_STAGES registry in rail
+  order since the r450 shell migration) and the
   honesty blocks (the engine boundary rendered from the endpoint's
   own ``boundary_note`` — never a hardcoded client guess, the
   no-fake-results discipline, the native-cancel note, the job/sync
@@ -783,10 +784,33 @@ def test_workspace_flipped_to_workflow() -> None:
 
 
 def test_stage_order_matches_the_spec_chain() -> None:
-    """The page's StageHeader sequence = §11.5's fixed workflow order."""
+    """The page's stage registry = §11.5's fixed workflow order.
+
+    r450 — the sixth shell migration: the page rides the shared
+    WorkflowShell and the old per-section StageHeader headings are
+    gone (the shell owns the stage headings now), so the pin carries
+    to the DOCKING_STAGES registry labels in rail order — a STRONGER
+    pin: it covers the ten §11.5 stages including the Visualize lane
+    the r442 draft registry missed entirely.
+    """
     page = _read(FEATURES / "docking" / "DockingPage.tsx")
-    titles = re.findall(r'<StageHeader\b[^>]*?title="([^"]+)"', page, re.DOTALL)
-    expected = [
+    start = page.index("const DOCKING_STAGES")
+    end = page.index("];", start)
+    ids = re.findall(r'id:\s*"([a-z-]+)"', page[start:end])
+    labels = re.findall(r'label:\s*"([^"]+)"', page[start:end])
+    assert ids == [
+        "ligands",
+        "prepare",
+        "receptor",
+        "binding-site-grid",
+        "engine",
+        "dock",
+        "poses",
+        "interactions",
+        "visualize",
+        "export",
+    ], f"the stage ids drifted (got {ids})"
+    assert labels == [
         "Select Ligands",
         "Prepare Ligands",
         "Prepare Receptor",
@@ -797,11 +821,7 @@ def test_stage_order_matches_the_spec_chain() -> None:
         "Analyze Interactions",
         "Visualize",
         "Export",
-    ]
-    assert titles == expected, (
-        "the §11.5 stage order drifted "
-        f"(got {titles}, expected {expected})"
-    )
+    ], f"the §11.5 stage labels drifted (got {labels})"
 
 
 def test_honesty_blocks_present() -> None:

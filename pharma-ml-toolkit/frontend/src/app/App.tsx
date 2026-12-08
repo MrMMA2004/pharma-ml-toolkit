@@ -76,7 +76,8 @@ export function App() {
       id === "machine-learning" ||
       id === "bacteriology-amr" ||
       id === "deep-learning" ||
-      id === "generative-ai"
+      id === "generative-ai" ||
+      id === "molecular-docking"
     ) {
       stageRequestNonce.current += 1;
       setStageRequest({ stageId, nonce: stageRequestNonce.current });
@@ -143,7 +144,10 @@ export function App() {
               onStageRequestConsumed={consumeStageRequest}
             />
           ) : entry.id === "molecular-docking" ? (
-            <DockingPage />
+            <DockingPage
+              stageRequest={stageRequest}
+              onStageRequestConsumed={consumeStageRequest}
+            />
           ) : entry.id === "pkpd" ? (
             <PKPDPage
               stageRequest={stageRequest}

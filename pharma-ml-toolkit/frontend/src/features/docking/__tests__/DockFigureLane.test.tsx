@@ -1,8 +1,8 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { gotoStage, renderAtStage } from "./dockStageNav";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { DockingPage } from "@/features/docking/DockingPage";
 
 /**
  * DOCK-4 (the roadmap's row 27) — the docking figure families as
@@ -122,7 +122,7 @@ beforeEach(() => {
 
 describe("the DOCK-4 figure lane of the Docking workspace", () => {
   it("renders the plot button disabled until a Vina log parses", async () => {
-    render(<DockingPage />);
+    await renderAtStage("Inspect Poses");
 
     const button = await screen.findByRole("button", {
       name: /Plot energy distribution/,
@@ -131,6 +131,10 @@ describe("the DOCK-4 figure lane of the Docking workspace", () => {
     expect(
       screen.getByLabelText("docking figures format"),
     ).toHaveValue("PNG");
+    // the r450 carry walk: the contact-map + PLIF buttons ride the
+    // Analyze Interactions stage (stage 8) — the disabled-state pin
+    // walks the rail exactly the way a user would
+    await gotoStage("Analyze Interactions");
     expect(
       screen.getByRole("button", { name: /Plot contact map/ }),
     ).toBeDisabled();
@@ -140,7 +144,7 @@ describe("the DOCK-4 figure lane of the Docking workspace", () => {
   });
 
   it("plots the energy distribution over the parsed poses (the scan adapter)", { timeout: 20000 }, async () => {
-    render(<DockingPage />);
+    await renderAtStage("Inspect Poses");
 
     await screen.findByRole("button", { name: /Plot energy distribution/ });
     dockingMocks.parseVina.mockResolvedValue(POSES);
@@ -193,7 +197,7 @@ describe("the DOCK-4 figure lane of the Docking workspace", () => {
   });
 
   it("fires the contact-map family over the parsed atom rows", { timeout: 20000 }, async () => {
-    render(<DockingPage />);
+    await renderAtStage("Analyze Interactions");
 
     await screen.findByRole("button", { name: /Plot contact map/ });
     // the sample CSVs ride the default state; parse both lists

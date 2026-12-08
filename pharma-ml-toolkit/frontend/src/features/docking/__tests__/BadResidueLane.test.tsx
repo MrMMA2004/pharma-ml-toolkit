@@ -1,8 +1,8 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { renderAtStage } from "./dockStageNav";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { DockingPage } from "@/features/docking/DockingPage";
 import { ApiError } from "@/services/api/client";
 
 /**
@@ -123,7 +123,7 @@ async function armPdbLane() {
 
 describe("the part25 Phase 5 bad-residue lane of the Docking workspace", () => {
   it("renders the opt-in checkbox OFF by default, disabled on pdbqt", async () => {
-    render(<DockingPage />);
+    await renderAtStage("Prepare Receptor");
 
     const box = await screen.findByLabelText(
       /auto-remove bad residues/i,
@@ -138,7 +138,7 @@ describe("the part25 Phase 5 bad-residue lane of the Docking workspace", () => {
   });
 
   it("submits allowBadRes false untouched and true when ticked", async () => {
-    render(<DockingPage />);
+    await renderAtStage("Prepare Receptor");
     await armPdbLane();
 
     dockingMocks.receptorPrepare.mockResolvedValue({
@@ -173,7 +173,7 @@ describe("the part25 Phase 5 bad-residue lane of the Docking workspace", () => {
   });
 
   it("renders the confirmation card on the near-site refusal; Confirm re-sends accepted", async () => {
-    render(<DockingPage />);
+    await renderAtStage("Prepare Receptor");
     await armPdbLane();
     await userEvent.click(screen.getByLabelText(/auto-remove bad residues/i));
 
@@ -216,7 +216,7 @@ describe("the part25 Phase 5 bad-residue lane of the Docking workspace", () => {
   });
 
   it("Cancel dismisses the confirmation without a second request", async () => {
-    render(<DockingPage />);
+    await renderAtStage("Prepare Receptor");
     await armPdbLane();
     await userEvent.click(screen.getByLabelText(/auto-remove bad residues/i));
 
@@ -249,7 +249,7 @@ describe("the part25 Phase 5 bad-residue lane of the Docking workspace", () => {
   });
 
   it("renders the removed-residue audit with atom counts and the near-site badge", async () => {
-    render(<DockingPage />);
+    await renderAtStage("Prepare Receptor");
     await armPdbLane();
     await userEvent.click(screen.getByLabelText(/auto-remove bad residues/i));
 

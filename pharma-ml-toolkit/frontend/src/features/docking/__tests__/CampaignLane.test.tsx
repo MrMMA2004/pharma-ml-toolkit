@@ -1,8 +1,8 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { renderAtStage } from "./dockStageNav";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { DockingPage } from "@/features/docking/DockingPage";
 
 /**
  * DOCK-2 (the roadmap's row 20) — the durable, resumable campaign
@@ -130,7 +130,7 @@ beforeEach(() => {
 
 describe("the DOCK-2 campaign lane of the Docking workspace", () => {
   it("renders the campaign card and arms the resume lane", async () => {
-    render(<DockingPage />);
+    await renderAtStage("Run Docking");
 
     // the campaign card renders in the Run Docking stage
     const card = await screen.findByTestId("campaign-card");
@@ -158,7 +158,7 @@ describe("the DOCK-2 campaign lane of the Docking workspace", () => {
   });
 
   it("refuses a non-filename-safe ligand name HERE (never fired)", async () => {
-    render(<DockingPage />);
+    await renderAtStage("Run Docking");
 
     await screen.findByTestId("campaign-card");
     // a ligand name with a path-traversal character: the paste
@@ -181,7 +181,7 @@ describe("the DOCK-2 campaign lane of the Docking workspace", () => {
   });
 
   it("runs the campaign and renders the resume census + the skipped rows", async () => {
-    render(<DockingPage />);
+    await renderAtStage("Run Docking");
 
     await screen.findByTestId("campaign-card");
     // the === name ===-marked blocks: three ligands

@@ -478,3 +478,49 @@ class TestWorkflowDefinitionCarrier:
                 assert "evolutionary_optimization" in algorithms
                 return
         raise AssertionError("generative-ai block not found")
+    def test_the_docking_stage_ids_match_the_shipped_registry(self) -> None:
+        # r450 — the sixth shell migration. The registry was trued to
+        # the shipped DockingPage at r450 (the r442 draft's nine stages
+        # forked from the page on labels — Ligands vs the page's Select
+        # Ligands, Receptor vs Prepare Receptor, Binding Site/Grid vs
+        # Define Binding Site/Grid, Select Engine vs Configure Engine,
+        # Dock vs Run Docking, Poses vs Inspect Poses, Interactions vs
+        # Analyze Interactions — and the Visualize stage lived
+        # unregistered); this Python twin of the vitest parity pin
+        # keeps the source contract honest even when the frontend
+        # suite is not running.
+        src = _defs_source()
+        for block in _definition_blocks(src):
+            if 'id: "molecular-docking"' in block:
+                stages = _extract_stage_calls(block)
+                ids = [sid for sid, _ in stages]
+                assert ids == [
+                    "ligands",
+                    "prepare",
+                    "receptor",
+                    "binding-site-grid",
+                    "engine",
+                    "dock",
+                    "poses",
+                    "interactions",
+                    "visualize",
+                    "export",
+                ]
+                labels = [label for _, label in stages]
+                assert labels == [
+                    "Select Ligands",
+                    "Prepare Ligands",
+                    "Prepare Receptor",
+                    "Define Binding Site/Grid",
+                    "Configure Engine",
+                    "Run Docking",
+                    "Inspect Poses",
+                    "Analyze Interactions",
+                    "Visualize",
+                    "Export",
+                ]
+                # the engine-trio claim survives the truing
+                algorithms = _extract_supported_algorithms(block)
+                assert sorted(algorithms) == ["autodock4", "autogrid4", "vina"]
+                return
+        raise AssertionError("molecular-docking block not found")

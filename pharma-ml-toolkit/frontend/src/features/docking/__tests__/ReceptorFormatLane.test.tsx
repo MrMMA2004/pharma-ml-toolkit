@@ -1,8 +1,8 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { renderAtStage } from "./dockStageNav";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { DockingPage } from "@/features/docking/DockingPage";
 
 /**
  * DOCK-3 (the roadmap's row 26) — the receptor format toggle as a
@@ -115,7 +115,7 @@ beforeEach(() => {
 
 describe("the DOCK-3 receptor format lane of the Docking workspace", () => {
   it("renders the format toggle with the passthrough default armed", async () => {
-    render(<DockingPage />);
+    await renderAtStage("Prepare Receptor");
 
     const toggle = await screen.findByLabelText("receptor format");
     expect(toggle).toBeInTheDocument();
@@ -132,7 +132,7 @@ describe("the DOCK-3 receptor format lane of the Docking workspace", () => {
   });
 
   it("submits format pdbqt on the untouched stage (the legacy lane)", async () => {
-    render(<DockingPage />);
+    await renderAtStage("Prepare Receptor");
 
     await screen.findByLabelText("receptor format");
     dockingMocks.receptorPrepare.mockResolvedValue({
@@ -171,7 +171,7 @@ describe("the DOCK-3 receptor format lane of the Docking workspace", () => {
   });
 
   it("switching to pdb submits the Meeko lane and renders mode meeko", async () => {
-    render(<DockingPage />);
+    await renderAtStage("Prepare Receptor");
 
     await screen.findByLabelText("receptor format");
     await userEvent.selectOptions(

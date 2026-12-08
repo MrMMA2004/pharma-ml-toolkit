@@ -67,11 +67,13 @@ describe("the global subsection search (Phase 5)", () => {
 
   it("finds the r443-reviewed headings by their task names (the renamed labels)", () => {
     // the six r443 renames — each stage is now reachable by the
-    // scientific task it performs, not the bare action word
+    // scientific task it performs, not the bare action word (the
+    // docking engine query trued at r450: the shipped page's own
+    // "Configure Engine" label is the authority)
     const renamed: ReadonlyArray<[string, string, string]> = [
       ["run selected analysis", "molecular-dynamics", "execute"],
       ["choose visualization", "visualization", "choose-visualization"],
-      ["select engine", "molecular-docking", "engine"],
+      ["configure engine", "molecular-docking", "engine"],
       ["prepare ligands", "molecular-docking", "prepare"],
       ["configure training", "deep-learning", "configure-training"],
       ["non-compartmental", "pkpd", "inspect"],

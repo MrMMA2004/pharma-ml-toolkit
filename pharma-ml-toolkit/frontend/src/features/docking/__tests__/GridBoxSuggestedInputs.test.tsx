@@ -1,8 +1,8 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { gotoStage, renderAtStage } from "./dockStageNav";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { DockingPage } from "@/features/docking/DockingPage";
 
 /**
  * part23 Stage D §6.3/§6.4 — the stage-four manual grid box's six
@@ -138,8 +138,10 @@ const CAMPAIGN_ACCEPT = {
 };
 
 async function renderDockingPage() {
-  render(<DockingPage />);
-  await screen.findByTestId("campaign-card");
+  // the r450 carry: the grid-box panel rides the Define Binding
+  // Site/Grid stage (the campaign card the old sentinel awaited lives
+  // on the Run Docking stage now)
+  await renderAtStage("Define Binding Site/Grid");
 }
 
 /** The shared component renders the unit chip inside the label (so the
@@ -151,6 +153,8 @@ const boxField = (label: string) =>
   screen.getByLabelText(new RegExp(`^${label}(?!:)`));
 
 async function runCampaign() {
+  // the r450 carry walk: the campaign lane rides the Run Docking stage
+  await gotoStage("Run Docking");
   await userEvent.type(
     screen.getByLabelText("the campaign ligand PDBQT blocks"),
     "=== lig1 ===\nROOT\nENDROOT\nTER\nEND",

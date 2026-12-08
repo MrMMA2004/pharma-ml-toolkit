@@ -1,8 +1,8 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { gotoStage, renderAtStage } from "./dockStageNav";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { DockingPage } from "@/features/docking/DockingPage";
 
 /**
  * R434 (part26 Phase 2 / R11) — the DockingPage lifecycle-guard
@@ -120,17 +120,23 @@ describe("the dock lane's lifecycle guard (R434 part26 R11)", () => {
     });
 
     const user = userEvent.setup();
-    render(<DockingPage />);
+    // the r450 multi-stage carry walk: the ligand list (stage 1), the
+    // receptor paste lane (stage 3), and the dock submit (stage 6) are
+    // separate shell stages now — the test walks the rail exactly the
+    // way a user does, the page-level state carrying between stages
+    await renderAtStage("Select Ligands");
 
     // fill the form: one ligand SMILES + a receptor block
     await user.type(
       screen.getByLabelText("the ligand SMILES list"),
       "CCO",
     );
+    await gotoStage("Prepare Receptor");
     await user.type(
       screen.getByLabelText("the pasted receptor text"),
       "ATOM      1  CA  ALA A   1      1.000  2.000  3.000",
     );
+    await gotoStage("Run Docking");
 
     const submit = screen.getByRole("button", { name: "Dock ligands" });
     expect(submit).toBeEnabled();

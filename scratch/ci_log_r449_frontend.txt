@@ -1,0 +1,990 @@
+﻿2026-12-08T12:36:02.7787352Z Current runner version: '2.338.2'
+2026-12-08T12:36:02.7824157Z ##[group]Runner Image Provisioner
+2026-12-08T12:36:02.7825487Z Hosted Compute Agent
+2026-12-08T12:36:02.7826637Z Version: 20261111.635
+2026-12-08T12:36:02.7827792Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-08T12:36:02.7829080Z Build Date: 2026-11-11T01:49:01Z
+2026-12-08T12:36:02.7830412Z Worker ID: {8970255d-35ed-4f72-9819-3af38e711f70}
+2026-12-08T12:36:02.7831893Z Region: centralus
+2026-12-08T12:36:02.7833157Z Cloud: Azure
+2026-12-08T12:36:02.7834075Z ##[endgroup]
+2026-12-08T12:36:02.7836351Z ##[group]Operating System
+2026-12-08T12:36:02.7837590Z Ubuntu
+2026-12-08T12:36:02.7838640Z 26.04.1
+2026-12-08T12:36:02.7839686Z LTS
+2026-12-08T12:36:02.7840645Z ##[endgroup]
+2026-12-08T12:36:02.7841896Z ##[group]Runner Image
+2026-12-08T12:36:02.7843101Z Image: ubuntu-26.04
+2026-12-08T12:36:02.7844052Z Version: 20261129.15.1
+2026-12-08T12:36:02.7847031Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-08T12:36:02.7849928Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+2026-12-08T12:36:02.7852014Z ##[endgroup]
+2026-12-08T12:36:02.7853920Z ##[group]GITHUB_TOKEN Permissions
+2026-12-08T12:36:02.7857348Z Contents: read
+2026-12-08T12:36:02.7858379Z Metadata: read
+2026-12-08T12:36:02.7859426Z ##[endgroup]
+2026-12-08T12:36:02.7862902Z Secret source: Actions
+2026-12-08T12:36:02.7864651Z Cache mode: write
+2026-12-08T12:36:02.7866269Z Prepare workflow directory
+2026-12-08T12:36:02.8352301Z Prepare all required actions
+2026-12-08T12:36:02.8464232Z Getting action download info
+2026-12-08T12:36:03.1094838Z Download action repository 'actions/checkout@v7' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+2026-12-08T12:36:03.2011556Z Download action repository 'actions/setup-node@v4' (SHA:49933ea5288caeca8642d1e84afbd3f7d6820020)
+2026-12-08T12:36:03.2706853Z Download action repository 'actions/setup-python@v7' (SHA:6d4fd22b20465ccc0f7354476588e8df7c9ca0e0)
+2026-12-08T12:36:03.4460716Z Complete job name: Studio frontend
+2026-12-08T12:36:03.5399294Z ##[group]Run actions/checkout@v7
+2026-12-08T12:36:03.5400225Z with:
+2026-12-08T12:36:03.5400711Z   repository: MrMMA2004/pharma-ml-toolkit
+2026-12-08T12:36:03.5404680Z   token: ***
+2026-12-08T12:36:03.5405123Z   ssh-strict: true
+2026-12-08T12:36:03.5405561Z   ssh-user: git
+2026-12-08T12:36:03.5406001Z   persist-credentials: true
+2026-12-08T12:36:03.5406489Z   clean: true
+2026-12-08T12:36:03.5406928Z   sparse-checkout-cone-mode: true
+2026-12-08T12:36:03.5407463Z   fetch-depth: 1
+2026-12-08T12:36:03.5407894Z   fetch-tags: false
+2026-12-08T12:36:03.5408336Z   show-progress: true
+2026-12-08T12:36:03.5408788Z   lfs: false
+2026-12-08T12:36:03.5409200Z   submodules: false
+2026-12-08T12:36:03.5409653Z   set-safe-directory: true
+2026-12-08T12:36:03.5410161Z   allow-unsafe-pr-checkout: false
+2026-12-08T12:36:03.5410956Z ##[endgroup]
+2026-12-08T12:36:03.8201024Z Syncing repository: MrMMA2004/pharma-ml-toolkit
+2026-12-08T12:36:03.8204844Z ##[group]Getting Git version info
+2026-12-08T12:36:03.8206568Z Working directory is '/home/runner/work/pharma-ml-toolkit/pharma-ml-toolkit'
+2026-12-08T12:36:03.8216866Z [command]/usr/bin/git version
+2026-12-08T12:36:03.8309607Z git version 2.56.1
+2026-12-08T12:36:03.8338939Z ##[endgroup]
+2026-12-08T12:36:03.8366385Z Temporarily overriding HOME='/home/runner/work/_temp/214c30f0-d4c8-44c6-b8f3-230f2174ab17' before making global git config changes
+2026-12-08T12:36:03.8369176Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-08T12:36:03.8371542Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/pharma-ml-toolkit/pharma-ml-toolkit
+2026-12-08T12:36:03.8472233Z Deleting the contents of '/home/runner/work/pharma-ml-toolkit/pharma-ml-toolkit'
+2026-12-08T12:36:03.8474392Z ##[group]Determining repository object format
+2026-12-08T12:36:03.8475691Z ##[endgroup]
+2026-12-08T12:36:03.8476679Z ##[group]Initializing the repository
+2026-12-08T12:36:03.8478317Z [command]/usr/bin/git init /home/runner/work/pharma-ml-toolkit/pharma-ml-toolkit
+2026-12-08T12:36:03.8615892Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-08T12:36:03.8617986Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-08T12:36:03.8619942Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-08T12:36:03.8621034Z hint: call:
+2026-12-08T12:36:03.8623300Z hint:
+2026-12-08T12:36:03.8625239Z hint: 	git config --global init.defaultBranch <name>
+2026-12-08T12:36:03.8626315Z hint:
+2026-12-08T12:36:03.8628002Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-08T12:36:03.8630188Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-08T12:36:03.8632268Z hint:
+2026-12-08T12:36:03.8633412Z hint: 	git branch -m <name>
+2026-12-08T12:36:03.8634792Z hint:
+2026-12-08T12:36:03.8636458Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-08T12:36:03.8639458Z Initialized empty Git repository in /home/runner/work/pharma-ml-toolkit/pharma-ml-toolkit/.git/
+2026-12-08T12:36:03.8664140Z [command]/usr/bin/git remote add origin https://github.com/MrMMA2004/pharma-ml-toolkit
+2026-12-08T12:36:03.8737289Z ##[endgroup]
+2026-12-08T12:36:03.8739509Z ##[group]Disabling automatic garbage collection
+2026-12-08T12:36:03.8741948Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-08T12:36:03.8833541Z ##[endgroup]
+2026-12-08T12:36:03.8835459Z ##[group]Setting up auth
+2026-12-08T12:36:03.8836754Z Removing SSH command configuration
+2026-12-08T12:36:03.8838611Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-08T12:36:03.8873714Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-08T12:36:03.9374277Z Removing HTTP extra header
+2026-12-08T12:36:03.9382075Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-08T12:36:03.9420134Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-08T12:36:03.9720336Z Removing includeIf entries pointing to credentials config files
+2026-12-08T12:36:03.9724324Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-08T12:36:03.9770830Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-08T12:36:04.0076672Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-077fb066-a48b-4f95-84c3-cccf25e1502d.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-08T12:36:04.0123866Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/pharma-ml-toolkit/pharma-ml-toolkit/.git.path /home/runner/work/_temp/git-credentials-077fb066-a48b-4f95-84c3-cccf25e1502d.config
+2026-12-08T12:36:04.0162224Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/pharma-ml-toolkit/pharma-ml-toolkit/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-077fb066-a48b-4f95-84c3-cccf25e1502d.config
+2026-12-08T12:36:04.0205055Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-077fb066-a48b-4f95-84c3-cccf25e1502d.config
+2026-12-08T12:36:04.0244058Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-077fb066-a48b-4f95-84c3-cccf25e1502d.config
+2026-12-08T12:36:04.0285596Z ##[endgroup]
+2026-12-08T12:36:04.0286516Z ##[group]Fetching the repository
+2026-12-08T12:36:04.0288163Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +243561fe855acdc422e40582ed034f6d8dd42679:refs/remotes/origin/main
+2026-12-08T12:36:11.9663187Z From https://github.com/MrMMA2004/pharma-ml-toolkit
+2026-12-08T12:36:11.9666901Z  * [new ref]         243561fe855acdc422e40582ed034f6d8dd42679 -> origin/main
+2026-12-08T12:36:11.9673805Z [command]/usr/bin/git branch --list --remote origin/main
+2026-12-08T12:36:11.9706291Z   origin/main
+2026-12-08T12:36:11.9715679Z [command]/usr/bin/git rev-parse refs/remotes/origin/main
+2026-12-08T12:36:11.9743864Z 243561fe855acdc422e40582ed034f6d8dd42679
+2026-12-08T12:36:11.9749213Z ##[endgroup]
+2026-12-08T12:36:11.9750526Z ##[group]Determining the checkout info
+2026-12-08T12:36:11.9752941Z ##[endgroup]
+2026-12-08T12:36:11.9755164Z [command]/usr/bin/git sparse-checkout disable
+2026-12-08T12:36:11.9815612Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-08T12:36:11.9854086Z ##[group]Checking out the ref
+2026-12-08T12:36:11.9859768Z [command]/usr/bin/git checkout --progress --force -B main refs/remotes/origin/main
+2026-12-08T12:36:13.0324983Z Updating files:  70% (3387/4818)
+2026-12-08T12:36:13.0409815Z Updating files:  71% (3421/4818)
+2026-12-08T12:36:13.0433400Z Updating files:  72% (3469/4818)
+2026-12-08T12:36:13.2205741Z Updating files:  73% (3518/4818)
+2026-12-08T12:36:13.2365267Z Updating files:  74% (3566/4818)
+2026-12-08T12:36:13.2393769Z Updating files:  75% (3614/4818)
+2026-12-08T12:36:13.2437629Z Updating files:  76% (3662/4818)
+2026-12-08T12:36:13.2496123Z Updating files:  77% (3710/4818)
+2026-12-08T12:36:13.2526975Z Updating files:  78% (3759/4818)
+2026-12-08T12:36:13.2572154Z Updating files:  79% (3807/4818)
+2026-12-08T12:36:13.2625319Z Updating files:  80% (3855/4818)
+2026-12-08T12:36:13.2674184Z Updating files:  81% (3903/4818)
+2026-12-08T12:36:13.2730037Z Updating files:  82% (3951/4818)
+2026-12-08T12:36:13.2789739Z Updating files:  83% (3999/4818)
+2026-12-08T12:36:13.2841070Z Updating files:  84% (4048/4818)
+2026-12-08T12:36:13.2900524Z Updating files:  85% (4096/4818)
+2026-12-08T12:36:13.2936387Z Updating files:  86% (4144/4818)
+2026-12-08T12:36:13.2980120Z Updating files:  87% (4192/4818)
+2026-12-08T12:36:13.3026990Z Updating files:  88% (4240/4818)
+2026-12-08T12:36:13.3059953Z Updating files:  89% (4289/4818)
+2026-12-08T12:36:13.3107620Z Updating files:  90% (4337/4818)
+2026-12-08T12:36:13.3163283Z Updating files:  91% (4385/4818)
+2026-12-08T12:36:13.3228897Z Updating files:  92% (4433/4818)
+2026-12-08T12:36:13.3266711Z Updating files:  93% (4481/4818)
+2026-12-08T12:36:13.3299148Z Updating files:  94% (4529/4818)
+2026-12-08T12:36:13.3344665Z Updating files:  95% (4578/4818)
+2026-12-08T12:36:13.3408199Z Updating files:  96% (4626/4818)
+2026-12-08T12:36:13.3437826Z Updating files:  97% (4674/4818)
+2026-12-08T12:36:13.3479630Z Updating files:  98% (4722/4818)
+2026-12-08T12:36:13.4307097Z Updating files:  99% (4770/4818)
+2026-12-08T12:36:13.4307845Z Updating files: 100% (4818/4818)
+2026-12-08T12:36:13.4308494Z Updating files: 100% (4818/4818), done.
+2026-12-08T12:36:13.4367596Z Switched to a new branch 'main'
+2026-12-08T12:36:13.4373784Z branch 'main' set up to track 'origin/main'.
+2026-12-08T12:36:13.4497018Z ##[endgroup]
+2026-12-08T12:36:13.4582849Z [command]/usr/bin/git log -1 --format=%H
+2026-12-08T12:36:13.4594028Z 243561fe855acdc422e40582ed034f6d8dd42679
+2026-12-08T12:36:13.4976467Z ##[group]Run actions/setup-node@v4
+2026-12-08T12:36:13.4976792Z with:
+2026-12-08T12:36:13.4976995Z   node-version: 22
+2026-12-08T12:36:13.4977205Z   cache: npm
+2026-12-08T12:36:13.4977536Z   cache-dependency-path: pharma-ml-toolkit/frontend/package-lock.json
+2026-12-08T12:36:13.4977928Z   always-auth: false
+2026-12-08T12:36:13.4978147Z   check-latest: false
+2026-12-08T12:36:13.4980703Z   token: ***
+2026-12-08T12:36:13.4980914Z ##[endgroup]
+2026-12-08T12:36:13.6587135Z (node:2429) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-08T12:36:13.6587867Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-08T12:36:13.6602334Z Found in cache @ /opt/hostedtoolcache/node/22.23.5/x64
+2026-12-08T12:36:13.6603772Z ##[group]Environment details
+2026-12-08T12:36:14.1384250Z node: v22.23.5
+2026-12-08T12:36:14.1384717Z npm: 10.9.9
+2026-12-08T12:36:14.1385044Z yarn: 1.22.22
+2026-12-08T12:36:14.1386178Z ##[endgroup]
+2026-12-08T12:36:14.1410056Z [command]/opt/hostedtoolcache/node/22.23.5/x64/bin/npm config get cache
+2026-12-08T12:36:14.2619018Z /home/runner/.npm
+2026-12-08T12:36:14.4812651Z Cache hit for: node-cache-Linux-x64-npm-183f953d83331977f9205d2d1c84102d53530c0d7152c94f3348b85f50c39746
+2026-12-08T12:36:14.4978748Z (node:2429) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-08T12:36:15.3446952Z Received 53034961 of 53034961 (100.0%), 73.5 MBs/sec
+2026-12-08T12:36:15.3448094Z Cache Size: ~51 MB (53034961 B)
+2026-12-08T12:36:15.3475545Z [command]/usr/bin/tar -xf /home/runner/work/_temp/882b0d11-f583-4ef6-b3d0-c9df350a6c9e/cache.tzst -P -C /home/runner/work/pharma-ml-toolkit/pharma-ml-toolkit --use-compress-program unzstd
+2026-12-08T12:36:15.4626306Z Cache restored successfully
+2026-12-08T12:36:15.4652778Z Cache restored from key: node-cache-Linux-x64-npm-183f953d83331977f9205d2d1c84102d53530c0d7152c94f3348b85f50c39746
+2026-12-08T12:36:15.4962227Z ##[group]Run actions/setup-python@v7
+2026-12-08T12:36:15.4962560Z with:
+2026-12-08T12:36:15.4962771Z   python-version: 3.12
+2026-12-08T12:36:15.4963014Z   cache: pip
+2026-12-08T12:36:15.4963645Z   cache-dependency-path: pharma-ml-toolkit/pyproject.toml
+pharma-ml-toolkit/requirements.txt
+
+2026-12-08T12:36:15.4964149Z   check-latest: false
+2026-12-08T12:36:15.4966578Z   token: ***
+2026-12-08T12:36:15.4966924Z   mirror: https://raw.githubusercontent.com/actions/python-versions/main
+2026-12-08T12:36:15.4967452Z   update-environment: true
+2026-12-08T12:36:15.4967862Z   allow-prereleases: false
+2026-12-08T12:36:15.4968273Z   freethreaded: false
+2026-12-08T12:36:15.4968687Z ##[endgroup]
+2026-12-08T12:36:15.6211816Z ##[group]Installed versions
+2026-12-08T12:36:15.6322953Z Successfully set up CPython (3.12.16)
+2026-12-08T12:36:15.6323630Z ##[endgroup]
+2026-12-08T12:36:15.6899126Z [command]/opt/hostedtoolcache/Python/3.12.16/x64/bin/pip cache dir
+2026-12-08T12:36:16.7143273Z /home/runner/.cache/pip
+2026-12-08T12:36:16.8781789Z Cache hit for: setup-python-Linux-x64-26.04-Ubuntu-python-3.12.16-pip-cb6cb44d689d2add7094afe9fa7d9e7c7c2f57110e504acc26dd99904adda382
+2026-12-08T12:36:18.0418254Z Received 96468992 of 169548773 (56.9%), 92.1 MBs/sec
+2026-12-08T12:36:18.4586379Z Received 169548773 of 169548773 (100.0%), 114.2 MBs/sec
+2026-12-08T12:36:18.4587863Z Cache Size: ~162 MB (169548773 B)
+2026-12-08T12:36:18.4628795Z [command]/usr/bin/tar -xf /home/runner/work/_temp/cbb78561-670a-4442-a369-5f891713c23d/cache.tzst -P -C /home/runner/work/pharma-ml-toolkit/pharma-ml-toolkit --use-compress-program unzstd
+2026-12-08T12:36:18.7276336Z Cache restored successfully
+2026-12-08T12:36:18.7356250Z Cache restored from key: setup-python-Linux-x64-26.04-Ubuntu-python-3.12.16-pip-cb6cb44d689d2add7094afe9fa7d9e7c7c2f57110e504acc26dd99904adda382
+2026-12-08T12:36:18.7677902Z ##[group]Run npm ci --prefix frontend
+2026-12-08T12:36:18.7678343Z [36;1mnpm ci --prefix frontend[0m
+2026-12-08T12:36:18.7724632Z shell: /usr/bin/bash -e {0}
+2026-12-08T12:36:18.7724924Z env:
+2026-12-08T12:36:18.7725216Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-08T12:36:18.7725688Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig
+2026-12-08T12:36:18.7726147Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-08T12:36:18.7726546Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-08T12:36:18.7726954Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-08T12:36:18.7727357Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib
+2026-12-08T12:36:18.7727695Z ##[endgroup]
+2026-12-08T12:36:24.0757548Z 
+2026-12-08T12:36:24.0758366Z added 212 packages, and audited 219 packages in 5s
+2026-12-08T12:36:24.0759010Z 
+2026-12-08T12:36:24.0759661Z 37 packages are looking for funding
+2026-12-08T12:36:24.0760285Z   run `npm fund` for details
+2026-12-08T12:36:24.0771712Z 
+2026-12-08T12:36:24.0772087Z found 0 vulnerabilities
+2026-12-08T12:36:24.1535800Z ##[group]Run npm --prefix frontend run build
+2026-12-08T12:36:24.1536435Z [36;1mnpm --prefix frontend run build[0m
+2026-12-08T12:36:24.1583709Z shell: /usr/bin/bash -e {0}
+2026-12-08T12:36:24.1584135Z env:
+2026-12-08T12:36:24.1584603Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-08T12:36:24.1585376Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig
+2026-12-08T12:36:24.1586140Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-08T12:36:24.1586821Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-08T12:36:24.1587487Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-08T12:36:24.1588200Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib
+2026-12-08T12:36:24.1588773Z ##[endgroup]
+2026-12-08T12:36:24.2820162Z 
+2026-12-08T12:36:24.2820801Z > pharmaml-studio-frontend@1.2.296 build
+2026-12-08T12:36:24.2821632Z > tsc --noEmit && vite build
+2026-12-08T12:36:24.2821935Z 
+2026-12-08T12:36:47.2665041Z [36mvite v7.3.8 [32mbuilding client environment for production...[36m[39m
+2026-12-08T12:36:47.3410872Z transforming...
+2026-12-08T12:37:10.8632238Z [32m✓[39m 2212 modules transformed.
+2026-12-08T12:37:11.7292840Z rendering chunks...
+2026-12-08T12:37:12.9320025Z computing gzip size...
+2026-12-08T12:37:13.0829738Z [2mdist/[22m[2massets/[22m[32mjetbrains-mono-cyrillic-ext-400-normal-C_uLvvQ5.woff2  [39m[1m[2m    1.16 kB[22m[1m[22m
+2026-12-08T12:37:13.0832163Z [2mdist/[22m[2massets/[22m[32mjetbrains-mono-cyrillic-ext-400-normal-Bh0R7Dhr.woff   [39m[1m[2m    1.75 kB[22m[1m[22m
+2026-12-08T12:37:13.0834913Z [2mdist/[22m[32mindex.html                                                    [39m[1m[2m    2.47 kB[22m[1m[22m[2m │ gzip:     1.22 kB[22m
+2026-12-08T12:37:13.0837649Z [2mdist/[22m[2massets/[22m[32mjetbrains-mono-vietnamese-400-normal-ByoDsISC.woff2    [39m[1m[2m    3.92 kB[22m[1m[22m
+2026-12-08T12:37:13.0840881Z [2mdist/[22m[2massets/[22m[32mjetbrains-mono-greek-400-normal-C190GLew.woff2         [39m[1m[2m    4.23 kB[22m[1m[22m
+2026-12-08T12:37:13.0844202Z [2mdist/[22m[2massets/[22m[32mjetbrains-mono-cyrillic-400-normal-BEIGL1Tu.woff2      [39m[1m[2m    5.33 kB[22m[1m[22m
+2026-12-08T12:37:13.0845564Z [33m
+2026-12-08T12:37:13.0846446Z (!) Some chunks are larger than 500 kB after minification. Consider:
+2026-12-08T12:37:13.0847565Z - Using dynamic import() to code-split the application
+2026-12-08T12:37:13.0849279Z - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+2026-12-08T12:37:13.0851700Z - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+2026-12-08T12:37:13.0854229Z [2mdist/[22m[2massets/[22m[32mjetbrains-mono-vietnamese-400-normal-CqNFfHCs.woff     [39m[1m[2m    5.37 kB[22m[1m[22m
+2026-12-08T12:37:13.0856327Z [2mdist/[22m[2massets/[22m[32mjetbrains-mono-greek-400-normal-B9oWc5Lo.woff          [39m[1m[2m    5.66 kB[22m[1m[22m
+2026-12-08T12:37:13.0858821Z [2mdist/[22m[2massets/[22m[32mibm-plex-sans-vietnamese-400-normal-fK1oJ5dG.woff      [39m[1m[2m    6.39 kB[22m[1m[22m
+2026-12-08T12:37:13.0860806Z [2mdist/[22m[2massets/[22m[32mibm-plex-sans-vietnamese-600-normal-DgdngZtN.woff      [39m[1m[2m    6.58 kB[22m[1m[22m
+2026-12-08T12:37:13.0862950Z [2mdist/[22m[2massets/[22m[32mibm-plex-sans-vietnamese-500-normal-BEb3_waV.woff      [39m[1m[2m    6.59 kB[22m[1m[22m
+2026-12-08T12:37:13.0864910Z [2mdist/[22m[2massets/[22m[32mjetbrains-mono-cyrillic-400-normal-ugxPyKxw.woff       [39m[1m[2m    6.98 kB[22m[1m[22m
+2026-12-08T12:37:13.0867292Z [2mdist/[22m[2massets/[22m[32mjetbrains-mono-latin-ext-400-normal-Bc8Ftmh3.woff2     [39m[1m[2m    7.34 kB[22m[1m[22m
+2026-12-08T12:37:13.0869032Z [2mdist/[22m[2massets/[22m[32mibm-plex-sans-vietnamese-400-normal-DG4YqDda.woff2     [39m[1m[2m    8.20 kB[22m[1m[22m
+2026-12-08T12:37:13.0871530Z [2mdist/[22m[2massets/[22m[32mibm-plex-sans-vietnamese-500-normal-e4dixQRQ.woff2     [39m[1m[2m    8.42 kB[22m[1m[22m
+2026-12-08T12:37:13.0873566Z [2mdist/[22m[2massets/[22m[32mibm-plex-sans-vietnamese-600-normal-DpPYBSTl.woff2     [39m[1m[2m    8.46 kB[22m[1m[22m
+2026-12-08T12:37:13.0875527Z [2mdist/[22m[2massets/[22m[32mibm-plex-sans-greek-400-normal-D9ESIMu3.woff           [39m[1m[2m    8.76 kB[22m[1m[22m
+2026-12-08T12:37:13.0877525Z [2mdist/[22m[2massets/[22m[32mibm-plex-sans-greek-500-normal-CuWXN6rf.woff           [39m[1m[2m    9.15 kB[22m[1m[22m
+2026-12-08T12:37:13.0879455Z [2mdist/[22m[2massets/[22m[32mibm-plex-sans-greek-600-normal-D-CqTdkO.woff           [39m[1m[2m    9.22 kB[22m[1m[22m
+2026-12-08T12:37:13.0881544Z [2mdist/[22m[2massets/[22m[32mibm-plex-sans-greek-400-normal-_efipK4i.woff2          [39m[1m[2m    9.94 kB[22m[1m[22m
+2026-12-08T12:37:13.0883518Z [2mdist/[22m[2massets/[22m[32mjetbrains-mono-latin-ext-400-normal-fXTG6kC5.woff      [39m[1m[2m   10.13 kB[22m[1m[22m
+2026-12-08T12:37:13.0884650Z [2mdist/[22m[2massets/[22m[32mibm-plex-sans-cyrillic-ext-400-normal-Dsrv2Tcn.woff    [39m[1m[2m   10.29 kB[22m[1m[22m
+2026-12-08T12:37:13.0886304Z [2mdist/[22m[2massets/[22m[32mibm-plex-sans-greek-600-normal-DzTrcv_p.woff2          [39m[1m[2m   10.37 kB[22m[1m[22m
+2026-12-08T12:37:13.0888201Z [2mdist/[22m[2massets/[22m[32mibm-plex-sans-greek-500-normal-JMMifIXV.woff2          [39m[1m[2m   10.38 kB[22m[1m[22m
+2026-12-08T12:37:13.0890139Z [2mdist/[22m[2massets/[22m[32mibm-plex-sans-cyrillic-ext-500-normal-DB5PtV2g.woff    [39m[1m[2m   10.59 kB[22m[1m[22m
+2026-12-08T12:37:13.0892317Z [2mdist/[22m[2massets/[22m[32mibm-plex-sans-cyrillic-ext-600-normal-Bz0x94Yp.woff    [39m[1m[2m   10.62 kB[22m[1m[22m
+2026-12-08T12:37:13.0894352Z [2mdist/[22m[2massets/[22m[32mibm-plex-sans-cyrillic-ext-400-normal-g30qAdWV.woff2   [39m[1m[2m   12.15 kB[22m[1m[22m
+2026-12-08T12:37:13.0896347Z [2mdist/[22m[2massets/[22m[32mibm-plex-sans-cyrillic-ext-600-normal-DUMzJB7m.woff2   [39m[1m[2m   12.30 kB[22m[1m[22m
+2026-12-08T12:37:13.0898331Z [2mdist/[22m[2massets/[22m[32mibm-plex-sans-cyrillic-ext-500-normal-Cs5J6C77.woff2   [39m[1m[2m   12.31 kB[22m[1m[22m
+2026-12-08T12:37:13.0900291Z [2mdist/[22m[2massets/[22m[32mibm-plex-sans-cyrillic-400-normal-BTotfTJu.woff        [39m[1m[2m   13.51 kB[22m[1m[22m
+2026-12-08T12:37:13.0902022Z [2mdist/[22m[2massets/[22m[32mibm-plex-sans-cyrillic-500-normal-ByOcLdNv.woff        [39m[1m[2m   13.86 kB[22m[1m[22m
+2026-12-08T12:37:13.0903108Z [2mdist/[22m[2massets/[22m[32mibm-plex-sans-cyrillic-600-normal-BGq0mW3O.woff        [39m[1m[2m   13.89 kB[22m[1m[22m
+2026-12-08T12:37:13.0904282Z [2mdist/[22m[2massets/[22m[32mibm-plex-sans-latin-ext-400-normal-RBey6euL.woff       [39m[1m[2m   14.36 kB[22m[1m[22m
+2026-12-08T12:37:13.0905381Z [2mdist/[22m[2massets/[22m[32mibm-plex-sans-latin-ext-500-normal-D0aIdm-b.woff       [39m[1m[2m   14.74 kB[22m[1m[22m
+2026-12-08T12:37:13.0906444Z [2mdist/[22m[2massets/[22m[32mibm-plex-sans-latin-ext-600-normal-DIrixKbi.woff       [39m[1m[2m   14.77 kB[22m[1m[22m
+2026-12-08T12:37:13.0907508Z [2mdist/[22m[2massets/[22m[32mibm-plex-sans-cyrillic-400-normal-DZqxrq2p.woff2       [39m[1m[2m   14.80 kB[22m[1m[22m
+2026-12-08T12:37:13.0908570Z [2mdist/[22m[2massets/[22m[32mibm-plex-sans-cyrillic-500-normal-CocWQlwt.woff2       [39m[1m[2m   15.00 kB[22m[1m[22m
+2026-12-08T12:37:13.0909634Z [2mdist/[22m[2massets/[22m[32mibm-plex-sans-cyrillic-600-normal-71GNu3SW.woff2       [39m[1m[2m   15.04 kB[22m[1m[22m
+2026-12-08T12:37:13.0911031Z [2mdist/[22m[2massets/[22m[32mibm-plex-sans-latin-ext-400-normal-C5H60-Va.woff2      [39m[1m[2m   15.98 kB[22m[1m[22m
+2026-12-08T12:37:13.0913604Z [2mdist/[22m[2massets/[22m[32mibm-plex-sans-latin-ext-600-normal-DOrvGEcy.woff2      [39m[1m[2m   16.45 kB[22m[1m[22m
+2026-12-08T12:37:13.0915916Z [2mdist/[22m[2massets/[22m[32mibm-plex-sans-latin-ext-500-normal-DakdToA3.woff2      [39m[1m[2m   16.46 kB[22m[1m[22m
+2026-12-08T12:37:13.0917899Z [2mdist/[22m[2massets/[22m[32mjetbrains-mono-latin-400-normal-V6pRDFza.woff2         [39m[1m[2m   21.17 kB[22m[1m[22m
+2026-12-08T12:37:13.0919873Z [2mdist/[22m[2massets/[22m[32mibm-plex-sans-latin-400-normal-CYLoc0-x.woff           [39m[1m[2m   22.10 kB[22m[1m[22m
+2026-12-08T12:37:13.0921975Z [2mdist/[22m[2massets/[22m[32mibm-plex-sans-latin-400-normal-CDDApCn2.woff2          [39m[1m[2m   22.59 kB[22m[1m[22m
+2026-12-08T12:37:13.0923900Z [2mdist/[22m[2massets/[22m[32mibm-plex-sans-latin-600-normal-Cu4Hd6ag.woff           [39m[1m[2m   23.88 kB[22m[1m[22m
+2026-12-08T12:37:13.0925888Z [2mdist/[22m[2massets/[22m[32mibm-plex-sans-latin-500-normal-BgVn5rGT.woff           [39m[1m[2m   23.92 kB[22m[1m[22m
+2026-12-08T12:37:13.0957160Z [2mdist/[22m[2massets/[22m[32mibm-plex-sans-latin-500-normal-6ng42L7E.woff2          [39m[1m[2m   24.18 kB[22m[1m[22m
+2026-12-08T12:37:13.0959397Z [2mdist/[22m[2massets/[22m[32mibm-plex-sans-latin-600-normal-CuJfVYMP.woff2          [39m[1m[2m   24.25 kB[22m[1m[22m
+2026-12-08T12:37:13.0964707Z [2mdist/[22m[2massets/[22m[32mjetbrains-mono-latin-400-normal-6-qcROiO.woff          [39m[1m[2m   27.50 kB[22m[1m[22m
+2026-12-08T12:37:13.0966823Z [2mdist/[22m[2massets/[22m[35mindex-B5q0Kf7f.css                                     [39m[1m[2m   52.14 kB[22m[1m[22m[2m │ gzip:     9.81 kB[22m
+2026-12-08T12:37:13.0968054Z [2mdist/[22m[2massets/[22m[36mplotly.min-DJYGR8IL.js                                 [39m[1m[2m    0.47 kB[22m[1m[22m[2m │ gzip:     0.33 kB[22m
+2026-12-08T12:37:13.0969237Z [2mdist/[22m[2massets/[22m[36mmotion-CdoKHwap.js                                     [39m[1m[2m   94.95 kB[22m[1m[22m[2m │ gzip:    31.37 kB[22m
+2026-12-08T12:37:13.0970387Z [2mdist/[22m[2massets/[22m[36mthree-DqelOYXd.js                                      [39m[1m[2m  483.85 kB[22m[1m[22m[2m │ gzip:   121.51 kB[22m
+2026-12-08T12:37:13.0971956Z [2mdist/[22m[2massets/[22m[36mindex-eZZP32XR.js                                      [39m[1m[33m1,900.09 kB[39m[22m[2m │ gzip:   477.73 kB[22m
+2026-12-08T12:37:13.0974101Z [2mdist/[22m[2massets/[22m[36mplotly-B20fKkf_.js                                     [39m[1m[33m4,840.90 kB[39m[22m[2m │ gzip: 1,467.84 kB[22m
+2026-12-08T12:37:13.0975330Z [32m✓ built in 25.79s[39m
+2026-12-08T12:37:13.2955162Z ##[group]Run npm --prefix frontend test -- --testTimeout=30000 --hookTimeout=30000
+2026-12-08T12:37:13.2956187Z [36;1mnpm --prefix frontend test -- --testTimeout=30000 --hookTimeout=30000[0m
+2026-12-08T12:37:13.3000811Z shell: /usr/bin/bash -e {0}
+2026-12-08T12:37:13.3001265Z env:
+2026-12-08T12:37:13.3002021Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-08T12:37:13.3002792Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig
+2026-12-08T12:37:13.3003554Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-08T12:37:13.3004231Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-08T12:37:13.3004921Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-08T12:37:13.3005610Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib
+2026-12-08T12:37:13.3006183Z ##[endgroup]
+2026-12-08T12:37:13.4425649Z 
+2026-12-08T12:37:13.4426442Z > pharmaml-studio-frontend@1.2.296 test
+2026-12-08T12:37:13.4427459Z > vitest run --testTimeout=30000 --hookTimeout=30000
+2026-12-08T12:37:13.4427923Z 
+2026-12-08T12:37:13.8337578Z 
+2026-12-08T12:37:13.8340002Z [1m[30m[46m RUN [49m[39m[22m [36mv5.1.1 [39m[90m/home/runner/work/pharma-ml-toolkit/pharma-ml-toolkit/pharma-ml-toolkit/frontend[39m
+2026-12-08T12:37:13.8341879Z 
+2026-12-08T12:37:19.1203833Z  [32m✓[39m src/features/ml/__tests__/WorkflowBuilderLane.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[33m 1973[2mms[22m[39m
+2026-12-08T12:37:19.1222993Z    [32m✓[39m the §8 Workflow Builder lane of the Machine Learning workspace [2m(8)[22m
+2026-12-08T12:37:19.1224142Z      [33m[2m✓[22m[39m renders the stage with the engine block's own vocabulary line[33m 444[2mms[22m[39m
+2026-12-08T12:37:21.0997016Z  [32m✓[39m src/features/ml/__tests__/MultiresponseLane.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 3963[2mms[22m[39m
+2026-12-08T12:37:21.1013080Z    [32m✓[39m the Multi-Response regression lane of the Machine Learning workspace [2m(7)[22m
+2026-12-08T12:37:21.1043303Z      [33m[2m✓[22m[39m renders the stage with the registry vocabulary[33m 399[2mms[22m[39m
+2026-12-08T12:37:21.1073291Z      [33m[2m✓[22m[39m runs the demo train round trip and renders the per-target surface[33m 964[2mms[22m[39m
+2026-12-08T12:37:21.1075561Z      [33m[2m✓[22m[39m charts the correlation matrix and the residual sample through the shared PlotlyFigure[33m 763[2mms[22m[39m
+2026-12-08T12:37:21.1077873Z      [33m[2m✓[22m[39m renders the predict round trip in the stable target order[33m 747[2mms[22m[39m
+2026-12-08T12:37:21.1079403Z      [33m[2m✓[22m[39m surfaces the backend's own hard 422 verbatim through the banner[33m 367[2mms[22m[39m
+2026-12-08T12:37:21.1080281Z      [33m[2m✓[22m[39m exports the trained model through the joblib artifact lane[33m 507[2mms[22m[39m
+2026-12-08T12:37:22.9747470Z  [32m✓[39m src/features/ml/__tests__/MultiobjectiveLane.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[33m 2164[2mms[22m[39m
+2026-12-08T12:37:22.9804927Z    [32m✓[39m the multi-objective optimization lane of the Machine Learning workspace [2m(8)[22m
+2026-12-08T12:37:22.9836847Z      [33m[2m✓[22m[39m renders the stage with the registry vocabulary line[33m 419[2mms[22m[39m
+2026-12-08T12:37:22.9852913Z      [33m[2m✓[22m[39m runs the study round trip and renders the front table[33m 371[2mms[22m[39m
+2026-12-08T12:37:26.4133888Z  [32m✓[39m src/features/ml/__tests__/PharmacogenomicsLane.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[33m 1819[2mms[22m[39m
+2026-12-08T12:37:26.4136197Z    [32m✓[39m the pharmacogenomics lane of the Machine Learning workspace [2m(8)[22m
+2026-12-08T12:37:26.4138097Z      [33m[2m✓[22m[39m renders the stage with the registry vocabulary line[33m 338[2mms[22m[39m
+2026-12-08T12:37:26.4139925Z      [33m[2m✓[22m[39m gates an over-range seed client-side — no request fires[33m 330[2mms[22m[39m
+2026-12-08T12:37:27.2538728Z  [32m✓[39m src/features/ml/__tests__/RsmLane.test.tsx [2m([22m[2m9 tests[22m[2m)[22m[33m 4560[2mms[22m[39m
+2026-12-08T12:37:27.2541205Z    [32m✓[39m the Experimental Design & Response Surface lane of the Machine Learning workspace [2m(9)[22m
+2026-12-08T12:37:27.2543391Z      [33m[2m✓[22m[39m renders the stage with the registry vocabulary and the factor editor[33m 441[2mms[22m[39m
+2026-12-08T12:37:27.2545308Z      [33m[2m✓[22m[39m generates a design and renders the run table with the assumptions[33m 356[2mms[22m[39m
+2026-12-08T12:37:27.2547286Z      [33m[2m✓[22m[39m runs the demo fit round trip and renders the coefficient surface[33m 477[2mms[22m[39m
+2026-12-08T12:37:27.2549239Z      [33m[2m✓[22m[39m renders the prediction round trip with the zone vocabulary[33m 807[2mms[22m[39m
+2026-12-08T12:37:27.2550831Z      [33m[2m✓[22m[39m renders the contour round trip through the Plotly lane[33m 602[2mms[22m[39m
+2026-12-08T12:37:27.2552505Z      [33m[2m✓[22m[39m renders the desirability optimisation round trip[33m 706[2mms[22m[39m
+2026-12-08T12:37:27.2553858Z      [33m[2m✓[22m[39m gates an invalid factor row client-side — no request fires[33m 380[2mms[22m[39m
+2026-12-08T12:37:27.2555799Z      [33m[2m✓[22m[39m exports the fitted bundle through the joblib artifact lane[33m 494[2mms[22m[39m
+2026-12-08T12:37:28.4706020Z Not implemented: navigation to another Document
+2026-12-08T12:37:29.3066865Z  [32m✓[39m src/components/evaluation/__tests__/EvaluationCharts.test.tsx [2m([22m[2m20 tests[22m[2m)[22m[33m 686[2mms[22m[39m
+2026-12-08T12:37:29.7223664Z  [32m✓[39m src/features/generative/__tests__/ResultCharts.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 1443[2mms[22m[39m
+2026-12-08T12:37:29.7233032Z    [32m✓[39m part23 §5.2 — the MOSES property-shift chart [2m(1)[22m
+2026-12-08T12:37:29.7234781Z      [33m[2m✓[22m[39m renders the audit's own shifts as grouped generated-vs-reference bars[33m 517[2mms[22m[39m
+2026-12-08T12:37:30.8222714Z Not implemented: navigation to another Document
+2026-12-08T12:37:32.3573731Z  [32m✓[39m src/components/system/__tests__/ResourceMonitor.test.tsx [2m([22m[2m19 tests[22m[2m)[22m[33m 1082[2mms[22m[39m
+2026-12-08T12:37:32.7325604Z  [32m✓[39m src/features/datasets/__tests__/DatasetsPage.test.tsx [2m([22m[2m43 tests[22m[2m)[22m[33m 16307[2mms[22m[39m
+2026-12-08T12:37:32.7337401Z    [32m✓[39m the JobRunCard — progress display + cooperative cancellation [2m(2)[22m
+2026-12-08T12:37:32.7338999Z      [33m[2m✓[22m[39m renders the tracked view's state, percentage, stage, and the Cancel action[33m 311[2mms[22m[39m
+2026-12-08T12:37:32.7389201Z    [32m✓[39m the Inspect stage — the registry table and the row-limit control [2m(3)[22m
+2026-12-08T12:37:32.7405238Z      [33m[2m✓[22m[39m re-fetches the preview with the chosen row limit — the table interaction lane[33m 339[2mms[22m[39m
+2026-12-08T12:37:32.7407163Z    [32m✓[39m the Split stage's DS-1 strategy lane — scaffold/group-honest splits [2m(3)[22m
+2026-12-08T12:37:32.7409085Z      [33m[2m✓[22m[39m sends the scaffold strategy through and renders the group census + leakage verdict[33m 444[2mms[22m[39m
+2026-12-08T12:37:32.7411474Z      [33m[2m✓[22m[39m the group strategy keeps the run gated until a group column is picked[33m 341[2mms[22m[39m
+2026-12-08T12:37:32.7413593Z      [33m[2m✓[22m[39m the legacy auto lane sends no strategy — the boolean behavior unchanged[33m 344[2mms[22m[39m
+2026-12-08T12:37:32.7415414Z    [32m✓[39m the Clean/Standardize stage — DS-2's derived-dataset action [2m(2)[22m
+2026-12-08T12:37:32.7417943Z      [33m[2m✓[22m[39m runs the standardization job and relays the report end-to-end: the honest counts, the rejected rows, the derived dataset's select action, the registry refresh[33m 487[2mms[22m[39m
+2026-12-08T12:37:32.7420221Z    [32m✓[39m the Clean/Prepare stage — DS-5's endpoint-preparation lane [2m(2)[22m
+2026-12-08T12:37:32.7424256Z      [33m[2m✓[22m[39m runs the sync preparation over the potency engine and renders the report's counts + the derived dataset's select action, the registry refresh riding the same lane[33m 467[2mms[22m[39m
+2026-12-08T12:37:32.7427201Z      [33m[2m✓[22m[39m gates the run honestly — a blank output column disables the button, and the engine's own 422 surfaces verbatim[33m 634[2mms[22m[39m
+2026-12-08T12:37:32.7429087Z    [32m✓[39m the Descriptor/Fingerprint register lane — DS-3's derived-dataset action [2m(4)[22m
+2026-12-08T12:37:32.7432253Z      [33m[2m✓[22m[39m runs the register job and relays the report end-to-end: the honest counts, the rejected rows, the derived dataset's select action, the Machine-Learning navigate hint, the registry refresh[33m 469[2mms[22m[39m
+2026-12-08T12:37:32.7435729Z      [33m[2m✓[22m[39m switches the featurization select to the fingerprints branch — the request carries the branch + the fp knobs[33m 397[2mms[22m[39m
+2026-12-08T12:37:32.7438622Z      [33m[2m✓[22m[39m R433: the feature-frame mode — the playground families ride the register lane with the engine's own vocabulary, and the report renders the per-family columns[33m 572[2mms[22m[39m
+2026-12-08T12:37:32.7440618Z    [32m✓[39m the part23 §2.1 compute-lane additions [2m(7)[22m
+2026-12-08T12:37:32.7442764Z      [33m[2m✓[22m[39m (a) direct-SMILES mode posts the parsed lines (empty lines ignored) and renders the preview[33m 661[2mms[22m[39m
+2026-12-08T12:37:32.7445058Z      [33m[2m✓[22m[39m (b) the per-row rejects render with the input and the reason after a fingerprint compute — and the invalid count is the true one[33m 880[2mms[22m[39m
+2026-12-08T12:37:32.7447322Z      [33m[2m✓[22m[39m (c) the missing-value statistics — null cells (NaN included), columns-with-missing, the worst columns[33m 306[2mms[22m[39m
+2026-12-08T12:37:32.7449377Z      [33m[2m✓[22m[39m (d) the configuration preview reflects the current selection next to the compute buttons[33m 335[2mms[22m[39m
+2026-12-08T12:37:32.7451562Z      [33m[2m✓[22m[39m (e) the bits field rejects out-of-range values honestly — an invalid width never reaches a request[33m 621[2mms[22m[39m
+2026-12-08T12:37:32.7453822Z      [33m[2m✓[22m[39m (f) the export button registers the computed frame through the table-export service, then downloads it digest-verified[33m 879[2mms[22m[39m
+2026-12-08T12:37:32.7455652Z    [32m✓[39m part23 §5.1 — the workflow's own scientific plots [2m(9)[22m
+2026-12-08T12:37:32.7457306Z      [33m[2m✓[22m[39m stage 7 renders the histogram's backend-computed bins as an inline bar trace[33m 344[2mms[22m[39m
+2026-12-08T12:37:32.7459472Z      [33m[2m✓[22m[39m the missing-value plot draws one horizontal bar per column with missing cells (customdata + hovertemplate)[33m 542[2mms[22m[39m
+2026-12-08T12:37:32.7461724Z      [33m[2m✓[22m[39m a frame with no missing values states it — no blank, no fabricated bars[33m 470[2mms[22m[39m
+2026-12-08T12:37:32.7463918Z      [33m[2m✓[22m[39m the split diagnostics chart draws the side sizes + one grouped trace per target-balance label[33m 318[2mms[22m[39m
+2026-12-08T12:37:32.7466202Z      [33m[2m✓[22m[39m the similarity-heatmap generate rides the typed client with the route's own payload shape[33m 401[2mms[22m[39m
+2026-12-08T12:37:32.7468571Z      [33m[2m✓[22m[39m the descriptor-distributions kind carries the optional columns subset and states the artifact honestly[33m 930[2mms[22m[39m
+2026-12-08T12:37:32.7470976Z      [33m[2m✓[22m[39m the table-comparison kind carries the second dataset + id column[33m 739[2mms[22m[39m
+2026-12-08T12:37:33.0716165Z  [32m✓[39m src/features/ml/__tests__/DrugResponseLane.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[33m 2285[2mms[22m[39m
+2026-12-08T12:37:33.0733453Z    [32m✓[39m the cancer cell-line drug-response lane of the Machine Learning workspace [2m(8)[22m
+2026-12-08T12:37:33.0735348Z      [33m[2m✓[22m[39m renders the stage with the registry vocabulary line[33m 451[2mms[22m[39m
+2026-12-08T12:37:33.0737869Z      [33m[2m✓[22m[39m runs the analyze round trip and renders the ranking + biomarker tables[33m 345[2mms[22m[39m
+2026-12-08T12:37:33.0739819Z      [33m[2m✓[22m[39m labels the estimates and renders null telemetry honestly[33m 342[2mms[22m[39m
+2026-12-08T12:37:34.4110596Z  [32m✓[39m src/services/runs/__tests__/client.test.ts [2m([22m[2m18 tests[22m[2m)[22m[32m 25[2mms[22m[39m
+2026-12-08T12:37:35.2934285Z  [32m✓[39m src/features/bacteriology/__tests__/BacteriologyPage.test.tsx [2m([22m[2m15 tests[22m[2m)[22m[33m 1373[2mms[22m[39m
+2026-12-08T12:37:35.2939349Z    [32m✓[39m the BacteriologyPage [2m(6)[22m
+2026-12-08T12:37:35.2940953Z      [33m[2m✓[22m[39m renders the research boundary banner and the shell stage nav (r444)[33m 416[2mms[22m[39m
+2026-12-08T12:37:36.4193816Z  [32m✓[39m src/features/ml/__tests__/AdWilliamsScatterLane.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 1858[2mms[22m[39m
+2026-12-08T12:37:36.4235318Z    [32m✓[39m the AD stage's query-distance and Williams scatters (part23 §5.3 point inspection) [2m(2)[22m
+2026-12-08T12:37:36.4237276Z      [33m[2m✓[22m[39m rides the analyze job and charts the query frame with the compound identity[33m 1164[2mms[22m[39m
+2026-12-08T12:37:36.4239742Z      [33m[2m✓[22m[39m rides the williams job and charts the training + query frames with the point identity[33m 691[2mms[22m[39m
+2026-12-08T12:37:37.8443449Z Not implemented: navigation to another Document
+2026-12-08T12:37:38.5319353Z  [32m✓[39m src/features/ml/__tests__/RepurposingLane.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[33m 2452[2mms[22m[39m
+2026-12-08T12:37:38.5356104Z    [32m✓[39m the drug repurposing lane of the Machine Learning workspace [2m(8)[22m
+2026-12-08T12:37:38.5385225Z      [33m[2m✓[22m[39m renders the stage with the registry vocabulary line[33m 461[2mms[22m[39m
+2026-12-08T12:37:38.5387119Z      [33m[2m✓[22m[39m runs the screen and renders the ranked candidate tables[33m 422[2mms[22m[39m
+2026-12-08T12:37:38.5388941Z      [33m[2m✓[22m[39m gates a below-bound screen client-side — no request fires[33m 346[2mms[22m[39m
+2026-12-08T12:37:39.2829226Z  [32m✓[39m src/features/ml/__tests__/ResultExplainabilityLane.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 2289[2mms[22m[39m
+2026-12-08T12:37:39.2853078Z    [32m✓[39m part26 R15 — the ML train result card's explainability & plots lane [2m(5)[22m
+2026-12-08T12:37:39.2883448Z      [33m[2m✓[22m[39m charts the run's own CV fold scores and runs the SHAP lane with the figure-artifact download[33m 865[2mms[22m[39m
+2026-12-08T12:37:39.2890397Z      [33m[2m✓[22m[39m keeps the honest loading state while the explanation runs[33m 420[2mms[22m[39m
+2026-12-08T12:37:39.2912885Z      [33m[2m✓[22m[39m surfaces the engine's own 422 refusal verbatim (a gate-unknown refusal)[33m 358[2mms[22m[39m
+2026-12-08T12:37:39.2953132Z      [33m[2m✓[22m[39m refuses a known-unsupported family up front and never fires the doomed request[33m 350[2mms[22m[39m
+2026-12-08T12:37:40.0813747Z  [32m✓[39m src/features/ml/__tests__/ConformalLane.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 1887[2mms[22m[39m
+2026-12-08T12:37:40.0872991Z    [32m✓[39m the ML-1 conformal panel of the Machine Learning workspace [2m(3)[22m
+2026-12-08T12:37:40.0900292Z      [33m[2m✓[22m[39m calibrates over the bridge and renders bounds, coverage, and the scaffold table[33m 894[2mms[22m[39m
+2026-12-08T12:37:40.0933100Z      [33m[2m✓[22m[39m keeps the no-SMILES lane honest (no coverage table, null smiles)[33m 529[2mms[22m[39m
+2026-12-08T12:37:40.0952744Z      [33m[2m✓[22m[39m surfaces the bridge's honest refusal when the slices cannot fill[33m 461[2mms[22m[39m
+2026-12-08T12:37:40.7003547Z  [32m✓[39m src/features/workflows/__tests__/definitions.test.ts [2m([22m[2m19 tests[22m[2m)[22m[32m 39[2mms[22m[39m
+2026-12-08T12:37:42.0324170Z  [32m✓[39m src/features/dl/__tests__/CnnAutoencoderLane.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 1335[2mms[22m[39m
+2026-12-08T12:37:42.0325844Z    [32m✓[39m the tabular autoencoder lane [2m(2)[22m
+2026-12-08T12:37:42.0330511Z      [33m[2m✓[22m[39m trains over the SELECTED dataset and encodes it[33m 342[2mms[22m[39m
+2026-12-08T12:37:43.4356970Z  [32m✓[39m src/services/websocket/__tests__/client.test.ts [2m([22m[2m22 tests[22m[2m)[22m[32m 29[2mms[22m[39m
+2026-12-08T12:37:43.7302517Z  [32m✓[39m src/features/ml/__tests__/DriftLane.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 1969[2mms[22m[39m
+2026-12-08T12:37:43.7304804Z    [32m✓[39m MLPage stage 10f — the ML-5 data-drift lane (the batch-level AD companion) [2m(5)[22m
+2026-12-08T12:37:43.7306763Z      [33m[2m✓[22m[39m renders the PSI table with the drifted rows highlighted[33m 658[2mms[22m[39m
+2026-12-08T12:37:43.7308704Z      [33m[2m✓[22m[39m rides the model reference kind with the trained model's own id[33m 323[2mms[22m[39m
+2026-12-08T12:37:43.7310758Z      [33m[2m✓[22m[39m surfaces the backend's own 422 verbatim, never swallowed[33m 369[2mms[22m[39m
+2026-12-08T12:37:43.7312805Z      [33m[2m✓[22m[39m answers the no-shared-features overlap honestly, never a verdict[33m 329[2mms[22m[39m
+2026-12-08T12:37:43.8764137Z  [32m✓[39m src/features/dl/__tests__/DeviceSelectorLane.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 1519[2mms[22m[39m
+2026-12-08T12:37:43.8793513Z    [32m✓[39m DLPage stage 6 — the capability-aware device selector (part26 R16) [2m(4)[22m
+2026-12-08T12:37:43.8812353Z      [33m[2m✓[22m[39m a CPU-only host renders auto+cpu only — no cuda row at all — and the picked token rides the request[33m 618[2mms[22m[39m
+2026-12-08T12:37:43.8814436Z      [33m[2m✓[22m[39m a CUDA host offers the cuda row carrying the device's own measured name, and the pick propagates[33m 352[2mms[22m[39m
+2026-12-08T12:37:46.6788989Z  [32m✓[39m src/features/dl/__tests__/GnnExplainLane.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 1299[2mms[22m[39m
+2026-12-08T12:37:46.6795463Z    [32m✓[39m DL-2 — the GNN lane's edge-attribution card [2m(3)[22m
+2026-12-08T12:37:46.6796776Z      [33m[2m✓[22m[39m rides the explain route with the parsed graphs and renders the edge table + the sized-edge scatter[33m 632[2mms[22m[39m
+2026-12-08T12:37:46.6798380Z      [33m[2m✓[22m[39m refuses labels with a non-pgexplainer method pre-flight, no request fired[33m 319[2mms[22m[39m
+2026-12-08T12:37:46.6799644Z      [33m[2m✓[22m[39m surfaces the backend's own honest 422 verbatim, never swallowed[33m 346[2mms[22m[39m
+2026-12-08T12:37:46.6890124Z  [32m✓[39m src/features/dl/__tests__/TuneLane.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 1571[2mms[22m[39m
+2026-12-08T12:37:46.6891665Z    [32m✓[39m DLPage stage 7b — the DL-1 hyperparameter search lane [2m(4)[22m
+2026-12-08T12:37:46.6893116Z      [33m[2m✓[22m[39m rides the SAME train route with tune: true and the parsed search block[33m 655[2mms[22m[39m
+2026-12-08T12:37:46.6894742Z      [33m[2m✓[22m[39m refuses a doomed search block pre-flight, no request fired[33m 334[2mms[22m[39m
+2026-12-08T12:37:46.6896325Z      [33m[2m✓[22m[39m refuses an inverted bounds block pre-flight, no request fired[33m 307[2mms[22m[39m
+2026-12-08T12:37:47.5313592Z  [32m✓[39m src/features/ml/__tests__/DtaLane.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[33m 2093[2mms[22m[39m
+2026-12-08T12:37:47.5340134Z    [32m✓[39m the drug–target interaction lane of the Machine Learning workspace [2m(8)[22m
+2026-12-08T12:37:47.5342570Z      [33m[2m✓[22m[39m renders the stage with the registry vocabulary line[33m 401[2mms[22m[39m
+2026-12-08T12:37:47.5344500Z      [33m[2m✓[22m[39m gates a malformed line client-side — no request fires[33m 482[2mms[22m[39m
+2026-12-08T12:37:48.7202904Z Not implemented: navigation to another Document
+2026-12-08T12:37:49.2626377Z Not implemented: navigation to another Document
+2026-12-08T12:37:49.5732769Z  [32m✓[39m src/features/bacteriology/__tests__/BacteriologyPage.figures.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 1296[2mms[22m[39m
+2026-12-08T12:37:49.5735011Z    [32m✓[39m the part26 R20 AMR figure lane [2m(7)[22m
+2026-12-08T12:37:49.5737039Z      [33m[2m✓[22m[39m round-trips the AST heatmap: the artifact line + the known-answer headline + the digest-verified download[33m 464[2mms[22m[39m
+2026-12-08T12:37:50.1847760Z  [32m✓[39m src/features/ml/__tests__/TrainSplitLane.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 1797[2mms[22m[39m
+2026-12-08T12:37:50.1883193Z    [32m✓[39m the ML-3 split strategy lane of the Machine Learning workspace [2m(3)[22m
+2026-12-08T12:37:50.1902964Z      [33m[2m✓[22m[39m sends the scaffold section through and renders the carve + the verdict[33m 878[2mms[22m[39m
+2026-12-08T12:37:50.1904793Z      [33m[2m✓[22m[39m keeps the group strategy gated until an explicit column is picked[33m 595[2mms[22m[39m
+2026-12-08T12:37:50.1906428Z      [33m[2m✓[22m[39m keeps the none lane on the legacy full-frame request[33m 321[2mms[22m[39m
+2026-12-08T12:37:50.6873566Z  [32m✓[39m src/features/dl/__tests__/EfficiencyLane.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 1646[2mms[22m[39m
+2026-12-08T12:37:50.6973149Z    [32m✓[39m DLPage stage 11c — the DL-3 efficiency lab [2m(5)[22m
+2026-12-08T12:37:50.7025904Z      [33m[2m✓[22m[39m runs the int8 lane off the trained model and renders the engine's own report[33m 634[2mms[22m[39m
+2026-12-08T12:37:50.7068413Z      [33m[2m✓[22m[39m rides the prune lane with the parsed level and the scope, rendering the counts + the metric delta[33m 391[2mms[22m[39m
+2026-12-08T12:37:50.7173527Z      [33m[2m✓[22m[39m refuses a level outside [0, 1) pre-flight, no request fired[33m 308[2mms[22m[39m
+2026-12-08T12:37:52.0330660Z  [32m✓[39m src/components/workflow/__tests__/WorkflowShell.test.tsx [2m([22m[2m25 tests[22m[2m)[22m[33m 854[2mms[22m[39m
+2026-12-08T12:37:53.0313837Z  [32m✓[39m src/features/ml/__tests__/StageDParamsTables.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 1186[2mms[22m[39m
+2026-12-08T12:37:53.0319390Z    [32m✓[39m the satellite lanes' params tables ride the shared SuggestedValueInput [2m(3)[22m
+2026-12-08T12:37:53.0333767Z      [33m[2m✓[22m[39m renders the repurposing table's §6.3 qualities and rides the picked suggestions through the request[33m 682[2mms[22m[39m
+2026-12-08T12:37:53.0915052Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:37:53.0918250Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:37:54.5315595Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:37:54.5343466Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:37:54.9132778Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:37:54.9162800Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:37:55.3628310Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:37:55.3654164Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:37:56.1143408Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:37:56.1173149Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:37:56.2716566Z  [32m✓[39m src/features/md/__tests__/ResultCharts.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 2182[2mms[22m[39m
+2026-12-08T12:37:56.2718739Z    [32m✓[39m part23 §5.2/§5.3 — the MD result charts [2m(5)[22m
+2026-12-08T12:37:56.2721092Z      [33m[2m✓[22m[39m renders the bundle's rmsf as a real per-atom curve (not the text row)[33m 627[2mms[22m[39m
+2026-12-08T12:37:56.2723538Z      [33m[2m✓[22m[39m renders the PCA projections scatter + the explained-variance bars, with the click detail[33m 429[2mms[22m[39m
+2026-12-08T12:37:56.2725631Z      [33m[2m✓[22m[39m states the honest note when the PCA answer carries fewer than two components[33m 430[2mms[22m[39m
+2026-12-08T12:37:56.2727529Z      [33m[2m✓[22m[39m answers a click on the Visualize-stage RMSD curve with the frame's own record[33m 394[2mms[22m[39m
+2026-12-08T12:37:57.9545126Z  [32m✓[39m src/features/ml/__tests__/AdDistanceBoxLane.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 3181[2mms[22m[39m
+2026-12-08T12:37:57.9546860Z    [32m✓[39m MLPage stage 10 — the ML-2 sub-lanes (the distance-only kNN + the domain-box check) [2m(6)[22m
+2026-12-08T12:37:57.9548368Z      [33m[2m✓[22m[39m lets a matrix-only user reach a verdict without a trained model[33m 491[2mms[22m[39m
+2026-12-08T12:37:57.9549545Z      [33m[2m✓[22m[39m refuses a feature-count disagreement the page can see coming — no request fired[33m 1791[2mms[22m[39m
+2026-12-08T12:37:59.4761806Z  [32m✓[39m src/features/bacteriology/__tests__/BacteriologyPage.backendLanes.test.tsx [2m([22m[2m10 tests[22m[2m)[22m[33m 1883[2mms[22m[39m
+2026-12-08T12:37:59.4766880Z    [32m✓[39m the organism detail drill-down (GET /amr/organisms/{tax_id}) [2m(3)[22m
+2026-12-08T12:37:59.4768946Z      [33m[2m✓[22m[39m fetches the single-organism record and renders the full lineage + provenance[33m 431[2mms[22m[39m
+2026-12-08T12:37:59.4770947Z    [32m✓[39m the surveillance import card (POST /amr/surveillance/import) [2m(3)[22m
+2026-12-08T12:37:59.4773136Z      [33m[2m✓[22m[39m imports the documented CSV and renders the records + the honest summary[33m 452[2mms[22m[39m
+2026-12-08T12:38:01.2273769Z  [32m✓[39m src/features/ml/__tests__/StageDSuggestedInputs.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 1702[2mms[22m[39m
+2026-12-08T12:38:01.2322999Z    [32m✓[39m MLPage stage 4 — the split/CV knobs ride the shared SuggestedValueInput [2m(3)[22m
+2026-12-08T12:38:01.2353179Z      [33m[2m✓[22m[39m renders the §6.3 qualities and rides the picked fold count through the request[33m 723[2mms[22m[39m
+2026-12-08T12:38:01.2354903Z      [33m[2m✓[22m[39m rides the picked seed through the request and states the reproducibility contract[33m 545[2mms[22m[39m
+2026-12-08T12:38:01.2356781Z      [33m[2m✓[22m[39m rides the picked held-out fraction through the split section and retains the value when the field is emptied[33m 431[2mms[22m[39m
+2026-12-08T12:38:01.7143142Z  [32m✓[39m src/features/ml/__tests__/UnsupervisedMethodsLane.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 687[2mms[22m[39m
+2026-12-08T12:38:04.2908148Z  [32m✓[39m src/features/dl/__tests__/GnnLane.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 1496[2mms[22m[39m
+2026-12-08T12:38:04.2932675Z    [32m✓[39m the GNN lane — the live vocabulary + the honest empty state [2m(2)[22m
+2026-12-08T12:38:04.2963490Z      [33m[2m✓[22m[39m renders the lane beside the tabular workflow, with the catalog's own conv/pool tokens[33m 352[2mms[22m[39m
+2026-12-08T12:38:04.2982930Z    [32m✓[39m the GNN predict lane — the graph models' own path [2m(2)[22m
+2026-12-08T12:38:04.3024448Z      [33m[2m✓[22m[39m predicts on inline graphs through /dl/gnn-predict with the class probabilities[33m 310[2mms[22m[39m
+2026-12-08T12:38:04.6381843Z  [32m✓[39m src/features/dl/__tests__/StageDSuggestedInputs.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 1444[2mms[22m[39m
+2026-12-08T12:38:04.6383726Z    [32m✓[39m DLPage stage 6 — the training knobs ride the shared SuggestedValueInput [2m(4)[22m
+2026-12-08T12:38:04.6385445Z      [33m[2m✓[22m[39m renders the six §6.3 qualities and rides the picked suggestion through the request[33m 573[2mms[22m[39m
+2026-12-08T12:38:04.6387758Z      [33m[2m✓[22m[39m carries the batch-size suggestion set and a custom typed batch size through the request[33m 330[2mms[22m[39m
+2026-12-08T12:38:06.8500097Z Not implemented: navigation to another Document
+2026-12-08T12:38:07.0983652Z  [32m✓[39m src/components/registry/__tests__/ModelRegistry.test.tsx [2m([22m[2m9 tests[22m[2m)[22m[33m 943[2mms[22m[39m
+2026-12-08T12:38:07.7178495Z  [32m✓[39m src/features/visualization/__tests__/VisualizationPage.comparison.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 1791[2mms[22m[39m
+2026-12-08T12:38:07.7180685Z    [32m✓[39m the comparison-only cross-workflow lane (R436 / part26 Phase 10 / R19) [2m(6)[22m
+2026-12-08T12:38:07.7233940Z      [33m[2m✓[22m[39m compares two distinct workflows — source IDs, run IDs and the verdict render[33m 467[2mms[22m[39m
+2026-12-08T12:38:07.7252298Z      [33m[2m✓[22m[39m carries the honest no-metric-comparability verdict across different kinds[33m 413[2mms[22m[39m
+2026-12-08T12:38:10.3004364Z  [32m✓[39m src/features/generative/__tests__/StageDSuggestedInputs.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 1010[2mms[22m[39m
+2026-12-08T12:38:10.3006536Z    [32m✓[39m part23 Stage D §6.3 — the Generative suggested value fields [2m(3)[22m
+2026-12-08T12:38:10.3009301Z      [33m[2m✓[22m[39m renders the prior card's §6.3 qualities and rides the picked learning rate through the train request[33m 481[2mms[22m[39m
+2026-12-08T12:38:11.2121996Z  [32m✓[39m src/features/visualization/__tests__/DatasetColumnBridge.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 2696[2mms[22m[39m
+2026-12-08T12:38:11.2124426Z    [32m✓[39m VisualizationPage stage 3 — the registered dataset column bridge (VIZ-1) [2m(6)[22m
+2026-12-08T12:38:11.2126614Z      [33m[2m✓[22m[39m produces the identical stat request the paste lane does for the same numbers (one snapshot)[33m 1457[2mms[22m[39m
+2026-12-08T12:38:11.2129046Z      [33m[2m✓[22m[39m keeps the paste lane unchanged — the free-form values textarea still parses verbatim (regression)[33m 466[2mms[22m[39m
+2026-12-08T12:38:13.1702889Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:13.1713160Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:13.7443545Z  [32m✓[39m src/features/md/__tests__/HbondTimelineCard.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 1957[2mms[22m[39m
+2026-12-08T12:38:13.7482940Z    [32m✓[39m the MD-1 H-bond / salt-bridge timeline card [2m(5)[22m
+2026-12-08T12:38:13.7543218Z      [33m[2m✓[22m[39m renders the stage-3 checkboxes + the selection inputs at the engine's own defaults[33m 404[2mms[22m[39m
+2026-12-08T12:38:13.7570826Z      [33m[2m✓[22m[39m fills the demo fixture, fires mdApi.hbond with the expected request, and renders the verdict[33m 378[2mms[22m[39m
+2026-12-08T12:38:13.7573389Z      [33m[2m✓[22m[39m refuses a malformed donor row HERE — the labeled error, the request never fires[33m 589[2mms[22m[39m
+2026-12-08T12:38:15.1839782Z  [32m✓[39m src/features/visualization/__tests__/InteractiveFigureLane.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 2443[2mms[22m[39m
+2026-12-08T12:38:15.1842792Z    [32m✓[39m the VIZ-5 interactive figure lane [2m(7)[22m
+2026-12-08T12:38:15.1844807Z      [33m[2m✓[22m[39m the traces generate rides the parsed sample + the layout fields[33m 572[2mms[22m[39m
+2026-12-08T12:38:15.1846747Z      [33m[2m✓[22m[39m the express source chip swaps in the dataset picker + kind chips[33m 526[2mms[22m[39m
+2026-12-08T12:38:15.1848629Z      [33m[2m✓[22m[39m invalid JSON is the page's own labeled error, never a request[33m 324[2mms[22m[39m
+2026-12-08T12:38:15.1850472Z      [33m[2m✓[22m[39m the express lane without a dataset is the pre-flight's own error[33m 387[2mms[22m[39m
+2026-12-08T12:38:16.0163430Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:16.0166753Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:16.6438964Z  [32m✓[39m src/features/generative/__tests__/FeatureGenerativeLane.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 1236[2mms[22m[39m
+2026-12-08T12:38:16.6443367Z    [32m✓[39m the GAN lane — train, sample, the parity report [2m(2)[22m
+2026-12-08T12:38:16.6445102Z      [33m[2m✓[22m[39m samples with the honest parity report[33m 342[2mms[22m[39m
+2026-12-08T12:38:16.9628068Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:16.9630509Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:17.3921562Z  [32m✓[39m src/features/ml/__tests__/DistributionsLane.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 759[2mms[22m[39m
+2026-12-08T12:38:17.6723801Z  [31m❯[39m src/features/docking/__tests__/PosePlifCharts.test.tsx [2m([22m[2m4 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[33m 24708[2mms[22m[39m
+2026-12-08T12:38:17.6734336Z    [31m❯[39m part23 §5.2/§5.3 — the Docking inline result charts [2m(4)[22m
+2026-12-08T12:38:17.6737211Z [31m     [31m×[31m renders the parsed poses' affinity profile as a real bar chart beside the table[39m[33m 20094[2mms[22m[39m
+2026-12-08T12:38:17.6739274Z      [33m[2m✓[22m[39m states the honest note when no pose carries a finite affinity[33m 2879[2mms[22m[39m
+2026-12-08T12:38:17.6741129Z      [33m[2m✓[22m[39m renders the PLIF matrix as a real heatmap with the cell-click detail[33m 915[2mms[22m[39m
+2026-12-08T12:38:17.6743750Z      [33m[2m✓[22m[39m states the honest note when the contacts answer carries no PLIF rows[33m 814[2mms[22m[39m
+2026-12-08T12:38:18.0985710Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:18.0989519Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:18.1810228Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:18.1814265Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:18.2024827Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:18.2028419Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:18.2828954Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:18.2854810Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:18.3063465Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:18.3083652Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:18.3170501Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:18.3172911Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:18.3332854Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:18.3343411Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:18.3743427Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:18.3748711Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:18.4077903Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:18.4082756Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:18.4683329Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:18.4702929Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:18.4843154Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:18.4854154Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:18.4935139Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:18.4973146Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:18.5060977Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:18.5064136Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:18.5311132Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:18.5343096Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:18.5974697Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:18.5985084Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:18.6348391Z  [32m✓[39m src/components/docking/__tests__/GridBoxViewer.test.tsx [2m([22m[2m15 tests[22m[2m)[22m[33m 501[2mms[22m[39m
+2026-12-08T12:38:20.3304064Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:20.3307065Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:20.7994437Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:20.7995438Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:20.9486069Z  [32m✓[39m src/features/visualization/__tests__/VisualizationPage.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[33m 2067[2mms[22m[39m
+2026-12-08T12:38:20.9488422Z    [32m✓[39m the Visualization consumption hub's view/delete lanes (part17 §3.2) [2m(8)[22m
+2026-12-08T12:38:20.9490319Z      [33m[2m✓[22m[39m renders the registry rows with the View and Delete actions[33m 397[2mms[22m[39m
+2026-12-08T12:38:21.1479923Z  [32m✓[39m src/components/runs/__tests__/RunLineage.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 836[2mms[22m[39m
+2026-12-08T12:38:21.8936818Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:21.8939108Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:22.8579838Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:22.8581133Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:23.2344705Z  [32m✓[39m src/features/md/__tests__/RdfDihedralLane.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 3742[2mms[22m[39m
+2026-12-08T12:38:23.2371005Z    [32m✓[39m the MD-4 structure-selections card [2m(5)[22m
+2026-12-08T12:38:23.2373827Z      [33m[2m✓[22m[39m renders the include checkboxes with the g(r) inputs disabled until checked[33m 522[2mms[22m[39m
+2026-12-08T12:38:23.2376303Z      [33m[2m✓[22m[39m the regression clause: both unchecked fires analyze with include: null and no structure blocks render[33m 559[2mms[22m[39m
+2026-12-08T12:38:23.2378642Z      [33m[2m✓[22m[39m the rdf lane: checked, the groups + r_max/bins ride the request and the curve renders[33m 1115[2mms[22m[39m
+2026-12-08T12:38:23.2380749Z      [33m[2m✓[22m[39m the dihedral lane: the quadruples ride the request and the histogram renders[33m 875[2mms[22m[39m
+2026-12-08T12:38:23.2383107Z      [33m[2m✓[22m[39m refuses a quadruple that is not four indices HERE — the request never fires[33m 668[2mms[22m[39m
+2026-12-08T12:38:24.3062923Z  [32m✓[39m src/features/pkpd/__tests__/SensitivityTornadoCard.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 1169[2mms[22m[39m
+2026-12-08T12:38:24.3072682Z    [32m✓[39m the PK-4 parameter-sensitivity tornado card [2m(5)[22m
+2026-12-08T12:38:24.3103266Z      [33m[2m✓[22m[39m renders the card in the Configure Parameters stage with the model's own inputs[33m 397[2mms[22m[39m
+2026-12-08T12:38:24.3498146Z  [32m✓[39m src/features/ml/__tests__/AdmetLane.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 1714[2mms[22m[39m
+2026-12-08T12:38:24.3502665Z    [32m✓[39m the ADMET lane of the Machine Learning workspace [2m(7)[22m
+2026-12-08T12:38:24.3504027Z      [33m[2m✓[22m[39m renders the stage with the registry vocabulary line[33m 418[2mms[22m[39m
+2026-12-08T12:38:25.7841519Z  [32m✓[39m src/features/ml/__tests__/UnsupervisedReinforceLane.test.tsx [2m([22m[2m9 tests[22m[2m)[22m[33m 835[2mms[22m[39m
+2026-12-08T12:38:25.7853165Z    [32m✓[39m the Unsupervised Learning lane (part18 §4.3 + §4.5) [2m(5)[22m
+2026-12-08T12:38:25.7854766Z      [33m[2m✓[22m[39m runs the DBSCAN round trip and renders the honest diagnostics[33m 305[2mms[22m[39m
+2026-12-08T12:38:26.4286684Z  [32m✓[39m src/features/ml/__tests__/CleaningSamplingLane.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[33m 634[2mms[22m[39m
+2026-12-08T12:38:26.7687869Z  [32m✓[39m src/features/dl/__tests__/ResultExplainabilityLane.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 750[2mms[22m[39m
+2026-12-08T12:38:26.7693141Z    [32m✓[39m part26 R15 — the DL train result card's explainability & plots lane [2m(2)[22m
+2026-12-08T12:38:26.7695059Z      [33m[2m✓[22m[39m refuses the SHAP lane honestly for a torch network and charts the run's own loss history[33m 514[2mms[22m[39m
+2026-12-08T12:38:27.3174054Z  [32m✓[39m src/components/charts/__tests__/PlotlyFigure.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[32m 228[2mms[22m[39m
+2026-12-08T12:38:28.1863326Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:28.1865685Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:28.6816197Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:28.6843137Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:29.1010135Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:29.1023655Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:29.2543466Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:29.2545203Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:29.5245634Z  [32m✓[39m src/features/dl/__tests__/EvaluateStageCharts.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 1134[2mms[22m[39m
+2026-12-08T12:38:29.5253861Z    [32m✓[39m part21 §3.2 — the DL Evaluate stage rides the shared charts [2m(2)[22m
+2026-12-08T12:38:29.5255725Z      [33m[2m✓[22m[39m renders the shared classification family inside the Evaluate stage[33m 774[2mms[22m[39m
+2026-12-08T12:38:29.5257828Z      [33m[2m✓[22m[39m states the honest explanatory state when no evaluation block rides the answer[33m 357[2mms[22m[39m
+2026-12-08T12:38:30.0949051Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:30.0950869Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:30.1798563Z  [32m✓[39m src/features/dl/__tests__/MpnnLane.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 1110[2mms[22m[39m
+2026-12-08T12:38:30.1800386Z    [32m✓[39m DLPage — the DL-4 molecular (D-MPNN) lane [2m(5)[22m
+2026-12-08T12:38:30.1802689Z      [33m[2m✓[22m[39m trains over the picked SMILES column and renders the held-out verdicts[33m 431[2mms[22m[39m
+2026-12-08T12:38:30.1804794Z      [33m[2m✓[22m[39m predicts over raw SMILES with the rejected rows rendered inline[33m 313[2mms[22m[39m
+2026-12-08T12:38:30.4347443Z  [32m✓[39m src/features/docking/__tests__/StructureImportLane.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 2364[2mms[22m[39m
+2026-12-08T12:38:30.4358133Z    [32m✓[39m the part23 §3.1 structure import lane of the Docking workspace [2m(4)[22m
+2026-12-08T12:38:30.4360141Z      [33m[2m✓[22m[39m renders both drop zones with the Import button disabled until a file is staged[33m 555[2mms[22m[39m
+2026-12-08T12:38:30.4402314Z      [33m[2m✓[22m[39m a staged receptor file fires the import and fills the paste lane + preview state[33m 584[2mms[22m[39m
+2026-12-08T12:38:30.4404539Z      [33m[2m✓[22m[39m a staged ligand file appends the parsed SMILES and surfaces the rejected rows[33m 774[2mms[22m[39m
+2026-12-08T12:38:30.4406613Z      [33m[2m✓[22m[39m a wrong suffix is the honest client-side refusal, never an upload[33m 448[2mms[22m[39m
+2026-12-08T12:38:31.2442370Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:31.2456768Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:31.8196579Z  [32m✓[39m src/services/system/__tests__/compute.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 24[2mms[22m[39m
+2026-12-08T12:38:32.0873263Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:32.0882715Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:33.2393817Z  [32m✓[39m src/features/ml/__tests__/SemiSupervisedRegressionLane.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 1477[2mms[22m[39m
+2026-12-08T12:38:33.2399508Z    [32m✓[39m part26 R21 — the semi-supervised regression card [2m(3)[22m
+2026-12-08T12:38:33.2401539Z      [33m[2m✓[22m[39m refuses classification datasets by design — the mirror gate, never a doomed request[33m 592[2mms[22m[39m
+2026-12-08T12:38:33.2403743Z      [33m[2m✓[22m[39m trains over the regression dataset and renders the audit + the baseline comparison[33m 441[2mms[22m[39m
+2026-12-08T12:38:33.2405807Z      [33m[2m✓[22m[39m refuses an out-of-range mask_fraction client-side — the request never fires[33m 441[2mms[22m[39m
+2026-12-08T12:38:33.2957208Z  [32m✓[39m src/services/pkpd/__tests__/ddi-client.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 18[2mms[22m[39m
+2026-12-08T12:38:35.9223413Z  [32m✓[39m src/features/pkpd/__tests__/ConcentrationTimeCharts.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 1157[2mms[22m[39m
+2026-12-08T12:38:35.9225630Z    [32m✓[39m the PK/PD concentration-time chart contract (part25 Phase 7) [2m(4)[22m
+2026-12-08T12:38:35.9227513Z      [33m[2m✓[22m[39m charts the response's OWN times, never the request-side grid[33m 391[2mms[22m[39m
+2026-12-08T12:38:35.9230162Z      [33m[2m✓[22m[39m charts the population envelope as three real series over the response's OWN grid[33m 361[2mms[22m[39m
+2026-12-08T12:38:35.9990391Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:35.9993007Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:36.7413858Z  [32m✓[39m src/features/pkpd/__tests__/DatasetBridgeLane.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 2124[2mms[22m[39m
+2026-12-08T12:38:36.7416301Z    [32m✓[39m PKPDPage stage 1 — the registered dataset bridge (PK-1) [2m(7)[22m
+2026-12-08T12:38:36.7418517Z      [33m[2m✓[22m[39m populates the series view from the dataset's own time/conc columns — row-count and t/C ranges asserted[33m 487[2mms[22m[39m
+2026-12-08T12:38:36.7420994Z      [33m[2m✓[22m[39m surfaces the backend's 422 on a non-numeric column verbatim — never a silent failure[33m 324[2mms[22m[39m
+2026-12-08T12:38:36.7423368Z      [33m[2m✓[22m[39m keeps the paste lane unchanged — the free-form textarea still imports verbatim (regression)[33m 565[2mms[22m[39m
+2026-12-08T12:38:38.3123643Z  [32m✓[39m src/components/runs/__tests__/RunLineage.g7g9.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 838[2mms[22m[39m
+2026-12-08T12:38:38.3202839Z    [32m✓[39m the G-9 environment card lane [2m(2)[22m
+2026-12-08T12:38:38.3233205Z      [33m[2m✓[22m[39m reads the card from the stored record on demand and renders it with the honest nulls[33m 381[2mms[22m[39m
+2026-12-08T12:38:38.4553537Z  [32m✓[39m src/app/__tests__/StartupGate.test.tsx [2m([22m[2m9 tests[22m[2m)[22m[32m 279[2mms[22m[39m
+2026-12-08T12:38:38.9263944Z  [32m✓[39m src/features/docking/__tests__/GridBoxSuggestedInputs.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 7825[2mms[22m[39m
+2026-12-08T12:38:38.9285582Z    [32m✓[39m DockingPage — the manual grid box rides the shared SuggestedValueInput [2m(3)[22m
+2026-12-08T12:38:38.9288302Z      [33m[2m✓[22m[39m renders the six §6.3 fields: no invented range, DOCKSTRING-grounded size suggestions, route-default centers[33m 919[2mms[22m[39m
+2026-12-08T12:38:38.9290874Z      [33m[2m✓[22m[39m a picked size suggestion and a typed custom center ride the campaign box under the same wire shape[33m 3865[2mms[22m[39m
+2026-12-08T12:38:38.9293770Z      [33m[2m✓[22m[39m a non-numeric draft shows the honest alert; an emptied field keeps its number — the request never loses a coordinate[33m 3037[2mms[22m[39m
+2026-12-08T12:38:42.2432457Z  [32m✓[39m src/features/md/__tests__/CvSeriesCard.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 2172[2mms[22m[39m
+2026-12-08T12:38:42.2434611Z    [32m✓[39m the MD-3 collective-variables card [2m(6)[22m
+2026-12-08T12:38:42.2436367Z      [33m[2m✓[22m[39m renders the mode toggle + both declaration lanes + the demo button[33m 481[2mms[22m[39m
+2026-12-08T12:38:42.2438602Z      [33m[2m✓[22m[39m fills the demo fixture, fires mdApi.cv with the PLUMED definitions, and renders the verdict[33m 325[2mms[22m[39m
+2026-12-08T12:38:42.2440667Z      [33m[2m✓[22m[39m hands the CV series to the shared PlotlyFigure (one trace per CV)[33m 317[2mms[22m[39m
+2026-12-08T12:38:42.2442756Z      [33m[2m✓[22m[39m switches to the structured lane and rides the parsed specs[33m 421[2mms[22m[39m
+2026-12-08T12:38:42.2444667Z      [33m[2m✓[22m[39m refuses invalid JSON specs HERE — the labeled error, the request never fires[33m 377[2mms[22m[39m
+2026-12-08T12:38:42.5984106Z  [32m✓[39m src/features/md/__tests__/PlifOccupancyCard.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 2049[2mms[22m[39m
+2026-12-08T12:38:42.6012863Z    [32m✓[39m the MD-2 PLIF card [2m(5)[22m
+2026-12-08T12:38:42.6019756Z      [33m[2m✓[22m[39m renders the typed-selection paste lanes + the demo fixture button[33m 349[2mms[22m[39m
+2026-12-08T12:38:42.6022884Z      [33m[2m✓[22m[39m fills the demo fixture, fires mdApi.plif with the expected request, and renders the verdict[33m 375[2mms[22m[39m
+2026-12-08T12:38:42.6025025Z      [33m[2m✓[22m[39m surfaces the route's own disjoint-selection 422 verbatim[33m 540[2mms[22m[39m
+2026-12-08T12:38:42.6026983Z      [33m[2m✓[22m[39m refuses a malformed type HERE — the labeled error, the request never fires[33m 529[2mms[22m[39m
+2026-12-08T12:38:42.8123327Z  [32m✓[39m src/features/pkpd/__tests__/DdiVerdictCard.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 2902[2mms[22m[39m
+2026-12-08T12:38:42.8153130Z    [32m✓[39m the PK-3 DDI risk-assessment verdict card [2m(5)[22m
+2026-12-08T12:38:42.8183210Z      [33m[2m✓[22m[39m renders the card in the Diagnostics stage and the sample fills the inputs[33m 493[2mms[22m[39m
+2026-12-08T12:38:42.8185070Z      [33m[2m✓[22m[39m runs the inhibition lane and renders the verdict from the answer[33m 338[2mms[22m[39m
+2026-12-08T12:38:42.8213018Z      [33m[2m✓[22m[39m surfaces the backend's own 422 detail verbatim[33m 343[2mms[22m[39m
+2026-12-08T12:38:42.8269874Z      [33m[2m✓[22m[39m refuses a malformed qualification ratio list HERE (never fired)[33m 809[2mms[22m[39m
+2026-12-08T12:38:42.8272941Z      [33m[2m✓[22m[39m runs the qualification lane over the pasted pairs[33m 917[2mms[22m[39m
+2026-12-08T12:38:45.1384357Z  [32m✓[39m src/components/system/__tests__/DatabasePreferences.test.tsx [2m([22m[2m11 tests[22m[2m)[22m[33m 1326[2mms[22m[39m
+2026-12-08T12:38:45.1386482Z    [32m✓[39m DatabasePreferences [2m(11)[22m
+2026-12-08T12:38:45.1388266Z      [33m[2m✓[22m[39m a strict-JSON value over a valid key fires the typed write and refreshes[33m 450[2mms[22m[39m
+2026-12-08T12:38:45.8174498Z  [32m✓[39m src/features/introduction/__tests__/IntroductionPage.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 1334[2mms[22m[39m
+2026-12-08T12:38:45.8213483Z    [32m✓[39m part23 Stage D — the Introduction page's width, directory and live surfaces [2m(7)[22m
+2026-12-08T12:38:45.8223416Z      [33m[2m✓[22m[39m a failed restore keeps the typed artifact id (inputs preserved on failure)[33m 382[2mms[22m[39m
+2026-12-08T12:38:48.1544106Z  [32m✓[39m src/features/generative/__tests__/SelfiesLane.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 853[2mms[22m[39m
+2026-12-08T12:38:48.1569687Z    [32m✓[39m the GEN-5 representation switch of the Generative workspace [2m(2)[22m
+2026-12-08T12:38:48.1606139Z      [33m[2m✓[22m[39m switches both cards, resets the structural operators visibly, and carries the representation on the wire[33m 597[2mms[22m[39m
+2026-12-08T12:38:48.4657200Z  [32m✓[39m src/features/generative/__tests__/MctsLane.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 1790[2mms[22m[39m
+2026-12-08T12:38:48.4660975Z    [32m✓[39m the GEN-4 MCTS lane of the Generative workspace [2m(3)[22m
+2026-12-08T12:38:48.4662965Z      [33m[2m✓[22m[39m renders the fourth method card and arms the lane[33m 402[2mms[22m[39m
+2026-12-08T12:38:48.4664979Z      [33m[2m✓[22m[39m runs the tree search and renders the leaderboard + the step curve[33m 374[2mms[22m[39m
+2026-12-08T12:38:48.4666952Z      [33m[2m✓[22m[39m refuses a doomed prefix HERE (never fired — the DL-1 rule)[33m 1012[2mms[22m[39m
+2026-12-08T12:38:49.0783335Z  [32m✓[39m src/features/visualization/__tests__/StatMatrixKinds.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 4921[2mms[22m[39m
+2026-12-08T12:38:49.0786748Z    [32m✓[39m the VIZ-2 matrix kinds on the stat family [2m(5)[22m
+2026-12-08T12:38:49.0813122Z      [33m[2m✓[22m[39m renders all six statplots kind chips[33m 417[2mms[22m[39m
+2026-12-08T12:38:49.0858792Z      [33m[2m✓[22m[39m the clustermap generate rides the pasted matrix lane[33m 2545[2mms[22m[39m
+2026-12-08T12:38:49.0933623Z      [33m[2m✓[22m[39m the pairgrid generate carries the column set[33m 1751[2mms[22m[39m
+2026-12-08T12:38:49.4093929Z  [32m✓[39m src/services/system/__tests__/diagnostics.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 22[2mms[22m[39m
+2026-12-08T12:38:51.0116685Z  [32m✓[39m src/features/generative/__tests__/Stage3SuggestedTextInputs.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 1132[2mms[22m[39m
+2026-12-08T12:38:51.0119129Z    [32m✓[39m part25 Phase 11 item 66 — stage 3's suggested TEXT inputs [2m(2)[22m
+2026-12-08T12:38:51.0121606Z      [33m[2m✓[22m[39m renders the prior name as the suggested-text twin and rides the picked name through the train request[33m 619[2mms[22m[39m
+2026-12-08T12:38:51.0124098Z      [33m[2m✓[22m[39m renders the objective-spec params as the suggested-text twin and rides them through the optimize request[33m 511[2mms[22m[39m
+2026-12-08T12:38:51.8023661Z  [32m✓[39m src/features/generative/__tests__/MetricsLane.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 835[2mms[22m[39m
+2026-12-08T12:38:51.8032942Z    [32m✓[39m the GEN-2 MOSES metrics card of the Generative workspace [2m(2)[22m
+2026-12-08T12:38:51.8035086Z      [33m[2m✓[22m[39m renders the five headline metrics with honest nulls without a reference[33m 530[2mms[22m[39m
+2026-12-08T12:38:51.8037224Z      [33m[2m✓[22m[39m carries the inline reference through and renders the measured novelty[33m 303[2mms[22m[39m
+2026-12-08T12:38:51.8510974Z  [32m✓[39m src/features/visualization/__tests__/StageDExplanationsAndWidth.test.tsx [2m([22m[2m9 tests[22m[2m)[22m[33m 1087[2mms[22m[39m
+2026-12-08T12:38:52.8723823Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:52.8742576Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:53.4945117Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:53.4971112Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:53.5421797Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:53.5425343Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:54.0215013Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:54.0232998Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:54.0839929Z  [32m✓[39m src/components/system/__tests__/DiagnosticsCard.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[33m 607[2mms[22m[39m
+2026-12-08T12:38:56.1061861Z  [32m✓[39m src/features/generative/__tests__/GenerativePagePlumbing.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 524[2mms[22m[39m
+2026-12-08T12:38:56.1064012Z    [32m✓[39m the Generative AI shell mount (part27 Phase 5, r448) [2m(1)[22m
+2026-12-08T12:38:56.1066197Z      [33m[2m✓[22m[39m renders the boundary banner, the stage rail, and the overview content that survives the migration[33m 346[2mms[22m[39m
+2026-12-08T12:38:56.2683380Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:56.2692828Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:56.9353657Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:56.9383178Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:38:57.2624472Z  [32m✓[39m src/services/artifacts/__tests__/download.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 38[2mms[22m[39m
+2026-12-08T12:38:58.5574424Z  [32m✓[39m src/services/pkpd/__tests__/sensitivity-client.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+2026-12-08T12:39:01.3559445Z  [32m✓[39m src/components/artifacts/__tests__/WorkflowArtifactsCard.test.tsx [2m([22m[2m9 tests[22m[2m)[22m[33m 1514[2mms[22m[39m
+2026-12-08T12:39:01.3565281Z    [32m✓[39m the workflow result card [2m(9)[22m
+2026-12-08T12:39:01.3566813Z      [33m[2m✓[22m[39m a finished job's terminal events refresh the card (the debounced reload)[33m 1118[2mms[22m[39m
+2026-12-08T12:39:02.8688344Z  [32m✓[39m src/features/docking/__tests__/CampaignLane.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 10149[2mms[22m[39m
+2026-12-08T12:39:02.8706363Z    [32m✓[39m the DOCK-2 campaign lane of the Docking workspace [2m(3)[22m
+2026-12-08T12:39:02.8722434Z      [33m[2m✓[22m[39m renders the campaign card and arms the resume lane[33m 721[2mms[22m[39m
+2026-12-08T12:39:02.8724736Z      [33m[2m✓[22m[39m refuses a non-filename-safe ligand name HERE (never fired)[33m 2747[2mms[22m[39m
+2026-12-08T12:39:02.8726574Z      [33m[2m✓[22m[39m runs the campaign and renders the resume census + the skipped rows[33m 6677[2mms[22m[39m
+2026-12-08T12:39:03.2595313Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:39:03.2597332Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:39:03.5597656Z  [32m✓[39m src/features/bacteriology/__tests__/BacteriologyPage.workspaceAudit.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 730[2mms[22m[39m
+2026-12-08T12:39:04.8042725Z  [32m✓[39m src/components/system/__tests__/JobCenterCard.test.tsx [2m([22m[2m9 tests[22m[2m)[22m[33m 547[2mms[22m[39m
+2026-12-08T12:39:05.5117282Z  [32m✓[39m src/features/dl/__tests__/DLPagePlumbing.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 594[2mms[22m[39m
+2026-12-08T12:39:05.5163394Z    [32m✓[39m the DL shell mount (part27 Phase 5, r447) [2m(1)[22m
+2026-12-08T12:39:05.5193478Z      [33m[2m✓[22m[39m renders the boundary banner, the stage rail, and the overview content that survives the migration[33m 345[2mms[22m[39m
+2026-12-08T12:39:06.0661544Z  [32m✓[39m src/services/ml/__tests__/model-evaluation.test.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+2026-12-08T12:39:06.9854179Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:39:06.9883510Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:39:07.2043423Z  [32m✓[39m src/components/inputs/__tests__/SuggestedTextValueInput.test.tsx [2m([22m[2m12 tests[22m[2m)[22m[32m 232[2mms[22m[39m
+2026-12-08T12:39:07.8883207Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:39:07.8892764Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:39:08.3513335Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:39:08.3540732Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:39:10.0744282Z  [32m✓[39m src/features/datasets/__tests__/StageDSuggestedInputs.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 1259[2mms[22m[39m
+2026-12-08T12:39:10.0763248Z    [32m✓[39m part23 Stage D §6.3 — the Datasets split knobs ride the shared SuggestedValueInput [2m(2)[22m
+2026-12-08T12:39:10.0786799Z      [33m[2m✓[22m[39m renders the §6.3 qualities and rides the picked suggestion through the split request[33m 758[2mms[22m[39m
+2026-12-08T12:39:10.0788864Z      [33m[2m✓[22m[39m rides null for the optional validation side — emptying it never sends a fabricated number[33m 498[2mms[22m[39m
+2026-12-08T12:39:12.3096478Z  [32m✓[39m src/features/bacteriology/__tests__/BacteriologyPage.genomeUpload.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 915[2mms[22m[39m
+2026-12-08T12:39:14.4362924Z  [32m✓[39m src/features/generative/__tests__/RlLane.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 596[2mms[22m[39m
+2026-12-08T12:39:14.4423049Z    [32m✓[39m the GEN-3 RL lane of the Generative workspace [2m(2)[22m
+2026-12-08T12:39:14.4441447Z      [33m[2m✓[22m[39m renders the third method card and arms the lane[33m 367[2mms[22m[39m
+2026-12-08T12:39:15.0603597Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:39:15.0605606Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:39:15.6090550Z  [32m✓[39m src/services/system/__tests__/client.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+2026-12-08T12:39:16.9444349Z  [32m✓[39m src/components/inputs/__tests__/DeviceSelector.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[32m 196[2mms[22m[39m
+2026-12-08T12:39:17.7205072Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:39:17.7221617Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:39:19.2538727Z  [32m✓[39m src/app/__tests__/App.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 550[2mms[22m[39m
+2026-12-08T12:39:20.8862926Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:39:20.8865383Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:39:21.3603093Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:39:21.3632670Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:39:24.3654692Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:39:24.3657509Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:39:24.9414935Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:39:24.9433889Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:39:26.7037474Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:39:26.7064123Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:39:31.9955123Z  [32m✓[39m src/features/docking/__tests__/BadResidueLane.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 38586[2mms[22m[39m
+2026-12-08T12:39:31.9957844Z    [32m✓[39m the part25 Phase 5 bad-residue lane of the Docking workspace [2m(5)[22m
+2026-12-08T12:39:31.9959301Z      [33m[2m✓[22m[39m renders the opt-in checkbox OFF by default, disabled on pdbqt[33m 558[2mms[22m[39m
+2026-12-08T12:39:31.9960777Z      [33m[2m✓[22m[39m submits allowBadRes false untouched and true when ticked[33m 9157[2mms[22m[39m
+2026-12-08T12:39:31.9962683Z      [33m[2m✓[22m[39m renders the confirmation card on the near-site refusal; Confirm re-sends accepted[33m 11851[2mms[22m[39m
+2026-12-08T12:39:31.9964335Z      [33m[2m✓[22m[39m Cancel dismisses the confirmation without a second request[33m 9310[2mms[22m[39m
+2026-12-08T12:39:31.9965928Z      [33m[2m✓[22m[39m renders the removed-residue audit with atom counts and the near-site badge[33m 7708[2mms[22m[39m
+2026-12-08T12:39:33.0874073Z  [32m✓[39m src/lib/__tests__/uiuxEcosystem.test.ts [2m([22m[2m22 tests[22m[2m)[22m[32m 21[2mms[22m[39m
+2026-12-08T12:39:34.5706442Z  [32m✓[39m src/components/training/__tests__/LossCurveChart.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[32m 188[2mms[22m[39m
+2026-12-08T12:39:35.2531574Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:39:35.2535806Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:39:35.7456285Z  [32m✓[39m src/services/api/__tests__/startup.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+2026-12-08T12:39:35.9359026Z  [32m✓[39m src/features/docking/__tests__/DockFigureLane.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 15146[2mms[22m[39m
+2026-12-08T12:39:35.9413463Z    [32m✓[39m the DOCK-4 figure lane of the Docking workspace [2m(3)[22m
+2026-12-08T12:39:35.9455028Z      [33m[2m✓[22m[39m renders the plot button disabled until a Vina log parses[33m 507[2mms[22m[39m
+2026-12-08T12:39:35.9469919Z      [33m[2m✓[22m[39m plots the energy distribution over the parsed poses (the scan adapter)[33m 13853[2mms[22m[39m
+2026-12-08T12:39:35.9476854Z      [33m[2m✓[22m[39m fires the contact-map family over the parsed atom rows[33m 782[2mms[22m[39m
+2026-12-08T12:39:37.6965811Z  [32m✓[39m src/components/demo/__tests__/DemoDataSection.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 401[2mms[22m[39m
+2026-12-08T12:39:38.2538556Z  [32m✓[39m src/features/ml/__tests__/MLPagePlumbing.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 778[2mms[22m[39m
+2026-12-08T12:39:38.2540931Z    [32m✓[39m the ML shell mount (part27 Phase 5, r446) [2m(1)[22m
+2026-12-08T12:39:38.2552777Z      [33m[2m✓[22m[39m renders the boundary banner, the stage rail, and the overview content that survives the migration[33m 403[2mms[22m[39m
+2026-12-08T12:39:39.0539209Z  [32m✓[39m src/services/docking/__tests__/gridBox.test.ts [2m([22m[2m22 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+2026-12-08T12:39:39.3943451Z  [32m✓[39m src/services/ml/__tests__/drift.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+2026-12-08T12:39:41.3613684Z  [32m✓[39m src/features/generative/__tests__/OperatorModesLane.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 704[2mms[22m[39m
+2026-12-08T12:39:41.3620938Z    [32m✓[39m the GEN-1 operator-mode selects of the Generative workspace [2m(2)[22m
+2026-12-08T12:39:41.3623021Z      [33m[2m✓[22m[39m passes the picked modes + the gate through the optimize request[33m 552[2mms[22m[39m
+2026-12-08T12:39:41.9436144Z  [32m✓[39m src/features/md/__tests__/MovingAverageWindowLane.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 1073[2mms[22m[39m
+2026-12-08T12:39:41.9462145Z    [32m✓[39m the §6.3 suggested-value moving-average window (MD `.xvg` lane) [2m(2)[22m
+2026-12-08T12:39:41.9501584Z      [33m[2m✓[22m[39m renders the route's own bounds at the engine default, and a suggestion drives the request[33m 610[2mms[22m[39m
+2026-12-08T12:39:41.9518009Z      [33m[2m✓[22m[39m an out-of-range window shows the honest alert and the pre-flight blocks the request[33m 460[2mms[22m[39m
+2026-12-08T12:39:42.9773674Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:39:42.9792609Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:39:43.1441985Z  [32m✓[39m src/services/dl/__tests__/dl-tune.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+2026-12-08T12:39:44.4463073Z  [32m✓[39m src/features/docking/__tests__/PosesVsControlLane.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 36684[2mms[22m[39m
+2026-12-08T12:39:44.4464941Z    [32m✓[39m part26 R17 — the poses-vs-control GUI lane [2m(3)[22m
+2026-12-08T12:39:44.4466384Z      [33m[2m✓[22m[39m renders the plot button disabled until a Vina log parses[33m 508[2mms[22m[39m
+2026-12-08T12:39:44.4468510Z      [33m[2m✓[22m[39m refuses the request without an explicit control score — the honest error, never an invented reference[33m 16638[2mms[22m[39m
+2026-12-08T12:39:44.4470378Z      [33m[2m✓[22m[39m fires the poses-vs-control family with the parse_vina_output rows and the verbatim control provenance[33m 19536[2mms[22m[39m
+2026-12-08T12:39:45.0233554Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:39:45.0252801Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:39:45.4511976Z  [32m✓[39m src/features/md/__tests__/SuggestedAnalysisOptions.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 763[2mms[22m[39m
+2026-12-08T12:39:45.4522972Z    [32m✓[39m the §6.3 suggested-value analysis options (MD) [2m(2)[22m
+2026-12-08T12:39:45.4524740Z      [33m[2m✓[22m[39m the PCA component count: label, explanation, mirrored range, and a suggestion drives the request[33m 621[2mms[22m[39m
+2026-12-08T12:39:45.7723603Z  [32m✓[39m src/features/workflows/__tests__/search.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+2026-12-08T12:39:46.7053637Z  [32m✓[39m src/services/settings/__tests__/store.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 21[2mms[22m[39m
+2026-12-08T12:39:46.7648701Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:39:46.7674553Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:39:48.2486595Z  [32m✓[39m src/components/settings/__tests__/SettingsPanel.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 925[2mms[22m[39m
+2026-12-08T12:39:48.8593040Z  [32m✓[39m src/features/ml/__tests__/AlgorithmCatalogLane.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 568[2mms[22m[39m
+2026-12-08T12:39:50.1453591Z  [32m✓[39m src/services/dl/__tests__/dl-efficiency.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+2026-12-08T12:39:50.2883815Z  [32m✓[39m src/features/docking/__tests__/StageDSuggestedInputs.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 7426[2mms[22m[39m
+2026-12-08T12:39:50.2913362Z    [32m✓[39m DockingPage — the exhaustiveness knob rides the shared SuggestedValueInput [2m(2)[22m
+2026-12-08T12:39:50.2973452Z      [33m[2m✓[22m[39m renders the §6.3 qualities and rides the picked value through the campaign request[33m 3811[2mms[22m[39m
+2026-12-08T12:39:50.3033704Z      [33m[2m✓[22m[39m keeps the previous value when the field is emptied — the request never loses the number[33m 3613[2mms[22m[39m
+2026-12-08T12:39:50.9663146Z  [32m✓[39m src/features/md/__tests__/TrajectoryUploadLane.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 1153[2mms[22m[39m
+2026-12-08T12:39:50.9673141Z    [32m✓[39m MDPage — the MD-5 trajectory file lane [2m(2)[22m
+2026-12-08T12:39:50.9674854Z      [33m[2m✓[22m[39m carries the file chip, the honest-degrade note, and fires the multipart pair[33m 749[2mms[22m[39m
+2026-12-08T12:39:50.9677046Z      [33m[2m✓[22m[39m refuses the no-file click locally and surfaces the honest 422 verbatim[33m 402[2mms[22m[39m
+2026-12-08T12:39:51.7017901Z  [32m✓[39m src/services/ml/__tests__/ad-distance-box.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+2026-12-08T12:39:52.6705926Z  [32m✓[39m src/features/pkpd/__tests__/StageDSuggestedInputs.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 909[2mms[22m[39m
+2026-12-08T12:39:52.6708410Z    [32m✓[39m part23 Stage D §6.3 — the PK/PD suggested value fields [2m(2)[22m
+2026-12-08T12:39:52.6710401Z      [33m[2m✓[22m[39m rides the picked dosing interval through the steady-state request[33m 589[2mms[22m[39m
+2026-12-08T12:39:52.6712760Z      [33m[2m✓[22m[39m renders the NLME demo knobs' §6.3 qualities and the honest out-of-range verdict[33m 318[2mms[22m[39m
+2026-12-08T12:39:52.9863661Z  [32m✓[39m src/features/ml/__tests__/FeatureSelectionLane.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 474[2mms[22m[39m
+2026-12-08T12:39:54.3376591Z  [32m✓[39m src/services/md/__tests__/hbond-client.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+2026-12-08T12:39:54.4691900Z  [32m✓[39m src/features/pkpd/__tests__/NlmeEstimationCard.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 1155[2mms[22m[39m
+2026-12-08T12:39:54.4702885Z    [32m✓[39m the PK-5 NLME estimation card [2m(3)[22m
+2026-12-08T12:39:54.4704238Z      [33m[2m✓[22m[39m fits the demo study and renders the recovery verdict[33m 389[2mms[22m[39m
+2026-12-08T12:39:54.4705854Z      [33m[2m✓[22m[39m refuses a malformed records row HERE (never fired)[33m 526[2mms[22m[39m
+2026-12-08T12:39:54.5965101Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:39:54.5967332Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:39:55.1153442Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:39:55.1172993Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:39:56.2994703Z  [32m✓[39m src/components/system/__tests__/CapabilityCensusCard.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 350[2mms[22m[39m
+2026-12-08T12:39:56.9613755Z  [32m✓[39m src/components/workflow/__tests__/WorkflowSectionSearch.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[33m 921[2mms[22m[39m
+2026-12-08T12:39:58.0643638Z  [32m✓[39m src/components/quality/__tests__/DataQualityCard.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 331[2mms[22m[39m
+2026-12-08T12:39:58.1463657Z  [32m✓[39m src/services/docking/__tests__/gridSite.test.ts [2m([22m[2m20 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+2026-12-08T12:39:59.6672980Z  [32m✓[39m src/components/inputs/__tests__/SuggestedValueInput.test.tsx [2m([22m[2m10 tests[22m[2m)[22m[32m 240[2mms[22m[39m
+2026-12-08T12:39:59.8333719Z  [32m✓[39m src/components/layout/__tests__/BackToTop.test.tsx [2m([22m[2m10 tests[22m[2m)[22m[32m 204[2mms[22m[39m
+2026-12-08T12:40:00.8772169Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:40:00.8793157Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:40:01.0363640Z  [32m✓[39m src/services/dl/__tests__/gnn-explain.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 14[2mms[22m[39m
+2026-12-08T12:40:02.6720154Z  [32m✓[39m src/hooks/__tests__/useActiveRun.test.tsx [2m([22m[2m12 tests[22m[2m)[22m[32m 276[2mms[22m[39m
+2026-12-08T12:40:02.8517500Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:40:02.8842514Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:40:02.8919492Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:40:02.9045075Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:40:03.1413568Z  [32m✓[39m src/features/pkpd/__tests__/OdeModelCard.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 928[2mms[22m[39m
+2026-12-08T12:40:03.1445529Z    [32m✓[39m the PK-2 custom compartmental model card [2m(3)[22m
+2026-12-08T12:40:03.1483037Z      [33m[2m✓[22m[39m refuses a malformed event row HERE (never fired)[33m 460[2mms[22m[39m
+2026-12-08T12:40:03.9090819Z  [32m✓[39m src/services/quality/__tests__/types.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+2026-12-08T12:40:04.3997698Z  [32m✓[39m src/services/ml/__tests__/registry.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 18[2mms[22m[39m
+2026-12-08T12:40:05.2193700Z  [32m✓[39m src/services/dl/__tests__/mpnn-client.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+2026-12-08T12:40:05.5963207Z  [32m✓[39m src/services/md/__tests__/plif-client.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+2026-12-08T12:40:06.4252517Z  [32m✓[39m src/services/capabilities/__tests__/capabilities-client.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 19[2mms[22m[39m
+2026-12-08T12:40:06.8165399Z  [32m✓[39m src/services/design/__tests__/canvasTokens.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 14[2mms[22m[39m
+2026-12-08T12:40:08.1887447Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:40:08.1903492Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:40:08.6713713Z  [32m✓[39m src/components/settings/__tests__/ExecutionPresets.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 449[2mms[22m[39m
+2026-12-08T12:40:10.0063422Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:40:10.0094696Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:40:10.3362624Z Not implemented: navigation to another Document
+2026-12-08T12:40:10.4359023Z  [32m✓[39m src/components/registry/__tests__/ModelRegistry.report.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[32m 293[2mms[22m[39m
+2026-12-08T12:40:10.6588647Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:40:10.6602647Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:40:11.7783483Z  [32m✓[39m src/services/system/__tests__/presets.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+2026-12-08T12:40:12.9995851Z  [32m✓[39m src/features/docking/__tests__/DockingLifecycleLane.test.tsx [2m([22m[2m1 test[22m[2m)[22m[33m 4912[2mms[22m[39m
+2026-12-08T12:40:13.0043351Z    [32m✓[39m the dock lane's lifecycle guard (R434 part26 R11) [2m(1)[22m
+2026-12-08T12:40:13.0045280Z      [33m[2m✓[22m[39m occupies the lane while RUNNING and re-enables on COMPLETED[33m 4911[2mms[22m[39m
+2026-12-08T12:40:13.6134111Z  [32m✓[39m src/components/ui/__tests__/atoms.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 321[2mms[22m[39m
+2026-12-08T12:40:14.2538203Z  [32m✓[39m src/services/docking/__tests__/campaign-client.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+2026-12-08T12:40:15.3416139Z  [32m✓[39m src/components/datasets/__tests__/BulkActionBar.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 313[2mms[22m[39m
+2026-12-08T12:40:15.4950250Z  [32m✓[39m src/services/md/__tests__/cv-client.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+2026-12-08T12:40:15.8677284Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:40:15.8703139Z Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+2026-12-08T12:40:17.0932895Z  [32m✓[39m src/components/help/__tests__/HelpTerm.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[32m 273[2mms[22m[39m
+2026-12-08T12:40:17.4006950Z  [32m✓[39m src/components/system/__tests__/CapabilityCensusCard.detail.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 445[2mms[22m[39m
+2026-12-08T12:40:18.2487899Z  [32m✓[39m src/services/datasets/__tests__/client.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+2026-12-08T12:40:18.9929680Z  [32m✓[39m src/features/datasets/__tests__/DescriptorCatalogPanel.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 305[2mms[22m[39m
+2026-12-08T12:40:19.7457732Z  [32m✓[39m src/components/settings/__tests__/JobCompletionToasts.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[32m 142[2mms[22m[39m
+2026-12-08T12:40:20.2557296Z  [32m✓[39m src/app/__tests__/stage_d_width_guard.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+2026-12-08T12:40:20.9386575Z  [32m✓[39m src/services/ml/__tests__/train-split.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+2026-12-08T12:40:21.9943881Z  [32m✓[39m src/components/system/__tests__/DatabasePreferences.verify.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 364[2mms[22m[39m
+2026-12-08T12:40:23.1172988Z  [32m✓[39m src/components/system/__tests__/AuditTrailCard.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 690[2mms[22m[39m
+2026-12-08T12:40:23.1187799Z    [32m✓[39m the AuditTrailCard (the append-only ledger's read lane) [2m(4)[22m
+2026-12-08T12:40:23.1189660Z      [33m[2m✓[22m[39m rebuilds the query from the filters — subject type, event type and the bound[33m 434[2mms[22m[39m
+2026-12-08T12:40:23.1515507Z  [32m✓[39m src/services/generative/__tests__/mcts-client.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+2026-12-08T12:40:23.2734577Z  [32m✓[39m src/features/docking/__tests__/ReceptorFormatLane.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 28812[2mms[22m[39m
+2026-12-08T12:40:23.2793046Z    [32m✓[39m the DOCK-3 receptor format lane of the Docking workspace [2m(3)[22m
+2026-12-08T12:40:23.2808211Z      [33m[2m✓[22m[39m renders the format toggle with the passthrough default armed[33m 603[2mms[22m[39m
+2026-12-08T12:40:23.2823463Z      [33m[2m✓[22m[39m submits format pdbqt on the untouched stage (the legacy lane)[33m 14832[2mms[22m[39m
+2026-12-08T12:40:23.2825459Z      [33m[2m✓[22m[39m switching to pdb submits the Meeko lane and renders mode meeko[33m 13374[2mms[22m[39m
+2026-12-08T12:40:24.3286530Z  [32m✓[39m src/services/generative/__tests__/rl-client.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+2026-12-08T12:40:24.4575886Z  [32m✓[39m src/services/glossary/__tests__/glossary-client.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+2026-12-08T12:40:24.6405500Z  [32m✓[39m src/services/audit/__tests__/audit-client.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+2026-12-08T12:40:26.0333806Z  [32m✓[39m src/components/system/__tests__/StartupRecoveryNotice.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[32m 208[2mms[22m[39m
+2026-12-08T12:40:26.3196684Z  [32m✓[39m src/features/ml/__tests__/AdCatalogLane.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[32m 273[2mms[22m[39m
+2026-12-08T12:40:26.4703928Z  [32m✓[39m src/features/introduction/__tests__/DesignDirectionsCard.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 387[2mms[22m[39m
+2026-12-08T12:40:27.2324712Z  [32m✓[39m src/services/chemistry/__tests__/sa-score-client.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+2026-12-08T12:40:27.6644399Z  [32m✓[39m src/services/system/__tests__/panelState.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+2026-12-08T12:40:27.7872037Z  [32m✓[39m src/app/__tests__/workspaces.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+2026-12-08T12:40:28.3201781Z  [32m✓[39m src/components/brand/__tests__/MineralMark.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[32m 64[2mms[22m[39m
+2026-12-08T12:40:28.3286967Z 
+2026-12-08T12:40:28.3287975Z [31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+2026-12-08T12:40:28.3288449Z 
+2026-12-08T12:40:28.3293385Z [41m[1m FAIL [22m[49m src/features/docking/__tests__/PosePlifCharts.test.tsx[2m > [22mpart23 §5.2/§5.3 — the Docking inline result charts[2m > [22mrenders the parsed poses' affinity profile as a real bar chart beside the table
+2026-12-08T12:40:28.3298046Z [31m[1mTestTimeoutError[22m: Test timed out in 20000ms.
+2026-12-08T12:40:28.3299410Z If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".[39m
+2026-12-08T12:40:28.3300978Z [36m [2m❯[22m src/features/docking/__tests__/PosePlifCharts.test.tsx:[2m254:3[22m[39m
+2026-12-08T12:40:28.3368943Z     [90m252|[39m
+2026-12-08T12:40:28.3370674Z     [90m253|[39m [34mdescribe[39m([32m"part23 §5.2/§5.3 — the Docking inline result charts"[39m[33m,[39m () [33m=>[39m {
+2026-12-08T12:40:28.3372845Z     [90m254|[39m   it("renders the parsed poses' affinity profile as a real bar chart b…
+2026-12-08T12:40:28.3374059Z     [90m   |[39m   [31m^[39m
+2026-12-08T12:40:28.3375916Z     [90m255|[39m     [34mrender[39m([33m<[39m[33mDockingPage[39m [33m/[39m[33m>[39m)[33m;[39m
+2026-12-08T12:40:28.3377127Z     [90m256|[39m
+2026-12-08T12:40:28.3377623Z 
+2026-12-08T12:40:28.3378304Z [31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+2026-12-08T12:40:28.3378837Z 
+2026-12-08T12:40:28.3381484Z 
+2026-12-08T12:40:28.3395489Z [2m Test Files [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m164 passed[39m[22m[90m (165)[39m
+2026-12-08T12:40:28.3406268Z [2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m1166 passed[39m[22m[90m (1167)[39m
+2026-12-08T12:40:28.3407273Z [2m   Start at [22m 12:37:13
+2026-12-08T12:40:28.3413444Z [2m   Duration [22m 194.47s[2m (tests 60%, environment 24%, setup 7%, import 6%, transform 2%)[22m
+2026-12-08T12:40:28.3429821Z 
+2026-12-08T12:40:28.3431010Z [2m    Isolate [22m [33m165 workers spawned[39m[2m · ~978ms startup each (spawn + environment, per file)[22m
+2026-12-08T12:40:28.3433273Z [2m            [22m [2mat least ~52.83s faster with [22m[33misolate: false[39m[2m — reuses workers across files instead of one per file[22m
+2026-12-08T12:40:28.3434222Z 
+2026-12-08T12:40:28.3456255Z 
+2026-12-08T12:40:28.3493819Z ##[error]TestTimeoutError: Test timed out in 20000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/features/docking/__tests__/PosePlifCharts.test.tsx:254:3
+
+
+2026-12-08T12:40:28.3953985Z ##[error]Process completed with exit code 1.
+2026-12-08T12:40:28.4094913Z Post job cleanup.
+2026-12-08T12:40:28.5074205Z [command]/usr/bin/git version
+2026-12-08T12:40:28.5129353Z git version 2.56.1
+2026-12-08T12:40:28.5175907Z Temporarily overriding HOME='/home/runner/work/_temp/4182895d-6d59-4a4a-9638-45980bf85145' before making global git config changes
+2026-12-08T12:40:28.5177485Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-08T12:40:28.5181618Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/pharma-ml-toolkit/pharma-ml-toolkit
+2026-12-08T12:40:28.5227458Z Removing SSH command configuration
+2026-12-08T12:40:28.5235672Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-08T12:40:28.5285209Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-08T12:40:28.5668490Z Removing HTTP extra header
+2026-12-08T12:40:28.5682987Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-08T12:40:28.5744678Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-08T12:40:28.6155649Z Removing includeIf entries pointing to credentials config files
+2026-12-08T12:40:28.6162934Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-08T12:40:28.6195748Z includeif.gitdir:/home/runner/work/pharma-ml-toolkit/pharma-ml-toolkit/.git.path
+2026-12-08T12:40:28.6196820Z includeif.gitdir:/home/runner/work/pharma-ml-toolkit/pharma-ml-toolkit/.git/worktrees/*.path
+2026-12-08T12:40:28.6197431Z includeif.gitdir:/github/workspace/.git.path
+2026-12-08T12:40:28.6197897Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-08T12:40:28.6205245Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/pharma-ml-toolkit/pharma-ml-toolkit/.git.path
+2026-12-08T12:40:28.6233733Z /home/runner/work/_temp/git-credentials-077fb066-a48b-4f95-84c3-cccf25e1502d.config
+2026-12-08T12:40:28.6246059Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/pharma-ml-toolkit/pharma-ml-toolkit/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-077fb066\-a48b\-4f95\-84c3\-cccf25e1502d\.config
+2026-12-08T12:40:28.6289640Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/pharma-ml-toolkit/pharma-ml-toolkit/.git/worktrees/*.path
+2026-12-08T12:40:28.6325471Z /home/runner/work/_temp/git-credentials-077fb066-a48b-4f95-84c3-cccf25e1502d.config
+2026-12-08T12:40:28.6337191Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/pharma-ml-toolkit/pharma-ml-toolkit/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-077fb066\-a48b\-4f95\-84c3\-cccf25e1502d\.config
+2026-12-08T12:40:28.6380361Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+2026-12-08T12:40:28.6407598Z /github/runner_temp/git-credentials-077fb066-a48b-4f95-84c3-cccf25e1502d.config
+2026-12-08T12:40:28.6416766Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-077fb066\-a48b\-4f95\-84c3\-cccf25e1502d\.config
+2026-12-08T12:40:28.6456564Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-08T12:40:28.6500397Z /github/runner_temp/git-credentials-077fb066-a48b-4f95-84c3-cccf25e1502d.config
+2026-12-08T12:40:28.6502883Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-077fb066\-a48b\-4f95\-84c3\-cccf25e1502d\.config
+2026-12-08T12:40:28.6540296Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-08T12:40:28.6848712Z Removing credentials config '/home/runner/work/_temp/git-credentials-077fb066-a48b-4f95-84c3-cccf25e1502d.config'
+2026-12-08T12:40:28.7030932Z Cleaning up orphan processes
+2026-12-08T12:40:28.7467767Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

@@ -1004,6 +1004,77 @@ own terms. The release ships at the round's terminal.
   the part27 Phases 5-17 lanes queue.
 ---
 
+## r450 addendum — 2026-12-08 (part27 Phase 5 continues: the sixth per-workspace shell migration — Molecular Docking rides the shared WorkflowShell; the 10-stage registry truing; the platform auto-commit ghost sweep + the round's own exec-mode re-true; the NO-RELEASE rule stands, the tree ships at v1.2.296)
+
+- **The migration**: the docking workspace (the 5,450-line page, the
+  biggest yet — ten numbered §11.5 stages) mounts `WorkflowShell`
+  with a page-local `DOCKING_STAGES` registry (10 stages mirroring
+  `workflows/definitions.ts` verbatim — pinned id-and-label identical
+  in order by the vitest parity pin AND the Python contract twin, the
+  suite 14 → 15); the research boundary banner ("Research hypothesis
+  ranking only — docking scores are engine-specific rankings, not
+  binding free energies…"); the page's own §11.5 orientation prose +
+  `DemoDataSection` (both callbacks: the library load filling the
+  ligand list AND the DLG load filling the pasted-log textarea) ride
+  the `overviewExtra` slot; every domain lane stays in the page
+  verbatim — no mega-component; the `WorkflowArtifactsCard` rides the
+  Export stage's gate (the PKPD pilot pattern).
+- **The registry truing**: the r442 draft's nine stages forked from
+  the shipped page on seven labels (Ligands/Select Ligands,
+  Receptor/Prepare Receptor, Binding Site/Grid/Define Binding
+  Site/Grid, Select Engine/Configure Engine, Dock/Run Docking,
+  Poses/Inspect Poses, Interactions/Analyze Interactions) and missed
+  the Visualize stage entirely; the registry now carries the ten
+  shipped stages, the summary trued in lockstep with `workspaces.ts`.
+- **The round's opening catch — the platform auto-commit ghost**: the
+  twentieth rollback's tolerated-untracked set (the r304-retired
+  playground pair + the evidence pngs) was force-tracked by the
+  platform's UUID auto-committer (`7fb5c757`) after R449's close; the
+  r420 zombie discipline executed — the commit reset past, the ten
+  resurrected files swept, the tree verified byte-identical to
+  origin/main — and the class struck AGAIN mid-round via the
+  twenty-first rollback: the swept set re-resurrected onto the disk
+  tree (the stale pair + seven old-zip resurrections across the
+  homes + one pg131 png); the recovery re-swept (the pair + png
+  quarantined to `scratch/quarantine_r450/` outside the census and
+  zip surfaces, the zips rm'd), the census file count held at 2,299
+  exactly.
+- **The exec-mode re-true (the r448 class, third strike)**: the
+  twenty-first rollback re-broke the modes the in-flight pass had
+  trued — the recovery's ruff gate opened RED on 85 EXE002 findings;
+  4,657 + 161 tracked files re-trued from the git index + the four
+  shebang tools re-corrected to 755 on disk (the r446-documented
+  class: `core.fileMode=false` keeps the mode invisible to the
+  index, zero commit impact); both toolkit scopes clean at the
+  recovered terminal.
+- **The carries**: `dockStageNav.tsx` (the shared stage-nav helper) +
+  ten lane suites carried with the round's own multi-stage walks (the
+  lifecycle walk Select Ligands → Prepare Receptor → Run Docking; the
+  GridBox suite's campaign walk; the figure suite's stage-8 walk; the
+  structure-import badge walk and back); the stage-order probe in
+  `test_docking_workspace.py` carried from the retired StageHeader
+  regex to the DOCKING_STAGES labels in rail order (a STRONGER pin);
+  the App exact-section routing extended to molecular-docking (the
+  search census 121 → 122, all four census pins trued); the
+  `DockingPagePlumbing` suite (5 tests — first-try green, the
+  plausible engine id `vina` pinned as the degradation case); the
+  three r443 label spot pins trued to the shipped vocabulary.
+- **The gates**: the ten-chunk gate double-forked; the frontend suite
+  **166 files / 1,173 passed** rc=0; `tsc --noEmit` rc=0; `bun run
+  lint` rc=0; ruff clean BOTH toolkit scopes; the collection
+  re-measured **10,134 / 588 files / 0 errors**; the census replica
+  **2,299 files / 703,357 lines** (the in-flight mid-round 703,292
+  re-trued at the recovered terminal — the stash-probe decode: pure
+  origin/main content reads 703,226, so the r448 recorded 703,151
+  was itself pre-addenda, a +75 skew that rode R449's no-re-measure
+  round); the web pins re-trued measurement-last.
+- **Honest limits**: the four remaining Phase-5 shell migrations (MD,
+  Datasets, Visualization, Introduction — each its own round per the
+  pilot-first rule) + the exit-gate verification queue; the Phase-4
+  queue; Phases 6–17; signing BLOCKED; the installed-app dimensions
+  of R05/R06/R13/R22 NOT TESTED until a real Windows machine;
+  F-356-02 OPEN; Figma editing BLOCKED (View seat, no source URL).
+
 ## r448 addendum — 2026-12-08 (part27 Phase 5 continues: the fifth per-workspace shell migration — Generative AI rides the shared WorkflowShell; the 12-stage registry truing; the round's own annex-description collision catch + the exec-mode re-true; the NO-RELEASE rule stands, the tree ships at v1.2.296)
 
 - **The migration**: the generative workspace (a 4,606-line page, 10

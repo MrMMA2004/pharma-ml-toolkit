@@ -269,15 +269,18 @@ class TestDockingPageWiring:
 
     def test_stage_nine_placement_and_titles(self) -> None:
         source = _read(FEATURES / "docking" / "DockingPage.tsx")
-        # the 3D cards ride INSIDE the Visualize stage (index 9) — the
-        # §11.5 ten-stage order is untouched
-        assert 'title="Visualize"' in source
+        # the 3D cards ride INSIDE the Visualize stage — the §11.5
+        # ten-stage order is untouched (the r450 shell-migration carry:
+        # the old per-section StageHeader title props retired, so the
+        # pin anchors on the DOCKING_STAGES registry label and the
+        # stage gates in rail order)
+        assert 'label: "Visualize"' in source
         assert 'title="Ligand structure (3D)"' in source
         assert 'title="Receptor structure (3D)"' in source
         assert "Load the prepared ligand in 3D" in source
         # the §11.5 stage order pins are unchanged: Visualize precedes Export
-        visualize_at = source.index('title="Visualize"')
-        export_at = source.index('title="Export"')
+        visualize_at = source.index('{stage === "visualize" && (')
+        export_at = source.index('{stage === "export" && (')
         assert visualize_at < export_at
 
     def test_no_pose_coordinate_fabrication(self) -> None:

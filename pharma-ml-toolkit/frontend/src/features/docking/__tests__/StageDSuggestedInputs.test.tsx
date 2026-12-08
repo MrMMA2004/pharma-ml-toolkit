@@ -1,8 +1,8 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { renderAtStage } from "./dockStageNav";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { DockingPage } from "@/features/docking/DockingPage";
 
 /**
  * part23 Stage D §6.3/§6.4 — the Run Docking stage's exhaustiveness
@@ -124,8 +124,9 @@ const CAMPAIGN_ACCEPT = {
 };
 
 async function renderDockingPage() {
-  render(<DockingPage />);
-  await screen.findByTestId("campaign-card");
+  // the r450 carry: the §6.3 dock-form knobs (exhaustiveness, seed)
+  // and the campaign lane both ride the Run Docking stage
+  await renderAtStage("Run Docking");
 }
 
 describe("DockingPage — the exhaustiveness knob rides the shared SuggestedValueInput", () => {

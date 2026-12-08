@@ -40,14 +40,14 @@ describe("WorkflowSectionSearch (part27 Phase 5, r443)", () => {
       name: "Search workflow sections",
     });
     expect(input).toBeInTheDocument();
-    expect(input).toHaveAttribute("placeholder", "Search 121 sections…");
+    expect(input).toHaveAttribute("placeholder", "Search 122 sections…");
   });
 
   it("focus with a blank query shows the census hint (never 'everything')", async () => {
     const { user } = renderSearch();
     await user.click(screen.getByRole("searchbox"));
     expect(
-      screen.getByText(/search 121 sections across the ten workflows/i),
+      screen.getByText(/search 122 sections across the ten workflows/i),
     ).toBeInTheDocument();
     expect(screen.queryByRole("group", { name: "Section search results" })).toBeNull();
   });
@@ -79,8 +79,17 @@ describe("WorkflowSectionSearch (part27 Phase 5, r443)", () => {
     });
     expect(within(rootHit).getByText("the whole workflow")).toBeInTheDocument();
     // a stage hit carries the subsection and routes with its stage id
-    const stageHit = within(group).getByRole("button", {
-      name: "go to Molecular Docking — Select Engine",
+    // — the r450 truing: the shipped page's own "Configure Engine"
+    // label is the authority (was "Select Engine" in the r442 draft,
+    // whose description carried the word "docking"; the trued
+    // description no longer matches the "docking" query, so the
+    // stage-hit leg queries the label itself)
+    await user.clear(input);
+    await user.type(input, "configure engine");
+    const stageHit = within(
+      screen.getByRole("group", { name: "Section search results" }),
+    ).getByRole("button", {
+      name: "go to Molecular Docking — Configure Engine",
     });
     await user.click(stageHit);
     expect(onNavigate).toHaveBeenCalledWith("molecular-docking", "engine");
@@ -131,11 +140,11 @@ describe("WorkflowSectionSearch (part27 Phase 5, r443)", () => {
     expect(input).toHaveValue("");
     // still open after the clearing Escape (the census hint shows)
     expect(
-      screen.getByText(/search 121 sections across the ten workflows/i),
+      screen.getByText(/search 122 sections across the ten workflows/i),
     ).toBeInTheDocument();
     await user.keyboard("{Escape}");
     expect(
-      screen.queryByText(/search 121 sections across the ten workflows/i),
+      screen.queryByText(/search 122 sections across the ten workflows/i),
     ).toBeNull();
   });
 

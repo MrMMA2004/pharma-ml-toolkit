@@ -209,8 +209,11 @@ def test_the_page_mounts_the_viewer_in_stage_4() -> None:
     page = _read(DOCKING_PAGE)
     assert 'import { GridBoxViewer } from "@/components/docking/GridBoxViewer";' in page
     assert "<GridBoxViewer" in page
-    # the stage numbering stands: exactly one index={4} header
-    assert page.count("index={4}") == 1
+    # the r450 shell-migration carry: the old per-section StageHeader
+    # headings retired (the shell owns them now), so the stage-4 pin
+    # anchors on the stage gate itself — the viewer rides inside the
+    # binding-site-grid stage, and the registry label stands
+    assert '{stage === "binding-site-grid" && (' in page
     assert "Define Binding Site/Grid" in page
 
 

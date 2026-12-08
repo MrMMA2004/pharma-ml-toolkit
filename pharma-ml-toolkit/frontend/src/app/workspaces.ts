@@ -79,7 +79,7 @@ export const WORKSPACES: readonly WorkspaceEntry[] = [
     id: "molecular-docking",
     label: "Molecular Docking",
     summary:
-      "Ligands → Prepare → Receptor → Binding Site/Grid → Engine → Dock → Poses → Interactions → Export.",
+      "Select Ligands → Prepare Ligands → Prepare Receptor → Define Binding Site/Grid → Configure Engine → Run Docking → Inspect Poses → Analyze Interactions → Visualize → Export.",
     state: "workflow",
   },
   {
