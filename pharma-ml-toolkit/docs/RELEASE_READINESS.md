@@ -1068,6 +1068,27 @@ own terms. The release ships at the round's terminal.
   origin/main content reads 703,226, so the r448 recorded 703,151
   was itself pre-addenda, a +75 skew that rode R449's no-re-measure
   round); the web pins re-trued measurement-last.
+- **The r451 addendum (same version — the NO-RELEASE rule stands;
+  the 2h-sync housekeeping round over the intact Docking migration,
+  the 247th recorded run)**: the platform auto-commit ghost struck
+  again post-R450 (`43bd0db8` force-tracking the tolerated-untracked
+  set — the quarantined playground pair + the gate logs + the
+  evidence pngs, 14 files / 46,441 lines) and was swept per the
+  r420/r450 discipline, the tree verified byte-identical to
+  origin/main `15ed763c`; the janitor class deleted the root
+  `node_modules/` WHOLE (828 packages, `next: command not found`,
+  the healer's restart cycle structurally insufficient) — recovered
+  by the R450 drill: the bun-install re-provision + healer heal #3
+  (200 in 0.165s); R450's push CI verified both green FIRST-POLL
+  (CI 48098168675 + Push 48098168276 — the green-terminal chain
+  re-closed, the `renderAtStage` mitigation held); **the census-skew
+  class FOURTH strike decoded by diff-math**: the counted-scope
+  delta R449→R450 re-measured 161 ins / 16 del = NET +145 (the
+  ledger derived +131 from a pre-addenda snapshot — the final
+  CHANGELOG/READINESS batch was the +14), the live terminal reads
+  703,226 + 145 = **703,371** vs the recorded 703,357; the pins
+  re-trued MEASUREMENT-LAST (**2,299 files / 703,393 lines** — the terminal including this addendum's own 22 counted lines), the
+  web pins trued in lockstep (10,134 / 2,299 / 703,393 / 1,173).
 - **Honest limits**: the four remaining Phase-5 shell migrations (MD,
   Datasets, Visualization, Introduction — each its own round per the
   pilot-first rule) + the exit-gate verification queue; the Phase-4
