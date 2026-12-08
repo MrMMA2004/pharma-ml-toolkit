@@ -1,8 +1,8 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { GenerativePage } from "@/features/generative/GenerativePage";
+import { gotoStage, renderAtStage } from "./genStageNav";
 
 /**
  * GEN-2 — the roadmap's row 5: the Validate stage's MOSES metrics card
@@ -166,11 +166,12 @@ beforeEach(() => {
 });
 
 async function driveToWorkingSet() {
-  render(<GenerativePage />);
+  await renderAtStage("Select Generation Method");
   const gaCard = await screen.findByRole("heading", {
     name: "Genetic optimization",
   });
   await userEvent.click(gaCard.closest("div")!);
+  await gotoStage("Generate");
   // the sync optimize answer fills the working set (the Generate
   // stage's own lane)
   generativeMocks.optimize.mockResolvedValue(OPTIMIZE_SYNC);
@@ -178,6 +179,7 @@ async function driveToWorkingSet() {
     screen.getByRole("button", { name: /Run evolution/ }),
   );
   // the working set line renders in the metrics card
+  await gotoStage("Validate");
   await waitFor(() => {
     expect(
       screen.getByText(/3 molecules in the working set/),

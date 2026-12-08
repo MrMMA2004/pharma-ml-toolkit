@@ -1,8 +1,8 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { GenerativePage } from "@/features/generative/GenerativePage";
+import { gotoStage, renderAtStage } from "./genStageNav";
 
 /**
  * GEN-1 — the roadmap's row 4: the Configure stage's operator-mode
@@ -103,13 +103,14 @@ beforeEach(() => {
 
 describe("the GEN-1 operator-mode selects of the Generative workspace", () => {
   it("passes the picked modes + the gate through the optimize request", async () => {
-    render(<GenerativePage />);
+    await renderAtStage("Select Generation Method");
 
     // stage 1: select the Genetic optimization method
     const gaCard = await screen.findByRole("heading", {
       name: "Genetic optimization",
     });
     await userEvent.click(gaCard.closest("div")!);
+    await gotoStage("Configure Constraints/Objectives");
 
     // the two selects render over the engine's own vocabulary
     const mutationSelect = await screen.findByLabelText("ga mutation mode");
@@ -167,6 +168,7 @@ describe("the GEN-1 operator-mode selects of the Generative workspace", () => {
         result_ready: false,
       },
     });
+    await gotoStage("Generate");
     await userEvent.click(
       screen.getByRole("button", { name: /Run evolution/ }),
     );
@@ -185,12 +187,13 @@ describe("the GEN-1 operator-mode selects of the Generative workspace", () => {
   });
 
   it("keeps the default lane honest (uniform/splice, gate off at 1)", async () => {
-    render(<GenerativePage />);
+    await renderAtStage("Select Generation Method");
 
     const gaCard = await screen.findByRole("heading", {
       name: "Genetic optimization",
     });
     await userEvent.click(gaCard.closest("div")!);
+    await gotoStage("Generate");
 
     // the defaults: no picks made — the request answers the engine's
     // own defaults (uniform / splice / the gate off)

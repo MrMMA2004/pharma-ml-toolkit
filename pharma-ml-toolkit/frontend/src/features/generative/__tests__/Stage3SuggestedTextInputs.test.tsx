@@ -1,8 +1,8 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { GenerativePage } from "@/features/generative/GenerativePage";
+import { gotoStage, renderAtStage } from "./genStageNav";
 
 /**
  * part25 Phase 11 item 66 — stage 3's two TEXT controls ride the
@@ -136,7 +136,7 @@ describe("part25 Phase 11 item 66 — stage 3's suggested TEXT inputs", () => {
       mode: "sync",
       prior: PRIOR_VIEW,
     });
-    render(<GenerativePage />);
+    await renderAtStage("Configure Constraints/Objectives");
 
     // the prior card is the default method's configure lane
     await screen.findByRole("heading", {
@@ -170,6 +170,7 @@ describe("part25 Phase 11 item 66 — stage 3's suggested TEXT inputs", () => {
 
     // the picked name rides the train request; the untouched numeric
     // knobs carry their defaults under the SAME wire keys
+    await gotoStage("Generate");
     await userEvent.click(screen.getByRole("button", { name: /Train prior/ }));
     await waitFor(() => {
       expect(generativeMocks.trainPrior).toHaveBeenCalledTimes(1);
@@ -184,7 +185,7 @@ describe("part25 Phase 11 item 66 — stage 3's suggested TEXT inputs", () => {
   });
 
   it("renders the objective-spec params as the suggested-text twin and rides them through the optimize request", async () => {
-    render(<GenerativePage />);
+    await renderAtStage("Select Generation Method");
 
     // stage 1: select the Genetic optimization method (its configure
     // lane carries the objective spec card)
@@ -192,6 +193,7 @@ describe("part25 Phase 11 item 66 — stage 3's suggested TEXT inputs", () => {
       name: "Genetic optimization",
     });
     await userEvent.click(gaCard.closest("div")!);
+    await gotoStage("Configure Constraints/Objectives");
 
     // pick the similarity objective (its catalog row carries the
     // three params: seed_smiles null, radius 2, n_bits 2048)
@@ -251,6 +253,7 @@ describe("part25 Phase 11 item 66 — stage 3's suggested TEXT inputs", () => {
         result_ready: false,
       },
     });
+    await gotoStage("Generate");
     await userEvent.click(screen.getByRole("button", { name: /Run evolution/ }));
     await waitFor(() => {
       expect(generativeMocks.optimize).toHaveBeenCalledTimes(1);

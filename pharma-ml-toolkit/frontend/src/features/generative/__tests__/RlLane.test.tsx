@@ -1,8 +1,8 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { GenerativePage } from "@/features/generative/GenerativePage";
+import { gotoStage, renderAtStage } from "./genStageNav";
 
 /**
  * GEN-3 (the roadmap's row 17) — the REINVENT-style RL lane as a
@@ -139,13 +139,14 @@ beforeEach(() => {
 
 describe("the GEN-3 RL lane of the Generative workspace", () => {
   it("renders the third method card and arms the lane", async () => {
-    render(<GenerativePage />);
+    await renderAtStage("Select Generation Method");
 
     // THREE method cards now — the RL card among them
     const rlCard = await screen.findByRole("heading", {
       name: "RL optimization (REINVENT-style)",
     });
     await userEvent.click(rlCard.closest("div")!);
+    await gotoStage("Generate");
 
     // the RL controls render: the prior select over the session list
     const priorSelect = await screen.findByLabelText(
@@ -169,12 +170,13 @@ describe("the GEN-3 RL lane of the Generative workspace", () => {
   });
 
   it("runs the RL optimization and renders the leaderboard + the step curve", async () => {
-    render(<GenerativePage />);
+    await renderAtStage("Select Generation Method");
 
     const rlCard = await screen.findByRole("heading", {
       name: "RL optimization (REINVENT-style)",
     });
     await userEvent.click(rlCard.closest("div")!);
+    await gotoStage("Generate");
 
     generativeMocks.rlOptimize.mockResolvedValue({
       mode: "job",

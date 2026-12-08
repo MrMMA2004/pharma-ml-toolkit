@@ -1,8 +1,8 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { GenerativePage } from "@/features/generative/GenerativePage";
+import { gotoStage, renderAtStage } from "./genStageNav";
 
 /**
  * GEN-5 — the roadmap's row 39: the representation switch as a
@@ -131,13 +131,14 @@ beforeEach(() => {
 
 describe("the GEN-5 representation switch of the Generative workspace", () => {
   it("switches both cards, resets the structural operators visibly, and carries the representation on the wire", async () => {
-    render(<GenerativePage />);
+    await renderAtStage("Select Generation Method");
 
     // stage 1: select the Genetic optimization method
     const gaCard = await screen.findByRole("heading", {
       name: "Genetic optimization",
     });
     await userEvent.click(gaCard.closest("div")!);
+    await gotoStage("Configure Constraints/Objectives");
 
     // pick the structural pair first (topology + scaffold_hop) so the
     // SELFIES reset is observable in the selects
@@ -195,6 +196,7 @@ describe("the GEN-5 representation switch of the Generative workspace", () => {
         result_ready: false,
       },
     });
+    await gotoStage("Generate");
     await userEvent.click(
       screen.getByRole("button", { name: /Run evolution/ }),
     );
@@ -212,7 +214,7 @@ describe("the GEN-5 representation switch of the Generative workspace", () => {
   });
 
   it("trains the SELFIES prior on the wire and renders the sample round-trip accounting", async () => {
-    render(<GenerativePage />);
+    await renderAtStage("Configure Constraints/Objectives");
 
     // the default method (prior-sample) opens the prior lane; the
     // SELFIES chip on the Prior architecture + training card
@@ -232,6 +234,7 @@ describe("the GEN-5 representation switch of the Generative workspace", () => {
       mode: "sync",
       prior: SELFIES_PRIOR_VIEW,
     });
+    await gotoStage("Generate");
     await userEvent.click(
       screen.getByRole("button", { name: /Train prior/ }),
     );

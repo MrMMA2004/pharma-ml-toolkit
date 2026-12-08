@@ -1,8 +1,8 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { GenerativePage } from "@/features/generative/GenerativePage";
+import { gotoStage, renderAtStage } from "./genStageNav";
 
 /**
  * GEN-4 (the roadmap's row 18) — the MCTS designer lane as a
@@ -144,13 +144,14 @@ beforeEach(() => {
 
 describe("the GEN-4 MCTS lane of the Generative workspace", () => {
   it("renders the fourth method card and arms the lane", async () => {
-    render(<GenerativePage />);
+    await renderAtStage("Select Generation Method");
 
     // FOUR method cards now — the MCTS card among them
     const mctsCard = await screen.findByRole("heading", {
       name: "MCTS designer (ChemTSv2-style)",
     });
     await userEvent.click(mctsCard.closest("div")!);
+    await gotoStage("Generate");
 
     // the MCTS controls render: the tree-policy select over the
     // session list, the prefix input, the knobs
@@ -178,12 +179,13 @@ describe("the GEN-4 MCTS lane of the Generative workspace", () => {
   });
 
   it("runs the tree search and renders the leaderboard + the step curve", async () => {
-    render(<GenerativePage />);
+    await renderAtStage("Select Generation Method");
 
     const mctsCard = await screen.findByRole("heading", {
       name: "MCTS designer (ChemTSv2-style)",
     });
     await userEvent.click(mctsCard.closest("div")!);
+    await gotoStage("Generate");
 
     // the extension mode: root the tree at a chosen prefix
     await userEvent.type(
@@ -270,12 +272,13 @@ describe("the GEN-4 MCTS lane of the Generative workspace", () => {
   });
 
   it("refuses a doomed prefix HERE (never fired — the DL-1 rule)", async () => {
-    render(<GenerativePage />);
+    await renderAtStage("Select Generation Method");
 
     const mctsCard = await screen.findByRole("heading", {
       name: "MCTS designer (ChemTSv2-style)",
     });
     await userEvent.click(mctsCard.closest("div")!);
+    await gotoStage("Generate");
 
     // an 80-char prefix against the 80 max length: no room to grow —
     // the client's own pre-flight refuses, the request never fires

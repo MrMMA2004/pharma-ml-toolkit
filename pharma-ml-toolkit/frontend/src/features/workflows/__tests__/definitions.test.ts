@@ -361,4 +361,34 @@ describe("the WorkflowDefinition registry (Phase 5)", () => {
       "tabular-autoencoder:Tabular autoencoder — the representation lane",
     ]);
   });
+
+  it("keeps the Generative AI stage registry identical to the shipped page's ids and labels (r448)", () => {
+    // the fifth shell migration. The r442 draft registry had forked
+    // from the shipped page on labels (Select Method vs the page's
+    // Select Generation Method, Starting Molecules vs Define Starting
+    // Molecules, Constraints/Objectives vs Configure
+    // Constraints/Objectives, Properties vs Calculate Properties) and
+    // missed the annex surface entirely (SELFIES robustness, the
+    // feature-space GAN & diffusion lanes) — ten stages against the
+    // twelve the page actually ships. r448 trued the registry to the
+    // live carrier; this pin keeps the two sides from forking.
+    expect(
+      getWorkflowDefinition("generative-ai").stages.map(
+        (s) => `${s.id}:${s.label}`,
+      ),
+    ).toEqual([
+      "select-method:Select Generation Method",
+      "starting-molecules:Define Starting Molecules",
+      "constraints-objectives:Configure Constraints/Objectives",
+      "generate:Generate",
+      "validate:Validate",
+      "properties:Calculate Properties",
+      "filter:Filter",
+      "rank:Rank",
+      "visualize:Visualize",
+      "export:Export",
+      "selfies-robustness:SELFIES robustness — validity under corruption",
+      "feature-generative:Feature-space GAN & diffusion — the generative model lanes",
+    ]);
+  });
 });

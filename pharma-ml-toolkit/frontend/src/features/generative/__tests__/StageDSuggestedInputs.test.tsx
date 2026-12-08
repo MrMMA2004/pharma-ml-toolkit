@@ -1,8 +1,8 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { GenerativePage } from "@/features/generative/GenerativePage";
+import { gotoStage, renderAtStage } from "./genStageNav";
 
 /**
  * part23 Stage D §6.3/§6.4 — the Generative workspace's suggested
@@ -130,7 +130,7 @@ describe("part23 Stage D §6.3 — the Generative suggested value fields", () =>
       mode: "sync",
       prior: PRIOR_VIEW,
     });
-    render(<GenerativePage />);
+    await renderAtStage("Configure Constraints/Objectives");
 
     // the prior card is the default method's configure lane
     await screen.findByRole("heading", {
@@ -174,6 +174,7 @@ describe("part23 Stage D §6.3 — the Generative suggested value fields", () =>
 
     // the picked value rides the train request; the untouched knobs
     // carry their defaults under the SAME wire keys
+    await gotoStage("Generate");
     await userEvent.click(screen.getByRole("button", { name: /Train prior/ }));
     await waitFor(() => {
       expect(generativeMocks.trainPrior).toHaveBeenCalledTimes(1);
@@ -197,12 +198,13 @@ describe("part23 Stage D §6.3 — the Generative suggested value fields", () =>
       mode: "sync",
       prior: PRIOR_VIEW,
     });
-    render(<GenerativePage />);
+    await renderAtStage("Configure Constraints/Objectives");
 
     // train (sync) opens the sample card
     await screen.findByRole("heading", {
       name: "Prior architecture + training",
     });
+    await gotoStage("Generate");
     await userEvent.click(screen.getByRole("button", { name: /Train prior/ }));
     await waitFor(() => {
       expect(screen.getByRole("button", { name: /Sample molecules/ }));
@@ -267,13 +269,14 @@ describe("part23 Stage D §6.3 — the Generative suggested value fields", () =>
   });
 
   it("rides the picked population size through the optimize request with the route's own bounds", async () => {
-    render(<GenerativePage />);
+    await renderAtStage("Select Generation Method");
 
     // stage 1: select the Genetic optimization method
     const gaCard = await screen.findByRole("heading", {
       name: "Genetic optimization",
     });
     await userEvent.click(gaCard.closest("div")!);
+    await gotoStage("Configure Constraints/Objectives");
 
     // the GA knobs render with the OptimizeRequest bounds verbatim
     expect(screen.getByText(/valid range 4–512 · default 64/)).toBeInTheDocument();
@@ -310,6 +313,7 @@ describe("part23 Stage D §6.3 — the Generative suggested value fields", () =>
         result_ready: false,
       },
     });
+    await gotoStage("Generate");
     await userEvent.click(
       screen.getByRole("button", { name: /Run evolution/ }),
     );

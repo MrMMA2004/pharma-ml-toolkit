@@ -72,7 +72,7 @@ export const WORKSPACES: readonly WorkspaceEntry[] = [
     id: "generative-ai",
     label: "Generative AI",
     summary:
-      "Select Method → Starting Molecules → Constraints/Objectives → Generate → Validate → Properties → Filter → Rank → Visualize → Export.",
+      "Select Generation Method → Define Starting Molecules → Configure Constraints/Objectives → Generate → Validate → Calculate Properties → Filter → Rank → Visualize → Export — with the generative annexes (SELFIES robustness, the feature-space GAN & diffusion lanes).",
     state: "workflow",
   },
   {

@@ -428,3 +428,53 @@ class TestWorkflowDefinitionCarrier:
                 assert "neural_architecture" in algorithms
                 return
         raise AssertionError("deep-learning block not found")
+
+    def test_the_generative_stage_ids_match_the_shipped_registry(self) -> None:
+        # r448 — the fifth shell migration. The registry was trued to
+        # the shipped GenerativePage at r448 (the r442 draft's ten
+        # stages forked from the page on labels — Select Method vs the
+        # page's Select Generation Method, Starting Molecules vs
+        # Define Starting Molecules, Constraints/Objectives vs
+        # Configure Constraints/Objectives, Properties vs Calculate
+        # Properties — and the annex surface lived unregistered); this
+        # Python twin of the vitest parity pin keeps the source
+        # contract honest even when the frontend suite is not running.
+        src = _defs_source()
+        for block in _definition_blocks(src):
+            if 'id: "generative-ai"' in block:
+                stages = _extract_stage_calls(block)
+                ids = [sid for sid, _ in stages]
+                assert ids == [
+                    "select-method",
+                    "starting-molecules",
+                    "constraints-objectives",
+                    "generate",
+                    "validate",
+                    "properties",
+                    "filter",
+                    "rank",
+                    "visualize",
+                    "export",
+                    "selfies-robustness",
+                    "feature-generative",
+                ]
+                labels = [label for _, label in stages]
+                assert labels == [
+                    "Select Generation Method",
+                    "Define Starting Molecules",
+                    "Configure Constraints/Objectives",
+                    "Generate",
+                    "Validate",
+                    "Calculate Properties",
+                    "Filter",
+                    "Rank",
+                    "Visualize",
+                    "Export",
+                    "SELFIES robustness — validity under corruption",
+                    "Feature-space GAN & diffusion — the generative model lanes",
+                ]
+                # the evolutionary claim survives the truing
+                algorithms = _extract_supported_algorithms(block)
+                assert "evolutionary_optimization" in algorithms
+                return
+        raise AssertionError("generative-ai block not found")

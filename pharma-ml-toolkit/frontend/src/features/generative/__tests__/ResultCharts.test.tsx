@@ -1,8 +1,8 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { GenerativePage } from "@/features/generative/GenerativePage";
+import { gotoStage, renderAtStage } from "./genStageNav";
 
 /**
  * part23 §5.1/§5.2/§5.3 — the Generative workspace's result charts and
@@ -323,15 +323,17 @@ beforeEach(() => {
 
 /** Drive the GA lane to a working set (the metrics card's own lane). */
 async function driveToWorkingSet() {
-  render(<GenerativePage />);
+  await renderAtStage("Select Generation Method");
   const gaCard = await screen.findByRole("heading", {
     name: "Genetic optimization",
   });
   await userEvent.click(gaCard.closest("div")!);
+  await gotoStage("Generate");
   generativeMocks.optimize.mockResolvedValue(structuredClone(OPTIMIZE_SYNC));
   await userEvent.click(
     screen.getByRole("button", { name: /Run evolution/ }),
   );
+  await gotoStage("Validate");
   await waitFor(() => {
     expect(
       screen.getByText(/3 molecules in the working set/),
@@ -397,7 +399,7 @@ describe("part23 §5.2 — the prior loss curve inline", () => {
         result_ready: false,
       },
     });
-    render(<GenerativePage />);
+    await renderAtStage("Generate");
 
     // the default inline corpus (5 SMILES) arms the train button
     await userEvent.click(
@@ -456,12 +458,13 @@ describe("part23 §5.2 — the prior loss curve inline", () => {
 
 describe("part23 §5.3 — the RL step curve's own records", () => {
   it("carries the iteration records in customdata and answers a click with the detail line", async () => {
-    render(<GenerativePage />);
+    await renderAtStage("Select Generation Method");
 
     const rlCard = await screen.findByRole("heading", {
       name: "RL optimization (REINVENT-style)",
     });
     await userEvent.click(rlCard.closest("div")!);
+    await gotoStage("Generate");
 
     generativeMocks.rlOptimize.mockResolvedValue({
       mode: "job",
@@ -547,12 +550,13 @@ describe("part23 §5.3 — the RL step curve's own records", () => {
 
 describe("part23 §5.3 — the MCTS step curve's own records", () => {
   it("carries the cycle records (incl. n_unique) and answers a click with the detail line", async () => {
-    render(<GenerativePage />);
+    await renderAtStage("Select Generation Method");
 
     const mctsCard = await screen.findByRole("heading", {
       name: "MCTS designer (ChemTSv2-style)",
     });
     await userEvent.click(mctsCard.closest("div")!);
+    await gotoStage("Generate");
 
     generativeMocks.mctsOptimize.mockResolvedValue({
       mode: "job",
@@ -641,7 +645,7 @@ describe("part23 §5.1 — the relocated SELFIES-robustness lane", () => {
   });
 
   it("renders the lane over a registered dataset and fires the chem payload", async () => {
-    render(<GenerativePage />);
+    await renderAtStage("SELFIES robustness — validity under corruption");
 
     expect(
       await screen.findByRole("heading", {
@@ -704,7 +708,7 @@ describe("part23 §5.1 — the relocated SELFIES-robustness lane", () => {
   });
 
   it("refuses the missing smiles column HERE (the client's own pre-flight, never fired)", async () => {
-    render(<GenerativePage />);
+    await renderAtStage("SELFIES robustness — validity under corruption");
 
     await userEvent.selectOptions(
       await screen.findByLabelText("the SELFIES robustness dataset"),

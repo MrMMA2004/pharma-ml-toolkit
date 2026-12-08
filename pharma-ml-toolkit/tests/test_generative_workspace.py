@@ -489,10 +489,35 @@ def test_workspace_flipped_to_workflow() -> None:
 
 
 def test_stage_order_matches_the_spec_chain() -> None:
-    """The page's StageHeader sequence = §11.4's fixed workflow order."""
+    """The page's stage registry = §11.4's fixed workflow order.
+
+    r448 — the fifth shell migration: the page rides the shared
+    WorkflowShell and the old per-section StageHeader headings are
+    gone (the shell owns the stage headings now), so the pin carries
+    to the GEN_STAGES registry labels in rail order — a STRONGER pin:
+    it covers the ten §11.4 stages AND the two annex lanes that lived
+    unregistered since r441.
+    """
     page = _read(FEATURES / "generative" / "GenerativePage.tsx")
-    titles = re.findall(r'<StageHeader\b[^>]*?title="([^"]+)"', page, re.DOTALL)
-    expected = [
+    start = page.index("const GEN_STAGES")
+    end = page.index("];", start)
+    ids = re.findall(r'id:\s*"([a-z-]+)"', page[start:end])
+    labels = re.findall(r'label:\s*"([^"]+)"', page[start:end])
+    assert ids == [
+        "select-method",
+        "starting-molecules",
+        "constraints-objectives",
+        "generate",
+        "validate",
+        "properties",
+        "filter",
+        "rank",
+        "visualize",
+        "export",
+        "selfies-robustness",
+        "feature-generative",
+    ], f"the stage ids drifted (got {ids})"
+    assert labels == [
         "Select Generation Method",
         "Define Starting Molecules",
         "Configure Constraints/Objectives",
@@ -503,11 +528,9 @@ def test_stage_order_matches_the_spec_chain() -> None:
         "Rank",
         "Visualize",
         "Export",
-    ]
-    assert titles == expected, (
-        "the §11.4 stage order drifted "
-        f"(got {titles}, expected {expected})"
-    )
+        "SELFIES robustness — validity under corruption",
+        "Feature-space GAN & diffusion — the generative model lanes",
+    ], f"the §11.4 stage labels drifted (got {labels})"
 
 
 def test_honesty_blocks_present() -> None:

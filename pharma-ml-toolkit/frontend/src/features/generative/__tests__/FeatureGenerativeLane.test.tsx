@@ -1,8 +1,8 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { GenerativePage } from "@/features/generative/GenerativePage";
+import { gotoStage, renderAtStage } from "./genStageNav";
 
 /**
  * part18 §5.6 — the feature-space GAN / diffusion lanes of the
@@ -218,7 +218,7 @@ beforeEach(() => {
 
 describe("the feature-space generative lanes — the honest scope", () => {
   it("renders both lanes with the feature-space, not-molecules statements", async () => {
-    render(<GenerativePage />);
+    await renderAtStage("Feature-space GAN & diffusion — the generative model lanes");
     expect(
       await screen.findByRole("heading", {
         name: "Feature-space GAN & diffusion — the generative model lanes",
@@ -233,7 +233,7 @@ describe("the feature-space generative lanes — the honest scope", () => {
   });
 
   it("gates the GAN train on a selected dataset", async () => {
-    render(<GenerativePage />);
+    await renderAtStage("Feature-space GAN & diffusion — the generative model lanes");
     const trainButton = await screen.findByRole("button", {
       name: "Train the feature GAN",
     });
@@ -255,7 +255,7 @@ describe("the GAN lane — train, sample, the parity report", () => {
       view: completedJobView("job-gan-1", "generative.gan_train"),
     };
     jobsMocks.result.mockResolvedValue({ result: GAN_PRIOR_RESULT });
-    render(<GenerativePage />);
+    await renderAtStage("Define Starting Molecules");
     // select the dataset via the registry row (the role-scoped cell
     // query — the SELFIES-robustness lane's dataset select renders its
     // own "demo" option, so the bare text query is ambiguous now)
@@ -263,6 +263,7 @@ describe("the GAN lane — train, sample, the parity report", () => {
     const row = nameCell.closest("tr");
     expect(row).not.toBeNull();
     await user.click(row as HTMLElement);
+    await gotoStage("Feature-space GAN & diffusion — the generative model lanes");
     await waitFor(() => {
       expect(datasetsMocks.view).toHaveBeenCalledWith("ds-1");
     });
@@ -291,9 +292,10 @@ describe("the GAN lane — train, sample, the parity report", () => {
       prior: GAN_PRIOR_PARSED,
     });
     generativeMocks.ganSample.mockResolvedValue(GAN_SAMPLE_RESULT);
-    render(<GenerativePage />);
+    await renderAtStage("Define Starting Molecules");
     const nameCell = await screen.findByRole("cell", { name: "demo" });
     await user.click(nameCell.closest("tr") as HTMLElement);
+    await gotoStage("Feature-space GAN & diffusion — the generative model lanes");
     const trainButton = await screen.findByRole("button", {
       name: "Train the feature GAN",
     });
@@ -325,9 +327,10 @@ describe("the diffusion lane — train and the reverse chain", () => {
       prior: DIFFUSION_PRIOR_PARSED,
     });
     generativeMocks.diffusionSample.mockResolvedValue(DIFFUSION_SAMPLE_RESULT);
-    render(<GenerativePage />);
+    await renderAtStage("Define Starting Molecules");
     const nameCell = await screen.findByRole("cell", { name: "demo" });
     await user.click(nameCell.closest("tr") as HTMLElement);
+    await gotoStage("Feature-space GAN & diffusion — the generative model lanes");
     const trainButton = await screen.findByRole("button", {
       name: "Train the diffusion model",
     });

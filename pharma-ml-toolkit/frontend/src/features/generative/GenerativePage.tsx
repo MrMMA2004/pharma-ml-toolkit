@@ -1,16 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowDownToLine,
-  Beaker,
-  Dna,
-  Filter,
-  FlaskConical,
-  LineChart,
-  ListOrdered,
-  Sparkles,
-  Target,
-  Wand2,
-} from "lucide-react";
+  WorkflowShell,
+  type WorkflowStageDef,
+} from "@/components/workflow/WorkflowShell";
+import { ArrowDownToLine } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DemoDataSection } from "@/components/demo/DemoDataSection";
 import { SuggestedValueInput } from "@/components/inputs/SuggestedValueInput";
@@ -233,35 +226,6 @@ function JobRunCard({
   );
 }
 
-/** A numbered workflow stage header (§11.4's fixed order). */
-function StageHeader({
-  index,
-  title,
-  hint,
-  icon,
-  children,
-}: {
-  index: number;
-  title: string;
-  hint: string;
-  icon?: React.ReactNode;
-  children: React.ReactNode;
-}) {
-  return (
-    <section className="mt-8">
-      <div className="flex items-center gap-2">
-        <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[var(--color-muted)] text-xs font-semibold text-[var(--color-muted-foreground)]">
-          {index}
-        </span>
-        <h2 className="text-lg font-semibold text-[var(--color-foreground)]">{title}</h2>
-        {icon ?? null}
-        <span className="text-xs text-[var(--color-muted-foreground)]">{hint}</span>
-      </div>
-      <div className="mt-3">{children}</div>
-    </section>
-  );
-}
-
 /** One table cell's honest rendering (§17.3: type-aware, bounded). */
 function formatValue(value: unknown): string {
   if (value === null || value === undefined) {
@@ -358,7 +322,123 @@ function PropertyShiftFigure({
   );
 }
 
-export function GenerativePage() {
+/** part27 Phase 5 (r448) — the Generative AI page's stage registry,
+ *  mirroring the definitions.ts block verbatim: the twelve lanes (the
+ *  ten §11.4 stages in the shipped order + the two annex lanes that
+ *  lived unregistered since r441). */
+const GEN_STAGES: readonly WorkflowStageDef[] = [
+  {
+    id: "select-method",
+    label: "Select Generation Method",
+    description:
+      "Pick the generative method — the sampler, the evolutionary search, the MCTS planner, or the RL lane, each with its own contract.",
+  },
+  {
+    id: "starting-molecules",
+    label: "Define Starting Molecules",
+    description: "Supply the seed structures the method starts from.",
+  },
+  {
+    id: "constraints-objectives",
+    label: "Configure Constraints/Objectives",
+    description:
+      "State the hard constraints and the scored objectives generation must respect.",
+  },
+  {
+    id: "generate",
+    label: "Generate",
+    description:
+      "Run the generator as a real job — live progress with cancellation.",
+  },
+  {
+    id: "validate",
+    label: "Validate",
+    description:
+      "Check every candidate: parseable, chemically valid, inside the stated constraints.",
+  },
+  {
+    id: "properties",
+    label: "Calculate Properties",
+    description: "Compute each survivor's property profile.",
+  },
+  {
+    id: "filter",
+    label: "Filter",
+    description:
+      "Apply the filters — the hard cuts that decide what survives.",
+  },
+  {
+    id: "rank",
+    label: "Rank",
+    description: "Order the survivors by the declared objectives.",
+  },
+  {
+    id: "visualize",
+    label: "Visualize",
+    description:
+      "The structures and their property landscape — the workflow-owned view.",
+  },
+  {
+    id: "export",
+    label: "Export",
+    description:
+      "Write the ranked structures and their profiles to portable formats.",
+  },
+  {
+    id: "selfies-robustness",
+    label: "SELFIES robustness — validity under corruption",
+    description:
+      "VIZ-3's chem lane (kind selfies-robustness) over a registered dataset's own SMILES column — how much survives corruption.",
+  },
+  {
+    id: "feature-generative",
+    label: "Feature-space GAN & diffusion — the generative model lanes",
+    description:
+      "part18 §5.6's FEATURE-space GAN and diffusion models over the selected dataset's feature matrix — synthetic feature-space rows, never molecular structures.",
+  },
+];
+
+type GenStageId = "overview" | (typeof GEN_STAGES)[number]["id"];
+
+/** The global search's exact-section request (part27 Phase 5,
+ *  r443; extended to this workspace at r448): { stageId, nonce }
+ *  or null — the App forwards the routing pair for the
+ *  shell-migrated workflows and the page consumes it once. */
+export interface GenStageRequest {
+  readonly stageId: string | null;
+  readonly nonce: number;
+}
+
+export interface GenerativePageProps {
+  /** The pending search request (null when none is pending). */
+  readonly stageRequest?: GenStageRequest | null;
+  /** Called exactly once per consumed request, so App can clear it. */
+  readonly onStageRequestConsumed?: () => void;
+}
+
+export function GenerativePage({
+  stageRequest = null,
+  onStageRequestConsumed,
+}: GenerativePageProps) {
+  const [stage, setStage] = useState<GenStageId>("overview");
+
+  // part27 Phase 5 (r448) — the global subsection search's
+  // exact-section routing: consume the pending request once (the
+  // nonce lets repeated requests to the same stage re-fire), and
+  // only honor stage ids the shipped registry actually contains —
+  // an unknown id degrades to the Overview, never a silent
+  // wrong-section jump.
+  useEffect(() => {
+    if (stageRequest === null) {
+      return;
+    }
+    const requested = stageRequest.stageId;
+    const known =
+      requested !== null && GEN_STAGES.some((s) => s.id === requested);
+    setStage(known ? (requested as GenStageId) : "overview");
+    onStageRequestConsumed?.();
+  }, [stageRequest]);
+
   // stage 1 — the generation method + the live objective catalog
   const [method, setMethod] = useState<GenerationMethod>("prior-sample");
   const [objectives, setObjectives] = useState<readonly ObjectiveCatalogEntry[]>([]);
@@ -1727,44 +1807,42 @@ export function GenerativePage() {
     lastIteration === null ? 0 : lastIteration.progress;
 
   return (
-    <div className="mx-auto max-w-screen-2xl px-4 pb-16 pt-6">
-      {/* part23 Stage D §6.2 — the page lane spans to the wide canvas
-          cap (1536px): the old max-w-7xl centered column starved the
-          Configure stage's side-by-side prior/objective cards and the
-          feature-space lanes at 1440p+. The prose header below stays
-          readable; the padding matches the app shell (px-4, the
-          shell's own fluid gutter); the inner lanes keep their own
-          responsive grids. */}
-      <div className="max-w-3xl">
-        <h1 className="text-xl font-semibold text-[var(--color-foreground)]">
-          Generative AI
-        </h1>
-        <p className="mt-1 text-sm leading-relaxed text-[var(--color-muted-foreground)]">
-          The §11.4 workflow on the REAL backend: the RNN prior + sample
-          lane and the genetic-optimizer evolution over the nine-objective
-          scoring catalog, validated and profiled by the descriptor engine,
-          ranked, visualized, and exported as artifacts.
-        </p>
-      </div>
-
-      <div className="mt-6">
-        {/* part16 §8 (Phase 5): the workspace's demo-data entry point —
-            a library load fills the stage-two corpus textarea verbatim */}
-        <DemoDataSection
-          workflow="generative-ai"
-          onDatasetLoaded={() => void refreshRegistries()}
-          onLibraryLoaded={(payload) => {
-            setInlineSmiles(payload.smiles.join("\n"));
-          }}
-        />
-      </div>
-
-      <StageHeader
-        index={1}
-        title="Select Generation Method"
-        hint="the backend's four REAL method lanes + the live objective catalog"
-        icon={<Sparkles aria-hidden className="h-4 w-4" />}
-      >
+    <WorkflowShell
+      workflowId="generative-ai"
+      title="Generative AI"
+      purpose="Select Generation Method → Define Starting Molecules → Configure Constraints/Objectives → Generate → Validate → Calculate Properties → Filter → Rank → Visualize → Export — with the generative annexes (SELFIES robustness, the feature-space GAN & diffusion lanes)."
+      boundaryNotice="Research hypothesis generation only — a generated molecule is a hypothesis with a synthesizability question mark: the workflow ranks candidates by the objectives you declared, it cannot promise that any of them can be made or will work, and never use these outputs for clinical or regulatory decisions."
+      stages={GEN_STAGES}
+      activeStage={stage}
+      onStageChange={(id) => setStage(id as GenStageId)}
+      overviewExtra={
+        <div className="space-y-4">
+          {/* part16 §8 (Phase 5): the workspace's demo-data entry point —
+              a library load fills the stage-two corpus textarea verbatim */}
+          <DemoDataSection
+            workflow="generative-ai"
+            onDatasetLoaded={() => void refreshRegistries()}
+            onLibraryLoaded={(payload) => {
+              setInlineSmiles(payload.smiles.join("\n"));
+            }}
+          />
+          {/* the §11.4 orientation lane — the page's own honesty
+              statement, verbatim from the pre-migration header (the
+              shell owns the h1 + purpose; this statement stays
+              caller-owned) */}
+          <div className="max-w-3xl">
+            <p className="mt-1 text-sm leading-relaxed text-[var(--color-muted-foreground)]">
+              The §11.4 workflow on the REAL backend: the RNN prior + sample
+              lane and the genetic-optimizer evolution over the nine-objective
+              scoring catalog, validated and profiled by the descriptor engine,
+              ranked, visualized, and exported as artifacts.
+            </p>
+          </div>
+        </div>
+      }
+    >
+      {stage === "select-method" && (
+        <>
         <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
           {(
             [
@@ -1889,14 +1967,11 @@ export function GenerativePage() {
           the Configure stage&apos;s spec editor with that objective&apos;s own
           parameter schema.
         </p>
-      </StageHeader>
+        </>
+      )}
 
-      <StageHeader
-        index={2}
-        title="Define Starting Molecules"
-        hint="an inline corpus (≥ 5, the route's own rule) or a registered dataset's SMILES column"
-        icon={<Dna aria-hidden className="h-4 w-4" />}
-      >
+      {stage === "starting-molecules" && (
+        <>
         {registryError !== null ? <ErrorBanner message={registryError} /> : null}
         <div className="grid gap-4 md:grid-cols-2">
           <Card>
@@ -2015,14 +2090,11 @@ export function GenerativePage() {
               ? `dataset ${selectedDataset?.name ?? ""} · column ${selectedColumn}`
               : "none — the Generate lane needs one"}
         </p>
-      </StageHeader>
+        </>
+      )}
 
-      <StageHeader
-        index={3}
-        title="Configure Constraints/Objectives"
-        hint="the engine's own parameters, mirrored from the route's bounds"
-        icon={<Target aria-hidden className="h-4 w-4" />}
-      >
+      {stage === "constraints-objectives" && (
+        <>
         {method === "prior-sample" ? (
           <div className="grid gap-4 lg:grid-cols-2">
             <Card>
@@ -2590,14 +2662,11 @@ export function GenerativePage() {
             </Card>
           </div>
         )}
-      </StageHeader>
+        </>
+      )}
 
-      <StageHeader
-        index={4}
-        title="Generate"
-        hint="the REAL engine — job mode with live telemetry"
-        icon={<Wand2 aria-hidden className="h-4 w-4" />}
-      >
+      {stage === "generate" && (
+        <>
         {method === "prior-sample" ? (
           <>
             {trainError !== null ? <ErrorBanner message={trainError} /> : null}
@@ -3455,14 +3524,11 @@ export function GenerativePage() {
             Working set: {workingSetLabel} — continue to Validate below.
           </p>
         ) : null}
-      </StageHeader>
+        </>
+      )}
 
-      <StageHeader
-        index={5}
-        title="Validate"
-        hint="the descriptor engine's own verdict — the frame's index IS the validity answer"
-        icon={<FlaskConical aria-hidden className="h-4 w-4" />}
-      >
+      {stage === "validate" && (
+        <>
         {descriptorError !== null ? <ErrorBanner message={descriptorError} /> : null}
         {blankCount > 0 ? (
           <p className="mb-2 text-xs text-[var(--color-muted-foreground)]">
@@ -3716,14 +3782,11 @@ export function GenerativePage() {
             )}
           </CardContent>
         </Card>
-      </StageHeader>
+        </>
+      )}
 
-      <StageHeader
-        index={6}
-        title="Calculate Properties"
-        hint="the REAL rdkit_all descriptor frame over the valid molecules"
-        icon={<Beaker aria-hidden className="h-4 w-4" />}
-      >
+      {stage === "properties" && (
+        <>
         {descriptorFrame !== null ? (
           <>
             <p className="text-xs text-[var(--color-muted-foreground)]">
@@ -3785,14 +3848,11 @@ export function GenerativePage() {
             second computation.
           </p>
         )}
-      </StageHeader>
+        </>
+      )}
 
-      <StageHeader
-        index={7}
-        title="Filter"
-        hint="kept / filtered lanes over the REAL computed values"
-        icon={<Filter aria-hidden className="h-4 w-4" />}
-      >
+      {stage === "filter" && (
+        <>
         {propertyColumns.length > 0 ? (
           <>
             <div className="flex flex-wrap items-end gap-3">
@@ -3845,14 +3905,11 @@ export function GenerativePage() {
             columns — run Validate first.
           </p>
         )}
-      </StageHeader>
+        </>
+      )}
 
-      <StageHeader
-        index={8}
-        title="Rank"
-        hint="the objective score or a selected property — descending by default"
-        icon={<ListOrdered aria-hidden className="h-4 w-4" />}
-      >
+      {stage === "rank" && (
+        <>
         {rankKeys.length > 0 ? (
           <>
             <div className="flex flex-wrap items-end gap-3">
@@ -3940,14 +3997,11 @@ export function GenerativePage() {
             first.
           </p>
         )}
-      </StageHeader>
+        </>
+      )}
 
-      <StageHeader
-        index={9}
-        title="Visualize"
-        hint="REAL figure artifacts — the prior loss curve + the ranked score profile"
-        icon={<LineChart aria-hidden className="h-4 w-4" />}
-      >
+      {stage === "visualize" && (
+        <>
         {figureError !== null ? <ErrorBanner message={figureError} /> : null}
         <div className="flex flex-wrap items-end gap-3">
           <label className="flex flex-col gap-1 text-xs">
@@ -4049,14 +4103,11 @@ export function GenerativePage() {
             need the ranked table.
           </p>
         ) : null}
-      </StageHeader>
+        </>
+      )}
 
-      <StageHeader
-        index={10}
-        title="Export"
-        hint="the ranked table through the rows-based table lane, digest-verified"
-        icon={<ArrowDownToLine aria-hidden className="h-4 w-4" />}
-      >
+      {stage === "export" && (
+        <>
         {exportError !== null ? <ErrorBanner message={exportError} /> : null}
         <div className="flex flex-wrap items-end gap-3">
           <label className="flex flex-col gap-1 text-xs">
@@ -4126,7 +4177,8 @@ export function GenerativePage() {
             verification.
           </p>
         )}
-      </StageHeader>
+        </>
+      )}
       {/*
        * part23 phase 5.1 — the SELFIES-robustness lane, relocated from
        * the Visualization workspace (de-scoped there with the other
@@ -4137,14 +4189,9 @@ export function GenerativePage() {
        * often the string still parses — the empirical demonstration of
        * why the generative lanes over SELFIES need no validity filter.
        */}
-      <section className="mt-12" aria-labelledby="selfies-robustness-title">
+      {stage === "selfies-robustness" && (
+      <section className="mt-12">
         <div className="flex flex-wrap items-baseline gap-2 border-t border-[var(--color-border)] pt-6">
-          <h2
-            id="selfies-robustness-title"
-            className="text-lg font-semibold text-[var(--color-foreground)]"
-          >
-            SELFIES robustness — validity under corruption
-          </h2>
           <span className="text-xs text-[var(--color-muted-foreground)]">
             VIZ-3&apos;s chem lane (kind selfies-robustness) over a
             registered dataset&apos;s own SMILES column · POST
@@ -4292,6 +4339,7 @@ export function GenerativePage() {
           </CardContent>
         </Card>
       </section>
+      )}
 
       {/*
        * The feature-space generative lanes — part18 §5.6's GAN and
@@ -4300,14 +4348,9 @@ export function GenerativePage() {
        * molecules: the cards say so, the responses say so, and the
        * SMILES lanes above own molecular generation.
        */}
-      <section className="mt-12" aria-labelledby="feature-generative-title">
+      {stage === "feature-generative" && (
+      <section className="mt-12">
         <div className="flex flex-wrap items-baseline gap-2 border-t border-[var(--color-border)] pt-6">
-          <h2
-            id="feature-generative-title"
-            className="text-lg font-semibold text-[var(--color-foreground)]"
-          >
-            Feature-space GAN &amp; diffusion — the generative model lanes
-          </h2>
           <span className="text-xs text-[var(--color-muted-foreground)]">
             part18 §5.6 · FEATURE-space generative models over the SELECTED
             dataset&apos;s feature matrix — synthetic feature ROWS, never
@@ -4546,9 +4589,11 @@ export function GenerativePage() {
           </CardContent>
         </Card>
       </section>
-    </div>
+      )}
+    </WorkflowShell>
   );
 }
+
 
 
 /** The feature-sample card: rows count + the honest parity report. */

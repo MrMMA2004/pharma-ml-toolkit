@@ -1004,6 +1004,80 @@ own terms. The release ships at the round's terminal.
   the part27 Phases 5-17 lanes queue.
 ---
 
+## r448 addendum — 2026-12-08 (part27 Phase 5 continues: the fifth per-workspace shell migration — Generative AI rides the shared WorkflowShell; the 12-stage registry truing; the round's own annex-description collision catch + the exec-mode re-true; the NO-RELEASE rule stands, the tree ships at v1.2.296)
+
+- **The migration**: the generative workspace (a 4,606-line page, 10
+  numbered §11.4 stages + 2 annex lanes — SELFIES robustness, the
+  feature-space GAN & diffusion pair) mounts `WorkflowShell` with a
+  page-local `GEN_STAGES` registry — 12 stages mirroring
+  `workflows/definitions.ts` verbatim (pinned id-and-label identical in
+  order by the vitest parity pin AND the Python contract twin — the
+  suite 13 → 14); the title becomes the disclosure trigger, the nav the
+  number-prefixed stage rail with `aria-current="step"` + the G-8
+  painted focus rings, the research boundary banner the shell's
+  `boundaryNotice` ("Research hypothesis generation only — a generated
+  molecule is a hypothesis with a synthesizability question mark…").
+  Every domain lane stays in the page verbatim (the four honest method
+  cards, the corpus/dataset seed lanes, the method-specific configure
+  cards — prior architecture + training, evolution parameters with the
+  GA operator modes — the job-mode generate lanes for all four methods,
+  the descriptor-engine validate + properties, the filter/rank/
+  visualize/export chain, the working-set + MOSES metrics audit, the
+  two annex lanes) — no mega-component; the page's own §11.4
+  orientation prose + `DemoDataSection` (both callbacks) ride the
+  `overviewExtra` slot.
+- **The registry truing**: the r442 draft registry had ten generative
+  stages and forked from the shipped page on labels — `Select Method`
+  vs the page's Select Generation Method, `Starting Molecules` vs
+  Define Starting Molecules, `Constraints/Objectives` vs Configure
+  Constraints/Objectives, `Properties` vs Calculate Properties — and
+  the annex surface lived unregistered since r441; the registry now
+  carries the twelve shipped stages, the summary trued in lockstep
+  with `workspaces.ts`, the single-source direction pinned BOTH
+  language sides (the vitest parity pin + the Python twin).
+- **The round's own catch (the annex-description collision)**: the
+  first registry draft's annex description carried the annex span's
+  "synthetic feature ROWS, never molecules" phrase verbatim, so at the
+  annex stage the shell's description panel duplicated the lane's own
+  provenance span (the carried suite's `getByText` caught it in
+  flight); the description reworded on both language sides so the
+  shell's panel and the lane's span stay distinct. The dedup itself
+  (the two annex h2s removed with their aria-labelledby) followed the
+  r447 pattern — the shell owns the stage headings.
+- **The carries**: `genStageNav.tsx` (the shared stage-nav helper) +
+  nine lane suites carried with the round's own multi-stage walks (the
+  method-config lanes: stage 1 → the method card → Configure
+  Constraints/Objectives → Generate; the MOSES audits: → Validate; the
+  three dataset-dependent annex tests select the registry row in
+  Define Starting Molecules first, then walk to the annex — the honest
+  user path post-migration); the stage-order probe in
+  `test_generative_workspace.py` carried from the retired StageHeader
+  regex to the GEN_STAGES labels in rail order (a STRONGER pin — the
+  annex surface rides the chain now too).
+- **The exec-mode re-true (the round's opening catch)**: the standing
+  ruff gate opened RED on a bidirectional mode drift — 56 `src/pharmaml`
+  files flipped +x while four shebang-carrying tools flipped −x against
+  the git index; 4,321 tracked files re-trued from the index and the
+  four shebang tools corrected to 755 in the index itself (shebang ⇒
+  executable — the tree self-consistent, both ruff scopes clean again).
+- **The gates**: the ten-chunk gate double-forked (a-c/d-e/f-g/h-l/
+  m-o/p/q-s/t-v/w-z + api); the frontend suite **165 files / 1,167
+  passed** (+1 file / +6 = the GenerativePagePlumbing suite's 5 + the
+  parity pin); `tsc --noEmit` rc=0; `bun run lint` rc=0; ruff clean
+  BOTH toolkit scopes; the collection re-measured **10,133 / 0
+  errors** (+1 = the generative contract twin); the census replica
+  **2,297 files / 703,151 lines**; the search census **119 → 121
+  sections** (all four pins trued); the web pins re-trued
+  measurement-last (10,133 / 2,297 / 703,151 / 1,167); the same-version
+  re-ship at the terminal tree (six homes + testzip ×6 + the offsite
+  canvas, per the standing ritual).
+- **Honest queue**: the five remaining Phase-5 shell migrations
+  (Docking, MD, Datasets, Visualization, Introduction — each its own
+  round per the pilot-first rule), the Phase-5 exit-gate verification
+  (keyboard/touch/screen-reader passes over the full surface), the
+  Phase-4 queue, Phases 6–17; Figma BLOCKED (View seat, no exact
+  source URL); signing BLOCKED; F-356-02 OPEN.
+
 ## r447 addendum — 2026-12-08 (part27 Phase 5 continues: the fourth per-workspace shell migration — Deep Learning rides the shared WorkflowShell; the 15-stage registry truing; the round's own annex-heading dedup + the nineteenth-rollback recovery; the NO-RELEASE rule stands, the tree ships at v1.2.296)
 
 - **The migration**: the representation-learning workspace (a 5,025-line
