@@ -2,9 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowDownToLine,
   Beaker,
-  CircleDot,
-  Columns3,
-  FileSearch,
   FlaskConical,
   Fingerprint,
   Layers,
@@ -15,6 +12,10 @@ import { Button } from "@/components/ui/button";
 import { BulkActionBar, type BulkResults } from "@/components/datasets/BulkActionBar";
 import { DescriptorCatalogPanel } from "./DescriptorCatalogPanel";
 import { DemoDataSection } from "@/components/demo/DemoDataSection";
+import {
+  WorkflowShell,
+  type WorkflowStageDef,
+} from "@/components/workflow/WorkflowShell";
 import { SuggestedValueInput } from "@/components/inputs/SuggestedValueInput";
 import { DataQualityCard } from "@/components/quality/DataQualityCard";
 import {
@@ -381,35 +382,6 @@ function JobRunCard({
   );
 }
 
-/** A numbered workflow stage header (§11.1's fixed order). */
-function StageHeader({
-  index,
-  title,
-  hint,
-  icon,
-  children,
-}: {
-  index: number;
-  title: string;
-  hint: string;
-  icon: React.ReactNode;
-  children: React.ReactNode;
-}) {
-  return (
-    <section className="mt-8">
-      <div className="flex items-center gap-2">
-        <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[var(--color-muted)] text-xs font-semibold text-[var(--color-muted-foreground)]">
-          {index}
-        </span>
-        <h2 className="text-lg font-semibold text-[var(--color-foreground)]">{title}</h2>
-        <span className="text-xs text-[var(--color-muted-foreground)]">{hint}</span>
-        <span aria-hidden className="flex items-center text-[var(--color-muted-foreground)]">{icon}</span>
-      </div>
-      <div className="mt-3">{children}</div>
-    </section>
-  );
-}
-
 /** The bounded preview table (§17.3: paginated, type-aware cells). */
 function PreviewTable({ preview }: { preview: FramePreview }) {
   return (
@@ -463,16 +435,116 @@ function PreviewTable({ preview }: { preview: FramePreview }) {
   );
 }
 
-export function DatasetsPage({
-  onNavigate,
-}: {
+/** part27 Phase 5 (r456) — the Datasets page's stage registry,
+ *  mirroring the trued definitions.ts block: the eight §11.1 stages
+ *  in the shipped order. The r442 draft registry carried NINE stages
+ *  with a standalone Feature Selection stage the page folds into its
+ *  Clean / Standardize / Select Columns stage (the r444 BACT
+ *  precedent — the registry trues to the shipped rail); the labels
+ *  are the page's own spellings (the registry's terse "Clean/
+ *  Standardize" and "Descriptor/Fingerprint Generation" follow the
+ *  page's task-naming at this truing). */
+const DS_STAGES: readonly WorkflowStageDef[] = [
+  {
+    id: "import",
+    label: "Import",
+    description:
+      "Bring a molecular table in from CSV/TSV/Excel or reference a registered dataset.",
+  },
+  {
+    id: "inspect",
+    label: "Inspect",
+    description:
+      "Profile the table before any science — types, missing values, duplicates.",
+  },
+  {
+    id: "validate",
+    label: "Validate",
+    description:
+      "Run the validation rules — structures that parse, properties in plausible ranges.",
+  },
+  {
+    id: "clean",
+    label: "Clean / Standardize / Select Columns",
+    description:
+      "Chemically-aware cleaning, standardization, and the column selection that trims to the informative few.",
+  },
+  {
+    id: "descriptor-generation",
+    label: "Descriptor / Fingerprint Generation",
+    description:
+      "The backend's own featurization engine — descriptors and fingerprints over the standardized structures.",
+  },
+  {
+    id: "split-leakage-audit",
+    label: "Split / Leakage Audit",
+    description:
+      "Carve train/validation/test splits and audit for the leakage that would flatter a model.",
+  },
+  {
+    id: "visualize",
+    label: "Visualize",
+    description:
+      "The dataset's own distribution and property plots — the workflow-owned view.",
+  },
+  {
+    id: "export",
+    label: "Export",
+    description:
+      "Write the dataset, its features, and its audit trail to portable formats.",
+  },
+];
+
+type DsStageId = "overview" | (typeof DS_STAGES)[number]["id"];
+
+/** The global search's exact-section request (part27 Phase 5,
+ *  r443; extended to this workspace at r456): { stageId, nonce }
+ *  or null — the App forwards the routing pair for the
+ *  shell-migrated workflows and the page consumes it once. */
+export interface DsStageRequest {
+  readonly stageId: string | null;
+  readonly nonce: number;
+}
+
+export interface DatasetsPageProps {
   /**
    * The DS-3 "continue in Machine Learning" lane: the shell's own
    * workspace switcher, passed down so the featurized dataset's
    * report card can hand the workflow over to the ML stage.
    */
-  onNavigate?: (id: WorkspaceId) => void;
-}) {
+  readonly onNavigate?: (id: WorkspaceId) => void;
+  /** The pending search request (null when none is pending). */
+  readonly stageRequest?: DsStageRequest | null;
+  /** Called exactly once per consumed request, so App can clear it. */
+  readonly onStageRequestConsumed?: () => void;
+}
+
+export function DatasetsPage({
+  onNavigate,
+  stageRequest = null,
+  onStageRequestConsumed,
+}: DatasetsPageProps) {
+  // part27 Phase 5 (r456) — the shell stage state: "overview" is the
+  // shell's own first stage; the eight §11.1 lanes follow in rail order.
+  const [stage, setStage] = useState<DsStageId>("overview");
+
+  // part27 Phase 5 (r456) — the global subsection search's
+  // exact-section routing: consume the pending request once (the
+  // nonce lets repeated requests to the same stage re-fire), and
+  // only honor stage ids the shipped registry actually contains —
+  // an unknown id degrades to the Overview, never a silent
+  // wrong-section jump.
+  useEffect(() => {
+    if (stageRequest === null) {
+      return;
+    }
+    const requested = stageRequest.stageId;
+    const known =
+      requested !== null && DS_STAGES.some((s) => s.id === requested);
+    setStage(known ? (requested as DsStageId) : "overview");
+    onStageRequestConsumed?.();
+  }, [stageRequest]);
+
   // stage 1-2: registry + selection
   const [datasets, setDatasets] = useState<readonly DatasetView[]>([]);
   const [registryError, setRegistryError] = useState<string | null>(null);
@@ -1701,38 +1773,40 @@ export function DatasetsPage({
   const numericCandidates = selected?.feature_names ?? [];
 
   return (
-    <div className="mx-auto max-w-screen-2xl px-4 py-10">
-      {/* part23 Stage D §6.2 — the page lane spans to the wide canvas
-          cap (1536px): the old max-w-7xl centered column starved the
-          side-by-side descriptor/fingerprint lanes at 1440p+. The
-          prose lane below stays narrow; the padding matches the app
-          shell (px-4, the shell's own fluid gutter). */}
-      <div className="max-w-3xl">
-        <h1 className="text-2xl font-bold tracking-tight text-[var(--color-foreground)]">
-          Datasets
-        </h1>
-        <p className="mt-2 text-sm leading-relaxed text-[var(--color-muted-foreground)]">
-          The complete sequential workflow — import, inspect, validate,
-          clean, select columns, generate descriptors and fingerprints,
-          split with a leakage audit, visualize, and export — every step
-          runs the real Python backend through the local API.
-        </p>
-      </div>
+    <WorkflowShell
+      workflowId="datasets"
+      title="Datasets"
+      purpose="Import → Inspect → Validate → Clean/Standardize/Select Columns → Descriptor/Fingerprint Generation → Split/Leakage Audit → Visualize → Export."
+      boundaryNotice="Standardization follows documented cheminformatics rules — stereochemistry and tautomer choices can change descriptor values, so record the standardization settings with every export: cleaned outputs are only comparable when their cleaning configuration is."
+      stages={DS_STAGES}
+      activeStage={stage}
+      onStageChange={(id) => setStage(id as DsStageId)}
+      overviewExtra={
+        <div className="space-y-4">
+          {/* part16 §8 (Phase 5): the workspace's demo-data entry point */}
+          <DemoDataSection
+            workflow="datasets"
+            onDatasetLoaded={() => void refreshRegistry()}
+          />
+          {/* the §11.1 orientation lane — the page's own orientation
+              prose, verbatim from the pre-migration header (the shell
+              owns the h1 + purpose; this statement stays
+              caller-owned) */}
+          <div className="max-w-3xl">
+            <p className="mt-2 text-sm leading-relaxed text-[var(--color-muted-foreground)]">
+              The complete sequential workflow — import, inspect,
+              validate, clean, select columns, generate descriptors and
+              fingerprints, split with a leakage audit, visualize, and
+              export — every step runs the real Python backend through
+              the local API.
+            </p>
+          </div>
+        </div>
+      }
+    >
 
-      <div className="mt-6">
-        {/* part16 §8 (Phase 5): the workspace's demo-data entry point */}
-        <DemoDataSection
-          workflow="datasets"
-          onDatasetLoaded={() => void refreshRegistry()}
-        />
-      </div>
-
-      <StageHeader
-        index={1}
-        title="Import"
-        hint="multipart upload through the real reader"
-        icon={<Upload aria-hidden className="h-4 w-4" />}
-      >
+      {stage === "import" && (
+        <>
         <Card>
           <CardContent>
             <div className="grid gap-4 md:grid-cols-[1fr_auto_auto] md:items-end">
@@ -1789,14 +1863,11 @@ export function DatasetsPage({
             ) : null}
           </CardContent>
         </Card>
-      </StageHeader>
+        </>
+      )}
 
-      <StageHeader
-        index={2}
-        title="Inspect"
-        hint="the registry, the summary, the paginated preview"
-        icon={<FileSearch aria-hidden className="h-4 w-4" />}
-      >
+      {stage === "inspect" && (
+        <>
         {registryError !== null ? <ErrorBanner message={registryError} /> : null}
         {/* part25 Phase 9 — the bulk selection bar (the trash-first
             flow: soft delete -> the trash view below -> the
@@ -2090,14 +2161,11 @@ export function DatasetsPage({
             </CardContent>
           </Card>
         ) : null}
-      </StageHeader>
+        </>
+      )}
 
-      <StageHeader
-        index={3}
-        title="Validate"
-        hint="the backend's own profile engine"
-        icon={<CircleDot aria-hidden className="h-4 w-4" />}
-      >
+      {stage === "validate" && (
+        <>
         <Card>
           <CardContent>
             <Button
@@ -2138,14 +2206,11 @@ export function DatasetsPage({
             target={selected?.target ?? null}
           />
         </div>
-      </StageHeader>
+        </>
+      )}
 
-      <StageHeader
-        index={4}
-        title="Clean / Standardize / Select Columns"
-        hint="the loader's own policy, surfaced — plus the Clean stage's verb (DS-2)"
-        icon={<Columns3 aria-hidden className="h-4 w-4" />}
-      >
+      {stage === "clean" && (
+        <>
         <Card>
           <CardContent>
             {selected === null ? (
@@ -2383,14 +2448,11 @@ export function DatasetsPage({
             ) : null}
           </CardContent>
         </Card>
-      </StageHeader>
+        </>
+      )}
 
-      <StageHeader
-        index={5}
-        title="Descriptor / Fingerprint Generation"
-        hint="the Chemistry Lab engines through the bounded column bridge"
-        icon={<Fingerprint aria-hidden className="h-4 w-4" />}
-      >
+      {stage === "descriptor-generation" && (
+        <>
         <Card>
           <CardContent>
             {/* part23 §2.1 — the source toggle: the pulled dataset
@@ -3045,14 +3107,11 @@ export function DatasetsPage({
             </div>
           </CardContent>
         </Card>
-      </StageHeader>
+        </>
+      )}
 
-      <StageHeader
-        index={6}
-        title="Split / Leakage Audit"
-        hint="stratified or scaffold/group-honest — seeded"
-        icon={<Columns3 aria-hidden className="h-4 w-4" />}
-      >
+      {stage === "split-leakage-audit" && (
+        <>
         <Card>
           <CardContent>
             <div className="flex flex-wrap items-end gap-3">
@@ -3270,14 +3329,11 @@ export function DatasetsPage({
             ) : null}
           </CardContent>
         </Card>
-      </StageHeader>
+        </>
+      )}
 
-      <StageHeader
-        index={7}
-        title="Visualize"
-        hint="the backend's own statplots engine + the chemistry figure families"
-        icon={<FileSearch aria-hidden className="h-4 w-4" />}
-      >
+      {stage === "visualize" && (
+        <>
         <Card>
           <CardContent>
             <div className="flex flex-wrap items-end gap-3">
@@ -3528,14 +3584,11 @@ export function DatasetsPage({
             ) : null}
           </CardContent>
         </Card>
-      </StageHeader>
+        </>
+      )}
 
-      <StageHeader
-        index={8}
-        title="Export"
-        hint="a real registered artifact + a digest-verified download"
-        icon={<ArrowDownToLine aria-hidden className="h-4 w-4" />}
-      >
+      {stage === "export" && (
+        <>
         <Card>
           <CardContent>
             <div className="flex flex-wrap items-end gap-3">
@@ -3576,8 +3629,9 @@ export function DatasetsPage({
             ) : null}
           </CardContent>
         </Card>
-      </StageHeader>
-    </div>
+        </>
+      )}
+    </WorkflowShell>
   );
 }
 

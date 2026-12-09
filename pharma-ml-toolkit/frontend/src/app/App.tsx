@@ -127,7 +127,11 @@ export function App() {
           {entry.id === "introduction" ? (
             <IntroductionPage />
           ) : entry.id === "datasets" ? (
-            <DatasetsPage onNavigate={handleSelect} />
+            <DatasetsPage
+              onNavigate={handleSelect}
+              stageRequest={stageRequest}
+              onStageRequestConsumed={consumeStageRequest}
+            />
           ) : entry.id === "machine-learning" ? (
             <MLPage
               stageRequest={stageRequest}

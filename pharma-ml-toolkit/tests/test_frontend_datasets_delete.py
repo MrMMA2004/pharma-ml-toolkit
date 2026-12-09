@@ -215,11 +215,21 @@ def test_the_vitest_suite_carries_the_deletion_flows() -> None:
 
 def test_the_stage_order_1_through_8_is_untouched() -> None:
     page = _read(PAGE)
-    indices = re.findall(r'<StageHeader\s+index={(\d)}', page)
-    assert indices == ["1", "2", "3", "4", "5", "6", "7", "8"], (
-        f"the §11.1 fixed stage order drifted: {indices}"
-    )
+    # r456 — the WorkflowShell migration retired the per-section
+    # StageHeader wrappers (the shell owns the stage headings); the
+    # fixed order now lives in the page-local DS_STAGES registry, its
+    # eight stage gates the rail order on the page
+    gates = re.findall(r'\{stage === "([a-z-]+)" && \(', page)
+    assert gates == [
+        "import",
+        "inspect",
+        "validate",
+        "clean",
+        "descriptor-generation",
+        "split-leakage-audit",
+        "visualize",
+        "export",
+    ], f"the §11.1 fixed stage order drifted: {gates}"
     # stage 2 stays the Inspect stage that carries the registry + the gate
-    inspect = page.split('<StageHeader\n        index={2}', 1)[1].split("index={3}", 1)[0]
-    assert 'title="Inspect"' in inspect
+    inspect = page.split('{stage === "inspect"', 1)[1].split('{stage === "validate"', 1)[0]
     assert "deletePending" in inspect

@@ -1753,3 +1753,75 @@ own terms. The release ships at the round's terminal.
   queue; signing BLOCKED; the installed-app dimensions of
   R05/R06/R13/R22 NOT TESTED until a real Windows machine;
   F-356-02 OPEN; Figma editing BLOCKED (View seat, no source URL).
+
+## r456 addendum — 2026-12-09 (part27 Phase 5 continues: the eighth per-workspace shell migration — Datasets rides the shared WorkflowShell; the NO-RELEASE rule stands, the tree ships at v1.2.296)
+
+- **The migration**: the Datasets workspace (3,672 lines, eight §11.1
+  stages) mounts `WorkflowShell` with the page-local `DS_STAGES`
+  registry — **eight stages**, the r442 draft registry's NINE trued by
+  the **feature-selection fold** (the draft's standalone "Feature
+  Selection" stage never matched the shipped page: its Select Columns
+  verb lives inside the page's Clean / Standardize / Select Columns
+  stage, the r444 BACT fold precedent); the labels trued to the page's
+  own spellings (the page's "Clean / Standardize / Select Columns",
+  "Descriptor / Fingerprint Generation", "Split / Leakage Audit").
+  Every domain lane stays verbatim behind its stage gate (the upload +
+  JobRunCard lane, the registry/bulk/deletion lanes, the validate
+  profile, the clean/prepare lanes, the descriptor compute + register
+  lanes, the split + diagnostics, the stat/chem figure lanes, the
+  export); the `overviewExtra` slot carries the demo-data lane + the
+  §11.1 orientation; the DS-3 `onNavigate` lane survives the shell
+  mount (the props typed through).
+- **The lockstep**: the summary trued in both carriers to the 8-step
+  chain; the App exact-section routing extended to the eighth
+  workspace; the vitest parity member + the Python twin (the contract
+  suite 16 → 17); the width-guard member (the shell-rider shape); the
+  section-search census pin trued 122 → 121 (the fold decrements the
+  total stage census).
+- **The carries**: the `dsStageNav` helper; the 36-mount carry over
+  the DatasetsPage suite + the 14 two-stage walks (the lane tests that
+  first select a dataset from the registry row — render at Inspect,
+  click the row, walk to the lane: the r448 "select the registry row
+  first then walk to the annex" pattern at scale); the §5.1
+  selectDataset helper carried to the Inspect stage with the
+  per-lane walks; the two test-true catches — the DS-1 trio-count
+  assertion (it rode the all-stages-visible DOM: three "SMILES column"
+  selects answered simultaneously pre-migration) re-trued to the
+  gated single-select reality, and the DS-3 onNavigate prop restored
+  after the walk patch dropped it.
+- **The gates**: the ten-chunk gate; the frontend suite 168 files /
+  1,186 passed (+7 = the plumbing suite's 5 + the parity member + the
+  width-guard member); tsc rc=0 (three StageHeader-only icons retired
+  from the import); lint rc=0; ruff both scopes rc=0; the contract
+  suite 17/17; the collection tests 9,171/360 + the doctests 965 =
+  **10,136 / 0 errors** (+1 = the datasets twin); the census walk
+  **2,303 files / 703,581 lines** (+2 files = the two new suite
+  files); the web pins re-trued measurement-last (10,136 / 2,303 /
+  703,581 / 1,186); the same-version re-ship rides this addendum.
+- **Honest limits**: the two remaining Phase-5 migrations queue
+  (Visualization, Introduction); the Phase-5 exit-gate verification;
+  the Phase-4 queue; Phases 6–17; signing BLOCKED; F-356-02 OPEN;
+  Figma BLOCKED (View seat, no exact source URL).
+- **The close-out (the 2h-sync housekeeping firing landing the
+  terminal)**: the docs/readme-stale-facts branch RE-ENTERED the
+  remote with three api commits after the r455 absorb had retired it
+  (an absent optional wheel maps to 422 not a bare 500, the
+  absent-wheel hint pinned in job mode, psutil declared in the dev
+  extra the telemetry tests need) — re-absorbed by true merge --no-ff,
+  the ref deleted again, the remote carries ONLY main; the gate closed
+  whole: f-g re-run green whole-file 76 files (its first flight caught
+  the two source-pin carries in flight — the §11.1 stage-order pin
+  trued to the DS_STAGES gates, the navigate-lane pin trued to the
+  shell-rider mount), t-v 52s green, w-z's first flight caught the
+  reaper's node_modules eat in flight (eight bun-probe failures, all
+  the zustand-missing class) re-proven environmental whole-file, the
+  api leg's first flight SIGKILL'd at 485s (the healer's bun install +
+  vitest + the api pytest OOM-cascade on the 3GB box, the r436b
+  double-session load class) re-run whole in the healer-paused quiet
+  window rc=0 762s; the collection re-measured at the absorbed
+  terminal **9,177 tests + 965 doctests = 10,142 / 0 errors**; the
+  census walk re-measured; the four web pins re-trued measurement-last
+  at the absorbed terminal; venv verified pin-exact (torch
+  2.14.1+cpu, rdkit 2026.9.1 — no drift, no repair); the pre-absorb
+  gate numbers above ride superseded by this close-out.
+

@@ -170,7 +170,11 @@ class TestPageAndParserContract:
 
     def test_app_wires_the_navigate_lane_and_the_id_is_real(self):
         app = APP.read_text(encoding="utf-8")
-        assert "<DatasetsPage onNavigate={handleSelect} />" in app
+        # r456 — the shell-rider mount: the onNavigate lane survives,
+        # the search-routing pair joined at the eighth migration
+        assert "onNavigate={handleSelect}" in app
+        assert "<DatasetsPage" in app
+        assert "stageRequest={stageRequest}" in app
         workspaces = WORKSPACES.read_text(encoding="utf-8")
         assert '"machine-learning"' in workspaces
 

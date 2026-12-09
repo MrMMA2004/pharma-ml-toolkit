@@ -1,8 +1,8 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { gotoStage, renderAtStage } from "./dsStageNav";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { DatasetsPage } from "@/features/datasets/DatasetsPage";
 import type { DatasetView, FramePreview } from "@/services/datasets/client";
 
 /**
@@ -155,8 +155,9 @@ beforeEach(() => {
 
 describe("part23 Stage D §6.3 — the Datasets split knobs ride the shared SuggestedValueInput", () => {
   it("renders the §6.3 qualities and rides the picked suggestion through the split request", async () => {
-    render(<DatasetsPage />);
+    await renderAtStage("Inspect");
     await userEvent.click(await screen.findByText("solubility.csv"));
+    await gotoStage("Split / Leakage Audit");
     await waitFor(() => {
       expect(datasetsMocks.view).toHaveBeenCalledWith("ds-1");
     });
@@ -216,8 +217,9 @@ describe("part23 Stage D §6.3 — the Datasets split knobs ride the shared Sugg
   });
 
   it("rides null for the optional validation side — emptying it never sends a fabricated number", async () => {
-    render(<DatasetsPage />);
+    await renderAtStage("Inspect");
     await userEvent.click(await screen.findByText("solubility.csv"));
+    await gotoStage("Split / Leakage Audit");
     await waitFor(() => {
       expect(datasetsMocks.view).toHaveBeenCalledWith("ds-1");
     });

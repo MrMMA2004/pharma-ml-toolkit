@@ -196,7 +196,7 @@ export const WORKFLOW_DEFINITIONS: readonly WorkflowDefinition[] = [
     id: "datasets",
     displayName: "Datasets",
     summary:
-      "Import → Inspect → Validate → Clean/Standardize → Descriptor/Fingerprint Generation → Feature Selection → Split/Leakage Audit → Visualize → Export.",
+      "Import → Inspect → Validate → Clean/Standardize/Select Columns → Descriptor/Fingerprint Generation → Split/Leakage Audit → Visualize → Export.",
     introduction: [
       "Every study in PharmaML Studio starts here: a molecular dataset is a table of compounds whose structures (SMILES) and measured properties become the raw material for every downstream workflow.",
       "Import brings CSV/TSV/Excel tables in; Inspect and Validate then profile the table — types, missing values, duplicates, and invalid structures — before any science touches it, so bad data never flows silently downstream.",
@@ -226,32 +226,31 @@ export const WORKFLOW_DEFINITIONS: readonly WorkflowDefinition[] = [
         ["the dataset frame", "the validation rule set"],
         ["the validation verdicts"],
       ),
+      // r456 — trued to the shipped page: the page's own stage 4
+      // covers clean + standardize + select columns in ONE stage (its
+      // Select Columns verb IS the feature-selection surface), so the
+      // r442 draft's standalone Feature Selection stage folds in (the
+      // r444 BACT precedent); the labels follow the page's own
+      // task-namings.
       stage(
         "clean",
-        "Clean/Standardize",
-        "Apply chemically-aware cleaning and structure standardization, with every transformation recorded for reproducibility.",
+        "Clean / Standardize / Select Columns",
+        "Apply chemically-aware cleaning, structure standardization, and the column selection that trims the table to the informative few — every transformation recorded for reproducibility.",
         ["the dataset frame", "the cleaning configuration"],
         ["the cleaned dataset", "the transformation log"],
       ),
       stage(
         "descriptor-generation",
-        "Descriptor/Fingerprint Generation",
+        "Descriptor / Fingerprint Generation",
         "Generate molecular descriptors and fingerprints from the standardized structures — the backend's own featurization engine (the application/descriptors lane).",
         ["the cleaned dataset with valid structures"],
         ["the descriptor matrix", "the fingerprint matrix"],
       ),
       stage(
-        "feature-selection",
-        "Feature Selection",
-        "Rank and trim features by the documented methods, keeping the informative few for modeling.",
-        ["the descriptor matrix"],
-        ["the selected feature set"],
-      ),
-      stage(
         "split-leakage-audit",
-        "Split/Leakage Audit",
+        "Split / Leakage Audit",
         "Carve train/validation/test splits and audit for the leakage (duplicates, near-duplicates, temporal spills) that would flatter a model.",
-        ["the feature-selected dataset"],
+        ["the cleaned dataset"],
         ["the split datasets", "the leakage audit report"],
       ),
       stage(

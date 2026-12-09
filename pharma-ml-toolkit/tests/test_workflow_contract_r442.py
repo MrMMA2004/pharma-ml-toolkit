@@ -559,3 +559,40 @@ class TestWorkflowDefinitionCarrier:
                 ]
                 return
         raise AssertionError("molecular-dynamics block not found")
+
+    def test_the_datasets_stage_ids_match_the_shipped_registry(self) -> None:
+        # r456 — the eighth shell migration. The r442 draft registry
+        # carried NINE stages with a standalone Feature Selection stage
+        # the shipped page folds into its Clean / Standardize / Select
+        # Columns stage (the r444 BACT fold precedent); r456 trued the
+        # registry to the page's eight-stage rail. This Python twin of
+        # the vitest parity pin keeps the source contract honest even
+        # when the frontend suite is not running.
+        src = _defs_source()
+        for block in _definition_blocks(src):
+            if 'id: "datasets"' in block:
+                stages = _extract_stage_calls(block)
+                ids = [sid for sid, _ in stages]
+                assert ids == [
+                    "import",
+                    "inspect",
+                    "validate",
+                    "clean",
+                    "descriptor-generation",
+                    "split-leakage-audit",
+                    "visualize",
+                    "export",
+                ]
+                labels = [label for _, label in stages]
+                assert labels == [
+                    "Import",
+                    "Inspect",
+                    "Validate",
+                    "Clean / Standardize / Select Columns",
+                    "Descriptor / Fingerprint Generation",
+                    "Split / Leakage Audit",
+                    "Visualize",
+                    "Export",
+                ]
+                return
+        raise AssertionError("datasets block not found")

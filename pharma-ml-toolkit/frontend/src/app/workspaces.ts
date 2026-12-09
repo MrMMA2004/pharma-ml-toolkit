@@ -51,7 +51,7 @@ export const WORKSPACES: readonly WorkspaceEntry[] = [
     id: "datasets",
     label: "Datasets",
     summary:
-      "Import → Inspect → Validate → Clean/Standardize → Descriptor/Fingerprint Generation → Feature Selection → Split/Leakage Audit → Visualize → Export.",
+      "Import → Inspect → Validate → Clean/Standardize/Select Columns → Descriptor/Fingerprint Generation → Split/Leakage Audit → Visualize → Export.",
     state: "workflow",
   },
   {

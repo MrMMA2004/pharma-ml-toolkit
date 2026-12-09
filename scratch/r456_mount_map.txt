@@ -1,0 +1,37 @@
+mount@243 :: stage=1 :: Inspect :: votes={1: 1, 0: 1} :: describe("the Import stage — file selection, sub
+mount@254 :: stage=0 :: Import :: votes={0: 1} :: describe("the Import stage — file selection, sub
+mount@287 :: stage=0 :: Import :: votes={0: 1} :: describe("the Import stage — file selection, sub
+mount@308 :: stage=0 :: Import :: votes={0: 1} :: describe("the Import stage — file selection, sub
+mount@342 :: stage=0 :: Import :: votes={0: 1} :: describe("the JobRunCard — progress display + co
+mount@382 :: stage=0 :: Import :: votes={0: 1} :: describe("the JobRunCard — progress display + co
+mount@417 :: stage=? :: ? :: votes={} :: describe("the Inspect stage — the registry table
+mount@438 :: stage=1 :: Inspect :: votes={1: 1} :: describe("the Inspect stage — the registry table
+mount@456 :: stage=1 :: Inspect :: votes={1: 1} :: describe("the Inspect stage — the registry table
+mount@468 :: stage=? :: ? :: votes={} :: describe("the §3.1 deletion lane — the two-step 
+mount@490 :: stage=? :: ? :: votes={} :: describe("the §3.1 deletion lane — the two-step 
+mount@502 :: stage=? :: ? :: votes={} :: describe("the §3.1 deletion lane — the two-step 
+mount@517 :: stage=? :: ? :: votes={} :: describe("the §3.1 deletion lane — the two-step 
+mount@544 :: stage=? :: ? :: votes={} :: describe("the §3.1 deletion lane — the two-step 
+mount@572 :: stage=? :: ? :: votes={} :: describe("the §3.1 deletion lane — the two-step 
+mount@591 :: stage=? :: ? :: votes={} :: describe("the §3.1 deletion lane — the two-step 
+mount@635 :: stage=5 :: Split / Leakage Audit :: votes={5: 1} :: describe("the Split stage's DS-1 strategy lane —
+mount@685 :: stage=5 :: Split / Leakage Audit :: votes={5: 1} :: describe("the Split stage's DS-1 strategy lane —
+mount@714 :: stage=5 :: Split / Leakage Audit :: votes={5: 1} :: describe("the Split stage's DS-1 strategy lane —
+mount@781 :: stage=? :: ? :: votes={} :: describe("the Clean/Standardize stage — DS-2's d
+mount@845 :: stage=? :: ? :: votes={} :: describe("the Clean/Standardize stage — DS-2's d
+mount@903 :: stage=? :: ? :: votes={} :: describe("the Clean/Prepare stage — DS-5's endpo
+mount@966 :: stage=3 :: Clean / Standardize / Select Columns :: votes={3: 1} :: describe("the Clean/Prepare stage — DS-5's endpo
+mount@1042 :: stage=? :: ? :: votes={} :: describe("the Descriptor/Fingerprint register la
+mount@1164 :: stage=? :: ? :: votes={} :: describe("the Descriptor/Fingerprint register la
+mount@1244 :: stage=? :: ? :: votes={} :: describe("the Descriptor/Fingerprint register la
+mount@1302 :: stage=? :: ? :: votes={} :: describe("the Descriptor/Fingerprint register la
+mount@1347 :: stage=4 :: Descriptor / Fingerprint Generation :: votes={4: 3} :: describe("the part23 §2.1 compute-lane additions
+mount@1382 :: stage=4 :: Descriptor / Fingerprint Generation :: votes={4: 3} :: describe("the part23 §2.1 compute-lane additions
+mount@1435 :: stage=4 :: Descriptor / Fingerprint Generation :: votes={4: 3} :: describe("the part23 §2.1 compute-lane additions
+mount@1507 :: stage=4 :: Descriptor / Fingerprint Generation :: votes={4: 2} :: describe("the part23 §2.1 compute-lane additions
+mount@1541 :: stage=4 :: Descriptor / Fingerprint Generation :: votes={4: 2} :: describe("the part23 §2.1 compute-lane additions
+mount@1586 :: stage=4 :: Descriptor / Fingerprint Generation :: votes={4: 2} :: describe("the part23 §2.1 compute-lane additions
+mount@1644 :: stage=4 :: Descriptor / Fingerprint Generation :: votes={4: 3} :: describe("the part23 §2.1 compute-lane additions
+mount@1760 :: stage=? :: ? :: votes={} :: describe("part23 §5.1 — the workflow's own scien
+mount@2246 :: stage=6 :: Visualize :: votes={6: 1} :: describe("part23 §5.1 — the workflow's own scien
+TITLES: ['Import', 'Inspect', 'Validate', 'Clean / Standardize / Select Columns', 'Descriptor / Fingerprint Generation', 'Split / Leakage Audit', 'Visualize', 'Export']

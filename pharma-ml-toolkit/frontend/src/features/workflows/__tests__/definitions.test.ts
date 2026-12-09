@@ -443,4 +443,28 @@ describe("the WorkflowDefinition registry (Phase 5)", () => {
       "export:Export",
     ]);
   });
+
+  it("keeps the Datasets stage registry identical to the shipped page's ids and labels (r456)", () => {
+    // the eighth shell migration. The r442 draft registry carried
+    // NINE stages with a standalone Feature Selection stage the
+    // shipped page folds into its Clean / Standardize / Select
+    // Columns stage (the r444 BACT fold precedent); r456 trued the
+    // registry to the page's eight-stage rail and the labels to the
+    // page's own spellings — this pin keeps the two sides from
+    // forking.
+    expect(
+      getWorkflowDefinition("datasets").stages.map(
+        (s) => `${s.id}:${s.label}`,
+      ),
+    ).toEqual([
+      "import:Import",
+      "inspect:Inspect",
+      "validate:Validate",
+      "clean:Clean / Standardize / Select Columns",
+      "descriptor-generation:Descriptor / Fingerprint Generation",
+      "split-leakage-audit:Split / Leakage Audit",
+      "visualize:Visualize",
+      "export:Export",
+    ]);
+  });
 });
