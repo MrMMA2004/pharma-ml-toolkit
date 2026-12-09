@@ -125,6 +125,24 @@ def heal(heals):
             subprocess.run(["pkill", "-f", pat], capture_output=True, timeout=15)
         time.sleep(SETTLE)
     subprocess.run(["rm", "-rf", os.path.join(ROOT, ".next")], timeout=60)
+    # r455 (2026-12-09): the host-level reaper now ALSO wipes node_modules
+    # (top-level dirs + .bin vanish within ~1-3 min of a big write; dev.log
+    # shows repeated "next: command not found"). Without a refill every heal
+    # cycle dies at daemon start, so bun install (cache-warm, ~15s) first.
+    next_bin = os.path.join(ROOT, "node_modules", ".bin", "next")
+    if not os.path.exists(next_bin):
+        log("HEAL: node_modules/.bin/next missing; bun install refilling")
+        try:
+            refill = subprocess.run(
+                ["bun", "install"], cwd=ROOT, capture_output=True,
+                text=True, timeout=180,
+            )
+            tail = (refill.stdout or "").strip().splitlines()
+            log(f"HEAL: bun install rc={refill.returncode} "
+                f"{tail[-1] if tail else '(no output)'}; "
+                f"next_bin={'ok' if os.path.exists(next_bin) else 'STILL MISSING'}")
+        except Exception as exc:
+            log(f"HEAL: bun install failed: {exc!r}")
     ok = full_start()
     if not ok:
         log("HEAL: daemon start FAILED; retry next cycle")

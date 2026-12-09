@@ -93,7 +93,7 @@ export const WORKSPACES: readonly WorkspaceEntry[] = [
     id: "molecular-dynamics",
     label: "Molecular Dynamics Analysis",
     summary:
-      "Load Topology/Trajectory → Validate → Select Analysis → Execute → Inspect → Visualize → Export. Trajectory analysis, distinct from simulation.",
+      "Load Topology/Trajectory → Validate → Select Analysis → Run Selected Analysis → Inspect → Visualize → Export. Trajectory analysis, distinct from simulation.",
     state: "workflow",
   },
   {

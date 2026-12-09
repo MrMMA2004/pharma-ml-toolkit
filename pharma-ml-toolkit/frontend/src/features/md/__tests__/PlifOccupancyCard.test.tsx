@@ -1,8 +1,8 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { MDPage } from "@/features/md/MDPage";
+import { gotoStage, renderAtStage } from "./mdStageNav";
 import { ApiError } from "@/services/api/client";
 
 /**
@@ -161,7 +161,7 @@ beforeEach(() => {
 
 describe("the MD-2 PLIF card", () => {
   it("renders the typed-selection paste lanes + the demo fixture button", async () => {
-    render(<MDPage />);
+    await renderAtStage("Select Analysis");
 
     const title = await screen.findByText(
       "Protein–ligand interaction fingerprint",
@@ -183,13 +183,14 @@ describe("the MD-2 PLIF card", () => {
 
   it("fills the demo fixture, fires mdApi.plif with the expected request, and renders the verdict", async () => {
     mdMocks.plif.mockResolvedValue(PLIF_ANSWER);
-    render(<MDPage />);
+    await renderAtStage("Select Analysis");
 
     await userEvent.click(
       await screen.findByRole("button", {
         name: "Load the MD-2 demo fixture",
       }),
     );
+    await gotoStage("Run Selected Analysis");
     await userEvent.click(
       screen.getByRole("button", { name: /Execute analysis/ }),
     );
@@ -225,6 +226,7 @@ describe("the MD-2 PLIF card", () => {
     expect(options.coords?.[5]?.[2]).toEqual([9, 0, 0]);
     expect(options.coords?.[5]?.[3]).toEqual([8.5, 0, 0]);
 
+    await gotoStage("Inspect");
     // the verdict renders: the summary line + the totals chips + the
     // census rows (occupancy as a percent)
     expect(
@@ -242,17 +244,19 @@ describe("the MD-2 PLIF card", () => {
 
   it("hands the occupancy heatmap to the shared PlotlyFigure (family-major z)", async () => {
     mdMocks.plif.mockResolvedValue(PLIF_ANSWER);
-    render(<MDPage />);
+    await renderAtStage("Select Analysis");
 
     await userEvent.click(
       await screen.findByRole("button", {
         name: "Load the MD-2 demo fixture",
       }),
     );
+    await gotoStage("Run Selected Analysis");
     await userEvent.click(
       screen.getByRole("button", { name: /Execute analysis/ }),
     );
 
+    await gotoStage("Inspect");
     // the heatmap trace rides the figure's data: one z row per
     // interaction family, one column per frame — the per-frame counts
     await waitFor(() => {
@@ -272,7 +276,7 @@ describe("the MD-2 PLIF card", () => {
           "the ligand and protein selections must be disjoint — atom(s) [0] appear in both",
       }),
     );
-    render(<MDPage />);
+    await renderAtStage("Select Analysis");
 
     await userEvent.click(
       await screen.findByRole("button", {
@@ -283,6 +287,7 @@ describe("the MD-2 PLIF card", () => {
     const protein = screen.getByLabelText("the PLIF protein typed selection");
     await userEvent.clear(protein);
     await userEvent.type(protein, "0:HBA");
+    await gotoStage("Run Selected Analysis");
     await userEvent.click(
       screen.getByRole("button", { name: /Execute analysis/ }),
     );
@@ -297,7 +302,7 @@ describe("the MD-2 PLIF card", () => {
   });
 
   it("refuses a malformed type HERE — the labeled error, the request never fires", async () => {
-    render(<MDPage />);
+    await renderAtStage("Select Analysis");
 
     await userEvent.click(
       await screen.findByRole("button", {
@@ -307,6 +312,7 @@ describe("the MD-2 PLIF card", () => {
     const ligand = screen.getByLabelText("the PLIF ligand typed selection");
     await userEvent.clear(ligand);
     await userEvent.type(ligand, "0:HBD, 3:XX");
+    await gotoStage("Run Selected Analysis");
     await userEvent.click(
       screen.getByRole("button", { name: /Execute analysis/ }),
     );

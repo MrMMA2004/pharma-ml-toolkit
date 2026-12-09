@@ -542,21 +542,28 @@ def test_workspace_flipped_to_workflow() -> None:
 
 
 def test_stage_order_matches_the_spec_chain() -> None:
-    """The page's StageHeader sequence = §11.7's fixed workflow order
-    (Load Topology/Trajectory → Validate → Select Analysis → Execute →
-    Inspect Results → Visualize → Export)."""
+    """The page's stage registry sequence = §11.7's fixed workflow order
+    (Load Topology/Trajectory → Validate → Select Analysis → Run
+    Selected Analysis → Inspect → Visualize → Export). r455 — the
+    WorkflowShell migration retired the per-section StageHeader
+    wrappers (the shell owns the stage headings); the chain now lives
+    in the page-local MD_STAGES registry, its labels trued to the
+    r443 renames (the page's own "Execute"/"Inspect Results" headings
+    followed the registry at the migration)."""
     page = _read(FEATURES / "md" / "MDPage.tsx")
-    titles = re.findall(r'<StageHeader\b[^>]*?title="([^"]+)"', page, re.DOTALL)
+    registry = page.split("const MD_STAGES: readonly WorkflowStageDef[] = [", 1)[1]
+    registry = registry.split("\n];", 1)[0]
+    labels = re.findall(r'label: "([^"]+)"', registry)
     expected = [
         "Load Topology/Trajectory",
         "Validate",
         "Select Analysis",
-        "Execute",
-        "Inspect Results",
+        "Run Selected Analysis",
+        "Inspect",
         "Visualize",
         "Export",
     ]
-    assert titles == expected, f"the §11.7 stage order drifted: {titles}"
+    assert labels == expected, f"the §11.7 stage order drifted: {labels}"
 
 
 def test_honesty_blocks_present() -> None:

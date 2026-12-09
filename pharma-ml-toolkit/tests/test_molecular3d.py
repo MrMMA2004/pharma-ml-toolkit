@@ -314,11 +314,14 @@ class TestMdPageWiring:
 
     def test_stage_two_placement(self) -> None:
         source = _read(FEATURES / "md" / "MDPage.tsx")
-        # the 3D card rides INSIDE the Validate stage (index 2) — the
-        # §11.7 stage order is untouched
-        validate_at = source.index('title="Validate"')
+        # the 3D card rides INSIDE the Validate stage gate (index 2) —
+        # the §11.7 stage order is untouched. r455 — the WorkflowShell
+        # migration retired the StageHeader wrappers (the old
+        # title="Validate" anchor vanished); the stage gates are the
+        # placement anchors now
+        validate_at = source.index('{stage === "validate"')
         playback_at = source.index('title="Trajectory playback (3D)"')
-        select_at = source.index('title="Select Analysis"')
+        select_at = source.index('{stage === "select-analysis"')
         assert validate_at < playback_at < select_at
 
     def test_inline_sample_follows_the_parser_grammar(self) -> None:

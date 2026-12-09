@@ -1,8 +1,8 @@
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { MDPage } from "@/features/md/MDPage";
+import { renderAtStage } from "./mdStageNav";
 
 /**
  * MD-5 (the roadmap's row 41) — the real-trajectory upload lane of
@@ -118,7 +118,7 @@ describe("MDPage — the MD-5 trajectory file lane", () => {
   it("carries the file chip, the honest-degrade note, and fires the multipart pair", async () => {
     const user = userEvent.setup();
     mdMocks.loadTrajectory.mockResolvedValue(LOAD_ANSWER);
-    render(<MDPage />);
+    await renderAtStage("Load Topology/Trajectory");
 
     await selectFileChip(user);
     // the honest-degrade note states the lane's own contract
@@ -158,7 +158,7 @@ describe("MDPage — the MD-5 trajectory file lane", () => {
 
   it("refuses the no-file click locally and surfaces the honest 422 verbatim", async () => {
     const user = userEvent.setup();
-    render(<MDPage />);
+    await renderAtStage("Load Topology/Trajectory");
 
     await selectFileChip(user);
     // the pre-flight: no file chosen — the click never fires the request

@@ -822,7 +822,7 @@ export const WORKFLOW_DEFINITIONS: readonly WorkflowDefinition[] = [
     id: "molecular-dynamics",
     displayName: "Molecular Dynamics Analysis",
     summary:
-      "Load Topology/Trajectory → Validate → Select Analysis → Execute → Inspect → Visualize → Export. Trajectory analysis, distinct from simulation.",
+      "Load Topology/Trajectory → Validate → Select Analysis → Run Selected Analysis → Inspect → Visualize → Export. Trajectory analysis, distinct from simulation.",
     introduction: [
       "Molecular Dynamics Analysis examines existing simulation output — trajectories and their topologies — rather than running simulations; the distinction is the workflow's first honesty rule.",
       "Load brings the topology/trajectory pair in; Validate checks the pair is consistent before any analysis can mislead.",

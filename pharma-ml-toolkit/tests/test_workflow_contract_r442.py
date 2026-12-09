@@ -524,3 +524,38 @@ class TestWorkflowDefinitionCarrier:
                 assert sorted(algorithms) == ["autodock4", "autogrid4", "vina"]
                 return
         raise AssertionError("molecular-docking block not found")
+
+    def test_the_md_stage_ids_match_the_shipped_registry(self) -> None:
+        # r455 — the seventh shell migration. The r442 registry was
+        # already canonical on the labels (the r443 renames — "Run
+        # Selected Analysis" over the page's bare "Execute", "Inspect"
+        # over the page's "Inspect Results"); r455 trues the page INTO
+        # the registry. This Python twin of the vitest parity pin keeps
+        # the source contract honest even when the frontend suite is
+        # not running.
+        src = _defs_source()
+        for block in _definition_blocks(src):
+            if 'id: "molecular-dynamics"' in block:
+                stages = _extract_stage_calls(block)
+                ids = [sid for sid, _ in stages]
+                assert ids == [
+                    "load-topology-trajectory",
+                    "validate",
+                    "select-analysis",
+                    "execute",
+                    "inspect",
+                    "visualize",
+                    "export",
+                ]
+                labels = [label for _, label in stages]
+                assert labels == [
+                    "Load Topology/Trajectory",
+                    "Validate",
+                    "Select Analysis",
+                    "Run Selected Analysis",
+                    "Inspect",
+                    "Visualize",
+                    "Export",
+                ]
+                return
+        raise AssertionError("molecular-dynamics block not found")

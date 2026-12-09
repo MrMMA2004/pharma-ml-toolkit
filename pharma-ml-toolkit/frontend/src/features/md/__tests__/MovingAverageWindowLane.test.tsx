@@ -1,8 +1,8 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { MDPage } from "@/features/md/MDPage";
+import { gotoStage, renderAtStage } from "./mdStageNav";
 
 /**
  * part23 Stage D §6.3 — the `.xvg` lane's moving-average window (the
@@ -121,7 +121,7 @@ beforeEach(() => {
 describe("the §6.3 suggested-value moving-average window (MD `.xvg` lane)", () => {
   it("renders the route's own bounds at the engine default, and a suggestion drives the request", async () => {
     mdMocks.xvg.mockResolvedValue(structuredClone(XVG_ANSWER));
-    render(<MDPage />);
+    await renderAtStage("Load Topology/Trajectory");
 
     // the label is the input's accessible name, pre-filled at the
     // engine's own default
@@ -163,11 +163,13 @@ describe("the §6.3 suggested-value moving-average window (MD `.xvg` lane)", () 
     expect(screen.queryByRole("listbox")).toBeNull();
     expect(field).toHaveValue("21");
 
+    await gotoStage("Select Analysis");
     await userEvent.click(
       screen.getByRole("button", {
         name: /series stats \+ moving average/,
       }),
     );
+    await gotoStage("Run Selected Analysis");
     await userEvent.click(
       screen.getByRole("button", { name: /Execute analysis/ }),
     );
@@ -183,7 +185,7 @@ describe("the §6.3 suggested-value moving-average window (MD `.xvg` lane)", () 
   });
 
   it("an out-of-range window shows the honest alert and the pre-flight blocks the request", async () => {
-    render(<MDPage />);
+    await renderAtStage("Load Topology/Trajectory");
 
     // a draft above the route's le=101: the shared component's own
     // honest alert, aria-invalid armed, the draft never discarded
@@ -200,11 +202,13 @@ describe("the §6.3 suggested-value moving-average window (MD `.xvg` lane)", () 
     // the lane's own client-side mirror of the route bound blocks the
     // request — the honest error is surfaced verbatim, never a silent
     // discard and never a fabricated call
+    await gotoStage("Select Analysis");
     await userEvent.click(
       screen.getByRole("button", {
         name: /series stats \+ moving average/,
       }),
     );
+    await gotoStage("Run Selected Analysis");
     await userEvent.click(
       screen.getByRole("button", { name: /Execute analysis/ }),
     );

@@ -1151,6 +1151,54 @@ own terms. The release ships at the round's terminal.
   of R05/R06/R13/R22 NOT TESTED until a real Windows machine;
   F-356-02 OPEN; Figma editing BLOCKED (View seat, no source URL).
 
+## r455 addendum — 2026-12-09 (part27 Phase 5 continues: the seventh per-workspace shell migration — Molecular Dynamics Analysis rides the shared WorkflowShell, RE-LANDED whole after the twenty-fifth rollback ate the in-flight session; the three side branches absorbed per the owner's directive; the NO-RELEASE rule stands, the tree ships at v1.2.296)
+
+- **The migration**: the MD workspace (4,297 lines, seven §11.7
+  stages) mounts `WorkflowShell` with the page-local `MD_STAGES`
+  registry (7 stages mirroring `workflows/definitions.ts` verbatim —
+  the two r443-renamed labels "Run Selected Analysis"/"Inspect"
+  landing on the page's own "Execute"/"Inspect Results" headings),
+  the boundary banner, every domain lane verbatim behind its stage
+  gate, the `overviewExtra` slot carrying the demo-data lane + the
+  §11.7 orientation, the artifacts card riding the Export gate.
+- **The lockstep**: the summary trued in both carriers; the App
+  exact-section routing extended to the seventh workspace; the
+  plumbing suite (5 tests) + the eight lane-suite carries over the
+  `mdStageNav` helper; the vitest parity member + the Python twin
+  (the contract suite 15 → 16); the two source-pin carries (the
+  §11.7 chain pin to the registry labels; the 3D placement pin to
+  the stage gates).
+- **The absorbs** (the owner's directive, the r440 playbook):
+  docs/readme-stale-facts + dependabot/pip (the installer-requirements
+  bumps) + dependabot/npm_and_yarn (the root web pins — next
+  16.1.1→16.5.0 + 23 more, the bun.lock trued, the dev lane
+  re-provisioned and verified 200 on the new pin) — all three
+  true-merged `--no-ff`, the three refs deleted, the remote carries
+  only main.
+- **The recovery** (the twenty-fifth rollback, mid-flight): the PAT
+  re-spliced disk-only (fingerprint `4f46c07b`, never printed), the
+  remote re-added, the fetch + reset --hard onto the r454 terminal
+  `8bd939d9` byte-faithful; VENV-REPAIR-DONE (torch + rdkit missing,
+  every pin exact); the exec-mode re-true (91 EXE002 → both ruff
+  scopes clean); the six old-zip resurrections quarantined.
+- **The healer's self-refill ride**: the reaper's node_modules-wipe
+  class answered — the heal cycle refills via `bun install` when
+  `.bin/next` is missing; three heals landed live mid-round.
+- **The gates**: the ten-chunk gate green; the frontend suite 167
+  files / 1,179 passed; tsc rc=0; lint rc=0; ruff both scopes rc=0;
+  the collection **10,135 / 0 errors**; the census walk **2,301
+  files / 703,544 lines**; the web pins re-trued measurement-last
+  (10,135 / 2,301 / 703,544 / 1,179); the same-version re-ship rides
+  this addendum.
+- **Honest limits**: the three remaining Phase-5 migrations queue
+  (Datasets, Visualization, Introduction); the Phase-5 exit-gate
+  verification; the Phase-4 queue; Phases 6–17; signing BLOCKED; the
+  installed-app dimensions of R05/R06/R13/R22 NOT TESTED until a real
+  Windows machine; F-356-02 OPEN; Figma BLOCKED (View seat, no exact
+  source URL).
+
+---
+
 ## r448 addendum — 2026-12-08 (part27 Phase 5 continues: the fifth per-workspace shell migration — Generative AI rides the shared WorkflowShell; the 12-stage registry truing; the round's own annex-description collision catch + the exec-mode re-true; the NO-RELEASE rule stands, the tree ships at v1.2.296)
 
 - **The migration**: the generative workspace (a 4,606-line page, 10

@@ -154,7 +154,10 @@ export function App() {
               onStageRequestConsumed={consumeStageRequest}
             />
           ) : entry.id === "molecular-dynamics" ? (
-            <MDPage />
+            <MDPage
+              stageRequest={stageRequest}
+              onStageRequestConsumed={consumeStageRequest}
+            />
           ) : entry.id === "visualization" ? (
             <VisualizationPage />
           ) : entry.id === "bacteriology-amr" ? (

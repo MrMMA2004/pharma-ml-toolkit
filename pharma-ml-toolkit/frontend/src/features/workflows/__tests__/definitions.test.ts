@@ -422,4 +422,25 @@ describe("the WorkflowDefinition registry (Phase 5)", () => {
       "export:Export",
     ]);
   });
+
+  it("keeps the Molecular Dynamics Analysis stage registry identical to the shipped page's ids and labels (r455)", () => {
+    // the seventh shell migration. The r442 registry was already
+    // canonical on the labels (the r443 renames — "Run Selected
+    // Analysis" over the page's bare "Execute", "Inspect" over the
+    // page's "Inspect Results"); r455 trues the page INTO the registry
+    // and this pin keeps the two sides from forking.
+    expect(
+      getWorkflowDefinition("molecular-dynamics").stages.map(
+        (s) => `${s.id}:${s.label}`,
+      ),
+    ).toEqual([
+      "load-topology-trajectory:Load Topology/Trajectory",
+      "validate:Validate",
+      "select-analysis:Select Analysis",
+      "execute:Run Selected Analysis",
+      "inspect:Inspect",
+      "visualize:Visualize",
+      "export:Export",
+    ]);
+  });
 });

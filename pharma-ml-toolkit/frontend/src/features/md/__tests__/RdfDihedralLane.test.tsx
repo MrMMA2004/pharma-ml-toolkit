@@ -1,8 +1,8 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { MDPage } from "@/features/md/MDPage";
+import { gotoStage, renderAtStage } from "./mdStageNav";
 
 /**
  * MD-4 (the roadmap's row 35) — the structure-selections card of the
@@ -169,7 +169,7 @@ async function loadInlineStack() {
 
 describe("the MD-4 structure-selections card", () => {
   it("renders the include checkboxes with the g(r) inputs disabled until checked", async () => {
-    render(<MDPage />);
+    await renderAtStage("Select Analysis");
 
     // the trajectory-metrics lane is the default analysis; the card
     // is there with both checkboxes off and the g(r) inputs disabled
@@ -194,9 +194,10 @@ describe("the MD-4 structure-selections card", () => {
       rdf: null,
       dihedrals: null,
     });
-    render(<MDPage />);
+    await renderAtStage("Load Topology/Trajectory");
 
     await loadInlineStack();
+    await gotoStage("Run Selected Analysis");
     await userEvent.click(
       screen.getByRole("button", { name: /Execute analysis/ }),
     );
@@ -214,6 +215,7 @@ describe("the MD-4 structure-selections card", () => {
     expect(options.include).toEqual(null);
     expect(options.rdfA).toEqual(null);
     expect(options.dihedrals).toEqual(null);
+    await gotoStage("Inspect");
     // the bundle renders, the structure blocks do not (the card's own
     // checkbox label is not a result header)
     expect(
@@ -231,9 +233,10 @@ describe("the MD-4 structure-selections card", () => {
       rdf: structuredClone(RDF_BLOCK),
       dihedrals: null,
     });
-    render(<MDPage />);
+    await renderAtStage("Load Topology/Trajectory");
 
     await loadInlineStack();
+    await gotoStage("Select Analysis");
     await userEvent.click(
       screen.getByLabelText("the g(r) include checkbox"),
     );
@@ -246,6 +249,7 @@ describe("the MD-4 structure-selections card", () => {
     const rMax = screen.getByLabelText(/^g\(r\) r_max(?!:)/);
     await userEvent.clear(rMax);
     await userEvent.type(rMax, "3");
+    await gotoStage("Run Selected Analysis");
     await userEvent.click(
       screen.getByRole("button", { name: /Execute analysis/ }),
     );
@@ -264,6 +268,7 @@ describe("the MD-4 structure-selections card", () => {
     expect(options.rdfB).toEqual([2, 3, 4]);
     expect(options.rdfRMax).toEqual(3);
 
+    await gotoStage("Inspect");
     // the g(r) block renders with the engine's own curve
     expect(
       await screen.findByText(/g\(r\) — time-averaged over 6 frames/),
@@ -284,9 +289,10 @@ describe("the MD-4 structure-selections card", () => {
       rdf: null,
       dihedrals: structuredClone(DIHEDRAL_ROWS),
     });
-    render(<MDPage />);
+    await renderAtStage("Load Topology/Trajectory");
 
     await loadInlineStack();
+    await gotoStage("Select Analysis");
     await userEvent.click(
       screen.getByLabelText("the dihedral-distributions include checkbox"),
     );
@@ -294,6 +300,7 @@ describe("the MD-4 structure-selections card", () => {
     expect(quads).toBeEnabled();
     await userEvent.clear(quads);
     await userEvent.type(quads, "0, 1, 2, 3");
+    await gotoStage("Run Selected Analysis");
     await userEvent.click(
       screen.getByRole("button", { name: /Execute analysis/ }),
     );
@@ -310,6 +317,7 @@ describe("the MD-4 structure-selections card", () => {
     expect(options.dihedrals).toEqual([[0, 1, 2, 3]]);
     expect(options.dihedralBins).toEqual(36);
 
+    await gotoStage("Inspect");
     // the dihedral block renders: the header + the histogram bar
     // trace (the engine's own counts — one of the page's figures)
     expect(
@@ -328,15 +336,17 @@ describe("the MD-4 structure-selections card", () => {
   });
 
   it("refuses a quadruple that is not four indices HERE — the request never fires", async () => {
-    render(<MDPage />);
+    await renderAtStage("Load Topology/Trajectory");
 
     await loadInlineStack();
+    await gotoStage("Select Analysis");
     await userEvent.click(
       screen.getByLabelText("the dihedral-distributions include checkbox"),
     );
     const quads = screen.getByLabelText("the dihedral quadruples");
     await userEvent.clear(quads);
     await userEvent.type(quads, "0, 1, 2");
+    await gotoStage("Run Selected Analysis");
     await userEvent.click(
       screen.getByRole("button", { name: /Execute analysis/ }),
     );
