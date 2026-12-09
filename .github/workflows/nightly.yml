@@ -1,0 +1,151 @@
+name: Nightly
+
+# CI's push lanes run a focused selection (the python job's list, the API
+# suite, the chemistry and Studio lanes).  This workflow runs the WHOLE
+# Python suite once a day against the pinned distribution stack -- the
+# same set the Windows installer ships -- so a dependency or ordering
+# defect that only appears in a fresh, fully-installed environment cannot
+# stay hidden for weeks.
+#
+# The heavy wheels are split out.  torch (~200 MB) and PySide6 (~200 MB)
+# are needed by twelve test files only, so one "heavy lanes" job installs
+# them ONCE and runs those files; the four core shards install the rest
+# of the pinned stack without them.
+
+on:
+  schedule:
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-${{ github.workflow }}
+  cancel-in-progress: false
+
+env:
+  # the installer file, minus the Qt block (the core shards)
+  CORE_REQUIREMENTS: /tmp/core-requirements.txt
+
+jobs:
+  full-suite:
+    name: Core suite (shard ${{ matrix.shard }}/4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    defaults:
+      run:
+        working-directory: pharma-ml-toolkit
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            pharma-ml-toolkit/pyproject.toml
+            pharma-ml-toolkit/requirements.txt
+            pharma-ml-toolkit/packaging/windows/installer-requirements.txt
+
+      - name: Install the pinned stack without torch or Qt
+        run: |
+          python -m pip install --upgrade pip
+          # The four Qt pins + the GUI test deps live in their own job.
+          grep -vE '^(PySide6|pyqtgraph|qt-material|qdarkstyle)==' \
+            packaging/windows/installer-requirements.txt > "$CORE_REQUIREMENTS"
+          python -m pip install -r "$CORE_REQUIREMENTS"
+          # shap's metadata asks numpy>=2; the installer note installs it
+          # with --no-deps beside its pinned companions.
+          python -m pip install --no-deps shap==0.54.1
+          python -m pip install --no-deps -e .
+          python -m pip install pytest==9.0.2
+
+      - name: Collect the core suite
+        run: |
+          python -m pytest tests --collect-only -q \
+            --ignore=tests/test_cli_features.py \
+            --ignore=tests/test_cv_results.py \
+            --ignore=tests/test_generative_gan_diffusion.py \
+            --ignore=tests/test_gpu_honesty.py \
+            --ignore=tests/test_neural.py \
+            --ignore=tests/test_tuner.py \
+            --ignore=tests/test_capability_registry.py \
+            --ignore=tests/test_checkpoint_tooling.py \
+            --ignore=tests/test_freeze_equivalent.py \
+            --ignore=tests/test_legacy_retirement.py \
+            --ignore=tests/test_phase6_readiness.py \
+            --ignore=tests/test_stress_performance.py \
+            --ignore=tests/test_windows_pipeline.py \
+            > /tmp/collected.txt
+
+      - name: Run this shard
+        run: |
+          set -euo pipefail
+          grep '::' /tmp/collected.txt > /tmp/nodeids.txt
+          total=$(wc -l < /tmp/nodeids.txt)
+          start=$(( ( "${{ matrix.shard }}" - 1 ) * total / 4 + 1 ))
+          end=$(( "${{ matrix.shard }}" * total / 4 ))
+          sed -n "${start},${end}p" /tmp/nodeids.txt > /tmp/shard.txt
+          echo "shard ${{ matrix.shard }}: $(wc -l < /tmp/shard.txt) of $total tests"
+          mapfile -t ids < /tmp/shard.txt
+          python -m pytest "${ids[@]}" -o addopts="-q --tb=short"
+
+  heavy-lanes:
+    name: Heavy lanes (torch + Qt)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      QT_QPA_PLATFORM: offscreen
+      PYQTGRAPH_QT_LIB: PySide6
+    defaults:
+      run:
+        working-directory: pharma-ml-toolkit
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            pharma-ml-toolkit/pyproject.toml
+            pharma-ml-toolkit/packaging/windows/installer-requirements.txt
+
+      - name: Install torch, Qt, and the pinned stack
+        run: |
+          python -m pip install --upgrade pip
+          # torch's +cpu tag resolves only from PyTorch's CPU index (the
+          # installer file's own header note); its small dependencies
+          # come from PyPI.
+          python -m pip install filelock sympy networkx jinja2 fsspec
+          python -m pip install --no-deps \
+            --index-url https://download.pytorch.org/whl/cpu torch==2.14.1+cpu
+          python -m pip install -r packaging/windows/installer-requirements.txt
+          python -m pip install --no-deps shap==0.54.1
+          python -m pip install --no-deps -e .
+          python -m pip install pytest==9.0.2
+
+      - name: Run the heavy files
+        run: >-
+          python -m pytest
+          tests/test_cli_features.py
+          tests/test_cv_results.py
+          tests/test_generative_gan_diffusion.py
+          tests/test_gpu_honesty.py
+          tests/test_neural.py
+          tests/test_tuner.py
+          tests/test_capability_registry.py
+          tests/test_checkpoint_tooling.py
+          tests/test_freeze_equivalent.py
+          tests/test_legacy_retirement.py
+          tests/test_phase6_readiness.py
+          tests/test_stress_performance.py
+          tests/test_windows_pipeline.py
+          -o addopts="-q --tb=short"

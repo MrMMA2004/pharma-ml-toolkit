@@ -405,11 +405,16 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
-          python -m pip install --no-deps -e .
-          python -m pip install -c requirements.txt \
+          python -m pip install -c requirements.txt -e ".[api]" \
             pytest==9.0.2 psutil==7.2.2 httpx==0.28.1 \
             fastapi==0.128.0 uvicorn==0.44.0 python-multipart==0.0.24 \
             websockets==16.0
+
+      # No optional wheel is installed yet, so the torch-backed lanes
+      # must answer their honest 422 (never a 500).  The probe starts
+      # the real server and sends one request per OpenAPI operation.
+      - name: Runtime probe (no optional wheels; no 5xx allowed)
+        run: python tools/runtime_probe.py --fail-on-5xx
 
       - name: Install the optional lanes the API tests exercise
         run: |
@@ -436,7 +441,11 @@ jobs:
           python -c "import fastapi, httpx, psutil, rdkit, torch; print(psutil.__version__, torch.__version__)"
 
       - name: Run the API suite
-        run: python -m pytest tests/api -o addopts="-q --tb=short"
+        # The floor sits below the measured 91% (r-measure: 9879 statements,
+        # 879 missed); it catches a whole uncovered lane, not normal churn.
+        run: >-
+          python -m pytest tests/api -o addopts="-q --tb=short"
+          --cov=pharmaml.api --cov-report=term-missing --cov-fail-under=85
 
   web:
     name: Web console
