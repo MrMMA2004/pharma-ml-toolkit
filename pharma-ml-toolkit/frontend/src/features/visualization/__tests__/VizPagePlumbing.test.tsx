@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -139,12 +139,22 @@ describe("the Visualization shell mount (part27 Phase 5, r458)", () => {
     render(<VisualizationPage />);
 
     // the alignment boundary banner rides the shell on every stage
-    // (the comparison workspace's own honest-limitation statement)
+    // (the comparison workspace's own honest-limitation statement).
+    // Scoped to the shell's boundary banner at r459: the registry
+    // introduction's limitation line renders the same honest
+    // statement on the Overview (the r459 exit-gate catch — the
+    // five-line introduction finally renders).
+    const boundary = document.querySelector("[data-workflow-boundary]");
+    expect(boundary).not.toBeNull();
     expect(
-      screen.getByText(/a comparison is only as aligned as its sources/i),
+      within(boundary as HTMLElement).getByText(
+        /a comparison is only as aligned as its sources/i,
+      ),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/must be stated by you, not inferred by the chart/i),
+      within(boundary as HTMLElement).getByText(
+        /must be stated by you, not inferred by the chart/i,
+      ),
     ).toBeInTheDocument();
 
     // the stage rail: Overview + the seven number-prefixed lanes (the

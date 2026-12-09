@@ -111,7 +111,13 @@ export function App() {
     <StartupGate>
       <div className="flex min-h-screen flex-col bg-[var(--color-background)]">
         <header className="shrink-0 border-b border-[var(--color-border)] bg-[var(--color-card)]">
-          <div className="mx-auto flex max-w-screen-2xl items-center gap-3 px-4 py-3 sm:px-6 lg:px-8">
+          {/* flex-wrap (r459): at 390px the brand + the controls row
+              exceed the viewport — the controls wrap under the brand
+              instead of pushing the page past its width (the touch
+              dimension of the Phase-5 exit gate: the search, the
+              monitor, and the settings entry stay reachable at mobile
+              widths with zero page-level horizontal scroll). */}
+          <div className="mx-auto flex max-w-screen-2xl flex-wrap items-center gap-3 px-4 py-3 sm:px-6 lg:px-8">
             {/* part23 Stage D §7.2 — the canvas nav header: the teal
                 hourglass mark (MineralMark) beside the ink wordmark;
                 the old generic plus-cross tile is retired. */}

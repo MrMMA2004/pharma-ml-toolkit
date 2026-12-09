@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -111,12 +111,22 @@ describe("the Introduction shell mount (part27 Phase 5, r457)", () => {
     render(<IntroductionPage />);
 
     // the research-tools boundary banner rides the shell on every
-    // stage (the workspace introduction's own honest limitation)
+    // stage (the workspace introduction's own honest limitation).
+    // Scoped to the shell's boundary banner at r459: the registry
+    // introduction's limitation line renders the same honest
+    // statement on the Overview (the r459 exit-gate catch — the
+    // five-line introduction finally renders).
+    const boundary = document.querySelector("[data-workflow-boundary]");
+    expect(boundary).not.toBeNull();
     expect(
-      screen.getByText(/research tools, not clinical or regulatory software/i),
+      within(boundary as HTMLElement).getByText(
+        /research tools, not clinical or regulatory software/i,
+      ),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/interpreted by a domain scientist before it informs any decision/i),
+      within(boundary as HTMLElement).getByText(
+        /interpreted by a domain scientist before it informs any decision/i,
+      ),
     ).toBeInTheDocument();
 
     // the stage rail: Overview + the four number-prefixed sections

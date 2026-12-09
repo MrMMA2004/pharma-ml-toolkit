@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DatasetsPage } from "@/features/datasets/DatasetsPage";
@@ -66,12 +66,23 @@ describe("the Datasets shell mount (part27 Phase 5, r456)", () => {
     render(<DatasetsPage />);
 
     // the standardization boundary banner rides the shell on every
-    // stage (the workflow's own honest-limitation statement)
+    // stage (the workflow's own honest-limitation statement). Scoped
+    // to the shell's boundary banner at r459: the registry
+    // introduction's limitation line renders the same honest
+    // statement on the Overview (the r459 exit-gate catch — the
+    // five-line introduction finally renders), so the banner itself
+    // is the every-stage surface this assertion pins.
+    const boundary = document.querySelector("[data-workflow-boundary]");
+    expect(boundary).not.toBeNull();
     expect(
-      screen.getByText(/Standardization follows documented cheminformatics rules/i),
+      within(boundary as HTMLElement).getByText(
+        /Standardization follows documented cheminformatics rules/i,
+      ),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/record the standardization settings with every export/i),
+      within(boundary as HTMLElement).getByText(
+        /record the standardization settings with every export/i,
+      ),
     ).toBeInTheDocument();
 
     // the stage rail: Overview + the eight number-prefixed lanes (the

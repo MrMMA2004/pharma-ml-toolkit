@@ -1985,6 +1985,69 @@ own terms. The release ships at the round's terminal.
   queue; Phases 6–17; signing BLOCKED; F-356-02 OPEN; Figma BLOCKED
   (View seat, no exact source URL).
 
+## r459 addendum — 2026-12-10 (part27 Phase 5's EXIT GATE passes: the verification round over the whole ten-workspace shell set — the five-line introductions finally render; the mobile header overflow trued; the NO-RELEASE rule stands, the tree ships at v1.2.296)
+
+- **The exit gate (the four criteria, run against the tree)**: (1) all ten
+  workflows conform to the shared structural contract — every page mounts
+  `WorkflowShell`, its registry parity-pinned id-and-label in order by BOTH
+  language sides (the Python contract suite 19/19 + the ten vitest parity
+  members); (2) all workflow labels and stage titles reviewed against actual
+  behavior — the parity pins, the two-language generic-label blocklist, the
+  self-collision rule, and the r443 spot pins all green; (3) hover/focus/click
+  navigation and global section search pass the keyboard/touch/accessibility
+  suites — the shell disclosure suite + the search UI suite 36/36 (hover,
+  keyboard focus, click/touch, Escape-with-refocus, focus-out close, the
+  relatedTarget-guarded pointer-out, the blank-census and no-result states);
+  (4) the workspace order/IDs stay pinned with Bacteriology & AMR immediately
+  before Visualization — `workspaces.test.ts`, the definitions mirror, and the
+  Python twin all green. The exit gate CLOSES with the two catches below
+  landed this round.
+- **The material catch — the five-line introduction never rendered**: the
+  Phase-5 required work names the original ~five-line introduction as SHELL
+  CHROME ("workflow title, original five-line introduction, accessible
+  section menu, step navigation…"), and since r442 the introductions existed
+  only inside `WORKFLOW_DEFINITIONS` and the search index — no surface painted
+  them. The shell's Overview now renders the registry's introduction (the
+  progressive beginner→advanced lines, the honest limitation last) ABOVE the
+  stage grid, read straight from the registry by `workflowId` — the single
+  source; no page carries a second copy to fork (the section-menu verbatim
+  rule). Scoping: `data-workflow-introduction`; three new shell pins (the
+  registry row renders on the Overview above the grid, the Overview-only
+  absence on stage views, the graceful absence for an unknown workflowId).
+- **The mobile catch — the app-header overflow at 390px**: the header row
+  (the brand + the section search + the resource monitor + the settings
+  entry) exceeded the 390px viewport and drove page-level horizontal scroll
+  on the touch path; the header row now wraps (`flex-wrap`) and the search
+  input narrows (`w-32 sm:w-44`) — verified live hScroll=false at 390px
+  with the intro pins rendering.
+- **The collision truing (the honest re-scoping, the r458 width-guard
+  precedent)**: the registry introductions' limitation lines mirror the
+  workflow boundary notices verbatim (r442's own authoring), so the three
+  plumbing suites' boundary assertions (Datasets/Introduction/Visualization)
+  first-flighted red with multiple-text matches; the shell's boundary banner
+  now carries `data-workflow-boundary` and the three suites scope their
+  every-stage banner assertions to it — green after the truing.
+- **The gates at the terminal**: the frontend suite **170 files / 1,207
+  tests** from the escape home `~/.fe-r459` (the in-tree flight reaped
+  mid-run — the r458 environmental class; the three first-flight failures
+  were the boundary collisions above); `tsc --noEmit` rc=0; the root
+  `eslint .` rc=0; the Python contract twin + foundation suite 27/27; the
+  collection re-measured **10,147 / 0 errors — UNCHANGED** (zero Python
+  change this round); the census walk **2,310 files — UNCHANGED** (the round
+  edits in place; the tsx deltas ride the file count by the extension rule).
+- **The live web pass — the REAL workflow app (not the explorer)**: the
+  FastAPI sidecar on 8017 + the Vite dev server on 5174 (the r323 pattern,
+  the reaper-retry launch loop): desktop 1280 + mobile 390 both
+  hScroll=false, zero page errors, the introduction pins render on the
+  Introduction + PK/PD + Visualization Overviews, the boundary + rail pins
+  per-workspace green (evidence `download/r459-web-verify.png` +
+  `-mobile.png`). The playwright headless-shell download is gateway-blocked
+  in this sandbox — the full chromium build carries the pass via
+  `executable_path` (recorded for the next round's window).
+- **Honest limits**: the Phase-4 queue; Phases 6–17; signing BLOCKED;
+  F-356-02 OPEN; Figma BLOCKED (View seat, no exact source URL).
+
+---
 ## r458 addendum — 2026-12-10 (part27 Phase 5 CLOSES: the tenth and last per-workspace shell migration — Visualization rides the shared WorkflowShell; the twenty-fourth rollback recovered first; the NO-RELEASE rule stands, the tree ships at v1.2.296)
 
 - **The milestone**: all TEN workspaces now ride the shared `WorkflowShell` —

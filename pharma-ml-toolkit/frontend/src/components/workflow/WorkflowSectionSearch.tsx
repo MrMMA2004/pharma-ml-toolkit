@@ -99,7 +99,7 @@ export function WorkflowSectionSearch({ onNavigate }: WorkflowSectionSearchProps
               }
             }
           }}
-          className="w-44 bg-transparent text-xs text-[var(--color-foreground)] placeholder:text-[var(--color-muted-foreground)] focus:outline-none"
+          className="w-32 bg-transparent text-xs text-[var(--color-foreground)] placeholder:text-[var(--color-muted-foreground)] focus:outline-none sm:w-44"
         />
       </div>
       {open ? (
