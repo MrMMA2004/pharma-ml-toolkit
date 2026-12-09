@@ -68,7 +68,11 @@ jobs:
 
       - name: Collect the core suite
         run: |
-          python -m pytest tests --collect-only -q \
+          # `-o addopts=` drops the pyproject addopts (it already carries
+          # `-q`; a second `-q` switches pytest to `-qq`, which prints one
+          # line per FILE and no node ids at all -- the shards then had
+          # nothing to run).
+          python -m pytest tests --collect-only -q -o addopts= \
             --ignore=tests/test_cli_features.py \
             --ignore=tests/test_cv_results.py \
             --ignore=tests/test_generative_gan_diffusion.py \
@@ -89,6 +93,10 @@ jobs:
           set -euo pipefail
           grep '::' /tmp/collected.txt > /tmp/nodeids.txt
           total=$(wc -l < /tmp/nodeids.txt)
+          if [ "$total" -eq 0 ]; then
+            echo "collection produced no node ids; refusing to run" >&2
+            exit 1
+          fi
           start=$(( ( "${{ matrix.shard }}" - 1 ) * total / 4 + 1 ))
           end=$(( "${{ matrix.shard }}" * total / 4 ))
           sed -n "${start},${end}p" /tmp/nodeids.txt > /tmp/shard.txt
