@@ -166,6 +166,12 @@ dev = [
     "pytest>=7.4",
     "pytest-cov>=4.1",
     "mypy>=1.5",
+    # The resource-monitor's rich telemetry lane (PSUTIL-optional in the
+    # app, so the stdlib fallback stays honest): the API tests pin the
+    # psutil-present answer, so a dev/test venv must carry it. The
+    # installer set already ships the same pin (packaging/windows/
+    # installer-requirements.txt).
+    "psutil>=5.9",
     # Pinned major.minor (100x-22-c): the zero-finding lint baseline was
     # verified under ruff 0.17 -- an unpinned ruff could change rules and
     # turn CI red (or silently relax) on any future minor release.
