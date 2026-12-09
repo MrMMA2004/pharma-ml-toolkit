@@ -1978,7 +1978,7 @@ own terms. The release ships at the round's terminal.
   the contract suite 18/18; the collection **9,181 / 362 + 965
   doctests = 10,146 / 0 errors** (+4 = the twin +1 + the +3
   late-landing absorbed tests the r456 close-out's pins had missed);
-  the census walk **2,306 files / __LINES__ lines**; the component pin
+  the census walk **2,306 files / 704,734 lines**; the component pin
   **1,195**; the same-version re-ship rides this addendum.
 - **Honest limits**: the ONE remaining Phase-5 migration
   (Visualization); the Phase-5 exit-gate verification; the Phase-4
