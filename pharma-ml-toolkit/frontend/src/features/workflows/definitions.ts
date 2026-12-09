@@ -894,7 +894,7 @@ export const WORKFLOW_DEFINITIONS: readonly WorkflowDefinition[] = [
     id: "visualization",
     displayName: "Visualization",
     summary:
-      "Select Dataset/Analysis Result → Visualization → Variables → Generate → Inspect → Compare → Export.",
+      "Select Dataset/Analysis Result → Choose Visualization → Variables → Generate → Inspect → Compare → Export.",
     introduction: [
       "Visualization is the comparison workspace: it charts datasets and analysis results produced elsewhere in the toolkit — it owns no science of its own (the Phase-15 rule).",
       "Select a dataset or an analysis result, choose the visualization, map the variables, and generate — the same data can be read many ways without recomputing anything.",

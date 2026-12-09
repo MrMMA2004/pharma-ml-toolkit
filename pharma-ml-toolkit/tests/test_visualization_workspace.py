@@ -460,25 +460,47 @@ def test_workspace_flipped_to_workflow() -> None:
 
 
 def test_stage_order_matches_the_spec_chain() -> None:
-    """The page's StageHeader sequence = §11.8's fixed workflow order
-    (Select Dataset/Analysis Result → Select Visualization → Configure
-    Variables → Generate → Inspect → Filter/Compare → Export)."""
+    """The page's stage registry = the trued §11.8 rail (r458, the
+    shell migration): Select Dataset/Analysis Result → Choose
+    Visualization → Variables → Generate → Inspect → Compare →
+    Export — the seven registry lanes (the old stage-6 Filter/Compare
+    and stage-7 Cross-workflow sections ride the single folded
+    ``compare`` stage, and the labels carry the r443 renames)."""
     page = _read(FEATURES / "visualization" / "VisualizationPage.tsx")
-    titles = re.findall(r'<StageHeader\b[^>]*?title="([^"]+)"', page, re.DOTALL)
-    expected = [
+    # the page-local VIZ_STAGES registry block (mirrors the trued
+    # definitions.ts registry verbatim — the parity twin of the
+    # vitest member; the StageHeader sequence is gone with the shell)
+    block = re.search(
+        r"const VIZ_STAGES: readonly WorkflowStageDef\[\] = \[(.*?)\n\];",
+        page,
+        re.DOTALL,
+    )
+    assert block is not None, "the VIZ_STAGES registry block not found"
+    ids = re.findall(r"\n    id: \"([^\"]+)\"", block.group(1))
+    labels = re.findall(r"\n    label: \"([^\"]+)\"", block.group(1))
+    expected_ids = [
+        "select-source",
+        "choose-visualization",
+        "variables",
+        "generate",
+        "inspect",
+        "compare",
+        "export",
+    ]
+    expected_labels = [
         "Select Dataset/Analysis Result",
-        "Select Visualization",
-        "Configure Variables",
+        "Choose Visualization",
+        "Variables",
         "Generate",
         "Inspect",
-        "Filter/Compare",
-        # part25 Phase 8 — the ownership rule's other half: the
-        # cross-workflow rollup (the generic surface compares the
-        # workflow-owned outputs it does NOT own)
-        "Cross-workflow",
+        "Compare",
         "Export",
     ]
-    assert titles == expected, f"the §11.8 stage order drifted: {titles}"
+    assert ids == expected_ids, f"the §11.8 stage rail drifted: {ids}"
+    assert labels == expected_labels, f"the labels drifted: {labels}"
+    # the retired StageHeader stays retired (the shell owns every
+    # stage heading now)
+    assert "<StageHeader" not in page, "a StageHeader resurrected on the shell-mounted page"
 
 
 def test_honesty_blocks_present() -> None:

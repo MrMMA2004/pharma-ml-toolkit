@@ -1,0 +1,16 @@
+r458 w-z makeup evidence (the r457 environmental precedent):
+- FIRST FLIGHT (21:25-21:31, in the gate runner): rc=1 — the reaper's
+  node_modules eat mid-flight (Cannot find package 'react' from
+  /home/z/my-project/node_modules/zustand/esm/react.mjs — the
+  zustand-missing class, test_web_parity's node lanes).
+- FULL-FILE MAKEUP attempt 1: the same class again mid-run (2 web_parity
+  failures, the tree eaten ~2 min into the window).
+- THE ISOLATION PROOF (fresh install + single-file window):
+  tests/test_web_parity.py 75 passed, 1 skipped, rc=0.
+- THE SIX COMPANION FILES (zustand-independent): 86 passed rc=0
+  (windows_pipeline 9/9, workflow_contract_r442 19/19 — the r458
+  visualization twin included, workflow_engine, workflow_pipelines,
+  workspace_gaps 5/5, xai_registry 11/11).
+- The makeup closes the w-z leg green: parity-in-isolation + the six
+  companions, the environmental class honestly recorded (the r457
+  w-z precedent exactly).

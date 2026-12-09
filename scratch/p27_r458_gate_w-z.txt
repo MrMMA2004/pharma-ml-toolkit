@@ -1,0 +1,99 @@
+............F.FF......F..sFF............................................ [ 38%]
+........................................................................ [ 77%]
+...........................................                              [100%]
+=================================== FAILURES ===================================
+___________ TestSessionReportContract.test_session_report_round_trip ___________
+tests/test_web_parity.py:464: in test_session_report_round_trip
+    _run([BUN, "run", "scratch/probe_session_report_127.ts"], REPO_ROOT)
+tests/test_web_parity.py:78: in _run
+    assert proc.returncode == 0, (
+E   AssertionError: ['/usr/local/bin/bun', 'run', 'scratch/probe_session_report_127.ts'] exited 1
+E     stdout:
+E     
+E     stderr:
+E     error: Cannot find package 'react' from '/home/z/my-project/node_modules/zustand/esm/react.mjs'
+E     
+E     Bun v1.3.14 (Linux x64 baseline)
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/usr/local/bin/bun', 'run', 'scratch/probe_session_report_127.ts'], returncode=1, stdout='', s...nd package 'react' from '/home/z/my-project/node_modules/zustand/esm/react.mjs'\n\nBun v1.3.14 (Linux x64 baseline)\n").returncode
+________ TestSessionReportSections.test_collector_section_control_pins _________
+tests/test_web_parity.py:583: in test_collector_section_control_pins
+    _run([BUN, "run", "scratch/probe_session_report_131.ts"], REPO_ROOT)
+tests/test_web_parity.py:78: in _run
+    assert proc.returncode == 0, (
+E   AssertionError: ['/usr/local/bin/bun', 'run', 'scratch/probe_session_report_131.ts'] exited 1
+E     stdout:
+E     
+E     stderr:
+E     error: Cannot find package 'react' from '/home/z/my-project/node_modules/zustand/esm/react.mjs'
+E     
+E     Bun v1.3.14 (Linux x64 baseline)
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/usr/local/bin/bun', 'run', 'scratch/probe_session_report_131.ts'], returncode=1, stdout='', s...nd package 'react' from '/home/z/my-project/node_modules/zustand/esm/react.mjs'\n\nBun v1.3.14 (Linux x64 baseline)\n").returncode
+___ TestSessionReportSections.test_bridge_composes_the_surgery_image_section ___
+tests/test_web_parity.py:624: in test_bridge_composes_the_surgery_image_section
+    payload = json.loads(Path("/tmp/sr_payload_131.json").read_text())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/pathlib.py:1027: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/pathlib.py:1013: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/sr_payload_131.json'
+___________ TestSessionReportOrder.test_collector_walking_order_pins ___________
+tests/test_web_parity.py:762: in test_collector_walking_order_pins
+    _run([BUN, "run", "scratch/probe_session_report_132.ts"], REPO_ROOT)
+tests/test_web_parity.py:78: in _run
+    assert proc.returncode == 0, (
+E   AssertionError: ['/usr/local/bin/bun', 'run', 'scratch/probe_session_report_132.ts'] exited 1
+E     stdout:
+E     
+E     stderr:
+E     error: Cannot find package 'react' from '/home/z/my-project/node_modules/zustand/esm/react.mjs'
+E     
+E     Bun v1.3.14 (Linux x64 baseline)
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/usr/local/bin/bun', 'run', 'scratch/probe_session_report_132.ts'], returncode=1, stdout='', s...nd package 'react' from '/home/z/my-project/node_modules/zustand/esm/react.mjs'\n\nBun v1.3.14 (Linux x64 baseline)\n").returncode
+___________ TestSessionReportPreview.test_figure_sketch_bounds_pins ____________
+tests/test_web_parity.py:888: in test_figure_sketch_bounds_pins
+    _run([BUN, "run", "scratch/probe_session_report_133.ts"], REPO_ROOT)
+tests/test_web_parity.py:78: in _run
+    assert proc.returncode == 0, (
+E   AssertionError: ['/usr/local/bin/bun', 'run', 'scratch/probe_session_report_133.ts'] exited 1
+E     stdout:
+E     
+E     stderr:
+E     error: Cannot find package 'react' from '/home/z/my-project/node_modules/zustand/esm/react.mjs'
+E     
+E     Bun v1.3.14 (Linux x64 baseline)
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/usr/local/bin/bun', 'run', 'scratch/probe_session_report_133.ts'], returncode=1, stdout='', s...nd package 'react' from '/home/z/my-project/node_modules/zustand/esm/react.mjs'\n\nBun v1.3.14 (Linux x64 baseline)\n").returncode
+______ TestSessionReportPreview.test_preview_caps_and_section_stream_pins ______
+tests/test_web_parity.py:913: in test_preview_caps_and_section_stream_pins
+    _run([BUN, "run", "scratch/probe_session_report_133.ts"], REPO_ROOT)
+tests/test_web_parity.py:78: in _run
+    assert proc.returncode == 0, (
+E   AssertionError: ['/usr/local/bin/bun', 'run', 'scratch/probe_session_report_133.ts'] exited 1
+E     stdout:
+E     
+E     stderr:
+E     error: Cannot find package 'react' from '/home/z/my-project/node_modules/zustand/esm/react.mjs'
+E     
+E     Bun v1.3.14 (Linux x64 baseline)
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/usr/local/bin/bun', 'run', 'scratch/probe_session_report_133.ts'], returncode=1, stdout='', s...nd package 'react' from '/home/z/my-project/node_modules/zustand/esm/react.mjs'\n\nBun v1.3.14 (Linux x64 baseline)\n").returncode
+=========================== short test summary info ============================
+FAILED tests/test_web_parity.py::TestSessionReportContract::test_session_report_round_trip
+FAILED tests/test_web_parity.py::TestSessionReportSections::test_collector_section_control_pins
+FAILED tests/test_web_parity.py::TestSessionReportSections::test_bridge_composes_the_surgery_image_section
+FAILED tests/test_web_parity.py::TestSessionReportOrder::test_collector_walking_order_pins
+FAILED tests/test_web_parity.py::TestSessionReportPreview::test_figure_sketch_bounds_pins
+FAILED tests/test_web_parity.py::TestSessionReportPreview::test_preview_caps_and_section_stream_pins
+
+[gate] leg=w-z files=7 rc=1 duration=351s log=/home/z/my-project/scratch/p27_r458_gate_w-z.txt

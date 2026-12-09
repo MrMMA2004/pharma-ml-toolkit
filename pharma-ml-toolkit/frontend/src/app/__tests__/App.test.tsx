@@ -239,7 +239,7 @@ describe("the application shell (§10)", () => {
   });
 });
 
-describe("the global-search exact-section routing coverage (part27 Phase 5, r457)", () => {
+describe("the global-search exact-section routing coverage (part27 Phase 5, r458)", () => {
   it("the App routing condition covers every shell-migrated workspace — never a silently-dropped pair", () => {
     // r457's own catch, pinned so it can never fork again: the r455
     // and r456 migrations mounted MD + Datasets and wired their page
@@ -249,7 +249,9 @@ describe("the global-search exact-section routing coverage (part27 Phase 5, r457
     // else branch nulled it). The vitest boundary is source-text (the
     // routing lane lives inside a useCallback the component tests
     // mock away), so this source pin is the honest guard: the
-    // condition must carry exactly the nine shell-migrated ids.
+    // condition must carry exactly the TEN shell-migrated ids — r458
+    // (Visualization, the last workspace) closes the set: every
+    // workspace is shell-mounted and pair-routed now.
     const source = readSource("../App.tsx");
     for (const id of [
       "pkpd",
@@ -261,17 +263,12 @@ describe("the global-search exact-section routing coverage (part27 Phase 5, r457
       "molecular-dynamics",
       "datasets",
       "introduction",
+      "visualization",
     ]) {
       expect(
         source.includes(`id === "${id}"`),
         `the exact-section routing condition must include ${id}`,
       ).toBe(true);
     }
-    // the not-yet-migrated workspace must stay outside the pair
-    // routing (honest: its page consumes no stageRequest yet) — the
-    // anchored multiline match ignores the render block's
-    // `entry.id === "visualization"` mount branch and reads only the
-    // routing condition's own `id === "…"` lines
-    expect(/^[ \t]*id === "visualization"/m.test(source)).toBe(false);
   });
 });

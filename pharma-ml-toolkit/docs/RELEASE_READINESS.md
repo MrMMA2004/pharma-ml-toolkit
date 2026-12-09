@@ -1984,3 +1984,43 @@ own terms. The release ships at the round's terminal.
   (Visualization); the Phase-5 exit-gate verification; the Phase-4
   queue; Phases 6–17; signing BLOCKED; F-356-02 OPEN; Figma BLOCKED
   (View seat, no exact source URL).
+
+## r458 addendum — 2026-12-10 (part27 Phase 5 CLOSES: the tenth and last per-workspace shell migration — Visualization rides the shared WorkflowShell; the twenty-fourth rollback recovered first; the NO-RELEASE rule stands, the tree ships at v1.2.296)
+
+- **The milestone**: all TEN workspaces now ride the shared `WorkflowShell` —
+  part27 Phase 5's per-workspace migration program is complete (PK/PD r443 →
+  Bacteriology r444 → ML r446 → DL r447 → GenAI r448 → Docking r450 → MD r455
+  → Datasets r456 → Introduction r457 → Visualization r458), each its own
+  round per the pilot-first rule. The remaining Phase-5 lane is the
+  exit-gate verification over the whole set.
+- **The r458 migration**: the Visualization page mounts the shell with the
+  `VIZ_STAGES` registry (seven stages; the r443 renames; the fold — the old
+  Filter/Compare + Cross-workflow sections ride the single `compare` stage);
+  the App routing condition now carries ALL TEN ids (the set closed, the
+  negative assertion retired); the summary trued in both carriers
+  ("Choose Visualization"); the parity pinned both language sides (the
+  contract suite 18 → 19); the shell-rider width guards; the five lane
+  suites on the walkthrough shape; the stage-order pin carried to the
+  registry.
+- **The recovery lane**: the rollback parked the half-done migration as an
+  unpushed UUID auto-commit (the tree did not compile — the StageHeader
+  sections referencing the deleted component); completed honestly on top;
+  the offsite home + the design canvas rebuilt; the venv gutted and repaired
+  (VENV-REPAIR-DONE whole); the exec-mode re-true (596 files); the dev
+  daemon + healer armed; the pip + browser caches swept.
+- **The gates at the terminal**: the ten-chunk letter legs rc=0 first-pass
+  (a-c 57 / d-e 34 / f-g 76 / h-l 14 / m-o 19 / p 14 / q-s 41 / t-v 16
+  files); the w-z leg's reaper catch — the parity file re-proven green in
+  isolation (75 passed / 1 skip) + the six companions (86 passed); the api
+  leg re-run whole in the quiet window after two SIGKILLs under the
+  concurrent load; the frontend suite **170 files / 1,204 tests** (the one
+  first-flight failure = the shared width-guard's Visualization member
+  pre-truing, green in isolation after the truing); tsc rc=0; the root
+  eslint rc=0; ruff both scopes rc=0.
+- **The pins re-trued measurement-last**: the collection **9,182 / 362
+  files + 965 src doctests = 10,147 / 0 errors**; the census walk **2,310
+  files / 704,860 lines**; the component pin **1,204**; the web pins paint
+  live-matching; the same-version re-ship rides this addendum.
+- **Honest limits**: the Phase-5 exit-gate verification; the Phase-4 queue;
+  Phases 6–17; signing BLOCKED; F-356-02 OPEN; Figma BLOCKED (View seat,
+  no exact source URL).

@@ -488,4 +488,28 @@ describe("the WorkflowDefinition registry (Phase 5)", () => {
       "database:The Studio Database",
     ]);
   });
+
+  it("keeps the Visualization stage registry identical to the shipped page's ids and labels (r458)", () => {
+    // the TENTH and last shell migration. The r442 registry was
+    // already canonical on the seven-stage rail (the r443 renames —
+    // "Choose Visualization" over the page's "Select Visualization",
+    // "Variables" over "Configure Variables" — and the FOLD: the page's
+    // old stage-6 Filter/Compare + stage-7 Cross-workflow lanes ride
+    // the single registry `compare` stage, the r444/r456 fold
+    // precedent); r458 trues the page INTO the registry and this pin
+    // keeps the two sides from forking.
+    expect(
+      getWorkflowDefinition("visualization").stages.map(
+        (s) => `${s.id}:${s.label}`,
+      ),
+    ).toEqual([
+      "select-source:Select Dataset/Analysis Result",
+      "choose-visualization:Choose Visualization",
+      "variables:Variables",
+      "generate:Generate",
+      "inspect:Inspect",
+      "compare:Compare",
+      "export:Export",
+    ]);
+  });
 });

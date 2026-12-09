@@ -76,9 +76,9 @@ export function App() {
     // extended with their ids — a search hit on an MD or Datasets stage
     // switched the workspace while the pair silently dropped (the else
     // branch nulled it). The condition now carries every
-    // shell-migrated workspace (the ninth — Introduction — rides this
-    // round; the source pin in App.test.tsx keeps the list from
-    // forking again).
+    // shell-migrated workspace — all TEN after r458 (Visualization, the
+    // last workspace, rides this round); the source pin in App.test.tsx
+    // keeps the list from forking again.
     if (
       id === "pkpd" ||
       id === "machine-learning" ||
@@ -88,7 +88,8 @@ export function App() {
       id === "molecular-docking" ||
       id === "molecular-dynamics" ||
       id === "datasets" ||
-      id === "introduction"
+      id === "introduction" ||
+      id === "visualization"
     ) {
       stageRequestNonce.current += 1;
       setStageRequest({ stageId, nonce: stageRequestNonce.current });
@@ -177,7 +178,10 @@ export function App() {
               onStageRequestConsumed={consumeStageRequest}
             />
           ) : entry.id === "visualization" ? (
-            <VisualizationPage />
+            <VisualizationPage
+              stageRequest={stageRequest}
+              onStageRequestConsumed={consumeStageRequest}
+            />
           ) : entry.id === "bacteriology-amr" ? (
             <BacteriologyPage
               stageRequest={stageRequest}

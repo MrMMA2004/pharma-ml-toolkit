@@ -107,7 +107,7 @@ export const WORKSPACES: readonly WorkspaceEntry[] = [
     id: "visualization",
     label: "Visualization",
     summary:
-      "Select Dataset/Analysis Result → Visualization → Variables → Generate → Inspect → Compare → Export.",
+      "Select Dataset/Analysis Result → Choose Visualization → Variables → Generate → Inspect → Compare → Export.",
     state: "workflow",
   },
 ] as const;

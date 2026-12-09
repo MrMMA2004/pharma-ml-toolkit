@@ -627,3 +627,41 @@ class TestWorkflowDefinitionCarrier:
                 ]
                 return
         raise AssertionError("introduction block not found")
+
+    def test_the_visualization_stage_ids_match_the_shipped_registry(self) -> None:
+        # r458 — the TENTH and final shell migration. The r442 registry
+        # was already canonical on the seven-stage rail (the r443
+        # renames — "Choose Visualization" over the page's "Select
+        # Visualization", "Variables" over "Configure Variables" — and
+        # the FOLD: the page's old stage-6 Filter/Compare + stage-7
+        # Cross-workflow lanes ride the single registry `compare`
+        # stage, the r444/r456 fold precedent); r458 trues the page
+        # INTO the registry. This Python twin of the vitest parity pin
+        # keeps the source contract honest even when the frontend
+        # suite is not running.
+        src = _defs_source()
+        for block in _definition_blocks(src):
+            if 'id: "visualization"' in block:
+                stages = _extract_stage_calls(block)
+                ids = [sid for sid, _ in stages]
+                assert ids == [
+                    "select-source",
+                    "choose-visualization",
+                    "variables",
+                    "generate",
+                    "inspect",
+                    "compare",
+                    "export",
+                ]
+                labels = [label for _, label in stages]
+                assert labels == [
+                    "Select Dataset/Analysis Result",
+                    "Choose Visualization",
+                    "Variables",
+                    "Generate",
+                    "Inspect",
+                    "Compare",
+                    "Export",
+                ]
+                return
+        raise AssertionError("visualization block not found")

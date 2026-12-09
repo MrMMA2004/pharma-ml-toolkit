@@ -788,14 +788,16 @@ fraction (+ PCA, ENM); Kabsch superposition is already inside `rmsd_trajectory`
 ## 9. Visualization
 
 Current state: `frontend/src/features/visualization/VisualizationPage.tsx`
-(1,960 lines) runs the 7-stage workflow (Select Dataset/Analysis Result →
-Select Visualization → Configure Variables → Generate → Inspect →
-Filter/Compare → Export) over `services/visualization/client.ts`; all seven
+(the r458 shell migration — the page rides the shared WorkflowShell)
+runs the 7-stage rail (Select Dataset/Analysis Result → Choose
+Visualization → Variables → Generate → Inspect → Compare → Export —
+the registry folds the old Filter/Compare and Cross-workflow lanes
+into the single `compare` stage) over `services/visualization/client.ts`; all seven
 `routes/visualization.py` families (stat box/histogram/ecdf/regression,
 concentration-profile, dose-accumulation, md-series, table export, HTML
 report) are consumed. Data sources are the session artifact registry plus
-paste lanes — notably, this is the one workspace with no registered-dataset
-bridge and no `PlotlyFigure` usage.
+paste lanes — plus the registered-dataset column bridge (VIZ-1, r382)
+and `PlotlyFigure` previews (VIZ-4/VIZ-5).
 
 ### Immediate improvements
 

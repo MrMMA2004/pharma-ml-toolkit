@@ -1,8 +1,8 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { VisualizationPage } from "@/features/visualization/VisualizationPage";
+import { renderAtStage, gotoStage } from "./vizStageNav";
 import { ApiError } from "@/services/api/client";
 import type {
   ColumnValues,
@@ -235,6 +235,15 @@ beforeEach(() => {
 });
 
 describe("VisualizationPage stage 3 — the registered dataset column bridge (VIZ-1)", () => {
+  // part27 Phase 5 (r458) — the multi-stage walkthrough shape: the
+  // bridge card rides the Variables stage, the values textarea it
+  // fills rides the select-source stage, and the Generate button
+  // rides the Generate stage — the drives walk the rail exactly the
+  // way a user does.
+  const renderAtVariablesStage = () => renderAtStage("Variables");
+  const openSourceStage = () => gotoStage("Select Dataset/Analysis Result");
+  const openGenerateStage = () => gotoStage("Generate");
+
   it("produces the identical stat request the paste lane does for the same numbers (one snapshot)", async () => {
     datasetsMocks.column.mockResolvedValue(columnPayload("logp", PULLED));
     vizMocks.stat.mockImplementation(
@@ -242,17 +251,20 @@ describe("VisualizationPage stage 3 — the registered dataset column bridge (VI
         statAnswer(request.values ?? []),
     );
 
-    // -- entry point one: the bridge --
-    render(<VisualizationPage />);
+    // -- entry point one: the bridge (the Variables stage) --
+    await renderAtVariablesStage();
     await driveBridgeColumn();
 
     // the pulled values fill the values textarea verbatim (the one
-    // source of truth stays visible and editable)
+    // source of truth stays visible and editable — the select-source
+    // stage's paste lane)
+    await openSourceStage();
     await waitFor(() => {
       expect(
         screen.getByPlaceholderText(/one value per line/),
       ).toHaveValue(PULLED.map((v) => String(v)).join("\n"));
     });
+    await openGenerateStage();
     await userEvent.click(screen.getByRole("button", { name: "Generate" }));
     await waitFor(() => {
       expect(vizMocks.stat).toHaveBeenCalledTimes(1);
@@ -263,10 +275,12 @@ describe("VisualizationPage stage 3 — the registered dataset column bridge (VI
     >;
 
     // -- entry point two: the paste lane, the SAME numbers --
+    await openSourceStage();
     const pasted = PULLED.map((v) => String(v)).join("\n");
     const values = screen.getByPlaceholderText(/one value per line/);
     await userEvent.clear(values);
     await userEvent.type(values, pasted);
+    await openGenerateStage();
     await userEvent.click(screen.getByRole("button", { name: "Generate" }));
     await waitFor(() => {
       expect(vizMocks.stat).toHaveBeenCalledTimes(2);
@@ -294,14 +308,18 @@ describe("VisualizationPage stage 3 — the registered dataset column bridge (VI
       }),
     );
 
-    render(<VisualizationPage />);
+    // the paste lane's content BEFORE the pull (the select-source
+    // stage), then the walk to the bridge (the Variables stage)
+    await renderAtStage("Select Dataset/Analysis Result");
     const before = (screen.getByPlaceholderText(/one value per line/) as HTMLTextAreaElement).value;
+    await gotoStage("Variables");
     await driveBridgeColumn();
 
     expect(
       await screen.findByText(/the column logp carries non-numeric cells/),
     ).toBeInTheDocument();
     // the paste lane's own content is never overwritten on a failed pull
+    await gotoStage("Select Dataset/Analysis Result");
     expect(
       (screen.getByPlaceholderText(/one value per line/) as HTMLTextAreaElement).value,
     ).toBe(before);
@@ -309,7 +327,7 @@ describe("VisualizationPage stage 3 — the registered dataset column bridge (VI
   });
 
   it("keeps the paste lane unchanged — the free-form values textarea still parses verbatim (regression)", async () => {
-    render(<VisualizationPage />);
+    await renderAtStage("Select Dataset/Analysis Result");
 
     const values = screen.getByPlaceholderText(/one value per line/);
     await userEvent.clear(values);
@@ -343,8 +361,9 @@ describe("VisualizationPage stage 3 — the registered dataset column bridge (VI
       columnPayload("logp", [2.4, 2.9, null, 3.7, 4.1, 4.4, 4.9, 5.2]),
     );
 
-    render(<VisualizationPage />);
+    await renderAtStage("Select Dataset/Analysis Result");
     const before = (screen.getByPlaceholderText(/one value per line/) as HTMLTextAreaElement).value;
+    await gotoStage("Variables");
     await driveBridgeColumn();
 
     expect(
@@ -352,6 +371,7 @@ describe("VisualizationPage stage 3 — the registered dataset column bridge (VI
         /row 3 of column "logp": a null value \(NaN\/Inf in the frame\) — never silently zero/,
       ),
     ).toBeInTheDocument();
+    await gotoStage("Select Dataset/Analysis Result");
     expect(
       (screen.getByPlaceholderText(/one value per line/) as HTMLTextAreaElement).value,
     ).toBe(before);
@@ -367,7 +387,7 @@ describe("VisualizationPage stage 3 — the registered dataset column bridge (VI
       }),
     );
 
-    render(<VisualizationPage />);
+    await renderAtVariablesStage();
     await driveBridgeColumn();
 
     expect(
@@ -375,7 +395,9 @@ describe("VisualizationPage stage 3 — the registered dataset column bridge (VI
         /the column bridge is bounded at 500 rows .* the dataset's 640 rows/,
       ),
     ).toBeInTheDocument();
-    // the values textarea still carries the pulled rows
+    // the values textarea still carries the pulled rows (the
+    // select-source stage's paste lane)
+    await openSourceStage();
     await waitFor(() => {
       expect(
         screen.getByPlaceholderText(/one value per line/),
@@ -386,7 +408,7 @@ describe("VisualizationPage stage 3 — the registered dataset column bridge (VI
   it("renders the honest empty state when the registry holds no datasets", async () => {
     datasetsMocks.list.mockResolvedValue({ datasets: [] });
 
-    render(<VisualizationPage />);
+    await renderAtVariablesStage();
 
     expect(
       await screen.findByText(
