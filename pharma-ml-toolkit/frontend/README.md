@@ -41,9 +41,9 @@ The Rust host starts a frozen Python sidecar from `src-tauri/resources/backend/p
 
 ```text
 src/
-  app/          shell + nine-workspace registry
+  app/          shell + ten-workspace registry
   components/   shared UI and layout primitives
-  features/     eight API-backed workflows + the Introduction start page
+  features/     ten workspaces (nine API-backed + the Introduction start page)
   services/     typed REST and WebSocket clients
   types/        generated API types from ../contracts/openapi.json
   styles/       light/dark design tokens and chart palette

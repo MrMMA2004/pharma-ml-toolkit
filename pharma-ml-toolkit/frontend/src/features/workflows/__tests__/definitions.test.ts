@@ -467,4 +467,25 @@ describe("the WorkflowDefinition registry (Phase 5)", () => {
       "export:Export",
     ]);
   });
+
+  it("keeps the Introduction stage registry identical to the shipped page's ids and labels (r457)", () => {
+    // the ninth shell migration. The r442 draft registry carried a
+    // standalone "overview" stage ("What PharmaML Studio Is") that
+    // structurally collides with the shared shell's own reserved
+    // Overview stage; r457 trues the registry to the shipped rail by
+    // the fold — the shell's Overview IS this page's opening
+    // orientation (the architecture cards + the lead prose ride the
+    // caller-owned overviewExtra), leaving the four navigable
+    // sections. This pin keeps the two sides from forking.
+    expect(
+      getWorkflowDefinition("introduction").stages.map(
+        (s) => `${s.id}:${s.label}`,
+      ),
+    ).toEqual([
+      "workspaces:The Ten Workspaces",
+      "census:Live Capability Census",
+      "design-directions:Design Directions Evidence",
+      "database:The Studio Database",
+    ]);
+  });
 });

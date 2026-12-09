@@ -148,13 +148,14 @@ export const WORKFLOW_DEFINITIONS: readonly WorkflowDefinition[] = [
       "Limitation: the scientific engines are research tools, not clinical or regulatory software — every result must be interpreted by a domain scientist before it informs any decision.",
     ],
     stages: [
-      stage(
-        "overview",
-        "What PharmaML Studio Is",
-        "The three architecture cards: the Python scientific backend, sequential workflows with real jobs, and the local-and-durable guarantee.",
-        ["nothing — the opening overview"],
-        ["the architecture orientation"],
-      ),
+      // r457 — trued to the shipped rail: the r442 draft registry's
+      // standalone "overview" stage ("What PharmaML Studio Is") folds
+      // into the shared WorkflowShell's OWN Overview — the first stage
+      // of every shell-mounted workspace (the architecture cards and
+      // the lead prose ride this page's caller-owned overviewExtra
+      // under the shell's registry grid); the fold follows the r456
+      // precedent (the registry trues to the shipped page). The four
+      // navigable sections below keep their r442 ids and labels.
       stage(
         "workspaces",
         "The Ten Workspaces",

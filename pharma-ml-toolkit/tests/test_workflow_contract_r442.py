@@ -596,3 +596,34 @@ class TestWorkflowDefinitionCarrier:
                 ]
                 return
         raise AssertionError("datasets block not found")
+
+    def test_the_introduction_stage_ids_match_the_shipped_registry(self) -> None:
+        # r457 — the ninth shell migration. The r442 draft registry
+        # carried a standalone "overview" stage ("What PharmaML Studio
+        # Is") that structurally collides with the shared shell's own
+        # reserved Overview stage; r457 trues the registry to the
+        # shipped rail by the fold (the r456 fold precedent) — the
+        # shell's Overview IS this page's opening orientation, leaving
+        # the four navigable sections. This Python twin of the vitest
+        # parity pin keeps the source contract honest even when the
+        # frontend suite is not running.
+        src = _defs_source()
+        for block in _definition_blocks(src):
+            if 'id: "introduction"' in block:
+                stages = _extract_stage_calls(block)
+                ids = [sid for sid, _ in stages]
+                assert ids == [
+                    "workspaces",
+                    "census",
+                    "design-directions",
+                    "database",
+                ]
+                labels = [label for _, label in stages]
+                assert labels == [
+                    "The Ten Workspaces",
+                    "Live Capability Census",
+                    "Design Directions Evidence",
+                    "The Studio Database",
+                ]
+                return
+        raise AssertionError("introduction block not found")

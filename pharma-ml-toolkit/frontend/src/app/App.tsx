@@ -71,13 +71,24 @@ export function App() {
     setActive(id);
     // r446 — Machine Learning joins PK/PD + Bacteriology & AMR as a
     // shell-migrated workflow: the exact-section pair routes end-to-end.
+    // r457's own catch: the r455/r456 migrations mounted MD + Datasets
+    // and wired their page props, but the routing condition was never
+    // extended with their ids — a search hit on an MD or Datasets stage
+    // switched the workspace while the pair silently dropped (the else
+    // branch nulled it). The condition now carries every
+    // shell-migrated workspace (the ninth — Introduction — rides this
+    // round; the source pin in App.test.tsx keeps the list from
+    // forking again).
     if (
       id === "pkpd" ||
       id === "machine-learning" ||
       id === "bacteriology-amr" ||
       id === "deep-learning" ||
       id === "generative-ai" ||
-      id === "molecular-docking"
+      id === "molecular-docking" ||
+      id === "molecular-dynamics" ||
+      id === "datasets" ||
+      id === "introduction"
     ) {
       stageRequestNonce.current += 1;
       setStageRequest({ stageId, nonce: stageRequestNonce.current });
@@ -125,7 +136,10 @@ export function App() {
         <WorkspaceNav active={active} onSelect={handleSelect} />
         <main className="flex-1">
           {entry.id === "introduction" ? (
-            <IntroductionPage />
+            <IntroductionPage
+              stageRequest={stageRequest}
+              onStageRequestConsumed={consumeStageRequest}
+            />
           ) : entry.id === "datasets" ? (
             <DatasetsPage
               onNavigate={handleSelect}

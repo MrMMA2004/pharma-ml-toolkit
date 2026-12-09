@@ -83,6 +83,30 @@ describe("part23 Stage D §6.2 width lockstep (the 1440p rule)", () => {
     ).toBe(false);
   });
 
+  it("IntroductionPage rides the shared WorkflowShell container and never max-w-5xl (r457)", () => {
+    const source = readSource("../../features/introduction/IntroductionPage.tsx");
+    // r457 — the ninth shell migration moved the page's main
+    // container into the shared WorkflowShell (which itself carries
+    // the max-w-screen-2xl rule); the page must ride the shell and
+    // never reintroduce its own narrower container (the pre-migration
+    // page carried its own mx-auto max-w-screen-2xl wrapper — the
+    // §6.2 rule now rides the shell like every other migrated
+    // workspace)
+    const shell = readSource("../../components/workflow/WorkflowShell.tsx");
+    expect(
+      shell.includes("max-w-screen-2xl"),
+      "part23 Stage D §6.2: the WorkflowShell container must use max-w-screen-2xl (the 1440p width rule)",
+    ).toBe(true);
+    expect(
+      source.includes("<WorkflowShell"),
+      "part27 Phase 5: IntroductionPage must render through the shared WorkflowShell (the ninth shell migration)",
+    ).toBe(true);
+    expect(
+      source.includes("max-w-5xl"),
+      "part23 Stage D §6.2: IntroductionPage must not keep a max-w-5xl main container (the 1440p width rule)",
+    ).toBe(false);
+  });
+
   it("VisualizationPage main container uses max-w-screen-2xl and never max-w-5xl", () => {
     const source = readSource("../../features/visualization/VisualizationPage.tsx");
     expect(

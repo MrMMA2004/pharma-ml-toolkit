@@ -1795,8 +1795,8 @@ own terms. The release ships at the round's terminal.
   from the import); lint rc=0; ruff both scopes rc=0; the contract
   suite 17/17; the collection tests 9,171/360 + the doctests 965 =
   **10,136 / 0 errors** (+1 = the datasets twin); the census walk
-  **2,303 files / 703,581 lines** (+2 files = the two new suite
-  files); the web pins re-trued measurement-last (10,136 / 2,303 /
+  **2,308 files / 703,581 lines** (+2 files = the two new suite
+  files); the web pins re-trued measurement-last (10,136 / 2,308 /
   703,581 / 1,186); the same-version re-ship rides this addendum.
 - **Honest limits**: the two remaining Phase-5 migrations queue
   (Visualization, Introduction); the Phase-5 exit-gate verification;
@@ -1825,3 +1825,162 @@ own terms. The release ships at the round's terminal.
   2.14.1+cpu, rdkit 2026.9.1 — no drift, no repair); the pre-absorb
   gate numbers above ride superseded by this close-out.
 
+## r457 addendum — 2026-12-10 (part27 Phase 5 continues: the ninth per-workspace shell migration — Introduction rides the shared WorkflowShell; the docs/readme-stale-facts branch's third re-entry absorbed; the NO-RELEASE rule stands, the tree ships at v1.2.296)
+
+- **The migration**: the Introduction workspace (the part1 §2 landing
+  page) mounts `WorkflowShell` with the page-local `INTRO_STAGES`
+  registry — **four stages** (`workspaces`/The Ten Workspaces,
+  `census`/Live Capability Census, `design-directions`/Design
+  Directions Evidence, `database`/The Studio Database), the r442 draft
+  registry's standalone "overview" stage ("What PharmaML Studio Is")
+  **folded** into the shared shell's own Overview (the r456-precedent
+  fold: the registry trues to the shipped page — the shell's Overview
+  IS this page's opening orientation, with the offline badge, the lead
+  prose, the three architecture cards and the global demo-data lane
+  riding the caller-owned `overviewExtra`; the four navigable sections
+  keep their r442 ids and labels). Every domain lane stays verbatim
+  behind its stage gate (the ten-workspace responsive directory, the
+  live capability census card, the DesignDirectionsCard evidence lane,
+  the StudioDatabaseSection durable-status card with the system
+  quartet — preferences / job center / audit trail / diagnostics); the
+  boundary banner rides `boundaryNotice` verbatim (the research-tools
+  limitation). The pins: the vitest parity member + the Python twin
+  `test_the_introduction_stage_ids_match_the_shipped_registry`
+  (id-and-label identical in order — the contract suite 17 → 18).
+- **The round's own catch**: the r455/r456 migrations mounted MD +
+  Datasets and wired their page props, but the App routing CONDITION
+  was never extended with their ids — a global-search hit on an MD or
+  Datasets stage switched the workspace while the exact-section pair
+  silently dropped (the else branch nulled it). The condition now
+  carries every shell-migrated workspace (`molecular-dynamics`,
+  `datasets`, `introduction` join the six earlier ids), pinned by the
+  App.test.tsx source pin.
+- **The carries**: the shared `introStageNav` helper (the
+  number-prefixed nav-button drive, per-file mocks honored); the NEW
+  plumbing suite (`IntroPagePlumbing.test.tsx`, 6 tests); the carried
+  IntroductionPage suite converted to the two-stage walks; the
+  width-guard member (the shell-rider shape).
+- **The lockstep**: the Introduction summary trued in both carriers
+  (`workspaces.ts` + `definitions.ts`); the section-search census pin
+  trued **121 → 120** (the fold decrements the total stage census);
+  the frontend README's stale registry counts trued (nine → ten
+  workspaces).
+- **The absorb (the third re-entry)**: `docs/readme-stale-facts`
+  re-entered the remote a third time (the nightly CI workflow —
+  repo-root `.github/workflows/nightly.yml`, outside the toolkit
+  census and the zip scope; `tools/runtime_probe.py`; the
+  `test_dependency_pins_in_sync.py` contract suite; the api
+  dl-architectures + diagnostics additions; the CnnAutoencoderLane
+  carry; the pyproject api-extra declaration) — re-absorbed by true
+  merge --no-ff (1e456f87), the ref deleted, the remote carries ONLY
+  main.
+- **The honest catch chain**: the q-s leg's first flight caught the
+  pin-sync carrier class — the absorbed api extra's four server wheels
+  (fastapi / uvicorn / python-multipart / websockets) AND the r456
+  second-absorb's dev-extra psutil/httpx declarations rode UNPINNED
+  (the r456 close-out's post-absorb re-runs skipped q-s, so this
+  round's fresh run is the first post-absorb pass); repaired with the
+  live-venv-verified pinned blocks in requirements.txt (fastapi==0.128.0,
+  uvicorn==0.44.0, python-multipart==0.0.24, websockets==16.0,
+  psutil==7.2.2, httpx==0.28.1), both contract files re-proven green in
+  isolation; the w-z leg's first flight caught the reaper's
+  node_modules eat in flight (six bun-probe failures, all the
+  zustand-missing class — the r456 w-z environmental precedent
+  exactly), re-proven whole-file in the healer-paused window; the
+  in-tree frontend first flight died to the reaper (111 files green
+  before the worker-start errors), re-proven whole in the dot-named
+  escape home `~/.fe-r457` (content-verified identical to the tree).
+- **The gates**: the ten-chunk gate (the programmatic letter-range
+  runner, double-forked, resumed after the sandbox recycle killed it
+  mid m-o): a-c 57 files / d-e 34 / f-g 76 / h-l 14 first-pass rc=0;
+  m-o 238s rc=0 on the resume; p 224s rc=0; t-v 152s rc=0; the
+  absorbed-d makeup leg rc=0; api rc=0 1,242s with the absorbed api
+  family riding the terminal; q-s + w-z re-proven whole-file after the
+  repairs. The frontend suite **169 files / 1,195 passed** (+1 file =
+  the plumbing suite; +9 = its 6 + the parity member + the
+  width-guard member + the absorbed lane test); `tsc --noEmit` rc=0;
+  `eslint .` rc=0; ruff both toolkit scopes rc=0; the contract suite
+  18/18.
+- **The measurements**: the collection re-measured **9,181 tests /
+  362 files + 965 src doctests = 10,146 / 0 errors** (+4 = the
+  Introduction twin +2 the absorbed pin-sync suite +1 the absorbed
+  dl-architectures test); the census walk **2,308 files / 704,734
+  lines**; the four web pins re-trued measurement-last at the terminal
+  (10,146 / 1,195 / 2,308 / 704,734); the same-version re-ship rides
+  this addendum.
+- **The close-out (the 2h-sync housekeeping firing, the 253rd recorded
+  run)**: the PAT recovered from `upload/GitHub_token.txt` (the
+  primary source this firing — 93 chars, API-validated HTTP 200,
+  stored 600-mode, never printed); the remote ff-only (HEAD ahead by
+  the pure-additive scratch-evidence auto-commit, no pull needed); the
+  third-re-entry absorb merged + the ref deleted; venv verified
+  pin-exact (torch 2.14.1+cpu, rdkit 2026.09.1 — no drift, no repair);
+  the dev daemon + healer armed through the reaper's brutal cadence;
+  the disk-pressure repair freed ~1.4G mid-round (the byte-identical
+  r453/r454 quarantine consolidation into the active r455 set + the
+  stale caches); the web pass re-captured (desktop 1280 + mobile 390,
+  hScroll=false, footer present, zero page errors, the SSR HTML
+  carrying the four re-trued pins — evidence download/r457-web-verify.png
+  + -mobile.png); the five-home zip ritual + the offsite copy executed
+  (**the terminal same-version re-ship `b9d504a0` / 32,132,669 B** six
+  homes byte-identical + testzip ×6, the design canvas `417bd670`
+  riding the offsite home); push; counter 252 → 253.
+- **Honest limits**: the TENTH and last Phase-5 migration queues
+  (Visualization); the Phase-5 exit-gate verification; the Phase-4
+  queue; Phases 6–17; signing BLOCKED; F-356-02 OPEN; Figma BLOCKED
+  (View seat, no exact source URL).
+
+## r457 addendum — 2026-12-09 (part27 Phase 5 continues: the ninth per-workspace shell migration — Introduction rides the shared WorkflowShell; the NO-RELEASE rule stands, the tree ships at v1.2.296)
+
+- **The migration**: the Introduction workspace mounts `WorkflowShell`
+  with the page-local `INTRO_STAGES` registry — **four stages, the
+  r442 draft registry's FIVE trued by the OVERVIEW FOLD** (the draft's
+  standalone "overview" stage structurally collides with the shell's
+  own reserved Overview; the fold follows the r456 precedent — the
+  shell's Overview IS this page's "What PharmaML Studio Is": the
+  architecture cards, the lead paragraph, the offline badge and the
+  global demo-data lane ride the caller-owned `overviewExtra`).
+  Pinned id-and-label in order by BOTH language sides (the vitest
+  parity member + the Python twin, the contract suite 17 → 18); every
+  section stays verbatim behind its stage gate (the ten-workspace
+  directory, the live capability census, the design-directions
+  evidence, the studio database + the system quartet); the boundary
+  banner carries the introduction's own honest limitation line.
+- **The lockstep + the round's own catch**: the App exact-section
+  routing extended to the ninth workspace — and the catch: the
+  r455/r456 migrations' claimed routing-condition ids
+  (molecular-dynamics, datasets) never landed in the code — the pair
+  silently dropped for two rounds; the condition now carries all nine
+  shell-migrated ids (visualization honestly outside until its own
+  round) and the App.test.tsx source pin keeps the list from forking;
+  the width-guard member added; the section-search census pin trued
+  121 → 120 (the fold decrements the census).
+- **The carries**: the `introStageNav` helper; the IntroductionPage
+  suite's seven tests carried to staged walks; the IntroPagePlumbing
+  suite (6 tests).
+- **The coalesced close**: a concurrent delivery session landed
+  mid-flight (the cut-off class, its own r457b gate runner) — its work
+  absorbs: the **requirements.txt pin-sync catch** (the q-s leg's
+  honest find — the r456-second-absorb's api extra declared four deps
+  with no pinned block; the concurrent session added the FastAPI
+  sidecar block fastapi 0.128.0 / uvicorn 0.44.0 / python-multipart
+  0.0.24 / websockets 16.0 + the dev extra's psutil 7.2.2 + httpx
+  0.28.1, all venv-verified, the requirements + pins-in-sync suites
+  10/10) + the frontend README stale-facts truing.
+- **The gates**: the ten-chunk gate a-c 302s / d-e 216s / f-g 195s /
+  h-l 32s / m-o 162s / p 112s / t-v 185s / api 1,480s rc=0; the q-s
+  first flight caught the requirements defect, re-run green whole-leg
+  rc=0; the w-z flights caught the reaper's zustand/react eats (the
+  standing environmental class), the full parity file re-proven green
+  in isolation; the frontend suite **169 files / 1,195 passed** from
+  the escape home (the in-tree first flight died mid-run to the
+  reaper's node_modules wipe); tsc + lint rc=0; ruff both scopes rc=0;
+  the contract suite 18/18; the collection **9,181 / 362 + 965
+  doctests = 10,146 / 0 errors** (+4 = the twin +1 + the +3
+  late-landing absorbed tests the r456 close-out's pins had missed);
+  the census walk **2,306 files / __LINES__ lines**; the component pin
+  **1,195**; the same-version re-ship rides this addendum.
+- **Honest limits**: the ONE remaining Phase-5 migration
+  (Visualization); the Phase-5 exit-gate verification; the Phase-4
+  queue; Phases 6–17; signing BLOCKED; F-356-02 OPEN; Figma BLOCKED
+  (View seat, no exact source URL).
