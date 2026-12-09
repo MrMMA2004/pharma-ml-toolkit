@@ -9,11 +9,12 @@
 **Open-source Python tools for molecular data, pharmaceutical modeling, and research workflows.**
 
 [![CI on main](https://github.com/MrMMA2004/pharma-ml-toolkit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MrMMA2004/pharma-ml-toolkit/actions/workflows/ci.yml)
+[![Nightly](https://github.com/MrMMA2004/pharma-ml-toolkit/actions/workflows/nightly.yml/badge.svg?branch=main)](https://github.com/MrMMA2004/pharma-ml-toolkit/actions/workflows/nightly.yml)
 [![Source version](https://img.shields.io/badge/source%20version-1.2.296-087f6a)](pharma-ml-toolkit/VERSION)
 [![Python 3.10–3.12](https://img.shields.io/badge/tested%20Python-3.10%E2%80%933.12-3776ab?logo=python&logoColor=white)](pharma-ml-toolkit/pyproject.toml)
 [![MIT License](https://img.shields.io/badge/license-MIT-526b66)](LICENSE)
 
-[Start here](#start-here) · [Research workflows](#research-workflows) · [Scientific use and limits](#scientific-use-and-limits) · [Interfaces](#choose-an-interface) · [Documentation](#documentation)
+[Start here](#start-here) · [Research workflows](#research-workflows) · [Scientific use and limits](#scientific-use-and-limits) · [Interfaces](#choose-an-interface) · [How the project is checked](#how-the-project-is-checked) · [Documentation](#documentation)
 
 </div>
 
@@ -27,7 +28,7 @@ The core toolkit does not require a cloud account or API key. Individual workflo
 
 ## Start here
 
-The installable Python package is in the **inner** `pharma-ml-toolkit/` directory. This quickstart uses the pinned core dependencies and a bundled example CSV; it does not require RDKit, a GUI, or an external dataset.
+The installable Python package is in the **inner** `pharma-ml-toolkit/` directory. This quickstart uses the pinned core dependencies and a bundled example CSV; it does not require RDKit, a GUI, or an external dataset. Python 3.10 or newer is required, and CI runs the core tests on Python 3.10, 3.11 and 3.12.
 
 **1. Clone the repository and enter the package directory**
 
@@ -122,6 +123,21 @@ For supported checkpoint objectives and refusal behavior, see the [genetic check
 
 The Windows build and hosted-runner installer-smoke workflows provide useful CI evidence, but they are **not** a substitute for a separate clean-machine offline install and upgrade check; that owner-side check is still not recorded. Installer signing also remains certificate-gated. Read the [changelog](pharma-ml-toolkit/CHANGELOG.md) and the [Windows release workflow](.github/workflows/windows-release.yml) for recorded changes and build scope.
 
+## How the project is checked
+
+Each automated check runs in [GitHub Actions](https://github.com/MrMMA2004/pharma-ml-toolkit/actions). These checks record evidence about the code; they do not certify the science, the installers or a user's results.
+
+| When | What runs |
+| :--- | :--- |
+| Every push and pull request ([`ci.yml`](.github/workflows/ci.yml)) | Lint and type check of the Python package; the focused core tests on Python 3.10, 3.11 and 3.12; the API suite against a real local server, with a runtime probe that must answer without server errors; the Studio frontend build and component tests; chemistry and docking, generative scoring, MD Studio, and scikit-learn compatibility lanes; the GitHub page and citation metadata check |
+| Windows runners ([`windows-release.yml`](.github/workflows/windows-release.yml), [`windows-install-smoke.yml`](.github/workflows/windows-install-smoke.yml), [`uninstaller-matrix.yml`](.github/workflows/uninstaller-matrix.yml), and the `windows-engine-*` jobs in [`ci.yml`](.github/workflows/ci.yml)) | Build, installer smoke, uninstaller and bundled-engine checks for the Windows application |
+| Security and packaging scans ([`security-scan.yml`](.github/workflows/security-scan.yml), [`penetration-test.yml`](.github/workflows/penetration-test.yml)) | Dependency, static and API-route security checks, and the packaging audit |
+| Every night ([`nightly.yml`](.github/workflows/nightly.yml)) | The full Python suite, split across shards, against the same pinned dependency stack the Windows installer ships; the torch and Qt lanes run in one separate job so those large wheels are installed once |
+
+Some checks need optional packages, a compatible engine, a Windows runner or browser libraries. When a check cannot run in a given environment, the workflow says so by skipping or failing that lane; a skip is not a pass. The separate clean-machine offline install and upgrade check is still **not recorded** (see [Version and release evidence](#version-and-release-evidence)), and installer signing remains certificate-gated.
+
+To run the same checks locally, see the [contribution guide](CONTRIBUTING.md) and the [installation guide](pharma-ml-toolkit/README.md#testing).
+
 ## Documentation
 
 | Resource | Use it for |
@@ -147,6 +163,7 @@ pharma-ml-toolkit/legacy/    Retired PySide6 launcher and archival code
 src/                         Separate Next.js web console
 scripts/                     Repository and web integration tools
 tests/                       Web, packaging, and landing-page checks
+.github/workflows/           CI, nightly suite, and Windows release checks
 download/                    Versioned source archives
 ```
 
