@@ -34,9 +34,23 @@ Install only the optional extras needed by your change, such as `chem`, `docking
 Run focused checks while developing:
 
 ```bash
+# the fast lanes CI runs: ruff, mypy, and the focused core tests
+python tools/ci_local.py
+
+# or one lane at a time
+python tools/ci_local.py lint types
+python tools/ci_local.py --list
+```
+
+`tools/ci_local.py --install` builds the same pinned stack the CI jobs
+install, so a local run cannot disagree with CI about a wheel version.
+Not sure which part of the repository to change? Start with
+[Which part should I change?](docs/WHICH_PART_TO_CHANGE.md).
+
+A single focused file still runs directly:
+
+```bash
 python -m pytest tests/test_data_loading.py tests/test_pk.py -o addopts="-q --tb=short"
-ruff check src/pharmaml
-mypy src/pharmaml
 ```
 
 Run the broader suite when your change affects shared behavior. Tests involving optional dependencies must degrade or skip explicitly when those dependencies are unavailable; do not hide unexpected failures with broad exception handling.
@@ -53,6 +67,15 @@ npm ci
 npm test
 npm run typecheck
 npm run build
+```
+
+The browser smoke test serves the built app and loads it in Chromium. It
+needs a browser download once (`npx playwright install chromium`), and it
+expects no backend: the app must still reach its own startup screen.
+
+```bash
+npm run build
+npm run e2e
 ```
 
 A browser session with live workflows needs a local backend plus the dev-only Vite proxy variables; see the [frontend development notes](pharma-ml-toolkit/frontend/README.md). The native Tauri host also requires a compatible frozen sidecar staged under `pharma-ml-toolkit/src-tauri/resources/backend/`; a fresh checkout does not include that generated Windows resource. The [Windows release workflow](.github/workflows/windows-release.yml) performs this staging before packaging. Desktop changes should include focused frontend/backend contract tests and keep scientific computation in the Python backend.

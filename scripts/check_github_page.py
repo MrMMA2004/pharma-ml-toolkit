@@ -181,6 +181,25 @@ def main() -> None:
     if not screenshot.is_file():
         fail(f"Studio capture is missing: {screenshot.relative_to(ROOT)}")
 
+    # Evidence freshness: the page must show the newest recorded capture
+    # round. A newer screenshot can sit unused while the page keeps an
+    # older one, and the page then describes a build that no longer exists.
+    shot_dir = ROOT / "pharma-ml-toolkit/docs/gui/screenshots"
+    rounds = {
+        int(match.group(1)): path.name
+        for path in shot_dir.glob("r*.png")
+        if (match := re.match(r"r(\d+)", path.name))
+    }
+    if rounds:
+        newest = max(rounds)
+        shown = int(re.match(r"r(\d+)", screenshot.name).group(1))
+        if shown != newest:
+            fail(
+                "README shows round "
+                f"{shown} but round {newest} is the newest capture "
+                f"({rounds[newest]}); update the page or say why it stays"
+            )
+
     archive = ROOT / f"download/pharma-ml-toolkit-v{version}.zip"
     if not archive.is_file():
         fail(f"current release archive is missing: {archive.relative_to(ROOT)}")

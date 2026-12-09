@@ -33,6 +33,10 @@ jobs:
     name: Core suite (shard ${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
     timeout-minutes: 150
+    env:
+      # pytest-cov writes one data file per shard; the `coverage` job
+      # combines them into the package-wide number.
+      COVERAGE_FILE: /tmp/coverage-data/.coverage.${{ matrix.shard }}
     strategy:
       fail-fast: false
       matrix:
@@ -102,7 +106,29 @@ jobs:
           sed -n "${start},${end}p" /tmp/nodeids.txt > /tmp/shard.txt
           echo "shard ${{ matrix.shard }}: $(wc -l < /tmp/shard.txt) of $total tests"
           mapfile -t ids < /tmp/shard.txt
-          python -m pytest "${ids[@]}" -o addopts="-q --tb=short"
+          # -rs prints every skip reason: a skip is not a pass, and this is
+          # the only lane that installs the full stack, so a hidden skip
+          # here means the full suite never ran that test.
+          # The coverage data files are combined by the `coverage` job.
+          # --durations names the slow tests, so the shard split can be
+          # rebalanced from evidence instead of guessed.
+          mkdir -p /tmp/coverage-data
+          start_seconds=$SECONDS
+          python -m pytest "${ids[@]}" -o addopts="-q --tb=short -rs" \
+            --durations=15 \
+            --cov=pharmaml --cov-report= \
+            --junitxml="/tmp/junit-shard-${{ matrix.shard }}.xml"
+          echo "shard ${{ matrix.shard }} wall time: $(( SECONDS - start_seconds )) s"
+
+      - name: Keep the coverage data and the junit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shard-${{ matrix.shard }}-reports
+          path: |
+            /tmp/coverage-data/
+            /tmp/junit-shard-${{ matrix.shard }}.xml
+          if-no-files-found: ignore
 
   heavy-lanes:
     name: Heavy lanes (torch + Qt)
@@ -156,4 +182,48 @@ jobs:
           tests/test_phase6_readiness.py
           tests/test_stress_performance.py
           tests/test_windows_pipeline.py
-          -o addopts="-q --tb=short"
+          -o addopts="-q --tb=short -rs"
+
+  coverage:
+    name: Coverage and shard timings
+    needs: full-suite
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install the coverage tool
+        run: python -m pip install coverage==7.13.1
+
+      - name: Download every shard's data
+        uses: actions/download-artifact@v5
+        with:
+          pattern: shard-*-reports
+          path: /tmp/shard-reports
+          merge-multiple: true
+
+      - name: Combine and report the package-wide coverage
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/combined
+          cp /tmp/shard-reports/.coverage.* /tmp/combined/ 2>/dev/null || true
+          if [ -z "$(ls -A /tmp/combined)" ]; then
+            echo "no coverage data was produced; nothing to combine" >&2
+            exit 1
+          fi
+          export COVERAGE_FILE=/tmp/combined/.coverage
+          python -m coverage combine /tmp/combined
+          python -m coverage report --skip-covered --skip-empty
+          python -m coverage xml -o /tmp/coverage.xml
+
+      - name: Keep the combined report
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-xml
+          path: /tmp/coverage.xml
+          if-no-files-found: ignore

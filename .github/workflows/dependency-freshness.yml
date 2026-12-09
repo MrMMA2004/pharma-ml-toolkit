@@ -1,0 +1,61 @@
+name: Dependency freshness
+
+# The pins in requirements.txt and the Windows installer file are a tested
+# snapshot, not the newest release of each package. That is deliberate, but
+# it lets the snapshot fall far behind: FastAPI 0.128 sat against 0.166, and
+# the OpenAPI schema already differed. This monthly lane answers one
+# question with evidence: does the API suite still pass if each range in
+# pyproject.toml resolves to its newest release?
+#
+# It changes no file. A red run means "a newer release breaks the API
+# suite"; the fix is a deliberate pin bump, not an automatic update.
+
+on:
+  schedule:
+    - cron: "0 4 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependency-freshness-${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  newest-allowed:
+    name: API suite on the newest allowed versions
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: pharma-ml-toolkit
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install the newest versions the ranges allow
+        run: |
+          python -m pip install --upgrade pip
+          # no -c requirements.txt here, on purpose: the point is to leave
+          # the pins and see what the ranges resolve to today.
+          python -m pip install -e ".[api,dev,chem,explain,reports]"
+          python -m pip install selfies meeko gemmi MDAnalysis
+
+      - name: Report what resolved
+        run: python -m pip list --format=columns | head -60
+
+      - name: The pinned installer set must still resolve
+        run: |
+          python -m pip install --dry-run -r packaging/windows/installer-requirements.txt
+
+      - name: Run the API suite without pins
+        run: >-
+          python -m pytest tests/api -o addopts="-q --tb=short -rs"
+
+      - name: Report the repository size
+        run: python tools/repo_size_report.py --top 10

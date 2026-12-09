@@ -129,10 +129,11 @@ Each automated check runs in [GitHub Actions](https://github.com/MrMMA2004/pharm
 
 | When | What runs |
 | :--- | :--- |
-| Every push and pull request ([`ci.yml`](.github/workflows/ci.yml)) | Lint and type check of the Python package; the focused core tests on Python 3.10, 3.11 and 3.12; the API suite against a real local server, with a runtime probe that must answer without server errors; the Studio frontend build and component tests; chemistry and docking, generative scoring, MD Studio, and scikit-learn compatibility lanes; the GitHub page and citation metadata check |
+| Every push and pull request ([`ci.yml`](.github/workflows/ci.yml)) | Lint and type check of the Python package; the focused core tests on Python 3.10, 3.11 and 3.12; the API suite against a real local server, with a runtime probe that must answer without server errors; the Studio frontend build, component tests, and a Chromium smoke test of the built interface; chemistry and docking, generative scoring, MD Studio, and scikit-learn compatibility lanes; the GitHub page and citation metadata check |
 | Windows runners ([`windows-release.yml`](.github/workflows/windows-release.yml), [`windows-install-smoke.yml`](.github/workflows/windows-install-smoke.yml), [`uninstaller-matrix.yml`](.github/workflows/uninstaller-matrix.yml), and the `windows-engine-*` jobs in [`ci.yml`](.github/workflows/ci.yml)) | Build, installer smoke, uninstaller and bundled-engine checks for the Windows application |
 | Security and packaging scans ([`security-scan.yml`](.github/workflows/security-scan.yml), [`penetration-test.yml`](.github/workflows/penetration-test.yml)) | Dependency, static and API-route security checks, and the packaging audit |
-| Every night ([`nightly.yml`](.github/workflows/nightly.yml)) | The full Python suite, split across shards, against the same pinned dependency stack the Windows installer ships; the torch and Qt lanes run in one separate job so those large wheels are installed once |
+| Every night ([`nightly.yml`](.github/workflows/nightly.yml)) | The full Python suite, split across shards, against the same pinned dependency stack the Windows installer ships; the torch and Qt lanes run in one separate job so those large wheels are installed once. The run prints every skip reason, records the slowest tests, and reports one combined coverage number for the whole package |
+| Monthly ([`dependency-freshness.yml`](.github/workflows/dependency-freshness.yml)) | The API suite against the newest release each declared range allows, so a newer package that breaks it is seen before a user finds it. This lane changes no file |
 
 Some checks need optional packages, a compatible engine, a Windows runner or browser libraries. When a check cannot run in a given environment, the workflow says so by skipping or failing that lane; a skip is not a pass. The separate clean-machine offline install and upgrade check is still **not recorded** (see [Version and release evidence](#version-and-release-evidence)), and installer signing remains certificate-gated.
 
@@ -147,7 +148,9 @@ To run the same checks locally, see the [contribution guide](CONTRIBUTING.md) an
 | [API and module index](pharma-ml-toolkit/docs/INDEX.md) | Public Python modules and symbols |
 | [Example notebooks and scripts](pharma-ml-toolkit/examples/) | Reproducible starting points using bundled data |
 | [Frontend development notes](pharma-ml-toolkit/frontend/README.md) | React/Tauri Studio frontend architecture and commands |
-| [Contribution guide](CONTRIBUTING.md) | Development, tests, accessibility, and pull requests |
+| [Which part to change](docs/WHICH_PART_TO_CHANGE.md) | Pick the right surface before reading code |
+| [Clean-machine install checklist](pharma-ml-toolkit/docs/QA/CLEAN_MACHINE_INSTALL_CHECKLIST.md) | The steps and the record for the unrecorded offline install check |
+| [Contribution guide](CONTRIBUTING.md) | Development, local CI mirror, tests, accessibility, and pull requests |
 | [Changelog](pharma-ml-toolkit/CHANGELOG.md) | Version history and recorded verification evidence |
 
 ## Repository map
