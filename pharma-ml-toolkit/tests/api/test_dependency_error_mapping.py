@@ -10,6 +10,8 @@ now maps ``DependencyError`` to 422 with its pip hint.
 
 from __future__ import annotations
 
+import time
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -85,3 +87,35 @@ def test_missing_torch_is_the_pip_hinted_422(
 
     assert r.status_code == 422, r.text
     assert r.json() == {"detail": TORCH_HINT}
+
+
+@pytest.mark.parametrize(
+    ("module", "builder", "path", "extra"),
+    SYNC_TRAINING_LANES,
+    ids=[lane[2].rsplit("/", 1)[-1] for lane in SYNC_TRAINING_LANES],
+)
+def test_missing_torch_in_job_mode_names_the_wheel(
+    client, dataset_id, monkeypatch, module, builder, path, extra
+) -> None:
+    """The UI trains in job mode; the failed job must carry the hint."""
+    monkeypatch.setattr(module, builder, _absent_torch)
+
+    r = client.post(
+        path,
+        json={"dataset_id": dataset_id, "mode": "job", **extra},
+        headers=auth_headers(),
+    )
+    assert r.status_code == 200, r.text
+
+    job_id = r.json()["job"]["job_id"]
+    view = {}
+    for _ in range(100):
+        view = client.get(
+            f"/api/v1/jobs/{job_id}", headers=auth_headers()
+        ).json()
+        if view["state"] in ("COMPLETED", "FAILED", "CANCELLED"):
+            break
+        time.sleep(0.05)
+
+    assert view["state"] == "FAILED"
+    assert TORCH_HINT in view["error"]

@@ -43,7 +43,9 @@ from fastapi.testclient import TestClient
 from rdkit import Chem, RDLogger
 
 from pharmaml.api import create_app
+from pharmaml.api.routes import generative
 from pharmaml.chem.selfies_codec import (
+    SelfiesBatchConversion,
     selfies_to_smiles,
     selfies_tokens,
     semantic_robust_alphabet,
@@ -165,8 +167,22 @@ def test_selfies_prior_train_carries_the_encode_accounting(client: TestClient) -
     assert prior["n_train_smiles"] == len(PRIOR_CORPUS)
 
 
-def test_mostly_unencodable_corpus_is_a_client_error(client: TestClient) -> None:
-    """The 5-encodable minimum enforced on the ENCODED set."""
+def test_mostly_unencodable_corpus_is_a_client_error(
+    client: TestClient, monkeypatch
+) -> None:
+    """The 5-encodable minimum enforced on the ENCODED set.
+
+    The encode result is stubbed, so the gate is pinned with or without
+    the optional ``selfies`` wheel (the codec itself is tested below).
+    """
+    monkeypatch.setattr(
+        generative,
+        "batch_smiles_to_selfies",
+        lambda corpus: SelfiesBatchConversion(
+            ["[C][C][O]", "[C][C][N]", "[C][c][c][c][c][c][1]", None, None],
+            [(3, "not-a-smiles", "unparsable"), (4, "###", "unparsable")],
+        ),
+    )
     response = client.post(
         "/api/v1/generative/rnn/train",
         headers=auth_headers(),
