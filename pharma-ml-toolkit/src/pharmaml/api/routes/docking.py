@@ -61,7 +61,6 @@ from typing import Any, Literal
 import pandas as pd
 from fastapi import APIRouter, Form, HTTPException, Request, UploadFile
 from pydantic import BaseModel, Field, field_validator
-from rdkit import Chem
 
 from pharmaml.docking.contacts import (
     INTERACTION_CLASSES,
@@ -602,6 +601,25 @@ async def _read_structure_upload(
     return data, name, suffix
 
 
+def _require_chem():
+    """Import and return RDKit's ``Chem`` module, or raise the honest 422.
+
+    This module used to import RDKit at the top, so a host without the
+    optional ``chem`` extra could not start the API server at all: the
+    import failure killed ``pharmaml.api`` before the app existed. Every
+    other chem surface imports RDKit inside its function and answers a
+    typed :class:`DependencyError` (mapped to 422). This does the same.
+    """
+    try:
+        from rdkit import Chem
+    except ImportError as exc:
+        raise DependencyError(
+            "RDKit is required for structure parsing and pose RMSD. "
+            "From the toolkit package root, run:  python -m pip install -e '.[chem]'"
+        ) from exc
+    return Chem
+
+
 def _parse_ligand_structure(
     text: str, suffix: str
 ) -> tuple[list[str], list[str], list[dict[str, Any]]]:
@@ -620,6 +638,7 @@ def _parse_ligand_structure(
     molecule that failed to parse — part23 §2.1's reject accounting,
     never a silent drop.
     """
+    Chem = _require_chem()
     smiles: list[str] = []
     names: list[str] = []
     rejected: list[dict[str, Any]] = []
@@ -963,6 +982,7 @@ def pose_rmsd(req: PoseRmsdRequest, request: Request) -> dict:
         req._validate()
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+    Chem = _require_chem()
     mol = Chem.MolFromSmiles(req.smiles)
     if mol is None:
         raise HTTPException(
