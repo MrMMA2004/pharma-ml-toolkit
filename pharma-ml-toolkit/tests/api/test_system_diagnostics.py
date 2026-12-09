@@ -281,8 +281,17 @@ class TestDiagnosticsSurface:
         self, durable_client
     ):
         _seed_failed_job(durable_client)
-        body = _diagnostics(durable_client).json()
-        recovery = body["recovery"]
+        # The FAILED state flips in memory before its SQLite row lands
+        # (JobManager._run persists outside the state lock), so a read
+        # taken the instant the state changes can miss the durable row.
+        # Poll the durable answer instead of racing the write -- this
+        # was the order-dependent failure in the full tests/api run.
+        deadline = time.time() + 15
+        while time.time() < deadline:
+            recovery = _diagnostics(durable_client).json()["recovery"]
+            if recovery["persisted_by_state"].get("FAILED", 0) >= 1:
+                break
+            time.sleep(0.05)
         assert "sqlite" in recovery["source"]
         assert recovery["persisted_by_state"].get("FAILED", 0) >= 1
         assert recovery["in_session_by_state"].get("FAILED", 0) >= 1

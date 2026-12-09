@@ -550,6 +550,19 @@ def sample(req: SampleRequest, request: Request) -> dict:
     record = request.app.state.prior_store.get(req.prior_id)
     if record is None:
         raise HTTPException(status_code=404, detail="Unknown prior_id.")
+    # The registry also holds the feature-space priors (GAN / diffusion),
+    # whose samplers take ``n`` + ``seed`` only and return numeric rows.
+    # Calling them here raised TypeError -> a bare 500.
+    if not isinstance(record.model, SmilesRnn):
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"prior {req.prior_id} is a feature-space prior; the token "
+                "sampler needs a SMILES RNN prior (sample feature priors "
+                "through POST /api/v1/generative/gan/sample or "
+                "/api/v1/generative/diffusion/sample)"
+            ),
+        )
     raw_samples = record.model.sample(
         req.n,
         temperature=req.temperature,

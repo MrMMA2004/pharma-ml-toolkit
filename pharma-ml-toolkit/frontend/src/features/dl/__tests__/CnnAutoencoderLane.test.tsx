@@ -2,7 +2,14 @@ import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { ApiError } from "@/services/api/client";
+
 import { gotoStage, renderAtStage } from "./dlStageNav";
+
+/** The backend's absent-wheel answer for the torch lanes (422). */
+const TORCH_HINT =
+  "deep learning models require torch \u2014 from the toolkit package root run: " +
+  "python -m pip install -e '.[deep]' (No module named 'torch')";
 
 /**
  * part18 §5.2 / §5.5 / §5.4 — the Deep Learning workspace's new
@@ -411,6 +418,27 @@ describe("the tabular autoencoder lane", () => {
     // the AE card's own hint (scoped to the card text, not the page-wide
     // dataset hints of the other lanes)
     expect(screen.getAllByText(/select a dataset above/i).length).toBeGreaterThan(0);
+  });
+
+  it("shows the absent-torch hint verbatim when the lane answers 422", async () => {
+    const user = userEvent.setup();
+    dlMocks.autoencoderTrain.mockRejectedValue(
+      new ApiError(422, { detail: TORCH_HINT }),
+    );
+    await renderAtStage("Select Dataset");
+    const nameCell = await screen.findByText("demo");
+    await user.click(nameCell.closest("tr") as HTMLElement);
+    await waitFor(() => {
+      expect(datasetsMocks.view).toHaveBeenCalledWith("ds-1");
+    });
+    await gotoStage("Tabular autoencoder \u2014 the representation lane");
+    const trainButton = await screen.findByRole("button", {
+      name: "Train the autoencoder",
+    });
+    await waitFor(() => expect(trainButton).toBeEnabled());
+    await user.click(trainButton);
+    // the real ApiError -> describeError -> banner path, not a mock of it
+    expect(await screen.findByText(TORCH_HINT)).toBeVisible();
   });
 
   it("trains over the SELECTED dataset and encodes it", async () => {

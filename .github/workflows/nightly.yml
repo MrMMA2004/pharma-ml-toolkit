@@ -1,0 +1,81 @@
+name: Nightly
+
+# CI's push lanes run a focused selection (the python job's list, the API
+# suite, the chemistry and Studio lanes).  This workflow runs the WHOLE
+# Python suite once a day against the pinned distribution stack -- the
+# same set the Windows installer ships -- so a dependency or ordering
+# defect that only appears in a fresh, fully-installed environment cannot
+# stay hidden for weeks.
+
+on:
+  schedule:
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  full-suite:
+    name: Full suite (shard ${{ matrix.shard }}/4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    env:
+      QT_QPA_PLATFORM: offscreen
+      PYQTGRAPH_QT_LIB: PySide6
+    defaults:
+      run:
+        working-directory: pharma-ml-toolkit
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            pharma-ml-toolkit/pyproject.toml
+            pharma-ml-toolkit/requirements.txt
+            pharma-ml-toolkit/packaging/windows/installer-requirements.txt
+
+      - name: Install the pinned distribution stack
+        run: |
+          python -m pip install --upgrade pip
+          # torch's +cpu tag resolves only from PyTorch's CPU index (the
+          # installer file's own header note); its small dependencies
+          # come from PyPI.
+          python -m pip install filelock sympy networkx jinja2 fsspec
+          python -m pip install --no-deps \
+            --index-url https://download.pytorch.org/whl/cpu torch==2.14.1+cpu
+          # the full distribution set (core + every optional group the
+          # Studio's workspaces exercise).  shap is NOT listed there: its
+          # metadata asks numpy>=2, so the installer note installs it
+          # with --no-deps alongside its pinned companions.
+          python -m pip install -r packaging/windows/installer-requirements.txt
+          python -m pip install --no-deps shap==0.54.1
+          python -m pip install --no-deps -e .
+          python -m pip install pytest==9.0.2
+
+      - name: Collect the suite
+        run: python -m pytest tests --collect-only -q > /tmp/collected.txt
+
+      - name: Run this shard
+        run: |
+          set -euo pipefail
+          grep '::' /tmp/collected.txt > /tmp/nodeids.txt
+          total=$(wc -l < /tmp/nodeids.txt)
+          start=$(( ( "${{ matrix.shard }}" - 1 ) * total / 4 + 1 ))
+          end=$(( "${{ matrix.shard }}" * total / 4 ))
+          sed -n "${start},${end}p" /tmp/nodeids.txt > /tmp/shard.txt
+          echo "shard ${{ matrix.shard }}: $(wc -l < /tmp/shard.txt) of $total tests"
+          mapfile -t ids < /tmp/shard.txt
+          python -m pytest "${ids[@]}" -o addopts="-q --tb=short"

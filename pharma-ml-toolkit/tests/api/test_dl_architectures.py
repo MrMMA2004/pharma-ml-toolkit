@@ -452,6 +452,28 @@ class TestGanLane:
         }
         assert "not molecules" in payload["note"]
 
+    def test_the_rnn_sampler_refuses_a_feature_prior(
+        self, client, dataset_id
+    ) -> None:
+        """The token sampler serves RNN priors only (was a 500)."""
+        r = client.post(
+            "/api/v1/generative/gan/train",
+            json={
+                "dataset_id": dataset_id, "latent_dim": 8,
+                "hidden_layers": [16], "epochs": 2, "mode": "sync",
+            },
+            headers=auth_headers(),
+        )
+        assert r.status_code == 200, r.text
+        prior_id = r.json()["prior"]["prior_id"]
+        r = client.post(
+            "/api/v1/generative/rnn/sample",
+            json={"prior_id": prior_id, "n": 4},
+            headers=auth_headers(),
+        )
+        assert r.status_code == 422
+        assert "/api/v1/generative/gan/sample" in r.json()["detail"]
+
     def test_sample_needs_a_feature_gan(self, client) -> None:
         r = client.post(
             "/api/v1/generative/gan/sample",
