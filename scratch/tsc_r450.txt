@@ -1,0 +1,5 @@
+
+> pharmaml-studio-frontend@1.2.296 typecheck
+> tsc --noEmit
+
+tsc_exit=0
