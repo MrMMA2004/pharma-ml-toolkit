@@ -38,9 +38,9 @@ Tauri host will launch it:
   documented library/test default the shipped host never takes
   (:func:`pharmaml.api.server.serve` always passes the platform
   user-data directory);
-* the backend's typed client-input errors (``DataValidationError``/
-  ``ModelError``) map to 422 responses so a bad target column or an
-  unknown registry model is answered honestly instead of a 500.
+* the backend's typed errors (``DataValidationError``, ``ModelError``,
+  ``DependencyError`` for an absent optional wheel such as torch) map
+  to 422 responses with the error text, never a bare 500.
 
 Run it with :func:`pharmaml.api.server.serve` — loopback-bound,
 port-0 (no hardcoded port, no check-then-bind race), structured
@@ -57,7 +57,11 @@ from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from pharmaml.exceptions import DataValidationError, ModelError
+from pharmaml.exceptions import (
+    DataValidationError,
+    DependencyError,
+    ModelError,
+)
 
 _logger = logging.getLogger(__name__)
 
@@ -256,11 +260,15 @@ def create_app(
                 _logger.debug("job-history prune failed at shutdown",
                               exc_info=True)
 
-    def _client_error(request: Request, exc: Exception) -> JSONResponse:
-        # a typed client-input error from the backend → an honest 422
+    def _typed_error(request: Request, exc: Exception) -> JSONResponse:
+        # a typed backend error → an honest 422 carrying its message
         return JSONResponse(status_code=422, content={"detail": str(exc)})
 
-    app.add_exception_handler(DataValidationError, _client_error)
-    app.add_exception_handler(ModelError, _client_error)
+    app.add_exception_handler(DataValidationError, _typed_error)
+    app.add_exception_handler(ModelError, _typed_error)
+    # part28 (the runtime probe) — a route that does not catch the
+    # absent-wheel error (the three sync torch lanes did not) still gets
+    # the same 422 its siblings give, never a bare 500.
+    app.add_exception_handler(DependencyError, _typed_error)
 
     return app
