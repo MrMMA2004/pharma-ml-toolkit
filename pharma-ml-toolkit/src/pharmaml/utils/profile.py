@@ -304,7 +304,11 @@ def profile_frame(
     if include_correlations and frame.shape[1] > 1:
         corr = _correlation_matrix(frame, types)
         report["correlations"] = corr
-        above = (corr.abs() >= THRESHOLDS["correlation_threshold"]).to_numpy()
+        # copy=True: pandas returns a READ-ONLY view from to_numpy() for a
+        # single-dtype frame, and np.fill_diagonal writes into the array.
+        above = (corr.abs() >= THRESHOLDS["correlation_threshold"]).to_numpy(
+            copy=True
+        )
         np.fill_diagonal(above, False)
         for i, a in enumerate(corr.index):
             partners = [corr.columns[j] for j in np.where(above[i])[0]]

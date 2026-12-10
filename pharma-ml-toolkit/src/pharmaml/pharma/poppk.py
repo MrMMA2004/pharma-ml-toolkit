@@ -43,7 +43,7 @@ carries doctests pinning the portfolio's own arithmetic.
 Examples
 --------
 >>> from pharmaml.pharma.poppk import eta_shrinkage, condition_number
->>> round(float(eta_shrinkage([[0.1], [-0.1]] * 5, [0.2])), 3)   # SD(eta)=0.105
+>>> round(float(eta_shrinkage([[0.1], [-0.1]] * 5, [0.2])[0]), 3)   # SD(eta)=0.105
 0.473
 >>> round(condition_number([[2.0, 0.0], [0.0, 0.5]]), 3)
 2.0

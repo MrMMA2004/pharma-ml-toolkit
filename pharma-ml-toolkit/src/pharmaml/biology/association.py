@@ -119,7 +119,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from pharmaml.exceptions import DataValidationError
+from pharmaml.exceptions import DataValidationError, DependencyError
 from pharmaml.logger import get_logger
 
 _LOG = get_logger(__name__)
@@ -345,6 +345,32 @@ def _design_and_test(
     return f_stat, feature_p, tissue_p, msi_p
 
 
+def _adjust_pvalues(pvalues: np.ndarray, method: str) -> np.ndarray:
+    """Return multiple-testing adjusted p-values for ``method``.
+
+    ``fdr_bh`` / ``fdr_by`` ride scipy's own implementation (>= 1.11), so
+    the default correction needs no extra wheel.  The other statsmodels
+    method names stay reachable through the optional ``statsmodels``
+    extra, with the typed error when that wheel is absent.
+    """
+    from scipy.stats import false_discovery_control
+
+    values = np.asarray(pvalues, dtype=float)
+    if method == "fdr_bh":
+        return false_discovery_control(values, method="bh")
+    if method == "fdr_by":
+        return false_discovery_control(values, method="by")
+    try:
+        from statsmodels.stats.multitest import multipletests
+    except ImportError as exc:
+        raise DependencyError(
+            f"correction={method!r} needs statsmodels. Use 'fdr_bh', 'fdr_by' "
+            "or 'qvalue', or install the extra: "
+            "python -m pip install -e '.[statsmodels]'"
+        ) from exc
+    return np.asarray(multipletests(values, method=method)[1], dtype=float)
+
+
 def gdsc_anova(
     ic50: pd.DataFrame,
     features: pd.DataFrame,
@@ -381,7 +407,6 @@ def gdsc_anova(
     a PERCENT (gdsctools' convention).
     """
     from scipy.stats import ttest_ind
-    from statsmodels.stats.multitest import multipletests
 
     if not isinstance(ic50, pd.DataFrame) or ic50.shape[1] < 1:
         raise DataValidationError("ic50 must be a DataFrame of drugs (columns)")
@@ -476,9 +501,7 @@ def gdsc_anova(
     if correction == "qvalue":
         fdr = qvalue(frame["ANOVA_FEATURE_pval"].to_numpy())
     else:
-        fdr = multipletests(
-            frame["ANOVA_FEATURE_pval"].to_numpy(), method=correction
-        )[1]
+        fdr = _adjust_pvalues(frame["ANOVA_FEATURE_pval"].to_numpy(), correction)
     frame["ANOVA_FEATURE_FDR"] = np.asarray(fdr) * 100.0  # percent
     frame = frame.sort_values("ANOVA_FEATURE_pval").reset_index(drop=True)
     frame.insert(0, "ASSOC_ID", np.arange(1, len(frame) + 1))
@@ -583,7 +606,6 @@ def pattern_search(
     'r0'
     """
     from scipy.stats import pearsonr
-    from statsmodels.stats.multitest import multipletests
 
     if not isinstance(matrix, pd.DataFrame) or matrix.shape[0] < 2:
         raise DataValidationError("matrix must be a DataFrame with >= 2 rows")
@@ -609,9 +631,9 @@ def pattern_search(
     valid_mask = table["p_value"].notna()
     table["fdr"] = np.nan
     if valid_mask.any():
-        table.loc[valid_mask, "fdr"] = multipletests(
-            table.loc[valid_mask, "p_value"].to_numpy(), method="fdr_bh"
-        )[1]
+        table.loc[valid_mask, "fdr"] = _adjust_pvalues(
+            table.loc[valid_mask, "p_value"].to_numpy(), "fdr_bh"
+        )
     return table.sort_values("p_value", na_position="last").reset_index(drop=True)
 
 
