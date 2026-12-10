@@ -55,6 +55,12 @@ def _route_module(name: str) -> str:
     return _read(API / "routes" / name)
 
 
+def _use_case_module(name: str) -> str:
+    """R462 — the application layer's owning module (the route keeps
+    the facades; the implementation blocks moved there)."""
+    return _read(ROOT / "src" / "pharmaml" / "application" / name)
+
+
 def _api_prefix() -> str:
     src = _route_module("__init__.py")
     match = re.search(r'api_router\s*=\s*APIRouter\(prefix="(/api/v[0-9]+)"', src)
@@ -176,14 +182,22 @@ def test_dl_train_request_fields_mirror_the_backend() -> None:
 
 
 def test_network_catalog_fields_mirror_the_backend() -> None:
-    """The client's catalog entry keys are exactly _network_catalog's
-    own output dict — the live signature defaults, never re-declared."""
+    """The client's catalog entry keys are exactly network_catalog's
+    own output dict — the live signature defaults, never re-declared.
+
+    R462: the catalog projection moved to
+    ``pharmaml.application.deep_learning`` (the owning module); the
+    route keeps the identity-pinned alias — the pin reads the owner
+    and asserts the route still re-exports it (the r460
+    collision-truing class, both surfaces covered).
+    """
     client = _read(SERVICES / "dl" / "client.ts")
     route_src = _route_module("dl.py")
+    use_case_src = _use_case_module("deep_learning.py")
     block = re.search(
-        r"out\.append\(\s*\{(.*?)\}\s*\)", route_src, re.DOTALL
+        r"out\.append\(\s*\{(.*?)\}\s*\)", use_case_src, re.DOTALL
     )
-    assert block is not None, "the _network_catalog append block vanished"
+    assert block is not None, "the network_catalog append block vanished"
     emitted = set(re.findall(r'"([a-z_]+)":', block.group(1)))
     assert emitted == {
         "network", "class", "module", "task", "engine", "defaults",
@@ -199,9 +213,14 @@ def test_network_catalog_fields_mirror_the_backend() -> None:
         assert re.search(pattern, client) is not None, (
             f"the catalog parser dropped the '{key}' key the route emits"
         )
-    # the hyperparameter vocabulary mirror is the route's own spec
-    spec = re.search(r"_HYPERPARAM_SPEC\s*=\s*\{(.*?)\}", route_src, re.DOTALL)
-    assert spec is not None, "the _HYPERPARAM_SPEC block vanished"
+    # the route still re-exports the owning module's catalog (R462)
+    assert "_network_catalog = network_catalog" in route_src, (
+        "the route lost the network_catalog facade alias"
+    )
+    # the hyperparameter vocabulary mirror is the use-case module's
+    # own spec
+    spec = re.search(r"HYPERPARAM_SPEC\s*=\s*\{(.*?)\}", use_case_src, re.DOTALL)
+    assert spec is not None, "the HYPERPARAM_SPEC block vanished"
     backend_keys = set(
         re.findall(r'"(\w+)":\s*(?:list|int|float|str|bool)', spec.group(1))
     )
@@ -235,14 +254,19 @@ def test_network_catalog_fields_mirror_the_backend() -> None:
 
 def test_training_metrics_fields_mirror_the_backend() -> None:
     """The Monitor stage's telemetry parser keys are exactly the
-    metrics dict _training_progress_hook publishes per epoch."""
+    metrics dict training_progress_hook publishes per epoch.
+
+    R462: the hook moved to the owning application module; the route
+    keeps the identity-pinned alias (both surfaces covered).
+    """
     client = _read(SERVICES / "dl" / "client.ts")
     route_src = _route_module("dl.py")
+    use_case_src = _use_case_module("deep_learning.py")
     block = re.search(
-        r"def _training_progress_hook.*?metrics\s*=\s*\{(.*?)\}",
-        route_src, re.DOTALL,
+        r"def training_progress_hook.*?metrics\s*=\s*\{(.*?)\}",
+        use_case_src, re.DOTALL,
     )
-    assert block is not None, "the _training_progress_hook metrics dict vanished"
+    assert block is not None, "the training_progress_hook metrics dict vanished"
     emitted = set(re.findall(r'"([a-z_]+)":', block.group(1)))
     assert emitted == {
         "epoch", "epochs", "train_loss", "val_loss", "best_val", "stale",
@@ -252,6 +276,10 @@ def test_training_metrics_fields_mirror_the_backend() -> None:
         assert re.search(pattern, client) is not None, (
             f"parseTrainingMetricsPayload dropped the '{key}' telemetry key"
         )
+    # the route still re-exports the owning module's hook (R462)
+    assert "_training_progress_hook = training_progress_hook" in route_src, (
+        "the route lost the training_progress_hook facade alias"
+    )
     # the vocabulary rides the drift-guarded event bus
     events = _read(SERVICES / "websocket" / "events.ts")
     assert '"training.metrics"' in events and '"training.progress"' in events, (

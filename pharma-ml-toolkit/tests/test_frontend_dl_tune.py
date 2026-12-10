@@ -43,6 +43,9 @@ VITEST_CLIENT = (
     / "dl-tune.test.ts"
 )
 ROUTE = REPO / "src" / "pharmaml" / "api" / "routes" / "dl.py"
+USE_CASE = (
+    REPO / "src" / "pharmaml" / "application" / "deep_learning.py"
+)
 ROADMAP = REPO / "docs" / "QA" / "WORKFLOW_ENHANCEMENT_ROADMAP.md"
 
 
@@ -58,32 +61,54 @@ def _route() -> str:
     return ROUTE.read_text(encoding="utf-8")
 
 
+def _use_case() -> str:
+    """R462 — the owning application module (the search body moved
+    there; the route keeps the facade)."""
+    return USE_CASE.read_text(encoding="utf-8")
+
+
 def test_the_route_serves_the_search_lane_over_the_real_engine() -> None:
-    """tune/search/n_trials/sampler/seed ride DLTrainRequest."""
+    """tune/search/n_trials/sampler/seed ride DLTrainRequest.
+
+    R462: the search body moved to
+    ``pharmaml.application.deep_learning`` (the owning module); the
+    route keeps the facade + the up-front validation — the engine
+    pins read the owner, the DTO/validation pins read the route (the
+    r460 collision-truing class, both surfaces covered).
+    """
     src = _route()
+    engine = _use_case()
     for field in ("tune: bool", "search: dict[str, dict[str, Any]] | None",
                   "n_trials: int", "sampler: Literal[\"tpe\", \"random\"]",
                   "seed: int"):
         assert field in src, (
             f"the DLTrainRequest lost its search field {field!r}"
         )
-    # the REAL engine (never a bespoke sampler)
+    # the REAL engine (never a bespoke sampler) — the owning module
+    # imports and rides HPOStudy
     assert "from pharmaml.ml.hpo import" in src, (
-        "the route stopped importing the in-house HPO engine"
+        "the route stopped importing the in-house HPO vocabulary"
     )
-    assert "study = HPOStudy(" in src, (
-        "the search body stopped riding HPOStudy"
+    assert "from pharmaml.ml.hpo import" in engine, (
+        "the owning module stopped importing the in-house HPO engine"
+    )
+    assert "study = HPOStudy(" in engine, (
+        "the search use case stopped riding HPOStudy"
     )
     # cancellation between trials (the population-route precedent)
-    assert "Cancelled between trials" in src, (
+    assert "Cancelled between trials" in engine, (
         "the between-trials cancellation clause was lost"
     )
     # the objective: fit on the train side, score on the val side,
     # negated (the optuna rule the engine documents)
-    assert "estimator.score(X_val, y_val)" in src
-    assert "return -float(estimator.score(X_val, y_val))" in src
+    assert "estimator.score(X_val, y_val)" in engine
+    assert "return -float(estimator.score(X_val, y_val))" in engine
     # the up-front validation (a doomed search is a client error)
     assert "_build_search_space(req.search, req.network)" in src
+    # the facade surface itself
+    assert "def _dl_tune_body(" in src, (
+        "the route lost the search-lane facade"
+    )
 
 
 def test_the_client_carries_the_tune_block_and_parsers() -> None:

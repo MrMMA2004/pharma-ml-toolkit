@@ -9,6 +9,22 @@ direction).  Scientific algorithms stay in the domain engines — this
 layer only composes them.
 """
 
+from pharmaml.application.deep_learning import (
+    MIN_MPNN_ROWS,
+    MIN_TUNE_ROWS,
+    NETWORKS,
+    accepted_keys,
+    network_catalog,
+    parse_smiles_rows,
+    resolve_hyperparams,
+    train_cnn_network,
+    train_dmpnn,
+    train_gnn_network,
+    train_tabular_autoencoder,
+    train_tabular_network,
+    training_progress_hook,
+    tune_tabular_network,
+)
 from pharmaml.application.descriptors import (
     ProgressReport,
     UseCaseCancelled,
@@ -25,14 +41,28 @@ from pharmaml.application.registration import (
 )
 
 __all__ = [
+    "MIN_MPNN_ROWS",
+    "MIN_TUNE_ROWS",
+    "NETWORKS",
     "ProgressReport",
     "UseCaseCancelled",
+    "accepted_keys",
     "fingerprint_payload",
     "frame_to_payload",
     "generate_descriptors",
     "generate_fingerprints",
+    "network_catalog",
+    "parse_smiles_rows",
     "register_family_feature_frame",
     "register_feature_frame",
     "reject_accounting",
+    "resolve_hyperparams",
     "standardize_dataset",
+    "train_cnn_network",
+    "train_dmpnn",
+    "train_gnn_network",
+    "train_tabular_autoencoder",
+    "train_tabular_network",
+    "training_progress_hook",
+    "tune_tabular_network",
 ]

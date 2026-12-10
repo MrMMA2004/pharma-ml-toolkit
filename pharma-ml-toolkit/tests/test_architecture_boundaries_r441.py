@@ -34,6 +34,17 @@ runtime layer (the infrastructure extraction: ``events`` / ``jobs``
 / ``stores`` / ``persistence`` moved verbatim from ``pharmaml.api``
 into ``pharmaml.runtime`` with compatibility shims at the old
 paths — every historical name re-exported, identity-checked).
+
+**R462 adds the dl route-family migration**: the six train bodies
+(the tabular train + the DL-1 search lane + the GNN/CNN/autoencoder/
+D-MPNN train bodies) and the lane machinery they own moved verbatim
+to ``pharmaml.application.deep_learning`` — the first migration to
+NAME the runtime record types (the R461 unblocker realized), so its
+exact-graph guard pins both the domain engines AND the two runtime
+modules the use cases import.  The route keeps the compatibility
+facades (identity-pinned aliases + the six job-body facades with the
+historical signatures) and the cancellation translation is asserted
+for all six.
 """
 
 from __future__ import annotations
@@ -49,16 +60,31 @@ from fastapi.testclient import TestClient
 
 from pharmaml.api import create_app
 from pharmaml.api.routes import chemistry as chemistry_routes
+from pharmaml.api.routes import dl as dl_routes
 from pharmaml.application import (
+    MIN_MPNN_ROWS,
+    MIN_TUNE_ROWS,
+    NETWORKS,
     UseCaseCancelled,
+    accepted_keys,
     fingerprint_payload,
     frame_to_payload,
     generate_descriptors,
     generate_fingerprints,
-    reject_accounting,
+    network_catalog,
+    parse_smiles_rows,
     register_family_feature_frame,
     register_feature_frame,
+    reject_accounting,
+    resolve_hyperparams,
     standardize_dataset,
+    train_cnn_network,
+    train_dmpnn,
+    train_gnn_network,
+    train_tabular_autoencoder,
+    train_tabular_network,
+    training_progress_hook,
+    tune_tabular_network,
 )
 
 SRC = Path(__file__).resolve().parent.parent / "src" / "pharmaml"
@@ -297,6 +323,65 @@ class TestDependencyDirection:
         assert callable(standardize_dataset)
         assert callable(register_feature_frame)
         assert callable(register_family_feature_frame)
+
+    def test_the_deep_learning_use_cases_depend_only_on_the_domain_and_runtime_layers(
+        self,
+    ):
+        """R462 — the dl route-family migration's exact graph:
+        application.deep_learning → the domain engines (neural,
+        transformer, gnn, cnn, autoencoder, mpnn, hpo) + chem.molgraph
+        (the function-local SMILES parser in the honest row
+        accounting) + exceptions + its sibling application.descriptors
+        (the shared cancellation signal), AND — the R461 unblocker
+        realized — the two runtime modules whose record types the use
+        cases NAME (stores' ``TrainedModelRecord``/``json_safe``, the
+        typed events) instead of duck-typing the whole store surface
+        through the old API path."""
+        path = SRC / "application" / "deep_learning.py"
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        resolved = {
+            resolved
+            for target in _import_targets(tree, path)
+            if (resolved := _resolve(target)) is not None
+        }
+        internal = {
+            r for r in resolved
+            if not any(
+                o != r and o.startswith(r + ".") for o in resolved
+            )
+        }
+        assert internal == {
+            "pharmaml.application.descriptors",
+            "pharmaml.chem.molgraph",
+            "pharmaml.exceptions",
+            "pharmaml.ml.autoencoder",
+            "pharmaml.ml.cnn",
+            "pharmaml.ml.gnn",
+            "pharmaml.ml.hpo",
+            "pharmaml.ml.mpnn",
+            "pharmaml.ml.neural",
+            "pharmaml.ml.transformer",
+            "pharmaml.runtime.events",
+            "pharmaml.runtime.stores",
+        }, f"unexpected internal dependencies: {internal}"
+
+    def test_the_deep_learning_use_cases_are_reachable_from_the_layer(
+        self,
+    ):
+        """R462 — the six dl train use cases + the lane machinery are
+        exported from the application package's public surface."""
+        assert callable(train_tabular_network)
+        assert callable(tune_tabular_network)
+        assert callable(train_gnn_network)
+        assert callable(train_cnn_network)
+        assert callable(train_tabular_autoencoder)
+        assert callable(train_dmpnn)
+        assert callable(network_catalog)
+        assert callable(resolve_hyperparams)
+        assert callable(accepted_keys)
+        assert callable(training_progress_hook)
+        assert callable(parse_smiles_rows)
+        assert NETWORKS and MIN_TUNE_ROWS == 12 and MIN_MPNN_ROWS == 12
 
     def test_the_runtime_layer_depends_only_on_the_domain_layer(self):
         """R461 — the extracted infrastructure's exact graph, module
@@ -539,6 +624,7 @@ class TestFacadeStability:
         sites; the cancellation check fires before any store touch,
         so a ``None`` store port is safe here)."""
         import pandas as pd
+
         from pharmaml.api.jobs import CancelledJob
 
         class _Set:
@@ -570,6 +656,84 @@ class TestFacadeStability:
                 frame, "src-1", "src", "smiles", ["morgan"],
                 2, 64, False, False, 3, 1, None, None, None,
                 cancel_event=_Set(),
+            )
+
+    def test_the_dl_route_family_facades_stay_importable(self):
+        """R462 — the six train bodies that lived in the route module
+        before the migration stay callable from it (compatibility
+        facades), and the lane machinery's historical names are
+        identity-pinned to the owning application module (aliases,
+        never copies)."""
+        assert callable(dl_routes._train_body)
+        assert callable(dl_routes._dl_tune_body)
+        assert callable(dl_routes._gnn_train_body)
+        assert callable(dl_routes._cnn_train_body)
+        assert callable(dl_routes._autoencoder_train_body)
+        assert callable(dl_routes._mpnn_train_body)
+        # the lane machinery — identity-pinned aliases
+        assert dl_routes._NETWORKS is NETWORKS
+        assert dl_routes._network_catalog is network_catalog
+        assert dl_routes._resolve_hyperparams is resolve_hyperparams
+        assert dl_routes._accepted_keys is accepted_keys
+        assert dl_routes._training_progress_hook is training_progress_hook
+        assert dl_routes._parse_smiles_rows is parse_smiles_rows
+        assert dl_routes._MIN_TUNE_ROWS is MIN_TUNE_ROWS
+        assert dl_routes._MIN_MPNN_ROWS is MIN_MPNN_ROWS
+
+    def test_the_dl_route_family_cancellation_translates_to_cancelled_job(
+        self,
+    ):
+        """R462 — the six dl train facades translate the use cases'
+        ``UseCaseCancelled`` into the Job Manager's ``CancelledJob``
+        with the historical stage wording (the pre-migration bodies
+        raised ``CancelledJob`` at exactly these sites; the
+        cancellation check fires before any store touch, so a
+        ``None`` store port is safe here)."""
+        from pharmaml.api.jobs import CancelledJob
+
+        class _Set:
+            def is_set(self) -> bool:
+                return True
+
+        with pytest.raises(
+            CancelledJob, match="before the network build stage"
+        ):
+            dl_routes._train_body(
+                "ds-1", None, None, "y", "deep_mlp_regressor",
+                None, None, cancel_event=_Set(),
+            )
+        with pytest.raises(
+            CancelledJob, match="before the search stage"
+        ):
+            dl_routes._dl_tune_body(
+                "ds-1", None, None, "y", "deep_mlp_regressor",
+                None, None, 1, "tpe", 0, None,
+                cancel_event=_Set(),
+            )
+        with pytest.raises(
+            CancelledJob, match="before the graph assembly stage"
+        ):
+            dl_routes._gnn_train_body(
+                [], [], {}, None, cancel_event=_Set(),
+            )
+        with pytest.raises(
+            CancelledJob, match="before the sequence assembly stage"
+        ):
+            dl_routes._cnn_train_body(
+                None, None, {}, None, cancel_event=_Set(),
+            )
+        with pytest.raises(
+            CancelledJob, match="before the autoencoder build stage"
+        ):
+            dl_routes._autoencoder_train_body(
+                "ds-1", None, {}, None, cancel_event=_Set(),
+            )
+        with pytest.raises(
+            CancelledJob, match="before the SMILES assembly stage"
+        ):
+            dl_routes._mpnn_train_body(
+                "ds-1", "smiles", "y", [], [], {}, 0.2, 0,
+                None, cancel_event=_Set(),
             )
 
     def test_the_use_case_level_cancellation_signal_exists(self):

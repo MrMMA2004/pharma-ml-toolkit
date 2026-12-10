@@ -119,7 +119,7 @@ state.
    a relative path is caught the same as an absolute one. Fail-first
    evidence: injected violations (a `pharmaml.api.jobs` import; a
    loadable `_cycle_a ↔ _cycle_b` pair) turned 4 tests red with the
-   exact violation named; the clean tree passes 17/17.
+   exact violation named; the clean tree passes 21/21.
 
 ## Consequences
 
@@ -145,16 +145,32 @@ state.
   whole store surface). The old paths remain compatibility shims
   re-exporting every historical name — `pharmaml.api.stores`,
   `.jobs`, `.events`, `.persistence`, `.runs` — identity-checked by
-  the guard suite; the fresh measurement is 360 modules / 995
-  edges / 0 cycles / 0 forbidden-direction edges (the +6 files =
-  the runtime package `__init__` + the five shims; the +10 edges =
-  the shims' re-exports + the package surface). The round's own
-  catch, by the strengthened guard: the pre-move survey missed
-  `runs`' `ExperimentRunRecord` dependency — the exact-graph test
-  named it, the move completed honestly.
-* The **next queued migrations** (same pattern): the other route
-  families (`dl`, `docking`, `generative`, …) — now unblocked on
-  the extracted runtime.
+  the guard suite; the fresh measurement is 361 modules / 1,007
+  edges / 0 cycles / 0 forbidden-direction edges (the R462 move: the
+  +1 module = `application/deep_learning.py`, the +12 edges = its
+  exact dependency set — eight domain engines + chem.molgraph +
+  exceptions + the sibling cancellation signal + the two runtime
+  modules whose record types the use cases NAME).
+* The dl route family is MIGRATED (R462): the six train bodies (the
+  tabular train body, the DL-1 search body, the GNN/CNN/autoencoder/
+  D-MPNN train bodies) and the lane machinery they own (the NETWORKS
+  registry, the hyperparameter vocabulary, the catalog projection,
+  the per-epoch progress hook, the honest SMILES-row parse
+  accounting) moved verbatim into
+  `pharmaml/application/deep_learning.py` with the R441/R460 facade
+  pattern — the route keeps identity-pinned aliases + the six
+  job-body facades (the JobManager wiring unchanged) and translates
+  `UseCaseCancelled` into `CancelledJob`; the in-body 422 lanes
+  became the application layer's `DataValidationError` (the same
+  wire shape the app handler serves), and the use cases NAME the
+  runtime record types — the R461 unblocker's first realized
+  migration.
+* The **next queued migrations** (same pattern): the remaining
+  route families (`docking`, `generative`, …) — now unblocked on
+  the extracted runtime (the `dl` family landed in R462, the same
+  shape; its round's own catch, the r460 class again: three source
+  pin files and one behavioral patch target re-scoped to the owning
+  module).
 * The 24 duplicate route-helper names and the large-file queue are
   recorded in the committed measurement, not silently duplicated
   into the new layer.

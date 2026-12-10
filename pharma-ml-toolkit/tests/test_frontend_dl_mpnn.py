@@ -46,11 +46,20 @@ VITEST_CLIENT = (
     / "mpnn-client.test.ts"
 )
 ROUTE = REPO / "src" / "pharmaml" / "api" / "routes" / "dl.py"
+USE_CASE = (
+    REPO / "src" / "pharmaml" / "application" / "deep_learning.py"
+)
 ROADMAP = REPO / "docs" / "QA" / "WORKFLOW_ENHANCEMENT_ROADMAP.md"
 
 
 def _route() -> str:
     return ROUTE.read_text(encoding="utf-8")
+
+
+def _use_case() -> str:
+    """R462 — the owning application module (the D-MPNN train body and
+    the SMILES-row parser moved there; the route keeps the facades)."""
+    return USE_CASE.read_text(encoding="utf-8")
 
 
 def _client() -> str:
@@ -62,8 +71,16 @@ def _page() -> str:
 
 
 def test_the_route_serves_the_real_engine() -> None:
-    """The mpnn-train route over the REAL numpy DMPNN engine stays."""
+    """The mpnn-train route over the REAL numpy DMPNN engine stays.
+
+    R462: the train body and the SMILES-row parser moved to
+    ``pharmaml.application.deep_learning`` (the owning module); the
+    route keeps the routes + the pre-flight validation — the engine
+    pins read the owner, the route pins stay on the route (the r460
+    collision-truing class, both surfaces covered).
+    """
     src = _route()
+    engine = _use_case()
     assert '@router.post("/mpnn-train")' in src, (
         "the mpnn-train route was removed from routes/dl.py"
     )
@@ -73,19 +90,30 @@ def test_the_route_serves_the_real_engine() -> None:
     assert "from pharmaml.ml.mpnn import DMPNN" in src, (
         "the route stopped importing the REAL D-MPNN engine"
     )
+    # the facade surface itself
+    assert "def _mpnn_train_body(" in src, (
+        "the route lost the D-MPNN train facade"
+    )
+    assert "_parse_smiles_rows = parse_smiles_rows" in src, (
+        "the route lost the parser's facade alias"
+    )
+    # the owning module rides the REAL engine + the honest accounting
+    assert "from pharmaml.ml.mpnn import DMPNN" in engine, (
+        "the owning module stopped importing the REAL D-MPNN engine"
+    )
     # the seeded held-out carve (the roadmap's own validation step)
-    assert "val_rmse" in src
+    assert "val_rmse" in engine
     # the shipped model is the FULL-corpus refit (the tune lane's rule)
-    assert "refitting on the full corpus" in src
+    assert "refitting on the full corpus" in engine
     # the honest rejected-rows accounting
-    assert "_parse_smiles_rows" in src
-    assert "a null cell" in src
+    assert "def parse_smiles_rows(" in engine
+    assert "a null cell" in engine
     # the carve minimum pre-flighted in the ROUTE (the DL-1 rule: a
     # doomed request is a client error, never an async job failure)
     assert "never an asynchronous job failure" in src
     # the model registers as a MOLECULAR model with its own path
-    assert 'name="dmpnn_molecular_regressor"' in src
-    assert 'view["molecular_model"] = True' in src
+    assert 'name="dmpnn_molecular_regressor"' in engine
+    assert 'view["molecular_model"] = True' in engine
 
 
 def test_the_client_carries_the_operations_and_parsers() -> None:

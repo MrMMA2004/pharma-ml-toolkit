@@ -2046,6 +2046,75 @@ own terms. The release ships at the round's terminal.
 
 ---
 
+## r462 addendum — 2026-12-10 (the session-opening sandbox rollback recovered + part27 Phase 4 continues: the dl route family rides the Application layer — the R461 unblocker's first realized migration; the NO-RELEASE rule stands, the tree ships at v1.2.296)
+
+- **The session-opening rollback recovery (the deepest variant yet)**:
+  the local `.git` parked at a round-186-era platform UUID checkpoint
+  with the working tree holding the r461 end-state; PAT re-spliced via
+  the canonical `scratch/pat_recover_r433.py` (API-validated, masked,
+  600-mode + the askpass shim, never printed), the token-free remote
+  re-added, the fetch + `git reset --hard` onto the durable
+  `origin/main` `03af446d` (local HEAD a confirmed ancestor — zero
+  history loss), the venv gutted + repaired FOREGROUND (every pin
+  restored), five reaped frontend artifact files restored from HEAD,
+  the dev daemon re-armed.
+- **The migration**: the six dl train bodies (the tabular train body,
+  the DL-1 search body, the GNN/CNN/autoencoder/D-MPNN train bodies)
+  and the lane machinery they own (the NETWORKS registry, the
+  hyperparameter vocabulary, the catalog projection, the per-epoch
+  progress hook, the honest SMILES-row parse accounting) moved
+  VERBATIM into the new `pharmaml/application/deep_learning.py` with
+  the R441/R460 facade pattern — the use cases NAME the runtime record
+  types they construct (`TrainedModelRecord`/`json_safe` from
+  `pharmaml.runtime.stores`, the typed events from
+  `pharmaml.runtime.events`) — the R461 unblocker's first realized
+  migration; the route keeps identity-pinned aliases + the six
+  job-body facades (the JobManager wiring byte-unchanged,
+  `create_app` assembles 239 routes) and translates
+  `UseCaseCancelled` into `CancelledJob` with the historical stage
+  wording; the in-body 422 lanes became the application layer's
+  `DataValidationError` (the same wire shape the app handler serves).
+- **The guard suite 17 → 21**: the deep-learning exact dependency
+  graph (eight domain engines + chem.molgraph + exceptions + the
+  sibling cancellation signal + the two runtime modules), the
+  six-use-case reachability from the package surface, the
+  identity-pinned facade surface, the six-facade cancellation
+  translation.
+- **The round's own catch — the collision-truing class, four sites**:
+  three source-pin files (`test_dl_workspace`, `test_frontend_dl_tune`,
+  `test_frontend_dl_mpnn`) re-scoped to the owning module with BOTH
+  surfaces covered, plus the behavioral variant — the
+  `test_dependency_error_mapping` monkeypatch target moved with the
+  constructor call site (the autoencoder row patches the application
+  module now).
+- **The parity evidence**: the dl API battery + the contract suite
+  107 green (the OpenAPI contract byte-identical); the architecture
+  guard 21/21; ruff clean on every touched file; the committed
+  architecture measurement re-run fresh (361 modules / 1,007 edges /
+  0 cycles / 0 forbidden-direction edges); the ADR trued (the dl
+  family MIGRATED, the enforcement count 21, the queue narrowed to
+  `docking`/`generative`).
+- **The gates at the terminal**: the ten-chunk gate — a-c 130s / d-e 134s / f-g 200s / h-l 28s / m-o 150s / p 81s / t-v 53s / w-z 183s / api 861s rc=0, the q-s leg's pre-fix rc=1 superseded by the re-run whole rc=0 (the catch: the platform's newly installed `skills/writing-plans` duplicated the superpowers name at the skills/ top level — swept, the leg re-run whole);
+  the collection re-measured 10,157 / 0 errors (+4 = the guard
+  members; 9,192 over 362 test files + 965 src doctests over 228
+  files); the census walk 2,313 files / 707,904 lines (+1 =
+  deep_learning.py; −5 = the untracked in-tree residue at the r461
+  terminal, wiped by the rollback, never durable); `bun run lint` rc=0
+  run twice (before + after the pin truing); the web pins re-trued
+  measurement-last (the component pin 1,207 UNCHANGED — zero frontend
+  files touched).
+- **The ship (the same-version re-ship)**: the rebuilt zip
+  `622c4d4d` / 32,176,270 B six homes byte-identical + testzip ×6
+  (the r461 zip `8a7e743c` superseded same-version; the repo-root
+  dist-archive home recreated after the rollback wiped it).
+- **Honest limits**: the remaining route families (`docking`,
+  `generative`, …); Phases 6–17; signing BLOCKED; F-356-02 OPEN; Figma
+  BLOCKED (View seat, no exact source URL); the installed-app
+  dimensions of part26 R05/R06/R13/R22 stay NOT TESTED until a real
+  Windows machine.
+
+---
+
 ## r460 addendum — 2026-12-10 (part27 Phase 4 continues: the register-lane migrations land — standardize / frames/register / feature-frames/register ride the Application layer; the session-opening sandbox rollback recovered first; the NO-RELEASE rule stands, the tree ships at v1.2.296)
 
 - **The rollback recovery (the session opener, the r452/r453/r458 class)**:

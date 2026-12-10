@@ -16,7 +16,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from pharmaml.api import create_app
-from pharmaml.api.routes import dl, generative
+from pharmaml.api.routes import generative
+from pharmaml.application import deep_learning as deep_learning_use_cases
 from pharmaml.exceptions import DependencyError
 
 TEST_TOKEN = "test-session-token-0123456789"
@@ -27,9 +28,15 @@ TORCH_HINT = (
 )
 
 # (module, the builder the sync body constructs, path, extra fields)
+#
+# R462 (the r460 collision-truing class, behavioral variant): the dl
+# autoencoder lane's constructor call site moved with the train body to
+# ``pharmaml.application.deep_learning`` — the monkeypatch target is the
+# OWNING module now (the generative lanes still construct in their
+# route module; they keep their own rows).
 SYNC_TRAINING_LANES = [
-    (dl, "TabularAutoencoder", "/api/v1/dl/autoencoder-train",
-     {"epochs": 1}),
+    (deep_learning_use_cases, "TabularAutoencoder",
+     "/api/v1/dl/autoencoder-train", {"epochs": 1}),
     (generative, "FeatureSpaceGAN", "/api/v1/generative/gan/train",
      {"epochs": 1}),
     (generative, "FeatureSpaceDiffusion",
