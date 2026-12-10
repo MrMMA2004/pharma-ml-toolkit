@@ -74,10 +74,10 @@ import pandas as pd
 from fastapi import APIRouter, Form, HTTPException, Request, UploadFile
 from pydantic import BaseModel, Field, field_validator
 
+from pharmaml.application import docking as docking_service
 from pharmaml.application.descriptors import UseCaseCancelled
 from pharmaml.application.docking import (
     ENGINES,
-    campaign_census,
     campaigns_root,
     dock_smiles_batch,
     engine_catalog,
@@ -161,7 +161,10 @@ router = APIRouter(prefix="/docking", tags=["docking"])
 #: every existing importer (identity-pinned to the owning module).
 _engine_catalog = engine_catalog
 _parse_ligand_structure = parse_ligand_structure
-_census_view = campaign_census
+# Reached through the module: the route handler below keeps the plain name,
+# because FastAPI derives the public operationId from it and the committed
+# contract carries that id. Two bindings of one name was mypy's no-redef catch.
+_census_view = docking_service.campaign_census
 _ENGINES = ENGINES  # the system route's device block iterates this registry
 
 _MAX_RECEPTOR_TEXT = 4_000_000

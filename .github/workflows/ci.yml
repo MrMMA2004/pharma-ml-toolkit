@@ -491,6 +491,10 @@ jobs:
       # other jobs pass explicit test files, so a broken example stayed
       # green. This job has the whole stack they need (torch, shap, rdkit,
       # the report wheels), so it is the right place for the gate.
+      # Kept in this job rather than its own: the examples need torch, rdkit
+      # and shap, so a separate job would repeat this three-minute install
+      # and buy nothing.  The step still runs before the API suite, so a
+      # broken example reports first.
       - name: Run the docstring examples
         run: >-
           python -m pytest src --doctest-modules
@@ -530,6 +534,23 @@ jobs:
 
       - name: Build web console
         run: bun run build
+
+  docker-smoke:
+    name: Docker image builds and runs
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: pharma-ml-toolkit
+    steps:
+      - uses: actions/checkout@v7
+      # The Dockerfile is the path a server user takes, and no lane built it.
+      # A broken COPY, a missing build file or a broken entry point stayed
+      # invisible while the wheel lane passed.
+      - name: Build the runtime image
+        run: docker build -t pharmaml:ci .
+      - name: Run the CLI inside the image
+        run: docker run --rm pharmaml:ci --help
 
   wheel-smoke:
     name: Wheel installs cleanly

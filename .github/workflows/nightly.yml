@@ -74,6 +74,17 @@ jobs:
           # file module-skips, so the property lane never ran anywhere.
           python -m pip install pytest==9.0.2 pytest-cov==7.0.0 \
             "hypothesis>=6.100"
+          # The shards run tests/api too, and those tests need the optional
+          # wheels the CI `api` job installs. Without them 53 tests failed
+          # in the nightly while CI was green -- the lane was red for a
+          # missing install, not for a code defect. torch and Qt stay in
+          # the heavy job. setuptools<81 keeps mordred's distutils import
+          # alive on Python 3.12.
+          python -m pip install -c requirements.txt "setuptools<81" \
+            rdkit==2026.9.1 mordred==1.2.0 meeko==0.8.0 gemmi==0.7.5 \
+            selfies==2.1.1 MDAnalysis==2.11.0 \
+            matplotlib==3.10.9 seaborn==0.13.2 fpdf2==2.8.5 \
+            python-docx==1.2.0 Pillow==11.3.0
 
       - name: Collect the core suite
         run: |
@@ -95,6 +106,7 @@ jobs:
             --ignore=tests/test_phase6_readiness.py \
             --ignore=tests/test_stress_performance.py \
             --ignore=tests/test_windows_pipeline.py \
+            --ignore=tests/test_dependency_policy.py \
             > /tmp/collected.txt
 
       - name: Run this shard
@@ -104,7 +116,11 @@ jobs:
           # contain spaces or backslashes do not round-trip through the CLI
           # (pytest reports "not found" and exits 4), which is what broke
           # every previous nightly run. File-level sharding avoids that.
-          grep '::' /tmp/collected.txt | sed 's/::.*//' | sort -u > /tmp/testfiles.txt
+          # `|| true`: `set -o pipefail` would otherwise turn an empty
+          # collection into a bare exit 1 with no message, so the guard
+          # below never got to say what was wrong.
+          grep '::' /tmp/collected.txt | sed 's/::.*//' | sort -u \
+            > /tmp/testfiles.txt || true
           total=$(wc -l < /tmp/testfiles.txt)
           if [ "$total" -eq 0 ]; then
             echo "collection produced no test files; refusing to run" >&2
@@ -209,6 +225,7 @@ jobs:
           tests/test_phase6_readiness.py
           tests/test_stress_performance.py
           tests/test_windows_pipeline.py
+          tests/test_dependency_policy.py
           -o addopts="-q --tb=short -rs"
 
   coverage:

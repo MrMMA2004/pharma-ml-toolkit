@@ -12,12 +12,18 @@ re-export turns the suite red.
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
 from pharmaml.api import create_app
+
+# tools/ is a script folder, not an installed package; the drift helper lives
+# there so the workflow can run the same comparison from the command line.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
+from openapi_diff import compare
 
 TEST_TOKEN = "test-session-token-0123456789"
 CONTRACT = (
@@ -45,9 +51,13 @@ class TestContractDrift:
         app = create_app(token=TEST_TOKEN)
         live = json.loads(json.dumps(app.openapi(), sort_keys=True))
         committed = json.loads(CONTRACT.read_text())
-        assert live == committed, (
-            "contracts/openapi.json is stale: the routes changed "
-            "without re-running tools/export_openapi.py"
+        # The helper groups the difference by section and names each JSON
+        # pointer.  A bare dict comparison hid the cause: a dependency bump
+        # and a real route change produced the same wall of text.
+        matches, lines = compare(live, committed)
+        assert matches, (
+            "contracts/openapi.json is stale: re-run tools/export_openapi.py\n"
+            + "\n".join(lines)
         )
 
     def test_served_openapi_matches_the_committed_contract(self, client):
@@ -56,6 +66,32 @@ class TestContractDrift:
             "/api/openapi.json", headers=auth_headers()
         ).json()
         assert served == committed
+
+
+class TestDriftGateSelfTest:
+    """A gate that cannot fail proves nothing, so mutate the input."""
+
+    def test_a_changed_leaf_is_reported(self):
+        committed = json.loads(CONTRACT.read_text())
+        live = json.loads(CONTRACT.read_text())
+        live["info"]["title"] = "some other title"
+        matches, lines = compare(live, committed)
+        assert not matches, "a changed title was not reported"
+        assert any("/info/title" in line for line in lines), lines
+
+    def test_a_removed_route_is_reported(self):
+        live = json.loads(CONTRACT.read_text())
+        committed = json.loads(CONTRACT.read_text())
+        committed["paths"].pop("/api/v1/health")
+        matches, lines = compare(live, committed)
+        assert not matches, "a removed route was not reported"
+        assert any("/api/v1/health" in line for line in lines), lines
+
+    def test_an_identical_pair_has_no_lines(self):
+        schema = json.loads(CONTRACT.read_text())
+        matches, lines = compare(schema, schema)
+        assert matches, lines
+        assert lines == [], lines
 
 
 class TestContractShape:

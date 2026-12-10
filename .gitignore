@@ -116,3 +116,7 @@ upload/Design System.svg
 upload/PharmaML_Studio_part11_Blocker_Register.pdf
 upload/پروژه فناوری.zip
 tmp/
+
+# CI artifacts and local probes
+pharma-ml-toolkit/frontend/test-results/
+pharma-ml-toolkit/scratch/
