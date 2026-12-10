@@ -33,6 +33,10 @@ jobs:
     name: Core suite (shard ${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
     timeout-minutes: 150
+    env:
+      # pytest-cov writes one data file per shard; the `coverage` job
+      # combines them into the package-wide number.
+      COVERAGE_FILE: /tmp/coverage-data/.coverage.${{ matrix.shard }}
     strategy:
       fail-fast: false
       matrix:
@@ -64,11 +68,17 @@ jobs:
           # with --no-deps beside its pinned companions.
           python -m pip install --no-deps shap==0.54.1
           python -m pip install --no-deps -e .
-          python -m pip install pytest==9.0.2
+          # pytest-cov is not in the installer set, and the shard run
+          # passes --cov; without it pytest exits in seconds.
+          python -m pip install pytest==9.0.2 pytest-cov==7.0.0
 
       - name: Collect the core suite
         run: |
-          python -m pytest tests --collect-only -q \
+          # `-o addopts=` drops the pyproject addopts (it already carries
+          # `-q`; a second `-q` switches pytest to `-qq`, which prints one
+          # line per FILE and no node ids at all -- the shards then had
+          # nothing to run).
+          python -m pytest tests --collect-only -q -o addopts= \
             --ignore=tests/test_cli_features.py \
             --ignore=tests/test_cv_results.py \
             --ignore=tests/test_generative_gan_diffusion.py \
@@ -87,14 +97,51 @@ jobs:
       - name: Run this shard
         run: |
           set -euo pipefail
-          grep '::' /tmp/collected.txt > /tmp/nodeids.txt
-          total=$(wc -l < /tmp/nodeids.txt)
+          # Shard by TEST FILE, not by node id. Parametrised node ids that
+          # contain spaces or backslashes do not round-trip through the CLI
+          # (pytest reports "not found" and exits 4), which is what broke
+          # every previous nightly run. File-level sharding avoids that.
+          grep '::' /tmp/collected.txt | sed 's/::.*//' | sort -u > /tmp/testfiles.txt
+          total=$(wc -l < /tmp/testfiles.txt)
+          if [ "$total" -eq 0 ]; then
+            echo "collection produced no test files; refusing to run" >&2
+            exit 1
+          fi
           start=$(( ( "${{ matrix.shard }}" - 1 ) * total / 4 + 1 ))
           end=$(( "${{ matrix.shard }}" * total / 4 ))
-          sed -n "${start},${end}p" /tmp/nodeids.txt > /tmp/shard.txt
-          echo "shard ${{ matrix.shard }}: $(wc -l < /tmp/shard.txt) of $total tests"
-          mapfile -t ids < /tmp/shard.txt
-          python -m pytest "${ids[@]}" -o addopts="-q --tb=short"
+          sed -n "${start},${end}p" /tmp/testfiles.txt > /tmp/shardfiles.txt
+          echo "shard ${{ matrix.shard }}: $(wc -l < /tmp/shardfiles.txt) of $total test files"
+          # pytest-cov does not honour the COVERAGE_FILE env var; point it at
+          # an explicit config so the data lands where the upload step looks.
+          cat > /tmp/coverage.cfg <<EOF
+          [run]
+          data_file = /tmp/coverage-data/.coverage.${{ matrix.shard }}
+          EOF
+          mapfile -t files < /tmp/shardfiles.txt
+          # -rs prints every skip reason: a skip is not a pass, and this is
+          # the only lane that installs the full stack, so a hidden skip
+          # here means the full suite never ran that test.
+          # The coverage data files are combined by the `coverage` job.
+          # --durations names the slow tests, so the shard split can be
+          # rebalanced from evidence instead of guessed.
+          mkdir -p /tmp/coverage-data
+          start_seconds=$SECONDS
+          python -m pytest "${files[@]}" -o addopts="-q --tb=short -rs" \
+            --durations=15 \
+            --cov=pharmaml --cov-report= \
+            --cov-config=/tmp/coverage.cfg \
+            --junitxml="/tmp/junit-shard-${{ matrix.shard }}.xml"
+          echo "shard ${{ matrix.shard }} wall time: $(( SECONDS - start_seconds )) s"
+
+      - name: Keep the coverage data and the junit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shard-${{ matrix.shard }}-reports
+          path: |
+            /tmp/coverage-data/
+            /tmp/junit-shard-${{ matrix.shard }}.xml
+          if-no-files-found: ignore
 
   heavy-lanes:
     name: Heavy lanes (torch + Qt)
@@ -130,6 +177,7 @@ jobs:
           python -m pip install -r packaging/windows/installer-requirements.txt
           python -m pip install --no-deps shap==0.54.1
           python -m pip install --no-deps -e .
+          python -m pip install pyinstaller==6.22.3
           python -m pip install pytest==9.0.2
 
       - name: Run the heavy files
@@ -148,4 +196,140 @@ jobs:
           tests/test_phase6_readiness.py
           tests/test_stress_performance.py
           tests/test_windows_pipeline.py
+          -o addopts="-q --tb=short -rs"
+
+  coverage:
+    name: Coverage and shard timings
+    needs: full-suite
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install the coverage tool
+        run: python -m pip install coverage==7.13.1
+
+      - name: Download every shard's data
+        uses: actions/download-artifact@v5
+        with:
+          pattern: shard-*-reports
+          path: /tmp/shard-reports
+          merge-multiple: true
+
+      - name: Combine and report the package-wide coverage
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/combined
+          cp /tmp/shard-reports/.coverage.* /tmp/combined/ 2>/dev/null || true
+          if [ -z "$(ls -A /tmp/combined)" ]; then
+            echo "no coverage data was produced; nothing to combine" >&2
+            exit 1
+          fi
+          export COVERAGE_FILE=/tmp/combined/.coverage
+          python -m coverage combine /tmp/combined
+          python -m coverage report --skip-covered --skip-empty
+          python -m coverage xml -o /tmp/coverage.xml
+
+      - name: Keep the combined report
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-xml
+          path: /tmp/coverage.xml
+          if-no-files-found: ignore
+
+  rdkit-dev:
+    name: Upstream rdkit (dev)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: pharma-ml-toolkit
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install rdkit from source (best effort)
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install rdkit --pre -i https://pypi.org/simple/ || true
+          python -m pip install -r requirements.txt
+          python -m pip install --no-deps -e .
+          python -m pip install pytest==9.0.2
+      - name: Run chemistry tests
+        run: >-
+          python -m pytest tests/test_descriptors.py tests/test_docking_prep.py
+          tests/test_campaign.py -o addopts="-q --tb=short" || true
+
+  python-compat:
+    name: Python ${{ matrix.python-version }} (focused)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11"]
+    defaults:
+      run:
+        working-directory: pharma-ml-toolkit
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip install --no-deps -e .
+          python -m pip install pytest==9.0.2
+      - name: Focused tests
+        run: >-
+          python -m pytest tests/test_data_loading.py tests/test_pk.py tests/test_amr_domain.py
           -o addopts="-q --tb=short"
+
+  determinism:
+    name: Determinism check
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: pharma-ml-toolkit
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip install --no-deps -e .
+          python -m pip install pytest==9.0.2
+      - name: Run twice and compare
+        run: |
+          python -m pytest tests/test_data_loading.py tests/test_pk.py -o addopts="-q --tb=short" > /tmp/run1.txt 2>&1 || true
+          python -m pytest tests/test_data_loading.py tests/test_pk.py -o addopts="-q --tb=short" > /tmp/run2.txt 2>&1 || true
+          diff /tmp/run1.txt /tmp/run2.txt && echo "deterministic: OK"
+
+  benchmark:
+    name: Performance benchmark
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: pharma-ml-toolkit
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip install --no-deps -e .
+      - name: Run
+        run: python tools/benchmark_core.py

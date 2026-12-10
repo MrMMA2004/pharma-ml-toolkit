@@ -63,6 +63,15 @@ tqdm==4.67.1
 # reports the probe (runtime-verified at 2.11.0 on the numpy 1.26.4 stack):
 # MDAnalysis==2.11.0
 
+# The part11 FastAPI sidecar surface (pharmaml.api — the app the `api`
+# extra installs; pydantic/starlette/anyio ride fastapi's own tree).
+# Pins match packaging/windows/installer-requirements.txt and the
+# QA-verified venv:
+# fastapi==0.128.0
+# uvicorn==0.44.0
+# python-multipart==0.0.24
+# websockets==16.0
+
 # Deep learning (torch 'dnn' / 'dnn_residual' estimators + generative
 # RNN/RL). CPU wheel — install with:
 #   python -m pip install -c requirements.txt torch==2.14.1 \

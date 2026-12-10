@@ -102,6 +102,11 @@ class GitHubPageValidationTests(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):
             check.main()
 
+    def test_newer_capture_round_is_rejected(self):
+        self.png("pharma-ml-toolkit/docs/gui/screenshots/r500-newer-desktop.png", 1280, 800)
+        with self.assertRaisesRegex(ValueError, "round 500 is the newest capture"):
+            self.validate()
+
     def test_unversioned_citation_is_valid(self):
         self.validate()
         self.write("CITATION.cff", 'version: "1.2.172"\n')

@@ -44,7 +44,11 @@ def test_existing_outputs_are_only_census_not_provenance(tmp_path, monkeypatch):
     assert any("overwritten" in text for text in result["warnings"])
 
 
-@pytest.mark.parametrize("extra", ["center_x = 10\n", "invalid config\n", "size_x = 2\n"])
+@pytest.mark.parametrize(
+    "extra",
+    ["center_x = 10\n", "invalid config\n", "size_x = 2\n"],
+    ids=["center_x", "invalid_config", "size_x"],
+)
 def test_ambiguous_config_refused(tmp_path, extra):
     config, ligands, out = fixture(tmp_path)
     config.write_text(config.read_text() + extra)

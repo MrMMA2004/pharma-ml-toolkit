@@ -112,7 +112,7 @@ from pharmaml.amr.models import (
     SurveillanceRecord,
 )
 from pharmaml.exceptions import DataValidationError
-from pharmaml.viz._compat import PALETTE, new_figure
+from pharmaml.viz._compat import PALETTE, new_figure, require_matplotlib
 
 #: The honest non-S/I/R categories rendered as explicit grey cells
 #: (never silently dropped from a figure).
@@ -282,6 +282,7 @@ def plot_ast_sir_heatmap(
     title: str = "AST S/I/R matrix",
 ) -> Any:
     """Render the S/I/R categorical heatmap (the honest states grey)."""
+    require_matplotlib()  # typed 422 (not 500) when matplotlib is missing
     import matplotlib.patches as mpatches
 
     stats = ast_sir_matrix(interpretations)

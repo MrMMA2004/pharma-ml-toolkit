@@ -54,7 +54,7 @@ from typing import Any
 
 import numpy as np
 
-from pharmaml.exceptions import DataValidationError
+from pharmaml.exceptions import DataValidationError, DependencyError
 from pharmaml.logger import get_logger
 
 __all__ = [
@@ -378,18 +378,24 @@ def physchem_panel(mol_or_smiles: Any) -> dict[str, float]:
     >>> panel["PAINS_alert"]
     0.0
     """
-    from rdkit import Chem
+    try:
+        from rdkit import Chem
+        from rdkit.Chem import (
+            Descriptors,
+            FilterCatalog,
+            rdMolDescriptors,
+        )
+    except ImportError as exc:
+        raise DependencyError(
+            "RDKit is required for the physicochemical panel. "
+            "From the toolkit package root, run:  python -m pip install -e '.[chem]'"
+        ) from exc
 
     from pharmaml.chem.oracles import qed_score
 
     mol = mol_or_smiles if hasattr(mol_or_smiles, "GetNumAtoms") else Chem.MolFromSmiles(str(mol_or_smiles))
     if mol is None:
         raise DataValidationError("physchem_panel: invalid SMILES")
-    from rdkit.Chem import (
-        Descriptors,
-        FilterCatalog,
-        rdMolDescriptors,
-    )
 
     catalogs = {
         "PAINS_alert": FilterCatalog.FilterCatalogParams.FilterCatalogs.PAINS_A,

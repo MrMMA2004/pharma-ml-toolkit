@@ -1089,6 +1089,16 @@ class TestReadGPFMalformedNumericFields:
             ("smooth abc", "smooth"),
             ("dielectric xyz", "dielectric"),
         ],
+        ids=[
+            "npts_sixty",
+            "npts_too_few",
+            "npts_nonint",
+            "spacing_zero",
+            "gridcenter_two",
+            "gridcenter_bad",
+            "smooth_abc",
+            "dielectric_xyz",
+        ],
     )
     def test_malformed_field_raises_typed_error(
         self, tmp_path: Path, field_line: str, field: str

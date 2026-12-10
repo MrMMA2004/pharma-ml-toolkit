@@ -73,7 +73,6 @@ from typing import Any, Literal
 import pandas as pd
 from fastapi import APIRouter, Form, HTTPException, Request, UploadFile
 from pydantic import BaseModel, Field, field_validator
-from rdkit import Chem
 
 from pharmaml.application.descriptors import UseCaseCancelled
 from pharmaml.application.docking import (
@@ -883,12 +882,32 @@ def contacts(req: ContactsRequest, request: Request) -> dict:
     }
 
 
+def require_rdkit():
+    """Import and return RDKit's ``Chem`` module or raise the typed 422.
+
+    RDKit is an optional wheel: importing it at module scope killed the
+    API server on hosts without the ``chem`` extra. Every chem surface
+    in the package (see ``pharmaml.chem.descriptors.require_rdkit``)
+    uses this lazy-gate pattern; this route keeps its own copy so the
+    message names the docking surfaces it guards.
+    """
+    try:
+        from rdkit import Chem
+    except ImportError as exc:
+        raise DependencyError(
+            "RDKit is required for structure parsing and pose RMSD. "
+            "From the toolkit package root, run:  python -m pip install -e '.[chem]'"
+        ) from exc
+    return Chem
+
+
 @router.post("/pose-rmsd")
 def pose_rmsd(req: PoseRmsdRequest, request: Request) -> dict:
     try:
         req._validate()
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+    Chem = require_rdkit()
     mol = Chem.MolFromSmiles(req.smiles)
     if mol is None:
         raise HTTPException(
