@@ -1,14 +1,60 @@
 # Branch protection (required checks)
 
-Recommended required status checks for `main`:
+Required status checks for `main`.  The names are the ones GitHub reports:
 
-- `CI / Python 3.12` (and 3.10, 3.11)
-- `CI / API surface (tests/api)`
-- `CI / Studio frontend`
-- `CI / Studio browser smoke`
-- `CI / Wheel installs cleanly`
-- `CI / Lint Python package` (part of python job)
-- `CI / Type-check package` (part of python job)
+```
+CI / Python 3.10
+CI / Python 3.11
+CI / Python 3.12
+CI / API surface (tests/api)
+CI / Studio frontend
+CI / Studio browser smoke
+CI / Wheel installs cleanly
+CI / Docker image builds and runs
+CI / Web console
+```
 
-Nightly and dependency-freshness are not required on PRs; they run on schedule
-and on manual dispatch. They gate merges to release branches only.
+Lint and type-check are steps inside the `Python *` jobs, so the job check
+covers them.  A failure in any step of a job turns that job's check red.
+
+Nightly and dependency-freshness are not required on PRs.  They run on a
+schedule and on manual dispatch, and they gate merges to release branches.
+
+## Reading a red run
+
+The log of a job is at:
+
+```
+https://api.github.com/repos/<owner>/<repo>/actions/jobs/<job_id>/logs
+```
+
+That address answers `302` to a signed storage URL that rejects an
+`Authorization` header.  Follow the redirect first, then fetch the signed
+URL without the header:
+
+```bash
+url=$(curl -s -o /dev/null -w '%{redirect_url}' \
+  -H "Authorization: Bearer $GH_TOKEN" \
+  "https://api.github.com/repos/OWNER/REPO/actions/jobs/JOB_ID/logs")
+curl -s "$url" > job.log
+```
+
+Use a token from the environment.  Never write it into a file, a command
+line or a commit.
+
+## Running a lane by hand
+
+Workflows with `workflow_dispatch` can be started from the API:
+
+```bash
+curl -s -X POST -H "Authorization: Bearer $GH_TOKEN" \
+  -H "Accept: application/vnd.github+json" \
+  "https://api.github.com/repos/OWNER/REPO/actions/workflows/nightly.yml/dispatches" \
+  -d '{"ref":"BRANCH_NAME"}'
+```
+
+## Local copy of the CI environment
+
+`tools/setup_ci_env.sh` builds the same stack as the `api` job.  A version
+difference between that job and a laptop changes the OpenAPI schema and the
+drift gate result, so use the script before you trust a local pass.
