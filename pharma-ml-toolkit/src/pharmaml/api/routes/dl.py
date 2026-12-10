@@ -357,7 +357,7 @@ def networks(request: Request) -> dict:
     }
 
 
-def _train_body(
+def _dl_train_body(
     dataset_id: str,
     dataset_X,
     dataset_y,
@@ -388,7 +388,7 @@ def _train_body(
 
 
 @router.post("/train")
-def train(req: DLTrainRequest, request: Request) -> dict:
+def dl_train(req: DLTrainRequest, request: Request) -> dict:
     store = request.app.state.dataset_store
     dataset = store.get(req.dataset_id)
     if dataset is None:
@@ -468,7 +468,7 @@ def train(req: DLTrainRequest, request: Request) -> dict:
     if req.mode == "sync":
         return {
             "mode": "sync",
-            **_train_body(
+            **_dl_train_body(
                 req.dataset_id, dataset.X, dataset.y, dataset.target,
                 req.network, req.hyperparams, model_store,
                 bus=bus,
@@ -477,7 +477,7 @@ def train(req: DLTrainRequest, request: Request) -> dict:
     record = manager.submit(
         "dl.train",
         "deep-learning",
-        _train_body,
+        _dl_train_body,
         configuration={
             "dataset_id": req.dataset_id,
             "network": req.network,

@@ -2046,6 +2046,76 @@ own terms. The release ships at the round's terminal.
 
 ---
 
+## r466 addendum — 2026-12-11 (the sandbox rollback recovered again + part27's directive round two of the two-in-a-row: the large-file queue's remainder head splits + the 24 duplicate route-helper names CLEARED; the NO-RELEASE rule stands, the tree ships at v1.2.296)
+
+- **The round's recovery preamble (the r462 class, salvage variant)**: the sandbox rolled
+  `.git` back to the round-186 checkpoint with the working tree parked at the r465
+  end-state (credentials, remote, offsite, dist-archive home, the escape home and both
+  node_modules wiped) — recovered per the runbook: the PAT re-spliced via the canonical
+  ritual (never printed, 600-mode), `origin` re-added token-free, the snapshot-branch
+  salvage (`salvage-r466`, 825 dirty paths committed before the reset — the 26 "M" paths
+  proven mode-reverts + one stale SKILL.md, zero deliberate deltas), `reset --hard` to the
+  durable `62934d51`, the venv FOREGROUND repair to the pins (rdkit 2026.09.1 /
+  torch 2.14.1+cpu / hypothesis 6.170.40 / pharmaml 1.2.296), the offsite rebuilt from the
+  surviving `download/` zip, the dev server re-armed from the escape home.
+- **The queue's remainder head SPLIT**: `viz/ml_plots.py` 4,532 → the 219-line
+  compatibility hub (the pinned `__all__` + the re-export surface — every previously
+  importable name resolves identically, the externally observed
+  `tests/test_split_categorical` `_extract_importances` import included) + four family
+  modules (eval 1,114 / shap 1,557 / domain 763 / optim 667) +
+  `viz/_ml_plot_helpers.py` 379 (the thirteen shared private helpers) — all 55 function
+  blocks VERBATIM (sha-asserted), each family module with its own filtered import set
+  (ruff F401-clean) and `_LOG`; the module doctests 25/25 green, the viz-family test
+  files 347 green. `cli.py` 4,101 → `cli.py` 1,493 (the argparse builder + the
+  `_HANDLERS` dispatch + `main()` — the `pharmaml.cli:main` console-script entry
+  unchanged, `--help`/`models list`/`--version` re-proven live) + `cli_commands.py`
+  2,677 (the 60 command bodies + their private helpers, verbatim; the seam import
+  carries the 44 handler names + the `_generative_objective` compat re-export the
+  `test_generative_sa_cli` pin observes).
+- **The 24 duplicate route-helper names CLEARED** (the committed measurement's probe now
+  reads ZERO groups): the body-identity audit split the class — `_matrix`/`_uuid12`
+  (identical bodies) HOISTED once each into `api/routes/_helpers.py` (with their import
+  closure), the 22 family-specific groups AST-renamed per family with scope-aware
+  shadowing (`_provenance_block` → `_drugresponse_provenance_block`; route functions
+  `catalog` → `algorithms_catalog` — the URL paths unchanged, the operationIds now
+  UNIQUE, `contracts/openapi.json` re-exported per the documented drift-gate process,
+  `frontend/src/types/api.d.ts` regenerated, the connection audit re-run green:
+  contract_gap=0 / orphans=0 / backend_only=0 / parity=True). One rename collision
+  caught and cured: `reinforce.py`'s route `train` → `reinforce_train` shadowed the
+  imported RL algorithm of the same name (F811) — the import aliased
+  (`reinforce_train as rl_reinforce_train`), the call site trued.
+- **The round's catch classes, honestly**: the rename collateral (the drift route's local
+  `report` + three other locals swept alongside the route-function renames — restored;
+  the probe `probe_lc_parity_125.py` read the gap-threshold literal from `ml_plots.py`
+  — trued to the family surface); the sweeper reaped the root node_modules twice (the
+  hardlink restore eaten mid-flight; the w-z final re-run whole rc=0 FROM the escape
+  home content-synced to the current tree); the disk filled (99% — the caches swept,
+  the git gc's repack OOM'd, the install retried clean); the EXE002 disk-mode scramble
+  from the rollback (57 files chmod'd back to their tracked 644 — ruff's lane green);
+  the runtime `__all__` RUF022 (a pre-existing defect the fresh lane surfaced — sorted).
+- **The measurement re-committed fresh**: 371 modules / 1,051 edges / 0 cycles / 0
+  forbidden / duplicate groups 0; the census 2,339 files / 710,105 lines; the collection
+  10,176 / 0 errors (9,211 over 365 test files + 965 src doctests) — the splits/renames
+  added zero members and removed zero.
+- **THE GATES**: the ten-chunk letter gate + the api chunk: d-e / h-l / m-o / p / q-s /
+  api rc=0 first-flight (api 731s over 84 files — the contract drift gate green over the
+  re-exported openapi.json); a-c / f-g / t-v / w-z first-flighted rc=1 on the round's own
+  fixes landing mid-gate (the facade pins, the api.d.ts regeneration, the two compat
+  pins, the drift local, the sweeper's zustand reaping) — ALL FOUR superseded by re-runs
+  whole rc=0 (a-c 105s / f-g 93s / t-v 53s / w-z-final2 from the escape home); the
+  vitest battery 170 files / 1,207 green over the regenerated api.d.ts; `bun run lint`
+  rc=0 at the root (twice — before + after the api.d.ts sync into the escape home).
+- **The ship (the same-version re-ship, NO-RELEASE)**: v1.2.296 rebuilt at the terminal
+  tree — sha256 `e71c0ba2d26d862d` / 32,222,878 B / 1,887 entries, the six homes
+  byte-identical (repo `download/` + the rollback-wiped repo-root `dist-archive/`
+  recreated + `upload/` + toolkit `download/` + toolkit `dist-archive/` + the offsite
+  `~/pharma-ml-toolkit-zips/`), `testzip` ×6 clean, zero `.hypothesis`/node_modules
+  contaminants at the archive.
+- **NOT DONE / HONEST LEDGER**: the large-file queue's true remainder (`cli_commands.py`
+  2,677 + the ~2,000-line tier: features 2,616 / tuner 2,542 / xai 2,491 / explain
+  2,285 / molgraph 2,180 / rsm 2,037); Phases 6–17; signing BLOCKED; F-356-02 OPEN;
+  Figma BLOCKED.
+
 ## r465 addendum — 2026-12-11 (the docs/readme-stale-facts FOURTH re-entry absorbed by real merge + the rollback recovered via the snapshot-branch salvage + part27's next queued item — round one of the two-in-a-row: the large-file queue's head splits; the NO-RELEASE rule stands, the tree ships at v1.2.296)
 
 - **The absorb (the fourth re-entry)**: the CI workflow stack (the ci.yml

@@ -107,18 +107,18 @@ def test_dangling_symlink_and_invalid_parent_refused(tmp_path):
 
 
 def test_changed_during_parse_aborts_before_model_output(tmp_path, monkeypatch):
-    from pharmaml import cli
+    from pharmaml import cli_commands
 
     monkeypatch.chdir(tmp_path)
     data = make_data(tmp_path)
-    original = cli._load_cli_dataset
+    original = cli_commands._load_cli_dataset
 
     def changed(args):
         dataset = original(args)
         data.write_text(data.read_text() + "\n")
         return dataset
 
-    monkeypatch.setattr(cli, "_load_cli_dataset", changed)
+    monkeypatch.setattr(cli_commands, "_load_cli_dataset", changed)
     assert main(cli_args(data, tmp_path / "record.json", "--no-tune")) == 1
     assert not (tmp_path / "record.json").exists() and not (tmp_path / "artifacts").exists()
 

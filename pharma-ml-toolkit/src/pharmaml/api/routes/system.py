@@ -707,7 +707,7 @@ def _recovery_block(request: Request) -> dict:
 
 
 @router.get("/diagnostics")
-def diagnostics(request: Request) -> dict:
+def system_diagnostics(request: Request) -> dict:
     """The §15.5 read-only diagnostics answer (see the section notes)."""
     return {
         "backend": {

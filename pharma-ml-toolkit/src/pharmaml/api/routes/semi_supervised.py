@@ -153,7 +153,7 @@ def _semi_view(result: SemiSupervisedResult, dataset_id: str,
     return payload
 
 
-def _train_body(
+def _semi_supervised_train_body(
     dataset_id: str,
     dataset_X,
     dataset_y,
@@ -203,7 +203,7 @@ def _train_body(
 
 
 @router.post("/train")
-def train(req: SemiSupervisedTrainRequest, request: Request) -> dict:
+def semi_supervised_train(req: SemiSupervisedTrainRequest, request: Request) -> dict:
     store = request.app.state.dataset_store
     dataset = store.get(req.dataset_id)
     if dataset is None:
@@ -249,7 +249,7 @@ def train(req: SemiSupervisedTrainRequest, request: Request) -> dict:
     if req.mode == "sync":
         return {
             "mode": "sync",
-            **_train_body(
+            **_semi_supervised_train_body(
                 req.dataset_id, dataset.X, dataset.y, dataset.target,
                 req.method, masked_y, train_kwargs, base_estimator,
                 request.app.state.model_store,
@@ -259,7 +259,7 @@ def train(req: SemiSupervisedTrainRequest, request: Request) -> dict:
     record = manager.submit(
         "semi_supervised.train",
         "machine-learning",
-        _train_body,
+        _semi_supervised_train_body,
         configuration={
             "dataset_id": req.dataset_id,
             "method": req.method,
@@ -314,7 +314,7 @@ def _evaluate_body(
 
 
 @router.post("/evaluate")
-def evaluate(req: SemiSupervisedEvaluateRequest, request: Request) -> dict:
+def semi_supervised_evaluate(req: SemiSupervisedEvaluateRequest, request: Request) -> dict:
     store = request.app.state.dataset_store
     dataset = store.get(req.dataset_id)
     if dataset is None:

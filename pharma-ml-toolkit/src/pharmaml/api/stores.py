@@ -19,8 +19,8 @@ construct (the dependency direction ``api → application → runtime
 from __future__ import annotations
 
 from pharmaml.runtime.stores import (
-    MAX_ARTIFACTS,
     MAX_ARTIFACT_TOTAL_BYTES,
+    MAX_ARTIFACTS,
     MAX_DATASETS,
     MAX_PRIORS,
     MAX_TRAINED_MODELS,

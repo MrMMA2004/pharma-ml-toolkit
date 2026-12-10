@@ -241,8 +241,34 @@ state.
   `catalog_data` and `catalog → catalog_data`, re-committed fresh).
   The queue's remainder (`viz/ml_plots.py` 4,532, `cli.py` 4,101, the
   ~2,000-line tier) and the duplicate route-helper names stay queued.
-* The 24 duplicate route-helper names and the large-file queue are
-  recorded in the committed measurement, not silently duplicated
+* The **queue's remainder head is SPLIT and the duplicate names are
+  CLEARED (R466)** — `viz/ml_plots.py` 4,532 lines → the compatibility
+  hub `viz/ml_plots.py` 219 (the docstring + the pinned `__all__` +
+  the re-export surface, every previously importable name — the
+  externally observed `_extract_importances` included — resolving
+  identically) + four family modules (`ml_eval_plots.py` 1,114 /
+  `ml_shap_plots.py` 1,557 / `ml_domain_plots.py` 763 /
+  `ml_optim_plots.py` 667) + the shared-private-helpers module
+  `_ml_plot_helpers.py` 379; all 55 function blocks moved VERBATIM
+  (sha-asserted), each family module carrying its own filtered import
+  set (ruff F401-clean) and `_LOG`. `cli.py` 4,101 → `cli.py` 1,493
+  (the argparse builder, the `_HANDLERS` dispatch, the console-error
+  filter and `main()` — the `pharmaml.cli:main` console-script entry
+  unchanged) + `cli_commands.py` 2,677 (the 60 command bodies + their
+  private helpers, verbatim; the seam import carries the 44 handler
+  names). The 24 duplicate route-helper names: the body-identity audit
+  split them — `_matrix`/`_uuid12` identical bodies HOISTED once each
+  into `api/routes/_helpers.py`, the 22 family-specific groups
+  AST-renamed per family (`_provenance_block` →
+  `_drugresponse_provenance_block`; route functions
+  `catalog` → `algorithms_catalog` — paths unchanged, operationIds
+  now unique, the committed `contracts/openapi.json` re-exported per
+  the drift-gate process); the committed measurement re-committed
+  fresh: 371 modules / 1,051 edges / 0 cycles / 0 forbidden /
+  **duplicate groups 0**. The queue's true remainder after R466:
+  `cli_commands.py` 2,677 + the ~2,000-line tier (features 2,616 /
+  tuner 2,542 / xai 2,491 / explain 2,285 / molgraph 2,180 /
+  rsm 2,037), recorded in the measurement, not silently duplicated
   into the new layer.
 * No microservice, no new process, no new dependency, no public
   contract change — the incremental monolith stays monolithic.

@@ -26,8 +26,10 @@ from pharmaml.ml.reinforce import (
     dqn_train,
     evaluate_policy,
     q_learning,
-    reinforce_train,
     sarsa,
+)
+from pharmaml.ml.reinforce import (
+    reinforce_train as rl_reinforce_train,
 )
 
 from ..jobs import CancelledJob
@@ -103,7 +105,7 @@ def _run_view(run) -> dict[str, Any]:
     }
 
 
-def _train_body(
+def _reinforce_train_body(
     method: str,
     env_args: dict,
     kwargs: dict,
@@ -120,7 +122,7 @@ def _train_body(
     elif method == "dqn":
         run = dqn_train(env, **kwargs)
     elif method == "reinforce":
-        run = reinforce_train(env, **kwargs)
+        run = rl_reinforce_train(env, **kwargs)
     elif method == "actor_critic":
         run = actor_critic_train(env, **kwargs)
     else:  # pragma: no cover - the Literal binds the set
@@ -150,7 +152,7 @@ def _method_kwargs(req: ReinforceTrainRequest) -> dict:
 
 
 @router.get("/methods")
-def methods() -> dict:
+def reinforce_methods() -> dict:
     """The capability listing with the experimental label front and centre."""
     return {
         "status": "experimental",
@@ -210,16 +212,16 @@ def methods() -> dict:
 
 
 @router.post("/train")
-def train(req: ReinforceTrainRequest, request: Request) -> dict:
+def reinforce_train(req: ReinforceTrainRequest, request: Request) -> dict:
     env_args = {"rows": req.rows, "cols": req.cols, "seed": req.seed}
     kwargs = _method_kwargs(req)
     if req.mode == "sync":
-        return {"mode": "sync", **_train_body(req.method, env_args, kwargs)}
+        return {"mode": "sync", **_reinforce_train_body(req.method, env_args, kwargs)}
     manager = request.app.state.job_manager
     record = manager.submit(
         "reinforce.train",
         "machine-learning",
-        _train_body,
+        _reinforce_train_body,
         configuration={
             "method": req.method, **json_safe(env_args), **json_safe(kwargs),
         },
@@ -231,7 +233,7 @@ def train(req: ReinforceTrainRequest, request: Request) -> dict:
 
 
 @router.post("/evaluate")
-def evaluate(req: ReinforceEvaluateRequest, request: Request) -> dict:
+def reinforce_evaluate(req: ReinforceEvaluateRequest, request: Request) -> dict:
     """Deterministic greedy rollouts of a trained policy (no learning)."""
     env = GridWorldEnv(rows=req.rows, cols=req.cols, seed=req.seed)
     policy: dict[int, int] = {}

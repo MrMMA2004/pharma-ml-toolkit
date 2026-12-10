@@ -14,8 +14,8 @@ from :mod:`pharmaml.runtime.events` (or the
 from __future__ import annotations
 
 from pharmaml.runtime.events import (
-    EventEnvelope,
     EventBus,
+    EventEnvelope,
     EventType,
 )
 

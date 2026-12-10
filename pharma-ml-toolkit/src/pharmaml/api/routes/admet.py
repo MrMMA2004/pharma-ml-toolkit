@@ -67,7 +67,7 @@ class AdmetScoreRequest(BaseModel):
         return value
 
 
-def _provenance_block() -> dict[str, Any]:
+def _admet_provenance_block() -> dict[str, Any]:
     """The provenance + limitations block (part13 §11.1's own rule)."""
     return {
         "backend": "pharmaml.ml.admet",
@@ -123,7 +123,7 @@ def endpoints(request: Request) -> dict:
             for endpoint, label, invert in RADIAL_AXES
         ],
         "low_confidence_endpoints": low_confidence_endpoints(),
-        "provenance": _provenance_block(),
+        "provenance": _admet_provenance_block(),
         "score_url": "/api/v1/admet/score",
         "note": (
             "sync-only light compute — the chemistry-descriptors "
@@ -167,7 +167,7 @@ def score(req: AdmetScoreRequest, request: Request) -> dict:
         "n_valid": n_valid,
         "n_invalid": len(req.smiles) - n_valid,
         "molecules": molecules,
-        "provenance": _provenance_block(),
+        "provenance": _admet_provenance_block(),
         "note": (
             "the radial axes use the offline physchem stand-ins "
             "(logP/QED) where the learned endpoint is not shipped — "

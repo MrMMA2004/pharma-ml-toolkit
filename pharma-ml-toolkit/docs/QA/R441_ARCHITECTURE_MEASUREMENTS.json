@@ -1,8 +1,8 @@
 {
   "tool": "tools/architecture_metrics.py",
-  "measured_files": 364,
-  "internal_modules": 364,
-  "internal_edges": 1026,
+  "measured_files": 371,
+  "internal_modules": 371,
+  "internal_edges": 1051,
   "cycles": [],
   "cycle_count": 0,
   "lazy_import_edges": [
@@ -123,187 +123,187 @@
       "to": "pharmaml.utils.checkpoints"
     },
     {
-      "from": "pharmaml.cli",
+      "from": "pharmaml.cli_commands",
       "to": "pharmaml.biology"
     },
     {
-      "from": "pharmaml.cli",
+      "from": "pharmaml.cli_commands",
       "to": "pharmaml.biology.response"
     },
     {
-      "from": "pharmaml.cli",
+      "from": "pharmaml.cli_commands",
       "to": "pharmaml.chem.converters"
     },
     {
-      "from": "pharmaml.cli",
+      "from": "pharmaml.cli_commands",
       "to": "pharmaml.chem.descriptors"
     },
     {
-      "from": "pharmaml.cli",
+      "from": "pharmaml.cli_commands",
       "to": "pharmaml.chem.rism"
     },
     {
-      "from": "pharmaml.cli",
+      "from": "pharmaml.cli_commands",
       "to": "pharmaml.chem.tables"
     },
     {
-      "from": "pharmaml.cli",
+      "from": "pharmaml.cli_commands",
       "to": "pharmaml.config"
     },
     {
-      "from": "pharmaml.cli",
+      "from": "pharmaml.cli_commands",
       "to": "pharmaml.data"
     },
     {
-      "from": "pharmaml.cli",
+      "from": "pharmaml.cli_commands",
       "to": "pharmaml.docking"
     },
     {
-      "from": "pharmaml.cli",
+      "from": "pharmaml.cli_commands",
       "to": "pharmaml.docking.campaign_status"
     },
     {
-      "from": "pharmaml.cli",
+      "from": "pharmaml.cli_commands",
       "to": "pharmaml.docking.parsing"
     },
     {
-      "from": "pharmaml.cli",
+      "from": "pharmaml.cli_commands",
       "to": "pharmaml.exceptions"
     },
     {
-      "from": "pharmaml.cli",
+      "from": "pharmaml.cli_commands",
       "to": "pharmaml.generative"
     },
     {
-      "from": "pharmaml.cli",
+      "from": "pharmaml.cli_commands",
       "to": "pharmaml.ml"
     },
     {
-      "from": "pharmaml.cli",
+      "from": "pharmaml.cli_commands",
       "to": "pharmaml.ml.applicability"
     },
     {
-      "from": "pharmaml.cli",
+      "from": "pharmaml.cli_commands",
       "to": "pharmaml.ml.calibration"
     },
     {
-      "from": "pharmaml.cli",
+      "from": "pharmaml.cli_commands",
       "to": "pharmaml.ml.checkpoint_diagnostics"
     },
     {
-      "from": "pharmaml.cli",
+      "from": "pharmaml.cli_commands",
       "to": "pharmaml.ml.comparison"
     },
     {
-      "from": "pharmaml.cli",
+      "from": "pharmaml.cli_commands",
       "to": "pharmaml.ml.conformal"
     },
     {
-      "from": "pharmaml.cli",
+      "from": "pharmaml.cli_commands",
       "to": "pharmaml.ml.cv_results"
     },
     {
-      "from": "pharmaml.cli",
+      "from": "pharmaml.cli_commands",
       "to": "pharmaml.ml.decision"
     },
     {
-      "from": "pharmaml.cli",
+      "from": "pharmaml.cli_commands",
       "to": "pharmaml.ml.drift"
     },
     {
-      "from": "pharmaml.cli",
+      "from": "pharmaml.cli_commands",
       "to": "pharmaml.ml.evaluation"
     },
     {
-      "from": "pharmaml.cli",
+      "from": "pharmaml.cli_commands",
       "to": "pharmaml.ml.model_card"
     },
     {
-      "from": "pharmaml.cli",
+      "from": "pharmaml.cli_commands",
       "to": "pharmaml.ml.models"
     },
     {
-      "from": "pharmaml.cli",
+      "from": "pharmaml.cli_commands",
       "to": "pharmaml.ml.nested_classification"
     },
     {
-      "from": "pharmaml.cli",
+      "from": "pharmaml.cli_commands",
       "to": "pharmaml.ml.persistence"
     },
     {
-      "from": "pharmaml.cli",
+      "from": "pharmaml.cli_commands",
       "to": "pharmaml.ml.preprocessing"
     },
     {
-      "from": "pharmaml.cli",
+      "from": "pharmaml.cli_commands",
       "to": "pharmaml.ml.probability_calibration"
     },
     {
-      "from": "pharmaml.cli",
+      "from": "pharmaml.cli_commands",
       "to": "pharmaml.ml.provenance"
     },
     {
-      "from": "pharmaml.cli",
+      "from": "pharmaml.cli_commands",
       "to": "pharmaml.ml.split_audit"
     },
     {
-      "from": "pharmaml.cli",
+      "from": "pharmaml.cli_commands",
       "to": "pharmaml.ml.subgroups"
     },
     {
-      "from": "pharmaml.cli",
+      "from": "pharmaml.cli_commands",
       "to": "pharmaml.ml.training"
     },
     {
-      "from": "pharmaml.cli",
+      "from": "pharmaml.cli_commands",
       "to": "pharmaml.ml.training_provenance"
     },
     {
-      "from": "pharmaml.cli",
+      "from": "pharmaml.cli_commands",
       "to": "pharmaml.ml.tuner"
     },
     {
-      "from": "pharmaml.cli",
+      "from": "pharmaml.cli_commands",
       "to": "pharmaml.ml.uncertainty_workbench"
     },
     {
-      "from": "pharmaml.cli",
+      "from": "pharmaml.cli_commands",
       "to": "pharmaml.ml.validation_workbench"
     },
     {
-      "from": "pharmaml.cli",
+      "from": "pharmaml.cli_commands",
       "to": "pharmaml.pharma.approvals"
     },
     {
-      "from": "pharmaml.cli",
+      "from": "pharmaml.cli_commands",
       "to": "pharmaml.pharma.dosage"
     },
     {
-      "from": "pharmaml.cli",
+      "from": "pharmaml.cli_commands",
       "to": "pharmaml.pharma.pk"
     },
     {
-      "from": "pharmaml.cli",
+      "from": "pharmaml.cli_commands",
       "to": "pharmaml.utils.identifier_table"
     },
     {
-      "from": "pharmaml.cli",
+      "from": "pharmaml.cli_commands",
       "to": "pharmaml.utils.io"
     },
     {
-      "from": "pharmaml.cli",
+      "from": "pharmaml.cli_commands",
       "to": "pharmaml.utils.validation"
     },
     {
-      "from": "pharmaml.cli",
+      "from": "pharmaml.cli_commands",
       "to": "pharmaml.viz"
     },
     {
-      "from": "pharmaml.cli",
+      "from": "pharmaml.cli_commands",
       "to": "pharmaml.viz.generative_plots"
     },
     {
-      "from": "pharmaml.cli",
+      "from": "pharmaml.cli_commands",
       "to": "pharmaml.viz.ml_plots"
     },
     {
@@ -753,12 +753,8 @@
       "lines": 8513
     },
     {
-      "file": "pharmaml/viz/ml_plots.py",
-      "lines": 4532
-    },
-    {
-      "file": "pharmaml/cli.py",
-      "lines": 4101
+      "file": "pharmaml/cli_commands.py",
+      "lines": 2677
     },
     {
       "file": "pharmaml/chem/features.py",
@@ -823,6 +819,10 @@
     {
       "file": "pharmaml/chem/structure.py",
       "lines": 1614
+    },
+    {
+      "file": "pharmaml/viz/ml_shap_plots.py",
+      "lines": 1557
     },
     {
       "file": "pharmaml/viz/interactive.py",
@@ -897,7 +897,7 @@
     },
     {
       "file": "api/routes/rsm.py",
-      "lines": 587,
+      "lines": 584,
       "endpoints": 7
     },
     {
@@ -912,7 +912,7 @@
     },
     {
       "file": "api/routes/applicability_domain.py",
-      "lines": 528,
+      "lines": 511,
       "endpoints": 5
     },
     {
@@ -932,12 +932,12 @@
     },
     {
       "file": "api/routes/model_evaluation.py",
-      "lines": 466,
+      "lines": 449,
       "endpoints": 4
     },
     {
       "file": "api/routes/multiresponse.py",
-      "lines": 409,
+      "lines": 406,
       "endpoints": 4
     },
     {
@@ -962,7 +962,7 @@
     },
     {
       "file": "api/routes/reinforce.py",
-      "lines": 256,
+      "lines": 258,
       "endpoints": 3
     },
     {
@@ -1024,143 +1024,21 @@
       "file": "api/routes/glossary.py",
       "lines": 44,
       "endpoints": 1
+    },
+    {
+      "file": "api/routes/_helpers.py",
+      "lines": 40,
+      "endpoints": 0
     }
   ],
-  "duplicate_route_helper_names": {
-    "_finite": [
-      "drugresponse.py",
-      "multiobjective.py",
-      "pharmacogenomics.py",
-      "repurposing.py"
-    ],
-    "_frame": [
-      "cleaning.py",
-      "sampling.py"
-    ],
-    "_frame_or_422": [
-      "cleaning.py",
-      "sampling.py"
-    ],
-    "_matrix": [
-      "applicability_domain.py",
-      "model_evaluation.py"
-    ],
-    "_model_view_block": [
-      "multiresponse.py",
-      "rsm.py"
-    ],
-    "_now_iso": [
-      "ml.py",
-      "multiresponse.py",
-      "rsm.py"
-    ],
-    "_provenance_block": [
-      "admet.py",
-      "drugresponse.py",
-      "dta.py",
-      "multiobjective.py",
-      "pharmacogenomics.py",
-      "repurposing.py"
-    ],
-    "_report_body": [
-      "ml.py",
-      "visualization.py"
-    ],
-    "_run": [
-      "algorithms.py",
-      "cleaning.py",
-      "distributions.py",
-      "sampling.py"
-    ],
-    "_train_body": [
-      "dl.py",
-      "ml.py",
-      "reinforce.py",
-      "semi_supervised.py"
-    ],
-    "_uuid12": [
-      "multiresponse.py",
-      "rsm.py"
-    ],
-    "analyze": [
-      "applicability_domain.py",
-      "drugresponse.py",
-      "md.py",
-      "pharmacogenomics.py"
-    ],
-    "catalog": [
-      "algorithms.py",
-      "applicability_domain.py",
-      "cleaning.py",
-      "distributions.py",
-      "md.py",
-      "model_evaluation.py",
-      "pkpd.py",
-      "sampling.py",
-      "visualization.py"
-    ],
-    "diagnostics": [
-      "distributions.py",
-      "system.py"
-    ],
-    "evaluate": [
-      "distributions.py",
-      "reinforce.py",
-      "semi_supervised.py"
-    ],
-    "methods": [
-      "reinforce.py",
-      "unsupervised.py"
-    ],
-    "models": [
-      "multiresponse.py",
-      "rsm.py"
-    ],
-    "optimize": [
-      "generative.py",
-      "multiobjective.py",
-      "rsm.py"
-    ],
-    "pca": [
-      "md.py",
-      "unsupervised.py"
-    ],
-    "predict": [
-      "ml.py",
-      "multiresponse.py",
-      "rsm.py"
-    ],
-    "registry": [
-      "drugresponse.py",
-      "dta.py",
-      "multiobjective.py",
-      "multiresponse.py",
-      "pharmacogenomics.py",
-      "repurposing.py",
-      "rsm.py"
-    ],
-    "report": [
-      "ml.py",
-      "visualization.py"
-    ],
-    "sample": [
-      "distributions.py",
-      "generative.py"
-    ],
-    "train": [
-      "dl.py",
-      "multiresponse.py",
-      "reinforce.py",
-      "semi_supervised.py"
-    ]
-  },
+  "duplicate_route_helper_names": {},
   "layer_edge_counts": {
     "api": {
       "cross-cutting": 42,
       "runtime": 5,
       "domain": 138,
-      "application": 9,
-      "api": 4
+      "api": 8,
+      "application": 9
     },
     "application": {
       "application": 9,
@@ -1169,12 +1047,12 @@
       "cross-cutting": 5
     },
     "cross-cutting": {
-      "cross-cutting": 55,
+      "cross-cutting": 57,
       "domain": 58
     },
     "domain": {
-      "domain": 292,
-      "cross-cutting": 372
+      "domain": 303,
+      "cross-cutting": 380
     },
     "runtime": {
       "runtime": 5,

@@ -360,7 +360,7 @@ class StudyRequest(BaseModel):
 
 
 @router.get("/catalog")
-def catalog(request: Request) -> dict:
+def md_catalog(request: Request) -> dict:
     return {
         "groups": [
             {"group": "trajectory", "routes": ["/synthetic", "/analyze"],
@@ -514,12 +514,12 @@ def _metric_bundle(traj: Trajectory) -> dict[str, Any]:
     # honest None + note instead of an error; every multi-frame caller
     # answers byte-identically to the pre-MD-5 bundle.
     if traj.n_frames >= 2:
-        pca = trajectory_pca(traj, n_components=2)
-        projections = pca.transform_trajectory(traj)
+        md_pca = trajectory_pca(traj, n_components=2)
+        projections = md_pca.transform_trajectory(traj)
         pca_block: dict[str, Any] = {
-            "method": pca.method,
+            "method": md_pca.method,
             "explained_variance_ratio": json_safe(
-                [float(v) for v in pca.explained_variance_ratio]
+                [float(v) for v in md_pca.explained_variance_ratio]
             ),
             "projections": json_safe(
                 [[float(v) for v in row] for row in np.asarray(projections)]
@@ -699,7 +699,7 @@ def _structure_extras(traj: Trajectory, req: MDAnalyzeRequest | StudyRequest) ->
 
 
 @router.post("/analyze")
-def analyze(req: MDAnalyzeRequest, request: Request) -> dict:
+def md_analyze(req: MDAnalyzeRequest, request: Request) -> dict:
     try:
         coords = np.asarray(req.coords, dtype=float)
     except (TypeError, ValueError) as exc:
@@ -1194,7 +1194,7 @@ def enm(req: EnmRequest, request: Request) -> dict:
 
 
 @router.post("/pca")
-def pca(req: PcaRequest, request: Request) -> dict:
+def md_pca(req: PcaRequest, request: Request) -> dict:
     try:
         coords = np.asarray(req.coords, dtype=float)
     except (TypeError, ValueError) as exc:
@@ -1258,7 +1258,7 @@ def _study_body(
     rg = radius_of_gyration_trajectory(traj)
     _report(55, "computing contact map + PCA")
     q = native_contact_fraction(traj)
-    pca = trajectory_pca(traj, n_components=2)
+    md_pca = trajectory_pca(traj, n_components=2)
     if cancel_event is not None and cancel_event.is_set():
         raise CancelledJob("Cancelled after the metric stage.")
     # MD-4 — the study job answers the same structure selections the
@@ -1274,7 +1274,7 @@ def _study_body(
         "rg_last": float(rg[-1]),
         "native_contact_fraction_last": float(q[-1]),
         "pca_explained_variance_ratio": [
-            float(v) for v in pca.explained_variance_ratio
+            float(v) for v in md_pca.explained_variance_ratio
         ],
     }
     _report(75, "rendering the figures")

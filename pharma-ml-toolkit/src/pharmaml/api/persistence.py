@@ -28,10 +28,10 @@ from pharmaml.runtime.persistence import (
 
 __all__ = [
     "APP_DIR_NAME",
-    "FileVault",
     "MIGRATIONS",
-    "Persistence",
     "SCHEMA_VERSION",
+    "FileVault",
+    "Persistence",
     "default_data_dir",
     "recover_registry",
     "resolve_data_dir",

@@ -446,7 +446,7 @@ def _train_split_slice(
     return train_idx, heldout_idx, block
 
 
-def _now_iso() -> str:
+def _ml_now_iso() -> str:
     from datetime import datetime, timezone
 
     return datetime.now(timezone.utc).isoformat()
@@ -496,13 +496,13 @@ def _record_run(
         environment=environment_snapshot(),
         toolkit_version=_toolkit_version,
         started_at=started_at,
-        completed_at=_now_iso(),
+        completed_at=_ml_now_iso(),
         error=error,
         status=status,
     ))
 
 
-def _train_body(
+def _ml_train_body(
     dataset_id: str,
     dataset_X: pd.DataFrame,
     dataset_y: pd.Series,
@@ -541,7 +541,7 @@ def _train_body(
     carve block rides the response and the §15.2 record's
     ``cross_validation.split`` at both exits.
     """
-    started_at = _now_iso()
+    started_at = _ml_now_iso()
     split_echo: dict[str, Any] | None = None
     if split is not None:
         split_echo = {
@@ -685,7 +685,7 @@ def _train_body(
             environment=environment_snapshot(),
             toolkit_version=_toolkit_version,
             started_at=started_at,
-            completed_at=_now_iso(),
+            completed_at=_ml_now_iso(),
             class_distribution=class_distribution,
             search_space=search_space,
         ))
@@ -713,7 +713,7 @@ def train_model_route(req: TrainRequest, request: Request) -> dict:
     if req.mode == "sync":
         return {
             "mode": "sync",
-            **_train_body(
+            **_ml_train_body(
                 req.dataset_id, dataset.X, dataset.y, dataset.target,
                 req.model, task, req.tune, req.cv, req.n_jobs,
                 req.preprocess, req.random_state, req.model_params,
@@ -728,7 +728,7 @@ def train_model_route(req: TrainRequest, request: Request) -> dict:
     record = manager.submit(
         "ml.train",
         "ml",
-        _train_body,
+        _ml_train_body,
         configuration={
             "dataset_id": req.dataset_id,
             "model": req.model,
@@ -879,7 +879,7 @@ def _predict_body(
 
 
 @router.post("/predict")
-def predict(req: PredictRequest, request: Request) -> dict:
+def ml_predict(req: PredictRequest, request: Request) -> dict:
     try:
         req._exactly_one_source()
     except ValueError as exc:
@@ -961,7 +961,7 @@ def predict(req: PredictRequest, request: Request) -> dict:
 # ------------------------------------------------------------------ report
 
 
-def _report_body(
+def _ml_report_body(
     model_record: TrainedModelRecord,
     dataset: Any | None,
     artifact_store,
@@ -979,7 +979,7 @@ def _report_body(
 
 
 @router.post("/report")
-def report(req: MLReportRequest, request: Request) -> dict:
+def ml_report(req: MLReportRequest, request: Request) -> dict:
     """The first-class PDF report (part23 §2.4) for a trained model.
 
     Backend-generated through the shared report engine, registered as
@@ -1000,7 +1000,7 @@ def report(req: MLReportRequest, request: Request) -> dict:
             )
     if req.mode == "sync":
         try:
-            return {"mode": "sync", **_report_body(
+            return {"mode": "sync", **_ml_report_body(
                 model_record, dataset,
                 request.app.state.artifact_store,
             )}
@@ -1010,7 +1010,7 @@ def report(req: MLReportRequest, request: Request) -> dict:
     record = manager.submit(
         "ml.report",
         "ml",
-        _report_body,
+        _ml_report_body,
         configuration={
             "model_id": req.model_id,
             "dataset_id": req.dataset_id,

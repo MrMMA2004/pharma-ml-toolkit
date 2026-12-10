@@ -10837,7 +10837,7 @@
     "/api/v1/algorithms": {
       "get": {
         "description": "The nine categories with counts (or one category's cards).",
-        "operationId": "catalog_api_v1_algorithms_get",
+        "operationId": "algorithms_catalog_api_v1_algorithms_get",
         "parameters": [
           {
             "in": "query",
@@ -10862,7 +10862,7 @@
               "application/json": {
                 "schema": {
                   "additionalProperties": true,
-                  "title": "Response Catalog Api V1 Algorithms Get",
+                  "title": "Response Algorithms Catalog Api V1 Algorithms Get",
                   "type": "object"
                 }
               }
@@ -10880,7 +10880,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Catalog",
+        "summary": "Algorithms Catalog",
         "tags": [
           "algorithms"
         ]
@@ -11894,7 +11894,7 @@
     },
     "/api/v1/applicability-domain/analyze": {
       "post": {
-        "operationId": "analyze_api_v1_applicability_domain_analyze_post",
+        "operationId": "applicability_domain_analyze_api_v1_applicability_domain_analyze_post",
         "requestBody": {
           "content": {
             "application/json": {
@@ -11911,7 +11911,7 @@
               "application/json": {
                 "schema": {
                   "additionalProperties": true,
-                  "title": "Response Analyze Api V1 Applicability Domain Analyze Post",
+                  "title": "Response Applicability Domain Analyze Api V1 Applicability Domain Analyze Post",
                   "type": "object"
                 }
               }
@@ -11929,7 +11929,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Analyze",
+        "summary": "Applicability Domain Analyze",
         "tags": [
           "applicability-domain"
         ]
@@ -11937,14 +11937,14 @@
     },
     "/api/v1/applicability-domain/catalog": {
       "get": {
-        "operationId": "catalog_api_v1_applicability_domain_catalog_get",
+        "operationId": "applicability_domain_catalog_api_v1_applicability_domain_catalog_get",
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
                   "additionalProperties": true,
-                  "title": "Response Catalog Api V1 Applicability Domain Catalog Get",
+                  "title": "Response Applicability Domain Catalog Api V1 Applicability Domain Catalog Get",
                   "type": "object"
                 }
               }
@@ -11952,7 +11952,7 @@
             "description": "Successful Response"
           }
         },
-        "summary": "Catalog",
+        "summary": "Applicability Domain Catalog",
         "tags": [
           "applicability-domain"
         ]
@@ -13107,14 +13107,14 @@
     "/api/v1/cleaning": {
       "get": {
         "description": "The nine operation kinds with their rules and contracts.",
-        "operationId": "catalog_api_v1_cleaning_get",
+        "operationId": "cleaning_catalog_api_v1_cleaning_get",
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
                   "additionalProperties": true,
-                  "title": "Response Catalog Api V1 Cleaning Get",
+                  "title": "Response Cleaning Catalog Api V1 Cleaning Get",
                   "type": "object"
                 }
               }
@@ -13122,7 +13122,7 @@
             "description": "Successful Response"
           }
         },
-        "summary": "Catalog",
+        "summary": "Cleaning Catalog",
         "tags": [
           "cleaning"
         ]
@@ -14263,14 +14263,14 @@
     "/api/v1/distributions": {
       "get": {
         "description": "The nine families with their parameters, support and units.",
-        "operationId": "catalog_api_v1_distributions_get",
+        "operationId": "distributions_catalog_api_v1_distributions_get",
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
                   "additionalProperties": true,
-                  "title": "Response Catalog Api V1 Distributions Get",
+                  "title": "Response Distributions Catalog Api V1 Distributions Get",
                   "type": "object"
                 }
               }
@@ -14278,7 +14278,7 @@
             "description": "Successful Response"
           }
         },
-        "summary": "Catalog",
+        "summary": "Distributions Catalog",
         "tags": [
           "distributions"
         ]
@@ -14287,7 +14287,7 @@
     "/api/v1/distributions/diagnostics": {
       "post": {
         "description": "A sample against its population: moments + the GOF verdict.",
-        "operationId": "diagnostics_api_v1_distributions_diagnostics_post",
+        "operationId": "distributions_diagnostics_api_v1_distributions_diagnostics_post",
         "requestBody": {
           "content": {
             "application/json": {
@@ -14304,7 +14304,7 @@
               "application/json": {
                 "schema": {
                   "additionalProperties": true,
-                  "title": "Response Diagnostics Api V1 Distributions Diagnostics Post",
+                  "title": "Response Distributions Diagnostics Api V1 Distributions Diagnostics Post",
                   "type": "object"
                 }
               }
@@ -14322,7 +14322,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Diagnostics",
+        "summary": "Distributions Diagnostics",
         "tags": [
           "distributions"
         ]
@@ -14331,7 +14331,7 @@
     "/api/v1/distributions/evaluate": {
       "post": {
         "description": "The density/mass + CDF at caller points (the measure named).",
-        "operationId": "evaluate_api_v1_distributions_evaluate_post",
+        "operationId": "distributions_evaluate_api_v1_distributions_evaluate_post",
         "requestBody": {
           "content": {
             "application/json": {
@@ -14348,7 +14348,7 @@
               "application/json": {
                 "schema": {
                   "additionalProperties": true,
-                  "title": "Response Evaluate Api V1 Distributions Evaluate Post",
+                  "title": "Response Distributions Evaluate Api V1 Distributions Evaluate Post",
                   "type": "object"
                 }
               }
@@ -14366,7 +14366,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Evaluate",
+        "summary": "Distributions Evaluate",
         "tags": [
           "distributions"
         ]
@@ -14419,7 +14419,7 @@
     "/api/v1/distributions/sample": {
       "post": {
         "description": "Seeded random variates + the light moment comparison.",
-        "operationId": "sample_api_v1_distributions_sample_post",
+        "operationId": "distributions_sample_api_v1_distributions_sample_post",
         "requestBody": {
           "content": {
             "application/json": {
@@ -14436,7 +14436,7 @@
               "application/json": {
                 "schema": {
                   "additionalProperties": true,
-                  "title": "Response Sample Api V1 Distributions Sample Post",
+                  "title": "Response Distributions Sample Api V1 Distributions Sample Post",
                   "type": "object"
                 }
               }
@@ -14454,7 +14454,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Sample",
+        "summary": "Distributions Sample",
         "tags": [
           "distributions"
         ]
@@ -14963,7 +14963,7 @@
     },
     "/api/v1/dl/train": {
       "post": {
-        "operationId": "train_api_v1_dl_train_post",
+        "operationId": "dl_train_api_v1_dl_train_post",
         "requestBody": {
           "content": {
             "application/json": {
@@ -14980,7 +14980,7 @@
               "application/json": {
                 "schema": {
                   "additionalProperties": true,
-                  "title": "Response Train Api V1 Dl Train Post",
+                  "title": "Response Dl Train Api V1 Dl Train Post",
                   "type": "object"
                 }
               }
@@ -14998,7 +14998,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Train",
+        "summary": "Dl Train",
         "tags": [
           "dl"
         ]
@@ -15758,7 +15758,7 @@
     },
     "/api/v1/drugresponse/analyze": {
       "post": {
-        "operationId": "analyze_api_v1_drugresponse_analyze_post",
+        "operationId": "drugresponse_analyze_api_v1_drugresponse_analyze_post",
         "requestBody": {
           "content": {
             "application/json": {
@@ -15775,7 +15775,7 @@
               "application/json": {
                 "schema": {
                   "additionalProperties": true,
-                  "title": "Response Analyze Api V1 Drugresponse Analyze Post",
+                  "title": "Response Drugresponse Analyze Api V1 Drugresponse Analyze Post",
                   "type": "object"
                 }
               }
@@ -15793,7 +15793,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Analyze",
+        "summary": "Drugresponse Analyze",
         "tags": [
           "drugresponse"
         ]
@@ -15801,14 +15801,14 @@
     },
     "/api/v1/drugresponse/registry": {
       "get": {
-        "operationId": "registry_api_v1_drugresponse_registry_get",
+        "operationId": "drugresponse_registry_api_v1_drugresponse_registry_get",
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
                   "additionalProperties": true,
-                  "title": "Response Registry Api V1 Drugresponse Registry Get",
+                  "title": "Response Drugresponse Registry Api V1 Drugresponse Registry Get",
                   "type": "object"
                 }
               }
@@ -15816,7 +15816,7 @@
             "description": "Successful Response"
           }
         },
-        "summary": "Registry",
+        "summary": "Drugresponse Registry",
         "tags": [
           "drugresponse"
         ]
@@ -15867,14 +15867,14 @@
     },
     "/api/v1/dta/registry": {
       "get": {
-        "operationId": "registry_api_v1_dta_registry_get",
+        "operationId": "dta_registry_api_v1_dta_registry_get",
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
                   "additionalProperties": true,
-                  "title": "Response Registry Api V1 Dta Registry Get",
+                  "title": "Response Dta Registry Api V1 Dta Registry Get",
                   "type": "object"
                 }
               }
@@ -15882,7 +15882,7 @@
             "description": "Successful Response"
           }
         },
-        "summary": "Registry",
+        "summary": "Dta Registry",
         "tags": [
           "dta"
         ]
@@ -16173,7 +16173,7 @@
     },
     "/api/v1/generative/optimize": {
       "post": {
-        "operationId": "optimize_api_v1_generative_optimize_post",
+        "operationId": "generative_optimize_api_v1_generative_optimize_post",
         "requestBody": {
           "content": {
             "application/json": {
@@ -16190,7 +16190,7 @@
               "application/json": {
                 "schema": {
                   "additionalProperties": true,
-                  "title": "Response Optimize Api V1 Generative Optimize Post",
+                  "title": "Response Generative Optimize Api V1 Generative Optimize Post",
                   "type": "object"
                 }
               }
@@ -16208,7 +16208,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Optimize",
+        "summary": "Generative Optimize",
         "tags": [
           "generative"
         ]
@@ -16327,7 +16327,7 @@
     },
     "/api/v1/generative/rnn/sample": {
       "post": {
-        "operationId": "sample_api_v1_generative_rnn_sample_post",
+        "operationId": "generative_sample_api_v1_generative_rnn_sample_post",
         "requestBody": {
           "content": {
             "application/json": {
@@ -16344,7 +16344,7 @@
               "application/json": {
                 "schema": {
                   "additionalProperties": true,
-                  "title": "Response Sample Api V1 Generative Rnn Sample Post",
+                  "title": "Response Generative Sample Api V1 Generative Rnn Sample Post",
                   "type": "object"
                 }
               }
@@ -16362,7 +16362,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Sample",
+        "summary": "Generative Sample",
         "tags": [
           "generative"
         ]
@@ -16643,7 +16643,7 @@
     },
     "/api/v1/md/analyze": {
       "post": {
-        "operationId": "analyze_api_v1_md_analyze_post",
+        "operationId": "md_analyze_api_v1_md_analyze_post",
         "requestBody": {
           "content": {
             "application/json": {
@@ -16660,7 +16660,7 @@
               "application/json": {
                 "schema": {
                   "additionalProperties": true,
-                  "title": "Response Analyze Api V1 Md Analyze Post",
+                  "title": "Response Md Analyze Api V1 Md Analyze Post",
                   "type": "object"
                 }
               }
@@ -16678,7 +16678,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Analyze",
+        "summary": "Md Analyze",
         "tags": [
           "md"
         ]
@@ -16686,14 +16686,14 @@
     },
     "/api/v1/md/catalog": {
       "get": {
-        "operationId": "catalog_api_v1_md_catalog_get",
+        "operationId": "md_catalog_api_v1_md_catalog_get",
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
                   "additionalProperties": true,
-                  "title": "Response Catalog Api V1 Md Catalog Get",
+                  "title": "Response Md Catalog Api V1 Md Catalog Get",
                   "type": "object"
                 }
               }
@@ -16701,7 +16701,7 @@
             "description": "Successful Response"
           }
         },
-        "summary": "Catalog",
+        "summary": "Md Catalog",
         "tags": [
           "md"
         ]
@@ -16883,7 +16883,7 @@
     },
     "/api/v1/md/pca": {
       "post": {
-        "operationId": "pca_api_v1_md_pca_post",
+        "operationId": "md_pca_api_v1_md_pca_post",
         "requestBody": {
           "content": {
             "application/json": {
@@ -16900,7 +16900,7 @@
               "application/json": {
                 "schema": {
                   "additionalProperties": true,
-                  "title": "Response Pca Api V1 Md Pca Post",
+                  "title": "Response Md Pca Api V1 Md Pca Post",
                   "type": "object"
                 }
               }
@@ -16918,7 +16918,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Pca",
+        "summary": "Md Pca",
         "tags": [
           "md"
         ]
@@ -17296,7 +17296,7 @@
     },
     "/api/v1/ml/predict": {
       "post": {
-        "operationId": "predict_api_v1_ml_predict_post",
+        "operationId": "ml_predict_api_v1_ml_predict_post",
         "requestBody": {
           "content": {
             "application/json": {
@@ -17313,7 +17313,7 @@
               "application/json": {
                 "schema": {
                   "additionalProperties": true,
-                  "title": "Response Predict Api V1 Ml Predict Post",
+                  "title": "Response Ml Predict Api V1 Ml Predict Post",
                   "type": "object"
                 }
               }
@@ -17331,7 +17331,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Predict",
+        "summary": "Ml Predict",
         "tags": [
           "ml"
         ]
@@ -17340,7 +17340,7 @@
     "/api/v1/ml/report": {
       "post": {
         "description": "The first-class PDF report (part23 \u00a72.4) for a trained model.\n\nBackend-generated through the shared report engine, registered as\nan ``application/pdf`` artifact, downloadable through the common\nartifact service with the same SHA-256 digest contract as every\nother artifact. Serves classic ML and torch DL models alike.",
-        "operationId": "report_api_v1_ml_report_post",
+        "operationId": "ml_report_api_v1_ml_report_post",
         "requestBody": {
           "content": {
             "application/json": {
@@ -17357,7 +17357,7 @@
               "application/json": {
                 "schema": {
                   "additionalProperties": true,
-                  "title": "Response Report Api V1 Ml Report Post",
+                  "title": "Response Ml Report Api V1 Ml Report Post",
                   "type": "object"
                 }
               }
@@ -17375,7 +17375,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Report",
+        "summary": "Ml Report",
         "tags": [
           "ml"
         ]
@@ -17536,14 +17536,14 @@
     },
     "/api/v1/model-evaluation/catalog": {
       "get": {
-        "operationId": "catalog_api_v1_model_evaluation_catalog_get",
+        "operationId": "model_evaluation_catalog_api_v1_model_evaluation_catalog_get",
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
                   "additionalProperties": true,
-                  "title": "Response Catalog Api V1 Model Evaluation Catalog Get",
+                  "title": "Response Model Evaluation Catalog Api V1 Model Evaluation Catalog Get",
                   "type": "object"
                 }
               }
@@ -17551,7 +17551,7 @@
             "description": "Successful Response"
           }
         },
-        "summary": "Catalog",
+        "summary": "Model Evaluation Catalog",
         "tags": [
           "model-evaluation"
         ]
@@ -17688,7 +17688,7 @@
     },
     "/api/v1/multiobjective/optimize": {
       "post": {
-        "operationId": "optimize_api_v1_multiobjective_optimize_post",
+        "operationId": "multiobjective_optimize_api_v1_multiobjective_optimize_post",
         "requestBody": {
           "content": {
             "application/json": {
@@ -17705,7 +17705,7 @@
               "application/json": {
                 "schema": {
                   "additionalProperties": true,
-                  "title": "Response Optimize Api V1 Multiobjective Optimize Post",
+                  "title": "Response Multiobjective Optimize Api V1 Multiobjective Optimize Post",
                   "type": "object"
                 }
               }
@@ -17723,7 +17723,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Optimize",
+        "summary": "Multiobjective Optimize",
         "tags": [
           "multiobjective"
         ]
@@ -17731,14 +17731,14 @@
     },
     "/api/v1/multiobjective/registry": {
       "get": {
-        "operationId": "registry_api_v1_multiobjective_registry_get",
+        "operationId": "multiobjective_registry_api_v1_multiobjective_registry_get",
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
                   "additionalProperties": true,
-                  "title": "Response Registry Api V1 Multiobjective Registry Get",
+                  "title": "Response Multiobjective Registry Api V1 Multiobjective Registry Get",
                   "type": "object"
                 }
               }
@@ -17746,7 +17746,7 @@
             "description": "Successful Response"
           }
         },
-        "summary": "Registry",
+        "summary": "Multiobjective Registry",
         "tags": [
           "multiobjective"
         ]
@@ -17755,14 +17755,14 @@
     "/api/v1/multiresponse/models": {
       "get": {
         "description": "The session's multi-response models \u2014 the comparison surface.",
-        "operationId": "models_api_v1_multiresponse_models_get",
+        "operationId": "multiresponse_models_api_v1_multiresponse_models_get",
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
                   "additionalProperties": true,
-                  "title": "Response Models Api V1 Multiresponse Models Get",
+                  "title": "Response Multiresponse Models Api V1 Multiresponse Models Get",
                   "type": "object"
                 }
               }
@@ -17770,7 +17770,7 @@
             "description": "Successful Response"
           }
         },
-        "summary": "Models",
+        "summary": "Multiresponse Models",
         "tags": [
           "multiresponse"
         ]
@@ -17778,7 +17778,7 @@
     },
     "/api/v1/multiresponse/predict": {
       "post": {
-        "operationId": "predict_api_v1_multiresponse_predict_post",
+        "operationId": "multiresponse_predict_api_v1_multiresponse_predict_post",
         "requestBody": {
           "content": {
             "application/json": {
@@ -17795,7 +17795,7 @@
               "application/json": {
                 "schema": {
                   "additionalProperties": true,
-                  "title": "Response Predict Api V1 Multiresponse Predict Post",
+                  "title": "Response Multiresponse Predict Api V1 Multiresponse Predict Post",
                   "type": "object"
                 }
               }
@@ -17813,7 +17813,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Predict",
+        "summary": "Multiresponse Predict",
         "tags": [
           "multiresponse"
         ]
@@ -17821,14 +17821,14 @@
     },
     "/api/v1/multiresponse/registry": {
       "get": {
-        "operationId": "registry_api_v1_multiresponse_registry_get",
+        "operationId": "multiresponse_registry_api_v1_multiresponse_registry_get",
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
                   "additionalProperties": true,
-                  "title": "Response Registry Api V1 Multiresponse Registry Get",
+                  "title": "Response Multiresponse Registry Api V1 Multiresponse Registry Get",
                   "type": "object"
                 }
               }
@@ -17836,7 +17836,7 @@
             "description": "Successful Response"
           }
         },
-        "summary": "Registry",
+        "summary": "Multiresponse Registry",
         "tags": [
           "multiresponse"
         ]
@@ -17844,7 +17844,7 @@
     },
     "/api/v1/multiresponse/train": {
       "post": {
-        "operationId": "train_api_v1_multiresponse_train_post",
+        "operationId": "multiresponse_train_api_v1_multiresponse_train_post",
         "requestBody": {
           "content": {
             "application/json": {
@@ -17861,7 +17861,7 @@
               "application/json": {
                 "schema": {
                   "additionalProperties": true,
-                  "title": "Response Train Api V1 Multiresponse Train Post",
+                  "title": "Response Multiresponse Train Api V1 Multiresponse Train Post",
                   "type": "object"
                 }
               }
@@ -17879,7 +17879,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Train",
+        "summary": "Multiresponse Train",
         "tags": [
           "multiresponse"
         ]
@@ -17887,7 +17887,7 @@
     },
     "/api/v1/pharmacogenomics/analyze": {
       "post": {
-        "operationId": "analyze_api_v1_pharmacogenomics_analyze_post",
+        "operationId": "pharmacogenomics_analyze_api_v1_pharmacogenomics_analyze_post",
         "requestBody": {
           "content": {
             "application/json": {
@@ -17904,7 +17904,7 @@
               "application/json": {
                 "schema": {
                   "additionalProperties": true,
-                  "title": "Response Analyze Api V1 Pharmacogenomics Analyze Post",
+                  "title": "Response Pharmacogenomics Analyze Api V1 Pharmacogenomics Analyze Post",
                   "type": "object"
                 }
               }
@@ -17922,7 +17922,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Analyze",
+        "summary": "Pharmacogenomics Analyze",
         "tags": [
           "pharmacogenomics"
         ]
@@ -17930,14 +17930,14 @@
     },
     "/api/v1/pharmacogenomics/registry": {
       "get": {
-        "operationId": "registry_api_v1_pharmacogenomics_registry_get",
+        "operationId": "pharmacogenomics_registry_api_v1_pharmacogenomics_registry_get",
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
                   "additionalProperties": true,
-                  "title": "Response Registry Api V1 Pharmacogenomics Registry Get",
+                  "title": "Response Pharmacogenomics Registry Api V1 Pharmacogenomics Registry Get",
                   "type": "object"
                 }
               }
@@ -17945,7 +17945,7 @@
             "description": "Successful Response"
           }
         },
-        "summary": "Registry",
+        "summary": "Pharmacogenomics Registry",
         "tags": [
           "pharmacogenomics"
         ]
@@ -17996,14 +17996,14 @@
     },
     "/api/v1/pkpd/catalog": {
       "get": {
-        "operationId": "catalog_api_v1_pkpd_catalog_get",
+        "operationId": "pkpd_catalog_api_v1_pkpd_catalog_get",
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
                   "additionalProperties": true,
-                  "title": "Response Catalog Api V1 Pkpd Catalog Get",
+                  "title": "Response Pkpd Catalog Api V1 Pkpd Catalog Get",
                   "type": "object"
                 }
               }
@@ -18011,7 +18011,7 @@
             "description": "Successful Response"
           }
         },
-        "summary": "Catalog",
+        "summary": "Pkpd Catalog",
         "tags": [
           "pkpd"
         ]
@@ -18539,7 +18539,7 @@
     "/api/v1/reinforce/evaluate": {
       "post": {
         "description": "Deterministic greedy rollouts of a trained policy (no learning).",
-        "operationId": "evaluate_api_v1_reinforce_evaluate_post",
+        "operationId": "reinforce_evaluate_api_v1_reinforce_evaluate_post",
         "requestBody": {
           "content": {
             "application/json": {
@@ -18556,7 +18556,7 @@
               "application/json": {
                 "schema": {
                   "additionalProperties": true,
-                  "title": "Response Evaluate Api V1 Reinforce Evaluate Post",
+                  "title": "Response Reinforce Evaluate Api V1 Reinforce Evaluate Post",
                   "type": "object"
                 }
               }
@@ -18574,7 +18574,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Evaluate",
+        "summary": "Reinforce Evaluate",
         "tags": [
           "reinforcement-learning"
         ]
@@ -18583,14 +18583,14 @@
     "/api/v1/reinforce/methods": {
       "get": {
         "description": "The capability listing with the experimental label front and centre.",
-        "operationId": "methods_api_v1_reinforce_methods_get",
+        "operationId": "reinforce_methods_api_v1_reinforce_methods_get",
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
                   "additionalProperties": true,
-                  "title": "Response Methods Api V1 Reinforce Methods Get",
+                  "title": "Response Reinforce Methods Api V1 Reinforce Methods Get",
                   "type": "object"
                 }
               }
@@ -18598,7 +18598,7 @@
             "description": "Successful Response"
           }
         },
-        "summary": "Methods",
+        "summary": "Reinforce Methods",
         "tags": [
           "reinforcement-learning"
         ]
@@ -18606,7 +18606,7 @@
     },
     "/api/v1/reinforce/train": {
       "post": {
-        "operationId": "train_api_v1_reinforce_train_post",
+        "operationId": "reinforce_train_api_v1_reinforce_train_post",
         "requestBody": {
           "content": {
             "application/json": {
@@ -18623,7 +18623,7 @@
               "application/json": {
                 "schema": {
                   "additionalProperties": true,
-                  "title": "Response Train Api V1 Reinforce Train Post",
+                  "title": "Response Reinforce Train Api V1 Reinforce Train Post",
                   "type": "object"
                 }
               }
@@ -18641,7 +18641,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Train",
+        "summary": "Reinforce Train",
         "tags": [
           "reinforcement-learning"
         ]
@@ -18649,14 +18649,14 @@
     },
     "/api/v1/repurposing/registry": {
       "get": {
-        "operationId": "registry_api_v1_repurposing_registry_get",
+        "operationId": "repurposing_registry_api_v1_repurposing_registry_get",
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
                   "additionalProperties": true,
-                  "title": "Response Registry Api V1 Repurposing Registry Get",
+                  "title": "Response Repurposing Registry Api V1 Repurposing Registry Get",
                   "type": "object"
                 }
               }
@@ -18664,7 +18664,7 @@
             "description": "Successful Response"
           }
         },
-        "summary": "Registry",
+        "summary": "Repurposing Registry",
         "tags": [
           "repurposing"
         ]
@@ -18845,14 +18845,14 @@
     "/api/v1/rsm/models": {
       "get": {
         "description": "The session's RSM models \u2014 the comparison surface.",
-        "operationId": "models_api_v1_rsm_models_get",
+        "operationId": "rsm_models_api_v1_rsm_models_get",
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
                   "additionalProperties": true,
-                  "title": "Response Models Api V1 Rsm Models Get",
+                  "title": "Response Rsm Models Api V1 Rsm Models Get",
                   "type": "object"
                 }
               }
@@ -18860,7 +18860,7 @@
             "description": "Successful Response"
           }
         },
-        "summary": "Models",
+        "summary": "Rsm Models",
         "tags": [
           "rsm"
         ]
@@ -18868,7 +18868,7 @@
     },
     "/api/v1/rsm/optimize": {
       "post": {
-        "operationId": "optimize_api_v1_rsm_optimize_post",
+        "operationId": "rsm_optimize_api_v1_rsm_optimize_post",
         "requestBody": {
           "content": {
             "application/json": {
@@ -18885,7 +18885,7 @@
               "application/json": {
                 "schema": {
                   "additionalProperties": true,
-                  "title": "Response Optimize Api V1 Rsm Optimize Post",
+                  "title": "Response Rsm Optimize Api V1 Rsm Optimize Post",
                   "type": "object"
                 }
               }
@@ -18903,7 +18903,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Optimize",
+        "summary": "Rsm Optimize",
         "tags": [
           "rsm"
         ]
@@ -18911,7 +18911,7 @@
     },
     "/api/v1/rsm/predict": {
       "post": {
-        "operationId": "predict_api_v1_rsm_predict_post",
+        "operationId": "rsm_predict_api_v1_rsm_predict_post",
         "requestBody": {
           "content": {
             "application/json": {
@@ -18928,7 +18928,7 @@
               "application/json": {
                 "schema": {
                   "additionalProperties": true,
-                  "title": "Response Predict Api V1 Rsm Predict Post",
+                  "title": "Response Rsm Predict Api V1 Rsm Predict Post",
                   "type": "object"
                 }
               }
@@ -18946,7 +18946,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Predict",
+        "summary": "Rsm Predict",
         "tags": [
           "rsm"
         ]
@@ -18954,14 +18954,14 @@
     },
     "/api/v1/rsm/registry": {
       "get": {
-        "operationId": "registry_api_v1_rsm_registry_get",
+        "operationId": "rsm_registry_api_v1_rsm_registry_get",
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
                   "additionalProperties": true,
-                  "title": "Response Registry Api V1 Rsm Registry Get",
+                  "title": "Response Rsm Registry Api V1 Rsm Registry Get",
                   "type": "object"
                 }
               }
@@ -18969,7 +18969,7 @@
             "description": "Successful Response"
           }
         },
-        "summary": "Registry",
+        "summary": "Rsm Registry",
         "tags": [
           "rsm"
         ]
@@ -19505,14 +19505,14 @@
     "/api/v1/sampling": {
       "get": {
         "description": "The nine designs with their rules (the honesty rule included).",
-        "operationId": "catalog_api_v1_sampling_get",
+        "operationId": "sampling_catalog_api_v1_sampling_get",
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
                   "additionalProperties": true,
-                  "title": "Response Catalog Api V1 Sampling Get",
+                  "title": "Response Sampling Catalog Api V1 Sampling Get",
                   "type": "object"
                 }
               }
@@ -19520,7 +19520,7 @@
             "description": "Successful Response"
           }
         },
-        "summary": "Catalog",
+        "summary": "Sampling Catalog",
         "tags": [
           "sampling"
         ]
@@ -19572,7 +19572,7 @@
     },
     "/api/v1/semi-supervised/evaluate": {
       "post": {
-        "operationId": "evaluate_api_v1_semi_supervised_evaluate_post",
+        "operationId": "semi_supervised_evaluate_api_v1_semi_supervised_evaluate_post",
         "requestBody": {
           "content": {
             "application/json": {
@@ -19589,7 +19589,7 @@
               "application/json": {
                 "schema": {
                   "additionalProperties": true,
-                  "title": "Response Evaluate Api V1 Semi Supervised Evaluate Post",
+                  "title": "Response Semi Supervised Evaluate Api V1 Semi Supervised Evaluate Post",
                   "type": "object"
                 }
               }
@@ -19607,7 +19607,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Evaluate",
+        "summary": "Semi Supervised Evaluate",
         "tags": [
           "semi-supervised"
         ]
@@ -19659,7 +19659,7 @@
     },
     "/api/v1/semi-supervised/train": {
       "post": {
-        "operationId": "train_api_v1_semi_supervised_train_post",
+        "operationId": "semi_supervised_train_api_v1_semi_supervised_train_post",
         "requestBody": {
           "content": {
             "application/json": {
@@ -19676,7 +19676,7 @@
               "application/json": {
                 "schema": {
                   "additionalProperties": true,
-                  "title": "Response Train Api V1 Semi Supervised Train Post",
+                  "title": "Response Semi Supervised Train Api V1 Semi Supervised Train Post",
                   "type": "object"
                 }
               }
@@ -19694,7 +19694,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Train",
+        "summary": "Semi Supervised Train",
         "tags": [
           "semi-supervised"
         ]
@@ -19751,14 +19751,14 @@
     "/api/v1/system/diagnostics": {
       "get": {
         "description": "The \u00a715.5 read-only diagnostics answer (see the section notes).",
-        "operationId": "diagnostics_api_v1_system_diagnostics_get",
+        "operationId": "system_diagnostics_api_v1_system_diagnostics_get",
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
                   "additionalProperties": true,
-                  "title": "Response Diagnostics Api V1 System Diagnostics Get",
+                  "title": "Response System Diagnostics Api V1 System Diagnostics Get",
                   "type": "object"
                 }
               }
@@ -19766,7 +19766,7 @@
             "description": "Successful Response"
           }
         },
-        "summary": "Diagnostics",
+        "summary": "System Diagnostics",
         "tags": [
           "system"
         ]
@@ -19909,14 +19909,14 @@
     "/api/v1/unsupervised/methods": {
       "get": {
         "description": "The capability listing (the \u00a79 \"complete integration path\" door).",
-        "operationId": "methods_api_v1_unsupervised_methods_get",
+        "operationId": "unsupervised_methods_api_v1_unsupervised_methods_get",
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
                   "additionalProperties": true,
-                  "title": "Response Methods Api V1 Unsupervised Methods Get",
+                  "title": "Response Unsupervised Methods Api V1 Unsupervised Methods Get",
                   "type": "object"
                 }
               }
@@ -19924,7 +19924,7 @@
             "description": "Successful Response"
           }
         },
-        "summary": "Methods",
+        "summary": "Unsupervised Methods",
         "tags": [
           "unsupervised"
         ]
@@ -19933,7 +19933,7 @@
     "/api/v1/unsupervised/pca": {
       "post": {
         "description": "ML-4's PCA sibling \u2014 the first plot every chemist asks for on a\ndescriptor matrix, served over the real ``pca_reduce`` engine.",
-        "operationId": "pca_api_v1_unsupervised_pca_post",
+        "operationId": "unsupervised_pca_api_v1_unsupervised_pca_post",
         "requestBody": {
           "content": {
             "application/json": {
@@ -19950,7 +19950,7 @@
               "application/json": {
                 "schema": {
                   "additionalProperties": true,
-                  "title": "Response Pca Api V1 Unsupervised Pca Post",
+                  "title": "Response Unsupervised Pca Api V1 Unsupervised Pca Post",
                   "type": "object"
                 }
               }
@@ -19968,7 +19968,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Pca",
+        "summary": "Unsupervised Pca",
         "tags": [
           "unsupervised"
         ]
@@ -19976,14 +19976,14 @@
     },
     "/api/v1/visualization/catalog": {
       "get": {
-        "operationId": "catalog_api_v1_visualization_catalog_get",
+        "operationId": "visualization_catalog_api_v1_visualization_catalog_get",
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
                   "additionalProperties": true,
-                  "title": "Response Catalog Api V1 Visualization Catalog Get",
+                  "title": "Response Visualization Catalog Api V1 Visualization Catalog Get",
                   "type": "object"
                 }
               }
@@ -19991,7 +19991,7 @@
             "description": "Successful Response"
           }
         },
-        "summary": "Catalog",
+        "summary": "Visualization Catalog",
         "tags": [
           "visualization"
         ]
@@ -20215,7 +20215,7 @@
     },
     "/api/v1/visualization/report": {
       "post": {
-        "operationId": "report_api_v1_visualization_report_post",
+        "operationId": "visualization_report_api_v1_visualization_report_post",
         "requestBody": {
           "content": {
             "application/json": {
@@ -20232,7 +20232,7 @@
               "application/json": {
                 "schema": {
                   "additionalProperties": true,
-                  "title": "Response Report Api V1 Visualization Report Post",
+                  "title": "Response Visualization Report Api V1 Visualization Report Post",
                   "type": "object"
                 }
               }
@@ -20250,7 +20250,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Report",
+        "summary": "Visualization Report",
         "tags": [
           "visualization"
         ]

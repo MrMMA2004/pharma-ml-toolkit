@@ -83,7 +83,7 @@ class CleaningUndoRequest(BaseModel):
     source_name: str = "source"
 
 
-def _frame(columns: dict[str, list[Any]], *, caller: str) -> pd.DataFrame:
+def _cleaning_frame(columns: dict[str, list[Any]], *, caller: str) -> pd.DataFrame:
     lengths = {len(v) for v in columns.values()}
     if len(lengths) != 1:
         raise DataValidationError(
@@ -106,18 +106,18 @@ def _ops(ops: list[CleaningOpPayload]) -> list[dict[str, Any]]:
     ]
 
 
-def _frame_or_422(
+def _cleaning_frame_or_422(
     columns: dict[str, list[Any]], *, caller: str,
 ) -> pd.DataFrame:
     """Build the inline table; a DataFrame is NOT json_safe (the
     frames stay raw, only the final payload is serialized)."""
     try:
-        return _frame(columns, caller=caller)
+        return _cleaning_frame(columns, caller=caller)
     except DataValidationError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
-def _run(fn, *args, **kwargs) -> dict[str, Any]:
+def _cleaning_run(fn, *args, **kwargs) -> dict[str, Any]:
     try:
         return json_safe(fn(*args, **kwargs))
     except DataValidationError as exc:
@@ -145,7 +145,7 @@ def _result_payload(result: Any, *, include_frame: bool) -> dict[str, Any]:
 
 
 @router.get("")
-def catalog() -> dict:
+def cleaning_catalog() -> dict:
     """The nine operation kinds with their rules and contracts."""
     return json_safe(cleaning_op_catalog())
 
@@ -153,7 +153,7 @@ def catalog() -> dict:
 @router.post("/preview")
 def preview(req: CleaningPreviewRequest) -> dict:
     """The dry run: the full audit, the derived frame withheld."""
-    frame = _frame_or_422(req.columns, caller="preview")
+    frame = _cleaning_frame_or_422(req.columns, caller="preview")
     try:
         result = apply_cleaning(
             frame, _ops(req.ops), dry_run=True, source_name="preview",
@@ -166,9 +166,9 @@ def preview(req: CleaningPreviewRequest) -> dict:
 @router.post("/apply")
 def apply(req: CleaningApplyRequest) -> dict:
     """The real run: the derived table + the audit + registration."""
-    frame = _frame_or_422(req.columns, caller="apply")
+    frame = _cleaning_frame_or_422(req.columns, caller="apply")
     fit_frame = (
-        _frame_or_422(req.fit_columns, caller="apply.fit_columns")
+        _cleaning_frame_or_422(req.fit_columns, caller="apply.fit_columns")
         if req.fit_columns is not None else None
     )
     try:
@@ -198,7 +198,7 @@ def apply(req: CleaningApplyRequest) -> dict:
 @router.post("/undo")
 def undo(req: CleaningUndoRequest) -> dict:
     """The deterministic replay of the chain minus its last N ops."""
-    frame = _frame_or_422(req.columns, caller="undo")
+    frame = _cleaning_frame_or_422(req.columns, caller="undo")
     try:
         result = undo_cleaning(
             frame, _ops(req.ops), steps=req.steps, source_name=req.source_name,

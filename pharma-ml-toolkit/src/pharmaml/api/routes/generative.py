@@ -401,7 +401,7 @@ def train_prior(req: PriorTrainRequest, request: Request) -> dict:
 
 
 @router.post("/rnn/sample")
-def sample(req: SampleRequest, request: Request) -> dict:
+def generative_sample(req: SampleRequest, request: Request) -> dict:
     record = request.app.state.prior_store.get(req.prior_id)
     if record is None:
         raise HTTPException(status_code=404, detail="Unknown prior_id.")
@@ -506,7 +506,7 @@ def _optimize_body(
 
 
 @router.post("/optimize")
-def optimize(req: OptimizeRequest, request: Request) -> dict:
+def generative_optimize(req: OptimizeRequest, request: Request) -> dict:
     # validate the objective spec up front (both modes): an unknown
     # kind is a client error, not an asynchronous job failure
     _build_objective(req.objective)

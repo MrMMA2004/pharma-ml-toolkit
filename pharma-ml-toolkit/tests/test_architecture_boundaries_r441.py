@@ -798,7 +798,7 @@ class TestFacadeStability:
         facades), and the lane machinery's historical names are
         identity-pinned to the owning application module (aliases,
         never copies)."""
-        assert callable(dl_routes._train_body)
+        assert callable(dl_routes._dl_train_body)
         assert callable(dl_routes._dl_tune_body)
         assert callable(dl_routes._gnn_train_body)
         assert callable(dl_routes._cnn_train_body)
@@ -832,7 +832,7 @@ class TestFacadeStability:
         with pytest.raises(
             CancelledJob, match="before the network build stage"
         ):
-            dl_routes._train_body(
+            dl_routes._dl_train_body(
                 "ds-1", None, None, "y", "deep_mlp_regressor",
                 None, None, cancel_event=_Set(),
             )

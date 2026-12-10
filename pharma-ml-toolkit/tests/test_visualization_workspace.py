@@ -323,9 +323,9 @@ def test_response_view_keys_mirror_the_backend() -> None:
     # has two returns — the artifact-store lane is the one the routes
     # ride; the union of both return dicts is the contract)
     body_span = re.search(
-        r"def _report_body(.*?)@router\.post\(\"/report\"\)", route, re.DOTALL
+        r"def _visualization_report_body(.*?)@router\.post\(\"/report\"\)", route, re.DOTALL
     )
-    assert body_span is not None, "_report_body vanished"
+    assert body_span is not None, "_visualization_report_body vanished"
     report_keys: set[str] = set()
     for body_return in re.finditer(
         r"return \{(.*?)\}", body_span.group(1), re.DOTALL
