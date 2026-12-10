@@ -97,23 +97,27 @@ jobs:
       - name: Run this shard
         run: |
           set -euo pipefail
-          grep '::' /tmp/collected.txt > /tmp/nodeids.txt
-          total=$(wc -l < /tmp/nodeids.txt)
+          # Shard by TEST FILE, not by node id. Parametrised node ids that
+          # contain spaces or backslashes do not round-trip through the CLI
+          # (pytest reports "not found" and exits 4), which is what broke
+          # every previous nightly run. File-level sharding avoids that.
+          grep '::' /tmp/collected.txt | sed 's/::.*//' | sort -u > /tmp/testfiles.txt
+          total=$(wc -l < /tmp/testfiles.txt)
           if [ "$total" -eq 0 ]; then
-            echo "collection produced no node ids; refusing to run" >&2
+            echo "collection produced no test files; refusing to run" >&2
             exit 1
           fi
           start=$(( ( "${{ matrix.shard }}" - 1 ) * total / 4 + 1 ))
           end=$(( "${{ matrix.shard }}" * total / 4 ))
-          sed -n "${start},${end}p" /tmp/nodeids.txt > /tmp/shard.txt
-          echo "shard ${{ matrix.shard }}: $(wc -l < /tmp/shard.txt) of $total tests"
+          sed -n "${start},${end}p" /tmp/testfiles.txt > /tmp/shardfiles.txt
+          echo "shard ${{ matrix.shard }}: $(wc -l < /tmp/shardfiles.txt) of $total test files"
           # pytest-cov does not honour the COVERAGE_FILE env var; point it at
           # an explicit config so the data lands where the upload step looks.
           cat > /tmp/coverage.cfg <<EOF
           [run]
           data_file = /tmp/coverage-data/.coverage.${{ matrix.shard }}
           EOF
-          mapfile -t ids < /tmp/shard.txt
+          mapfile -t files < /tmp/shardfiles.txt
           # -rs prints every skip reason: a skip is not a pass, and this is
           # the only lane that installs the full stack, so a hidden skip
           # here means the full suite never ran that test.
@@ -122,7 +126,7 @@ jobs:
           # rebalanced from evidence instead of guessed.
           mkdir -p /tmp/coverage-data
           start_seconds=$SECONDS
-          python -m pytest "${ids[@]}" -o addopts="-q --tb=short -rs" \
+          python -m pytest "${files[@]}" -o addopts="-q --tb=short -rs" \
             --durations=15 \
             --cov=pharmaml --cov-report= \
             --cov-config=/tmp/coverage.cfg \
@@ -173,6 +177,7 @@ jobs:
           python -m pip install -r packaging/windows/installer-requirements.txt
           python -m pip install --no-deps shap==0.54.1
           python -m pip install --no-deps -e .
+          python -m pip install pyinstaller==6.22.3
           python -m pip install pytest==9.0.2
 
       - name: Run the heavy files
