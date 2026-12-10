@@ -107,7 +107,7 @@ def test_dangling_symlink_and_invalid_parent_refused(tmp_path):
 
 
 def test_changed_during_parse_aborts_before_model_output(tmp_path, monkeypatch):
-    from pharmaml import cli_commands
+    from pharmaml import cli_commands_ml as cli_commands  # r467: the loader lives in the ml family
 
     monkeypatch.chdir(tmp_path)
     data = make_data(tmp_path)

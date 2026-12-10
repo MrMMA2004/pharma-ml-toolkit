@@ -272,3 +272,22 @@ state.
   into the new layer.
 * No microservice, no new process, no new dependency, no public
   contract change — the incremental monolith stays monolithic.
+
+* **R467 (the standing part27 directive re-fire)**: the queue's true
+  remainder head cleared — `cli_commands.py` 2,677 split along its
+  command families into the 155-line compat hub (`__all__` pinning all
+  62 original top-level names, `pharmaml.cli`'s 45-name seam import
+  resolving identically, the console-script entry unchanged) + seven
+  family modules (data 244 / ml 1,481 / chem 162 / pharma 73 /
+  docking 322 / biology 161 / generative 353), all 62 blocks
+  VERBATIM (each substring-proven byte-identical against the committed
+  original, the ruff F401 trims confined to the replicated headers);
+  the one live observation seam (`test_training_provenance`'s
+  `_load_cli_dataset` monkeypatch) trued to the ml family module.
+  The measurement re-committed fresh: 378 modules / 1,079 edges /
+  0 cycles / 0 forbidden / duplicate groups 0. The queue after R467:
+  features 2,616 / tuner 2,542 / xai 2,491 / explain 2,285 /
+  molgraph 2,180 / rsm 2,037 / genetic 2,020 (`cli_commands_ml` 1,481
+  is the new in-house ceiling, under the 2,000 threshold).
+  No microservice, no new process, no new dependency, no public
+  contract change — the incremental monolith stays monolithic.
