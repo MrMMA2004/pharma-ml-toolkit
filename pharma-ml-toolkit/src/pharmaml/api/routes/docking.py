@@ -1625,7 +1625,7 @@ def campaign_submit(req: CampaignRequest, request: Request) -> dict:
 
 
 @router.get("/campaign/{campaign_id}/census")
-def campaign_census(campaign_id: str, request: Request) -> dict:
+def read_campaign_census(campaign_id: str, request: Request) -> dict:
     """DOCK-2's resume read lane — the pre-flight census of a campaign.
 
     ``vina_batch_progress`` over the durable campaign folder: the
