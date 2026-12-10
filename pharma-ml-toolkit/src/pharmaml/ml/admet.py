@@ -386,9 +386,6 @@ def physchem_panel(mol_or_smiles: Any) -> dict[str, float]:
             rdMolDescriptors,
         )
     except ImportError as exc:
-        # RDKit is an optional wheel: without it this function used to
-        # raise ModuleNotFoundError, which the API answered as a 500. The
-        # typed error becomes the honest 422 with the install hint.
         raise DependencyError(
             "RDKit is required for the physicochemical panel. "
             "From the toolkit package root, run:  python -m pip install -e '.[chem]'"

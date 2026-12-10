@@ -44,18 +44,12 @@ def headers() -> dict[str, str]:
     return {"X-Session-Token": TEST_TOKEN}
 
 
-def test_the_docking_route_imports_rdkit_lazily() -> None:
-    from pharmaml.api.routes import docking
-
-    assert docking._require_chem.__doc__  # the guard exists and is documented
-
-
 def test_the_docking_guard_raises_the_typed_error(blocked) -> None:
-    from pharmaml.api.routes.docking import _require_chem
+    from pharmaml.api.routes.docking import require_rdkit
 
     blocked("rdkit")
     with pytest.raises(DependencyError, match=r"pip install -e '\.\[chem\]'"):
-        _require_chem()
+        require_rdkit()
 
 
 def test_the_physchem_panel_raises_the_typed_error(blocked) -> None:

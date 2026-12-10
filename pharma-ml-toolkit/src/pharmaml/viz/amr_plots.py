@@ -282,11 +282,7 @@ def plot_ast_sir_heatmap(
     title: str = "AST S/I/R matrix",
 ) -> Any:
     """Render the S/I/R categorical heatmap (the honest states grey)."""
-    # require_matplotlib() first: a bare `import matplotlib.patches` on a
-    # host without the optional `reports` extra raised ModuleNotFoundError
-    # straight out of the route and answered a 500 instead of the typed
-    # DependencyError (a 422 with the pip hint).
-    require_matplotlib()
+    require_matplotlib()  # typed 422 (not 500) when matplotlib is missing
     import matplotlib.patches as mpatches
 
     stats = ast_sir_matrix(interpretations)

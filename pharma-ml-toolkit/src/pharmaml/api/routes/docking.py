@@ -601,14 +601,14 @@ async def _read_structure_upload(
     return data, name, suffix
 
 
-def _require_chem():
-    """Import and return RDKit's ``Chem`` module, or raise the honest 422.
+def require_rdkit():
+    """Import and return RDKit's ``Chem`` module or raise the typed 422.
 
-    This module used to import RDKit at the top, so a host without the
-    optional ``chem`` extra could not start the API server at all: the
-    import failure killed ``pharmaml.api`` before the app existed. Every
-    other chem surface imports RDKit inside its function and answers a
-    typed :class:`DependencyError` (mapped to 422). This does the same.
+    RDKit is an optional wheel: importing it at module scope killed the
+    API server on hosts without the ``chem`` extra. Every chem surface
+    in the package (see ``pharmaml.chem.descriptors.require_rdkit``)
+    uses this lazy-gate pattern; this route keeps its own copy so the
+    message names the docking surfaces it guards.
     """
     try:
         from rdkit import Chem
@@ -638,7 +638,7 @@ def _parse_ligand_structure(
     molecule that failed to parse — part23 §2.1's reject accounting,
     never a silent drop.
     """
-    Chem = _require_chem()
+    Chem = require_rdkit()
     smiles: list[str] = []
     names: list[str] = []
     rejected: list[dict[str, Any]] = []
@@ -982,7 +982,7 @@ def pose_rmsd(req: PoseRmsdRequest, request: Request) -> dict:
         req._validate()
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
-    Chem = _require_chem()
+    Chem = require_rdkit()
     mol = Chem.MolFromSmiles(req.smiles)
     if mol is None:
         raise HTTPException(
