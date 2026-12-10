@@ -1,0 +1,73 @@
+........................................................................ [  5%]
+........................................................s............... [ 11%]
+........................................................................ [ 17%]
+........................................................................ [ 22%]
+..................................................................F..... [ 28%]
+F.F..................................................................... [ 34%]
+........................................................................ [ 40%]
+........................................................................ [ 45%]
+..................................................................FF..F. [ 51%]
+F....................................................................... [ 57%]
+........................................................................ [ 63%]
+........................................................................ [ 68%]
+........................................................................ [ 74%]
+........................................................................ [ 80%]
+........................................................................ [ 86%]
+........................................................................ [ 91%]
+........................................................................ [ 97%]
+.............................                                            [100%]
+=================================== FAILURES ===================================
+_ TestNoWriteToTheSourceRecord.test_route_source_has_no_record_mutation_patterns _
+tests/test_frontend_frames_register.py:130: in test_route_source_has_no_record_mutation_patterns
+    assert "store.register(" in src
+E   assert 'store.register(' in '"""``/api/v1/chemistry`` — descriptors & fingerprints over the REAL\nbackend (part10: "Preserve scientifically valida...: SA_SCORE_LIMITATIONS,\n        "provenance": provenance,\n        "elapsed_seconds": batch.elapsed_seconds,\n    }\n'
+___ TestPageAndParserContract.test_route_response_carries_the_report_fields ____
+tests/test_frontend_frames_register.py:199: in test_route_response_carries_the_report_fields
+    assert '"counts"' in src
+E   assert '"counts"' in '"""``/api/v1/chemistry`` — descriptors & fingerprints over the REAL\nbackend (part10: "Preserve scientifically valida...: SA_SCORE_LIMITATIONS,\n        "provenance": provenance,\n        "elapsed_seconds": batch.elapsed_seconds,\n    }\n'
+_ TestDerivedProvenanceRidesTheStore.test_derived_kinds_and_the_fingerprint_kind_key _
+tests/test_frontend_frames_register.py:220: in test_derived_kinds_and_the_fingerprint_kind_key
+    assert "derived=provenance" in src
+E   assert 'derived=provenance' in '"""``/api/v1/chemistry`` — descriptors & fingerprints over the REAL\nbackend (part10: "Preserve scientifically valida...: SA_SCORE_LIMITATIONS,\n        "provenance": provenance,\n        "elapsed_seconds": batch.elapsed_seconds,\n    }\n'
+_ TestNoWriteToTheSourceRecord.test_route_source_has_no_record_mutation_patterns _
+tests/test_frontend_standardize_action.py:126: in test_route_source_has_no_record_mutation_patterns
+    assert "store.register(" in src
+E   assert 'store.register(' in '"""``/api/v1/chemistry`` — descriptors & fingerprints over the REAL\nbackend (part10: "Preserve scientifically valida...: SA_SCORE_LIMITATIONS,\n        "provenance": provenance,\n        "elapsed_seconds": batch.elapsed_seconds,\n    }\n'
+_ TestNoWriteToTheSourceRecord.test_route_reads_the_source_frame_only_through_loads _
+tests/test_frontend_standardize_action.py:135: in test_route_reads_the_source_frame_only_through_loads
+    assert "frame.iloc[keep].copy()" in src
+E   assert 'frame.iloc[keep].copy()' in '"""``/api/v1/chemistry`` — descriptors & fingerprints over the REAL\nbackend (part10: "Preserve scientifically valida...: SA_SCORE_LIMITATIONS,\n        "provenance": provenance,\n        "elapsed_seconds": batch.elapsed_seconds,\n    }\n'
+___ TestPageAndParserContract.test_route_response_carries_the_report_fields ____
+tests/test_frontend_standardize_action.py:174: in test_route_response_carries_the_report_fields
+    assert '"counts"' in src
+E   assert '"counts"' in '"""``/api/v1/chemistry`` — descriptors & fingerprints over the REAL\nbackend (part10: "Preserve scientifically valida...: SA_SCORE_LIMITATIONS,\n        "provenance": provenance,\n        "elapsed_seconds": batch.elapsed_seconds,\n    }\n'
+_ TestDerivedProvenanceRidesTheStore.test_derived_view_reaches_the_contractless_json_lane _
+tests/test_frontend_standardize_action.py:194: in test_derived_view_reaches_the_contractless_json_lane
+    assert "derived=provenance" in src
+E   assert 'derived=provenance' in '"""``/api/v1/chemistry`` — descriptors & fingerprints over the REAL\nbackend (part10: "Preserve scientifically valida...: SA_SCORE_LIMITATIONS,\n        "provenance": provenance,\n        "elapsed_seconds": batch.elapsed_seconds,\n    }\n'
+=============================== warnings summary ===============================
+tests/test_features.py::TestFilterLowVariance::test_inf_poisoned_column_is_cut
+tests/test_features.py::TestFilterLowVariance::test_inf_column_agrees_with_ranker_undefined
+tests/test_features.py::TestFilterLowVariance::test_inf_column_agrees_with_ranker_undefined
+  /home/z/.venv/lib/python3.12/site-packages/pandas/core/nanops.py:1016: RuntimeWarning: invalid value encountered in subtract
+    sqr = _ensure_numeric((avg - values) ** 2)
+
+tests/test_freeze_equivalent.py::TestSmokeDriver::test_full_unfrozen_run_verdict_pass
+  /home/z/.venv/lib/python3.12/site-packages/ddtrace/internal/module.py:313: PythonQtWarning: Selected binding 'pyqt5' could not be found; falling back to 'pyside6'
+    self.loader.exec_module(module)
+
+tests/test_freeze_equivalent.py::TestSmokeDriver::test_full_unfrozen_run_verdict_pass
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/base.py:486: UserWarning: X has feature names, but SelfTrainingClassifier was fitted without feature names
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_frontend_frames_register.py::TestNoWriteToTheSourceRecord::test_route_source_has_no_record_mutation_patterns
+FAILED tests/test_frontend_frames_register.py::TestPageAndParserContract::test_route_response_carries_the_report_fields
+FAILED tests/test_frontend_frames_register.py::TestDerivedProvenanceRidesTheStore::test_derived_kinds_and_the_fingerprint_kind_key
+FAILED tests/test_frontend_standardize_action.py::TestNoWriteToTheSourceRecord::test_route_source_has_no_record_mutation_patterns
+FAILED tests/test_frontend_standardize_action.py::TestNoWriteToTheSourceRecord::test_route_reads_the_source_frame_only_through_loads
+FAILED tests/test_frontend_standardize_action.py::TestPageAndParserContract::test_route_response_carries_the_report_fields
+FAILED tests/test_frontend_standardize_action.py::TestDerivedProvenanceRidesTheStore::test_derived_view_reaches_the_contractless_json_lane
+
+[gate] leg=f-g files=76 rc=1 duration=99s log=/home/z/my-project/scratch/p27_r460_gate_f-g.txt

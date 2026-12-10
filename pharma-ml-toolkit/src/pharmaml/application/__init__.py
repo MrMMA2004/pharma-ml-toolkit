@@ -18,6 +18,11 @@ from pharmaml.application.descriptors import (
     generate_fingerprints,
     reject_accounting,
 )
+from pharmaml.application.registration import (
+    register_family_feature_frame,
+    register_feature_frame,
+    standardize_dataset,
+)
 
 __all__ = [
     "ProgressReport",
@@ -26,5 +31,8 @@ __all__ = [
     "frame_to_payload",
     "generate_descriptors",
     "generate_fingerprints",
+    "register_family_feature_frame",
+    "register_feature_frame",
     "reject_accounting",
+    "standardize_dataset",
 ]

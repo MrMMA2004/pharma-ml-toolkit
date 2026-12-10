@@ -46,6 +46,11 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 ROUTES = REPO / "src" / "pharmaml" / "api" / "routes" / "chemistry.py"
+# r460 — the register-lane bodies moved to the application layer (the
+# part27 Phase-4 register-lane migration): the implementation pins
+# below follow them to their new single home, and the mutation scan
+# covers BOTH lane surfaces (the route adapter + the use case).
+USECASE = REPO / "src" / "pharmaml" / "application" / "registration.py"
 CONTRACT = REPO / "contracts" / "openapi.json"
 PAGE = REPO / "frontend" / "src" / "features" / "datasets" / "DatasetsPage.tsx"
 CLIENT = REPO / "frontend" / "src" / "services" / "chemistry" / "client.ts"
@@ -95,50 +100,59 @@ class TestFeaturizationVocabulary:
 
 
 class TestNoWriteToTheSourceRecord:
-    """The roadmap's own clause: the route never writes the source.
+    """The roadmap's own clause: the lane never writes the source.
 
-    Scans ``routes/chemistry.py`` for every pattern that would mutate
-    a registered record in place: store internals (``_items``), evict,
-    in-place frame edits (``inplace=``, ``.loc[...] =``, ``.at[``,
-    ``.iat[``), or a write into ``record.frame``. The register body
-    must stage its output through a positional ``.copy()`` and
-    register only the derived frame through the public
-    ``store.register``.
+    Scans BOTH lane surfaces — the route adapter
+    (``routes/chemistry.py``) and the use case
+    (``application/registration.py``, the body's r460 home) — for every
+    pattern that would mutate a registered record in place: store
+    internals (``_items``), evict, in-place frame edits (``inplace=``,
+    ``.loc[...] =``, ``.at[``, ``.iat[``), or a write into
+    ``record.frame``. The register body must stage its output through a
+    positional ``.copy()`` and register only the derived frame through
+    the public ``store.register``.
     """
 
     def test_route_source_has_no_record_mutation_patterns(self):
-        src = ROUTES.read_text(encoding="utf-8")
-        for forbidden in (
-            "._items",
-            ".evict(",
-            "inplace=True",
-            "inplace = True",
+        for src in (
+            ROUTES.read_text(encoding="utf-8"),
+            USECASE.read_text(encoding="utf-8"),
         ):
-            assert forbidden not in src, (
-                f"the chemistry route must never carry {forbidden!r} "
-                "(a registered record is read-only server-side)"
-            )
-        for pattern in (
-            r"\.(loc|iloc)\[[^\]]*\]\s*=(?!=)",
-            r"\.(at|iat)\[[^\]]*\]\s*=",
-        ):
-            assert re.search(pattern, src) is None, (
-                f"the chemistry route must never assign through {pattern!r} "
-                "(a registered record is read-only server-side)"
-            )
+            for forbidden in (
+                "._items",
+                ".evict(",
+                "inplace=True",
+                "inplace = True",
+            ):
+                assert forbidden not in src, (
+                    f"the chemistry lane must never carry {forbidden!r} "
+                    "(a registered record is read-only server-side)"
+                )
+            for pattern in (
+                r"\.(loc|iloc)\[[^\]]*\]\s*=(?!=)",
+                r"\.(at|iat)\[[^\]]*\]\s*=",
+            ):
+                assert re.search(pattern, src) is None, (
+                    f"the chemistry lane must never assign through {pattern!r} "
+                    "(a registered record is read-only server-side)"
+                )
+        use = USECASE.read_text(encoding="utf-8")
         # the derived registration rides the public lane only
-        assert "store.register(" in src
+        assert "store.register(" in use
         # the featurized frame is a staged positional copy + concat,
         # never the source
-        assert "frame.iloc[kept].copy().reset_index(drop=True)" in src
-        assert "pd.concat(" in src
+        assert "frame.iloc[kept].copy().reset_index(drop=True)" in use
+        assert "pd.concat(" in use
 
     def test_route_reads_the_source_frame_only_through_loads(self):
-        src = ROUTES.read_text(encoding="utf-8")
+        use = USECASE.read_text(encoding="utf-8")
         # the one legitimate read: frame[column].tolist() (a load)
-        assert "frame[column].tolist()" in src
+        assert "frame[column].tolist()" in use
         # and the source dataset id is pinned as read-only metadata
-        assert 'f"Unknown dataset_id {req.dataset_id!r}."' in src
+        # (the route adapter's own 404 lane kept it)
+        assert 'f"Unknown dataset_id {req.dataset_id!r}."' in (
+            ROUTES.read_text(encoding="utf-8")
+        )
 
 
 class TestPageAndParserContract:
@@ -195,13 +209,13 @@ class TestPageAndParserContract:
         assert '"row"' in src and '"input"' in src and '"reason"' in src
 
     def test_route_response_carries_the_report_fields(self):
-        src = ROUTES.read_text(encoding="utf-8")
-        assert '"counts"' in src
-        assert '"rejected"' in src
-        assert '"provenance"' in src
-        assert '"dataset"' in src
-        assert '"kept"' in src and '"features_appended"' in src
-        assert '"featurization"' in src
+        use = USECASE.read_text(encoding="utf-8")
+        assert '"counts"' in use
+        assert '"rejected"' in use
+        assert '"provenance"' in use
+        assert '"dataset"' in use
+        assert '"kept"' in use and '"features_appended"' in use
+        assert '"featurization"' in use
 
 
 class TestDerivedProvenanceRidesTheStore:
@@ -215,13 +229,13 @@ class TestDerivedProvenanceRidesTheStore:
         assert 'payload["derived"] = json_safe(self.derived)' in stores
 
     def test_derived_kinds_and_the_fingerprint_kind_key(self):
-        # the route registers with derived= (the provenance block)
-        src = ROUTES.read_text(encoding="utf-8")
-        assert "derived=provenance" in src
-        assert '"kind": "derived-descriptors"' in src
-        assert '"kind": "derived-fingerprints"' in src
+        # the use case registers with derived= (the provenance block)
+        use = USECASE.read_text(encoding="utf-8")
+        assert "derived=provenance" in use
+        assert '"kind": "derived-descriptors"' in use
+        assert '"kind": "derived-fingerprints"' in use
         # the duplicate-dict-key lesson: the fingerprints branch's kind
         # rides its own key, never a second "kind" that overwrites the
         # provenance kind
-        assert '"fingerprint_kind": kind,' in src
-        assert src.count('"fingerprint_kind"') == 1
+        assert '"fingerprint_kind": kind,' in use
+        assert use.count('"fingerprint_kind"') == 1

@@ -14,10 +14,14 @@ The Modular Monolith rules the ADR
    sanctioned cycle-breaker and are exempt from the cycle rule (they
    are measured separately by ``tools/architecture_metrics.py``).
 3. **Facade stability** — the representative migration (the SMILES
-   featurization use case) keeps its historical import surface on
-   ``pharmaml.api.routes.chemistry`` and its public HTTP contract
+   featurization use case, R441) and the register-lane migrations
+   (standardize / frames/register / feature-frames/register, R460)
+   keep their historical import surfaces on
+   ``pharmaml.api.routes.chemistry`` and their public HTTP contracts
    byte-identical (``tests/api/test_contracts.py`` pins the OpenAPI
-   drift separately).
+   drift separately; the register lanes' behavior parity rides their
+   own API suites — ``test_datasets_ml_artifacts.py`` and
+   ``test_chemistry_feature_frames.py``).
 
 The scanner below is deliberately self-contained (AST, no imports
 from ``tools/``) so the guard runs in every CI environment.
@@ -43,6 +47,9 @@ from pharmaml.application import (
     generate_descriptors,
     generate_fingerprints,
     reject_accounting,
+    register_family_feature_frame,
+    register_feature_frame,
+    standardize_dataset,
 )
 
 SRC = Path(__file__).resolve().parent.parent / "src" / "pharmaml"
@@ -187,6 +194,47 @@ class TestDependencyDirection:
             "pharmaml.chem.descriptor_catalog",
         }, f"unexpected internal dependencies: {internal}"
 
+    def test_the_register_lane_use_cases_depend_only_on_the_domain_layer(
+        self,
+    ):
+        """The R460 register-lane migration's exact graph:
+        application.registration → chem.standardize + chem.descriptors
+        + chem.features (the function-local engine import) + data +
+        exceptions, plus its sibling application.descriptors (the
+        shared cancellation signal and progress port) — and nothing
+        else internal (the DatasetStore is a duck-typed PORT, never an
+        import)."""
+        path = SRC / "application" / "registration.py"
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        resolved = {
+            resolved
+            for target in _import_targets(tree)
+            if (resolved := _resolve(target)) is not None
+        }
+        internal = {
+            r for r in resolved
+            if not any(
+                o != r and o.startswith(r + ".") for o in resolved
+            )
+        }
+        assert internal == {
+            "pharmaml.application.descriptors",
+            "pharmaml.chem.descriptors",
+            "pharmaml.chem.features",
+            "pharmaml.chem.standardize",
+            "pharmaml.data",
+            "pharmaml.exceptions",
+        }, f"unexpected internal dependencies: {internal}"
+
+    def test_the_register_lane_use_cases_are_reachable_from_the_layer(
+        self,
+    ):
+        """R460 — the three register-lane use cases are exported from
+        the application package's public surface."""
+        assert callable(standardize_dataset)
+        assert callable(register_feature_frame)
+        assert callable(register_family_feature_frame)
+
 
 class TestCyclePrevention:
     def test_the_module_scope_import_graph_is_acyclic(self):
@@ -258,13 +306,18 @@ class TestCyclePrevention:
 class TestFacadeStability:
     def test_the_historical_import_surface_of_chemistry_is_stable(self):
         """The five names that lived in the route module before the
-        R441 migration stay importable from it (compatibility
+        R441 migration — plus the three register-lane names from the
+        R460 migration — stay importable from it (compatibility
         facades)."""
         assert callable(chemistry_routes._descriptors_body)
         assert callable(chemistry_routes._fingerprints_body)
         assert chemistry_routes._frame_to_payload is frame_to_payload
         assert chemistry_routes._fp_to_payload is fingerprint_payload
         assert chemistry_routes._reject_accounting is reject_accounting
+        # R460 — the register-lane compatibility facades
+        assert callable(chemistry_routes._standardize_body)
+        assert callable(chemistry_routes._frames_register_body)
+        assert callable(chemistry_routes._feature_frames_body)
 
     def test_the_use_case_cancellation_translates_to_cancelled_job(self):
         from pharmaml.api.jobs import CancelledJob
@@ -280,6 +333,49 @@ class TestFacadeStability:
         with pytest.raises(CancelledJob, match="before fingerprint stage"):
             chemistry_routes._fingerprints_body(
                 ["CCO"], "morgan", 2, 64, False, cancel_event=_Set()
+            )
+
+    def test_the_register_lane_cancellation_translates_to_cancelled_job(
+        self,
+    ):
+        """R460 — the three register-lane facades translate the use
+        cases' ``UseCaseCancelled`` into the Job Manager's
+        ``CancelledJob`` with the historical stage wording (the
+        pre-migration bodies raised ``CancelledJob`` at exactly these
+        sites; the cancellation check fires before any store touch,
+        so a ``None`` store port is safe here)."""
+        import pandas as pd
+        from pharmaml.api.jobs import CancelledJob
+
+        class _Set:
+            def is_set(self) -> bool:
+                return True
+
+        frame = pd.DataFrame({"smiles": ["CCO", "CC"]})
+        with pytest.raises(
+            CancelledJob, match="before the standardization stage"
+        ):
+            chemistry_routes._standardize_body(
+                frame, "src-1", "src", "y", "regression",
+                "smiles", ["reinvent"], True, None,
+                cancel_event=_Set(),
+            )
+        with pytest.raises(
+            CancelledJob, match="before the featurization stage"
+        ):
+            chemistry_routes._frames_register_body(
+                frame, "src-1", "src", "smiles",
+                "descriptors", "rdkit_all", "morgan", 2, 64,
+                False, False, None, None, None,
+                cancel_event=_Set(),
+            )
+        with pytest.raises(
+            CancelledJob, match="before the feature-frame stage"
+        ):
+            chemistry_routes._feature_frames_body(
+                frame, "src-1", "src", "smiles", ["morgan"],
+                2, 64, False, False, 3, 1, None, None, None,
+                cancel_event=_Set(),
             )
 
     def test_the_use_case_level_cancellation_signal_exists(self):

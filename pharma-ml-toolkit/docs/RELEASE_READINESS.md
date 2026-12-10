@@ -1985,6 +1985,68 @@ own terms. The release ships at the round's terminal.
   queue; Phases 6–17; signing BLOCKED; F-356-02 OPEN; Figma BLOCKED
   (View seat, no exact source URL).
 
+## r460 addendum — 2026-12-10 (part27 Phase 4 continues: the register-lane migrations land — standardize / frames/register / feature-frames/register ride the Application layer; the session-opening sandbox rollback recovered first; the NO-RELEASE rule stands, the tree ships at v1.2.296)
+
+- **The rollback recovery (the session opener, the r452/r453/r458 class)**:
+  the sandbox cut the environment to the round-186-era `.git` snapshot —
+  the remote unconfigured, the credential home wiped, HEAD riding a
+  platform UUID auto-commit on the old base — while the working tree
+  held the pushed r459 terminal (the worklog/CHANGELOG byte-identical
+  to the remote — the parity proof before any reset). Recovered whole:
+  the PAT re-spliced via the canonical script (API-validated, never
+  printed), `origin` re-added token-free, the fetch + `reset --hard`
+  onto origin/main `57ebf3bf`, the tree clean; the venv arrived
+  drifted (torch + the editable install missing) — the canonical
+  repair ran FOREGROUND with every pin restored; the disk repaired
+  pre-ship (pip cache purge + the stale `/tmp/my-project` overflow
+  copy swept, ~1.2G freed).
+- **The migration (three use cases, moved verbatim into
+  `pharmaml/application/registration.py`)**: `standardize_dataset` /
+  `register_feature_frame` / `register_family_feature_frame` + the
+  `_standardize_one` helper; the route file shrinks 1,241 → 920 lines
+  and keeps the compatibility facades with identical job-body
+  signatures; `UseCaseCancelled` → `CancelledJob` translation with the
+  historical stage wording at every site; the family lane's
+  manager/job_id pair became the `report_progress` port (percent +
+  message format preserved exactly); the engine's own `JobCancelled`
+  re-translates through the use-case signal; the `DatasetStore`
+  dependency became a **duck-typed port** — zero `pharmaml.api`
+  imports in the use-case layer (the ADR's ports-not-frameworks rule).
+- **The guard extension**: the architecture boundary suite 11 → 14 —
+  the register-lane exact dependency set, the register-lane facade
+  surface, and the three-lane cancellation translation.
+- **The parity evidence**: the OpenAPI contract byte-identical (the
+  contract-drift suite green — no re-export); the register-lane E2E
+  suites green unchanged (the DS-2/DS-3 lanes in
+  `test_datasets_ml_artifacts`, the R433 lane in
+  `test_chemistry_feature_frames`); the chemistry parity battery 55
+  green; ruff clean on every touched file; the ADR consequence bullet
+  trued (the register lanes MIGRATED) + the committed architecture
+  measurement re-run fresh (354 modules / 985 edges / 0 cycles / 0
+  forbidden-direction edges); the docs INDEX regenerated with no
+  ripple.
+- **The gate's own catch — the seven source-string pins**: the f-g leg
+  caught the pre-migration drift guards asserting the ROUTE source
+  carries the registration patterns; the pins re-scoped to the
+  use-case module that now owns the implementation (the r459
+  collision-truing class) with the mutation-pattern scans covering
+  BOTH lane surfaces (route adapter + use case — the stronger pin);
+  both suites green after the re-scope.
+- **The gates at the terminal**: the ten-chunk letter gate (the f-g
+  leg re-run at the re-scoped tree); the collection re-measured
+  10,150 / 0 errors (+3 = the guard members); the census walk 2,311
+  files (+1 = registration.py) with the lines terminal-measured; the
+  web pins re-trued measurement-last; `bun run lint` rc=0; the
+  same-version re-ship rides this addendum.
+- **Honest limits**: the Phase-4 queue's remaining route families
+  (`dl`, `docking`, `generative`, …) + the infrastructure extraction
+  (jobs/stores out of `pharmaml.api`); Phases 6–17; signing BLOCKED;
+  F-356-02 OPEN; Figma BLOCKED (View seat, no exact source URL); the
+  installed-app dimensions of part26 R05/R06/R13/R22 stay NOT TESTED
+  until a real Windows machine.
+
+---
+
 ## r459 addendum — 2026-12-10 (part27 Phase 5's EXIT GATE passes: the verification round over the whole ten-workspace shell set — the five-line introductions finally render; the mobile header overflow trued; the NO-RELEASE rule stands, the tree ships at v1.2.296)
 
 - **The exit gate (the four criteria, run against the tree)**: (1) all ten
