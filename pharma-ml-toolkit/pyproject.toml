@@ -214,9 +214,10 @@ markers = [
 ]
 pythonpath = ["src"]
 # --doctest-modules (100x-22-c): every docstring example is a tested
-# contract -- a bare `pytest` (and CI) now collects the 19 doctest items
-# from src/pharmaml alongside the regular suite.  The 1000-round loop's
-# standard `-o addopts=` invocation simply overrides this back off.
+# contract -- a bare `pytest` collects the src/pharmaml doctest items
+# alongside the regular suite, and CI's api job runs the same gate with
+# an explicit `pytest src --doctest-modules` step.  The suite's standard
+# `-o addopts=` invocation overrides this back off.
 addopts = "-q --tb=short --doctest-modules"
 
 [tool.ruff]

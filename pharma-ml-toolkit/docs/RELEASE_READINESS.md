@@ -2541,3 +2541,29 @@ own terms. The release ships at the round's terminal.
 - **Honest limits**: the Phase-5 exit-gate verification; the Phase-4 queue;
   Phases 6–17; signing BLOCKED; F-356-02 OPEN; Figma BLOCKED (View seat,
   no exact source URL).
+
+
+### R467 addendum (the part27 queue-head split; v1.2.296 re-shipped same-version)
+
+- The concurrent platform writer absorbed over the shared tree (the r465
+  precedent): `association._adjust_pvalues` (fdr_bh/fdr_by on scipy's
+  false_discovery_control, the statsmodels methods behind the typed
+  extra), the poppk eta_shrinkage doctest trued to the tuple return, the
+  profile.py pandas read-only-view cure, the honest property-suite skip
+  contract, the CI doctest lane, the release tag-vs-version guard —
+  153 tests + 27 doctests green over the touched surfaces; the writer's
+  own re-ship (a3b3020f) superseded at this round's terminal re-ship.
+- The queue's remainder head split: `cli_commands.py` 2,677 -> the
+  155-line hub + seven verbatim family modules (data/ml/chem/pharma/
+  docking/biology/generative); the collection stays **10,176 / 0 errors**
+  (zero new members); the measurement **378 modules / 1,079 edges /
+  0 cycles / 0 forbidden / duplicate groups 0**; the census
+  **2,346 files / 710,615 lines**; the CLI surface 145 passed, the
+  hygiene pair 499 passed, the ten-chunk letter gate + api chunk rc=0
+  (w-z's first flight superseded by the escape-home re-run, the r466
+  sweeper class; evidence in scratch/p27_r467_gate_*.txt); the live API
+  census paints exactly the trued pins (2,346 / 710,615); `bun run lint`
+  rc=0 from the escape home; the six zip homes re-verified
+  byte-identical + testzip x6 at the terminal re-ship.
+- Honest limits: the queue's remainder (features 2,616 next); Phases
+  6-17; signing BLOCKED; F-356-02 OPEN; Figma BLOCKED.

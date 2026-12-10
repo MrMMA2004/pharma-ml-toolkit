@@ -1,7 +1,9 @@
 """Property-based tests for SMILES parsing.
 
-These tests are skipped when ``hypothesis`` is not installed so the core
-suite stays dependency-light.
+The module skips when ``hypothesis`` or RDKit is missing so the core suite
+stays dependency-light.  A skip is better than a pass: the old helper
+returned True from the validity check when RDKit was absent, which made the
+assertion vacuous.
 """
 
 from __future__ import annotations
@@ -25,5 +27,10 @@ def _is_valid_smiles(s: str) -> bool:
 
 @given(st.text(alphabet="CNOPSFClBr[]()=#@+-123456789", min_size=1, max_size=20))
 def test_smiles_parse_never_crashes(s: str) -> None:
-    # Parsing must not raise; validity is allowed to vary.
-    assert _is_valid_smiles(s) in (True, False)
+    """Any SMILES-like text must parse to a molecule or to None, never raise."""
+    try:
+        from rdkit import Chem  # type: ignore
+    except ImportError:  # pragma: no cover - environment dependent
+        pytest.skip("rdkit not installed")
+    mol = Chem.MolFromSmiles(s)
+    assert mol is None or isinstance(mol, Chem.Mol)

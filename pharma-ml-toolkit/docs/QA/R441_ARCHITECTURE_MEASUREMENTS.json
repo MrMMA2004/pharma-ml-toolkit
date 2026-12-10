@@ -1,8 +1,8 @@
 {
   "tool": "tools/architecture_metrics.py",
-  "measured_files": 371,
-  "internal_modules": 371,
-  "internal_edges": 1051,
+  "measured_files": 378,
+  "internal_modules": 378,
+  "internal_edges": 1079,
   "cycles": [],
   "cycle_count": 0,
   "lazy_import_edges": [
@@ -123,188 +123,248 @@
       "to": "pharmaml.utils.checkpoints"
     },
     {
-      "from": "pharmaml.cli_commands",
+      "from": "pharmaml.cli_commands_biology",
       "to": "pharmaml.biology"
     },
     {
-      "from": "pharmaml.cli_commands",
+      "from": "pharmaml.cli_commands_biology",
       "to": "pharmaml.biology.response"
     },
     {
-      "from": "pharmaml.cli_commands",
-      "to": "pharmaml.chem.converters"
-    },
-    {
-      "from": "pharmaml.cli_commands",
-      "to": "pharmaml.chem.descriptors"
-    },
-    {
-      "from": "pharmaml.cli_commands",
-      "to": "pharmaml.chem.rism"
-    },
-    {
-      "from": "pharmaml.cli_commands",
-      "to": "pharmaml.chem.tables"
-    },
-    {
-      "from": "pharmaml.cli_commands",
-      "to": "pharmaml.config"
-    },
-    {
-      "from": "pharmaml.cli_commands",
-      "to": "pharmaml.data"
-    },
-    {
-      "from": "pharmaml.cli_commands",
-      "to": "pharmaml.docking"
-    },
-    {
-      "from": "pharmaml.cli_commands",
-      "to": "pharmaml.docking.campaign_status"
-    },
-    {
-      "from": "pharmaml.cli_commands",
-      "to": "pharmaml.docking.parsing"
-    },
-    {
-      "from": "pharmaml.cli_commands",
+      "from": "pharmaml.cli_commands_biology",
       "to": "pharmaml.exceptions"
     },
     {
-      "from": "pharmaml.cli_commands",
-      "to": "pharmaml.generative"
-    },
-    {
-      "from": "pharmaml.cli_commands",
-      "to": "pharmaml.ml"
-    },
-    {
-      "from": "pharmaml.cli_commands",
-      "to": "pharmaml.ml.applicability"
-    },
-    {
-      "from": "pharmaml.cli_commands",
-      "to": "pharmaml.ml.calibration"
-    },
-    {
-      "from": "pharmaml.cli_commands",
-      "to": "pharmaml.ml.checkpoint_diagnostics"
-    },
-    {
-      "from": "pharmaml.cli_commands",
-      "to": "pharmaml.ml.comparison"
-    },
-    {
-      "from": "pharmaml.cli_commands",
-      "to": "pharmaml.ml.conformal"
-    },
-    {
-      "from": "pharmaml.cli_commands",
-      "to": "pharmaml.ml.cv_results"
-    },
-    {
-      "from": "pharmaml.cli_commands",
-      "to": "pharmaml.ml.decision"
-    },
-    {
-      "from": "pharmaml.cli_commands",
-      "to": "pharmaml.ml.drift"
-    },
-    {
-      "from": "pharmaml.cli_commands",
-      "to": "pharmaml.ml.evaluation"
-    },
-    {
-      "from": "pharmaml.cli_commands",
-      "to": "pharmaml.ml.model_card"
-    },
-    {
-      "from": "pharmaml.cli_commands",
-      "to": "pharmaml.ml.models"
-    },
-    {
-      "from": "pharmaml.cli_commands",
-      "to": "pharmaml.ml.nested_classification"
-    },
-    {
-      "from": "pharmaml.cli_commands",
-      "to": "pharmaml.ml.persistence"
-    },
-    {
-      "from": "pharmaml.cli_commands",
-      "to": "pharmaml.ml.preprocessing"
-    },
-    {
-      "from": "pharmaml.cli_commands",
-      "to": "pharmaml.ml.probability_calibration"
-    },
-    {
-      "from": "pharmaml.cli_commands",
-      "to": "pharmaml.ml.provenance"
-    },
-    {
-      "from": "pharmaml.cli_commands",
-      "to": "pharmaml.ml.split_audit"
-    },
-    {
-      "from": "pharmaml.cli_commands",
-      "to": "pharmaml.ml.subgroups"
-    },
-    {
-      "from": "pharmaml.cli_commands",
-      "to": "pharmaml.ml.training"
-    },
-    {
-      "from": "pharmaml.cli_commands",
-      "to": "pharmaml.ml.training_provenance"
-    },
-    {
-      "from": "pharmaml.cli_commands",
-      "to": "pharmaml.ml.tuner"
-    },
-    {
-      "from": "pharmaml.cli_commands",
-      "to": "pharmaml.ml.uncertainty_workbench"
-    },
-    {
-      "from": "pharmaml.cli_commands",
-      "to": "pharmaml.ml.validation_workbench"
-    },
-    {
-      "from": "pharmaml.cli_commands",
-      "to": "pharmaml.pharma.approvals"
-    },
-    {
-      "from": "pharmaml.cli_commands",
-      "to": "pharmaml.pharma.dosage"
-    },
-    {
-      "from": "pharmaml.cli_commands",
-      "to": "pharmaml.pharma.pk"
-    },
-    {
-      "from": "pharmaml.cli_commands",
-      "to": "pharmaml.utils.identifier_table"
-    },
-    {
-      "from": "pharmaml.cli_commands",
+      "from": "pharmaml.cli_commands_biology",
       "to": "pharmaml.utils.io"
     },
     {
-      "from": "pharmaml.cli_commands",
-      "to": "pharmaml.utils.validation"
+      "from": "pharmaml.cli_commands_chem",
+      "to": "pharmaml.chem.converters"
     },
     {
-      "from": "pharmaml.cli_commands",
+      "from": "pharmaml.cli_commands_chem",
+      "to": "pharmaml.chem.descriptors"
+    },
+    {
+      "from": "pharmaml.cli_commands_chem",
+      "to": "pharmaml.chem.rism"
+    },
+    {
+      "from": "pharmaml.cli_commands_chem",
+      "to": "pharmaml.chem.tables"
+    },
+    {
+      "from": "pharmaml.cli_commands_chem",
+      "to": "pharmaml.utils.io"
+    },
+    {
+      "from": "pharmaml.cli_commands_chem",
       "to": "pharmaml.viz"
     },
     {
-      "from": "pharmaml.cli_commands",
+      "from": "pharmaml.cli_commands_data",
+      "to": "pharmaml.chem.converters"
+    },
+    {
+      "from": "pharmaml.cli_commands_data",
+      "to": "pharmaml.data"
+    },
+    {
+      "from": "pharmaml.cli_commands_data",
+      "to": "pharmaml.exceptions"
+    },
+    {
+      "from": "pharmaml.cli_commands_data",
+      "to": "pharmaml.ml.split_audit"
+    },
+    {
+      "from": "pharmaml.cli_commands_data",
+      "to": "pharmaml.utils.identifier_table"
+    },
+    {
+      "from": "pharmaml.cli_commands_data",
+      "to": "pharmaml.utils.io"
+    },
+    {
+      "from": "pharmaml.cli_commands_docking",
+      "to": "pharmaml.docking"
+    },
+    {
+      "from": "pharmaml.cli_commands_docking",
+      "to": "pharmaml.docking.campaign_status"
+    },
+    {
+      "from": "pharmaml.cli_commands_docking",
+      "to": "pharmaml.docking.parsing"
+    },
+    {
+      "from": "pharmaml.cli_commands_docking",
+      "to": "pharmaml.exceptions"
+    },
+    {
+      "from": "pharmaml.cli_commands_docking",
+      "to": "pharmaml.utils.io"
+    },
+    {
+      "from": "pharmaml.cli_commands_docking",
+      "to": "pharmaml.viz"
+    },
+    {
+      "from": "pharmaml.cli_commands_generative",
+      "to": "pharmaml.exceptions"
+    },
+    {
+      "from": "pharmaml.cli_commands_generative",
+      "to": "pharmaml.generative"
+    },
+    {
+      "from": "pharmaml.cli_commands_generative",
+      "to": "pharmaml.utils.io"
+    },
+    {
+      "from": "pharmaml.cli_commands_generative",
+      "to": "pharmaml.viz"
+    },
+    {
+      "from": "pharmaml.cli_commands_generative",
       "to": "pharmaml.viz.generative_plots"
     },
     {
-      "from": "pharmaml.cli_commands",
+      "from": "pharmaml.cli_commands_ml",
+      "to": "pharmaml.config"
+    },
+    {
+      "from": "pharmaml.cli_commands_ml",
+      "to": "pharmaml.data"
+    },
+    {
+      "from": "pharmaml.cli_commands_ml",
+      "to": "pharmaml.exceptions"
+    },
+    {
+      "from": "pharmaml.cli_commands_ml",
+      "to": "pharmaml.ml"
+    },
+    {
+      "from": "pharmaml.cli_commands_ml",
+      "to": "pharmaml.ml.applicability"
+    },
+    {
+      "from": "pharmaml.cli_commands_ml",
+      "to": "pharmaml.ml.calibration"
+    },
+    {
+      "from": "pharmaml.cli_commands_ml",
+      "to": "pharmaml.ml.checkpoint_diagnostics"
+    },
+    {
+      "from": "pharmaml.cli_commands_ml",
+      "to": "pharmaml.ml.comparison"
+    },
+    {
+      "from": "pharmaml.cli_commands_ml",
+      "to": "pharmaml.ml.conformal"
+    },
+    {
+      "from": "pharmaml.cli_commands_ml",
+      "to": "pharmaml.ml.cv_results"
+    },
+    {
+      "from": "pharmaml.cli_commands_ml",
+      "to": "pharmaml.ml.decision"
+    },
+    {
+      "from": "pharmaml.cli_commands_ml",
+      "to": "pharmaml.ml.drift"
+    },
+    {
+      "from": "pharmaml.cli_commands_ml",
+      "to": "pharmaml.ml.evaluation"
+    },
+    {
+      "from": "pharmaml.cli_commands_ml",
+      "to": "pharmaml.ml.model_card"
+    },
+    {
+      "from": "pharmaml.cli_commands_ml",
+      "to": "pharmaml.ml.models"
+    },
+    {
+      "from": "pharmaml.cli_commands_ml",
+      "to": "pharmaml.ml.nested_classification"
+    },
+    {
+      "from": "pharmaml.cli_commands_ml",
+      "to": "pharmaml.ml.persistence"
+    },
+    {
+      "from": "pharmaml.cli_commands_ml",
+      "to": "pharmaml.ml.preprocessing"
+    },
+    {
+      "from": "pharmaml.cli_commands_ml",
+      "to": "pharmaml.ml.probability_calibration"
+    },
+    {
+      "from": "pharmaml.cli_commands_ml",
+      "to": "pharmaml.ml.provenance"
+    },
+    {
+      "from": "pharmaml.cli_commands_ml",
+      "to": "pharmaml.ml.subgroups"
+    },
+    {
+      "from": "pharmaml.cli_commands_ml",
+      "to": "pharmaml.ml.training"
+    },
+    {
+      "from": "pharmaml.cli_commands_ml",
+      "to": "pharmaml.ml.training_provenance"
+    },
+    {
+      "from": "pharmaml.cli_commands_ml",
+      "to": "pharmaml.ml.tuner"
+    },
+    {
+      "from": "pharmaml.cli_commands_ml",
+      "to": "pharmaml.ml.uncertainty_workbench"
+    },
+    {
+      "from": "pharmaml.cli_commands_ml",
+      "to": "pharmaml.ml.validation_workbench"
+    },
+    {
+      "from": "pharmaml.cli_commands_ml",
+      "to": "pharmaml.utils.io"
+    },
+    {
+      "from": "pharmaml.cli_commands_ml",
+      "to": "pharmaml.viz"
+    },
+    {
+      "from": "pharmaml.cli_commands_ml",
       "to": "pharmaml.viz.ml_plots"
+    },
+    {
+      "from": "pharmaml.cli_commands_pharma",
+      "to": "pharmaml.pharma.approvals"
+    },
+    {
+      "from": "pharmaml.cli_commands_pharma",
+      "to": "pharmaml.pharma.dosage"
+    },
+    {
+      "from": "pharmaml.cli_commands_pharma",
+      "to": "pharmaml.pharma.pk"
+    },
+    {
+      "from": "pharmaml.cli_commands_pharma",
+      "to": "pharmaml.utils.io"
+    },
+    {
+      "from": "pharmaml.cli_commands_pharma",
+      "to": "pharmaml.utils.validation"
     },
     {
       "from": "pharmaml.data",
@@ -753,10 +813,6 @@
       "lines": 8513
     },
     {
-      "file": "pharmaml/cli_commands.py",
-      "lines": 2677
-    },
-    {
       "file": "pharmaml/chem/features.py",
       "lines": 2616
     },
@@ -827,6 +883,10 @@
     {
       "file": "pharmaml/viz/interactive.py",
       "lines": 1524
+    },
+    {
+      "file": "pharmaml/api/routes/md.py",
+      "lines": 1519
     }
   ],
   "route_complexity": [
@@ -1043,12 +1103,12 @@
     "application": {
       "application": 9,
       "domain": 24,
-      "runtime": 5,
-      "cross-cutting": 5
+      "cross-cutting": 5,
+      "runtime": 5
     },
     "cross-cutting": {
-      "cross-cutting": 57,
-      "domain": 58
+      "cross-cutting": 81,
+      "domain": 62
     },
     "domain": {
       "domain": 303,
