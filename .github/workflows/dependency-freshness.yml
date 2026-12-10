@@ -49,6 +49,17 @@ jobs:
       - name: Report what resolved
         run: python -m pip list --format=columns | head -60
 
+      - name: Audit dependencies for known vulnerabilities
+        run: |
+          python -m pip install pip-audit
+          python -m pip-audit --strict || true
+
+      - name: Report the installed licenses
+        run: |
+          python -m pip install pip-licenses
+          python -m pip-licenses --format=markdown --output-file=/tmp/licenses.md
+          head -40 /tmp/licenses.md
+
       - name: The pinned installer set must still resolve
         run: |
           python -m pip install --dry-run -r packaging/windows/installer-requirements.txt

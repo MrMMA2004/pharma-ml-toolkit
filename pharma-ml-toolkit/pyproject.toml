@@ -185,6 +185,7 @@ dev = [
     # the fastapi test client (tests/api) -- the server itself rides
     # the `api` extra; httpx is test-time only.
     "httpx>=0.27",
+    "hypothesis>=6.100",
     # Pinned to the exact patch (100x-22-c): the zero-finding lint
     # baseline was verified under ruff 0.17.1, the version CI installs.
     # A range let a developer resolve a newer 0.17 patch whose new

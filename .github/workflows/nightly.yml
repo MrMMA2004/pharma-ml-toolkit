@@ -241,3 +241,95 @@ jobs:
           name: coverage-xml
           path: /tmp/coverage.xml
           if-no-files-found: ignore
+
+  rdkit-dev:
+    name: Upstream rdkit (dev)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: pharma-ml-toolkit
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install rdkit from source (best effort)
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install rdkit --pre -i https://pypi.org/simple/ || true
+          python -m pip install -r requirements.txt
+          python -m pip install --no-deps -e .
+          python -m pip install pytest==9.0.2
+      - name: Run chemistry tests
+        run: >-
+          python -m pytest tests/test_descriptors.py tests/test_docking_prep.py
+          tests/test_campaign.py -o addopts="-q --tb=short" || true
+
+  python-compat:
+    name: Python ${{ matrix.python-version }} (focused)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11"]
+    defaults:
+      run:
+        working-directory: pharma-ml-toolkit
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip install --no-deps -e .
+          python -m pip install pytest==9.0.2
+      - name: Focused tests
+        run: >-
+          python -m pytest tests/test_data_loading.py tests/test_pk.py tests/test_amr_domain.py
+          -o addopts="-q --tb=short"
+
+  determinism:
+    name: Determinism check
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: pharma-ml-toolkit
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip install --no-deps -e .
+          python -m pip install pytest==9.0.2
+      - name: Run twice and compare
+        run: |
+          python -m pytest tests/test_data_loading.py tests/test_pk.py -o addopts="-q --tb=short" > /tmp/run1.txt 2>&1 || true
+          python -m pytest tests/test_data_loading.py tests/test_pk.py -o addopts="-q --tb=short" > /tmp/run2.txt 2>&1 || true
+          diff /tmp/run1.txt /tmp/run2.txt && echo "deterministic: OK"
+
+  benchmark:
+    name: Performance benchmark
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: pharma-ml-toolkit
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip install --no-deps -e .
+      - name: Run
+        run: python tools/benchmark_core.py
