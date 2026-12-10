@@ -150,6 +150,10 @@ jobs:
           path: |
             /tmp/coverage-data/
             /tmp/junit-shard-${{ matrix.shard }}.xml
+          # upload-artifact >= 4.4 drops HIDDEN files by default, and every
+          # coverage data file is `.coverage.<shard>` -- without this the
+          # artifact is empty and the coverage job has nothing to combine.
+          include-hidden-files: true
           if-no-files-found: ignore
 
   heavy-lanes:
