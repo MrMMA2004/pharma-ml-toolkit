@@ -110,9 +110,9 @@ jobs:
           # pytest-cov does not honour the COVERAGE_FILE env var; point it at
           # an explicit config so the data lands where the upload step looks.
           cat > /tmp/coverage.cfg <<EOF
-[run]
-data_file = /tmp/coverage-data/.coverage.${{ matrix.shard }}
-EOF
+          [run]
+          data_file = /tmp/coverage-data/.coverage.${{ matrix.shard }}
+          EOF
           mapfile -t ids < /tmp/shard.txt
           # -rs prints every skip reason: a skip is not a pass, and this is
           # the only lane that installs the full stack, so a hidden skip
