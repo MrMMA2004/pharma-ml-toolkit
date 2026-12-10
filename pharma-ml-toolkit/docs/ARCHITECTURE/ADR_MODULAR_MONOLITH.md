@@ -105,21 +105,23 @@ state.
    EXE/MSI.
 
 7. **Enforcement.** `tests/test_architecture_boundaries_r441.py`
-   (17 tests) fails on: application→api imports, domain→api/
+   (25 tests) fails on: application→api imports, domain→api/
    application/runtime imports, runtime→api/application imports (the
    R461 extraction's own direction rule), any module-scope cycle,
    a polluted migrated-lane dependency set (the descriptor lane AND
-   the register lanes AND the runtime layer's own exact graph), a
+   the register lanes AND the runtime layer's own exact graph AND
+   the dl AND docking route families' exact graphs), a
    missing/changed facade symbol (the R441 five AND the R460
-   register-lane three AND the R461 infrastructure shim surface —
-   every historical name identity-checked against the runtime
-   module's own object), endpoint↔use-case payload divergence, and
-   a stale committed measurement. Since R461 the walkers resolve
-   RELATIVE imports too — a lazy `from ..api import` hiding behind
-   a relative path is caught the same as an absolute one. Fail-first
-   evidence: injected violations (a `pharmaml.api.jobs` import; a
-   loadable `_cycle_a ↔ _cycle_b` pair) turned 4 tests red with the
-   exact violation named; the clean tree passes 21/21.
+   register-lane three AND the R461 infrastructure shim surface AND
+   the R462 dl six AND the R463 docking facades — every historical
+   name identity-checked against the owning module's own object),
+   endpoint↔use-case payload divergence, and a stale committed
+   measurement. Since R461 the walkers resolve RELATIVE imports too —
+   a lazy `from ..api import` hiding behind a relative path is caught
+   the same as an absolute one. Fail-first evidence: injected
+   violations (a `pharmaml.api.jobs` import; a loadable `_cycle_a ↔
+   _cycle_b` pair) turned 4 tests red with the exact violation named;
+   the clean tree passes 25/25.
 
 ## Consequences
 
@@ -150,7 +152,12 @@ state.
   +1 module = `application/deep_learning.py`, the +12 edges = its
   exact dependency set — eight domain engines + chem.molgraph +
   exceptions + the sibling cancellation signal + the two runtime
-  modules whose record types the use cases NAME).
+  modules whose record types the use cases NAME). The R463 move: the
+  +1 module = `application/docking.py`, the +7 edges = its exact
+  dependency set (workflow + smiles_docking + exceptions + the
+  sibling cancellation signal + runtime.stores) plus the layer
+  surface's two new wiring edges; the fresh measurement is 362
+  modules / 1,014 edges / 0 cycles / 0 forbidden-direction edges.
 * The dl route family is MIGRATED (R462): the six train bodies (the
   tabular train body, the DL-1 search body, the GNN/CNN/autoencoder/
   D-MPNN train bodies) and the lane machinery they own (the NETWORKS
@@ -165,11 +172,31 @@ state.
   wire shape the app handler serves), and the use cases NAME the
   runtime record types — the R461 unblocker's first realized
   migration.
+* The docking route family is MIGRATED (R463): the lane bodies and
+  the machinery they own (the engine catalog projection, the RDKit
+  ligand parse with the honest reject accounting, the dock job/sync
+  body over `dock_smiles_array`, the campaign lane's durable root +
+  resume census + job body over `run_vina_batch`) moved verbatim into
+  `pharmaml/application/docking.py` with the same facade pattern —
+  the route keeps the identity-pinned aliases (`_engine_catalog` /
+  `_parse_ligand_structure` / `_census_view`) + the `_dock_body`
+  facade + the campaigns-root facade + the campaign closure facade
+  (the historical default-arg shape preserved so the JobManager wiring
+  is unchanged) and translates `UseCaseCancelled` into `CancelledJob`;
+  the dock body NAMEs the runtime module's `json_safe` for its result
+  projection (the R461 unblocker realized for the second family), and
+  the campaign's durable-folder/census machinery rides the
+  persistence PORT. The round's own catch (the r460/r462 class again):
+  four source-pin suites re-scoped to the owning module — the engine
+  catalog entry dict, the dock rows answer block, the spacing
+  forwarding into `dock_smiles_array`, and the campaign
+  implementation pins (run_vina_batch / vina_batch_progress /
+  on_ligand / the durable-data-dir refusal).
 * The **next queued migrations** (same pattern): the remaining
-  route families (`docking`, `generative`, …) — now unblocked on
-  the extracted runtime (the `dl` family landed in R462, the same
-  shape; its round's own catch, the r460 class again: three source
-  pin files and one behavioral patch target re-scoped to the owning
+  route families (`generative`, …) — now unblocked on the extracted
+  runtime (the `dl` family landed in R462 and the `docking` family in
+  R463, the same shape; the round's own catch, the r460 class again:
+  the source pins and the monkeypatch targets re-scoped to the owning
   module).
 * The 24 duplicate route-helper names and the large-file queue are
   recorded in the committed measurement, not silently duplicated

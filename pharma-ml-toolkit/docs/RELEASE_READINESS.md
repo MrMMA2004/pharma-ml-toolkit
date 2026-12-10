@@ -2046,6 +2046,70 @@ own terms. The release ships at the round's terminal.
 
 ---
 
+## r463 addendum — 2026-12-10 (the session-opening sandbox rollback recovered + part27 Phase 4 continues: the docking route family rides the Application layer — the second family on the extracted runtime; the NO-RELEASE rule stands, the tree ships at v1.2.296)
+
+- **The session-opening rollback recovery (the r462 class again)**:
+  the local `.git` parked at the round-186-era platform UUID
+  checkpoint with the working tree holding the r462 end-state; PAT
+  re-spliced via the canonical `scratch/pat_recover_r433.py`
+  (API-validated, masked, 600-mode + the askpass shim, never printed),
+  the token-free remote re-added, the fetch + `git reset --hard` onto
+  the durable `origin/main` `5d546a57` (local HEAD a confirmed
+  ancestor — zero history loss), the venv gutted + repaired FOREGROUND
+  (every pin restored), the two wiped zip homes recreated (the
+  repo-root dist-archive + the offsite mirror, byte-identical at the
+  r462 ship sha `622c4d4d`), the dev daemon re-armed.
+- **The migration**: the docking lane bodies and the machinery they
+  own (the engine catalog projection, the RDKit ligand parse with the
+  honest reject accounting, the dock job/sync body over
+  `dock_smiles_array`, and the campaign lane's durable root + resume
+  census + job body over `run_vina_batch`) moved VERBATIM into the new
+  `pharmaml/application/docking.py` — the route keeps the
+  identity-pinned facades and translates `UseCaseCancelled` into the
+  Job Manager's `CancelledJob` with the historical stage wording; the
+  dock body NAMEs the runtime module's `json_safe` (the R461 unblocker
+  realized for the second family), and the campaign machinery rides
+  the persistence PORT.
+- **The guard suite 21 → 25**: the docking exact dependency graph, the
+  six-use-case + `ENGINES` reachability, the identity-pinned facade
+  surface, the dock-facade + campaign-signal cancellation
+  translation. The ADR trued: the docking family MIGRATED, the
+  enforcement count 25, the queue narrowed to `generative`.
+- **The round's own catch — the collision-truing class at SIX sites**:
+  five source-pin suites re-scoped to the owning module (the
+  engine-catalog entry dict, the dock-rows answer block, the campaign
+  implementation pins, the spacing forwarding, the gridbox spacing
+  note) + the BEHAVIORAL variant — `api/routes/system.py`'s
+  function-local `from .docking import _ENGINES` broke when the
+  registry moved (the r461 relative-import class); the registry is the
+  application layer's public `ENGINES` now (the `NETWORKS` precedent)
+  and the system route imports it from the owner.
+- **The parity evidence**: the docking battery 255 green across 16
+  files (the campaign durability/resume battery with the PATH-shimmed
+  stand-in vina, the bad-res confirmation gate, the import lane, the
+  cross-family engine-boundary monkeypatch, the grid-site four-source
+  preview, the receptor format toggle, the spacing lane, the figures,
+  the domain engine battery, the batch resumability, the workspace
+  REST-surface mirror + the five frontend mirrors); the contract suite
+  6/6 (the OpenAPI contract byte-identical); the architecture guard
+  25/25; ruff clean on every touched file.
+- **The gates**: the ten-chunk letter gate — seven legs rc=0
+  first-flight, the f-g / api / w-z legs' pre-fix rc=1 superseded by
+  the re-run whole rc=0 (the gridbox pin, the `_ENGINES` import, and
+  the round's environmental find — the sandbox's periodic
+  node_modules sweeper ate the bun probes mid-leg; re-run green in the
+  stable no-dev-server window via the double-forked detached install
+  daemon); the collection 10,161 / 0 errors (9,196 over 362 test
+  files + 965 src doctests over 228); the census walk 2,314 files /
+  708,386 lines; `bun run lint` rc=0 twice; the live web pass desktop
+  1280 + mobile 390 both hScroll=false, zero page errors (evidence
+  `download/r463-web-verify.png` + `-mobile.png`); the architecture
+  measurement re-committed fresh 362 modules / 1,014 edges / 0 cycles
+  / 0 forbidden-direction edges.
+- **The ship**: the same-version re-ship at v1.2.296 — the rebuilt zip
+  six homes byte-identical + testzip ×6 (the r462 zip superseded
+  same-version). NO-RELEASE: v1.2.296 stands.
+
 ## r462 addendum — 2026-12-10 (the session-opening sandbox rollback recovered + part27 Phase 4 continues: the dl route family rides the Application layer — the R461 unblocker's first realized migration; the NO-RELEASE rule stands, the tree ships at v1.2.296)
 
 - **The session-opening rollback recovery (the deepest variant yet)**:

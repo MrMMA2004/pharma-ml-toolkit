@@ -46,6 +46,7 @@ COMPONENTS = SRC / "components" / "docking"
 SERVICES = SRC / "services" / "docking"
 DOCKING_PAGE = SRC / "features" / "docking" / "DockingPage.tsx"
 DOCKING_ROUTE = ROOT / "src" / "pharmaml" / "api" / "routes" / "docking.py"
+DOCKING_USE_CASE = ROOT / "src" / "pharmaml" / "application" / "docking.py"
 
 
 def _read(path: Path) -> str:
@@ -137,8 +138,10 @@ def test_the_spacing_note_is_pinned_and_the_backend_carries_the_field() -> None:
     assert "spacing: float = Field(default=0.375, gt=0.0, le=2.0)" in request, (
         "the DockRequest spacing field (or its bounds) drifted"
     )
-    assert "spacing=spacing," in route, (
-        "the dock route must forward spacing verbatim into the engine"
+    assert "spacing=spacing," in _read(DOCKING_USE_CASE), (
+        "the dock use case must forward spacing verbatim into the engine "
+        "(R463: the forwarding moved with the dock body into the "
+        "application layer — the r460/r462 collision-truing class)"
     )
     assert "center: list[float]" in request and "size: list[float]" in request
 

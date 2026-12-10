@@ -45,6 +45,18 @@ modules the use cases import.  The route keeps the compatibility
 facades (identity-pinned aliases + the six job-body facades with the
 historical signatures) and the cancellation translation is asserted
 for all six.
+
+**R463 adds the docking route-family migration**: the lane bodies and
+the machinery they own (the engine catalog projection, the RDKit
+ligand parse with the honest reject accounting, the dock job/sync
+body, the campaign lane's durable root + resume census + job body)
+moved verbatim to ``pharmaml.application.docking`` — the second
+family to NAME a runtime module (``json_safe`` from ``runtime.stores``
+rides the dock body's result projection).  The route keeps the
+identity-pinned aliases + the facades and the cancellation
+translation is asserted for the dock body and the campaign use-case
+signal wording (the campaign facade is the route's per-request
+closure — the historical default-arg shape preserved).
 """
 
 from __future__ import annotations
@@ -61,22 +73,30 @@ from fastapi.testclient import TestClient
 from pharmaml.api import create_app
 from pharmaml.api.routes import chemistry as chemistry_routes
 from pharmaml.api.routes import dl as dl_routes
+from pharmaml.api.routes import docking as docking_routes
 from pharmaml.application import (
+    ENGINES,
     MIN_MPNN_ROWS,
     MIN_TUNE_ROWS,
     NETWORKS,
     UseCaseCancelled,
     accepted_keys,
+    campaign_census,
+    campaigns_root,
+    dock_smiles_batch,
+    engine_catalog,
     fingerprint_payload,
     frame_to_payload,
     generate_descriptors,
     generate_fingerprints,
     network_catalog,
+    parse_ligand_structure,
     parse_smiles_rows,
     register_family_feature_frame,
     register_feature_frame,
     reject_accounting,
     resolve_hyperparams,
+    run_docking_campaign,
     standardize_dataset,
     train_cnn_network,
     train_dmpnn,
@@ -382,6 +402,49 @@ class TestDependencyDirection:
         assert callable(training_progress_hook)
         assert callable(parse_smiles_rows)
         assert NETWORKS and MIN_TUNE_ROWS == 12 and MIN_MPNN_ROWS == 12
+
+    def test_the_docking_use_cases_depend_only_on_the_domain_and_runtime_layers(
+        self,
+    ):
+        """R463 — the docking route-family migration's exact graph:
+        application.docking → the domain engines (docking.workflow —
+        the engine catalog probes, the batch runner and the census —
+        and docking.smiles_docking) + exceptions + its sibling
+        application.descriptors (the shared cancellation signal), AND
+        the runtime module whose projection helper the dock body
+        NAMES (stores' ``json_safe`` — the R461 unblocker realized
+        for the second family)."""
+        path = SRC / "application" / "docking.py"
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        resolved = {
+            resolved
+            for target in _import_targets(tree, path)
+            if (resolved := _resolve(target)) is not None
+        }
+        internal = {
+            r for r in resolved
+            if not any(
+                o != r and o.startswith(r + ".") for o in resolved
+            )
+        }
+        assert internal == {
+            "pharmaml.application.descriptors",
+            "pharmaml.docking.smiles_docking",
+            "pharmaml.docking.workflow",
+            "pharmaml.exceptions",
+            "pharmaml.runtime.stores",
+        }, f"unexpected internal dependencies: {internal}"
+
+    def test_the_docking_use_cases_are_reachable_from_the_layer(self):
+        """R463 — the six docking use cases + the engine registry are
+        exported from the application package's public surface."""
+        assert callable(engine_catalog)
+        assert callable(parse_ligand_structure)
+        assert callable(dock_smiles_batch)
+        assert callable(campaigns_root)
+        assert callable(campaign_census)
+        assert callable(run_docking_campaign)
+        assert set(ENGINES) == {"vina", "autogrid4", "autodock4"}
 
     def test_the_runtime_layer_depends_only_on_the_domain_layer(self):
         """R461 — the extracted infrastructure's exact graph, module
@@ -733,6 +796,51 @@ class TestFacadeStability:
         ):
             dl_routes._mpnn_train_body(
                 "ds-1", "smiles", "y", [], [], {}, 0.2, 0,
+                None, cancel_event=_Set(),
+            )
+
+    def test_the_docking_route_family_facades_stay_importable(self):
+        """R463 — the lane machinery that lived in the route module
+        before the migration stays reachable from it (compatibility
+        facades + identity-pinned aliases), and the dock job-body
+        facade keeps its historical signature."""
+        assert callable(docking_routes._dock_body)
+        assert callable(docking_routes._campaign_root)
+        # the lane machinery — identity-pinned aliases
+        assert docking_routes._engine_catalog is engine_catalog
+        assert docking_routes._parse_ligand_structure is parse_ligand_structure
+        assert docking_routes._census_view is campaign_census
+        assert docking_routes._ENGINES is ENGINES
+
+    def test_the_docking_route_family_cancellation_translates_to_cancelled_job(
+        self,
+    ):
+        """R463 — the dock body facade translates the use cases'
+        ``UseCaseCancelled`` into the Job Manager's ``CancelledJob``
+        with the historical stage wording, and the campaign use case
+        raises the application-level signal at exactly the sites the
+        pre-migration closure raised ``CancelledJob`` (the route's
+        per-request closure facade translates it; the cancellation
+        check fires before any engine or store touch)."""
+        from pharmaml.api.jobs import CancelledJob
+
+        class _Set:
+            def is_set(self) -> bool:
+                return True
+
+        with pytest.raises(
+            CancelledJob, match="before the docking stage"
+        ):
+            docking_routes._dock_body(
+                ["CCO"], "RECEPTOR", "vina", (0.0, 0.0, 0.0),
+                (22.5, 22.5, 22.5), 0.375, 8, 9, 1, 0, 3600.0,
+                cancel_event=_Set(),
+            )
+        with pytest.raises(
+            UseCaseCancelled, match="before the campaign stage"
+        ):
+            run_docking_campaign(
+                None, None, None, 1, 3600.0, True, 0, "campaign-x",
                 None, cancel_event=_Set(),
             )
 

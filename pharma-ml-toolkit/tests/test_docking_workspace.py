@@ -444,18 +444,29 @@ def test_dock_request_fields_mirror_the_backend() -> None:
 
 
 def test_engine_catalog_fields_mirror_the_backend() -> None:
-    """The mirrored engine catalog rows keep every key
-    ``_engine_catalog`` emits, and the response envelope keeps the
-    ``engines`` route's own answer keys."""
+    """The mirrored engine catalog rows keep every key the engine
+    catalog emits, and the response envelope keeps the ``engines``
+    route's own answer keys.
+
+    R463 (the part27 Phase-4 docking route-family migration): the
+    catalog projection moved verbatim into
+    ``pharmaml/application/docking.py`` (the route's ``_engine_catalog``
+    is an identity-pinned facade) — the entry-dict pins follow the
+    OWNING module now (the r460/r462 collision-truing class), with
+    BOTH lane surfaces covered: the owning module carries the entry
+    dict + the boundary_note assignment, the route keeps the
+    response-envelope pins.
+    """
     client = _read(SERVICES / "docking" / "client.ts")
     page = _read(FEATURES / "docking" / "DockingPage.tsx")
     route_src = _route_module("docking.py")
+    use_case_src = _read(PHARMAML / "application" / "docking.py")
     entry = re.search(
-        r"entry:\s*dict\[str,\s*Any\]\s*=\s*\{(.*?)\}", route_src, re.DOTALL
+        r"entry:\s*dict\[str,\s*Any\]\s*=\s*\{(.*?)\}", use_case_src, re.DOTALL
     )
     assert entry is not None, "the engine catalog entry dict vanished"
     entry_keys = set(re.findall(r'"([a-z_]+)":', entry.group(1)))
-    assert re.search(r'entry\["boundary_note"\]', route_src) is not None, (
+    assert re.search(r'entry\["boundary_note"\]', use_case_src) is not None, (
         "the engine catalog lost its boundary_note assignment"
     )
     entry_keys.add("boundary_note")
@@ -554,6 +565,7 @@ def test_pose_cluster_contacts_view_fields_mirror_the_backend() -> None:
     client = _read(SERVICES / "docking" / "client.ts")
     route_src = _route_module("docking.py")
     parsing_src = _read(PHARMAML / "docking" / "parsing.py")
+    use_case_src = _read(PHARMAML / "application" / "docking.py")
 
     vina_block = re.search(
         r"def vina_parse.*?return\s*\{(.*?)\n    \}", route_src, re.DOTALL
@@ -640,7 +652,9 @@ def test_pose_cluster_contacts_view_fields_mirror_the_backend() -> None:
         )
 
     dock_block = re.search(
-        r"def _dock_body.*?return\s*\{(.*?)\n    \}", route_src, re.DOTALL
+        r"def dock_smiles_batch.*?return\s*\{(.*?)\n    \}",
+        use_case_src,
+        re.DOTALL,
     )
     assert dock_block is not None, "the dock rows answer block vanished"
     dock_keys = set(re.findall(r'"([a-z_]+)":', dock_block.group(1)))

@@ -1,8 +1,8 @@
 {
   "tool": "tools/architecture_metrics.py",
-  "measured_files": 361,
-  "internal_modules": 361,
-  "internal_edges": 1007,
+  "measured_files": 362,
+  "internal_modules": 362,
+  "internal_edges": 1014,
   "cycles": [],
   "cycle_count": 0,
   "lazy_import_edges": [
@@ -797,10 +797,6 @@
       "lines": 1893
     },
     {
-      "file": "pharmaml/api/routes/docking.py",
-      "lines": 1818
-    },
-    {
       "file": "pharmaml/pharma/pkpd.py",
       "lines": 1812
     },
@@ -821,16 +817,15 @@
       "lines": 1757
     },
     {
+      "file": "pharmaml/api/routes/docking.py",
+      "lines": 1629
+    },
+    {
       "file": "pharmaml/chem/structure.py",
       "lines": 1614
     }
   ],
   "route_complexity": [
-    {
-      "file": "api/routes/docking.py",
-      "lines": 1818,
-      "endpoints": 18
-    },
     {
       "file": "api/routes/dl.py",
       "lines": 1804,
@@ -840,6 +835,11 @@
       "file": "api/routes/generative.py",
       "lines": 1757,
       "endpoints": 13
+    },
+    {
+      "file": "api/routes/docking.py",
+      "lines": 1629,
+      "endpoints": 18
     },
     {
       "file": "api/routes/md.py",
@@ -1154,15 +1154,15 @@
     "api": {
       "cross-cutting": 42,
       "runtime": 5,
-      "domain": 143,
-      "application": 4,
+      "domain": 142,
+      "application": 6,
       "api": 4
     },
     "application": {
-      "application": 5,
-      "runtime": 2,
-      "domain": 15,
-      "cross-cutting": 3
+      "application": 7,
+      "domain": 17,
+      "runtime": 3,
+      "cross-cutting": 4
     },
     "cross-cutting": {
       "cross-cutting": 55,

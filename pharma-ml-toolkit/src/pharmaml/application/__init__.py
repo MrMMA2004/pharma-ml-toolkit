@@ -34,6 +34,15 @@ from pharmaml.application.descriptors import (
     generate_fingerprints,
     reject_accounting,
 )
+from pharmaml.application.docking import (
+    ENGINES,
+    campaign_census,
+    campaigns_root,
+    dock_smiles_batch,
+    engine_catalog,
+    parse_ligand_structure,
+    run_docking_campaign,
+)
 from pharmaml.application.registration import (
     register_family_feature_frame,
     register_feature_frame,
@@ -41,22 +50,29 @@ from pharmaml.application.registration import (
 )
 
 __all__ = [
+    "ENGINES",
     "MIN_MPNN_ROWS",
     "MIN_TUNE_ROWS",
     "NETWORKS",
     "ProgressReport",
     "UseCaseCancelled",
     "accepted_keys",
+    "campaign_census",
+    "campaigns_root",
+    "dock_smiles_batch",
+    "engine_catalog",
     "fingerprint_payload",
     "frame_to_payload",
     "generate_descriptors",
     "generate_fingerprints",
     "network_catalog",
+    "parse_ligand_structure",
     "parse_smiles_rows",
     "register_family_feature_frame",
     "register_feature_frame",
     "reject_accounting",
     "resolve_hyperparams",
+    "run_docking_campaign",
     "standardize_dataset",
     "train_cnn_network",
     "train_dmpnn",

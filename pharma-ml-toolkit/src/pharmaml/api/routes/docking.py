@@ -46,6 +46,18 @@ REAL backend (part10's row four).
   returning ``False`` from the adapter when the job's cancel flag is
   set triggers the backend's native ``JobCancelled`` (partial results
   preserved) — the job lands CANCELLED, never FAILED.
+
+part27 Phase 4 (R463): the lane bodies and the machinery they own
+(the engine catalog projection, the RDKit ligand parse with the
+honest reject accounting, the dock job/sync body, and the campaign
+lane's durable root + resume census + job body) moved verbatim to
+``pharmaml.application.docking`` (the Application layer — the R462 dl
+precedent's shape).  This route module keeps the **compatibility
+facades** (identical job-body signatures and JobManager wiring),
+translates the use cases' ``UseCaseCancelled`` into the Job
+Manager's ``CancelledJob``, and keeps auth/validation/DTO policy at
+this boundary (the direction api → application → runtime → domain
+is enforced by ``tests/test_architecture_boundaries_r441.py``).
 """
 
 from __future__ import annotations
@@ -63,6 +75,16 @@ from fastapi import APIRouter, Form, HTTPException, Request, UploadFile
 from pydantic import BaseModel, Field, field_validator
 from rdkit import Chem
 
+from pharmaml.application.descriptors import UseCaseCancelled
+from pharmaml.application.docking import (
+    ENGINES,
+    campaign_census,
+    campaigns_root,
+    dock_smiles_batch,
+    engine_catalog,
+    parse_ligand_structure,
+    run_docking_campaign,
+)
 from pharmaml.docking.contacts import (
     INTERACTION_CLASSES,
     ContactAtom,
@@ -98,21 +120,12 @@ from pharmaml.docking.scoring import (
     consensus_breakdown,
     ligand_efficiency,
 )
-from pharmaml.docking.smiles_docking import dock_smiles_array
-from pharmaml.docking.workflow import (
-    engine_argv,
-    locate_engine_binary,
-    run_vina_batch,
-    vina_batch_progress,
-)
+from pharmaml.docking.workflow import engine_argv
 from pharmaml.exceptions import (
     DataValidationError,
     DependencyError,
     DockingError,
     DockingParseError,
-)
-from pharmaml.exceptions import (
-    JobCancelled as BackendJobCancelled,
 )
 from pharmaml.viz.docking_plots import (
     plot_consensus_ranking,
@@ -130,40 +143,33 @@ from ..stores import MAX_UPLOAD_BYTES, json_safe
 
 router = APIRouter(prefix="/docking", tags=["docking"])
 
+# ---------------------------------------------------------------------------
+# part27 Phase 4 (R463) — the docking route-family migration: the lane
+# bodies and the machinery they own (the engine catalog projection, the
+# RDKit ligand parse with the honest reject accounting, the dock
+# job/sync body, the campaign lane's durable root + resume census +
+# job body) moved verbatim to ``pharmaml.application.docking`` (the
+# Application layer; ADR: docs/ARCHITECTURE/ADR_MODULAR_MONOLITH.md).
+# The names below are the **compatibility facades**: the job-body
+# signatures, the JobManager wiring and the public API contract are
+# unchanged.  This adapter layer translates the use cases'
+# ``UseCaseCancelled`` into the Job Manager's ``CancelledJob``; auth,
+# validation and DTO policy stay at this boundary.
+# ---------------------------------------------------------------------------
+
+#: Facades — the implementation moved to the application layer; the
+#: aliases keep the historical import surface of this module stable for
+#: every existing importer (identity-pinned to the owning module).
+_engine_catalog = engine_catalog
+_parse_ligand_structure = parse_ligand_structure
+_census_view = campaign_census
+_ENGINES = ENGINES  # the system route's device block iterates this registry
+
 _MAX_RECEPTOR_TEXT = 4_000_000
 _MAX_SMILES = 2000
 _MAX_CONTACT_ATOMS = 400
 _MAX_POSES = 200
 _MAX_ROWS = 2000
-
-_ENGINES = ("vina", "autogrid4", "autodock4")
-
-
-def _engine_catalog() -> list[dict[str, Any]]:
-    entries: list[dict[str, Any]] = []
-    boundary: str | None = None
-    for name in _ENGINES:
-        path = locate_engine_binary(name, None)
-        entry: dict[str, Any] = {
-            "name": name,
-            "bundled": path is not None,
-            "binary": Path(path).name if path is not None else None,
-            "launchable": False,
-        }
-        try:
-            engine_argv(name, None)
-            entry["launchable"] = True
-        except DockingError as exc:
-            if boundary is None:
-                boundary = str(exc)
-        entries.append(entry)
-    for entry in entries:
-        entry["boundary_note"] = (
-            boundary
-            if not entry["launchable"]
-            else "engine resolves and launches on this host"
-        )
-    return entries
 
 
 class ReceptorPrepareRequest(BaseModel):
@@ -545,10 +551,6 @@ _IMPORT_LIGAND_SUFFIXES = (".sdf", ".mol", ".smi", ".smiles")
 #: bounded honesty — the count always rides alongside)
 _IMPORT_REJECT_LIMIT = 10
 
-#: the bounded snippet a rejected SDF/MOL record contributes to its
-#: ``input`` field (the record's own title line)
-_IMPORT_SNIPPET_CHARS = 80
-
 #: the chemical MIME types the original uploads register under
 _RECEPTOR_CONTENT_TYPES = {
     ".pdb": "chemical/x-pdb",
@@ -600,82 +602,6 @@ async def _read_structure_upload(
             status_code=422, detail=f"Empty {label} upload."
         )
     return data, name, suffix
-
-
-def _parse_ligand_structure(
-    text: str, suffix: str
-) -> tuple[list[str], list[str], list[dict[str, Any]]]:
-    """Parse the ligand structure text server-side with RDKit.
-
-    The backend stays the scientific authority (part23 §3.1: no RDKit
-    work in TypeScript).  ``.sdf`` rides ``Chem.SDMolSupplier`` over the
-    whole text (a multi-molecule SDF yields a list), ``.mol`` the
-    single-record ``Chem.MolFromMolBlock``, and ``.smi`` / ``.smiles``
-    the per-line ``SMILES name`` dialect — the first
-    whitespace-delimited token is the SMILES, the rest the name.
-
-    Returns ``(smiles, names, rejected)``: the canonical SMILES
-    (``Chem.MolToSmiles``), the names (the SDF record titles / the
-    rest-of-line names), and one ``{row, input, reason}`` reject row per
-    molecule that failed to parse — part23 §2.1's reject accounting,
-    never a silent drop.
-    """
-    smiles: list[str] = []
-    names: list[str] = []
-    rejected: list[dict[str, Any]] = []
-    if suffix == ".sdf":
-        supplier = Chem.SDMolSupplier()
-        supplier.SetData(text)
-        rows = list(supplier)
-        # the $$$$-delimited records, for the bounded snippet a reject
-        # carries (its own title line — honest, never the whole CTAB)
-        records = [record.strip() for record in text.split("$$$$")]
-        if records and records[-1] == "":
-            records.pop()
-    elif suffix == ".mol":
-        rows = [Chem.MolFromMolBlock(text)]
-        records = [text.strip()]
-    else:  # .smi / .smiles — the SMILES-name dialect, one per line
-        for row, line in enumerate(text.splitlines(), start=1):
-            stripped = line.strip()
-            if stripped == "":
-                continue
-            tokens = stripped.split()
-            raw = tokens[0]
-            mol = Chem.MolFromSmiles(raw)
-            if mol is None:
-                rejected.append(
-                    {
-                        "row": row,
-                        "input": raw[:_IMPORT_SNIPPET_CHARS],
-                        "reason": f"RDKit could not parse the SMILES {raw!r}",
-                    }
-                )
-                continue
-            smiles.append(Chem.MolToSmiles(mol))
-            names.append(" ".join(tokens[1:]))
-        return smiles, names, rejected
-    for row, mol in enumerate(rows, start=1):
-        if mol is None:
-            snippet = (
-                records[row - 1].splitlines()[0]
-                if row - 1 < len(records) and records[row - 1] != ""
-                else f"record {row}"
-            )
-            rejected.append(
-                {
-                    "row": row,
-                    "input": snippet[:_IMPORT_SNIPPET_CHARS],
-                    "reason": "RDKit could not parse this MOL/SDF record "
-                    "(malformed CTAB)",
-                }
-            )
-            continue
-        smiles.append(Chem.MolToSmiles(mol))
-        names.append(
-            mol.GetProp("_Name").strip() if mol.HasProp("_Name") else ""
-        )
-    return smiles, names, rejected
 
 
 @router.post("/import")
@@ -1362,54 +1288,20 @@ def _dock_body(
     job_id: str | None = None,
     cancel_event=None,
 ) -> dict:
-    """Job/sync body: the REAL dock_smiles_array over a temp workspace."""
-    if cancel_event is not None and cancel_event.is_set():
-        raise CancelledJob("Cancelled before the docking stage.")
+    """Compatibility facade →
+    :func:`pharmaml.application.docking.dock_smiles_batch`.
 
-    def progress_adapter(done: int, total: int, note: Any = None) -> bool:
-        if manager is not None and job_id is not None:
-            pct = min(99, int(100.0 * done / max(1, total)))
-            stage = f"ligand {done}/{total}"
-            if note:
-                stage = f"{stage} ({note})"
-            manager.report_progress(job_id, pct, stage)
-        # returning False stops the batch at its own checkpoint: the
-        # backend raises its native JobCancelled with partial results
-        return not (cancel_event is not None and cancel_event.is_set())
-
-    with tempfile.TemporaryDirectory(prefix="pharmaml-dock-run-") as tmp:
-        receptor = Path(tmp) / "receptor.pdbqt"
-        receptor.write_text(receptor_pdbqt)
-        out_dir = Path(tmp) / "results"
-        try:
-            frame = dock_smiles_array(
-                smiles,
-                receptor,
-                out_dir,
-                engine=engine,
-                center=center,
-                size=size,
-                spacing=spacing,
-                exhaustiveness=exhaustiveness,
-                num_modes=num_modes,
-                workers=workers,
-                seed=seed,
-                timeout_s=timeout_s,
-                keep_folders=False,
-                progress=progress_adapter,
-            )
-        except BackendJobCancelled as exc:
-            raise CancelledJob(str(exc)) from exc
-        except DockingError as exc:
-            raise HTTPException(status_code=422, detail=str(exc)) from exc
-    rows = frame.to_dict(orient="records")
-    n_ok = sum(1 for r in rows if r.get("ok"))
-    return {
-        "n_ligands": len(rows),
-        "n_ok": n_ok,
-        "n_failed": len(rows) - n_ok,
-        "rows": json_safe(rows),
-    }
+    Job/sync body: the REAL dock_smiles_array over a temp workspace —
+    the orchestration lives in the application layer now.
+    """
+    try:
+        return dock_smiles_batch(
+            smiles, receptor_pdbqt, engine, center, size, spacing,
+            exhaustiveness, num_modes, workers, seed, timeout_s,
+            manager=manager, job_id=job_id, cancel_event=cancel_event,
+        )
+    except UseCaseCancelled as exc:
+        raise CancelledJob(str(exc)) from exc
 
 
 @router.post("/dock")
@@ -1539,37 +1431,13 @@ class CampaignRequest(BaseModel):
 
 
 def _campaign_root(request: Request) -> Path:
-    """The durable campaigns root under the persistence data dir."""
-    persistence = request.app.state.persistence
-    if persistence is None:
-        raise HTTPException(
-            status_code=422,
-            detail=(
-                "the campaign lane needs the durable data dir "
-                "(create_app(data_dir=...) or PHARMAML_STUDIO_DATA) — "
-                "an ephemeral session never silently throws a campaign "
-                "away (the exact defect DOCK-2 closes)"
-            ),
-        )
-    root = Path(persistence.data_dir) / "campaigns"
-    root.mkdir(parents=True, exist_ok=True)
-    return root
-
-
-def _census_view(campaign_dir: Path) -> dict:
-    """The pre-flight resume census over one campaign's folders."""
-    try:
-        progress = vina_batch_progress(
-            campaign_dir / "ligands", campaign_dir / "out"
-        )
-    except DockingError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
-    return {
-        "total": int(progress.total),
-        "docked": int(progress.docked),
-        "remaining": int(progress.remaining),
-        "collisions": int(progress.collisions),
-    }
+    """Compatibility facade →
+    :func:`pharmaml.application.docking.campaigns_root` (the
+    persistence port supplies the durable data dir; the honest
+    ephemeral-session refusal is the application layer's
+    ``DataValidationError`` — the same ``422 {"detail": ...}`` wire
+    shape the app handler serves)."""
+    return campaigns_root(request.app.state.persistence)
 
 
 @router.post("/campaign")
@@ -1700,75 +1568,20 @@ def campaign_submit(req: CampaignRequest, request: Request) -> dict:
         job_id=None,
         cancel_event=None,
     ) -> dict:
-        if cancel_event is not None and cancel_event.is_set():
-            raise CancelledJob("Cancelled before the campaign stage.")
-
-        def on_ligand(index: int) -> None:
-            # the cancellation seam (the engine's own hook): a mid-run
-            # cancel lands BETWEEN ligands — every pose already
-            # promoted stays on disk (the durable folder IS the
-            # partial result)
-            if cancel_event is not None and cancel_event.is_set():
-                raise CancelledJob(
-                    f"Cancelled between campaign ligands (after {index})"
-                )
-            if manager is not None and job_id is not None:
-                manager.report_progress(
-                    job_id,
-                    min(90, int(90.0 * index / max(1, n_total))),
-                    f"campaign ligand {index + 1}/{n_total}",
-                )
-
+        """Compatibility facade →
+        :func:`pharmaml.application.docking.run_docking_campaign`
+        (the historical closure shape preserved: the JobManager wires
+        only ``manager`` here — the default-arg binding carries the
+        campaign state — and injects ``job_id`` / ``cancel_event``
+        from the signature)."""
         try:
-            results = run_vina_batch(
-                conf_path,
-                ligands_dir,
-                out_dir,
-                max_parallel=workers,
-                timeout_s=timeout_s,
-                skip_existing=skip_existing,
-                on_ligand=on_ligand,
+            return run_docking_campaign(
+                conf_path, ligands_dir, out_dir, workers, timeout_s,
+                skip_existing, n_total, campaign_id, campaign_dir,
+                manager=manager, job_id=job_id, cancel_event=cancel_event,
             )
-        except DockingError as exc:
-            raise HTTPException(status_code=422, detail=str(exc)) from exc
-
-        if manager is not None and job_id is not None:
-            manager.report_progress(job_id, 92, "the post-run census")
-        post_census = _census_view(campaign_dir)
-        # the engine's own rows: one DockingRunResult per ligand (the
-        # stem rides the log/pose filename)
-        rows = [
-            {
-                "log_file": str(result.log_file) if result.log_file else None,
-                "ok": bool(result.ok),
-                "skipped": bool(result.skipped),
-                "seconds": float(result.seconds),
-                "error": result.error,
-            }
-            for result in results
-        ]
-        n_ok = sum(1 for r in rows if r["ok"])
-        n_skipped = sum(1 for r in rows if r["skipped"])
-        return {
-            "campaign_id": campaign_id,
-            "n_ligands": len(rows),
-            "n_ok": n_ok,
-            "n_failed": len(rows) - n_ok,
-            "n_skipped": n_skipped,
-            "rows": rows,
-            "census": post_census,
-            "note": (
-                "the durable, resumable campaign over the REAL engine: "
-                "run_vina_batch(skip_existing) writing every pose + log "
-                "under the campaign folder — cancel at ligand N and every "
-                "completed pose survives on disk; re-submit with the same "
-                "campaign_id to skip the completed ligands (the engine's "
-                "own file-presence heuristic: it does not match ligand "
-                "content, configuration, engine, or seed — its stated "
-                "caveat). The conf is Vina's own vocabulary (the box "
-                "sized in Å directly; spacing is stated, never applied)."
-            ),
-        }
+        except UseCaseCancelled as exc:
+            raise CancelledJob(str(exc)) from exc
 
     record = manager.submit(
         "docking.campaign",

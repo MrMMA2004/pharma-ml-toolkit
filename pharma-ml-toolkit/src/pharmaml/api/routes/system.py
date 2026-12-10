@@ -1233,12 +1233,14 @@ def _docking_device_block() -> dict:
     ``/docking/engines`` catalog runs.  None of the integrated engines
     has a GPU execution mode (AutoDock-GPU is NOT integrated) — stated
     exactly, never papered over with a fake option."""
+    # R463: the engine registry moved with the catalog machinery into
+    # the application layer (the owning module, one source — the same
+    # class as the NETWORKS registry the dl lane rides).
+    from pharmaml.application.docking import ENGINES
     from pharmaml.docking.workflow import engine_argv
 
-    from .docking import _ENGINES
-
     engines: list[dict] = []
-    for name in _ENGINES:
+    for name in ENGINES:
         launchable = False
         boundary = None
         try:

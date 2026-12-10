@@ -23,6 +23,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 ROUTE = REPO / "src" / "pharmaml" / "api" / "routes" / "docking.py"
+USE_CASE = REPO / "src" / "pharmaml" / "application" / "docking.py"
 ENGINE = REPO / "src" / "pharmaml" / "docking" / "smiles_docking.py"
 CLIENT = REPO / "frontend" / "src" / "services" / "docking" / "client.ts"
 PAGE = REPO / "frontend" / "src" / "features" / "docking" / "DockingPage.tsx"
@@ -34,14 +35,23 @@ ROADMAP = REPO / "docs" / "QA" / "WORKFLOW_ENHANCEMENT_ROADMAP.md"
 
 
 def test_the_route_carries_and_forwards_the_field() -> None:
-    """The DockRequest spacing field reaches the engine verbatim."""
+    """The DockRequest spacing field reaches the engine verbatim.
+
+    R463 (the part27 Phase-4 docking route-family migration): the
+    forwarding into ``dock_smiles_array`` moved with the dock body
+    into ``pharmaml/application/docking.py`` — the forwarding pin
+    follows the OWNING module (the r460/r462 collision-truing class)
+    while the route keeps the DTO field + the job-configuration echo
+    + the honest vina docstring pin.
+    """
     src = ROUTE.read_text(encoding="utf-8")
+    own = USE_CASE.read_text(encoding="utf-8")
     assert "spacing: float = Field(default=0.375, gt=0.0, le=2.0)" in src, (
         "the DockRequest lost its spacing field (or its engine-mirrored bounds)"
     )
-    # the forwarding into the REAL engine call
-    assert "spacing=spacing," in src, (
-        "the route stopped forwarding spacing into dock_smiles_array"
+    # the forwarding into the REAL engine call (the owning module now)
+    assert "spacing=spacing," in own, (
+        "the dock use case stopped forwarding spacing into dock_smiles_array"
     )
     # the job configuration echo carries it
     assert '"spacing": req.spacing,' in src
