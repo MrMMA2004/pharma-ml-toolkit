@@ -2046,6 +2046,82 @@ own terms. The release ships at the round's terminal.
 
 ---
 
+## r465 addendum — 2026-12-11 (the docs/readme-stale-facts FOURTH re-entry absorbed by real merge + the rollback recovered via the snapshot-branch salvage + part27's next queued item — round one of the two-in-a-row: the large-file queue's head splits; the NO-RELEASE rule stands, the tree ships at v1.2.296)
+
+- **The absorb (the fourth re-entry)**: the CI workflow stack (the ci.yml
+  expansion, the nightly sharded runner, dependency-freshness, the
+  release workflow, the branch-protection docs), the e2e boot spec + the
+  playwright config, the new tools (ci_local / wheel_smoke /
+  repo_size_report / benchmark_core), the property suite + the CI-mirror
+  suite, the README stale-fact fixes, and the optional-import guard
+  alignment — absorbed by real merge `--no-ff`; the two conflicts resolved
+  with main's side, the guard intent PORTED to the post-r463 owners (the
+  lazy `require_rdkit` gates at application/docking.py's
+  parse_ligand_structure + routes/docking.py's pose_rmsd — the route's
+  module-scope rdkit import is GONE, the typed 422 stands at both
+  surfaces); the admet physchem_panel + the amr_plots heatmap lazy
+  guards landed as auto-merged.
+- **The session-opening rollback recovery (the salvage variant)**: `.git`
+  parked at the round-186 UUID checkpoint with the working tree at the
+  r465 end-state — the PAT re-spliced via the canonical ritual
+  (API-validated, masked, 600-mode + the askpass shim), the token-free
+  remote re-added, main + the branch fetched, the working tree SNAPSHOTTED
+  into a local salvage branch BEFORE the reset, main reset `--hard` onto
+  the durable `origin/main` `a56c0575` (zero history loss), the merge
+  REDONE with the same topology (`8c1ee70b`), the full fix set restored
+  byte-identically from the snapshot, the venv gutted + repaired
+  FOREGROUND (every pin restored + hypothesis), the inner node_modules
+  re-provisioned.
+- **The round's own catch, four classes**: the hypothesis-missing
+  inventory drift (the property suite self-skips at collection without
+  the engine, count_suites() records no entry, the phase-6 suite-inventory
+  cover caught it on the p leg — repaired with the live-venv install +
+  the venv_repair.sh pin + the requirements Development/QA pinned block,
+  which the q-s leg's own pin-sync catch then trued); the `.hypothesis`
+  example database (329 files) leaking into the census / the release zip /
+  the leakage scan — aligned across FIVE sites (toolkit-fs.ts +
+  scripts/census_walk_r452.py + tools/build_zip.py +
+  tests/test_leakage.py + the toolkit .gitignore); the sweeper's
+  node_modules reaping (the w-z zustand class, the detached reinstall
+  daemon cure); the supersede pattern (the pre-fix rc=1 legs superseded
+  by the re-run whole rc=0).
+- **The directive's round one — the large-file queue's head splits**:
+  `ml/catalog.py` 9,121 → `ml/catalog.py` 636 (the query surface) + the
+  new `ml/catalog_data.py` 8,513 (the snapshot data block +
+  provenance, moved VERBATIM, sha-asserted). The R441 stance ("a data
+  table — size is content, not coupling") is realized: the content rides
+  its own pure-literals module, the coupling-bearing surface shrinks 14x;
+  the public surface is `__all__`-pinned and unchanged (the package
+  re-exports 20/20, the docstring doctests 7 green, every caller import
+  identical); the ADR trued with the reconciliation; the measurement
+  re-committed fresh 364 modules / 1,026 edges / 0 cycles / 0
+  forbidden-direction edges; the architecture guard 29/29; the docs INDEX
+  regenerated, no ripple.
+- **The gates**: the ten-chunk letter gate at the terminal — a-c 184s /
+  d-e 189s / f-g 106s / h-l 19s / m-o 76s / p 103s / t-v 54s / api
+  1,063s rc=0 (84 api files, the OpenAPI contract byte-identical); the
+  q-s leg's pre-fix rc=1 (the hypothesis pin catch) superseded by the
+  re-run whole rc=0; the w-z leg's pre-fix rc=1 (the sweeper's
+  node_modules reaping — zustand + eslint eaten mid-leg) superseded by
+  the w-z-final2 re-run whole rc=0 in the no-dev-server window over the
+  hardlink-restored node_modules (the escape-home inode-share cure, the
+  r457 escape-home pattern hardened); the
+  collection 10,176 / 0 errors (+11 over 365 test files + 965 src
+  doctests over 228); the vitest battery 170 files / 1,207 tests green;
+  `bun run lint` rc=0; the outer pytest 19 green; the requirements
+  contract 8/8 green post-pin.
+- **The ship**: the same-version re-ship at v1.2.296 — the rebuilt zip
+  **6da6d070 / 32,214,002 B** six homes byte-identical + testzip ×6, zero
+  `.hypothesis`/node_modules contaminants (the exclusion fix proven at
+  the archive: 1,880 entries; the r464 zip superseded same-version).
+  NO-RELEASE: v1.2.296 stands.
+- **Not done / honest ledger** — the large-file queue's remainder
+  (ml_plots.py 4,532 / cli.py 4,101 / the ~2,000-line tier) + the 24
+  duplicate route-helper names (round two of the two-in-a-row); Phases
+  6–17; signing BLOCKED; F-356-02 OPEN; Figma BLOCKED.
+
+---
+
 ## r464 addendum — 2026-12-10 (part27 Phase 4's route-family queue CLOSES: the generative route family rides the Application layer — the LAST queued family; the two-rounds-in-a-row session's second round; the NO-RELEASE rule stands, the tree ships at v1.2.296)
 
 - **The migration**: the six generative job bodies (the prior-train

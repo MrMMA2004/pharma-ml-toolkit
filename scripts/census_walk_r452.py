@@ -15,6 +15,9 @@ EXCLUDED_DIRS = {
     ".pytest_cache", "__pycache__", "node_modules", "catboost_info",
     ".venv", "venv", "env", ".git", ".ruff_cache", ".mypy_cache",
     ".tox", ".idea", ".vscode", ".cache",
+    # (r465) hypothesis's example database — test-run state (the same
+    # class as .pytest_cache), mirrored from src/lib/toolkit-fs.ts.
+    ".hypothesis",
 }
 EXCLUDED_REL_DIRS = {"artifacts", "examples/artifacts", "frontend/dist", "build/theme-shots"}
 DATA_EXTS = {".csv", ".pdb", ".dlg", ".glg", ".gpf", ".dpf"}

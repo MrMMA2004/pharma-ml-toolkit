@@ -19,8 +19,14 @@ printf 'numpy==1.26.4\n' > /tmp/constraint.txt
 $P install "numpy==1.26.4" 2>&1 | tail -1
 
 # 2. the chem + QA batch (shap NOT here — see step 3)
+#    hypothesis rides here since r465: the absorbed docs/readme-stale-facts
+#    branch's property-test suite self-skips at collection without it,
+#    which breaks the phase-6 suite-inventory cover (the file is on disk
+#    but count_suites() records no entries) — the pin is the pyproject
+#    dev extra's floor honored at the live install.
 $P install rdkit==2026.9.1 meeko==0.8.0 gemmi==0.7.5 selfies==2.1.1 \
     ruff==0.17.1 mypy==2.4.0 pytest==9.0.2 pytest-cov==7.0.0 \
+    hypothesis==6.170.40 \
     -c /tmp/constraint.txt 2>&1 | tail -1
 
 # 3. shap 0.54.1 WITHOUT deps (the numpy>=2 metadata lie), then its real

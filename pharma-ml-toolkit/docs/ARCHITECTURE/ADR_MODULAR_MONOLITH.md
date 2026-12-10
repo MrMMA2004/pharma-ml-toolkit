@@ -224,6 +224,23 @@ state.
   the next queued migrations are the ADR's own remaining notes (the
   large-file queue + the duplicate route-helper names recorded in the
   committed measurement), not new route families.
+* The **large-file queue's head is SPLIT (R465)** — `ml/catalog.py`
+  9,121 lines → `ml/catalog.py` 636 (the query surface: the four
+  dataclasses, `CATEGORY_COVERAGE`, the lookup + the six
+  search/rank/coverage functions) + the new `ml/catalog_data.py` 8,513
+  (the snapshot data block — `CATALOG_CATEGORIES` +
+  `CATALOG_PROJECTS` — plus the provenance constants, moved VERBATIM:
+  the R441 stance "the catalog is a data table — size is content, not
+  coupling" is realized, not contradicted: the content now rides its
+  own pure-literals module and the coupling-bearing surface shrinks
+  14x; the public surface is pinned by `__all__` and unchanged — the
+  package re-exports (all 20 names), the docstring doctests, and
+  every caller import stay identical; the split's own guard rides the
+  architecture measurement: 364 modules / 1,026 edges / 0 cycles / 0
+  forbidden-direction edges, the +1 module and +1 edge being exactly
+  `catalog_data` and `catalog → catalog_data`, re-committed fresh).
+  The queue's remainder (`viz/ml_plots.py` 4,532, `cli.py` 4,101, the
+  ~2,000-line tier) and the duplicate route-helper names stay queued.
 * The 24 duplicate route-helper names and the large-file queue are
   recorded in the committed measurement, not silently duplicated
   into the new layer.

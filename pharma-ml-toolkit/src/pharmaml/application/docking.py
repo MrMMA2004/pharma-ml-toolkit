@@ -54,8 +54,6 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from rdkit import Chem
-
 from pharmaml.application.descriptors import UseCaseCancelled
 from pharmaml.docking.smiles_docking import dock_smiles_array
 from pharmaml.docking.workflow import (
@@ -66,6 +64,7 @@ from pharmaml.docking.workflow import (
 )
 from pharmaml.exceptions import (
     DataValidationError,
+    DependencyError,
     DockingError,
 )
 from pharmaml.exceptions import (
@@ -125,6 +124,25 @@ def engine_catalog() -> list[dict[str, Any]]:
     return entries
 
 
+def require_rdkit():
+    """Import and return RDKit's ``Chem`` module or raise the typed 422.
+
+    RDKit is an optional wheel: importing it at module scope killed the
+    API server on hosts without the ``chem`` extra. Every chem surface
+    in the package (see ``pharmaml.chem.descriptors.require_rdkit``)
+    uses this lazy-gate pattern; this module keeps its own copy so the
+    message names the ligand-parse surface it guards.
+    """
+    try:
+        from rdkit import Chem
+    except ImportError as exc:
+        raise DependencyError(
+            "RDKit is required for structure parsing. "
+            "From the toolkit package root, run:  python -m pip install -e '.[chem]'"
+        ) from exc
+    return Chem
+
+
 def parse_ligand_structure(
     text: str, suffix: str
 ) -> tuple[list[str], list[str], list[dict[str, Any]]]:
@@ -145,6 +163,7 @@ def parse_ligand_structure(
     molecule that failed to parse — part23 §2.1's reject accounting,
     never a silent drop.
     """
+    Chem = require_rdkit()
     smiles: list[str] = []
     names: list[str] = []
     rejected: list[dict[str, Any]] = []

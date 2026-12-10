@@ -114,6 +114,12 @@ tqdm==4.67.1
 # httpx==0.28.1
 #                         # the fastapi TestClient (tests/api) -- test-time
 #                         # only, matching the installer's build-venv pin
+# hypothesis==6.170.40
+#                         # (r465 absorb) the branch's property-test
+#                         # engine, declared unpinned in the dev extra --
+#                         # the r465 q-s leg's pin-sync catch (the same
+#                         # class the phase-6 inventory catch rode); version
+#                         # verified live in the venv
 
 # ---- Retired PySide6 GUI (archival source only) ----------------------
 # This optional block supports legacy GUI tests/reproduction. It is not

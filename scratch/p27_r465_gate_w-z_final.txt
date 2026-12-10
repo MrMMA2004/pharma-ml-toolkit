@@ -1,0 +1,44 @@
+.........................s.............................................. [ 38%]
+.............................FFF........................................ [ 77%]
+...........................................                              [100%]
+=================================== FAILURES ===================================
+___________ test_windows_release_workflow_exists_and_is_windows_only ___________
+tests/test_windows_pipeline.py:75: in test_windows_release_workflow_exists_and_is_windows_only
+    assert workflow.is_file(), (
+E   AssertionError: part11_2 §3's named deliverable is missing at the REPOSITORY root: .github/workflows/windows-release.yml — GitHub Actions registers ONLY root-level workflow files, so a copy filed inside pharma-ml-toolkit/.github/ is invisible to the runner (the round-293 registration fix)
+E   assert False
+E    +  where False = is_file()
+E    +    where is_file = PosixPath('/home/z/.fe-r465/pharma-ml-toolkit/.github/workflows/windows-release.yml').is_file
+______ test_windows_release_workflow_is_registered_for_the_repo_topology _______
+tests/test_windows_pipeline.py:99: in test_windows_release_workflow_is_registered_for_the_repo_topology
+    src = _read(WORKFLOWS / "windows-release.yml")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_windows_pipeline.py:69: in _read
+    return path.read_text(encoding="utf-8")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/pathlib.py:1027: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/pathlib.py:1013: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/z/.fe-r465/pharma-ml-toolkit/.github/workflows/windows-release.yml'
+___________ test_windows_release_workflow_walks_the_documented_order ___________
+tests/test_windows_pipeline.py:132: in test_windows_release_workflow_walks_the_documented_order
+    src = _read(WORKFLOWS / "windows-release.yml")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_windows_pipeline.py:69: in _read
+    return path.read_text(encoding="utf-8")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/pathlib.py:1027: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/pathlib.py:1013: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/z/.fe-r465/pharma-ml-toolkit/.github/workflows/windows-release.yml'
+=========================== short test summary info ============================
+FAILED tests/test_windows_pipeline.py::test_windows_release_workflow_exists_and_is_windows_only
+FAILED tests/test_windows_pipeline.py::test_windows_release_workflow_is_registered_for_the_repo_topology
+FAILED tests/test_windows_pipeline.py::test_windows_release_workflow_walks_the_documented_order
+[gate] leg=w-z-final files=7 rc=1 the escape-home re-run (the r457/r459 class: the dot-named home ~/.fe-r465 outside the sweeper's reach, content-synced -- the outer src/scratch/scripts/.github + tsconfig + the toolkit tree minus the excluded dirs, node_modules installed fresh inside; the in-tree flights died to the ~1-minute reap cadence, the r463 no-dev-server window insufficient)

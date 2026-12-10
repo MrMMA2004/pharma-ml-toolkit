@@ -35,6 +35,9 @@ EXCLUDED_PARTS = {
     ".git", ".venv", "venv", "env", "__pycache__", ".mypy_cache",
     ".ruff_cache", ".pytest_cache", "node_modules", "artifacts",
     "catboost_info", ".idea", ".vscode", ".cache", ".tox",
+    # (r465) hypothesis's example database — test-run state, the same
+    # class as the caches above (mirrors toolkit-fs.ts's list).
+    ".hypothesis",
 }
 
 #: Text suffixes the scan reads (binary formats carry no path text).

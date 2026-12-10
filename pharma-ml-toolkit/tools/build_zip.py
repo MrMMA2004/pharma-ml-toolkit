@@ -37,6 +37,10 @@ OFFSITE_DIR = Path.home() / "pharma-ml-toolkit-zips"
 EXCLUDE_DIRS = {
     ".git", "__pycache__", ".pytest_cache", ".ruff_cache",
     ".mypy_cache", ".tox", ".idea", ".vscode", ".cache",
+    # (r465) hypothesis's example database — test-run state written inside
+    # the toolkit root the moment a property suite runs (the same class as
+    # .pytest_cache); mirrored from src/lib/toolkit-fs.ts's EXCLUDED_DIRS.
+    ".hypothesis",
     "node_modules", "catboost_info", ".venv", "venv", "env",
     # (part11 Phase Three) the frontend build output: the Tauri host
     # rebuilds dist/ from the committed sources on the Windows side;
