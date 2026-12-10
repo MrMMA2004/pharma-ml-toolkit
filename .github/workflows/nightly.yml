@@ -107,6 +107,12 @@ jobs:
           end=$(( "${{ matrix.shard }}" * total / 4 ))
           sed -n "${start},${end}p" /tmp/nodeids.txt > /tmp/shard.txt
           echo "shard ${{ matrix.shard }}: $(wc -l < /tmp/shard.txt) of $total tests"
+          # pytest-cov does not honour the COVERAGE_FILE env var; point it at
+          # an explicit config so the data lands where the upload step looks.
+          cat > /tmp/coverage.cfg <<EOF
+[run]
+data_file = /tmp/coverage-data/.coverage.${{ matrix.shard }}
+EOF
           mapfile -t ids < /tmp/shard.txt
           # -rs prints every skip reason: a skip is not a pass, and this is
           # the only lane that installs the full stack, so a hidden skip
@@ -119,6 +125,7 @@ jobs:
           python -m pytest "${ids[@]}" -o addopts="-q --tb=short -rs" \
             --durations=15 \
             --cov=pharmaml --cov-report= \
+            --cov-config=/tmp/coverage.cfg \
             --junitxml="/tmp/junit-shard-${{ matrix.shard }}.xml"
           echo "shard ${{ matrix.shard }} wall time: $(( SECONDS - start_seconds )) s"
 
