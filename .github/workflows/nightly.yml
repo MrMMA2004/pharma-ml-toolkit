@@ -70,7 +70,10 @@ jobs:
           python -m pip install --no-deps -e .
           # pytest-cov is not in the installer set, and the shard run
           # passes --cov; without it pytest exits in seconds.
-          python -m pip install pytest==9.0.2 pytest-cov==7.0.0
+          # hypothesis feeds tests/test_property_smiles.py: without it that
+          # file module-skips, so the property lane never ran anywhere.
+          python -m pip install pytest==9.0.2 pytest-cov==7.0.0 \
+            "hypothesis>=6.100"
 
       - name: Collect the core suite
         run: |
@@ -111,6 +114,12 @@ jobs:
           end=$(( "${{ matrix.shard }}" * total / 4 ))
           sed -n "${start},${end}p" /tmp/testfiles.txt > /tmp/shardfiles.txt
           echo "shard ${{ matrix.shard }}: $(wc -l < /tmp/shardfiles.txt) of $total test files"
+          # An empty slice (fewer files than shards) must not fall through to
+          # a bare `pytest`, which would run the whole suite in that shard.
+          if [ ! -s /tmp/shardfiles.txt ]; then
+            echo "shard ${{ matrix.shard }} has no test files; nothing to run"
+            exit 0
+          fi
           # pytest-cov does not honour the COVERAGE_FILE env var; point it at
           # an explicit config so the data lands where the upload step looks.
           cat > /tmp/coverage.cfg <<EOF
@@ -212,7 +221,11 @@ jobs:
           python-version: "3.12"
 
       - name: Install the coverage tool
-        run: python -m pip install coverage==7.13.1
+        # Same plugin as the shards: the combiner must be at least as new
+        # as the tool that wrote the data files.  coverage 7.13.1 read data
+        # written by the newer coverage the shards install, and data-file
+        # format mismatches fail the combine step.
+        run: python -m pip install pytest-cov==7.0.0
 
       - name: Download every shard's data
         uses: actions/download-artifact@v5
@@ -225,7 +238,9 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/combined
-          cp /tmp/shard-reports/.coverage.* /tmp/combined/ 2>/dev/null || true
+          # download-artifact keeps the uploaded directory structure, and the
+          # shard artifacts may nest the data file one level down.
+          find /tmp/shard-reports -name '.coverage.*' -exec cp -t /tmp/combined {} +
           if [ -z "$(ls -A /tmp/combined)" ]; then
             echo "no coverage data was produced; nothing to combine" >&2
             exit 1
@@ -254,14 +269,23 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - name: Install rdkit from source (best effort)
+      - name: Install the pinned stack, then the rdkit pre-release
         run: |
           python -m pip install --upgrade pip
-          python -m pip install rdkit --pre -i https://pypi.org/simple/ || true
           python -m pip install -r requirements.txt
           python -m pip install --no-deps -e .
           python -m pip install pytest==9.0.2
-      - name: Run chemistry tests
+          # --pre --upgrade must run AFTER the pinned stack: running it
+          # first let `-r requirements.txt` reinstall rdkit==2026.9.1, so
+          # this lane tested the same release as every other lane.
+          python -m pip install --upgrade --pre --no-deps rdkit \
+            -i https://pypi.org/simple/ \
+            || echo "no rdkit pre-release available; testing the pinned release"
+      - name: Show the rdkit under test
+        run: python -c "import rdkit; print('rdkit', rdkit.__version__)"
+      - name: Run chemistry tests (informational)
+        # Not a gate: a pre-release rdkit regression should be reported, not
+        # block the merge.  The `|| true` is deliberate and stated here.
         run: >-
           python -m pytest tests/test_descriptors.py tests/test_docking_prep.py
           tests/test_campaign.py -o addopts="-q --tb=short" || true
@@ -311,9 +335,21 @@ jobs:
           python -m pip install pytest==9.0.2
       - name: Run twice and compare
         run: |
-          python -m pytest tests/test_data_loading.py tests/test_pk.py -o addopts="-q --tb=short" > /tmp/run1.txt 2>&1 || true
-          python -m pytest tests/test_data_loading.py tests/test_pk.py -o addopts="-q --tb=short" > /tmp/run2.txt 2>&1 || true
-          diff /tmp/run1.txt /tmp/run2.txt && echo "deterministic: OK"
+          set -euo pipefail
+          run_suite() {
+            python -m pytest tests/test_data_loading.py tests/test_pk.py \
+              -o addopts="-q --tb=short" > "$1" 2>&1
+          }
+          # A failing run makes the comparison meaningless (two identical
+          # failures would look "deterministic"), so let it fail here.
+          run_suite /tmp/run1.txt
+          run_suite /tmp/run2.txt
+          # pytest's summary line carries the wall time ("2 passed in 0.51s");
+          # strip it, or the diff fails on every run.
+          sed -E 's/ in [0-9.]+s( \(.*\))?$//' /tmp/run1.txt > /tmp/norm1.txt
+          sed -E 's/ in [0-9.]+s( \(.*\))?$//' /tmp/run2.txt > /tmp/norm2.txt
+          diff -u /tmp/norm1.txt /tmp/norm2.txt
+          echo "deterministic: OK"
 
   benchmark:
     name: Performance benchmark
