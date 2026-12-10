@@ -57,6 +57,17 @@ identity-pinned aliases + the facades and the cancellation
 translation is asserted for the dock body and the campaign use-case
 signal wording (the campaign facade is the route's per-request
 closure — the historical default-arg shape preserved).
+
+**R464 adds the generative route-family migration** — the LAST
+queued family: the six job bodies (the prior-train body, the GA
+optimize body, the GAN and diffusion train bodies, the RL and MCTS
+optimize bodies) and the lane machinery they own (the objective-spec
+vocabulary — the catalog + the one builder) moved verbatim to
+``pharmaml.application.generative`` — the third family to NAME the
+runtime record types (``PriorRecord``/``FeaturePriorRecord`` from
+``runtime.stores``, the typed events).  The route keeps the
+identity-pinned aliases + the six facades and the cancellation
+translation is asserted for all six bodies.
 """
 
 from __future__ import annotations
@@ -74,13 +85,16 @@ from pharmaml.api import create_app
 from pharmaml.api.routes import chemistry as chemistry_routes
 from pharmaml.api.routes import dl as dl_routes
 from pharmaml.api.routes import docking as docking_routes
+from pharmaml.api.routes import generative as generative_routes
 from pharmaml.application import (
     ENGINES,
     MIN_MPNN_ROWS,
     MIN_TUNE_ROWS,
     NETWORKS,
+    OBJECTIVE_CATALOG,
     UseCaseCancelled,
     accepted_keys,
+    build_objective,
     campaign_census,
     campaigns_root,
     dock_smiles_batch,
@@ -89,18 +103,24 @@ from pharmaml.application import (
     frame_to_payload,
     generate_descriptors,
     generate_fingerprints,
+    mcts_optimize,
     network_catalog,
+    optimize_generation,
     parse_ligand_structure,
     parse_smiles_rows,
     register_family_feature_frame,
     register_feature_frame,
     reject_accounting,
     resolve_hyperparams,
+    rl_optimize,
     run_docking_campaign,
     standardize_dataset,
     train_cnn_network,
     train_dmpnn,
+    train_feature_diffusion,
+    train_feature_gan,
     train_gnn_network,
+    train_smiles_prior,
     train_tabular_autoencoder,
     train_tabular_network,
     training_progress_hook,
@@ -445,6 +465,57 @@ class TestDependencyDirection:
         assert callable(campaign_census)
         assert callable(run_docking_campaign)
         assert set(ENGINES) == {"vina", "autogrid4", "autodock4"}
+
+    def test_the_generative_use_cases_depend_only_on_the_domain_and_runtime_layers(
+        self,
+    ):
+        """R464 — the generative route-family migration's exact graph:
+        application.generative → the domain engines (rnn, genetic, gan,
+        diffusion, rl, mcts, scoring — the seven-engine vocabulary) +
+        exceptions + its sibling application.descriptors (the shared
+cancellation signal), AND the two runtime modules whose record types
+        the use cases NAME (stores' ``PriorRecord``/``FeaturePriorRecord``
+        /``json_safe``, the typed events) — the R461 unblocker realized
+        for the third family."""
+        path = SRC / "application" / "generative.py"
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        resolved = {
+            resolved
+            for target in _import_targets(tree, path)
+            if (resolved := _resolve(target)) is not None
+        }
+        internal = {
+            r for r in resolved
+            if not any(
+                o != r and o.startswith(r + ".") for o in resolved
+            )
+        }
+        assert internal == {
+            "pharmaml.application.descriptors",
+            "pharmaml.generative.diffusion",
+            "pharmaml.generative.gan",
+            "pharmaml.generative.genetic",
+            "pharmaml.generative.mcts",
+            "pharmaml.generative.rl",
+            "pharmaml.generative.rnn",
+            "pharmaml.generative.scoring",
+            "pharmaml.exceptions",
+            "pharmaml.runtime.events",
+            "pharmaml.runtime.stores",
+        }, f"unexpected internal dependencies: {internal}"
+
+    def test_the_generative_use_cases_are_reachable_from_the_layer(self):
+        """R464 — the six generative use cases + the objective-spec
+        vocabulary are exported from the application package's public
+        surface."""
+        assert callable(train_smiles_prior)
+        assert callable(optimize_generation)
+        assert callable(train_feature_gan)
+        assert callable(train_feature_diffusion)
+        assert callable(rl_optimize)
+        assert callable(mcts_optimize)
+        assert callable(build_objective)
+        assert len(OBJECTIVE_CATALOG) == 9
 
     def test_the_runtime_layer_depends_only_on_the_domain_layer(self):
         """R461 — the extracted infrastructure's exact graph, module
@@ -842,6 +913,69 @@ class TestFacadeStability:
             run_docking_campaign(
                 None, None, None, 1, 3600.0, True, 0, "campaign-x",
                 None, cancel_event=_Set(),
+            )
+
+    def test_the_generative_route_family_facades_stay_importable(self):
+        """R464 — the six job bodies that lived in the route module
+        before the migration stay callable from it (compatibility
+        facades), and the objective-spec machinery's historical names
+        are identity-pinned to the owning module."""
+        assert callable(generative_routes._prior_train_body)
+        assert callable(generative_routes._optimize_body)
+        assert callable(generative_routes._gan_train_body)
+        assert callable(generative_routes._diffusion_train_body)
+        assert callable(generative_routes._rl_optimize_body)
+        assert callable(generative_routes._mcts_optimize_body)
+        # the lane machinery — identity-pinned aliases
+        assert generative_routes._OBJECTIVE_CATALOG is OBJECTIVE_CATALOG
+        assert generative_routes._build_objective is build_objective
+
+    def test_the_generative_route_family_cancellation_translates_to_cancelled_job(
+        self,
+    ):
+        """R464 — the six generative facades translate the use cases'
+        ``UseCaseCancelled`` into the Job Manager's ``CancelledJob``
+        with the historical stage wording (the pre-migration bodies
+        raised ``CancelledJob`` at exactly these sites; the
+        cancellation check fires before any engine or store touch)."""
+        from pharmaml.api.jobs import CancelledJob
+
+        class _Set:
+            def is_set(self) -> bool:
+                return True
+
+        with pytest.raises(
+            CancelledJob, match="before the prior build stage"
+        ):
+            generative_routes._prior_train_body(
+                "p", ["CCO"] * 5, "inline", {}, {}, None,
+                cancel_event=_Set(),
+            )
+        with pytest.raises(
+            CancelledJob, match="before the GAN build stage"
+        ):
+            generative_routes._gan_train_body(
+                "g", None, {}, "dataset:ds", None, cancel_event=_Set(),
+            )
+        with pytest.raises(
+            CancelledJob, match="before the denoiser build stage"
+        ):
+            generative_routes._diffusion_train_body(
+                "d", None, {}, "dataset:ds", None, cancel_event=_Set(),
+            )
+        with pytest.raises(
+            CancelledJob, match="before the RL assembly stage"
+        ):
+            generative_routes._rl_optimize_body(
+                {"kind": "qed"}, None, None, 8, {}, 30, 20, "src",
+                cancel_event=_Set(),
+            )
+        with pytest.raises(
+            CancelledJob, match="before the MCTS assembly stage"
+        ):
+            generative_routes._mcts_optimize_body(
+                {"kind": "qed"}, None, None, 8, {}, "", 16, 20, "src",
+                cancel_event=_Set(),
             )
 
     def test_the_use_case_level_cancellation_signal_exists(self):

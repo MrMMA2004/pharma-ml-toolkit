@@ -105,23 +105,23 @@ state.
    EXE/MSI.
 
 7. **Enforcement.** `tests/test_architecture_boundaries_r441.py`
-   (25 tests) fails on: application→api imports, domain→api/
+   (29 tests) fails on: application→api imports, domain→api/
    application/runtime imports, runtime→api/application imports (the
    R461 extraction's own direction rule), any module-scope cycle,
    a polluted migrated-lane dependency set (the descriptor lane AND
    the register lanes AND the runtime layer's own exact graph AND
-   the dl AND docking route families' exact graphs), a
-   missing/changed facade symbol (the R441 five AND the R460
+   the dl AND docking AND generative route families' exact graphs),
+   a missing/changed facade symbol (the R441 five AND the R460
    register-lane three AND the R461 infrastructure shim surface AND
-   the R462 dl six AND the R463 docking facades — every historical
-   name identity-checked against the owning module's own object),
-   endpoint↔use-case payload divergence, and a stale committed
-   measurement. Since R461 the walkers resolve RELATIVE imports too —
-   a lazy `from ..api import` hiding behind a relative path is caught
-   the same as an absolute one. Fail-first evidence: injected
-   violations (a `pharmaml.api.jobs` import; a loadable `_cycle_a ↔
-   _cycle_b` pair) turned 4 tests red with the exact violation named;
-   the clean tree passes 25/25.
+   the R462 dl six AND the R463 docking facades AND the R464
+   generative facades — every historical name identity-checked against
+   the owning module's own object), endpoint↔use-case payload
+   divergence, and a stale committed measurement. Since R461 the
+   walkers resolve RELATIVE imports too — a lazy `from ..api import`
+   hiding behind a relative path is caught the same as an absolute one.
+   Fail-first evidence: injected violations (a `pharmaml.api.jobs`
+   import; a loadable `_cycle_a ↔ _cycle_b` pair) turned 4 tests red
+   with the exact violation named; the clean tree passes 29/29.
 
 ## Consequences
 
@@ -156,8 +156,11 @@ state.
   +1 module = `application/docking.py`, the +7 edges = its exact
   dependency set (workflow + smiles_docking + exceptions + the
   sibling cancellation signal + runtime.stores) plus the layer
-  surface's two new wiring edges; the fresh measurement is 362
-  modules / 1,014 edges / 0 cycles / 0 forbidden-direction edges.
+  surface's two new wiring edges; the R464 move: the +1 module =
+  `application/generative.py`, the +11 edges = its exact dependency
+  set (seven domain engines + exceptions + the sibling cancellation
+  signal + the two runtime modules); the fresh measurement is 363
+  modules / 1,025 edges / 0 cycles / 0 forbidden-direction edges.
 * The dl route family is MIGRATED (R462): the six train bodies (the
   tabular train body, the DL-1 search body, the GNN/CNN/autoencoder/
   D-MPNN train bodies) and the lane machinery they own (the NETWORKS
@@ -192,12 +195,35 @@ state.
   forwarding into `dock_smiles_array`, and the campaign
   implementation pins (run_vina_batch / vina_batch_progress /
   on_ligand / the durable-data-dir refusal).
-* The **next queued migrations** (same pattern): the remaining
-  route families (`generative`, …) — now unblocked on the extracted
-  runtime (the `dl` family landed in R462 and the `docking` family in
-  R463, the same shape; the round's own catch, the r460 class again:
-  the source pins and the monkeypatch targets re-scoped to the owning
-  module).
+* The generative route family is MIGRATED (R464) — the LAST queued
+  family, closing part27 Phase 4's route-family queue: the six job
+  bodies (the prior-train body, the GA optimize body, the GAN and
+  diffusion train bodies, the RL and MCTS optimize bodies) and the
+  lane machinery they own (the objective-spec vocabulary — the
+  `OBJECTIVE_CATALOG` + the one `build_objective` builder) moved
+  verbatim into `pharmaml/application/generative.py` with the same
+  facade pattern — the route keeps the identity-pinned aliases
+  (`_OBJECTIVE_CATALOG` / `_build_objective`) + the six job-body
+  facades (the JobManager wiring unchanged) and translates
+  `UseCaseCancelled` into `CancelledJob`; the use cases NAME the
+  runtime record types (`PriorRecord` / `FeaturePriorRecord` — the
+  R461 unblocker realized for the third family). The round's own
+  catch (the r460/r462/r463 class again, SEVEN sites): four
+  workspace-mirror pins (the objective catalog, the
+  TRAINING_METRICS publish block, the ITERATION_UPDATE event, the
+  optimize answer + ranked-top blocks), the two frontend mirrors'
+  engine pins (rl + mcts), and the BEHAVIORAL variant —
+  `tests/api/test_dependency_error_mapping.py`'s generative
+  monkeypatch rows (the GAN/diffusion constructor call sites moved
+  with the train bodies; the patch targets re-scoped to the owning
+  module, the r462 precedent's own note trued).
+* The **route-family queue is CLOSED** — every family the ADR queued
+  has landed on the Application layer (the descriptor lane R441, the
+  register lanes R460, the infrastructure extraction R461, the dl
+  family R462, the docking family R463, the generative family R464);
+  the next queued migrations are the ADR's own remaining notes (the
+  large-file queue + the duplicate route-helper names recorded in the
+  committed measurement), not new route families.
 * The 24 duplicate route-helper names and the large-file queue are
   recorded in the committed measurement, not silently duplicated
   into the new layer.

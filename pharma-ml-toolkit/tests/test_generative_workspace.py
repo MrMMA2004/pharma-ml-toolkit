@@ -55,6 +55,10 @@ API = ROOT / "src" / "pharmaml" / "api"
 # backend-source pins below read the module that OWNS the
 # implementation now (the old api paths are shims).
 RUNTIME = ROOT / "src" / "pharmaml" / "runtime"
+# R464 — the generative route-family migration: the six job bodies
+# and the objective-spec machinery moved verbatim into the application
+# layer; the implementation pins read the OWNING module now.
+PHARMAML = ROOT / "src" / "pharmaml"
 CONTRACTS = ROOT / "contracts"
 
 
@@ -64,6 +68,11 @@ def _read(path: Path) -> str:
 
 def _route_module(name: str) -> str:
     return _read(API / "routes" / name)
+
+
+def _use_case_module(name: str) -> str:
+    """R464 — the application-layer owning module's source."""
+    return _read(PHARMAML / "application" / name)
 
 
 def _api_prefix() -> str:
@@ -234,17 +243,22 @@ def test_generation_metrics_request_fields_mirror_the_backend() -> None:
 
 
 def test_objective_catalog_fields_mirror_the_backend() -> None:
-    """The mirrored objective-kind vocabulary is exactly the route's own
-    ``_OBJECTIVE_CATALOG`` kinds, and the parser keeps every row key the
-    catalog emits."""
+    """The mirrored objective-kind vocabulary is exactly the use-case
+    layer's own ``OBJECTIVE_CATALOG`` kinds, and the parser keeps every
+    row key the catalog emits.
+
+    R464: the catalog moved with the objective machinery into
+    ``pharmaml/application/generative.py`` — the pin follows the
+    OWNING module (the r460/r462/r463 collision-truing class).
+    """
     client = _read(SERVICES / "generative" / "client.ts")
-    route_src = _route_module("generative.py")
+    use_case_src = _use_case_module("generative.py")
     catalog = re.search(
-        r"_OBJECTIVE_CATALOG:\s*list\[dict\[str,\s*Any\]\]\s*=\s*\[(.*?)\n\]",
-        route_src,
+        r"OBJECTIVE_CATALOG:\s*list\[dict\[str,\s*Any\]\]\s*=\s*\[(.*?)\n\]",
+        use_case_src,
         re.DOTALL,
     )
-    assert catalog is not None, "the _OBJECTIVE_CATALOG block vanished"
+    assert catalog is not None, "the OBJECTIVE_CATALOG block vanished"
     backend_kinds = set(re.findall(r'"kind":\s*"(\w+)"', catalog.group(1)))
     assert backend_kinds == {
         "qed", "sas", "logp_band", "mw_band", "tpsa_band", "similarity",
@@ -302,12 +316,17 @@ def test_prior_view_fields_mirror_the_backend() -> None:
 
 def test_training_metrics_fields_mirror_the_backend() -> None:
     """The prior lane's loss-curve parser keys are exactly the publish
-    dict the route sends when the prior's training ends."""
+    dict the use case sends when the prior's training ends.
+
+    R464: the publish block moved with the prior-train body into
+    ``pharmaml/application/generative.py`` — the pin follows the
+    OWNING module.
+    """
     client = _read(SERVICES / "generative" / "client.ts")
-    route_src = _route_module("generative.py")
+    use_case_src = _use_case_module("generative.py")
     block = re.search(
         r"bus\.publish\(\s*EventType\.TRAINING_METRICS,\s*\{(.*?)\}",
-        route_src,
+        use_case_src,
         re.DOTALL,
     )
     assert block is not None, "the TRAINING_METRICS publish block vanished"
@@ -346,23 +365,29 @@ def test_iteration_update_fields_mirror_the_backend() -> None:
             f"parseIterationUpdatePayload dropped the '{key}' telemetry key"
         )
     # the route drives iteration.update through report_progress itself
-    route_src = _route_module("generative.py")
-    assert "EventType.ITERATION_UPDATE" in route_src, (
+    # (R464: the per-generation event rides the use-case body now)
+    use_case_src = _use_case_module("generative.py")
+    assert "EventType.ITERATION_UPDATE" in use_case_src, (
         "the optimize lane stopped riding the per-generation event"
     )
 
 
 def test_optimize_result_fields_mirror_the_backend() -> None:
-    """The optimization parser keeps every key ``_optimize_body``'s own
-    answer carries (and the ranked ``top`` row keys)."""
+    """The optimization parser keeps every key the optimize use case's
+    own answer carries (and the ranked ``top`` row keys).
+
+    R464: the answer block moved with the optimize body into
+    ``pharmaml/application/generative.py`` — the pins follow the
+    OWNING module.
+    """
     client = _read(SERVICES / "generative" / "client.ts")
-    route_src = _route_module("generative.py")
+    use_case_src = _use_case_module("generative.py")
     block = re.search(
         r'return\s*\{\s*"optimization":\s*\{(.*?)\}\s*\}',
-        route_src,
+        use_case_src,
         re.DOTALL,
     )
-    assert block is not None, "the _optimize_body answer block vanished"
+    assert block is not None, "the optimize_generation answer block vanished"
     emitted = set(re.findall(r'"([a-z_]+)":', block.group(1)))
     assert emitted == {
         "best", "best_score", "generations", "history", "metadata", "top",
@@ -373,7 +398,7 @@ def test_optimize_result_fields_mirror_the_backend() -> None:
             f"parseOptimizationView dropped the '{key}' key the route emits"
         )
     top = re.search(
-        r'top\s*=\s*\[\s*\{(.*?)\}\s*for', route_src, re.DOTALL
+        r'top\s*=\s*\[\s*\{(.*?)\}\s*for', use_case_src, re.DOTALL
     )
     assert top is not None, "the ranked top block vanished"
     top_keys = set(re.findall(r'"([a-z_]+)":', top.group(1)))

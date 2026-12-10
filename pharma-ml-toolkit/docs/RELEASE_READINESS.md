@@ -2046,6 +2046,58 @@ own terms. The release ships at the round's terminal.
 
 ---
 
+## r464 addendum — 2026-12-10 (part27 Phase 4's route-family queue CLOSES: the generative route family rides the Application layer — the LAST queued family; the two-rounds-in-a-row session's second round; the NO-RELEASE rule stands, the tree ships at v1.2.296)
+
+- **The migration**: the six generative job bodies (the prior-train
+  body, the GA optimize body, the GAN and diffusion train bodies, the
+  RL and MCTS optimize bodies) and the lane machinery they own (the
+  objective-spec vocabulary — the catalog + the one builder) moved
+  VERBATIM into the new `pharmaml/application/generative.py` — the
+  route keeps the identity-pinned facades and translates
+  `UseCaseCancelled` into the Job Manager's `CancelledJob` with the
+  historical stage wording; the use cases NAME the runtime record
+  types (`PriorRecord` / `FeaturePriorRecord` — the R461 unblocker
+  realized for the third family).
+- **The guard suite 25 → 29**: the generative exact dependency graph
+  (seven domain engines + exceptions + the sibling cancellation signal
+  + the two runtime modules), the six-use-case + objective-vocabulary
+  reachability, the identity-pinned facade surface, the six-body
+  cancellation translation. The ADR trued: the generative family
+  MIGRATED, the enforcement count 29, and **the route-family queue
+  CLOSED** — every family the ADR queued has landed (descriptors
+  R441, register lanes R460, the runtime extraction R461, dl R462,
+  docking R463, generative R464).
+- **The round's own catch — the collision-truing class at SEVEN
+  sites**: four workspace-mirror pins (the objective catalog, the
+  TRAINING_METRICS publish block, the ITERATION_UPDATE event, the
+  optimize answer + ranked-top blocks), the two frontend mirrors'
+  engine pins (rl + mcts) — all re-scoped to the owning module with
+  BOTH lane surfaces covered — plus the BEHAVIORAL variant:
+  `tests/api/test_dependency_error_mapping.py`'s generative
+  monkeypatch rows (the GAN/diffusion constructor call sites moved
+  with the train bodies; the patch targets re-scoped to
+  `pharmaml.application.generative`, the r462 precedent's own note
+  trued).
+- **The parity evidence**: the generative battery 479 green across 15
+  files (the domain engine batteries, the mcts/rl/selfies API suites,
+  the semi-generative suite, the dependency-error mapping, the
+  contract suite 6/6 — the OpenAPI contract byte-identical — the
+  workspace mirror + the three frontend mirrors); the architecture
+  guard 29/29; ruff clean on every touched file.
+- **The gates**: the ten-chunk letter gate (the r464 programmatic
+  runner, double-forked); the collection 10,165 / 0 errors (9,200 over
+  362 test files + 965 src doctests over 228); the census walk 2,315
+  files / 709,000 lines; `bun run lint` rc=0 (the node_modules
+  sweeper's tight windows rode the detached install daemon — the
+  r463 find); the live web pass desktop 1280 + mobile 390 both
+  hScroll=false, zero page errors, the Playground card grid
+  interactive (evidence `download/r464-web-verify.png` +
+  `-mobile.png`); the architecture measurement re-committed fresh 363
+  modules / 1,025 edges / 0 cycles / 0 forbidden-direction edges.
+- **The ship**: the same-version re-ship at v1.2.296 — the rebuilt zip
+  six homes byte-identical + testzip ×6 (the r463 zip superseded
+  same-version). NO-RELEASE: v1.2.296 stands.
+
 ## r463 addendum — 2026-12-10 (the session-opening sandbox rollback recovered + part27 Phase 4 continues: the docking route family rides the Application layer — the second family on the extracted runtime; the NO-RELEASE rule stands, the tree ships at v1.2.296)
 
 - **The session-opening rollback recovery (the r462 class again)**:

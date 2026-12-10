@@ -1,8 +1,8 @@
 {
   "tool": "tools/architecture_metrics.py",
-  "measured_files": 362,
-  "internal_modules": 362,
-  "internal_edges": 1014,
+  "measured_files": 363,
+  "internal_modules": 363,
+  "internal_edges": 1025,
   "cycles": [],
   "cycle_count": 0,
   "lazy_import_edges": [
@@ -41,6 +41,10 @@
     {
       "from": "pharmaml.api.routes.semi_supervised",
       "to": "pharmaml.exceptions"
+    },
+    {
+      "from": "pharmaml.api.routes.system",
+      "to": "pharmaml.application.docking"
     },
     {
       "from": "pharmaml.api.routes.system",
@@ -813,16 +817,16 @@
       "lines": 1782
     },
     {
-      "file": "pharmaml/api/routes/generative.py",
-      "lines": 1757
-    },
-    {
       "file": "pharmaml/api/routes/docking.py",
-      "lines": 1629
+      "lines": 1631
     },
     {
       "file": "pharmaml/chem/structure.py",
       "lines": 1614
+    },
+    {
+      "file": "pharmaml/viz/interactive.py",
+      "lines": 1524
     }
   ],
   "route_complexity": [
@@ -832,13 +836,8 @@
       "endpoints": 12
     },
     {
-      "file": "api/routes/generative.py",
-      "lines": 1757,
-      "endpoints": 13
-    },
-    {
       "file": "api/routes/docking.py",
-      "lines": 1629,
+      "lines": 1631,
       "endpoints": 18
     },
     {
@@ -853,8 +852,13 @@
     },
     {
       "file": "api/routes/system.py",
-      "lines": 1363,
+      "lines": 1365,
       "endpoints": 5
+    },
+    {
+      "file": "api/routes/generative.py",
+      "lines": 1361,
+      "endpoints": 13
     },
     {
       "file": "api/routes/pkpd.py",
@@ -1154,15 +1158,15 @@
     "api": {
       "cross-cutting": 42,
       "runtime": 5,
-      "domain": 142,
-      "application": 6,
+      "domain": 138,
+      "application": 9,
       "api": 4
     },
     "application": {
-      "application": 7,
-      "domain": 17,
-      "runtime": 3,
-      "cross-cutting": 4
+      "application": 9,
+      "domain": 24,
+      "cross-cutting": 5,
+      "runtime": 5
     },
     "cross-cutting": {
       "cross-cutting": 55,
