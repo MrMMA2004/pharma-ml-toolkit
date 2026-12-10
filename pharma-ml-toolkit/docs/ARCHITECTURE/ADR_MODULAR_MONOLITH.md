@@ -101,13 +101,15 @@ state.
    EXE/MSI.
 
 7. **Enforcement.** `tests/test_architecture_boundaries_r441.py`
-   (11 tests) fails on: application→api imports, domain→api/
+   (14 tests) fails on: application→api imports, domain→api/
    application imports, any module-scope cycle, a polluted migrated-
-   lane dependency set, a missing/changed facade symbol, endpoint↔
-   use-case payload divergence, and a stale committed measurement.
-   Fail-first evidence: injected violations (a `pharmaml.api.jobs`
-   import; a loadable `_cycle_a ↔ _cycle_b` pair) turned 4 tests
-   red with the exact violation named; the clean tree passes 11/11.
+   lane dependency set (the descriptor lane AND the register lanes),
+   a missing/changed facade symbol (the R441 five AND the R460
+   register-lane three), endpoint↔use-case payload divergence, and a
+   stale committed measurement. Fail-first evidence: injected
+   violations (a `pharmaml.api.jobs` import; a loadable `_cycle_a ↔
+   _cycle_b` pair) turned 4 tests red with the exact violation named;
+   the clean tree passes 14/14.
 
 ## Consequences
 
@@ -115,12 +117,15 @@ state.
   without FastAPI app state; the route file shrank from 1,263 to
   1,240 lines and now contains adapters + facades only for that
   lane.
-* The register lanes (`standardize`, `frames/register`,
-  `feature-frames/register`) still orchestrate inside the route —
-  they are the **next queued migrations** (same pattern), followed
-  by the other route families (`dl`, `docking`, `generative`, …)
-  and the infrastructure extraction (`jobs`/`stores` out of
-  `pharmaml.api`).
+* The register lanes are MIGRATED (R460): `standardize_dataset` /
+  `register_feature_frame` / `register_family_feature_frame` moved
+  verbatim from the route into `pharmaml/application/registration.py`
+  with the same facade pattern (the route file now 920 lines); the
+  store rides a duck-typed PORT (no `pharmaml.api` import in the
+  use-case layer — the direction rules stay enforced repo-wide).
+* The **next queued migrations** (same pattern): the other route
+  families (`dl`, `docking`, `generative`, …) and the infrastructure
+  extraction (`jobs`/`stores` out of `pharmaml.api`).
 * The 24 duplicate route-helper names and the large-file queue are
   recorded in the committed measurement, not silently duplicated
   into the new layer.

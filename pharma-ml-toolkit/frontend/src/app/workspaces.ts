@@ -51,7 +51,7 @@ export const WORKSPACES: readonly WorkspaceEntry[] = [
     id: "datasets",
     label: "Datasets",
     summary:
-      "Import → Inspect → Validate → Clean/Standardize → Descriptor/Fingerprint Generation → Feature Selection → Split/Leakage Audit → Visualize → Export.",
+      "Import → Inspect → Validate → Clean/Standardize/Select Columns → Descriptor/Fingerprint Generation → Split/Leakage Audit → Visualize → Export.",
     state: "workflow",
   },
   {
@@ -93,7 +93,7 @@ export const WORKSPACES: readonly WorkspaceEntry[] = [
     id: "molecular-dynamics",
     label: "Molecular Dynamics Analysis",
     summary:
-      "Load Topology/Trajectory → Validate → Select Analysis → Execute → Inspect → Visualize → Export. Trajectory analysis, distinct from simulation.",
+      "Load Topology/Trajectory → Validate → Select Analysis → Run Selected Analysis → Inspect → Visualize → Export. Trajectory analysis, distinct from simulation.",
     state: "workflow",
   },
   {
@@ -107,7 +107,7 @@ export const WORKSPACES: readonly WorkspaceEntry[] = [
     id: "visualization",
     label: "Visualization",
     summary:
-      "Select Dataset/Analysis Result → Visualization → Variables → Generate → Inspect → Compare → Export.",
+      "Select Dataset/Analysis Result → Choose Visualization → Variables → Generate → Inspect → Compare → Export.",
     state: "workflow",
   },
 ] as const;

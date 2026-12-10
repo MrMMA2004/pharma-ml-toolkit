@@ -38,6 +38,11 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 ROUTES = REPO / "src" / "pharmaml" / "api" / "routes" / "chemistry.py"
+# r460 — the standardization body moved to the application layer
+# (the part27 Phase-4 register-lane migration): the implementation
+# pins below follow it to its new single home, and the mutation scan
+# covers BOTH lane surfaces (the route adapter + the use case).
+USECASE = REPO / "src" / "pharmaml" / "application" / "registration.py"
 CONTRACT = REPO / "contracts" / "openapi.json"
 PAGE = REPO / "frontend" / "src" / "features" / "datasets" / "DatasetsPage.tsx"
 CLIENT = REPO / "frontend" / "src" / "services" / "chemistry" / "client.ts"
@@ -89,52 +94,62 @@ class TestOpsVocabulary:
 
 
 class TestNoWriteToTheSourceRecord:
-    """The roadmap's own clause: the route never writes the source.
+    """The roadmap's own clause: the lane never writes the source.
 
-    Scans ``routes/chemistry.py`` for every pattern that would mutate
-    a registered record in place: store internals (``_items``), evict,
-    in-place frame edits (``inplace=``, ``.loc[...] =``, ``.at[``,
-    ``.iat[``), or a write into ``record.frame``. The standardization
-    body must stage its output through a ``.copy()`` and register only
-    the derived frame through the public ``store.register``.
+    Scans BOTH lane surfaces — the route adapter
+    (``routes/chemistry.py``) and the use case
+    (``application/registration.py``, the body's r460 home) — for every
+    pattern that would mutate a registered record in place: store
+    internals (``_items``), evict, in-place frame edits (``inplace=``,
+    ``.loc[...] =``, ``.at[``, ``.iat[``), or a write into
+    ``record.frame``. The standardization body must stage its output
+    through a ``.copy()`` and register only the derived frame through
+    the public ``store.register``.
     """
 
     def test_route_source_has_no_record_mutation_patterns(self):
-        src = ROUTES.read_text(encoding="utf-8")
-        for forbidden in (
-            "._items",
-            ".evict(",
-            "inplace=True",
-            "inplace = True",
+        for src in (
+            ROUTES.read_text(encoding="utf-8"),
+            USECASE.read_text(encoding="utf-8"),
         ):
-            assert forbidden not in src, (
-                f"the chemistry route must never carry {forbidden!r} "
-                "(a registered record is read-only server-side)"
-            )
-        # positional/label ASSIGNMENTS on a frame are the mutation
-        # patterns (a bare .iloc[...] READ + .copy() is the staged
-        # output, the opposite of a write)
-        for pattern in (
-            r"\.(loc|iloc)\[[^\]]*\]\s*=(?!=)",
-            r"\.(at|iat)\[[^\]]*\]\s*=",
-        ):
-            assert re.search(pattern, src) is None, (
-                f"the chemistry route must never assign through {pattern!r} "
-                "(a registered record is read-only server-side)"
-            )
+            for forbidden in (
+                "._items",
+                ".evict(",
+                "inplace=True",
+                "inplace = True",
+            ):
+                assert forbidden not in src, (
+                    f"the chemistry lane must never carry {forbidden!r} "
+                    "(a registered record is read-only server-side)"
+                )
+            # positional/label ASSIGNMENTS on a frame are the mutation
+            # patterns (a bare .iloc[...] READ + .copy() is the staged
+            # output, the opposite of a write)
+            for pattern in (
+                r"\.(loc|iloc)\[[^\]]*\]\s*=(?!=)",
+                r"\.(at|iat)\[[^\]]*\]\s*=",
+            ):
+                assert re.search(pattern, src) is None, (
+                    f"the chemistry lane must never assign through {pattern!r} "
+                    "(a registered record is read-only server-side)"
+                )
+        use = USECASE.read_text(encoding="utf-8")
         # the derived registration rides the public lane only
-        assert "store.register(" in src
+        assert "store.register(" in use
         # the standardized frame is a staged copy, never the source
-        assert ".copy()" in src
+        assert ".copy()" in use
 
     def test_route_reads_the_source_frame_only_through_loads(self):
-        src = ROUTES.read_text(encoding="utf-8")
+        use = USECASE.read_text(encoding="utf-8")
         # the one legitimate read: frame[column].tolist() (a load)
-        assert "frame[column].tolist()" in src
+        assert "frame[column].tolist()" in use
         # the staged output is a positional read + copy, never the source
-        assert "frame.iloc[keep].copy()" in src
+        assert "frame.iloc[keep].copy()" in use
         # and the source dataset id is pinned as read-only metadata
-        assert 'f"Unknown dataset_id {req.dataset_id!r}."' in src
+        # (the route adapter's own 404 lane kept it)
+        assert 'f"Unknown dataset_id {req.dataset_id!r}."' in (
+            ROUTES.read_text(encoding="utf-8")
+        )
 
 
 class TestPageAndParserContract:
@@ -170,12 +185,12 @@ class TestPageAndParserContract:
         assert '"row"' in src and '"input"' in src and '"reason"' in src
 
     def test_route_response_carries_the_report_fields(self):
-        src = ROUTES.read_text(encoding="utf-8")
-        assert '"counts"' in src
-        assert '"rejected"' in src
-        assert '"provenance"' in src
-        assert '"dataset"' in src
-        assert '"changed"' in src and '"unchanged"' in src
+        use = USECASE.read_text(encoding="utf-8")
+        assert '"counts"' in use
+        assert '"rejected"' in use
+        assert '"provenance"' in use
+        assert '"dataset"' in use
+        assert '"changed"' in use and '"unchanged"' in use
 
 
 class TestDerivedProvenanceRidesTheStore:
@@ -189,7 +204,7 @@ class TestDerivedProvenanceRidesTheStore:
         assert 'payload["derived"] = json_safe(self.derived)' in stores
 
     def test_derived_view_reaches_the_contractless_json_lane(self):
-        # the route registers with derived= (the provenance block)
-        src = ROUTES.read_text(encoding="utf-8")
-        assert "derived=provenance" in src
-        assert '"kind": "standardized"' in src
+        # the use case registers with derived= (the provenance block)
+        use = USECASE.read_text(encoding="utf-8")
+        assert "derived=provenance" in use
+        assert '"kind": "standardized"' in use

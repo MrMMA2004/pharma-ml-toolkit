@@ -1,0 +1,20 @@
+$ cd /home/z/my-project && bun run lint
+$ eslint .
+/usr/bin/bash: line 1: eslint: command not found
+error: script "lint" exited with code 127
+
+real	0m0.004s
+user	0m0.000s
+sys	0m0.004s
+lint_exit=127
+=== ATTEMPT 2 (quiet window: root node_modules re-provisioned in same call) ===
+
+828 packages installed [15.71s]
+--- lint re-run ---
+$ eslint .
+[BABEL] Note: The code generator has deoptimised the styling of /home/z/my-project/pharma-ml-toolkit/frontend/src/types/api.d.ts as it exceeds the max of 500KB.
+
+real	0m34.109s
+user	0m45.907s
+sys	0m1.228s
+lint_exit=0

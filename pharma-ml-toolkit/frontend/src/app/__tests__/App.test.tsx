@@ -1,9 +1,20 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 
 import { App } from "@/app/App";
 import type { StartupInfo } from "@/services/api/startup";
+
+/** Read a sibling source file — the width-guard's module-scope
+ *  pattern (import.meta.url inside a vitest-collected test callback
+ *  resolves through the vite runner's http URL, so the file-URL
+ *  resolution must live at module scope, exactly the way
+ *  stage_d_width_guard.test.tsx's readSource does). */
+function readSource(specifier: string): string {
+  return readFileSync(fileURLToPath(new URL(specifier, import.meta.url)), "utf8");
+}
 
 /**
  * part13 Phase 3 — the shell navigation lane.
@@ -225,5 +236,39 @@ describe("the application shell (§10)", () => {
       screen.queryByRole("complementary", { name: "Resource monitor" }),
     ).not.toBeInTheDocument();
     expect(entry).toHaveAttribute("aria-expanded", "false");
+  });
+});
+
+describe("the global-search exact-section routing coverage (part27 Phase 5, r458)", () => {
+  it("the App routing condition covers every shell-migrated workspace — never a silently-dropped pair", () => {
+    // r457's own catch, pinned so it can never fork again: the r455
+    // and r456 migrations mounted MD + Datasets and wired their page
+    // props, but this routing condition was never extended with their
+    // ids — a search hit on an MD or Datasets stage switched the
+    // workspace while the exact-section pair silently dropped (the
+    // else branch nulled it). The vitest boundary is source-text (the
+    // routing lane lives inside a useCallback the component tests
+    // mock away), so this source pin is the honest guard: the
+    // condition must carry exactly the TEN shell-migrated ids — r458
+    // (Visualization, the last workspace) closes the set: every
+    // workspace is shell-mounted and pair-routed now.
+    const source = readSource("../App.tsx");
+    for (const id of [
+      "pkpd",
+      "machine-learning",
+      "bacteriology-amr",
+      "deep-learning",
+      "generative-ai",
+      "molecular-docking",
+      "molecular-dynamics",
+      "datasets",
+      "introduction",
+      "visualization",
+    ]) {
+      expect(
+        source.includes(`id === "${id}"`),
+        `the exact-section routing condition must include ${id}`,
+      ).toBe(true);
+    }
   });
 });

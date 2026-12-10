@@ -1,8 +1,8 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { gotoStage, renderAtStage } from "./dsStageNav";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { DatasetsPage } from "@/features/datasets/DatasetsPage";
 import { ApiError, api } from "@/services/api/client";
 import type { DatasetView, FramePreview } from "@/services/datasets/client";
 
@@ -240,7 +240,7 @@ beforeEach(() => {
 describe("the Import stage — file selection, submission, validation errors", () => {
   it("renders the honest empty registry until a file is imported", async () => {
     datasetsMocks.list.mockResolvedValue({ datasets: [] });
-    render(<DatasetsPage />);
+    await renderAtStage("Inspect");
 
     await waitFor(() => {
       expect(datasetsMocks.list).toHaveBeenCalledTimes(1);
@@ -251,7 +251,7 @@ describe("the Import stage — file selection, submission, validation errors", (
   });
 
   it("keeps Upload disabled until a file is selected, then submits the real File", async () => {
-    render(<DatasetsPage />);
+    await renderAtStage("Import");
     await waitFor(() => {
       expect(datasetsMocks.list).toHaveBeenCalled();
     });
@@ -284,7 +284,7 @@ describe("the Import stage — file selection, submission, validation errors", (
   });
 
   it("surfaces the typed ApiError verbatim — never a silent failure", async () => {
-    render(<DatasetsPage />);
+    await renderAtStage("Import");
     await waitFor(() => {
       expect(datasetsMocks.list).toHaveBeenCalled();
     });
@@ -305,7 +305,7 @@ describe("the Import stage — file selection, submission, validation errors", (
   });
 
   it("accepts the molecule file families honestly (DS-4: the accept list + the label)", async () => {
-    render(<DatasetsPage />);
+    await renderAtStage("Import");
     await waitFor(() => {
       expect(datasetsMocks.list).toHaveBeenCalled();
     });
@@ -339,7 +339,7 @@ describe("the JobRunCard — progress display + cooperative cancellation", () =>
         result_ready: false,
       },
     };
-    render(<DatasetsPage />);
+    await renderAtStage("Import");
     await waitFor(() => {
       expect(datasetsMocks.list).toHaveBeenCalled();
     });
@@ -379,7 +379,7 @@ describe("the JobRunCard — progress display + cooperative cancellation", () =>
     datasetsMocks.preview.mockResolvedValue(FRAME);
     jobsMocks.result.mockResolvedValueOnce({ result: { dataset_id: "ds-1" } });
 
-    render(<DatasetsPage />);
+    await renderAtStage("Import");
     await waitFor(() => {
       expect(datasetsMocks.list).toHaveBeenCalled();
     });
@@ -402,6 +402,7 @@ describe("the JobRunCard — progress display + cooperative cancellation", () =>
       expect(datasetsMocks.view).toHaveBeenCalledWith("ds-1");
       expect(datasetsMocks.preview).toHaveBeenCalledWith("ds-1", 10);
     });
+    await gotoStage("Inspect");
     // the selected card renders the real summary line
     expect(
       await screen.findByText("128 rows × 6 columns · 4 numeric features · target solubility · task regression"),
@@ -414,7 +415,7 @@ describe("the Inspect stage — the registry table and the row-limit control", (
     datasetsMocks.list.mockResolvedValue({ datasets: [DATASET] });
     datasetsMocks.view.mockResolvedValue(DATASET);
     datasetsMocks.preview.mockResolvedValue(FRAME);
-    render(<DatasetsPage />);
+    await renderAtStage("Inspect");
 
     const row = await screen.findByText("solubility.csv");
     const registryRow = row.closest("tr")!;
@@ -435,7 +436,7 @@ describe("the Inspect stage — the registry table and the row-limit control", (
     datasetsMocks.list.mockResolvedValue({ datasets: [DATASET] });
     datasetsMocks.view.mockResolvedValue(DATASET);
     datasetsMocks.preview.mockResolvedValue(FRAME);
-    render(<DatasetsPage />);
+    await renderAtStage("Inspect");
 
     await userEvent.click(await screen.findByText("solubility.csv"));
     await waitFor(() => {
@@ -453,7 +454,7 @@ describe("the Inspect stage — the registry table and the row-limit control", (
 
   it("shows the registry's own API error honestly when the list fails", async () => {
     datasetsMocks.list.mockRejectedValueOnce(new ApiError(500, "database locked"));
-    render(<DatasetsPage />);
+    await renderAtStage("Inspect");
 
     expect(await screen.findByText(/API 500: database locked/)).toBeInTheDocument();
     expect(
@@ -465,7 +466,7 @@ describe("the Inspect stage — the registry table and the row-limit control", (
 describe("the §3.1 deletion lane — the two-step gate over the typed evict", () => {
   it("arms the confirmation with the dataset's name and metadata — no request yet", async () => {
     datasetsMocks.list.mockResolvedValue({ datasets: [DATASET] });
-    render(<DatasetsPage />);
+    await renderAtStage("Inspect");
 
     const deleteAction = await screen.findByRole("button", {
       name: "Delete dataset solubility.csv",
@@ -487,7 +488,7 @@ describe("the §3.1 deletion lane — the two-step gate over the typed evict", (
 
   it("the row's Delete action never selects the row (the propagation guard)", async () => {
     datasetsMocks.list.mockResolvedValue({ datasets: [DATASET] });
-    render(<DatasetsPage />);
+    await renderAtStage("Inspect");
 
     await userEvent.click(
       await screen.findByRole("button", { name: "Delete dataset solubility.csv" }),
@@ -499,7 +500,7 @@ describe("the §3.1 deletion lane — the two-step gate over the typed evict", (
 
   it("Cancel disarms the gate without any request", async () => {
     datasetsMocks.list.mockResolvedValue({ datasets: [DATASET] });
-    render(<DatasetsPage />);
+    await renderAtStage("Inspect");
 
     await userEvent.click(
       await screen.findByRole("button", { name: "Delete dataset solubility.csv" }),
@@ -514,7 +515,7 @@ describe("the §3.1 deletion lane — the two-step gate over the typed evict", (
     datasetsMocks.list.mockResolvedValueOnce({ datasets: [DATASET] });
     datasetsMocks.list.mockResolvedValue({ datasets: [] });
     datasetsMocks.remove.mockResolvedValue(undefined);
-    render(<DatasetsPage />);
+    await renderAtStage("Inspect");
 
     await userEvent.click(
       await screen.findByRole("button", { name: "Delete dataset solubility.csv" }),
@@ -541,7 +542,7 @@ describe("the §3.1 deletion lane — the two-step gate over the typed evict", (
     datasetsMocks.view.mockResolvedValue(DATASET);
     datasetsMocks.preview.mockResolvedValue(FRAME);
     datasetsMocks.remove.mockResolvedValue(undefined);
-    render(<DatasetsPage />);
+    await renderAtStage("Inspect");
 
     // select the dataset first (the selection card renders)
     await userEvent.click(await screen.findByText("solubility.csv"));
@@ -569,7 +570,7 @@ describe("the §3.1 deletion lane — the two-step gate over the typed evict", (
     datasetsMocks.remove.mockRejectedValueOnce(
       new ApiError(404, { detail: "Unknown dataset_id." }),
     );
-    render(<DatasetsPage />);
+    await renderAtStage("Inspect");
 
     await userEvent.click(
       await screen.findByRole("button", { name: "Delete dataset solubility.csv" }),
@@ -588,7 +589,7 @@ describe("the §3.1 deletion lane — the two-step gate over the typed evict", (
   it("a hard failure stays on the confirmation card, surfaced verbatim", async () => {
     datasetsMocks.list.mockResolvedValue({ datasets: [DATASET] });
     datasetsMocks.remove.mockRejectedValueOnce(new ApiError(500, "locked"));
-    render(<DatasetsPage />);
+    await renderAtStage("Inspect");
 
     await userEvent.click(
       await screen.findByRole("button", { name: "Delete dataset solubility.csv" }),
@@ -632,9 +633,10 @@ describe("the Split stage's DS-1 strategy lane — scaffold/group-honest splits"
     datasetsMocks.view.mockResolvedValue(DATASET);
     datasetsMocks.preview.mockResolvedValue(FRAME);
     datasetsMocks.split.mockReset().mockResolvedValueOnce(SCAFFOLD_REPORT);
-    render(<DatasetsPage />);
+    await renderAtStage("Inspect");
 
     await userEvent.click(await screen.findByText("solubility.csv"));
+    await gotoStage("Split / Leakage Audit");
     await waitFor(() => {
       expect(datasetsMocks.view).toHaveBeenCalledWith("ds-1");
     });
@@ -644,9 +646,13 @@ describe("the Split stage's DS-1 strategy lane — scaffold/group-honest splits"
     // the SMILES column select appears beside the chemistry stage's own
     // (and DS-2's stage-4 select — same label there; assert the trio,
     // then drive the split one, the last of the three)
+    // r456 — the shell migration gates the stages, so exactly ONE
+    // "SMILES column" select renders now (the split stage's own;
+    // pre-migration three answered to the label simultaneously across
+    // the visible stages — the trio assertion rode that DOM)
     const smilesSelects = screen.getAllByLabelText("SMILES column");
-    expect(smilesSelects).toHaveLength(3);
-    expect(smilesSelects[2] ?? null).toHaveValue(""); // the auto-detect default
+    expect(smilesSelects).toHaveLength(1);
+    expect(smilesSelects[0] ?? null).toHaveValue(""); // the auto-detect default
 
     await userEvent.click(screen.getByRole("button", { name: "Run the split" }));
 
@@ -682,9 +688,10 @@ describe("the Split stage's DS-1 strategy lane — scaffold/group-honest splits"
     datasetsMocks.list.mockResolvedValue({ datasets: [DATASET] });
     datasetsMocks.view.mockResolvedValue(DATASET);
     datasetsMocks.preview.mockResolvedValue(FRAME);
-    render(<DatasetsPage />);
+    await renderAtStage("Inspect");
 
     await userEvent.click(await screen.findByText("solubility.csv"));
+    await gotoStage("Split / Leakage Audit");
     await waitFor(() => {
       expect(datasetsMocks.view).toHaveBeenCalledWith("ds-1");
     });
@@ -711,9 +718,10 @@ describe("the Split stage's DS-1 strategy lane — scaffold/group-honest splits"
       smiles_column: null,
       group_census: null,
     });
-    render(<DatasetsPage />);
+    await renderAtStage("Inspect");
 
     await userEvent.click(await screen.findByText("solubility.csv"));
+    await gotoStage("Split / Leakage Audit");
     await waitFor(() => {
       expect(datasetsMocks.view).toHaveBeenCalledWith("ds-1");
     });
@@ -778,7 +786,7 @@ describe("the Clean/Standardize stage — DS-2's derived-dataset action", () => 
       },
     });
 
-    render(<DatasetsPage />);
+    await renderAtStage("Inspect");
     await waitFor(() => {
       expect(datasetsMocks.list).toHaveBeenCalledTimes(1);
     });
@@ -786,6 +794,7 @@ describe("the Clean/Standardize stage — DS-2's derived-dataset action", () => 
     // select the registered dataset — the guessed SMILES column arms
     // the stage-4 action (stdColumn prefilled from the view)
     await userEvent.click(await screen.findByText("solubility.csv"));
+    await gotoStage("Clean / Standardize / Select Columns");
     await waitFor(() => {
       expect(datasetsMocks.view).toHaveBeenCalledWith("ds-1");
     });
@@ -842,7 +851,7 @@ describe("the Clean/Standardize stage — DS-2's derived-dataset action", () => 
     datasetsMocks.list.mockResolvedValue({ datasets: [DATASET] });
     datasetsMocks.view.mockResolvedValue(DATASET);
     datasetsMocks.preview.mockResolvedValue(FRAME);
-    render(<DatasetsPage />);
+    await renderAtStage("Inspect");
     await waitFor(() => {
       expect(datasetsMocks.list).toHaveBeenCalled();
     });
@@ -853,6 +862,7 @@ describe("the Clean/Standardize stage — DS-2's derived-dataset action", () => 
     ).toBeNull();
 
     await userEvent.click(await screen.findByText("solubility.csv"));
+    await gotoStage("Clean / Standardize / Select Columns");
     await waitFor(() => {
       expect(datasetsMocks.view).toHaveBeenCalledWith("ds-1");
     });
@@ -900,7 +910,7 @@ describe("the Clean/Prepare stage — DS-5's endpoint-preparation lane", () => {
       },
     });
 
-    render(<DatasetsPage />);
+    await renderAtStage("Inspect");
     await waitFor(() => {
       expect(datasetsMocks.list).toHaveBeenCalledTimes(1);
     });
@@ -908,6 +918,7 @@ describe("the Clean/Prepare stage — DS-5's endpoint-preparation lane", () => {
     // select the registered dataset — the endpoint lane arms on the
     // selection (auto-detect column, nM, pIC50, median defaults)
     await userEvent.click(await screen.findByText("solubility.csv"));
+    await gotoStage("Clean / Standardize / Select Columns");
     await waitFor(() => {
       expect(datasetsMocks.view).toHaveBeenCalledWith("ds-1");
     });
@@ -963,11 +974,12 @@ describe("the Clean/Prepare stage — DS-5's endpoint-preparation lane", () => {
       ),
     );
 
-    render(<DatasetsPage />);
+    await renderAtStage("Inspect");
     await waitFor(() => {
       expect(datasetsMocks.list).toHaveBeenCalled();
     });
     await userEvent.click(await screen.findByText("solubility.csv"));
+    await gotoStage("Clean / Standardize / Select Columns");
     await waitFor(() => {
       expect(datasetsMocks.view).toHaveBeenCalledWith("ds-1");
     });
@@ -1039,7 +1051,7 @@ describe("the Descriptor/Fingerprint register lane — DS-3's derived-dataset ac
     });
     const onNavigate = vi.fn();
 
-    render(<DatasetsPage onNavigate={onNavigate} />);
+    await renderAtStage("Inspect", { onNavigate });
     await waitFor(() => {
       expect(datasetsMocks.list).toHaveBeenCalledTimes(1);
     });
@@ -1048,6 +1060,7 @@ describe("the Descriptor/Fingerprint register lane — DS-3's derived-dataset ac
     // the register lane (no pull needed: the engine re-reads the
     // source column server-side)
     await userEvent.click(await screen.findByText("solubility.csv"));
+    await gotoStage("Descriptor / Fingerprint Generation");
     await waitFor(() => {
       expect(datasetsMocks.view).toHaveBeenCalledWith("ds-1");
     });
@@ -1161,11 +1174,12 @@ describe("the Descriptor/Fingerprint register lane — DS-3's derived-dataset ac
       },
     });
 
-    render(<DatasetsPage />);
+    await renderAtStage("Inspect");
     await waitFor(() => {
       expect(datasetsMocks.list).toHaveBeenCalledTimes(1);
     });
     await userEvent.click(await screen.findByText("solubility.csv"));
+    await gotoStage("Descriptor / Fingerprint Generation");
     await waitFor(() => {
       expect(datasetsMocks.view).toHaveBeenCalledWith("ds-1");
     });
@@ -1241,11 +1255,12 @@ describe("the Descriptor/Fingerprint register lane — DS-3's derived-dataset ac
       },
     });
 
-    render(<DatasetsPage />);
+    await renderAtStage("Inspect");
     await waitFor(() => {
       expect(datasetsMocks.list).toHaveBeenCalledTimes(1);
     });
     await userEvent.click(await screen.findByText("solubility.csv"));
+    await gotoStage("Descriptor / Fingerprint Generation");
     await waitFor(() => {
       expect(datasetsMocks.view).toHaveBeenCalledWith("ds-1");
     });
@@ -1299,7 +1314,7 @@ describe("the Descriptor/Fingerprint register lane — DS-3's derived-dataset ac
     datasetsMocks.list.mockResolvedValue({ datasets: [DATASET] });
     datasetsMocks.view.mockResolvedValue(DATASET);
     datasetsMocks.preview.mockResolvedValue(FRAME);
-    render(<DatasetsPage />);
+    await renderAtStage("Descriptor / Fingerprint Generation");
     await waitFor(() => {
       expect(datasetsMocks.list).toHaveBeenCalled();
     });
@@ -1344,7 +1359,7 @@ describe("the part23 §2.1 compute-lane additions", () => {
       },
     });
 
-    render(<DatasetsPage />);
+    await renderAtStage("Descriptor / Fingerprint Generation");
     await waitFor(() => {
       expect(datasetsMocks.list).toHaveBeenCalledTimes(1);
     });
@@ -1379,7 +1394,7 @@ describe("the part23 §2.1 compute-lane additions", () => {
   });
 
   it("the direct lane's honest bounds — an empty list or a list over the engines' 500 cap never posts", async () => {
-    render(<DatasetsPage />);
+    await renderAtStage("Descriptor / Fingerprint Generation");
     await waitFor(() => {
       expect(datasetsMocks.list).toHaveBeenCalled();
     });
@@ -1432,7 +1447,7 @@ describe("the part23 §2.1 compute-lane additions", () => {
       },
     });
 
-    render(<DatasetsPage />);
+    await renderAtStage("Descriptor / Fingerprint Generation");
     await waitFor(() => {
       expect(datasetsMocks.list).toHaveBeenCalled();
     });
@@ -1504,8 +1519,9 @@ describe("the part23 §2.1 compute-lane additions", () => {
       },
     });
 
-    render(<DatasetsPage />);
+    await renderAtStage("Inspect");
     await userEvent.click(await screen.findByText("solubility.csv"));
+    await gotoStage("Descriptor / Fingerprint Generation");
     await waitFor(() => {
       expect(datasetsMocks.view).toHaveBeenCalledWith("ds-1");
     });
@@ -1538,7 +1554,7 @@ describe("the part23 §2.1 compute-lane additions", () => {
   });
 
   it("(d) the configuration preview reflects the current selection next to the compute buttons", async () => {
-    render(<DatasetsPage />);
+    await renderAtStage("Descriptor / Fingerprint Generation");
     await waitFor(() => {
       expect(datasetsMocks.list).toHaveBeenCalled();
     });
@@ -1583,7 +1599,7 @@ describe("the part23 §2.1 compute-lane additions", () => {
   });
 
   it("(e) the bits field rejects out-of-range values honestly — an invalid width never reaches a request", async () => {
-    render(<DatasetsPage />);
+    await renderAtStage("Descriptor / Fingerprint Generation");
     await waitFor(() => {
       expect(datasetsMocks.list).toHaveBeenCalled();
     });
@@ -1641,7 +1657,7 @@ describe("the part23 §2.1 compute-lane additions", () => {
       },
     });
 
-    render(<DatasetsPage />);
+    await renderAtStage("Descriptor / Fingerprint Generation");
     await waitFor(() => {
       expect(datasetsMocks.list).toHaveBeenCalled();
     });
@@ -1757,7 +1773,7 @@ describe("part23 §5.1 — the workflow's own scientific plots", () => {
     datasetsMocks.list.mockResolvedValue({ datasets: [DATASET] });
     datasetsMocks.view.mockResolvedValue(DATASET);
     datasetsMocks.preview.mockResolvedValue(FRAME);
-    render(<DatasetsPage />);
+    await renderAtStage("Inspect");
     await user.click(await screen.findByText("solubility.csv"));
     await waitFor(() => {
       expect(datasetsMocks.view).toHaveBeenCalledWith("ds-1");
@@ -1809,6 +1825,7 @@ describe("part23 §5.1 — the workflow's own scientific plots", () => {
       data: { values: [10, 20, 30, 40, 50, 60] },
     });
     await selectDataset(user);
+    await gotoStage("Visualize");
 
     // the loader auto-picks the first feature column; the run posts the
     // pulled values verbatim
@@ -1864,6 +1881,7 @@ describe("part23 §5.1 — the workflow's own scientific plots", () => {
       data: { values: [10, 20, 30, 40, 50, 60] },
     });
     await selectDataset(user);
+    await gotoStage("Visualize");
 
     await user.click(screen.getByRole("button", { name: "Histogram + stats" }));
     const stub = await waitFor(() =>
@@ -1907,6 +1925,7 @@ describe("part23 §5.1 — the workflow's own scientific plots", () => {
       },
     });
     await selectDataset(user);
+    await gotoStage("Descriptor / Fingerprint Generation");
 
     await user.click(screen.getByRole("button", { name: "Pull the column" }));
     await user.click(
@@ -1960,6 +1979,7 @@ describe("part23 §5.1 — the workflow's own scientific plots", () => {
       },
     });
     await selectDataset(user);
+    await gotoStage("Descriptor / Fingerprint Generation");
 
     await user.click(screen.getByRole("button", { name: "Pull the column" }));
     await user.click(
@@ -2009,6 +2029,7 @@ describe("part23 §5.1 — the workflow's own scientific plots", () => {
       n_rows: 128,
     });
     await selectDataset(user);
+    await gotoStage("Split / Leakage Audit");
 
     await user.click(screen.getByRole("button", { name: "Run the split" }));
     await waitFor(() => {
@@ -2060,6 +2081,7 @@ describe("part23 §5.1 — the workflow's own scientific plots", () => {
       pool_size: null,
     });
     await selectDataset(user);
+    await gotoStage("Visualize");
 
     await user.click(
       screen.getByRole("button", { name: "similarity-heatmap" }),
@@ -2157,6 +2179,7 @@ describe("part23 §5.1 — the workflow's own scientific plots", () => {
       pool_size: null,
     });
     await selectDataset(user);
+    await gotoStage("Visualize");
 
     // the default kind is descriptor-distributions
     await user.type(
@@ -2218,6 +2241,7 @@ describe("part23 §5.1 — the workflow's own scientific plots", () => {
       pool_size: null,
     });
     await selectDataset(user);
+    await gotoStage("Visualize");
 
     await user.click(screen.getByRole("button", { name: "table-comparison" }));
     await user.selectOptions(screen.getByLabelText("second dataset"), "ds-1");
@@ -2243,8 +2267,9 @@ describe("part23 §5.1 — the workflow's own scientific plots", () => {
     const user = userEvent.setup();
     // no dataset selected — the lane's dataset select stays empty
     datasetsMocks.list.mockResolvedValue({ datasets: [DATASET] });
-    render(<DatasetsPage />);
+    await renderAtStage("Inspect");
     await screen.findByText("solubility.csv");
+    await gotoStage("Visualize");
 
     await user.click(
       screen.getByRole("button", { name: "Generate the figure" }),

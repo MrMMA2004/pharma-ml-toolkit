@@ -1,0 +1,52 @@
+........................................................................ [  5%]
+........................................................s............... [ 11%]
+........................................................................ [ 17%]
+....................................................F................... [ 22%]
+......................................................................F. [ 28%]
+........................................................................ [ 34%]
+........................................................................ [ 40%]
+........................................................................ [ 45%]
+........................................................................ [ 51%]
+........................................................................ [ 57%]
+........................................................................ [ 63%]
+........................................................................ [ 68%]
+........................................................................ [ 74%]
+........................................................................ [ 80%]
+........................................................................ [ 86%]
+........................................................................ [ 91%]
+........................................................................ [ 97%]
+.............................                                            [100%]
+=================================== FAILURES ===================================
+________________ test_the_stage_order_1_through_8_is_untouched _________________
+tests/test_frontend_datasets_delete.py:219: in test_the_stage_order_1_through_8_is_untouched
+    assert indices == ["1", "2", "3", "4", "5", "6", "7", "8"], (
+E   AssertionError: the §11.1 fixed stage order drifted: []
+E   assert [] == ['1', '2', '3...'5', '6', ...]
+E     
+E     Right contains 8 more items, first extra item: '1'
+E     Use -v to get more diff
+_ TestPageAndParserContract.test_app_wires_the_navigate_lane_and_the_id_is_real _
+tests/test_frontend_frames_register.py:173: in test_app_wires_the_navigate_lane_and_the_id_is_real
+    assert "<DatasetsPage onNavigate={handleSelect} />" in app
+E   assert '<DatasetsPage onNavigate={handleSelect} />' in 'import { useCallback, useRef, useState } from "react";\nimport { BackToTop } from "@/components/layout/BackToTop";\ni...very workflow */}\n        <BackToTop />\n        <JobCompletionToasts />\n      </div>\n    </StartupGate>\n  );\n}\n'
+=============================== warnings summary ===============================
+tests/test_features.py::TestFilterLowVariance::test_inf_poisoned_column_is_cut
+tests/test_features.py::TestFilterLowVariance::test_inf_column_agrees_with_ranker_undefined
+tests/test_features.py::TestFilterLowVariance::test_inf_column_agrees_with_ranker_undefined
+  /home/z/.venv/lib/python3.12/site-packages/pandas/core/nanops.py:1016: RuntimeWarning: invalid value encountered in subtract
+    sqr = _ensure_numeric((avg - values) ** 2)
+
+tests/test_freeze_equivalent.py::TestSmokeDriver::test_full_unfrozen_run_verdict_pass
+  /home/z/.venv/lib/python3.12/site-packages/ddtrace/internal/module.py:313: PythonQtWarning: Selected binding 'pyqt5' could not be found; falling back to 'pyside6'
+    self.loader.exec_module(module)
+
+tests/test_freeze_equivalent.py::TestSmokeDriver::test_full_unfrozen_run_verdict_pass
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/base.py:486: UserWarning: X has feature names, but SelfTrainingClassifier was fitted without feature names
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_frontend_datasets_delete.py::test_the_stage_order_1_through_8_is_untouched
+FAILED tests/test_frontend_frames_register.py::TestPageAndParserContract::test_app_wires_the_navigate_lane_and_the_id_is_real
+
+[gate] leg=f-g files=76 rc=1 duration=160s log=/home/z/my-project/scratch/p27_r456_gate_f-g.txt

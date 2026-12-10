@@ -1,17 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowDownToLine,
-  ClipboardCheck,
-  ClipboardList,
-  Columns2,
-  Database,
   Eye,
-  Play,
-  SlidersHorizontal,
   Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DemoDataSection } from "@/components/demo/DemoDataSection";
+import {
+  WorkflowShell,
+  type WorkflowStageDef,
+} from "@/components/workflow/WorkflowShell";
 import {
   Card,
   CardContent,
@@ -420,34 +417,11 @@ function JobRunCard({
   );
 }
 
-/** A numbered workflow stage header (§11.8's fixed order). */
-function StageHeader({
-  index,
-  title,
-  hint,
-  icon,
-  children,
-}: {
-  index: number;
-  title: string;
-  hint: string;
-  icon?: React.ReactNode;
-  children: React.ReactNode;
-}) {
-  return (
-    <section className="mt-8">
-      <div className="flex items-center gap-2">
-        <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[var(--color-muted)] text-xs font-semibold text-[var(--color-muted-foreground)]">
-          {index}
-        </span>
-        <h2 className="text-lg font-semibold text-[var(--color-foreground)]">{title}</h2>
-        {icon ?? null}
-        <span className="text-xs text-[var(--color-muted-foreground)]">{hint}</span>
-      </div>
-      <div className="mt-3">{children}</div>
-    </section>
-  );
-}
+/** A numbered workflow stage header (§11.8's fixed order) — RETIRED
+ *  at the r458 shell migration: the shared WorkflowShell owns every
+ *  stage heading now (number, label, the registry's own explanatory
+ *  subtitle), so the page-local wrapper is gone and each stage's
+ *  content rides the shell's children slot under its stage gate. */
 
 /** One table cell's honest rendering (§17.3: type-aware, bounded). */
 function formatValue(value: unknown): string {
@@ -780,7 +754,102 @@ function ArtifactRow({
   );
 }
 
-export function VisualizationPage() {
+/**
+ * part27 Phase 5 (r458) — the TENTH and final per-workspace shell
+ * migration. The page-local stage registry below mirrors the trued
+ * definitions.ts registry verbatim (ids AND labels AND the
+ * descriptions): the seven shipped lanes. The r442 draft's page
+ * carried EIGHT StageHeader sections — the registry folds the old
+ * stage-6 Filter/Compare and stage-7 Cross-workflow lanes into its
+ * single `compare` stage (the r444/r456 fold precedent: the
+ * registry trues the rail, the page follows), and the labels true
+ * to the r443 renames ("Choose Visualization" over the page's
+ * "Select Visualization", "Variables" over "Configure Variables").
+ * Every shell-mounted workspace opens with the shell's own
+ * Overview; the page's orientation prose + the demo-data lane ride
+ * the caller-owned overviewExtra under it.
+ */
+const VIZ_STAGES: readonly WorkflowStageDef[] = [
+  {
+    id: "select-source",
+    label: "Select Dataset/Analysis Result",
+    description: "Pick the dataset or analysis result to read.",
+  },
+  {
+    id: "choose-visualization",
+    label: "Choose Visualization",
+    description: "Choose the visualization type for the source.",
+  },
+  {
+    id: "variables",
+    label: "Variables",
+    description: "Map the variables — which columns and roles the chart uses.",
+  },
+  {
+    id: "generate",
+    label: "Generate",
+    description: "Render the figure from the mapped data.",
+  },
+  {
+    id: "inspect",
+    label: "Inspect",
+    description: "Read the figure — the interactive inspection of what was drawn.",
+  },
+  {
+    id: "compare",
+    label: "Compare",
+    description: "The comparison lane — side-by-side reads across sources.",
+  },
+  {
+    id: "export",
+    label: "Export",
+    description: "Write the figures and their data to portable formats.",
+  },
+];
+
+type VizStageId = "overview" | (typeof VIZ_STAGES)[number]["id"];
+
+/** The global search's exact-section request (part27 Phase 5,
+ *  r443; extended to this workspace at r458): { stageId, nonce }
+ *  or null — the App forwards the routing pair for the
+ *  shell-migrated workflows and the page consumes it once. */
+export interface VizStageRequest {
+  readonly stageId: string | null;
+  readonly nonce: number;
+}
+
+export interface VisualizationPageProps {
+  /** The pending search request (null when none is pending). */
+  readonly stageRequest?: VizStageRequest | null;
+  /** Called exactly once per consumed request, so App can clear it. */
+  readonly onStageRequestConsumed?: () => void;
+}
+
+export function VisualizationPage({
+  stageRequest = null,
+  onStageRequestConsumed,
+}: VisualizationPageProps) {
+  // part27 Phase 5 (r458) — the shell stage state: "overview" is the
+  // shell's own first stage; the seven lanes follow in rail order.
+  const [stage, setStage] = useState<VizStageId>("overview");
+
+  // part27 Phase 5 (r458) — the global subsection search's
+  // exact-section routing: consume the pending request once (the
+  // nonce lets repeated requests to the same stage re-fire), and
+  // only honor stage ids the shipped registry actually contains —
+  // an unknown id degrades to the Overview, never a silent
+  // wrong-section jump.
+  useEffect(() => {
+    if (stageRequest === null) {
+      return;
+    }
+    const requested = stageRequest.stageId;
+    const known =
+      requested !== null && VIZ_STAGES.some((s) => s.id === requested);
+    setStage(known ? (requested as VizStageId) : "overview");
+    onStageRequestConsumed?.();
+  }, [stageRequest]);
+
   // stage 1: the source lanes
   const [registry, setRegistry] = useState<readonly ArtifactView[] | null>(null);
   const [registryError, setRegistryError] = useState<string | null>(null);
@@ -1595,50 +1664,64 @@ export function VisualizationPage() {
   // -- the render ------------------------------------------------------
 
   return (
-    // part23 Stage D §6.2 — the Mineral width: the main container is
-    // max-w-screen-2xl (1536 px) with fluid padding matching the app
-    // shell, so 1440p+ canvases stop rendering a narrow centered
-    // column; inner lanes keep their own readable measure.
-    <div className="mx-auto max-w-screen-2xl px-4 pb-16 sm:px-6 lg:px-8">
-      <header className="pt-8">
-        <h1 className="text-2xl font-semibold text-[var(--color-foreground)]">
-          Visualization
-        </h1>
-        <p className="mt-1 text-sm text-[var(--color-muted-foreground)]">
-          Select Dataset/Analysis Result → Select Visualization → Configure
-          Variables → Generate → Inspect → Filter/Compare → Export — the
-          general-purpose plot families (statplots, user-built interactive
-          figures, table export, HTML reports) over the session&apos;s own
-          artifact registry (the outputs other workspaces created). The
-          workflow-specific figures render in their own workspaces —
-          chemistry figures in Datasets, PK/PD figures in PK/PD, MD series
-          in MD.
-        </p>
-      </header>
+    // part27 Phase 5 (r458) — the TENTH and final per-workspace shell
+    // migration: the page rides the shared WorkflowShell (which itself
+    // carries the part23 Stage D §6.2 Mineral width rule — the page's
+    // own container is gone, the shell's root is the container now),
+    // the shell owns the h1 + purpose + the stage headings, and the
+    // page's own orientation prose + demo-data lane ride the
+    // caller-owned overviewExtra under the shell's Overview.
+    <WorkflowShell
+      workflowId="visualization"
+      title="Visualization"
+      purpose="Select Dataset/Analysis Result → Choose Visualization → Variables → Generate → Inspect → Compare → Export."
+      boundaryNotice="Limitation: a comparison is only as aligned as its sources — differing splits, versions, or units must be stated by you, not inferred by the chart."
+      stages={VIZ_STAGES}
+      activeStage={stage}
+      onStageChange={(id) => setStage(id as VizStageId)}
+      overviewExtra={
+        <div className="space-y-4">
+          {/* part16 §8 (Phase 5) + part23 phase 5.1 — the workspace's
+              demo-data entry point: a series load fills the x/y paste
+              lane verbatim (the table / report lanes export it) */}
+          <DemoDataSection
+            workflow="visualization"
+            onSeriesLoaded={(payload) => {
+              setPairText(
+                payload.times
+                  .map((time, index) => `${time} ${payload.conc[index]}`)
+                  .join("\n"),
+              );
+            }}
+          />
+          {/* the §11.8 orientation lane — the page's own honesty
+              statement, its arrow chain trued to the registry labels
+              at the r458 migration (the shell owns the h1 + purpose;
+              this statement stays caller-owned) */}
+          <div className="max-w-3xl">
+            <p className="mt-1 text-sm leading-relaxed text-[var(--color-muted-foreground)]">
+              The comparison workspace — it charts the outputs other
+              workspaces produced and owns no science of its own. Its
+              arrow chain: Select Dataset/Analysis Result → Choose
+              Visualization → Variables → Generate → Inspect → Compare →
+              Export — the general-purpose plot families (statplots,
+              user-built interactive figures, table export, HTML
+              reports) over the session&apos;s own artifact registry. The
+              workflow-specific figures render in their own workspaces —
+              chemistry figures in Datasets, PK/PD figures in PK/PD, MD
+              series in MD.
+            </p>
+          </div>
+        </div>
+      }
+    >
 
-      <div className="mt-6">
-        {/* part16 §8 (Phase 5) + part23 phase 5.1 — the workspace's
-            demo-data entry point: a series load fills the x/y paste
-            lane verbatim (the table / report lanes export it) */}
-        <DemoDataSection
-          workflow="visualization"
-          onSeriesLoaded={(payload) => {
-            setPairText(
-              payload.times
-                .map((time, index) => `${time} ${payload.conc[index]}`)
-                .join("\n"),
-            );
-          }}
-        />
-      </div>
-
-      {/* stage 1: Select Dataset/Analysis Result */}
-      <StageHeader
-        index={1}
-        title="Select Dataset/Analysis Result"
-        hint="the session's artifact registry (the other workspaces' outputs) + the paste lanes + a registered dataset's own column (the stage-3 bridge, VIZ-1)"
-        icon={<Database className="h-4 w-4 text-[var(--color-muted-foreground)]" />}
-      >
+      {/* stage 1 (registry: select-source): Select Dataset/Analysis
+          Result — the session's artifact registry (the other
+          workspaces' outputs) + the paste lanes +
+          a registered dataset's own column (the stage-3 bridge, VIZ-1) */}
+      {stage === "select-source" && (
+        <>
         <Card>
           <CardHeader>
             <CardTitle className="text-base">The source</CardTitle>
@@ -1885,15 +1968,14 @@ export function VisualizationPage() {
             ) : null}
           </CardContent>
         </Card>
-      </StageHeader>
+        </>
+      )}
 
-      {/* stage 2: Select Visualization */}
-      <StageHeader
-        index={2}
-        title="Select Visualization"
-        hint="the backend's own GET /api/v1/visualization/catalog inventory"
-        icon={<ClipboardList className="h-4 w-4 text-[var(--color-muted-foreground)]" />}
-      >
+      {/* stage 2 (registry: choose-visualization): Choose
+          Visualization — the backend's own GET /api/v1/visualization/catalog
+          inventory */}
+      {stage === "choose-visualization" && (
+        <>
         <Card>
           <CardHeader>
             <CardTitle className="text-base">The plot families</CardTitle>
@@ -1969,15 +2051,13 @@ export function VisualizationPage() {
             </p>
           </CardContent>
         </Card>
-      </StageHeader>
+        </>
+      )}
 
-      {/* stage 3: Configure Variables */}
-      <StageHeader
-        index={3}
-        title="Configure Variables"
-        hint="the selected family's own parameters"
-        icon={<SlidersHorizontal className="h-4 w-4 text-[var(--color-muted-foreground)]" />}
-      >
+      {/* stage 3 (registry: variables): Variables — the selected
+          family's own parameters */}
+      {stage === "variables" && (
+        <>
         <Card>
           <CardHeader>
             <CardTitle className="text-base">The configuration</CardTitle>
@@ -2435,15 +2515,13 @@ export function VisualizationPage() {
             </CardContent>
           </Card>
         ) : null}
-      </StageHeader>
+        </>
+      )}
 
-      {/* stage 4: Generate */}
-      <StageHeader
-        index={4}
-        title="Generate"
-        hint="post the selected family over the REAL backend"
-        icon={<Play className="h-4 w-4 text-[var(--color-muted-foreground)]" />}
-      >
+      {/* stage 4 (registry: generate): Generate — post the selected
+          family over the REAL backend */}
+      {stage === "generate" && (
+        <>
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Run the lane</CardTitle>
@@ -2489,15 +2567,13 @@ export function VisualizationPage() {
             ) : null}
           </CardContent>
         </Card>
-      </StageHeader>
+        </>
+      )}
 
-      {/* stage 5: Inspect */}
-      <StageHeader
-        index={5}
-        title="Inspect"
-        hint="the stats dict the backend actually computed + the artifact metadata"
-        icon={<ClipboardCheck className="h-4 w-4 text-[var(--color-muted-foreground)]" />}
-      >
+      {/* stage 5 (registry: inspect): Inspect — the stats dict the
+          backend actually computed + the artifact metadata */}
+      {stage === "inspect" && (
+        <>
         <Card>
           <CardHeader>
             <CardTitle className="text-base">The result</CardTitle>
@@ -2613,15 +2689,18 @@ export function VisualizationPage() {
             ) : null}
           </CardContent>
         </Card>
-      </StageHeader>
+        </>
+      )}
 
-      {/* stage 6: Filter/Compare */}
-      <StageHeader
-        index={6}
-        title="Filter/Compare"
-        hint="filter the registry by kind; compare the last two generated artifacts"
-        icon={<Columns2 className="h-4 w-4 text-[var(--color-muted-foreground)]" />}
-      >
+      {/* stage 6 + stage 7 (registry: compare): the FOLD — the r442
+          draft's Filter/Compare lane (filter the registry by kind;
+          compare the last two generated artifacts) and its
+          Cross-workflow rollup (the comparison-only rollup — ≥2
+          distinct workflow IDs or an honest refusal) ride the single
+          registry `compare` stage together (the r444/r456 fold
+          precedent: the registry trues the rail, the page follows) */}
+      {stage === "compare" && (
+        <>
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Filter &amp; compare</CardTitle>
@@ -2710,7 +2789,6 @@ export function VisualizationPage() {
             )}
           </CardContent>
         </Card>
-      </StageHeader>
 
       {/* part25 Phase 8 + R436 (part26 Phase 10 / R19) — the
           cross-workflow lane, COMPARISON-ONLY: the rollup inventories
@@ -2719,13 +2797,7 @@ export function VisualizationPage() {
           workflow IDs (single-workflow figures live under their
           producing workflows' result cards — never republished here
           as single-source cards). */}
-      <StageHeader
-        index={7}
-        title="Cross-workflow"
-        hint="the comparison-only rollup — ≥2 distinct workflow IDs or an honest refusal"
-        icon={<Columns2 className="h-4 w-4 text-[var(--color-muted-foreground)]" />}
-      >
-        <Card>
+      <Card>
           <CardHeader>
             <CardTitle className="text-base">Cross-workflow comparison</CardTitle>
             <CardDescription>
@@ -3002,15 +3074,13 @@ export function VisualizationPage() {
             ) : null}
           </CardContent>
         </Card>
-      </StageHeader>
+        </>
+      )}
 
-      {/* stage 8: Export */}
-      <StageHeader
-        index={8}
-        title="Export"
-        hint="the digest-verified download lane + the rows-based table export"
-        icon={<ArrowDownToLine className="h-4 w-4 text-[var(--color-muted-foreground)]" />}
-      >
+      {/* stage 8 (registry: export): Export — the digest-verified
+          download lane + the rows-based table export */}
+      {stage === "export" && (
+        <>
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Export</CardTitle>
@@ -3044,7 +3114,8 @@ export function VisualizationPage() {
             ) : null}
           </CardContent>
         </Card>
-      </StageHeader>
-    </div>
+        </>
+      )}
+    </WorkflowShell>
   );
 }

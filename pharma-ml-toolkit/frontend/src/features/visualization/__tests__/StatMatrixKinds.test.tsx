@@ -1,8 +1,8 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { VisualizationPage } from "@/features/visualization/VisualizationPage";
+import { renderAtStage, gotoStage } from "./vizStageNav";
 import type { ArtifactView } from "@/services/artifacts/client";
 
 /**
@@ -159,9 +159,13 @@ const MATRIX_SAMPLE = [
 
 async function setup() {
   const user = userEvent.setup();
-  render(<VisualizationPage />);
-  // the stage-one surface is up once its Load & validate action renders
-  await screen.findByRole("button", { name: /Load & validate/ });
+  // part27 Phase 5 (r458) — the multi-stage walkthrough: the kind
+  // chips ride the Variables stage (the walk opens there); the
+  // matrix/labels paste lanes ride the select-source stage, the
+  // Generate button the Generate stage, and the stats verdict + the
+  // PlotlyFigure echo the Inspect stage.
+  await renderAtStage("Variables");
+  await screen.findByRole("button", { name: "clustermap" });
   return user;
 }
 
@@ -213,6 +217,9 @@ describe("the VIZ-2 matrix kinds on the stat family", () => {
   it("the clustermap generate rides the pasted matrix lane", async () => {
     const user = await setup();
     await user.click(screen.getByRole("button", { name: "clustermap" }));
+    // the paste lanes (the matrix + its labels) ride the select-source
+    // stage — the walk follows the user's own path
+    await gotoStage("Select Dataset/Analysis Result");
     const matrix = screen.getByPlaceholderText(
       /matrix — one row per line/,
     );
@@ -225,7 +232,8 @@ describe("the VIZ-2 matrix kinds on the stat family", () => {
       screen.getByPlaceholderText(/column labels/),
       "MW, logP, TPSA",
     );
-    await user.click(screen.getByRole("button", { name: /Generate/ }));
+    await gotoStage("Generate");
+    await user.click(screen.getByRole("button", { name: "Generate" }));
     await waitFor(() => expect(vizMocks.stat).toHaveBeenCalledTimes(1));
     const payload = vizMocks.stat.mock.calls[0]?.[0];
     expect(payload.kind).toBe("clustermap");
@@ -243,8 +251,10 @@ describe("the VIZ-2 matrix kinds on the stat family", () => {
     expect(payload.values).toBeNull();
     expect(payload.x).toBeNull();
     expect(payload.y).toBeNull();
-    // the stats verdict renders (the artifact rides rememberGenerated's
-    // compare strip, which needs two generations to paint)
+    // the stats verdict + the PlotlyFigure echo render on the Inspect
+    // stage (the artifact rides rememberGenerated's compare strip,
+    // which needs two generations to paint)
+    await gotoStage("Inspect");
     expect(await screen.findByText(/clustermap stats — 15 points/)).toBeInTheDocument();
     // the VIZ-4 clause: the rendered PlotlyFigure receives exactly the
     // arrays the response echoed
@@ -257,6 +267,7 @@ describe("the VIZ-2 matrix kinds on the stat family", () => {
   it("the pairgrid generate carries the column set", async () => {
     const user = await setup();
     await user.click(screen.getByRole("button", { name: "pairgrid" }));
+    await gotoStage("Select Dataset/Analysis Result");
     await user.type(
       screen.getByPlaceholderText(/matrix — one row per line/),
       MATRIX_SAMPLE,
@@ -271,7 +282,8 @@ describe("the VIZ-2 matrix kinds on the stat family", () => {
       stats: { names: ["MW", "logP", "TPSA"] },
       artifact: artifact({ filename: "stat-pairgrid.png" }),
     });
-    await user.click(screen.getByRole("button", { name: /Generate/ }));
+    await gotoStage("Generate");
+    await user.click(screen.getByRole("button", { name: "Generate" }));
     await waitFor(() => expect(vizMocks.stat).toHaveBeenCalledTimes(1));
     const payload = vizMocks.stat.mock.calls[0]?.[0];
     expect(payload.kind).toBe("pairgrid");
@@ -282,13 +294,15 @@ describe("the VIZ-2 matrix kinds on the stat family", () => {
   it("an empty matrix lane is the page's own labeled error, never a request", async () => {
     const user = await setup();
     await user.click(screen.getByRole("button", { name: "clustermap" }));
-    await user.click(screen.getByRole("button", { name: /Generate/ }));
+    await gotoStage("Generate");
+    await user.click(screen.getByRole("button", { name: "Generate" }));
     expect(await screen.findByText(/the matrix lane: no rows pasted/)).toBeInTheDocument();
     expect(vizMocks.stat).not.toHaveBeenCalled();
   });
 
   it("the Load samples fixture fills the matrix lane", async () => {
     const user = await setup();
+    await gotoStage("Select Dataset/Analysis Result");
     await user.click(screen.getByRole("button", { name: "Load samples" }));
     const matrix = screen.getByPlaceholderText(
       /matrix — one row per line/,

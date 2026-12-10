@@ -1,8 +1,8 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { VisualizationPage } from "@/features/visualization/VisualizationPage";
+import { renderAtStage } from "./vizStageNav";
 import { ApiError } from "@/services/api/client";
 import type {
   ArtifactView,
@@ -202,6 +202,12 @@ const SUMMARY: readonly WorkflowSummaryRow[] = [
 ];
 
 describe("the comparison-only cross-workflow lane (R436 / part26 Phase 10 / R19)", () => {
+  // part27 Phase 5 (r458) — the walkthrough shape: the cross-workflow
+  // rollup rides the FOLDED compare stage (the r442 draft's stage-7
+  // lane now shares stage 6 with the filter/compare pane — the walk
+  // opens the folded stage exactly the way a user does).
+  const renderAtCompareStage = () => renderAtStage("Compare");
+
   beforeEach(() => {
     artifactsMocks.list.mockReset();
     artifactsMocks.view.mockReset();
@@ -225,7 +231,7 @@ describe("the comparison-only cross-workflow lane (R436 / part26 Phase 10 / R19)
   });
 
   it("renders the rollup with a Select toggle per workflow row — the unowned row carries none", async () => {
-    render(<VisualizationPage />);
+    await renderAtCompareStage();
 
     await screen.findByText("Cross-workflow comparison");
     expect(
@@ -245,7 +251,7 @@ describe("the comparison-only cross-workflow lane (R436 / part26 Phase 10 / R19)
   });
 
   it("selecting a workflow loads its own rows through the workflow filter", async () => {
-    render(<VisualizationPage />);
+    await renderAtCompareStage();
 
     await userEvent.click(
       await screen.findByRole("button", {
@@ -265,7 +271,7 @@ describe("the comparison-only cross-workflow lane (R436 / part26 Phase 10 / R19)
   });
 
   it("refuses a one-workflow comparison with the two-distinct-workflows explanation", async () => {
-    render(<VisualizationPage />);
+    await renderAtCompareStage();
 
     await userEvent.click(
       await screen.findByRole("button", {
@@ -294,7 +300,7 @@ describe("the comparison-only cross-workflow lane (R436 / part26 Phase 10 / R19)
   });
 
   it("compares two distinct workflows — source IDs, run IDs and the verdict render", async () => {
-    render(<VisualizationPage />);
+    await renderAtCompareStage();
 
     await userEvent.click(
       await screen.findByRole("button", {
@@ -338,7 +344,7 @@ describe("the comparison-only cross-workflow lane (R436 / part26 Phase 10 / R19)
   });
 
   it("carries the honest no-metric-comparability verdict across different kinds", async () => {
-    render(<VisualizationPage />);
+    await renderAtCompareStage();
 
     await userEvent.click(
       await screen.findByRole("button", {
@@ -378,7 +384,7 @@ describe("the comparison-only cross-workflow lane (R436 / part26 Phase 10 / R19)
       }
       return [];
     });
-    render(<VisualizationPage />);
+    await renderAtCompareStage();
 
     await userEvent.click(
       await screen.findByRole("button", {

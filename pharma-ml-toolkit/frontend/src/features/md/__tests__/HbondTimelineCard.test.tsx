@@ -1,8 +1,8 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { MDPage } from "@/features/md/MDPage";
+import { gotoStage, renderAtStage } from "./mdStageNav";
 import { ApiError } from "@/services/api/client";
 
 /**
@@ -132,7 +132,7 @@ beforeEach(() => {
 
 describe("the MD-1 H-bond / salt-bridge timeline card", () => {
   it("renders the stage-3 checkboxes + the selection inputs at the engine's own defaults", async () => {
-    render(<MDPage />);
+    await renderAtStage("Select Analysis");
 
     // the card title names the lane
     const title = await screen.findByText("H-bond / salt-bridge timeline");
@@ -188,11 +188,12 @@ describe("the MD-1 H-bond / salt-bridge timeline card", () => {
 
   it("fills the demo fixture, fires mdApi.hbond with the expected request, and renders the verdict", async () => {
     mdMocks.hbond.mockResolvedValue(HBOND_ANSWER);
-    render(<MDPage />);
+    await renderAtStage("Select Analysis");
 
     await userEvent.click(
       await screen.findByRole("button", { name: "Load the MD-1 demo fixture" }),
     );
+    await gotoStage("Run Selected Analysis");
     await userEvent.click(
       screen.getByRole("button", { name: /Execute analysis/ }),
     );
@@ -234,6 +235,7 @@ describe("the MD-1 H-bond / salt-bridge timeline card", () => {
     expect(options.coords?.[0]?.[6]).toEqual([0, 10, 0]);
     expect(options.coords?.[0]?.[7]).toEqual([3, 10, 0]);
 
+    await gotoStage("Inspect");
     // the verdict renders: the summary line + the mean/min/max row
     expect(
       await screen.findByText(/H-bond \/ salt-bridge timeline — inline lane/),
@@ -257,15 +259,17 @@ describe("the MD-1 H-bond / salt-bridge timeline card", () => {
 
   it("hands the timeline traces to the shared PlotlyFigure (with legend names)", async () => {
     mdMocks.hbond.mockResolvedValue(HBOND_ANSWER);
-    render(<MDPage />);
+    await renderAtStage("Select Analysis");
 
     await userEvent.click(
       await screen.findByRole("button", { name: "Load the MD-1 demo fixture" }),
     );
+    await gotoStage("Run Selected Analysis");
     await userEvent.click(
       screen.getByRole("button", { name: /Execute analysis/ }),
     );
 
+    await gotoStage("Inspect");
     // the H-bond timeline trace rides the figure's data, verbatim
     await waitFor(() => {
       expect(screen.getByTestId("plotly-trace-0").textContent).toEqual(
@@ -290,11 +294,12 @@ describe("the MD-1 H-bond / salt-bridge timeline card", () => {
         detail: "donor index 99 out of range for 8 atoms",
       }),
     );
-    render(<MDPage />);
+    await renderAtStage("Select Analysis");
 
     await userEvent.click(
       await screen.findByRole("button", { name: "Load the MD-1 demo fixture" }),
     );
+    await gotoStage("Run Selected Analysis");
     await userEvent.click(
       screen.getByRole("button", { name: /Execute analysis/ }),
     );
@@ -310,7 +315,7 @@ describe("the MD-1 H-bond / salt-bridge timeline card", () => {
   });
 
   it("refuses a malformed donor row HERE — the labeled error, the request never fires", async () => {
-    render(<MDPage />);
+    await renderAtStage("Select Analysis");
 
     await userEvent.click(
       await screen.findByRole("button", { name: "Load the MD-1 demo fixture" }),
@@ -318,6 +323,7 @@ describe("the MD-1 H-bond / salt-bridge timeline card", () => {
     const donors = screen.getByLabelText("the H-bond donor pairs");
     await userEvent.clear(donors);
     await userEvent.type(donors, "0:1, junk");
+    await gotoStage("Run Selected Analysis");
     await userEvent.click(
       screen.getByRole("button", { name: /Execute analysis/ }),
     );

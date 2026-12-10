@@ -422,4 +422,94 @@ describe("the WorkflowDefinition registry (Phase 5)", () => {
       "export:Export",
     ]);
   });
+
+  it("keeps the Molecular Dynamics Analysis stage registry identical to the shipped page's ids and labels (r455)", () => {
+    // the seventh shell migration. The r442 registry was already
+    // canonical on the labels (the r443 renames — "Run Selected
+    // Analysis" over the page's bare "Execute", "Inspect" over the
+    // page's "Inspect Results"); r455 trues the page INTO the registry
+    // and this pin keeps the two sides from forking.
+    expect(
+      getWorkflowDefinition("molecular-dynamics").stages.map(
+        (s) => `${s.id}:${s.label}`,
+      ),
+    ).toEqual([
+      "load-topology-trajectory:Load Topology/Trajectory",
+      "validate:Validate",
+      "select-analysis:Select Analysis",
+      "execute:Run Selected Analysis",
+      "inspect:Inspect",
+      "visualize:Visualize",
+      "export:Export",
+    ]);
+  });
+
+  it("keeps the Datasets stage registry identical to the shipped page's ids and labels (r456)", () => {
+    // the eighth shell migration. The r442 draft registry carried
+    // NINE stages with a standalone Feature Selection stage the
+    // shipped page folds into its Clean / Standardize / Select
+    // Columns stage (the r444 BACT fold precedent); r456 trued the
+    // registry to the page's eight-stage rail and the labels to the
+    // page's own spellings — this pin keeps the two sides from
+    // forking.
+    expect(
+      getWorkflowDefinition("datasets").stages.map(
+        (s) => `${s.id}:${s.label}`,
+      ),
+    ).toEqual([
+      "import:Import",
+      "inspect:Inspect",
+      "validate:Validate",
+      "clean:Clean / Standardize / Select Columns",
+      "descriptor-generation:Descriptor / Fingerprint Generation",
+      "split-leakage-audit:Split / Leakage Audit",
+      "visualize:Visualize",
+      "export:Export",
+    ]);
+  });
+
+  it("keeps the Introduction stage registry identical to the shipped page's ids and labels (r457)", () => {
+    // the ninth shell migration. The r442 draft registry carried a
+    // standalone "overview" stage ("What PharmaML Studio Is") that
+    // structurally collides with the shared shell's own reserved
+    // Overview stage; r457 trues the registry to the shipped rail by
+    // the fold — the shell's Overview IS this page's opening
+    // orientation (the architecture cards + the lead prose ride the
+    // caller-owned overviewExtra), leaving the four navigable
+    // sections. This pin keeps the two sides from forking.
+    expect(
+      getWorkflowDefinition("introduction").stages.map(
+        (s) => `${s.id}:${s.label}`,
+      ),
+    ).toEqual([
+      "workspaces:The Ten Workspaces",
+      "census:Live Capability Census",
+      "design-directions:Design Directions Evidence",
+      "database:The Studio Database",
+    ]);
+  });
+
+  it("keeps the Visualization stage registry identical to the shipped page's ids and labels (r458)", () => {
+    // the TENTH and last shell migration. The r442 registry was
+    // already canonical on the seven-stage rail (the r443 renames —
+    // "Choose Visualization" over the page's "Select Visualization",
+    // "Variables" over "Configure Variables" — and the FOLD: the page's
+    // old stage-6 Filter/Compare + stage-7 Cross-workflow lanes ride
+    // the single registry `compare` stage, the r444/r456 fold
+    // precedent); r458 trues the page INTO the registry and this pin
+    // keeps the two sides from forking.
+    expect(
+      getWorkflowDefinition("visualization").stages.map(
+        (s) => `${s.id}:${s.label}`,
+      ),
+    ).toEqual([
+      "select-source:Select Dataset/Analysis Result",
+      "choose-visualization:Choose Visualization",
+      "variables:Variables",
+      "generate:Generate",
+      "inspect:Inspect",
+      "compare:Compare",
+      "export:Export",
+    ]);
+  });
 });

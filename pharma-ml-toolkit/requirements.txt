@@ -93,16 +93,27 @@ tqdm==4.67.1
 #                     # export: lossless 16-bit TIFFs, multi-page stacks,
 #                     # LZW/DEFLATE, quality-controlled JPEGs
 
+# FastAPI sidecar (the /api/v1 server surface -- the React/Tauri app's
+# backend; `pip install -e '.[api]'` or uncomment to run the server
+# outside the dev container. Versions verified live in the venv at the
+# r457 absorb terminal):
+# fastapi==0.128.0
+# uvicorn==0.44.0
+# python-multipart==0.0.24
+# websockets==16.0
+
 # ---- Development / QA ------------------------------------------------
 # pytest==9.0.2
 # pytest-cov==7.0.0
 # mypy==2.4.0
 # ruff==0.17.1
-# The dev-only lanes: psutil for the resource-monitor telemetry tests
-# (pin matches the installer set; the app itself stays psutil-optional)
-# and httpx for the fastapi test client:
 # psutil==7.2.2
+#                         # (r455 absorb) the dev extra's telemetry-probe
+#                         # dep declared unpinned -- the r457 q-s leg's
+#                         # pin-sync catch; version verified live in the venv
 # httpx==0.28.1
+#                         # the fastapi TestClient (tests/api) -- test-time
+#                         # only, matching the installer's build-venv pin
 
 # ---- Retired PySide6 GUI (archival source only) ----------------------
 # This optional block supports legacy GUI tests/reproduction. It is not

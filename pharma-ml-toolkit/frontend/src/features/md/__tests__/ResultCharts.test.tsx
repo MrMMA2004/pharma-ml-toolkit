@@ -1,8 +1,8 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { MDPage } from "@/features/md/MDPage";
+import { gotoStage, renderAtStage } from "./mdStageNav";
 
 /**
  * part23 §5.2 + §5.3 — the MD workspace's result charts as a
@@ -221,9 +221,10 @@ async function loadInlineStack() {
 describe("part23 §5.2/§5.3 — the MD result charts", () => {
   it("renders the bundle's rmsf as a real per-atom curve (not the text row)", async () => {
     mdMocks.analyze.mockResolvedValue(structuredClone(METRIC_BUNDLE));
-    render(<MDPage />);
+    await renderAtStage("Load Topology/Trajectory");
 
     await loadInlineStack();
+    await gotoStage("Run Selected Analysis");
     await userEvent.click(
       screen.getByRole("button", { name: /Execute analysis/ }),
     );
@@ -231,6 +232,7 @@ describe("part23 §5.2/§5.3 — the MD result charts", () => {
     await waitFor(() => {
       expect(mdMocks.analyze).toHaveBeenCalledTimes(1);
     });
+    await gotoStage("Inspect");
     // the inline rmsf curve renders through the shared PlotlyFigure
     const traces = await waitFor(() => {
       const figure = stubState.figures.get("rmsf versus atom");
@@ -254,12 +256,14 @@ describe("part23 §5.2/§5.3 — the MD result charts", () => {
 
   it("renders the PCA projections scatter + the explained-variance bars, with the click detail", async () => {
     mdMocks.pca.mockResolvedValue(structuredClone(PCA_ANSWER));
-    render(<MDPage />);
+    await renderAtStage("Load Topology/Trajectory");
 
     await loadInlineStack();
+    await gotoStage("Select Analysis");
     await userEvent.click(
       screen.getByRole("button", { name: /Standalone trajectory PCA/ }),
     );
+    await gotoStage("Run Selected Analysis");
     await userEvent.click(
       screen.getByRole("button", { name: /Execute analysis/ }),
     );
@@ -267,6 +271,7 @@ describe("part23 §5.2/§5.3 — the MD result charts", () => {
     await waitFor(() => {
       expect(mdMocks.pca).toHaveBeenCalledTimes(1);
     });
+    await gotoStage("Inspect");
     // the PC1 × PC2 scatter: one marker per frame over the first two
     // projection columns, customdata the frame index
     const scatter = await waitFor(() => {
@@ -318,12 +323,14 @@ describe("part23 §5.2/§5.3 — the MD result charts", () => {
       explained_variance_ratio: [0.5],
       projections: [[0.2], [0.5], [0.1]],
     });
-    render(<MDPage />);
+    await renderAtStage("Load Topology/Trajectory");
 
     await loadInlineStack();
+    await gotoStage("Select Analysis");
     await userEvent.click(
       screen.getByRole("button", { name: /Standalone trajectory PCA/ }),
     );
+    await gotoStage("Run Selected Analysis");
     await userEvent.click(
       screen.getByRole("button", { name: /Execute analysis/ }),
     );
@@ -331,6 +338,7 @@ describe("part23 §5.2/§5.3 — the MD result charts", () => {
     await waitFor(() => {
       expect(mdMocks.pca).toHaveBeenCalledTimes(1);
     });
+    await gotoStage("Inspect");
     // the honest stated note — no fabricated plane
     expect(
       await screen.findByText(
@@ -350,13 +358,15 @@ describe("part23 §5.2/§5.3 — the MD result charts", () => {
 
   it("renders the ANM fluctuations as a real per-atom curve", async () => {
     mdMocks.enm.mockResolvedValue(structuredClone(ENM_ANSWER));
-    render(<MDPage />);
+    await renderAtStage("Select Analysis");
 
+    await gotoStage("Select Analysis");
     await userEvent.click(
       await screen.findByRole("button", {
         name: /Elastic-network ANM fluctuations/,
       }),
     );
+    await gotoStage("Run Selected Analysis");
     await userEvent.click(
       screen.getByRole("button", { name: /Execute analysis/ }),
     );
@@ -364,6 +374,7 @@ describe("part23 §5.2/§5.3 — the MD result charts", () => {
     await waitFor(() => {
       expect(mdMocks.enm).toHaveBeenCalledTimes(1);
     });
+    await gotoStage("Inspect");
     const traces = await waitFor(() => {
       const figure = stubState.figures.get("fluctuation versus atom");
       expect(figure).toBeDefined();
@@ -388,9 +399,10 @@ describe("part23 §5.2/§5.3 — the MD result charts", () => {
 
   it("answers a click on the Visualize-stage RMSD curve with the frame's own record", async () => {
     mdMocks.analyze.mockResolvedValue(structuredClone(METRIC_BUNDLE));
-    render(<MDPage />);
+    await renderAtStage("Load Topology/Trajectory");
 
     await loadInlineStack();
+    await gotoStage("Run Selected Analysis");
     await userEvent.click(
       screen.getByRole("button", { name: /Execute analysis/ }),
     );
@@ -398,6 +410,7 @@ describe("part23 §5.2/§5.3 — the MD result charts", () => {
       expect(mdMocks.analyze).toHaveBeenCalledTimes(1);
     });
 
+    await gotoStage("Visualize");
     // the Visualize-stage RMSD curve carries the same customdata pairs
     const chart = await waitFor(() => {
       const el = screen.getByText("rmsd versus frame").closest("div")!;

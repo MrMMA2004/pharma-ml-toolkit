@@ -148,13 +148,14 @@ export const WORKFLOW_DEFINITIONS: readonly WorkflowDefinition[] = [
       "Limitation: the scientific engines are research tools, not clinical or regulatory software — every result must be interpreted by a domain scientist before it informs any decision.",
     ],
     stages: [
-      stage(
-        "overview",
-        "What PharmaML Studio Is",
-        "The three architecture cards: the Python scientific backend, sequential workflows with real jobs, and the local-and-durable guarantee.",
-        ["nothing — the opening overview"],
-        ["the architecture orientation"],
-      ),
+      // r457 — trued to the shipped rail: the r442 draft registry's
+      // standalone "overview" stage ("What PharmaML Studio Is") folds
+      // into the shared WorkflowShell's OWN Overview — the first stage
+      // of every shell-mounted workspace (the architecture cards and
+      // the lead prose ride this page's caller-owned overviewExtra
+      // under the shell's registry grid); the fold follows the r456
+      // precedent (the registry trues to the shipped page). The four
+      // navigable sections below keep their r442 ids and labels.
       stage(
         "workspaces",
         "The Ten Workspaces",
@@ -196,7 +197,7 @@ export const WORKFLOW_DEFINITIONS: readonly WorkflowDefinition[] = [
     id: "datasets",
     displayName: "Datasets",
     summary:
-      "Import → Inspect → Validate → Clean/Standardize → Descriptor/Fingerprint Generation → Feature Selection → Split/Leakage Audit → Visualize → Export.",
+      "Import → Inspect → Validate → Clean/Standardize/Select Columns → Descriptor/Fingerprint Generation → Split/Leakage Audit → Visualize → Export.",
     introduction: [
       "Every study in PharmaML Studio starts here: a molecular dataset is a table of compounds whose structures (SMILES) and measured properties become the raw material for every downstream workflow.",
       "Import brings CSV/TSV/Excel tables in; Inspect and Validate then profile the table — types, missing values, duplicates, and invalid structures — before any science touches it, so bad data never flows silently downstream.",
@@ -226,32 +227,31 @@ export const WORKFLOW_DEFINITIONS: readonly WorkflowDefinition[] = [
         ["the dataset frame", "the validation rule set"],
         ["the validation verdicts"],
       ),
+      // r456 — trued to the shipped page: the page's own stage 4
+      // covers clean + standardize + select columns in ONE stage (its
+      // Select Columns verb IS the feature-selection surface), so the
+      // r442 draft's standalone Feature Selection stage folds in (the
+      // r444 BACT precedent); the labels follow the page's own
+      // task-namings.
       stage(
         "clean",
-        "Clean/Standardize",
-        "Apply chemically-aware cleaning and structure standardization, with every transformation recorded for reproducibility.",
+        "Clean / Standardize / Select Columns",
+        "Apply chemically-aware cleaning, structure standardization, and the column selection that trims the table to the informative few — every transformation recorded for reproducibility.",
         ["the dataset frame", "the cleaning configuration"],
         ["the cleaned dataset", "the transformation log"],
       ),
       stage(
         "descriptor-generation",
-        "Descriptor/Fingerprint Generation",
+        "Descriptor / Fingerprint Generation",
         "Generate molecular descriptors and fingerprints from the standardized structures — the backend's own featurization engine (the application/descriptors lane).",
         ["the cleaned dataset with valid structures"],
         ["the descriptor matrix", "the fingerprint matrix"],
       ),
       stage(
-        "feature-selection",
-        "Feature Selection",
-        "Rank and trim features by the documented methods, keeping the informative few for modeling.",
-        ["the descriptor matrix"],
-        ["the selected feature set"],
-      ),
-      stage(
         "split-leakage-audit",
-        "Split/Leakage Audit",
+        "Split / Leakage Audit",
         "Carve train/validation/test splits and audit for the leakage (duplicates, near-duplicates, temporal spills) that would flatter a model.",
-        ["the feature-selected dataset"],
+        ["the cleaned dataset"],
         ["the split datasets", "the leakage audit report"],
       ),
       stage(
@@ -822,7 +822,7 @@ export const WORKFLOW_DEFINITIONS: readonly WorkflowDefinition[] = [
     id: "molecular-dynamics",
     displayName: "Molecular Dynamics Analysis",
     summary:
-      "Load Topology/Trajectory → Validate → Select Analysis → Execute → Inspect → Visualize → Export. Trajectory analysis, distinct from simulation.",
+      "Load Topology/Trajectory → Validate → Select Analysis → Run Selected Analysis → Inspect → Visualize → Export. Trajectory analysis, distinct from simulation.",
     introduction: [
       "Molecular Dynamics Analysis examines existing simulation output — trajectories and their topologies — rather than running simulations; the distinction is the workflow's first honesty rule.",
       "Load brings the topology/trajectory pair in; Validate checks the pair is consistent before any analysis can mislead.",
@@ -894,7 +894,7 @@ export const WORKFLOW_DEFINITIONS: readonly WorkflowDefinition[] = [
     id: "visualization",
     displayName: "Visualization",
     summary:
-      "Select Dataset/Analysis Result → Visualization → Variables → Generate → Inspect → Compare → Export.",
+      "Select Dataset/Analysis Result → Choose Visualization → Variables → Generate → Inspect → Compare → Export.",
     introduction: [
       "Visualization is the comparison workspace: it charts datasets and analysis results produced elsewhere in the toolkit — it owns no science of its own (the Phase-15 rule).",
       "Select a dataset or an analysis result, choose the visualization, map the variables, and generate — the same data can be read many ways without recomputing anything.",

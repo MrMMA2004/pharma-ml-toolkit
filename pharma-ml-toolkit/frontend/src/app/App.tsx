@@ -71,13 +71,25 @@ export function App() {
     setActive(id);
     // r446 — Machine Learning joins PK/PD + Bacteriology & AMR as a
     // shell-migrated workflow: the exact-section pair routes end-to-end.
+    // r457's own catch: the r455/r456 migrations mounted MD + Datasets
+    // and wired their page props, but the routing condition was never
+    // extended with their ids — a search hit on an MD or Datasets stage
+    // switched the workspace while the pair silently dropped (the else
+    // branch nulled it). The condition now carries every
+    // shell-migrated workspace — all TEN after r458 (Visualization, the
+    // last workspace, rides this round); the source pin in App.test.tsx
+    // keeps the list from forking again.
     if (
       id === "pkpd" ||
       id === "machine-learning" ||
       id === "bacteriology-amr" ||
       id === "deep-learning" ||
       id === "generative-ai" ||
-      id === "molecular-docking"
+      id === "molecular-docking" ||
+      id === "molecular-dynamics" ||
+      id === "datasets" ||
+      id === "introduction" ||
+      id === "visualization"
     ) {
       stageRequestNonce.current += 1;
       setStageRequest({ stageId, nonce: stageRequestNonce.current });
@@ -99,7 +111,13 @@ export function App() {
     <StartupGate>
       <div className="flex min-h-screen flex-col bg-[var(--color-background)]">
         <header className="shrink-0 border-b border-[var(--color-border)] bg-[var(--color-card)]">
-          <div className="mx-auto flex max-w-screen-2xl items-center gap-3 px-4 py-3 sm:px-6 lg:px-8">
+          {/* flex-wrap (r459): at 390px the brand + the controls row
+              exceed the viewport — the controls wrap under the brand
+              instead of pushing the page past its width (the touch
+              dimension of the Phase-5 exit gate: the search, the
+              monitor, and the settings entry stay reachable at mobile
+              widths with zero page-level horizontal scroll). */}
+          <div className="mx-auto flex max-w-screen-2xl flex-wrap items-center gap-3 px-4 py-3 sm:px-6 lg:px-8">
             {/* part23 Stage D §7.2 — the canvas nav header: the teal
                 hourglass mark (MineralMark) beside the ink wordmark;
                 the old generic plus-cross tile is retired. */}
@@ -125,9 +143,16 @@ export function App() {
         <WorkspaceNav active={active} onSelect={handleSelect} />
         <main className="flex-1">
           {entry.id === "introduction" ? (
-            <IntroductionPage />
+            <IntroductionPage
+              stageRequest={stageRequest}
+              onStageRequestConsumed={consumeStageRequest}
+            />
           ) : entry.id === "datasets" ? (
-            <DatasetsPage onNavigate={handleSelect} />
+            <DatasetsPage
+              onNavigate={handleSelect}
+              stageRequest={stageRequest}
+              onStageRequestConsumed={consumeStageRequest}
+            />
           ) : entry.id === "machine-learning" ? (
             <MLPage
               stageRequest={stageRequest}
@@ -154,9 +179,15 @@ export function App() {
               onStageRequestConsumed={consumeStageRequest}
             />
           ) : entry.id === "molecular-dynamics" ? (
-            <MDPage />
+            <MDPage
+              stageRequest={stageRequest}
+              onStageRequestConsumed={consumeStageRequest}
+            />
           ) : entry.id === "visualization" ? (
-            <VisualizationPage />
+            <VisualizationPage
+              stageRequest={stageRequest}
+              onStageRequestConsumed={consumeStageRequest}
+            />
           ) : entry.id === "bacteriology-amr" ? (
             <BacteriologyPage
               stageRequest={stageRequest}

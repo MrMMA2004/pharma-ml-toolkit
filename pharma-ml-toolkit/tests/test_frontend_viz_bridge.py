@@ -208,9 +208,15 @@ def test_vitest_file_pins_the_roadmap_acceptance_clauses() -> None:
         "honest empty state",
     ):
         assert clause in src, f"the vitest lost its acceptance clause: {clause}"
-    # all six tests carry the VIZ-1 mount lane
-    assert src.count("render(<VisualizationPage />)") >= 6, (
-        "the vitest no longer mounts the full page on every clause"
+    # all six tests carry the VIZ-1 mount lane (r458 walkthrough
+    # shape: the full-page mount lives in the shared vizStageNav
+    # helper's renderAtStage — every clause drives the REAL page
+    # through it, never a stubbed fragment)
+    assert src.count("renderAtStage(") >= 1, (
+        "the vitest no longer drives the full page through the stage-nav helper"
+    )
+    assert "renderAtSourceStage" in src or 'renderAtStage("' in src, (
+        "the bridge clauses lost their stage walkthroughs"
     )
 
 

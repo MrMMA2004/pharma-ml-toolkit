@@ -1,0 +1,3 @@
+$ cd /home/z/my-project/pharma-ml-toolkit && ruff check src/pharmaml  (the CI scope)
+All checks passed!
+ruff_ci_exit=0

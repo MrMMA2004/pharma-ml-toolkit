@@ -1,8 +1,8 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { MDPage } from "@/features/md/MDPage";
+import { gotoStage, renderAtStage } from "./mdStageNav";
 import { ApiError } from "@/services/api/client";
 
 /**
@@ -131,7 +131,7 @@ beforeEach(() => {
 
 describe("the MD-3 collective-variables card", () => {
   it("renders the mode toggle + both declaration lanes + the demo button", async () => {
-    render(<MDPage />);
+    await renderAtStage("Select Analysis");
 
     // the card title + the analysis-select button both carry the
     // lane name — both must be present
@@ -160,11 +160,12 @@ describe("the MD-3 collective-variables card", () => {
 
   it("fills the demo fixture, fires mdApi.cv with the PLUMED definitions, and renders the verdict", async () => {
     mdMocks.cv.mockResolvedValue(CV_ANSWER);
-    render(<MDPage />);
+    await renderAtStage("Select Analysis");
 
     await userEvent.click(
       await screen.findByRole("button", { name: "Load the MD-3 demo fixture" }),
     );
+    await gotoStage("Run Selected Analysis");
     await userEvent.click(
       screen.getByRole("button", { name: /Execute analysis/ }),
     );
@@ -185,6 +186,7 @@ describe("the MD-3 collective-variables card", () => {
     expect(options.coords).not.toBeNull();
     expect((options.coords ?? []).length).toBeGreaterThan(1);
 
+    await gotoStage("Inspect");
     // the verdict renders: the summary line + the stats table + the
     // COLVAR reveal
     expect(
@@ -201,15 +203,17 @@ describe("the MD-3 collective-variables card", () => {
 
   it("hands the CV series to the shared PlotlyFigure (one trace per CV)", async () => {
     mdMocks.cv.mockResolvedValue(CV_ANSWER);
-    render(<MDPage />);
+    await renderAtStage("Select Analysis");
 
     await userEvent.click(
       await screen.findByRole("button", { name: "Load the MD-3 demo fixture" }),
     );
+    await gotoStage("Run Selected Analysis");
     await userEvent.click(
       screen.getByRole("button", { name: /Execute analysis/ }),
     );
 
+    await gotoStage("Inspect");
     await waitFor(() => {
       expect(screen.getByTestId("plotly-trace-0").textContent).toEqual(
         "d::3,3.2,3.4",
@@ -228,7 +232,7 @@ describe("the MD-3 collective-variables card", () => {
       ...structuredClone(CV_ANSWER),
       definitions_mode: "structured",
     });
-    render(<MDPage />);
+    await renderAtStage("Select Analysis");
 
     await userEvent.click(
       await screen.findByRole("button", {
@@ -248,6 +252,7 @@ describe("the MD-3 collective-variables card", () => {
     fireEvent.change(specsArea, {
       target: { value: '[{"name": "d", "action": "DISTANCE", "atoms": [0, 1]}]' },
     });
+    await gotoStage("Run Selected Analysis");
     await userEvent.click(
       screen.getByRole("button", { name: /Execute analysis/ }),
     );
@@ -287,11 +292,12 @@ describe("the MD-3 collective-variables card", () => {
         detail: "plumed line 1: DISTANCE needs exactly 2 atoms, got 1",
       }),
     );
-    render(<MDPage />);
+    await renderAtStage("Select Analysis");
 
     await userEvent.click(
       await screen.findByRole("button", { name: "Load the MD-3 demo fixture" }),
     );
+    await gotoStage("Run Selected Analysis");
     await userEvent.click(
       screen.getByRole("button", { name: /Execute analysis/ }),
     );
@@ -306,7 +312,7 @@ describe("the MD-3 collective-variables card", () => {
   });
 
   it("refuses invalid JSON specs HERE — the labeled error, the request never fires", async () => {
-    render(<MDPage />);
+    await renderAtStage("Select Analysis");
 
     await userEvent.click(
       await screen.findByRole("button", {
@@ -322,6 +328,7 @@ describe("the MD-3 collective-variables card", () => {
       "the structured CV spec rows as JSON",
     );
     fireEvent.change(specsArea, { target: { value: "{not json" } });
+    await gotoStage("Run Selected Analysis");
     await userEvent.click(
       screen.getByRole("button", { name: /Execute analysis/ }),
     );

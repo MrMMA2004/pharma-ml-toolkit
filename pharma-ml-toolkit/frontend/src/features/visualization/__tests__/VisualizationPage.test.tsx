@@ -1,8 +1,8 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { VisualizationPage } from "@/features/visualization/VisualizationPage";
+import { renderAtStage } from "./vizStageNav";
 import { ApiError } from "@/services/api/client";
 import type { ArtifactView } from "@/services/artifacts/client";
 
@@ -149,6 +149,12 @@ const ROWS: readonly ArtifactView[] = [
 ];
 
 describe("the Visualization consumption hub's view/delete lanes (part17 §3.2)", () => {
+  // part27 Phase 5 (r458) — the multi-stage walkthrough shape: the
+  // registry lanes ride the select-source stage (opened exactly the
+  // way a user does, the number-prefixed nav button).
+  const renderAtSourceStage = () =>
+    renderAtStage("Select Dataset/Analysis Result");
+
   beforeEach(() => {
     artifactsMocks.list.mockReset();
     artifactsMocks.view.mockReset();
@@ -160,7 +166,7 @@ describe("the Visualization consumption hub's view/delete lanes (part17 §3.2)",
   });
 
   it("renders the registry rows with the View and Delete actions", async () => {
-    render(<VisualizationPage />);
+    await renderAtSourceStage();
     expect(await screen.findByText("solubility-histogram.png")).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "View artifact solubility-histogram.png" }),
@@ -172,7 +178,7 @@ describe("the Visualization consumption hub's view/delete lanes (part17 §3.2)",
 
   it("the View action fetches the full record and renders the metadata panel", async () => {
     artifactsMocks.view.mockResolvedValue(ROWS[0]);
-    render(<VisualizationPage />);
+    await renderAtSourceStage();
     await screen.findByText("solubility-histogram.png");
 
     await userEvent.click(
@@ -194,7 +200,7 @@ describe("the Visualization consumption hub's view/delete lanes (part17 §3.2)",
     artifactsMocks.view.mockRejectedValueOnce(
       new ApiError(404, { detail: "Unknown artifact_id." }),
     );
-    render(<VisualizationPage />);
+    await renderAtSourceStage();
     await screen.findByText("solubility-histogram.png");
 
     await userEvent.click(
@@ -212,7 +218,7 @@ describe("the Visualization consumption hub's view/delete lanes (part17 §3.2)",
   });
 
   it("the Delete action only ARMS the confirmation — no request fires yet", async () => {
-    render(<VisualizationPage />);
+    await renderAtSourceStage();
     await screen.findByText("solubility-histogram.png");
 
     await userEvent.click(
@@ -231,7 +237,7 @@ describe("the Visualization consumption hub's view/delete lanes (part17 §3.2)",
   });
 
   it("Cancel disarms the gate without any request", async () => {
-    render(<VisualizationPage />);
+    await renderAtSourceStage();
     await screen.findByText("solubility-histogram.png");
 
     await userEvent.click(
@@ -248,7 +254,7 @@ describe("the Visualization consumption hub's view/delete lanes (part17 §3.2)",
     artifactsMocks.list.mockResolvedValueOnce(ROWS);
     artifactsMocks.list.mockResolvedValue([]);
     artifactsMocks.delete.mockResolvedValue({ evicted: true, artifact_id: "art-0001" });
-    render(<VisualizationPage />);
+    await renderAtSourceStage();
     await screen.findByText("solubility-histogram.png");
 
     await userEvent.click(
@@ -275,7 +281,7 @@ describe("the Visualization consumption hub's view/delete lanes (part17 §3.2)",
     artifactsMocks.delete.mockRejectedValueOnce(
       new ApiError(404, { detail: "Unknown artifact_id." }),
     );
-    render(<VisualizationPage />);
+    await renderAtSourceStage();
     await screen.findByText("solubility-histogram.png");
 
     await userEvent.click(
@@ -296,7 +302,7 @@ describe("the Visualization consumption hub's view/delete lanes (part17 §3.2)",
     artifactsMocks.delete.mockRejectedValueOnce(
       new ApiError(500, { detail: "vault unreadable" }),
     );
-    render(<VisualizationPage />);
+    await renderAtSourceStage();
     await screen.findByText("solubility-histogram.png");
 
     await userEvent.click(

@@ -13,6 +13,17 @@
  * validation) stays with the caller's children — there is no generic
  * mega-component here by design (part26 §4's own rule).
  *
+ * part27 Phase 5 exit gate (r459) — the Overview renders the
+ * workflow's ORIGINAL ~five-line introduction (progressive
+ * beginner→advanced, the honest limitation last) straight from the
+ * definitions registry — the Phase-5 shell chrome list's own member
+ * ("workflow title, original five-line introduction, accessible
+ * section menu, step navigation…"). The registry is the single
+ * source: no page carries a second copy to fork, exactly the
+ * section-menu rule ("the menu is the stage registry verbatim").
+ * r442 wrote the introductions and the search indexed them; this
+ * round is the first time they actually render.
+ *
  * Domain pages migrate one at a time (the pilot-first rule): they
  * declare a stage registry with STABLE stage ids and render their
  * existing cards inside the active stage; parity tests pin the
@@ -28,6 +39,7 @@ import {
   CircleDotDashed,
   ChevronDown,
 } from "lucide-react";
+import { WORKFLOW_DEFINITIONS } from "@/features/workflows/definitions";
 
 /**
  * A stage registry entry — part26 §4's "domain stage registry":
@@ -114,6 +126,15 @@ export function WorkflowShell({
     stages.find((stage) => stage.id === activeStage) ?? null;
   const activeIndex =
     activeStageDef === null ? -1 : stages.indexOf(activeStageDef);
+
+  // r459 — the registry-sourced introduction (the Phase-5 shell chrome
+  // member): looked up defensively so a synthetic workflowId in an
+  // isolated unit context simply renders no introduction, and the ten
+  // real pages render THEIR OWN registry row (the single source — the
+  // same verbatim rule the section menu follows).
+  const registryIntroduction =
+    WORKFLOW_DEFINITIONS.find((def) => (def.id as string) === workflowId)
+      ?.introduction ?? null;
 
   // part27 Phase 5 — the workflow-title section menu (r443). Hover
   // opens it, but hover is NEVER the only interaction: keyboard focus
@@ -249,7 +270,10 @@ export function WorkflowShell({
       </header>
 
       {boundaryNotice ? (
-        <div className="mt-4 flex items-start gap-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] px-4 py-3">
+        <div
+          data-workflow-boundary
+          className="mt-4 flex items-start gap-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] px-4 py-3"
+        >
           <CircleAlert aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-foreground)]" />
           <p className="text-xs leading-relaxed text-[var(--color-muted-foreground)]">
             {boundaryNotice}
@@ -303,6 +327,25 @@ export function WorkflowShell({
 
       {activeStage === "overview" ? (
         <section aria-label="workflow overview" className="mt-6">
+          {/* r459 — the registry's ~five-line introduction, the Phase-5
+              orientation prose: progressive beginner→advanced, the
+              honest limitation last. It rides ABOVE the stage grid so
+              the front door reads what-this-is before the map. */}
+          {registryIntroduction ? (
+            <div
+              data-workflow-introduction
+              className="mb-6 max-w-3xl space-y-2"
+            >
+              {registryIntroduction.map((line) => (
+                <p
+                  key={line}
+                  className="text-sm leading-relaxed text-[var(--color-muted-foreground)]"
+                >
+                  {line}
+                </p>
+              ))}
+            </div>
+          ) : null}
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {stages.map((stage, index) => {
               const status = stageStatus?.[stage.id];

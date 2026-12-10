@@ -147,6 +147,52 @@ describe("WorkflowShell (part26 R02 — the shared shell contract)", () => {
     expect(onStageChange).toHaveBeenCalledWith("import");
   });
 
+  // r459 — the Phase-5 exit-gate catch: the shell's own chrome list
+  // ("workflow title, original five-line introduction, accessible
+  // section menu, step navigation…") names the five-line introduction
+  // as SHELL chrome, but since r442 it existed only in the registry and
+  // the search index — never rendered. The Overview now renders the
+  // registry's introduction (the single source — the same verbatim
+  // rule the section menu follows); this pin holds the rendering.
+  it("the overview renders the registry's ~five-line introduction above the stage grid (r459)", () => {
+    renderShell();
+    const overview = screen.getByRole("region", { name: "workflow overview" });
+    // the fixture's workflowId IS the real "pkpd" — the registry row
+    // renders: the opening line (beginner) and the limitation line.
+    expect(
+      within(overview).getByText(/quantified pharmacology/i),
+    ).toBeInTheDocument();
+    expect(
+      within(overview).getByText(/identification-limited/i),
+    ).toBeInTheDocument();
+    // the introduction block rides ABOVE the stage grid (the front
+    // door reads what-this-is before the map).
+    const introBlock = overview.querySelector("[data-workflow-introduction]");
+    expect(introBlock).not.toBeNull();
+    const firstCard = within(overview).getByText("Import Data");
+    expect(
+      introBlock!.compareDocumentPosition(firstCard) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).not.toBe(0);
+  });
+
+  it("the introduction renders on the Overview only — never on a stage view", () => {
+    renderShell({ activeStage: "run" });
+    expect(
+      screen.queryByText(/quantified pharmacology/i),
+    ).toBeNull();
+  });
+
+  it("a workflowId outside the registry renders no introduction (the graceful absence)", () => {
+    const { container } = renderShell({ workflowId: "synthetic-unit-workflow" });
+    expect(
+      container.querySelector("[data-workflow-introduction]"),
+    ).toBeNull();
+    const overview = screen.getByRole("region", { name: "workflow overview" });
+    // the stage grid still renders — the shell stays functional.
+    expect(within(overview).getByText("Import Data")).toBeInTheDocument();
+  });
+
   it("the active non-overview stage renders the registry heading around the caller's children", () => {
     renderShell({ activeStage: "run" });
     expect(

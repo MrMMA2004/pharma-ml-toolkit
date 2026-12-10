@@ -524,3 +524,144 @@ class TestWorkflowDefinitionCarrier:
                 assert sorted(algorithms) == ["autodock4", "autogrid4", "vina"]
                 return
         raise AssertionError("molecular-docking block not found")
+
+    def test_the_md_stage_ids_match_the_shipped_registry(self) -> None:
+        # r455 — the seventh shell migration. The r442 registry was
+        # already canonical on the labels (the r443 renames — "Run
+        # Selected Analysis" over the page's bare "Execute", "Inspect"
+        # over the page's "Inspect Results"); r455 trues the page INTO
+        # the registry. This Python twin of the vitest parity pin keeps
+        # the source contract honest even when the frontend suite is
+        # not running.
+        src = _defs_source()
+        for block in _definition_blocks(src):
+            if 'id: "molecular-dynamics"' in block:
+                stages = _extract_stage_calls(block)
+                ids = [sid for sid, _ in stages]
+                assert ids == [
+                    "load-topology-trajectory",
+                    "validate",
+                    "select-analysis",
+                    "execute",
+                    "inspect",
+                    "visualize",
+                    "export",
+                ]
+                labels = [label for _, label in stages]
+                assert labels == [
+                    "Load Topology/Trajectory",
+                    "Validate",
+                    "Select Analysis",
+                    "Run Selected Analysis",
+                    "Inspect",
+                    "Visualize",
+                    "Export",
+                ]
+                return
+        raise AssertionError("molecular-dynamics block not found")
+
+    def test_the_datasets_stage_ids_match_the_shipped_registry(self) -> None:
+        # r456 — the eighth shell migration. The r442 draft registry
+        # carried NINE stages with a standalone Feature Selection stage
+        # the shipped page folds into its Clean / Standardize / Select
+        # Columns stage (the r444 BACT fold precedent); r456 trued the
+        # registry to the page's eight-stage rail. This Python twin of
+        # the vitest parity pin keeps the source contract honest even
+        # when the frontend suite is not running.
+        src = _defs_source()
+        for block in _definition_blocks(src):
+            if 'id: "datasets"' in block:
+                stages = _extract_stage_calls(block)
+                ids = [sid for sid, _ in stages]
+                assert ids == [
+                    "import",
+                    "inspect",
+                    "validate",
+                    "clean",
+                    "descriptor-generation",
+                    "split-leakage-audit",
+                    "visualize",
+                    "export",
+                ]
+                labels = [label for _, label in stages]
+                assert labels == [
+                    "Import",
+                    "Inspect",
+                    "Validate",
+                    "Clean / Standardize / Select Columns",
+                    "Descriptor / Fingerprint Generation",
+                    "Split / Leakage Audit",
+                    "Visualize",
+                    "Export",
+                ]
+                return
+        raise AssertionError("datasets block not found")
+
+    def test_the_introduction_stage_ids_match_the_shipped_registry(self) -> None:
+        # r457 — the ninth shell migration. The r442 draft registry
+        # carried a standalone "overview" stage ("What PharmaML Studio
+        # Is") that structurally collides with the shared shell's own
+        # reserved Overview stage; r457 trues the registry to the
+        # shipped rail by the fold (the r456 fold precedent) — the
+        # shell's Overview IS this page's opening orientation, leaving
+        # the four navigable sections. This Python twin of the vitest
+        # parity pin keeps the source contract honest even when the
+        # frontend suite is not running.
+        src = _defs_source()
+        for block in _definition_blocks(src):
+            if 'id: "introduction"' in block:
+                stages = _extract_stage_calls(block)
+                ids = [sid for sid, _ in stages]
+                assert ids == [
+                    "workspaces",
+                    "census",
+                    "design-directions",
+                    "database",
+                ]
+                labels = [label for _, label in stages]
+                assert labels == [
+                    "The Ten Workspaces",
+                    "Live Capability Census",
+                    "Design Directions Evidence",
+                    "The Studio Database",
+                ]
+                return
+        raise AssertionError("introduction block not found")
+
+    def test_the_visualization_stage_ids_match_the_shipped_registry(self) -> None:
+        # r458 — the TENTH and final shell migration. The r442 registry
+        # was already canonical on the seven-stage rail (the r443
+        # renames — "Choose Visualization" over the page's "Select
+        # Visualization", "Variables" over "Configure Variables" — and
+        # the FOLD: the page's old stage-6 Filter/Compare + stage-7
+        # Cross-workflow lanes ride the single registry `compare`
+        # stage, the r444/r456 fold precedent); r458 trues the page
+        # INTO the registry. This Python twin of the vitest parity pin
+        # keeps the source contract honest even when the frontend
+        # suite is not running.
+        src = _defs_source()
+        for block in _definition_blocks(src):
+            if 'id: "visualization"' in block:
+                stages = _extract_stage_calls(block)
+                ids = [sid for sid, _ in stages]
+                assert ids == [
+                    "select-source",
+                    "choose-visualization",
+                    "variables",
+                    "generate",
+                    "inspect",
+                    "compare",
+                    "export",
+                ]
+                labels = [label for _, label in stages]
+                assert labels == [
+                    "Select Dataset/Analysis Result",
+                    "Choose Visualization",
+                    "Variables",
+                    "Generate",
+                    "Inspect",
+                    "Compare",
+                    "Export",
+                ]
+                return
+        raise AssertionError("visualization block not found")

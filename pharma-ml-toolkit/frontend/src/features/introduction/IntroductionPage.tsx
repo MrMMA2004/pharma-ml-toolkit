@@ -20,6 +20,10 @@ import { DesignDirectionsCard } from "@/features/introduction/DesignDirectionsCa
 import { DiagnosticsCard } from "@/components/system/DiagnosticsCard";
 import { JobCenterCard } from "@/components/system/JobCenterCard";
 import { StartupRecoveryNotice } from "@/components/system/StartupRecoveryNotice";
+import {
+  WorkflowShell,
+  type WorkflowStageDef,
+} from "@/components/workflow/WorkflowShell";
 import { WORKSPACES, type WorkspaceId } from "@/app/workspaces";
 import { ApiError } from "@/services/api/client";
 import { artifactsApi } from "@/services/artifacts/client";
@@ -48,6 +52,19 @@ import {
  * `/api/v1/database` status and the persisted job history, and drives
  * the backup/restore routes — before this, "backup and restore built
  * in" was a description with no GUI consumer anywhere in the app.
+ *
+ * (part27 Phase 5, r457 — the ninth per-workspace shell migration)
+ * The page rides the shared WorkflowShell: the page-local INTRO_STAGES
+ * registry carries the four navigable sections (the Ten Workspaces
+ * directory, the live capability census, the design-directions
+ * evidence, the studio database + the system surfaces), while the
+ * shell's own Overview is this page's "What PharmaML Studio Is" — the
+ * registry grid plus the caller-owned overviewExtra (the offline
+ * badge, the lead paragraph, the three architecture cards, the
+ * global demo-data entry point). The r442 draft registry's standalone
+ * "overview" stage folded into the shell's Overview (the r456 fold
+ * precedent: the registry trues to the shipped rail, and every
+ * shell-mounted workspace opens with the shell's own Overview).
  */
 
 /**
@@ -80,163 +97,269 @@ const WORKSPACE_PURPOSE: Record<WorkspaceId, string> = {
     "Bacteriology & antimicrobial resistance: organism taxonomy and isolate registries, AST/MIC with versioned EUCAST/CLSI/FDA breakpoint interpretation, resistance phenotypes with MDR/XDR/PDR coverage, genomics adapters, antibiograms with Wilson 95% CIs, and manifest exports — research analysis, never clinical diagnosis.",
 };
 
-export function IntroductionPage() {
-  // part23 Stage D §6.2 — the Mineral width: max-w-screen-2xl (1536 px)
-  // with fluid padding matching the app shell; the prose lanes below
-  // keep their own readable measure (max-w-3xl).
+/**
+ * part27 Phase 5 (r457) — the page-local stage registry, mirroring
+ * the trued definitions.ts registry verbatim (ids AND labels): the
+ * four navigable sections in the shipped order. The r442 draft
+ * registry carried FIVE stages with a standalone "overview" stage
+ * ("What PharmaML Studio Is") the shell itself now provides (its own
+ * Overview is the first stage of every shell-mounted workspace, this
+ * page's included — the architecture cards and the lead prose ride
+ * the caller-owned overviewExtra under it); the fold follows the r456
+ * fold precedent (the registry trues to the shipped rail).
+ */
+const INTRO_STAGES: readonly WorkflowStageDef[] = [
+  {
+    id: "workspaces",
+    label: "The Ten Workspaces",
+    description:
+      "The fixed left-to-right workspace directory — the data-to-insight order every workflow hangs on.",
+  },
+  {
+    id: "census",
+    label: "Live Capability Census",
+    description:
+      "The live backend capability census — what is integrated, queued, or reference-only, straight from the registry (never a static list).",
+  },
+  {
+    id: "design-directions",
+    label: "Design Directions Evidence",
+    description:
+      "The design-canvas extraction evidence: why Mineral won, the three numbered principles, and the documented alternatives (documentation only — never selectable themes).",
+  },
+  {
+    id: "database",
+    label: "The Studio Database",
+    description:
+      "The studio database section: registered datasets, saved artifacts, and the restore lane — the durable local store.",
+  },
+];
+
+type IntroStageId = "overview" | (typeof INTRO_STAGES)[number]["id"];
+
+/** The global search's exact-section request (part27 Phase 5,
+ *  r443; extended to this workspace at r457): { stageId, nonce }
+ *  or null — the App forwards the routing pair for the
+ *  shell-migrated workflows and the page consumes it once. */
+export interface IntroStageRequest {
+  readonly stageId: string | null;
+  readonly nonce: number;
+}
+
+export interface IntroductionPageProps {
+  /** The pending search request (null when none is pending). */
+  readonly stageRequest?: IntroStageRequest | null;
+  /** Called exactly once per consumed request, so App can clear it. */
+  readonly onStageRequestConsumed?: () => void;
+}
+
+export function IntroductionPage({
+  stageRequest = null,
+  onStageRequestConsumed,
+}: IntroductionPageProps) {
+  // part27 Phase 5 (r457) — the shell stage state: "overview" is the
+  // shell's own first stage (this page's "What PharmaML Studio Is");
+  // the four navigable sections follow in rail order.
+  const [stage, setStage] = useState<IntroStageId>("overview");
+
+  // part27 Phase 5 (r457) — the global subsection search's
+  // exact-section routing: consume the pending request once (the
+  // nonce lets repeated requests to the same stage re-fire), and
+  // only honor stage ids the shipped registry actually contains —
+  // an unknown id degrades to the Overview, never a silent
+  // wrong-section jump.
+  useEffect(() => {
+    if (stageRequest === null) {
+      return;
+    }
+    const requested = stageRequest.stageId;
+    const known =
+      requested !== null && INTRO_STAGES.some((s) => s.id === requested);
+    setStage(known ? (requested as IntroStageId) : "overview");
+    onStageRequestConsumed?.();
+  }, [stageRequest]);
+
   return (
-    <div className="mx-auto max-w-screen-2xl px-4 py-10 sm:px-6 lg:px-8">
-      <div className="max-w-3xl">
-        <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-muted)] px-3 py-1 text-xs font-medium text-[var(--color-muted-foreground)]">
-          <WifiOff aria-hidden className="h-3.5 w-3.5" />
-          Fully offline — your data never leaves this machine
+    <WorkflowShell
+      workflowId="introduction"
+      title="Introduction"
+      purpose="What PharmaML Studio is, the scientific areas it covers, and the offline local-backend architecture."
+      boundaryNotice="Limitation: the scientific engines are research tools, not clinical or regulatory software — every result must be interpreted by a domain scientist before it informs any decision."
+      stages={INTRO_STAGES}
+      activeStage={stage}
+      onStageChange={(id) => setStage(id as IntroStageId)}
+      overviewExtra={
+        <div className="space-y-4">
+          {/* the page's own orientation prose, verbatim from the
+              pre-migration header (the shell owns the h1 + purpose;
+              this statement stays caller-owned) */}
+          <div className="max-w-3xl">
+            <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-muted)] px-3 py-1 text-xs font-medium text-[var(--color-muted-foreground)]">
+              <WifiOff aria-hidden className="h-3.5 w-3.5" />
+              Fully offline — your data never leaves this machine
+            </div>
+            <p className="text-lg leading-relaxed text-[var(--color-muted-foreground)]">
+              An offline desktop workbench for computational pharmacy: QSAR
+              machine learning over molecular descriptors and fingerprints,
+              deep learning, semi-supervised and generative molecular design,
+              docking, PK/PD, molecular-dynamics analysis, and a
+              visualization workspace — over one Python backend, driven
+              through a typed local REST + WebSocket API.
+            </p>
+          </div>
+
+          {/* the three architecture cards — the "What PharmaML Studio
+              Is" orientation, riding the Overview under the registry
+              grid (part11 §10.2's three architecture statements) */}
+          <div className="mt-10 grid gap-4 md:grid-cols-3">
+            <Card>
+              <CardHeader>
+                <FlaskConical aria-hidden className="h-5 w-5 text-[var(--color-primary)]" />
+                <CardTitle className="text-base">The scientific backend stays Python</CardTitle>
+                <CardDescription>
+                  Chemistry, ML, DL, generative, docking, PK/PD, MD analysis
+                  and applicability-domain logic run in the packaged Python
+                  backend — the UI never reimplements science.
+                </CardDescription>
+              </CardHeader>
+            </Card>
+            <Card>
+              <CardHeader>
+                <Workflow aria-hidden className="h-5 w-5 text-[var(--color-primary)]" />
+                <CardTitle className="text-base">Sequential workflows, real jobs</CardTitle>
+                <CardDescription>
+                  Every workspace follows its end-to-end workflow; long
+                  computations run as managed background jobs with live
+                  progress over WebSocket and honest cancellation.
+                </CardDescription>
+              </CardHeader>
+            </Card>
+            <Card>
+              <CardHeader>
+                <HardDrive aria-hidden className="h-5 w-5 text-[var(--color-primary)]" />
+                <CardTitle className="text-base">Local, durable, yours</CardTitle>
+                <CardDescription>
+                  Datasets, models, artifacts and job history persist in a
+                  local SQLite database plus a backend-managed file vault —
+                  with backup and restore built in (the live status, history
+                  and backup controls live in the database card below).
+                </CardDescription>
+              </CardHeader>
+            </Card>
+          </div>
+
+          {/* part16 §8 (Phase 5): the global demonstration entry point —
+              every shipped sample, loadable per its target workflow */}
+          <div className="mt-12">
+            <DemoDataSection
+              heading="Demo data — every workspace"
+            />
+          </div>
         </div>
-        <h1 className="text-4xl font-bold tracking-tight text-[var(--color-foreground)]">
-          PharmaML Studio
-        </h1>
-        <p className="mt-4 text-lg leading-relaxed text-[var(--color-muted-foreground)]">
-          An offline desktop workbench for computational pharmacy: QSAR
-          machine learning over molecular descriptors and fingerprints,
-          deep learning, semi-supervised and generative molecular design,
-          docking, PK/PD, molecular-dynamics analysis, and a
-          visualization workspace — over one Python backend, driven
-          through a typed local REST + WebSocket API.
-        </p>
-      </div>
+      }
+    >
 
-      <div className="mt-10 grid gap-4 md:grid-cols-3">
-        <Card>
-          <CardHeader>
-            <FlaskConical aria-hidden className="h-5 w-5 text-[var(--color-primary)]" />
-            <CardTitle className="text-base">The scientific backend stays Python</CardTitle>
-            <CardDescription>
-              Chemistry, ML, DL, generative, docking, PK/PD, MD analysis
-              and applicability-domain logic run in the packaged Python
-              backend — the UI never reimplements science.
-            </CardDescription>
-          </CardHeader>
-        </Card>
-        <Card>
-          <CardHeader>
-            <Workflow aria-hidden className="h-5 w-5 text-[var(--color-primary)]" />
-            <CardTitle className="text-base">Sequential workflows, real jobs</CardTitle>
-            <CardDescription>
-              Every workspace follows its end-to-end workflow; long
-              computations run as managed background jobs with live
-              progress over WebSocket and honest cancellation.
-            </CardDescription>
-          </CardHeader>
-        </Card>
-        <Card>
-          <CardHeader>
-            <HardDrive aria-hidden className="h-5 w-5 text-[var(--color-primary)]" />
-            <CardTitle className="text-base">Local, durable, yours</CardTitle>
-            <CardDescription>
-              Datasets, models, artifacts and job history persist in a
-              local SQLite database plus a backend-managed file vault —
-              with backup and restore built in (the live status, history
-              and backup controls live in the database card below).
-            </CardDescription>
-          </CardHeader>
-        </Card>
-      </div>
-
-      <div className="mt-12">
-        <h2 className="text-xl font-semibold text-[var(--color-foreground)]">
-          The ten workspaces
-        </h2>
-        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[var(--color-muted-foreground)]">
-          Navigation runs left-to-right in a fixed order — the workflow
-          from data to insight. Each workspace exposes its complete
-          backend configuration; work continues in later campaign rows.
-        </p>
-        {/* part23 Stage D §6.2 — the directory grid: 1 column at
-            phone widths, 2 at ≥768 px, 3 at ≥1280 px, separated by 1 px
-            rules (the gap-px + border-colored container) so the nine
-            compact rows stay a directory, never large duplicate cards.
-            §6.4 — each entry carries its one-line scientific purpose
-            under the lane-sequence summary. */}
-        <ol className="mt-6 grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-[var(--color-border)] bg-[var(--color-border)] md:grid-cols-2 xl:grid-cols-3">
-          {WORKSPACES.map((workspace, index) => (
-            <li key={workspace.id} className="bg-[var(--color-card)] px-5 py-4">
-              <div className="flex gap-3">
-                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[var(--color-muted)] text-xs font-semibold text-[var(--color-muted-foreground)]">
-                  {index + 1}
-                </span>
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-medium text-[var(--color-foreground)]">
-                      {workspace.label}
-                    </span>
-                    {workspace.state === "shell" ? (
-                      <span className="rounded-full bg-[var(--color-muted)] px-2 py-0.5 text-[11px] font-medium text-[var(--color-muted-foreground)]">
-                        workflow row queued
+      {stage === "workspaces" && (
+        <>
+          <h2 className="text-xl font-semibold text-[var(--color-foreground)]">
+            The ten workspaces
+          </h2>
+          <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[var(--color-muted-foreground)]">
+            Navigation runs left-to-right in a fixed order — the workflow
+            from data to insight. Each workspace exposes its complete
+            backend configuration; work continues in later campaign rows.
+          </p>
+          {/* part23 Stage D §6.2 — the directory grid: 1 column at
+              phone widths, 2 at ≥768 px, 3 at ≥1280 px, separated by 1 px
+              rules (the gap-px + border-colored container) so the ten
+              compact rows stay a directory, never large duplicate cards.
+              §6.4 — each entry carries its one-line scientific purpose
+              under the lane-sequence summary. */}
+          <ol className="mt-6 grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-[var(--color-border)] bg-[var(--color-border)] md:grid-cols-2 xl:grid-cols-3">
+            {WORKSPACES.map((workspace, index) => (
+              <li key={workspace.id} className="bg-[var(--color-card)] px-5 py-4">
+                <div className="flex gap-3">
+                  <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[var(--color-muted)] text-xs font-semibold text-[var(--color-muted-foreground)]">
+                    {index + 1}
+                  </span>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-medium text-[var(--color-foreground)]">
+                        {workspace.label}
                       </span>
-                    ) : null}
+                      {workspace.state === "shell" ? (
+                        <span className="rounded-full bg-[var(--color-muted)] px-2 py-0.5 text-[11px] font-medium text-[var(--color-muted-foreground)]">
+                          workflow row queued
+                        </span>
+                      ) : null}
+                    </div>
+                    <p className="mt-1 text-sm leading-relaxed text-[var(--color-muted-foreground)]">
+                      {workspace.summary}
+                    </p>
+                    <p className="mt-1 text-xs leading-relaxed text-[var(--color-muted-foreground)]">
+                      {WORKSPACE_PURPOSE[workspace.id]}
+                    </p>
                   </div>
-                  <p className="mt-1 text-sm leading-relaxed text-[var(--color-muted-foreground)]">
-                    {workspace.summary}
-                  </p>
-                  <p className="mt-1 text-xs leading-relaxed text-[var(--color-muted-foreground)]">
-                    {WORKSPACE_PURPOSE[workspace.id]}
-                  </p>
                 </div>
-              </div>
-            </li>
-          ))}
-        </ol>
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
 
-        {/* INT-1 (the roadmap's row 25): the live capability census —
-            what `GET /api/v1/capabilities` actually ships, read from the
-            registry (read-only, no second registry), so the curated
-            directory above and the backend's own count can be compared
-            honestly — the not-integrated rows name their tests and
-            optional deps instead of the page claiming them */}
-        <div className="mt-4">
+      {stage === "census" && (
+        <>
+          {/* INT-1 (the roadmap's row 25): the live capability census —
+              what `GET /api/v1/capabilities` actually ships, read from the
+              registry (read-only, no second registry), so the curated
+              directory in the Ten Workspaces stage and the backend's own
+              count can be compared honestly — the not-integrated rows name
+              their tests and optional deps instead of the page claiming
+              them */}
           <CapabilityCensusCard />
-        </div>
-      </div>
+        </>
+      )}
 
-      {/* part16 §8 (Phase 5): the global demonstration entry point —
-          every shipped sample, loadable per its target workflow */}
-      <div className="mt-12">
-        <DemoDataSection
-          heading="Demo data — every workspace"
-        />
-      </div>
+      {stage === "design-directions" && (
+        <>
+          {/* part26 R07 — the design-directions evidence card: the canvas's
+              three documented variants (Mineral selected; Spectral and
+              Catalyst as documentation), the rationale, and the extracted
+              data palettes + status roles + plot contract. */}
+          <DesignDirectionsCard />
+        </>
+      )}
 
-      <StudioDatabaseSection />
-      {/* part26 R07 — the design-directions evidence card: the canvas's
-          three documented variants (Mineral selected; Spectral and
-          Catalyst as documentation), the rationale, and the extracted
-          data palettes + status roles + plot contract. */}
-      <DesignDirectionsCard />
+      {stage === "database" && (
+        <>
+          <StudioDatabaseSection />
+          {/* part17 §3.2 (the G1 lane): the durable user-preference
+              manager — the /database/preferences quartet's first consumer
+              (the backend surface that had no client lane at all) */}
+          <DatabasePreferences />
 
-      {/* part17 §3.2 (the G1 lane): the durable user-preference
-          manager — the /database/preferences quartet's first consumer
-          (the backend surface that had no client lane at all) */}
-      <DatabasePreferences />
+          {/* part17 §3.2 (the G1 lane): the global Job Center — the live
+              cross-workspace session ledger over GET /api/v1/jobs with the
+              authoritative result + cancellation routes (the JobRunCard
+              per-workflow lane was never this surface) */}
+          <JobCenterCard />
 
-      {/* part17 §3.2 (the G1 lane): the global Job Center — the live
-          cross-workspace session ledger over GET /api/v1/jobs with the
-          authoritative result + cancellation routes (the JobRunCard
-          per-workflow lane was never this surface) */}
-      <JobCenterCard />
+          {/* part25 Phase 8/9 + the r426 connect-up: the audit-trail
+              browser — the append-only ledger's own read lane (GET
+              /api/v1/audit), filterable by subject and event type,
+              newest first, bounded; read-only by construction */}
+          <AuditTrailCard />
 
-      {/* part25 Phase 8/9 + the r426 connect-up: the audit-trail
-          browser — the append-only ledger's own read lane (GET
-          /api/v1/audit), filterable by subject and event type,
-          newest first, bounded; read-only by construction */}
-      <AuditTrailCard />
-
-      {/* part16 §15.5 (Phase 12): the diagnostics/recovery surface —
-          dependency + scientific-tool availability, storage health,
-          crash diagnostics, logs, recoverable job state, and the safe
-          cache cleanup, beside the database/backup half it completes */}
-      <div className="mt-12">
-        <DiagnosticsCard />
-      </div>
-    </div>
+          {/* part16 §15.5 (Phase 12): the diagnostics/recovery surface —
+              dependency + scientific-tool availability, storage health,
+              crash diagnostics, logs, recoverable job state, and the safe
+              cache cleanup, beside the database/backup half it completes */}
+          <div className="mt-12">
+            <DiagnosticsCard />
+          </div>
+        </>
+      )}
+    </WorkflowShell>
   );
 }
 

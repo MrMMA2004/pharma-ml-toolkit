@@ -1,15 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  ArrowDownToLine,
-  Atom,
-  ClipboardCheck,
-  ClipboardList,
-  LineChart,
-  Play,
-  ShieldCheck,
-} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DemoDataSection } from "@/components/demo/DemoDataSection";
+import {
+  WorkflowShell,
+  type WorkflowStageDef,
+} from "@/components/workflow/WorkflowShell";
 import {
   Card,
   CardContent,
@@ -328,35 +323,6 @@ function JobRunCard({
       ) : null}
       {relayError !== null ? <ErrorBanner message={relayError} /> : null}
     </div>
-  );
-}
-
-/** A numbered workflow stage header (§11.7's fixed order). */
-function StageHeader({
-  index,
-  title,
-  hint,
-  icon,
-  children,
-}: {
-  index: number;
-  title: string;
-  hint: string;
-  icon?: React.ReactNode;
-  children: React.ReactNode;
-}) {
-  return (
-    <section className="mt-8">
-      <div className="flex items-center gap-2">
-        <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[var(--color-muted)] text-xs font-semibold text-[var(--color-muted-foreground)]">
-          {index}
-        </span>
-        <h2 className="text-lg font-semibold text-[var(--color-foreground)]">{title}</h2>
-        {icon ?? null}
-        <span className="text-xs text-[var(--color-muted-foreground)]">{hint}</span>
-      </div>
-      <div className="mt-3">{children}</div>
-    </section>
   );
 }
 
@@ -1370,7 +1336,100 @@ function ArtifactRow({
   );
 }
 
-export function MDPage() {
+/** part27 Phase 5 (r455) — the Molecular Dynamics Analysis page's
+ *  stage registry, mirroring the definitions.ts block verbatim: the
+ *  seven §11.7 stages in the shipped order. The registry is the
+ *  Phase-5 canonical the page trues INTO (the r442 note): the page's
+ *  own "Execute"/"Inspect Results" headings follow the r443-renamed
+ *  registry labels "Run Selected Analysis"/"Inspect" at this
+ *  migration, the stage ids never renamed. */
+const MD_STAGES: readonly WorkflowStageDef[] = [
+  {
+    id: "load-topology-trajectory",
+    label: "Load Topology/Trajectory",
+    description:
+      "Bring the simulation's topology and trajectory pair in.",
+  },
+  {
+    id: "validate",
+    label: "Validate",
+    description:
+      "Check the topology/trajectory consistency before analysis.",
+  },
+  {
+    id: "select-analysis",
+    label: "Select Analysis",
+    description:
+      "Pick the documented trajectory analyses — RMSD/RMSF, geometry, the trajectory metrics.",
+  },
+  {
+    id: "execute",
+    label: "Run Selected Analysis",
+    description:
+      "Run the analysis as a real job with cancellation.",
+  },
+  {
+    id: "inspect",
+    label: "Inspect",
+    description:
+      "Read the analysis outputs — the numbers behind the trajectory's story.",
+  },
+  {
+    id: "visualize",
+    label: "Visualize",
+    description:
+      "The trajectory's own plots — the workflow-owned view of the analysis.",
+  },
+  {
+    id: "export",
+    label: "Export",
+    description:
+      "Write the analysis tables and figures to portable formats.",
+  },
+];
+
+type MdStageId = "overview" | (typeof MD_STAGES)[number]["id"];
+
+/** The global search's exact-section request (part27 Phase 5,
+ *  r443; extended to this workspace at r455): { stageId, nonce }
+ *  or null — the App forwards the routing pair for the
+ *  shell-migrated workflows and the page consumes it once. */
+export interface MdStageRequest {
+  readonly stageId: string | null;
+  readonly nonce: number;
+}
+
+export interface MDPageProps {
+  /** The pending search request (null when none is pending). */
+  readonly stageRequest?: MdStageRequest | null;
+  /** Called exactly once per consumed request, so App can clear it. */
+  readonly onStageRequestConsumed?: () => void;
+}
+
+export function MDPage({  stageRequest = null,
+  onStageRequestConsumed,
+}: MDPageProps) {
+  // part27 Phase 5 (r455) — the shell stage state: "overview" is the
+  // shell's own first stage; the seven §11.7 lanes follow in rail order.
+  const [stage, setStage] = useState<MdStageId>("overview");
+
+  // part27 Phase 5 (r455) — the global subsection search's
+  // exact-section routing: consume the pending request once (the
+  // nonce lets repeated requests to the same stage re-fire), and
+  // only honor stage ids the shipped registry actually contains —
+  // an unknown id degrades to the Overview, never a silent
+  // wrong-section jump.
+  useEffect(() => {
+    if (stageRequest === null) {
+      return;
+    }
+    const requested = stageRequest.stageId;
+    const known =
+      requested !== null && MD_STAGES.some((s) => s.id === requested);
+    setStage(known ? (requested as MdStageId) : "overview");
+    onStageRequestConsumed?.();
+  }, [stageRequest]);
+
   // stage 1: the trajectory source lanes (MD-5 adds the real-file lane:
   // the OPTIONAL MDAnalysis wheel decodes the upload server-side and
   // registers the parsed trajectory in the session store)
@@ -2444,38 +2503,41 @@ export function MDPage() {
   );
 
   return (
-    <div className="mx-auto max-w-screen-2xl px-4 pb-16 sm:px-6 lg:px-8">
-      {/* §6.2 — the page lane spans to the wide canvas cap (1536px)
-          with the app shell's own fluid padding (px-4 → sm:px-6 →
-          lg:px-8); the inner analysis/result lanes keep their own
-          responsive grids (md:grid-cols-2 and friends) unchanged. */}
-      <header className="pt-8">
-        <h1 className="text-2xl font-semibold text-[var(--color-foreground)]">
-          Molecular Dynamics Analysis
-        </h1>
-        <p className="mt-1 text-sm text-[var(--color-muted-foreground)]">
-          Load Topology/Trajectory → Validate → Select Analysis → Execute →
-          Inspect Results → Visualize → Export — trajectory ANALYSIS over the
-          REAL MD backend: RMSD/RMSF/Rg, native contacts, PCA, `.xvg` series
-          and ANM fluctuations. This workspace analyzes trajectories; it does
-          not run simulations — no MD engine is bundled or launched.
-        </p>
-      </header>
-
-      <div className="mt-6">
-        {/* part16 §8 (Phase 5): the workspace's demo-data entry point
-            (the lysozyme receptor structure + the ligand files the
-            analysis lanes inspect; content copies to the paste lanes) */}
-        <DemoDataSection workflow="molecular-dynamics" />
-      </div>
+    <WorkflowShell
+      workflowId="molecular-dynamics"
+      title="Molecular Dynamics Analysis"
+      purpose="Load Topology/Trajectory → Validate → Select Analysis → Run Selected Analysis → Inspect → Visualize → Export. Trajectory analysis, distinct from simulation."
+      boundaryNotice="Every analysis inherits the source simulation's force field and sampling — an analysis cannot rescue a trajectory that never sampled the state you care about: validate the topology/trajectory pair first, and never treat these outputs as clinical or regulatory evidence."
+      stages={MD_STAGES}
+      activeStage={stage}
+      onStageChange={(id) => setStage(id as MdStageId)}
+      overviewExtra={
+        <div className="space-y-4">
+          {/* part16 §8 (Phase 5): the workspace's demo-data entry point
+              (the lysozyme receptor structure + the ligand files the
+              analysis lanes inspect; content copies to the paste lanes) */}
+          <DemoDataSection workflow="molecular-dynamics" />
+          {/* the §11.7 orientation lane — the page's own honesty
+              statement, its arrow chain trued to the registry labels at
+              the r455 migration (the shell owns the h1 + purpose; this
+              statement stays caller-owned) */}
+          <div className="max-w-3xl">
+            <p className="mt-1 text-sm leading-relaxed text-[var(--color-muted-foreground)]">
+              Load Topology/Trajectory → Validate → Select Analysis → Run
+              Selected Analysis → Inspect → Visualize → Export — trajectory
+              ANALYSIS over the REAL MD backend: RMSD/RMSF/Rg, native
+              contacts, PCA, `.xvg` series and ANM fluctuations. This
+              workspace analyzes trajectories; it does not run simulations —
+              no MD engine is bundled or launched.
+            </p>
+          </div>
+        </div>
+      }
+    >
 
       {/* stage 1: Load Topology/Trajectory */}
-      <StageHeader
-        index={1}
-        title="Load Topology/Trajectory"
-        hint="the seeded demo trajectory, an inline coordinate stack, a real trajectory file (MD-5), or pasted GROMACS .xvg text"
-        icon={<Atom className="h-4 w-4 text-[var(--color-muted-foreground)]" />}
-      >
+      {stage === "load-topology-trajectory" && (
+        <>
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Trajectory source</CardTitle>
@@ -2712,15 +2774,12 @@ export function MDPage() {
             ) : null}
           </CardContent>
         </Card>
-      </StageHeader>
+        </>
+      )}
 
       {/* stage 2: Validate */}
-      <StageHeader
-        index={2}
-        title="Validate"
-        hint="the pre-flight mirrors the route's own bounds; the backend stays the authority"
-        icon={<ShieldCheck className="h-4 w-4 text-[var(--color-muted-foreground)]" />}
-      >
+      {stage === "validate" && (
+        <>
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Shape &amp; bounds</CardTitle>
@@ -2779,15 +2838,12 @@ export function MDPage() {
             </CardContent>
           </Card>
         )}
-      </StageHeader>
+        </>
+      )}
 
       {/* stage 3: Select Analysis */}
-      <StageHeader
-        index={3}
-        title="Select Analysis"
-        hint="the backend's own GET /api/v1/md/catalog inventory (no client-side guess)"
-        icon={<ClipboardList className="h-4 w-4 text-[var(--color-muted-foreground)]" />}
-      >
+      {stage === "select-analysis" && (
+        <>
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Analysis catalog</CardTitle>
@@ -3372,15 +3428,12 @@ export function MDPage() {
             </CardContent>
           </Card>
         ) : null}
-      </StageHeader>
+        </>
+      )}
 
       {/* stage 4: Execute */}
-      <StageHeader
-        index={4}
-        title="Execute"
-        hint="run the selected analysis over the REAL backend"
-        icon={<Play className="h-4 w-4 text-[var(--color-muted-foreground)]" />}
-      >
+      {stage === "execute" && (
+        <>
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Run the analysis</CardTitle>
@@ -3435,15 +3488,12 @@ export function MDPage() {
             ) : null}
           </CardContent>
         </Card>
-      </StageHeader>
+        </>
+      )}
 
       {/* stage 5: Inspect Results */}
-      <StageHeader
-        index={5}
-        title="Inspect Results"
-        hint="the metric bundle the backend actually computed"
-        icon={<ClipboardCheck className="h-4 w-4 text-[var(--color-muted-foreground)]" />}
-      >
+      {stage === "inspect" && (
+        <>
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Analysis results</CardTitle>
@@ -4080,15 +4130,12 @@ export function MDPage() {
             ) : null}
           </CardContent>
         </Card>
-      </StageHeader>
+        </>
+      )}
 
       {/* stage 6: Visualize */}
-      <StageHeader
-        index={6}
-        title="Visualize"
-        hint="inline curves from the points that arrived + REAL figure artifacts"
-        icon={<LineChart className="h-4 w-4 text-[var(--color-muted-foreground)]" />}
-      >
+      {stage === "visualize" && (
+        <>
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Curves &amp; figures</CardTitle>
@@ -4198,15 +4245,12 @@ export function MDPage() {
             ) : null}
           </CardContent>
         </Card>
-      </StageHeader>
+        </>
+      )}
 
       {/* stage 7: Export */}
-      <StageHeader
-        index={7}
-        title="Export"
-        hint="the rows the backend computed, through the rows-based table lane"
-        icon={<ArrowDownToLine className="h-4 w-4 text-[var(--color-muted-foreground)]" />}
-      >
+      {stage === "export" && (
+        <>
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Table export</CardTitle>
@@ -4286,11 +4330,12 @@ export function MDPage() {
             )}
           </CardContent>
         </Card>
-      </StageHeader>
       {/* part25 Phase 8 — the workflow's own artifacts under the
           workflow (the ownership rule: this card, not the generic
           Visualization, owns the md-tagged outputs) */}
       <WorkflowArtifactsCard workflow="md" title="Molecular-dynamics workflow artifacts" />
-    </div>
+        </>
+      )}
+    </WorkflowShell>
   );
 }

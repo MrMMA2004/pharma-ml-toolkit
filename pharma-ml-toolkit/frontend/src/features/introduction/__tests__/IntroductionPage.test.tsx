@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { IntroductionPage } from "@/features/introduction/IntroductionPage";
+import { renderAtStage } from "./introStageNav";
 import { ApiError } from "@/services/api/client";
 import type { ArtifactView } from "@/services/artifacts/client";
 
@@ -12,18 +13,26 @@ import type { ArtifactView } from "@/services/artifacts/client";
  *
  *   §6.2 the width     — the main container is max-w-screen-2xl with
  *                        the fluid padding (px-4 sm:px-6 lg:px-8),
- *                        and the nine-workspace directory renders as
+ *                        and the ten-workspace directory renders as
  *                        a responsive 1/2/3-column grid of compact
  *                        rows (never large duplicate cards — the
  *                        part11 §10.2 constraint), while the prose
  *                        lanes keep their readable max-w-3xl measure;
- *   §6.4 the directory — each of the nine workspaces carries its
+ *   §6.4 the directory — each of the ten workspaces carries its
  *                        one-line scientific purpose under the
  *                        lane-sequence summary;
  *   §6.1 the surfaces  — the studio database card keeps its honest
  *                        loading/error states, and a failed restore
  *                        keeps the typed artifact id (inputs are
  *                        preserved on failure, never silently reset).
+ *
+ * part27 Phase 5 (r457) — the page rides the shared WorkflowShell, so
+ * only ONE section renders at a time: the directory lives behind its
+ * "The Ten Workspaces" stage gate and the database card behind "The
+ * Studio Database" — every lane below first opens the stage exactly
+ * the way a user does (the introStageNav helper's number-prefixed
+ * nav button; the r448 "select the registry row first then walk to
+ * the annex" pattern, the honest user path post-migration).
  *
  * The heavy sibling cards (census, demo data, preferences, job
  * center, diagnostics) are stubbed at the module boundary — this file
@@ -51,6 +60,9 @@ vi.mock("@/components/system/JobCenterCard", () => ({
 // the page's own error-banner lanes unambiguous)
 vi.mock("@/components/system/AuditTrailCard", () => ({
   AuditTrailCard: () => <section aria-label="audit trail stub" />,
+}));
+vi.mock("@/features/introduction/DesignDirectionsCard", () => ({
+  DesignDirectionsCard: () => <section aria-label="design directions stub" />,
 }));
 
 const databaseMocks = vi.hoisted(() => ({
@@ -135,7 +147,11 @@ describe("part23 Stage D — the Introduction page's width, directory and live s
   });
 
   // §6.2 — the Mineral width and the responsive directory
-  it("the main container is max-w-screen-2xl with the fluid padding", async () => {
+  it("the main container is max-w-screen-2xl with the fluid padding", () => {
+    // r457 — the shell mount: the WorkflowShell owns the container
+    // (the same max-w-screen-2xl + fluid padding the page carried
+    // pre-migration), and the Overview's prose lane keeps its
+    // readable measure in the caller-owned overviewExtra
     const { container } = render(<IntroductionPage />);
     expect(container.firstChild).toHaveClass(
       "mx-auto",
@@ -146,11 +162,10 @@ describe("part23 Stage D — the Introduction page's width, directory and live s
     expect(container.firstChild).not.toHaveClass("max-w-7xl");
     // the prose lane keeps its readable measure
     expect(container.querySelector(".max-w-3xl")).not.toBeNull();
-    await screen.findByText(/Durable — pharmaml\.sqlite3/);
   });
 
   it("the workspace directory is a responsive 1/2/3-column grid of ten entries", async () => {
-    const { container } = render(<IntroductionPage />);
+    const { container } = await renderAtStage("The Ten Workspaces");
     const directory = container.querySelector("ol");
     expect(directory).not.toBeNull();
     expect(directory).toHaveClass(
@@ -167,13 +182,12 @@ describe("part23 Stage D — the Introduction page's width, directory and live s
       directory?.textContent?.includes("Molecular Dynamics Analysis"),
     ).toBe(true);
     expect(directory?.textContent?.includes("Bacteriology & AMR")).toBe(true);
-    await screen.findByText(/Durable — pharmaml\.sqlite3/);
   });
 
   // §6.4 — the one-line scientific purposes
   it("each workspace entry carries its one-line scientific purpose", async () => {
-    render(<IntroductionPage />);
-    // spot checks across the nine lanes (each lane's own line)
+    await renderAtStage("The Ten Workspaces");
+    // spot checks across the ten lanes (each lane's own line)
     expect(await screen.findByText(/Classical QSAR/)).toBeInTheDocument();
     expect(screen.getByText(/Neural-network QSAR/)).toBeInTheDocument();
     expect(screen.getByText(/De novo molecular design/)).toBeInTheDocument();
@@ -187,7 +201,7 @@ describe("part23 Stage D — the Introduction page's width, directory and live s
 
   // §6.1 — the studio database card's honest states
   it("the database card surfaces the durable status and its table counts", async () => {
-    render(<IntroductionPage />);
+    await renderAtStage("The Studio Database");
     expect(
       await screen.findByText(/Durable — pharmaml\.sqlite3 in \/app\/pharmaml\/data/),
     ).toBeInTheDocument();
@@ -199,7 +213,7 @@ describe("part23 Stage D — the Introduction page's width, directory and live s
     databaseMocks.status.mockRejectedValueOnce(
       new ApiError(503, { detail: "database lane unavailable" }),
     );
-    render(<IntroductionPage />);
+    await renderAtStage("The Studio Database");
     const banner = await screen.findByRole("alert");
     expect(banner.textContent).toContain("database lane unavailable");
   });
@@ -208,7 +222,7 @@ describe("part23 Stage D — the Introduction page's width, directory and live s
     databaseMocks.restore.mockRejectedValueOnce(
       new ApiError(409, { detail: "backup artifact not restorable" }),
     );
-    render(<IntroductionPage />);
+    await renderAtStage("The Studio Database");
     await screen.findByText(/Durable — pharmaml\.sqlite3/);
 
     const field = screen.getByLabelText("Artifact id to restore");
@@ -233,7 +247,7 @@ describe("part23 Stage D — the Introduction page's width, directory and live s
 
   it("a successful backup registers the artifact and prefills the restore id", async () => {
     databaseMocks.backup.mockResolvedValueOnce({ artifact: BACKUP_ARTIFACT });
-    render(<IntroductionPage />);
+    await renderAtStage("The Studio Database");
     await screen.findByText(/Durable — pharmaml\.sqlite3/);
 
     await userEvent.click(screen.getByRole("button", { name: "Create backup" }));

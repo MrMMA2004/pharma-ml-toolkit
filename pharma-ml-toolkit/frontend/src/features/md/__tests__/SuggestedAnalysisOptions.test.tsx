@@ -1,8 +1,8 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { MDPage } from "@/features/md/MDPage";
+import { gotoStage, renderAtStage } from "./mdStageNav";
 
 /**
  * part23 Stage D §6.3 — the MD analysis options wired through the
@@ -132,9 +132,10 @@ async function loadInlineStack() {
 describe("the §6.3 suggested-value analysis options (MD)", () => {
   it("the PCA component count: label, explanation, mirrored range, and a suggestion drives the request", async () => {
     mdMocks.pca.mockResolvedValue(structuredClone(PCA_ANSWER));
-    render(<MDPage />);
+    await renderAtStage("Load Topology/Trajectory");
 
     await loadInlineStack();
+    await gotoStage("Select Analysis");
     await userEvent.click(
       screen.getByRole("button", { name: /Standalone trajectory PCA/ }),
     );
@@ -169,6 +170,7 @@ describe("the §6.3 suggested-value analysis options (MD)", () => {
       within(listbox).getByRole("option", { name: "3" }),
     );
     expect(screen.queryByRole("listbox")).toBeNull();
+    await gotoStage("Run Selected Analysis");
     await userEvent.click(
       screen.getByRole("button", { name: /Execute analysis/ }),
     );
@@ -182,7 +184,7 @@ describe("the §6.3 suggested-value analysis options (MD)", () => {
   });
 
   it("the H-bond distance cutoff: engine default pre-filled, unit chip, and the mirrored exclusive-bound maximum", async () => {
-    render(<MDPage />);
+    await renderAtStage("Select Analysis");
 
     // the field pre-fills at the engine's own default (the (?!:) anchor
     // keeps the field's own label, not its chevron's aria-label)

@@ -1,8 +1,8 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { VisualizationPage } from "@/features/visualization/VisualizationPage";
+import { renderAtStage, gotoStage } from "./vizStageNav";
 import type { ArtifactView } from "@/services/artifacts/client";
 
 /**
@@ -213,8 +213,15 @@ const INTERACTIVE_RESULT = {
 
 async function setup() {
   const user = userEvent.setup();
-  render(<VisualizationPage />);
-  await screen.findByRole("button", { name: /Load & validate/ });
+  // part27 Phase 5 (r458) — the walkthrough opens at the Choose
+  // Visualization stage (the family chips + the catalog live there);
+  // the source chips + traces/layout fields ride the Variables stage,
+  // the Generate button the Generate stage, and the result the
+  // Inspect stage — each drive walks the rail exactly as a user does.
+  await renderAtStage("Choose Visualization");
+  await screen.findByRole("button", {
+    name: /Interactive figure \(traces \/ express/,
+  });
   return user;
 }
 
@@ -224,6 +231,15 @@ async function openInteractiveFamily(user: ReturnType<typeof userEvent.setup>) {
       name: /Interactive figure \(traces \/ express/,
     }),
   );
+}
+
+/** The family chip click (stage 2) + the walk onto the Variables stage
+ *  where the family's own configuration lanes render. */
+async function openInteractiveVariables(
+  user: ReturnType<typeof userEvent.setup>,
+) {
+  await openInteractiveFamily(user);
+  await gotoStage("Variables");
 }
 
 describe("the VIZ-5 interactive figure lane", () => {
@@ -251,7 +267,7 @@ describe("the VIZ-5 interactive figure lane", () => {
 
   it("the family chip opens the two source chips and the traces textarea", async () => {
     const user = await setup();
-    await openInteractiveFamily(user);
+    await openInteractiveVariables(user);
     expect(
       screen.getByRole("button", { name: /pasted traces/ }),
     ).toBeInTheDocument();
@@ -267,9 +283,10 @@ describe("the VIZ-5 interactive figure lane", () => {
 
   it("the traces generate rides the parsed sample + the layout fields", async () => {
     const user = await setup();
-    await openInteractiveFamily(user);
+    await openInteractiveVariables(user);
     await user.clear(screen.getByLabelText(/layout title/));
     await user.type(screen.getByLabelText(/layout title/), "My study");
+    await gotoStage("Generate");
     await user.click(screen.getByRole("button", { name: "Generate" }));
     await waitFor(() => expect(vizMocks.interactive).toHaveBeenCalledTimes(1));
     const payload = vizMocks.interactive.mock.calls[0]?.[0];
@@ -285,8 +302,12 @@ describe("the VIZ-5 interactive figure lane", () => {
 
   it("the result renders the preview + the determinism line + the artifact", async () => {
     const user = await setup();
-    await openInteractiveFamily(user);
+    await openInteractiveVariables(user);
+    await gotoStage("Generate");
     await user.click(screen.getByRole("button", { name: "Generate" }));
+    // the result renders on the Inspect stage (the walk follows the
+    // user's own reading order)
+    await gotoStage("Inspect");
     expect(
       await screen.findByText(
         /interactive figure — 2 trace\(s\) · bar, scatter · traces lane/,
@@ -309,7 +330,7 @@ describe("the VIZ-5 interactive figure lane", () => {
 
   it("the express source chip swaps in the dataset picker + kind chips", async () => {
     const user = await setup();
-    await openInteractiveFamily(user);
+    await openInteractiveVariables(user);
     await user.click(
       screen.getByRole("button", { name: /express over a registered dataset/ }),
     );
@@ -322,6 +343,7 @@ describe("the VIZ-5 interactive figure lane", () => {
     await user.selectOptions(select, "ds-test-0001");
     await user.type(screen.getByLabelText(/x column/), "MW");
     await user.type(screen.getByLabelText(/y column/), "logP");
+    await gotoStage("Generate");
     await user.click(screen.getByRole("button", { name: "Generate" }));
     await waitFor(() => expect(vizMocks.interactive).toHaveBeenCalledTimes(1));
     const payload = vizMocks.interactive.mock.calls[0]?.[0];
@@ -334,11 +356,12 @@ describe("the VIZ-5 interactive figure lane", () => {
 
   it("invalid JSON is the page's own labeled error, never a request", async () => {
     const user = await setup();
-    await openInteractiveFamily(user);
+    await openInteractiveVariables(user);
     await user.clear(screen.getByLabelText(/traces \(a JSON array/));
     // user-event parses `{` as a keyboard descriptor — doubling it
     // types the literal brace
     await user.type(screen.getByLabelText(/traces \(a JSON array/), "{{oops");
+    await gotoStage("Generate");
     await user.click(screen.getByRole("button", { name: "Generate" }));
     expect(
       await screen.findByText(/the traces lane is not valid JSON/),
@@ -348,11 +371,12 @@ describe("the VIZ-5 interactive figure lane", () => {
 
   it("the express lane without a dataset is the pre-flight's own error", async () => {
     const user = await setup();
-    await openInteractiveFamily(user);
+    await openInteractiveVariables(user);
     await user.click(
       screen.getByRole("button", { name: /express over a registered dataset/ }),
     );
     await user.type(screen.getByLabelText(/x column/), "MW");
+    await gotoStage("Generate");
     await user.click(screen.getByRole("button", { name: "Generate" }));
     expect(
       await screen.findByText(/interactive: pick a registered dataset first/),
