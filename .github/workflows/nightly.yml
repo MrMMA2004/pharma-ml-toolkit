@@ -68,7 +68,9 @@ jobs:
           # with --no-deps beside its pinned companions.
           python -m pip install --no-deps shap==0.54.1
           python -m pip install --no-deps -e .
-          python -m pip install pytest==9.0.2
+          # pytest-cov is not in the installer set, and the shard run
+          # passes --cov; without it pytest exits in seconds.
+          python -m pip install pytest==9.0.2 pytest-cov==7.0.0
 
       - name: Collect the core suite
         run: |
