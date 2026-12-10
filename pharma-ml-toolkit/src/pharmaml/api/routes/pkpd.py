@@ -207,7 +207,7 @@ class PopulationRequest(BaseModel):
 
 
 @router.get("/catalog")
-def catalog(request: Request) -> dict:
+def pkpd_catalog(request: Request) -> dict:
     return {
         "groups": [
             {"group": "nca", "routes": ["/nca", "/steady-state"],

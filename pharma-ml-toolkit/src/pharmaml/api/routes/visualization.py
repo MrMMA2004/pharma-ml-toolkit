@@ -263,7 +263,7 @@ class ReportRequest(BaseModel):
 
 
 @router.get("/catalog")
-def catalog(request: Request) -> dict:
+def visualization_catalog(request: Request) -> dict:
     return {
         "families": [
             {
@@ -1010,7 +1010,7 @@ def table(req: VisualizationTableRequest, request: Request) -> dict:
     return {"artifact": record.view(), "rows": len(frame)}
 
 
-def _report_body(
+def _visualization_report_body(
     title: str,
     subtitle: str | None,
     theme: str,
@@ -1122,7 +1122,7 @@ def _report_body(
 
 
 @router.post("/report")
-def report(req: ReportRequest, request: Request) -> dict:
+def visualization_report(req: ReportRequest, request: Request) -> dict:
     if req.theme not in REPORT_THEMES:
         raise HTTPException(
             status_code=422,
@@ -1131,7 +1131,7 @@ def report(req: ReportRequest, request: Request) -> dict:
     if req.mode == "sync":
         return {
             "mode": "sync",
-            **_report_body(
+            **_visualization_report_body(
                 req.title, req.subtitle, req.theme, req.metrics, req.tables,
                 req.concentration_profile, req.dose_accumulation, req.stat,
                 artifact_store=request.app.state.artifact_store,
@@ -1141,7 +1141,7 @@ def report(req: ReportRequest, request: Request) -> dict:
     record = manager.submit(
         "visualization.report",
         "imagelab",
-        _report_body,
+        _visualization_report_body,
         configuration={
             "title": req.title,
             "theme": req.theme,

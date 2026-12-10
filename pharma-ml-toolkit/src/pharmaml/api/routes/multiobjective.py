@@ -116,7 +116,7 @@ class MultiObjectiveOptimizeRequest(BaseModel):
     shortlist_keep: int = Field(default=5, ge=1, le=10)
 
 
-def _provenance_block() -> dict[str, Any]:
+def _multiobjective_provenance_block() -> dict[str, Any]:
     """The provenance + limitations block (the honest-scope state)."""
     return {
         "backend": "pharmaml.ml.multiobjective",
@@ -167,7 +167,7 @@ def _provenance_block() -> dict[str, Any]:
     }
 
 
-def _finite(value: float) -> float | None:
+def _multiobjective_finite(value: float) -> float | None:
     """JSON-safe float (NaN/inf read as null, never as lies)."""
     number = float(value)
     return number if math.isfinite(number) else None
@@ -218,7 +218,7 @@ def _build_space(dimensions: list[SpaceDimension]) -> SearchSpace:
 
 
 @router.get("/registry")
-def registry(request: Request) -> dict:
+def multiobjective_registry(request: Request) -> dict:
     return {
         "order": {
             "convention": (
@@ -380,7 +380,7 @@ def registry(request: Request) -> dict:
                 "(default_rng(seed)); no real dataset ships"
             ),
         },
-        "provenance": _provenance_block(),
+        "provenance": _multiobjective_provenance_block(),
         "optimize_url": "/api/v1/multiobjective/optimize",
         "note": (
             "sync-only light compute — bounded trials over a small dense "
@@ -396,7 +396,7 @@ def registry(request: Request) -> dict:
 
 
 @router.post("/optimize")
-def optimize(req: MultiObjectiveOptimizeRequest, request: Request) -> dict:
+def multiobjective_optimize(req: MultiObjectiveOptimizeRequest, request: Request) -> dict:
     # the real backend round trip: the seeded synthetic dataset -> the
     # request's own search space -> the real cross-validated study ->
     # the front + crowding + the 2-D indicator + the endpoints + the
@@ -429,8 +429,8 @@ def optimize(req: MultiObjectiveOptimizeRequest, request: Request) -> dict:
             "params": {k: v for k, v in trial.params.items()},
             "values": [float(v) for v in trial.values],
             "weights": [float(w) for w in trial.weights],
-            "scalar": _finite(trial.scalar),
-            "crowding": _finite(crowding),
+            "scalar": _multiobjective_finite(trial.scalar),
+            "crowding": _multiobjective_finite(crowding),
             "crowding_is_boundary": not math.isfinite(crowding),
         }
 
@@ -442,7 +442,7 @@ def optimize(req: MultiObjectiveOptimizeRequest, request: Request) -> dict:
             "params": {k: v for k, v in trial.params.items()},
             "values": [float(v) for v in trial.values],
             "weights": [float(w) for w in trial.weights],
-            "scalar": _finite(trial.scalar),
+            "scalar": _multiobjective_finite(trial.scalar),
         }
 
     front_rows = [
@@ -454,7 +454,7 @@ def optimize(req: MultiObjectiveOptimizeRequest, request: Request) -> dict:
         for trial, crowd in zip(shortlist.trials, shortlist.crowding)
     ]
     hypervolume_curve = (
-        [_finite(v) for v in report.hypervolume_curve]
+        [_multiobjective_finite(v) for v in report.hypervolume_curve]
         if report.hypervolume_curve
         else []
     )
@@ -504,7 +504,7 @@ def optimize(req: MultiObjectiveOptimizeRequest, request: Request) -> dict:
         ),
         "indicator": {
             "ref": [float(v) for v in report.ref] if report.ref else None,
-            "hypervolume": _finite(report.hypervolume)
+            "hypervolume": _multiobjective_finite(report.hypervolume)
             if report.hypervolume is not None
             else None,
             "hypervolume_curve": hypervolume_curve,
@@ -536,7 +536,7 @@ def optimize(req: MultiObjectiveOptimizeRequest, request: Request) -> dict:
                 "hypervolume as its own"
             ),
         },
-        "provenance": _provenance_block(),
+        "provenance": _multiobjective_provenance_block(),
         "timings_note": (
             "the seed fixes the dataset and (under the random sampler) "
             "the parameterization sequence; the fit/score-seconds "

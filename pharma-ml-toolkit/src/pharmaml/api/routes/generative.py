@@ -35,16 +35,43 @@ over the REAL backend (part10's queued row).
   same contract over the DDPM machinery (linear schedule, noise
   prediction, the full reverse chain).  Same honest scope: feature
   rows, not molecules.
+
+part27 Phase 4 (R464): the six job bodies and the lane machinery
+they own (the objective-spec vocabulary — the catalog + the one
+builder — the prior/GA/GAN/diffusion/RL/MCTS bodies) moved verbatim
+to ``pharmaml.application.generative`` (the Application layer — the
+R462/R463 precedent's shape, the LAST queued route family).  This
+route module keeps the **compatibility facades** (identical job-body
+signatures and JobManager wiring), translates the use cases'
+``UseCaseCancelled`` into the Job Manager's ``CancelledJob``, and
+keeps auth/validation/DTO policy at this boundary (the direction
+api → application → runtime → domain is enforced by
+``tests/test_architecture_boundaries_r441.py``).
 """
 
 from __future__ import annotations
 
-import uuid
+import uuid  # noqa: F401 — the route module historically imported it; the id minting moved with the bodies
 from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
+from pharmaml.application.descriptors import UseCaseCancelled
+from pharmaml.application.generative import (
+    OBJECTIVE_CATALOG,
+    build_objective,
+    optimize_generation,
+    train_feature_diffusion,
+    train_feature_gan,
+    train_smiles_prior,
+)
+from pharmaml.application.generative import (
+    mcts_optimize as mcts_optimize_use_case,
+)
+from pharmaml.application.generative import (
+    rl_optimize as rl_optimize_use_case,
+)
 from pharmaml.chem.selfies_codec import (
     batch_smiles_to_selfies,
     selfies_to_smiles,
@@ -54,186 +81,39 @@ from pharmaml.exceptions import (
     DependencyError,
     ModelError,
 )
-from pharmaml.exceptions import (
-    JobCancelled as BackendJobCancelled,
-)
 from pharmaml.generative.diffusion import FeatureSpaceDiffusion
 from pharmaml.generative.gan import FeatureSpaceGAN
-from pharmaml.generative.genetic import GeneticOptimizer
-from pharmaml.generative.mcts import run_mcts_optimization
 from pharmaml.generative.moses_metrics import generation_metrics
-from pharmaml.generative.rl import run_rl_optimization
 from pharmaml.generative.rnn import SmilesRnn
-from pharmaml.generative.scoring import (
-    LogPBandObjective,
-    MolecularWeightBandObjective,
-    MultiObjective,
-    NoveltyObjective,
-    QedObjective,
-    SAScoreObjective,
-    SimilarityObjective,
-    SubstructureObjective,
-    TpsaBandObjective,
-)
 
-from ..events import EventType
 from ..jobs import CancelledJob
-from ..stores import FeaturePriorRecord, PriorRecord, json_safe
+from ..stores import json_safe
 
 router = APIRouter(prefix="/generative", tags=["generative"])
+
+# ---------------------------------------------------------------------------
+# part27 Phase 4 (R464) — the generative route-family migration: the six
+# job bodies (the prior-train body, the GA optimize body, the GAN and
+# diffusion train bodies, the RL and MCTS optimize bodies) and the lane
+# machinery they own (the objective-spec vocabulary — the catalog + the
+# one builder) moved verbatim to ``pharmaml.application.generative``
+# (the Application layer; ADR: docs/ARCHITECTURE/ADR_MODULAR_MONOLITH.md).
+# The names below are the **compatibility facades**: the job-body
+# signatures, the JobManager wiring and the public API contract are
+# unchanged.  This adapter layer translates the use cases'
+# ``UseCaseCancelled`` into the Job Manager's ``CancelledJob``; auth,
+# validation and DTO policy stay at this boundary.
+# ---------------------------------------------------------------------------
+
+#: Facades — the implementation moved to the application layer; the
+#: aliases keep the historical import surface of this module stable for
+#: every existing importer (identity-pinned to the owning module).
+_OBJECTIVE_CATALOG = OBJECTIVE_CATALOG
+_build_objective = build_objective
 
 _MAX_INLINE_SMILES = 5000
 _MAX_SAMPLE = 500
 
-_OBJECTIVE_CATALOG: list[dict[str, Any]] = [
-    {
-        "kind": "qed", "class": "QedObjective",
-        "params": {},
-        "description": "quantified drug-likeness (0..1, higher better)",
-    },
-    {
-        "kind": "sas", "class": "SASScoreObjective",
-        "params": {"easy": 3.0, "hard": 7.0},
-        "description": "synthetic accessibility score (lower better)",
-    },
-    {
-        "kind": "logp_band", "class": "LogPBandObjective",
-        "params": {"lo": None, "hi": None},
-        "description": "LogP inside [lo, hi]",
-    },
-    {
-        "kind": "mw_band", "class": "MolecularWeightBandObjective",
-        "params": {"lo": None, "hi": None},
-        "description": "molecular weight inside [lo, hi] Da",
-    },
-    {
-        "kind": "tpsa_band", "class": "TpsaBandObjective",
-        "params": {"lo": None, "hi": None},
-        "description": "topological polar surface area inside [lo, hi]",
-    },
-    {
-        "kind": "similarity", "class": "SimilarityObjective",
-        "params": {"seed_smiles": None, "radius": 2, "n_bits": 2048},
-        "description": "Tanimoto similarity to a seed molecule",
-    },
-    {
-        "kind": "substructure", "class": "SubstructureObjective",
-        "params": {"smarts": None},
-        "description": "contains the SMARTS substructure (0/1)",
-    },
-    {
-        "kind": "novelty", "class": "NoveltyObjective",
-        "params": {"corpus": None, "radius": 2, "n_bits": 2048},
-        "description": "dissimilarity from a reference corpus",
-    },
-    {
-        "kind": "multi", "class": "MultiObjective",
-        "params": {
-            "objectives": ["nested objective specs"],
-            "weights": "optional per-objective weights",
-        },
-        "description": "weighted combination of nested objectives",
-    },
-]
-
-
-def _number(spec: dict, key: str, kind: str) -> float:
-    value = spec.get(key)
-    if not isinstance(value, (int, float)) or isinstance(value, bool):
-        raise HTTPException(
-            status_code=422,
-            detail=f"objective {kind!r} needs numeric {key!r}",
-        )
-    return float(value)
-
-
-def _string(spec: dict, key: str, kind: str) -> str:
-    value = spec.get(key)
-    if not isinstance(value, str) or not value.strip():
-        raise HTTPException(
-            status_code=422,
-            detail=f"objective {kind!r} needs string {key!r}",
-        )
-    return value
-
-
-def _build_objective(spec: Any) -> Any:
-    """Build the REAL scoring objective from a request spec."""
-    if not isinstance(spec, dict):
-        raise HTTPException(
-            status_code=422, detail="objective must be an object spec"
-        )
-    kind = spec.get("kind")
-    if kind == "qed":
-        return QedObjective()
-    if kind == "sas":
-        return SAScoreObjective(
-            easy=_number(spec, "easy", "sas"),
-            hard=_number(spec, "hard", "sas"),
-        )
-    if kind == "logp_band":
-        return LogPBandObjective(
-            lo=_number(spec, "lo", "logp_band"),
-            hi=_number(spec, "hi", "logp_band"),
-        )
-    if kind == "mw_band":
-        return MolecularWeightBandObjective(
-            lo=_number(spec, "lo", "mw_band"),
-            hi=_number(spec, "hi", "mw_band"),
-        )
-    if kind == "tpsa_band":
-        return TpsaBandObjective(
-            lo=_number(spec, "lo", "tpsa_band"),
-            hi=_number(spec, "hi", "tpsa_band"),
-        )
-    if kind == "similarity":
-        return SimilarityObjective(
-            seed_smiles=_string(spec, "seed_smiles", "similarity"),
-            radius=int(spec.get("radius", 2)),
-            n_bits=int(spec.get("n_bits", 2048)),
-        )
-    if kind == "substructure":
-        return SubstructureObjective(
-            smarts=_string(spec, "smarts", "substructure")
-        )
-    if kind == "novelty":
-        corpus = spec.get("corpus")
-        if corpus is not None and not isinstance(corpus, list):
-            raise HTTPException(
-                status_code=422,
-                detail="novelty corpus must be a list of SMILES",
-            )
-        return NoveltyObjective(
-            corpus=corpus,
-            radius=int(spec.get("radius", 2)),
-            n_bits=int(spec.get("n_bits", 2048)),
-        )
-    if kind == "multi":
-        nested = spec.get("objectives")
-        if not isinstance(nested, list) or not nested:
-            raise HTTPException(
-                status_code=422,
-                detail="multi objective needs a non-empty objectives list",
-            )
-        weights = spec.get("weights")
-        if weights is not None and (
-            not isinstance(weights, list)
-            or len(weights) != len(nested)
-        ):
-            raise HTTPException(
-                status_code=422,
-                detail="weights must align with the objectives list",
-            )
-        return MultiObjective(
-            [_build_objective(s) for s in nested], weights=weights
-        )
-    raise HTTPException(
-        status_code=422,
-        detail=(
-            f"unknown objective kind {kind!r}; see "
-            "GET /api/v1/generative/objectives"
-        ),
-    )
 
 
 class PriorTrainRequest(BaseModel):
@@ -438,45 +318,20 @@ def _prior_train_body(
     cancel_event=None,
     representation: str = "smiles",
 ) -> dict:
-    """Job/sync body: the REAL SmilesRnn.train_prior + registration."""
-    if cancel_event is not None and cancel_event.is_set():
-        raise CancelledJob("Cancelled before the prior build stage.")
-    if manager is not None and job_id is not None:
-        manager.report_progress(
-            job_id, 5, f"tokenizing {len(corpus)} SMILES"
+    """Compatibility facade →
+    :func:`pharmaml.application.generative.train_smiles_prior`.
+
+    Job/sync body: the REAL SmilesRnn.train_prior + registration — the
+    orchestration lives in the application layer now.
+    """
+    try:
+        return train_smiles_prior(
+            name, corpus, corpus_source, build_params, train_params,
+            prior_store, bus=bus, manager=manager, job_id=job_id,
+            cancel_event=cancel_event, representation=representation,
         )
-    rnn = SmilesRnn(**build_params)
-    if manager is not None and job_id is not None:
-        manager.report_progress(
-            job_id, 10, "training the prior"
-        )
-    losses = rnn.train_prior(corpus, **train_params)
-    if manager is not None and job_id is not None:
-        manager.report_progress(job_id, 90, "registering the prior")
-    record = PriorRecord(
-        prior_id=f"prior-{uuid.uuid4().hex[:12]}",
-        model=rnn,
-        name=name,
-        params={**build_params, **train_params},
-        n_train_smiles=len(corpus),
-        losses=[float(x) for x in losses],
-        corpus_source=corpus_source,
-        representation=representation,
-    )
-    prior_store.register(record)
-    # the loss curve is REAL telemetry: publish it as training.metrics
-    if bus is not None:
-        bus.publish(
-            EventType.TRAINING_METRICS,
-            {
-                "stage": "prior trained",
-                "epochs": len(losses),
-                "losses": json_safe([float(x) for x in losses]),
-                "final_loss": float(losses[-1]) if losses else None,
-            },
-            job_id=job_id,
-        )
-    return {"prior": record.view()}
+    except UseCaseCancelled as exc:
+        raise CancelledJob(str(exc)) from exc
 
 
 @router.post("/rnn/train")
@@ -546,7 +401,7 @@ def train_prior(req: PriorTrainRequest, request: Request) -> dict:
 
 
 @router.post("/rnn/sample")
-def sample(req: SampleRequest, request: Request) -> dict:
+def generative_sample(req: SampleRequest, request: Request) -> dict:
     record = request.app.state.prior_store.get(req.prior_id)
     if record is None:
         raise HTTPException(status_code=404, detail="Unknown prior_id.")
@@ -635,55 +490,23 @@ def _optimize_body(
     job_id: str | None = None,
     cancel_event=None,
 ) -> dict:
-    """Job/sync body: the REAL evolution with per-generation telemetry."""
-    objective = _build_objective(objective_spec)
-    optimizer = GeneticOptimizer(objective, **ga_kwargs)
+    """Compatibility facade →
+    :func:`pharmaml.application.generative.optimize_generation`.
 
-    def progress_adapter(generation: int, generations: int,
-                         stage: str) -> bool:
-        # iteration telemetry on the bus + the job record
-        if manager is not None and job_id is not None:
-            pct = min(100, int(100.0 * generation / max(1, generations)))
-            manager.report_progress(
-                job_id, pct, f"{stage} {generation}/{generations}",
-                event=EventType.ITERATION_UPDATE,
-            )
-        # returning False stops the evolution at its own checkpoint:
-        # the backend raises JobCancelled itself (the real cancel path)
-        return not (cancel_event is not None and cancel_event.is_set())
-
+    Job/sync body: the REAL evolution with per-generation telemetry —
+    the orchestration lives in the application layer now.
+    """
     try:
-        result = optimizer.optimize(
-            seed_smiles=seed_smiles, corpus=corpus,
-            progress=progress_adapter,
+        return optimize_generation(
+            objective_spec, seed_smiles, corpus, ga_kwargs, top_n,
+            manager=manager, job_id=job_id, cancel_event=cancel_event,
         )
-    except BackendJobCancelled as exc:  # the backend's own signal
-        # translate to the JobManager's cancellation state machine
+    except UseCaseCancelled as exc:
         raise CancelledJob(str(exc)) from exc
-    ranked = sorted(
-        zip(result.smiles, result.scores, result.breakdown),
-        key=lambda t: t[1],
-        reverse=True,
-    )
-    top = [
-        {"smiles": s, "score": json_safe(sc),
-         "breakdown": json_safe(br)}
-        for s, sc, br in ranked[:top_n]
-    ]
-    return {
-        "optimization": {
-            "best": result.best,
-            "best_score": json_safe(result.best_score),
-            "generations": len(result.history),
-            "history": json_safe(result.history),
-            "metadata": json_safe(result.metadata),
-            "top": top,
-        }
-    }
 
 
 @router.post("/optimize")
-def optimize(req: OptimizeRequest, request: Request) -> dict:
+def generative_optimize(req: OptimizeRequest, request: Request) -> dict:
     # validate the objective spec up front (both modes): an unknown
     # kind is a client error, not an asynchronous job failure
     _build_objective(req.objective)
@@ -932,46 +755,20 @@ def _gan_train_body(
     job_id: str | None = None,
     cancel_event=None,
 ) -> dict:
-    """Job/sync body: the REAL FeatureSpaceGAN adversarial fit."""
-    if cancel_event is not None and cancel_event.is_set():
-        raise CancelledJob("Cancelled before the GAN build stage.")
-    if manager is not None and job_id is not None:
-        manager.report_progress(job_id, 5, "building the adversarial pair")
-    gan = FeatureSpaceGAN(**build_params)
-    if manager is not None and job_id is not None:
-        manager.report_progress(job_id, 10, "training the adversarial pair")
-    gan.fit(X.to_numpy())
-    record = FeaturePriorRecord(
-        prior_id=f"prior-{uuid.uuid4().hex[:12]}",
-        model=gan,
-        name=name,
-        kind="feature_gan",
-        params=build_params,
-        n_train_rows=len(X),
-        losses=[h["g_loss"] for h in gan.history_],
-        dataset_source=dataset_source,
-    )
-    prior_store.register(record)
-    if bus is not None:
-        bus.publish(
-            EventType.TRAINING_METRICS,
-            {
-                "stage": "feature GAN trained",
-                "epochs": len(gan.history_),
-                "final_g_loss": gan.history_[-1]["g_loss"] if gan.history_ else None,
-                "final_d_loss": gan.history_[-1]["d_loss"] if gan.history_ else None,
-            },
-            job_id=job_id,
+    """Compatibility facade →
+    :func:`pharmaml.application.generative.train_feature_gan`.
+
+    Job/sync body: the REAL FeatureSpaceGAN adversarial fit — the
+    orchestration lives in the application layer now.
+    """
+    try:
+        return train_feature_gan(
+            name, X, build_params, dataset_source, prior_store,
+            bus=bus, manager=manager, job_id=job_id,
+            cancel_event=cancel_event,
         )
-    view = record.view()
-    view["final_d_loss"] = (
-        gan.history_[-1]["d_loss"] if gan.history_ else None
-    )
-    view["note"] = (
-        "feature-space generative model — synthetic feature rows, NOT "
-        "molecules (the SMILES lanes own molecular generation)"
-    )
-    return {"prior": view}
+    except UseCaseCancelled as exc:
+        raise CancelledJob(str(exc)) from exc
 
 
 @router.post("/gan/train")
@@ -1087,44 +884,20 @@ def _diffusion_train_body(
     job_id: str | None = None,
     cancel_event=None,
 ) -> dict:
-    """Job/sync body: the REAL FeatureSpaceDiffusion DDPM fit."""
-    if cancel_event is not None and cancel_event.is_set():
-        raise CancelledJob("Cancelled before the denoiser build stage.")
-    if manager is not None and job_id is not None:
-        manager.report_progress(job_id, 5, "building the denoiser")
-    dpm = FeatureSpaceDiffusion(**build_params)
-    if manager is not None and job_id is not None:
-        manager.report_progress(job_id, 10, "training the noise predictor")
-    dpm.fit(X.to_numpy())
-    record = FeaturePriorRecord(
-        prior_id=f"prior-{uuid.uuid4().hex[:12]}",
-        model=dpm,
-        name=name,
-        kind="feature_diffusion",
-        params=build_params,
-        n_train_rows=len(X),
-        losses=[h["train_loss"] for h in dpm.history_],
-        dataset_source=dataset_source,
-    )
-    prior_store.register(record)
-    if bus is not None:
-        bus.publish(
-            EventType.TRAINING_METRICS,
-            {
-                "stage": "feature diffusion trained",
-                "epochs": len(dpm.history_),
-                "final_train_loss": (
-                    dpm.history_[-1]["train_loss"] if dpm.history_ else None
-                ),
-            },
-            job_id=job_id,
+    """Compatibility facade →
+    :func:`pharmaml.application.generative.train_feature_diffusion`.
+
+    Job/sync body: the REAL FeatureSpaceDiffusion DDPM fit — the
+    orchestration lives in the application layer now.
+    """
+    try:
+        return train_feature_diffusion(
+            name, X, build_params, dataset_source, prior_store,
+            bus=bus, manager=manager, job_id=job_id,
+            cancel_event=cancel_event,
         )
-    view = record.view()
-    view["note"] = (
-        "feature-space generative model — synthetic feature rows, NOT "
-        "molecules (the SMILES lanes own molecular generation)"
-    )
-    return {"prior": view}
+    except UseCaseCancelled as exc:
+        raise CancelledJob(str(exc)) from exc
 
 
 @router.post("/diffusion/train")
@@ -1263,106 +1036,21 @@ def _rl_optimize_body(
     job_id: str | None = None,
     cancel_event=None,
 ) -> dict:
-    """Job/sync body: the REAL policy-gradient fine-tuning loop."""
-    if cancel_event is not None and cancel_event.is_set():
-        raise CancelledJob("Cancelled before the RL assembly stage.")
-    if manager is not None and job_id is not None:
-        manager.report_progress(
-            job_id, 5, "assembling the objective"
-        )
-    objective = _build_objective(objective_spec)
-    if manager is not None and job_id is not None:
-        manager.report_progress(
-            job_id, 12, f"the prior ({prior_source})"
-        )
+    """Compatibility facade →
+    :func:`pharmaml.application.generative.rl_optimize`.
 
-    def on_iteration(index: int) -> None:
-        # the cancellation seam (the population-route precedent): a
-        # mid-run cancel lands BETWEEN iterations, before this
-        # iteration's sampling — the engine's own hook
-        if cancel_event is not None and cancel_event.is_set():
-            raise CancelledJob(
-                f"Cancelled between RL iterations (after {index})"
-            )
-        if manager is not None and job_id is not None:
-            manager.report_progress(
-                job_id,
-                min(90, 12 + int(78.0 * (index + 1) / max(1, iterations))),
-                f"RL iteration {index + 1}/{iterations}",
-                event=EventType.ITERATION_UPDATE,
-            )
-
+    Job/sync body: the REAL policy-gradient fine-tuning loop — the
+    orchestration lives in the application layer now.
+    """
     try:
-        result = run_rl_optimization(
-            objective,
-            prior=prior,
-            corpus=corpus,
-            prior_epochs=prior_epochs,
-            on_iteration=on_iteration,
-            **rl_kwargs,
+        return rl_optimize_use_case(
+            objective_spec, prior, corpus, prior_epochs, rl_kwargs,
+            iterations, top_n, prior_source,
+            prior_record=prior_record, bus=bus, manager=manager,
+            job_id=job_id, cancel_event=cancel_event,
         )
-    except (DataValidationError, ModelError) as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
-
-    if manager is not None and job_id is not None:
-        manager.report_progress(job_id, 92, "ranking the run")
-
-    # the per-iteration telemetry published through the SAME event the
-    # prior-train lane rides (TRAINING_METRICS): the mean/best score
-    # curves + the prior-drift diagnostics — the history the engine
-    # already computed, never a fabricated stream
-    if bus is not None:
-        bus.publish(
-            EventType.TRAINING_METRICS,
-            {
-                "stage": "rl optimized",
-                "iterations": len(result.history),
-                "mean_scores": [
-                    json_safe(row.get("mean_score"))
-                    for row in result.history
-                ],
-                "best_scores": [
-                    json_safe(row.get("best_score"))
-                    for row in result.history
-                ],
-                "drift": [
-                    json_safe(row.get("drift"))
-                    for row in result.history
-                ],
-            },
-            job_id=job_id,
-        )
-
-    ranked = sorted(
-        zip(result.smiles, result.scores, result.breakdown),
-        key=lambda t: t[1],
-        reverse=True,
-    )
-    top = [
-        {"smiles": s, "score": json_safe(sc),
-         "breakdown": json_safe(br)}
-        for s, sc, br in ranked[:top_n]
-    ]
-    return {
-        "optimization": {
-            "best": result.best,
-            "best_score": json_safe(result.best_score),
-            "iterations": len(result.history),
-            "history": json_safe(result.history),
-            "metadata": json_safe(result.metadata),
-            "top": top,
-        },
-        "prior": prior_record.view() if prior_record is not None else None,
-        "note": (
-            "the REINVENT-style recipe over the REAL engine: the "
-            "policy-gradient fine-tuning of a SMILES RNN prior against "
-            "the scoring objective, with the prior-drift anchor and the "
-            "experience-replay buffer; the history carries one record "
-            "per iteration (mean/best score, valid fraction, the drift "
-            "diagnostics) — the engine's own introspection, never a "
-            "fabricated stream"
-        ),
-    }
+    except UseCaseCancelled as exc:
+        raise CancelledJob(str(exc)) from exc
 
 
 @router.post("/rl-optimize")
@@ -1527,105 +1215,21 @@ def _mcts_optimize_body(
     job_id: str | None = None,
     cancel_event=None,
 ) -> dict:
-    """Job/sync body: the REAL tree search (UCB1/PUCT over prefixes)."""
-    if cancel_event is not None and cancel_event.is_set():
-        raise CancelledJob("Cancelled before the MCTS assembly stage.")
-    if manager is not None and job_id is not None:
-        manager.report_progress(job_id, 5, "assembling the objective")
-    objective = _build_objective(objective_spec)
-    if manager is not None and job_id is not None:
-        manager.report_progress(
-            job_id, 12, f"the tree policy ({prior_source})"
-        )
+    """Compatibility facade →
+    :func:`pharmaml.application.generative.mcts_optimize`.
 
-    def on_iteration(index: int) -> None:
-        # the cancellation seam (the RL lane's own precedent): a mid-run
-        # cancel lands BETWEEN cycles, before this cycle's selection —
-        # the engine's own hook
-        if cancel_event is not None and cancel_event.is_set():
-            raise CancelledJob(
-                f"Cancelled between MCTS cycles (after {index})"
-            )
-        if manager is not None and job_id is not None:
-            manager.report_progress(
-                job_id,
-                min(90, 12 + int(78.0 * (index + 1) / max(1, iterations))),
-                f"MCTS cycle {index + 1}/{iterations}",
-                event=EventType.ITERATION_UPDATE,
-            )
-
+    Job/sync body: the REAL tree search (UCB1/PUCT over prefixes) — the
+    orchestration lives in the application layer now.
+    """
     try:
-        result = run_mcts_optimization(
-            objective,
-            policy=policy,
-            corpus=corpus,
-            prior_epochs=prior_epochs,
-            prefix=prefix,
-            on_iteration=on_iteration,
-            **mcts_kwargs,
+        return mcts_optimize_use_case(
+            objective_spec, policy, corpus, prior_epochs, mcts_kwargs,
+            prefix, iterations, top_n, prior_source,
+            prior_record=prior_record, bus=bus, manager=manager,
+            job_id=job_id, cancel_event=cancel_event,
         )
-    except (DataValidationError, ModelError) as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
-
-    if manager is not None and job_id is not None:
-        manager.report_progress(job_id, 92, "ranking the run")
-
-    # the per-cycle telemetry published through the SAME event the RL
-    # lane rides (TRAINING_METRICS): the mean/best score curves + the
-    # tree's own bookkeeping (unique molecules, cache hits) — the
-    # history the engine already computed, never a fabricated stream
-    if bus is not None:
-        bus.publish(
-            EventType.TRAINING_METRICS,
-            {
-                "stage": "mcts optimized",
-                "iterations": len(result.history),
-                "mean_scores": [
-                    json_safe(row.get("mean_score"))
-                    for row in result.history
-                ],
-                "best_scores": [
-                    json_safe(row.get("best_score"))
-                    for row in result.history
-                ],
-                "n_unique": [
-                    json_safe(row.get("n_unique"))
-                    for row in result.history
-                ],
-            },
-            job_id=job_id,
-        )
-
-    ranked = sorted(
-        zip(result.smiles, result.scores, result.breakdown),
-        key=lambda t: t[1],
-        reverse=True,
-    )
-    top = [
-        {"smiles": s, "score": json_safe(sc),
-         "breakdown": json_safe(br)}
-        for s, sc, br in ranked[:top_n]
-    ]
-    return {
-        "optimization": {
-            "best": result.best,
-            "best_score": json_safe(result.best_score),
-            "iterations": len(result.history),
-            "history": json_safe(result.history),
-            "metadata": json_safe(result.metadata),
-            "top": top,
-        },
-        "prior": prior_record.view() if prior_record is not None else None,
-        "note": (
-            "the ChemTSv2-style tree search over the REAL engine: UCB1 "
-            "or PUCT over SMILES prefixes, the expansion threshold's "
-            "adaptive branching, the dedup cache scoring every distinct "
-            "canonical molecule once; the history carries one record "
-            "per cycle (best/mean score, unique molecules, nodes, cache "
-            "hits) — the engine's own introspection, never a fabricated "
-            "stream"
-        ),
-    }
+    except UseCaseCancelled as exc:
+        raise CancelledJob(str(exc)) from exc
 
 
 @router.post("/mcts-optimize")

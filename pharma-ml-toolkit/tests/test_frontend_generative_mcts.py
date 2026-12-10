@@ -42,6 +42,7 @@ VITEST_CLIENT = (
     / "mcts-client.test.ts"
 )
 ROUTE = REPO / "src" / "pharmaml" / "api" / "routes" / "generative.py"
+USE_CASE = REPO / "src" / "pharmaml" / "application" / "generative.py"
 ENGINE = REPO / "src" / "pharmaml" / "generative" / "mcts.py"
 ROADMAP = REPO / "docs" / "QA" / "WORKFLOW_ENHANCEMENT_ROADMAP.md"
 
@@ -59,25 +60,39 @@ def _page() -> str:
 
 
 def test_the_route_serves_the_real_engine() -> None:
-    """The mcts-optimize route over the REAL run_mcts_optimization engine."""
+    """The mcts-optimize route over the REAL run_mcts_optimization engine.
+
+    R464 (the part27 Phase-4 generative route-family migration): the
+    MCTS body moved verbatim into
+    ``pharmaml/application/generative.py`` — the implementation pins
+    follow the OWNING module (the r460/r462/r463 collision-truing
+    class), with BOTH lane surfaces covered: the route keeps the
+    decorators + the honest pre-flight refusals + the policy wiring,
+    the use case carries the engine call, the cancellation seam and
+    the telemetry event.
+    """
     src = _route()
+    own = USE_CASE.read_text(encoding="utf-8")
     assert '@router.post("/mcts-optimize")' in src, (
         "the mcts-optimize route was removed from routes/generative.py"
     )
     assert "from pharmaml.generative.mcts import run_mcts_optimization" in (
-        src
-    ), "the route stopped importing the REAL MCTS engine"
-    # the engine's own cancellation seam rides the route body
-    assert "on_iteration" in src
-    assert "Cancelled between MCTS cycles" in src
+        own
+    ), "the use case stopped importing the REAL MCTS engine"
+    # the engine's own cancellation seam rides the use-case body
+    assert "on_iteration" in own
+    assert "Cancelled between MCTS cycles" in own
     # the per-cycle telemetry publishes through the RL lane's own
     # event pattern (TRAINING_METRICS)
-    assert "mcts optimized" in src
+    assert "mcts optimized" in own
     # the objective spec rides the SAME builder the GA/RL lanes serve
-    assert "_build_objective(objective_spec)" in src
+    assert "build_objective(objective_spec)" in own
+    # the route's facades stay wired to the application layer
+    assert "from pharmaml.application.generative import" in src
+    assert "mcts_optimize_use_case(" in src
     # the honest refusals: prior_id + corpus both, the feature-prior
     # pointer, the too-small corpus minimum, the no-room-to-grow
-    # prefix pre-flight (the DL-1 rule)
+    # prefix pre-flight (the DL-1 rule) — the route's pre-flights
     assert "not both" in src
     assert "MOLECULAR prior" in src
     assert "at least 5 SMILES" in src

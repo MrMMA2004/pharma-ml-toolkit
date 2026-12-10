@@ -1,0 +1,2419 @@
+........................................................................ [  4%]
+........................................................................ [  9%]
+........................................................................ [ 14%]
+........................................................................ [ 19%]
+........................................................................ [ 24%]
+........................................................................ [ 29%]
+........................................................................ [ 34%]
+........................................................................ [ 38%]
+........................................................................ [ 43%]
+...............................................................ssss..... [ 48%]
+........................................................................ [ 53%]
+........................................................................ [ 58%]
+........................................................................ [ 63%]
+........................................................................ [ 68%]
+................................s....................................... [ 72%]
+........................................................................ [ 77%]
+........................................................................ [ 82%]
+.............................................FFF.FFFFFFFFFFFFFF......... [ 87%]
+........................................................................ [ 92%]
+........................................................................ [ 97%]
+..........................................                               [100%]
+=================================== FAILURES ===================================
+______________ TestAccessAndShape.test_top_level_camel_case_shape ______________
+tests/api/test_system_compute_devices.py:118: in test_top_level_camel_case_shape
+    r = _get(client)
+        ^^^^^^^^^^^^
+tests/api/test_system_compute_devices.py:83: in _get
+    return client.get(
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:473: in get
+    return super().get(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:1053: in get
+    return self.request(
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:445: in request
+    return super().request(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:825: in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:914: in send
+    response = self._send_handling_auth(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:942: in _send_handling_auth
+    response = self._send_handling_redirects(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:979: in _send_handling_redirects
+    response = self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:1014: in _send_single_request
+    response = transport.handle_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:348: in handle_request
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:345: in handle_request
+    portal.call(self.app, scope, receive, send)
+../../.venv/lib/python3.12/site-packages/anyio/from_thread.py:334: in call
+    return cast(T_Retval, self.start_task_soon(func, *args).result())
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py:456: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py:401: in __get_result
+    raise self._exception
+../../.venv/lib/python3.12/site-packages/anyio/from_thread.py:259: in _call_func
+    retval = await retval_or_awaitable
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/fastapi/applications.py:1135: in __call__
+    await super().__call__(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/applications.py:107: in __call__
+    await self.middleware_stack(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/errors.py:186: in __call__
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/middleware/errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:191: in __call__
+    with recv_stream, send_stream, collapse_excgroups():
+                                   ^^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/contextlib.py:158: in __exit__
+    self.gen.throw(value)
+../../.venv/lib/python3.12/site-packages/starlette/_utils.py:85: in collapse_excgroups
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:193: in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/__init__.py:224: in _nosniff_header
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:168: in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:144: in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/cors.py:85: in __call__
+    await self.app(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+../../.venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/routing.py:716: in __call__
+    await self.middleware_stack(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/routing.py:736: in app
+    await route.handle(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/routing.py:290: in handle
+    await self.app(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:115: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:101: in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:355: in app
+    raw_response = await run_endpoint_function(
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:245: in run_endpoint_function
+    return await run_in_threadpool(dependant.call, **values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/starlette/concurrency.py:32: in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/anyio/to_thread.py:63: in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+../../.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py:2518: in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py:1002: in run
+    result = context.run(func, *args)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/routes/system.py:1363: in compute_devices
+    return _compute_devices_report()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/routes/system.py:1345: in _compute_devices_report
+    "docking": _docking_device_block(),
+               ^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/routes/system.py:1238: in _docking_device_block
+    from .docking import _ENGINES
+E   ImportError: cannot import name '_ENGINES' from 'pharmaml.api.routes.docking' (/home/z/my-project/pharma-ml-toolkit/src/pharmaml/api/routes/docking.py)
+----------------------------- Captured stderr call -----------------------------
+[14:48:28] WARNING: /workspace/src/context.cc:43: No visible GPU is found, setting device to CPU.
+[14:48:28] WARNING: /workspace/src/context.cc:196: XGBoost is not compiled with CUDA support.
+Error 35 (CUDA driver version is insufficient for CUDA runtime version) ignored while obtaining device count
+________ TestAccessAndShape.test_family_blocks_carry_no_snake_case_keys ________
+tests/api/test_system_compute_devices.py:129: in test_family_blocks_carry_no_snake_case_keys
+    body = _get(client).json()
+           ^^^^^^^^^^^^
+tests/api/test_system_compute_devices.py:83: in _get
+    return client.get(
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:473: in get
+    return super().get(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:1053: in get
+    return self.request(
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:445: in request
+    return super().request(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:825: in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:914: in send
+    response = self._send_handling_auth(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:942: in _send_handling_auth
+    response = self._send_handling_redirects(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:979: in _send_handling_redirects
+    response = self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:1014: in _send_single_request
+    response = transport.handle_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:348: in handle_request
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:345: in handle_request
+    portal.call(self.app, scope, receive, send)
+../../.venv/lib/python3.12/site-packages/anyio/from_thread.py:334: in call
+    return cast(T_Retval, self.start_task_soon(func, *args).result())
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py:456: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py:401: in __get_result
+    raise self._exception
+../../.venv/lib/python3.12/site-packages/anyio/from_thread.py:259: in _call_func
+    retval = await retval_or_awaitable
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/fastapi/applications.py:1135: in __call__
+    await super().__call__(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/applications.py:107: in __call__
+    await self.middleware_stack(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/errors.py:186: in __call__
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/middleware/errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:191: in __call__
+    with recv_stream, send_stream, collapse_excgroups():
+                                   ^^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/contextlib.py:158: in __exit__
+    self.gen.throw(value)
+../../.venv/lib/python3.12/site-packages/starlette/_utils.py:85: in collapse_excgroups
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:193: in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/__init__.py:224: in _nosniff_header
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:168: in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:144: in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/cors.py:85: in __call__
+    await self.app(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+../../.venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/routing.py:716: in __call__
+    await self.middleware_stack(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/routing.py:736: in app
+    await route.handle(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/routing.py:290: in handle
+    await self.app(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:115: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:101: in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:355: in app
+    raw_response = await run_endpoint_function(
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:245: in run_endpoint_function
+    return await run_in_threadpool(dependant.call, **values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/starlette/concurrency.py:32: in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/anyio/to_thread.py:63: in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+../../.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py:2518: in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py:1002: in run
+    result = context.run(func, *args)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/routes/system.py:1363: in compute_devices
+    return _compute_devices_report()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/routes/system.py:1345: in _compute_devices_report
+    "docking": _docking_device_block(),
+               ^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/routes/system.py:1238: in _docking_device_block
+    from .docking import _ENGINES
+E   ImportError: cannot import name '_ENGINES' from 'pharmaml.api.routes.docking' (/home/z/my-project/pharma-ml-toolkit/src/pharmaml/api/routes/docking.py)
+----------------------------- Captured stderr call -----------------------------
+[14:48:29] WARNING: /workspace/src/context.cc:43: No visible GPU is found, setting device to CPU.
+[14:48:29] WARNING: /workspace/src/context.cc:196: XGBoost is not compiled with CUDA support.
+Error 35 (CUDA driver version is insufficient for CUDA runtime version) ignored while obtaining device count
+________________ TestAccessAndShape.test_the_scope_block_rides _________________
+tests/api/test_system_compute_devices.py:145: in test_the_scope_block_rides
+    body = _get(client).json()
+           ^^^^^^^^^^^^
+tests/api/test_system_compute_devices.py:83: in _get
+    return client.get(
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:473: in get
+    return super().get(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:1053: in get
+    return self.request(
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:445: in request
+    return super().request(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:825: in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:914: in send
+    response = self._send_handling_auth(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:942: in _send_handling_auth
+    response = self._send_handling_redirects(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:979: in _send_handling_redirects
+    response = self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:1014: in _send_single_request
+    response = transport.handle_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:348: in handle_request
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:345: in handle_request
+    portal.call(self.app, scope, receive, send)
+../../.venv/lib/python3.12/site-packages/anyio/from_thread.py:334: in call
+    return cast(T_Retval, self.start_task_soon(func, *args).result())
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py:456: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py:401: in __get_result
+    raise self._exception
+../../.venv/lib/python3.12/site-packages/anyio/from_thread.py:259: in _call_func
+    retval = await retval_or_awaitable
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/fastapi/applications.py:1135: in __call__
+    await super().__call__(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/applications.py:107: in __call__
+    await self.middleware_stack(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/errors.py:186: in __call__
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/middleware/errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:191: in __call__
+    with recv_stream, send_stream, collapse_excgroups():
+                                   ^^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/contextlib.py:158: in __exit__
+    self.gen.throw(value)
+../../.venv/lib/python3.12/site-packages/starlette/_utils.py:85: in collapse_excgroups
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:193: in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/__init__.py:224: in _nosniff_header
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:168: in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:144: in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/cors.py:85: in __call__
+    await self.app(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+../../.venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/routing.py:716: in __call__
+    await self.middleware_stack(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/routing.py:736: in app
+    await route.handle(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/routing.py:290: in handle
+    await self.app(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:115: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:101: in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:355: in app
+    raw_response = await run_endpoint_function(
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:245: in run_endpoint_function
+    return await run_in_threadpool(dependant.call, **values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/starlette/concurrency.py:32: in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/anyio/to_thread.py:63: in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+../../.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py:2518: in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py:1002: in run
+    result = context.run(func, *args)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/routes/system.py:1363: in compute_devices
+    return _compute_devices_report()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/routes/system.py:1345: in _compute_devices_report
+    "docking": _docking_device_block(),
+               ^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/routes/system.py:1238: in _docking_device_block
+    from .docking import _ENGINES
+E   ImportError: cannot import name '_ENGINES' from 'pharmaml.api.routes.docking' (/home/z/my-project/pharma-ml-toolkit/src/pharmaml/api/routes/docking.py)
+----------------------------- Captured stderr call -----------------------------
+[14:48:30] WARNING: /workspace/src/context.cc:43: No visible GPU is found, setting device to CPU.
+[14:48:30] WARNING: /workspace/src/context.cc:196: XGBoost is not compiled with CUDA support.
+Error 35 (CUDA driver version is insufficient for CUDA runtime version) ignored while obtaining device count
+____________ TestDlBlock.test_cuda_verdict_matches_torch_first_hand ____________
+tests/api/test_system_compute_devices.py:168: in test_cuda_verdict_matches_torch_first_hand
+    body = _get(client).json()
+           ^^^^^^^^^^^^
+tests/api/test_system_compute_devices.py:83: in _get
+    return client.get(
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:473: in get
+    return super().get(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:1053: in get
+    return self.request(
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:445: in request
+    return super().request(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:825: in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:914: in send
+    response = self._send_handling_auth(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:942: in _send_handling_auth
+    response = self._send_handling_redirects(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:979: in _send_handling_redirects
+    response = self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:1014: in _send_single_request
+    response = transport.handle_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:348: in handle_request
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:345: in handle_request
+    portal.call(self.app, scope, receive, send)
+../../.venv/lib/python3.12/site-packages/anyio/from_thread.py:334: in call
+    return cast(T_Retval, self.start_task_soon(func, *args).result())
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py:456: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py:401: in __get_result
+    raise self._exception
+../../.venv/lib/python3.12/site-packages/anyio/from_thread.py:259: in _call_func
+    retval = await retval_or_awaitable
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/fastapi/applications.py:1135: in __call__
+    await super().__call__(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/applications.py:107: in __call__
+    await self.middleware_stack(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/errors.py:186: in __call__
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/middleware/errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:191: in __call__
+    with recv_stream, send_stream, collapse_excgroups():
+                                   ^^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/contextlib.py:158: in __exit__
+    self.gen.throw(value)
+../../.venv/lib/python3.12/site-packages/starlette/_utils.py:85: in collapse_excgroups
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:193: in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/__init__.py:224: in _nosniff_header
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:168: in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:144: in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/cors.py:85: in __call__
+    await self.app(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+../../.venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/routing.py:716: in __call__
+    await self.middleware_stack(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/routing.py:736: in app
+    await route.handle(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/routing.py:290: in handle
+    await self.app(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:115: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:101: in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:355: in app
+    raw_response = await run_endpoint_function(
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:245: in run_endpoint_function
+    return await run_in_threadpool(dependant.call, **values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/starlette/concurrency.py:32: in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/anyio/to_thread.py:63: in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+../../.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py:2518: in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py:1002: in run
+    result = context.run(func, *args)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/routes/system.py:1363: in compute_devices
+    return _compute_devices_report()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/routes/system.py:1345: in _compute_devices_report
+    "docking": _docking_device_block(),
+               ^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/routes/system.py:1238: in _docking_device_block
+    from .docking import _ENGINES
+E   ImportError: cannot import name '_ENGINES' from 'pharmaml.api.routes.docking' (/home/z/my-project/pharma-ml-toolkit/src/pharmaml/api/routes/docking.py)
+----------------------------- Captured stderr call -----------------------------
+[14:48:30] WARNING: /workspace/src/context.cc:43: No visible GPU is found, setting device to CPU.
+[14:48:30] WARNING: /workspace/src/context.cc:196: XGBoost is not compiled with CUDA support.
+Error 35 (CUDA driver version is insufficient for CUDA runtime version) ignored while obtaining device count
+______________ TestDlBlock.test_offered_tokens_match_the_verdict _______________
+tests/api/test_system_compute_devices.py:179: in test_offered_tokens_match_the_verdict
+    body = _get(client).json()
+           ^^^^^^^^^^^^
+tests/api/test_system_compute_devices.py:83: in _get
+    return client.get(
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:473: in get
+    return super().get(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:1053: in get
+    return self.request(
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:445: in request
+    return super().request(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:825: in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:914: in send
+    response = self._send_handling_auth(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:942: in _send_handling_auth
+    response = self._send_handling_redirects(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:979: in _send_handling_redirects
+    response = self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:1014: in _send_single_request
+    response = transport.handle_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:348: in handle_request
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:345: in handle_request
+    portal.call(self.app, scope, receive, send)
+../../.venv/lib/python3.12/site-packages/anyio/from_thread.py:334: in call
+    return cast(T_Retval, self.start_task_soon(func, *args).result())
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py:456: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py:401: in __get_result
+    raise self._exception
+../../.venv/lib/python3.12/site-packages/anyio/from_thread.py:259: in _call_func
+    retval = await retval_or_awaitable
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/fastapi/applications.py:1135: in __call__
+    await super().__call__(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/applications.py:107: in __call__
+    await self.middleware_stack(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/errors.py:186: in __call__
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/middleware/errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:191: in __call__
+    with recv_stream, send_stream, collapse_excgroups():
+                                   ^^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/contextlib.py:158: in __exit__
+    self.gen.throw(value)
+../../.venv/lib/python3.12/site-packages/starlette/_utils.py:85: in collapse_excgroups
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:193: in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/__init__.py:224: in _nosniff_header
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:168: in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:144: in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/cors.py:85: in __call__
+    await self.app(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+../../.venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/routing.py:716: in __call__
+    await self.middleware_stack(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/routing.py:736: in app
+    await route.handle(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/routing.py:290: in handle
+    await self.app(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:115: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:101: in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:355: in app
+    raw_response = await run_endpoint_function(
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:245: in run_endpoint_function
+    return await run_in_threadpool(dependant.call, **values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/starlette/concurrency.py:32: in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/anyio/to_thread.py:63: in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+../../.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py:2518: in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py:1002: in run
+    result = context.run(func, *args)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/routes/system.py:1363: in compute_devices
+    return _compute_devices_report()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/routes/system.py:1345: in _compute_devices_report
+    "docking": _docking_device_block(),
+               ^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/routes/system.py:1238: in _docking_device_block
+    from .docking import _ENGINES
+E   ImportError: cannot import name '_ENGINES' from 'pharmaml.api.routes.docking' (/home/z/my-project/pharma-ml-toolkit/src/pharmaml/api/routes/docking.py)
+----------------------------- Captured stderr call -----------------------------
+[14:48:31] WARNING: /workspace/src/context.cc:43: No visible GPU is found, setting device to CPU.
+[14:48:31] WARNING: /workspace/src/context.cc:196: XGBoost is not compiled with CUDA support.
+Error 35 (CUDA driver version is insufficient for CUDA runtime version) ignored while obtaining device count
+_________ TestDlBlock.test_tokens_stay_inside_the_route_own_vocabulary _________
+tests/api/test_system_compute_devices.py:192: in test_tokens_stay_inside_the_route_own_vocabulary
+    body = _get(client).json()
+           ^^^^^^^^^^^^
+tests/api/test_system_compute_devices.py:83: in _get
+    return client.get(
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:473: in get
+    return super().get(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:1053: in get
+    return self.request(
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:445: in request
+    return super().request(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:825: in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:914: in send
+    response = self._send_handling_auth(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:942: in _send_handling_auth
+    response = self._send_handling_redirects(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:979: in _send_handling_redirects
+    response = self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:1014: in _send_single_request
+    response = transport.handle_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:348: in handle_request
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:345: in handle_request
+    portal.call(self.app, scope, receive, send)
+../../.venv/lib/python3.12/site-packages/anyio/from_thread.py:334: in call
+    return cast(T_Retval, self.start_task_soon(func, *args).result())
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py:456: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py:401: in __get_result
+    raise self._exception
+../../.venv/lib/python3.12/site-packages/anyio/from_thread.py:259: in _call_func
+    retval = await retval_or_awaitable
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/fastapi/applications.py:1135: in __call__
+    await super().__call__(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/applications.py:107: in __call__
+    await self.middleware_stack(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/errors.py:186: in __call__
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/middleware/errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:191: in __call__
+    with recv_stream, send_stream, collapse_excgroups():
+                                   ^^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/contextlib.py:158: in __exit__
+    self.gen.throw(value)
+../../.venv/lib/python3.12/site-packages/starlette/_utils.py:85: in collapse_excgroups
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:193: in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/__init__.py:224: in _nosniff_header
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:168: in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:144: in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/cors.py:85: in __call__
+    await self.app(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+../../.venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/routing.py:716: in __call__
+    await self.middleware_stack(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/routing.py:736: in app
+    await route.handle(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/routing.py:290: in handle
+    await self.app(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:115: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:101: in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:355: in app
+    raw_response = await run_endpoint_function(
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:245: in run_endpoint_function
+    return await run_in_threadpool(dependant.call, **values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/starlette/concurrency.py:32: in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/anyio/to_thread.py:63: in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+../../.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py:2518: in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py:1002: in run
+    result = context.run(func, *args)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/routes/system.py:1363: in compute_devices
+    return _compute_devices_report()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/routes/system.py:1345: in _compute_devices_report
+    "docking": _docking_device_block(),
+               ^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/routes/system.py:1238: in _docking_device_block
+    from .docking import _ENGINES
+E   ImportError: cannot import name '_ENGINES' from 'pharmaml.api.routes.docking' (/home/z/my-project/pharma-ml-toolkit/src/pharmaml/api/routes/docking.py)
+----------------------------- Captured stderr call -----------------------------
+[14:48:32] WARNING: /workspace/src/context.cc:43: No visible GPU is found, setting device to CPU.
+[14:48:32] WARNING: /workspace/src/context.cc:196: XGBoost is not compiled with CUDA support.
+Error 35 (CUDA driver version is insufficient for CUDA runtime version) ignored while obtaining device count
+________ TestDlBlock.test_cpu_only_host_is_the_honest_empty_not_a_fake _________
+tests/api/test_system_compute_devices.py:205: in test_cpu_only_host_is_the_honest_empty_not_a_fake
+    body = _get(client).json()
+           ^^^^^^^^^^^^
+tests/api/test_system_compute_devices.py:83: in _get
+    return client.get(
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:473: in get
+    return super().get(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:1053: in get
+    return self.request(
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:445: in request
+    return super().request(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:825: in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:914: in send
+    response = self._send_handling_auth(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:942: in _send_handling_auth
+    response = self._send_handling_redirects(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:979: in _send_handling_redirects
+    response = self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:1014: in _send_single_request
+    response = transport.handle_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:348: in handle_request
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:345: in handle_request
+    portal.call(self.app, scope, receive, send)
+../../.venv/lib/python3.12/site-packages/anyio/from_thread.py:334: in call
+    return cast(T_Retval, self.start_task_soon(func, *args).result())
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py:456: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py:401: in __get_result
+    raise self._exception
+../../.venv/lib/python3.12/site-packages/anyio/from_thread.py:259: in _call_func
+    retval = await retval_or_awaitable
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/fastapi/applications.py:1135: in __call__
+    await super().__call__(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/applications.py:107: in __call__
+    await self.middleware_stack(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/errors.py:186: in __call__
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/middleware/errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:191: in __call__
+    with recv_stream, send_stream, collapse_excgroups():
+                                   ^^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/contextlib.py:158: in __exit__
+    self.gen.throw(value)
+../../.venv/lib/python3.12/site-packages/starlette/_utils.py:85: in collapse_excgroups
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:193: in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/__init__.py:224: in _nosniff_header
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:168: in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:144: in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/cors.py:85: in __call__
+    await self.app(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+../../.venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/routing.py:716: in __call__
+    await self.middleware_stack(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/routing.py:736: in app
+    await route.handle(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/routing.py:290: in handle
+    await self.app(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:115: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:101: in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:355: in app
+    raw_response = await run_endpoint_function(
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:245: in run_endpoint_function
+    return await run_in_threadpool(dependant.call, **values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/starlette/concurrency.py:32: in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/anyio/to_thread.py:63: in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+../../.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py:2518: in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py:1002: in run
+    result = context.run(func, *args)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/routes/system.py:1363: in compute_devices
+    return _compute_devices_report()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/routes/system.py:1345: in _compute_devices_report
+    "docking": _docking_device_block(),
+               ^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/routes/system.py:1238: in _docking_device_block
+    from .docking import _ENGINES
+E   ImportError: cannot import name '_ENGINES' from 'pharmaml.api.routes.docking' (/home/z/my-project/pharma-ml-toolkit/src/pharmaml/api/routes/docking.py)
+----------------------------- Captured stderr call -----------------------------
+[14:48:32] WARNING: /workspace/src/context.cc:43: No visible GPU is found, setting device to CPU.
+[14:48:32] WARNING: /workspace/src/context.cc:196: XGBoost is not compiled with CUDA support.
+Error 35 (CUDA driver version is insufficient for CUDA runtime version) ignored while obtaining device count
+____ TestDlBlock.test_the_fabricated_cuda_branch_rides_the_composition_only ____
+tests/api/test_system_compute_devices.py:237: in test_the_fabricated_cuda_branch_rides_the_composition_only
+    body = _get(client).json()
+           ^^^^^^^^^^^^
+tests/api/test_system_compute_devices.py:83: in _get
+    return client.get(
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:473: in get
+    return super().get(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:1053: in get
+    return self.request(
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:445: in request
+    return super().request(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:825: in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:914: in send
+    response = self._send_handling_auth(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:942: in _send_handling_auth
+    response = self._send_handling_redirects(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:979: in _send_handling_redirects
+    response = self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:1014: in _send_single_request
+    response = transport.handle_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:348: in handle_request
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:345: in handle_request
+    portal.call(self.app, scope, receive, send)
+../../.venv/lib/python3.12/site-packages/anyio/from_thread.py:334: in call
+    return cast(T_Retval, self.start_task_soon(func, *args).result())
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py:456: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py:401: in __get_result
+    raise self._exception
+../../.venv/lib/python3.12/site-packages/anyio/from_thread.py:259: in _call_func
+    retval = await retval_or_awaitable
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/fastapi/applications.py:1135: in __call__
+    await super().__call__(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/applications.py:107: in __call__
+    await self.middleware_stack(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/errors.py:186: in __call__
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/middleware/errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:191: in __call__
+    with recv_stream, send_stream, collapse_excgroups():
+                                   ^^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/contextlib.py:158: in __exit__
+    self.gen.throw(value)
+../../.venv/lib/python3.12/site-packages/starlette/_utils.py:85: in collapse_excgroups
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:193: in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/__init__.py:224: in _nosniff_header
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:168: in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:144: in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/cors.py:85: in __call__
+    await self.app(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+../../.venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/routing.py:716: in __call__
+    await self.middleware_stack(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/routing.py:736: in app
+    await route.handle(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/routing.py:290: in handle
+    await self.app(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:115: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:101: in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:355: in app
+    raw_response = await run_endpoint_function(
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:245: in run_endpoint_function
+    return await run_in_threadpool(dependant.call, **values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/starlette/concurrency.py:32: in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/anyio/to_thread.py:63: in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+../../.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py:2518: in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py:1002: in run
+    result = context.run(func, *args)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/routes/system.py:1363: in compute_devices
+    return _compute_devices_report()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/routes/system.py:1345: in _compute_devices_report
+    "docking": _docking_device_block(),
+               ^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/routes/system.py:1238: in _docking_device_block
+    from .docking import _ENGINES
+E   ImportError: cannot import name '_ENGINES' from 'pharmaml.api.routes.docking' (/home/z/my-project/pharma-ml-toolkit/src/pharmaml/api/routes/docking.py)
+----------------------------- Captured stderr call -----------------------------
+[14:48:33] WARNING: /workspace/src/context.cc:43: No visible GPU is found, setting device to CPU.
+[14:48:33] WARNING: /workspace/src/context.cc:196: XGBoost is not compiled with CUDA support.
+Error 35 (CUDA driver version is insufficient for CUDA runtime version) ignored while obtaining device count
+___ TestBoostingBlock.test_exactly_the_three_wired_engines_no_invented_rows ____
+tests/api/test_system_compute_devices.py:246: in test_exactly_the_three_wired_engines_no_invented_rows
+    body = _get(client).json()
+           ^^^^^^^^^^^^
+tests/api/test_system_compute_devices.py:83: in _get
+    return client.get(
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:473: in get
+    return super().get(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:1053: in get
+    return self.request(
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:445: in request
+    return super().request(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:825: in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:914: in send
+    response = self._send_handling_auth(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:942: in _send_handling_auth
+    response = self._send_handling_redirects(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:979: in _send_handling_redirects
+    response = self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:1014: in _send_single_request
+    response = transport.handle_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:348: in handle_request
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:345: in handle_request
+    portal.call(self.app, scope, receive, send)
+../../.venv/lib/python3.12/site-packages/anyio/from_thread.py:334: in call
+    return cast(T_Retval, self.start_task_soon(func, *args).result())
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py:456: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py:401: in __get_result
+    raise self._exception
+../../.venv/lib/python3.12/site-packages/anyio/from_thread.py:259: in _call_func
+    retval = await retval_or_awaitable
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/fastapi/applications.py:1135: in __call__
+    await super().__call__(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/applications.py:107: in __call__
+    await self.middleware_stack(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/errors.py:186: in __call__
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/middleware/errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:191: in __call__
+    with recv_stream, send_stream, collapse_excgroups():
+                                   ^^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/contextlib.py:158: in __exit__
+    self.gen.throw(value)
+../../.venv/lib/python3.12/site-packages/starlette/_utils.py:85: in collapse_excgroups
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:193: in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/__init__.py:224: in _nosniff_header
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:168: in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:144: in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/cors.py:85: in __call__
+    await self.app(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+../../.venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/routing.py:716: in __call__
+    await self.middleware_stack(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/routing.py:736: in app
+    await route.handle(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/routing.py:290: in handle
+    await self.app(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:115: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:101: in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:355: in app
+    raw_response = await run_endpoint_function(
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:245: in run_endpoint_function
+    return await run_in_threadpool(dependant.call, **values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/starlette/concurrency.py:32: in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/anyio/to_thread.py:63: in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+../../.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py:2518: in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py:1002: in run
+    result = context.run(func, *args)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/routes/system.py:1363: in compute_devices
+    return _compute_devices_report()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/routes/system.py:1345: in _compute_devices_report
+    "docking": _docking_device_block(),
+               ^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/routes/system.py:1238: in _docking_device_block
+    from .docking import _ENGINES
+E   ImportError: cannot import name '_ENGINES' from 'pharmaml.api.routes.docking' (/home/z/my-project/pharma-ml-toolkit/src/pharmaml/api/routes/docking.py)
+----------------------------- Captured stderr call -----------------------------
+[14:48:34] WARNING: /workspace/src/context.cc:43: No visible GPU is found, setting device to CPU.
+[14:48:34] WARNING: /workspace/src/context.cc:196: XGBoost is not compiled with CUDA support.
+Error 35 (CUDA driver version is insufficient for CUDA runtime version) ignored while obtaining device count
+_ TestBoostingBlock.test_xgboost_row_is_consistent_with_the_library_own_build_info _
+tests/api/test_system_compute_devices.py:260: in test_xgboost_row_is_consistent_with_the_library_own_build_info
+    body = _get(client).json()
+           ^^^^^^^^^^^^
+tests/api/test_system_compute_devices.py:83: in _get
+    return client.get(
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:473: in get
+    return super().get(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:1053: in get
+    return self.request(
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:445: in request
+    return super().request(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:825: in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:914: in send
+    response = self._send_handling_auth(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:942: in _send_handling_auth
+    response = self._send_handling_redirects(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:979: in _send_handling_redirects
+    response = self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:1014: in _send_single_request
+    response = transport.handle_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:348: in handle_request
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:345: in handle_request
+    portal.call(self.app, scope, receive, send)
+../../.venv/lib/python3.12/site-packages/anyio/from_thread.py:334: in call
+    return cast(T_Retval, self.start_task_soon(func, *args).result())
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py:456: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py:401: in __get_result
+    raise self._exception
+../../.venv/lib/python3.12/site-packages/anyio/from_thread.py:259: in _call_func
+    retval = await retval_or_awaitable
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/fastapi/applications.py:1135: in __call__
+    await super().__call__(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/applications.py:107: in __call__
+    await self.middleware_stack(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/errors.py:186: in __call__
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/middleware/errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:191: in __call__
+    with recv_stream, send_stream, collapse_excgroups():
+                                   ^^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/contextlib.py:158: in __exit__
+    self.gen.throw(value)
+../../.venv/lib/python3.12/site-packages/starlette/_utils.py:85: in collapse_excgroups
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:193: in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/__init__.py:224: in _nosniff_header
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:168: in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:144: in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/cors.py:85: in __call__
+    await self.app(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+../../.venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/routing.py:716: in __call__
+    await self.middleware_stack(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/routing.py:736: in app
+    await route.handle(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/routing.py:290: in handle
+    await self.app(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:115: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:101: in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:355: in app
+    raw_response = await run_endpoint_function(
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:245: in run_endpoint_function
+    return await run_in_threadpool(dependant.call, **values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/starlette/concurrency.py:32: in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/anyio/to_thread.py:63: in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+../../.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py:2518: in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py:1002: in run
+    result = context.run(func, *args)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/routes/system.py:1363: in compute_devices
+    return _compute_devices_report()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/routes/system.py:1345: in _compute_devices_report
+    "docking": _docking_device_block(),
+               ^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/routes/system.py:1238: in _docking_device_block
+    from .docking import _ENGINES
+E   ImportError: cannot import name '_ENGINES' from 'pharmaml.api.routes.docking' (/home/z/my-project/pharma-ml-toolkit/src/pharmaml/api/routes/docking.py)
+----------------------------- Captured stderr call -----------------------------
+[14:48:34] WARNING: /workspace/src/context.cc:43: No visible GPU is found, setting device to CPU.
+[14:48:34] WARNING: /workspace/src/context.cc:196: XGBoost is not compiled with CUDA support.
+Error 35 (CUDA driver version is insufficient for CUDA runtime version) ignored while obtaining device count
+___ TestBoostingBlock.test_gpu_enabled_only_when_a_probe_actually_ran_on_gpu ___
+tests/api/test_system_compute_devices.py:278: in test_gpu_enabled_only_when_a_probe_actually_ran_on_gpu
+    body = _get(client).json()
+           ^^^^^^^^^^^^
+tests/api/test_system_compute_devices.py:83: in _get
+    return client.get(
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:473: in get
+    return super().get(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:1053: in get
+    return self.request(
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:445: in request
+    return super().request(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:825: in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:914: in send
+    response = self._send_handling_auth(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:942: in _send_handling_auth
+    response = self._send_handling_redirects(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:979: in _send_handling_redirects
+    response = self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:1014: in _send_single_request
+    response = transport.handle_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:348: in handle_request
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:345: in handle_request
+    portal.call(self.app, scope, receive, send)
+../../.venv/lib/python3.12/site-packages/anyio/from_thread.py:334: in call
+    return cast(T_Retval, self.start_task_soon(func, *args).result())
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py:456: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py:401: in __get_result
+    raise self._exception
+../../.venv/lib/python3.12/site-packages/anyio/from_thread.py:259: in _call_func
+    retval = await retval_or_awaitable
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/fastapi/applications.py:1135: in __call__
+    await super().__call__(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/applications.py:107: in __call__
+    await self.middleware_stack(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/errors.py:186: in __call__
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/middleware/errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:191: in __call__
+    with recv_stream, send_stream, collapse_excgroups():
+                                   ^^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/contextlib.py:158: in __exit__
+    self.gen.throw(value)
+../../.venv/lib/python3.12/site-packages/starlette/_utils.py:85: in collapse_excgroups
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:193: in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/__init__.py:224: in _nosniff_header
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:168: in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:144: in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/cors.py:85: in __call__
+    await self.app(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+../../.venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/routing.py:716: in __call__
+    await self.middleware_stack(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/routing.py:736: in app
+    await route.handle(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/routing.py:290: in handle
+    await self.app(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:115: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:101: in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:355: in app
+    raw_response = await run_endpoint_function(
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:245: in run_endpoint_function
+    return await run_in_threadpool(dependant.call, **values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/starlette/concurrency.py:32: in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/anyio/to_thread.py:63: in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+../../.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py:2518: in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py:1002: in run
+    result = context.run(func, *args)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/routes/system.py:1363: in compute_devices
+    return _compute_devices_report()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/routes/system.py:1345: in _compute_devices_report
+    "docking": _docking_device_block(),
+               ^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/routes/system.py:1238: in _docking_device_block
+    from .docking import _ENGINES
+E   ImportError: cannot import name '_ENGINES' from 'pharmaml.api.routes.docking' (/home/z/my-project/pharma-ml-toolkit/src/pharmaml/api/routes/docking.py)
+----------------------------- Captured stderr call -----------------------------
+[14:48:35] WARNING: /workspace/src/context.cc:43: No visible GPU is found, setting device to CPU.
+[14:48:35] WARNING: /workspace/src/context.cc:196: XGBoost is not compiled with CUDA support.
+Error 35 (CUDA driver version is insufficient for CUDA runtime version) ignored while obtaining device count
+_______ TestBoostingBlock.test_the_cpu_only_reality_is_stated_not_hidden _______
+tests/api/test_system_compute_devices.py:292: in test_the_cpu_only_reality_is_stated_not_hidden
+    for row in _get(client).json()["computeDevices"]["boosting"][
+               ^^^^^^^^^^^^
+tests/api/test_system_compute_devices.py:83: in _get
+    return client.get(
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:473: in get
+    return super().get(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:1053: in get
+    return self.request(
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:445: in request
+    return super().request(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:825: in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:914: in send
+    response = self._send_handling_auth(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:942: in _send_handling_auth
+    response = self._send_handling_redirects(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:979: in _send_handling_redirects
+    response = self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:1014: in _send_single_request
+    response = transport.handle_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:348: in handle_request
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:345: in handle_request
+    portal.call(self.app, scope, receive, send)
+../../.venv/lib/python3.12/site-packages/anyio/from_thread.py:334: in call
+    return cast(T_Retval, self.start_task_soon(func, *args).result())
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py:456: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py:401: in __get_result
+    raise self._exception
+../../.venv/lib/python3.12/site-packages/anyio/from_thread.py:259: in _call_func
+    retval = await retval_or_awaitable
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/fastapi/applications.py:1135: in __call__
+    await super().__call__(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/applications.py:107: in __call__
+    await self.middleware_stack(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/errors.py:186: in __call__
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/middleware/errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:191: in __call__
+    with recv_stream, send_stream, collapse_excgroups():
+                                   ^^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/contextlib.py:158: in __exit__
+    self.gen.throw(value)
+../../.venv/lib/python3.12/site-packages/starlette/_utils.py:85: in collapse_excgroups
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:193: in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/__init__.py:224: in _nosniff_header
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:168: in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:144: in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/cors.py:85: in __call__
+    await self.app(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+../../.venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/routing.py:716: in __call__
+    await self.middleware_stack(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/routing.py:736: in app
+    await route.handle(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/routing.py:290: in handle
+    await self.app(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:115: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:101: in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:355: in app
+    raw_response = await run_endpoint_function(
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:245: in run_endpoint_function
+    return await run_in_threadpool(dependant.call, **values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/starlette/concurrency.py:32: in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/anyio/to_thread.py:63: in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+../../.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py:2518: in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py:1002: in run
+    result = context.run(func, *args)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/routes/system.py:1363: in compute_devices
+    return _compute_devices_report()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/routes/system.py:1345: in _compute_devices_report
+    "docking": _docking_device_block(),
+               ^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/routes/system.py:1238: in _docking_device_block
+    from .docking import _ENGINES
+E   ImportError: cannot import name '_ENGINES' from 'pharmaml.api.routes.docking' (/home/z/my-project/pharma-ml-toolkit/src/pharmaml/api/routes/docking.py)
+----------------------------- Captured stderr call -----------------------------
+[14:48:35] WARNING: /workspace/src/context.cc:43: No visible GPU is found, setting device to CPU.
+[14:48:35] WARNING: /workspace/src/context.cc:196: XGBoost is not compiled with CUDA support.
+Error 35 (CUDA driver version is insufficient for CUDA runtime version) ignored while obtaining device count
+___ TestDockingBlock.test_exactly_the_integrated_engines_autodock_gpu_absent ___
+tests/api/test_system_compute_devices.py:307: in test_exactly_the_integrated_engines_autodock_gpu_absent
+    body = _get(client).json()
+           ^^^^^^^^^^^^
+tests/api/test_system_compute_devices.py:83: in _get
+    return client.get(
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:473: in get
+    return super().get(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:1053: in get
+    return self.request(
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:445: in request
+    return super().request(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:825: in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:914: in send
+    response = self._send_handling_auth(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:942: in _send_handling_auth
+    response = self._send_handling_redirects(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:979: in _send_handling_redirects
+    response = self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:1014: in _send_single_request
+    response = transport.handle_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:348: in handle_request
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:345: in handle_request
+    portal.call(self.app, scope, receive, send)
+../../.venv/lib/python3.12/site-packages/anyio/from_thread.py:334: in call
+    return cast(T_Retval, self.start_task_soon(func, *args).result())
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py:456: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py:401: in __get_result
+    raise self._exception
+../../.venv/lib/python3.12/site-packages/anyio/from_thread.py:259: in _call_func
+    retval = await retval_or_awaitable
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/fastapi/applications.py:1135: in __call__
+    await super().__call__(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/applications.py:107: in __call__
+    await self.middleware_stack(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/errors.py:186: in __call__
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/middleware/errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:191: in __call__
+    with recv_stream, send_stream, collapse_excgroups():
+                                   ^^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/contextlib.py:158: in __exit__
+    self.gen.throw(value)
+../../.venv/lib/python3.12/site-packages/starlette/_utils.py:85: in collapse_excgroups
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:193: in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/__init__.py:224: in _nosniff_header
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:168: in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:144: in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/cors.py:85: in __call__
+    await self.app(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+../../.venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/routing.py:716: in __call__
+    await self.middleware_stack(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/routing.py:736: in app
+    await route.handle(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/routing.py:290: in handle
+    await self.app(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:115: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:101: in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:355: in app
+    raw_response = await run_endpoint_function(
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:245: in run_endpoint_function
+    return await run_in_threadpool(dependant.call, **values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/starlette/concurrency.py:32: in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/anyio/to_thread.py:63: in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+../../.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py:2518: in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py:1002: in run
+    result = context.run(func, *args)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/routes/system.py:1363: in compute_devices
+    return _compute_devices_report()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/routes/system.py:1345: in _compute_devices_report
+    "docking": _docking_device_block(),
+               ^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/routes/system.py:1238: in _docking_device_block
+    from .docking import _ENGINES
+E   ImportError: cannot import name '_ENGINES' from 'pharmaml.api.routes.docking' (/home/z/my-project/pharma-ml-toolkit/src/pharmaml/api/routes/docking.py)
+----------------------------- Captured stderr call -----------------------------
+[14:48:36] WARNING: /workspace/src/context.cc:43: No visible GPU is found, setting device to CPU.
+[14:48:36] WARNING: /workspace/src/context.cc:196: XGBoost is not compiled with CUDA support.
+Error 35 (CUDA driver version is insufficient for CUDA runtime version) ignored while obtaining device count
+________ TestDockingBlock.test_every_integrated_engine_is_honestly_cpu _________
+tests/api/test_system_compute_devices.py:314: in test_every_integrated_engine_is_honestly_cpu
+    body = _get(client).json()
+           ^^^^^^^^^^^^
+tests/api/test_system_compute_devices.py:83: in _get
+    return client.get(
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:473: in get
+    return super().get(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:1053: in get
+    return self.request(
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:445: in request
+    return super().request(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:825: in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:914: in send
+    response = self._send_handling_auth(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:942: in _send_handling_auth
+    response = self._send_handling_redirects(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:979: in _send_handling_redirects
+    response = self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:1014: in _send_single_request
+    response = transport.handle_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:348: in handle_request
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:345: in handle_request
+    portal.call(self.app, scope, receive, send)
+../../.venv/lib/python3.12/site-packages/anyio/from_thread.py:334: in call
+    return cast(T_Retval, self.start_task_soon(func, *args).result())
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py:456: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py:401: in __get_result
+    raise self._exception
+../../.venv/lib/python3.12/site-packages/anyio/from_thread.py:259: in _call_func
+    retval = await retval_or_awaitable
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/fastapi/applications.py:1135: in __call__
+    await super().__call__(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/applications.py:107: in __call__
+    await self.middleware_stack(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/errors.py:186: in __call__
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/middleware/errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:191: in __call__
+    with recv_stream, send_stream, collapse_excgroups():
+                                   ^^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/contextlib.py:158: in __exit__
+    self.gen.throw(value)
+../../.venv/lib/python3.12/site-packages/starlette/_utils.py:85: in collapse_excgroups
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:193: in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/__init__.py:224: in _nosniff_header
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:168: in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:144: in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/cors.py:85: in __call__
+    await self.app(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+../../.venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/routing.py:716: in __call__
+    await self.middleware_stack(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/routing.py:736: in app
+    await route.handle(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/routing.py:290: in handle
+    await self.app(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:115: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:101: in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:355: in app
+    raw_response = await run_endpoint_function(
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:245: in run_endpoint_function
+    return await run_in_threadpool(dependant.call, **values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/starlette/concurrency.py:32: in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/anyio/to_thread.py:63: in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+../../.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py:2518: in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py:1002: in run
+    result = context.run(func, *args)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/routes/system.py:1363: in compute_devices
+    return _compute_devices_report()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/routes/system.py:1345: in _compute_devices_report
+    "docking": _docking_device_block(),
+               ^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/routes/system.py:1238: in _docking_device_block
+    from .docking import _ENGINES
+E   ImportError: cannot import name '_ENGINES' from 'pharmaml.api.routes.docking' (/home/z/my-project/pharma-ml-toolkit/src/pharmaml/api/routes/docking.py)
+----------------------------- Captured stderr call -----------------------------
+[14:48:37] WARNING: /workspace/src/context.cc:43: No visible GPU is found, setting device to CPU.
+[14:48:37] WARNING: /workspace/src/context.cc:196: XGBoost is not compiled with CUDA support.
+Error 35 (CUDA driver version is insufficient for CUDA runtime version) ignored while obtaining device count
+______________ TestDockingBlock.test_the_no_gpu_option_note_rides ______________
+tests/api/test_system_compute_devices.py:324: in test_the_no_gpu_option_note_rides
+    body = _get(client).json()
+           ^^^^^^^^^^^^
+tests/api/test_system_compute_devices.py:83: in _get
+    return client.get(
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:473: in get
+    return super().get(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:1053: in get
+    return self.request(
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:445: in request
+    return super().request(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:825: in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:914: in send
+    response = self._send_handling_auth(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:942: in _send_handling_auth
+    response = self._send_handling_redirects(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:979: in _send_handling_redirects
+    response = self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:1014: in _send_single_request
+    response = transport.handle_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:348: in handle_request
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:345: in handle_request
+    portal.call(self.app, scope, receive, send)
+../../.venv/lib/python3.12/site-packages/anyio/from_thread.py:334: in call
+    return cast(T_Retval, self.start_task_soon(func, *args).result())
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py:456: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py:401: in __get_result
+    raise self._exception
+../../.venv/lib/python3.12/site-packages/anyio/from_thread.py:259: in _call_func
+    retval = await retval_or_awaitable
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/fastapi/applications.py:1135: in __call__
+    await super().__call__(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/applications.py:107: in __call__
+    await self.middleware_stack(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/errors.py:186: in __call__
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/middleware/errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:191: in __call__
+    with recv_stream, send_stream, collapse_excgroups():
+                                   ^^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/contextlib.py:158: in __exit__
+    self.gen.throw(value)
+../../.venv/lib/python3.12/site-packages/starlette/_utils.py:85: in collapse_excgroups
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:193: in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/__init__.py:224: in _nosniff_header
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:168: in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:144: in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/cors.py:85: in __call__
+    await self.app(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+../../.venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/routing.py:716: in __call__
+    await self.middleware_stack(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/routing.py:736: in app
+    await route.handle(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/routing.py:290: in handle
+    await self.app(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:115: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:101: in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:355: in app
+    raw_response = await run_endpoint_function(
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:245: in run_endpoint_function
+    return await run_in_threadpool(dependant.call, **values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/starlette/concurrency.py:32: in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/anyio/to_thread.py:63: in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+../../.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py:2518: in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py:1002: in run
+    result = context.run(func, *args)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/routes/system.py:1363: in compute_devices
+    return _compute_devices_report()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/routes/system.py:1345: in _compute_devices_report
+    "docking": _docking_device_block(),
+               ^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/routes/system.py:1238: in _docking_device_block
+    from .docking import _ENGINES
+E   ImportError: cannot import name '_ENGINES' from 'pharmaml.api.routes.docking' (/home/z/my-project/pharma-ml-toolkit/src/pharmaml/api/routes/docking.py)
+----------------------------- Captured stderr call -----------------------------
+[14:48:37] WARNING: /workspace/src/context.cc:43: No visible GPU is found, setting device to CPU.
+[14:48:37] WARNING: /workspace/src/context.cc:196: XGBoost is not compiled with CUDA support.
+Error 35 (CUDA driver version is insufficient for CUDA runtime version) ignored while obtaining device count
+_____ TestMeasuredOnceCache.test_second_query_serves_the_same_measurement ______
+tests/api/test_system_compute_devices.py:332: in test_second_query_serves_the_same_measurement
+    first = _get(client).json()
+            ^^^^^^^^^^^^
+tests/api/test_system_compute_devices.py:83: in _get
+    return client.get(
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:473: in get
+    return super().get(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:1053: in get
+    return self.request(
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:445: in request
+    return super().request(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:825: in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:914: in send
+    response = self._send_handling_auth(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:942: in _send_handling_auth
+    response = self._send_handling_redirects(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:979: in _send_handling_redirects
+    response = self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:1014: in _send_single_request
+    response = transport.handle_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:348: in handle_request
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:345: in handle_request
+    portal.call(self.app, scope, receive, send)
+../../.venv/lib/python3.12/site-packages/anyio/from_thread.py:334: in call
+    return cast(T_Retval, self.start_task_soon(func, *args).result())
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py:456: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py:401: in __get_result
+    raise self._exception
+../../.venv/lib/python3.12/site-packages/anyio/from_thread.py:259: in _call_func
+    retval = await retval_or_awaitable
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/fastapi/applications.py:1135: in __call__
+    await super().__call__(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/applications.py:107: in __call__
+    await self.middleware_stack(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/errors.py:186: in __call__
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/middleware/errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:191: in __call__
+    with recv_stream, send_stream, collapse_excgroups():
+                                   ^^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/contextlib.py:158: in __exit__
+    self.gen.throw(value)
+../../.venv/lib/python3.12/site-packages/starlette/_utils.py:85: in collapse_excgroups
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:193: in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/__init__.py:224: in _nosniff_header
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:168: in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:144: in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/cors.py:85: in __call__
+    await self.app(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+../../.venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/routing.py:716: in __call__
+    await self.middleware_stack(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/routing.py:736: in app
+    await route.handle(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/routing.py:290: in handle
+    await self.app(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:115: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:101: in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:355: in app
+    raw_response = await run_endpoint_function(
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:245: in run_endpoint_function
+    return await run_in_threadpool(dependant.call, **values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/starlette/concurrency.py:32: in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/anyio/to_thread.py:63: in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+../../.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py:2518: in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py:1002: in run
+    result = context.run(func, *args)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/routes/system.py:1363: in compute_devices
+    return _compute_devices_report()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/routes/system.py:1345: in _compute_devices_report
+    "docking": _docking_device_block(),
+               ^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/routes/system.py:1238: in _docking_device_block
+    from .docking import _ENGINES
+E   ImportError: cannot import name '_ENGINES' from 'pharmaml.api.routes.docking' (/home/z/my-project/pharma-ml-toolkit/src/pharmaml/api/routes/docking.py)
+----------------------------- Captured stderr call -----------------------------
+[14:48:38] WARNING: /workspace/src/context.cc:43: No visible GPU is found, setting device to CPU.
+[14:48:38] WARNING: /workspace/src/context.cc:196: XGBoost is not compiled with CUDA support.
+Error 35 (CUDA driver version is insufficient for CUDA runtime version) ignored while obtaining device count
+___________ TestMeasuredOnceCache.test_busting_the_cache_re_measures ___________
+tests/api/test_system_compute_devices.py:338: in test_busting_the_cache_re_measures
+    first = _get(client).json()
+            ^^^^^^^^^^^^
+tests/api/test_system_compute_devices.py:83: in _get
+    return client.get(
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:473: in get
+    return super().get(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:1053: in get
+    return self.request(
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:445: in request
+    return super().request(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:825: in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:914: in send
+    response = self._send_handling_auth(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:942: in _send_handling_auth
+    response = self._send_handling_redirects(
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:979: in _send_handling_redirects
+    response = self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/httpx/_client.py:1014: in _send_single_request
+    response = transport.handle_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:348: in handle_request
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/testclient.py:345: in handle_request
+    portal.call(self.app, scope, receive, send)
+../../.venv/lib/python3.12/site-packages/anyio/from_thread.py:334: in call
+    return cast(T_Retval, self.start_task_soon(func, *args).result())
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py:456: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py:401: in __get_result
+    raise self._exception
+../../.venv/lib/python3.12/site-packages/anyio/from_thread.py:259: in _call_func
+    retval = await retval_or_awaitable
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/fastapi/applications.py:1135: in __call__
+    await super().__call__(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/applications.py:107: in __call__
+    await self.middleware_stack(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/errors.py:186: in __call__
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/middleware/errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:191: in __call__
+    with recv_stream, send_stream, collapse_excgroups():
+                                   ^^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/contextlib.py:158: in __exit__
+    self.gen.throw(value)
+../../.venv/lib/python3.12/site-packages/starlette/_utils.py:85: in collapse_excgroups
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:193: in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/__init__.py:224: in _nosniff_header
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:168: in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+../../.venv/lib/python3.12/site-packages/starlette/middleware/base.py:144: in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/cors.py:85: in __call__
+    await self.app(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+../../.venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/routing.py:716: in __call__
+    await self.middleware_stack(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/routing.py:736: in app
+    await route.handle(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/routing.py:290: in handle
+    await self.app(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:115: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+../../.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:101: in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:355: in app
+    raw_response = await run_endpoint_function(
+../../.venv/lib/python3.12/site-packages/fastapi/routing.py:245: in run_endpoint_function
+    return await run_in_threadpool(dependant.call, **values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/starlette/concurrency.py:32: in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/anyio/to_thread.py:63: in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+../../.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py:2518: in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+../../.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py:1002: in run
+    result = context.run(func, *args)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/routes/system.py:1363: in compute_devices
+    return _compute_devices_report()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/routes/system.py:1345: in _compute_devices_report
+    "docking": _docking_device_block(),
+               ^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/api/routes/system.py:1238: in _docking_device_block
+    from .docking import _ENGINES
+E   ImportError: cannot import name '_ENGINES' from 'pharmaml.api.routes.docking' (/home/z/my-project/pharma-ml-toolkit/src/pharmaml/api/routes/docking.py)
+----------------------------- Captured stderr call -----------------------------
+[14:48:38] WARNING: /workspace/src/context.cc:43: No visible GPU is found, setting device to CPU.
+[14:48:38] WARNING: /workspace/src/context.cc:196: XGBoost is not compiled with CUDA support.
+Error 35 (CUDA driver version is insufficient for CUDA runtime version) ignored while obtaining device count
+=============================== warnings summary ===============================
+tests/api/test_admet.py: 8 warnings
+tests/api/test_algorithms.py: 10 warnings
+tests/api/test_amr.py: 33 warnings
+tests/api/test_amr_figures.py: 20 warnings
+tests/api/test_artifact_cors_exposure.py: 5 warnings
+tests/api/test_artifact_provenance.py: 15 warnings
+tests/api/test_backend_service.py: 29 warnings
+tests/api/test_bulk_lifecycle.py: 16 warnings
+tests/api/test_chemistry_catalog.py: 9 warnings
+tests/api/test_chemistry_compute_rejects.py: 4 warnings
+tests/api/test_chemistry_feature_frames.py: 9 warnings
+tests/api/test_chemistry_sa_score.py: 17 warnings
+tests/api/test_cleaning.py: 13 warnings
+tests/api/test_contracts.py: 2 warnings
+tests/api/test_data_quality.py: 22 warnings
+tests/api/test_datasets_endpoint.py: 14 warnings
+tests/api/test_datasets_ml_artifacts.py: 109 warnings
+tests/api/test_datasets_molecules.py: 7 warnings
+tests/api/test_dependency_error_mapping.py: 6 warnings
+tests/api/test_distributions.py: 14 warnings
+tests/api/test_dl_architectures.py: 31 warnings
+tests/api/test_dl_efficiency.py: 7 warnings
+tests/api/test_dl_gnn_explain.py: 5 warnings
+tests/api/test_dl_mpnn.py: 5 warnings
+tests/api/test_dl_semi_generative.py: 41 warnings
+tests/api/test_dl_tune.py: 6 warnings
+tests/api/test_docking_bad_res.py: 13 warnings
+tests/api/test_docking_campaign.py: 4 warnings
+tests/api/test_docking_figures.py: 19 warnings
+tests/api/test_docking_grid_site.py: 25 warnings
+tests/api/test_docking_import.py: 15 warnings
+tests/api/test_docking_pkpd_md_viz_ad.py: 66 warnings
+tests/api/test_docking_receptor_format.py: 5 warnings
+tests/api/test_docking_spacing.py: 2 warnings
+tests/api/test_drugresponse.py: 11 warnings
+tests/api/test_dta.py: 10 warnings
+tests/api/test_generative_mcts.py: 5 warnings
+tests/api/test_generative_rl.py: 4 warnings
+tests/api/test_generative_selfies.py: 8 warnings
+tests/api/test_glossary.py: 5 warnings
+tests/api/test_md_cv.py: 14 warnings
+tests/api/test_md_hbond.py: 13 warnings
+tests/api/test_md_load.py: 5 warnings
+tests/api/test_md_plif.py: 12 warnings
+tests/api/test_md_rdf.py: 13 warnings
+tests/api/test_ml_drift.py: 6 warnings
+tests/api/test_ml_feature_selection.py: 5 warnings
+tests/api/test_ml_parallelism_safety.py: 1 warning
+tests/api/test_ml_pdf_reports.py: 5 warnings
+tests/api/test_ml_predict_evaluation_curves.py: 10 warnings
+tests/api/test_ml_registry.py: 10 warnings
+tests/api/test_ml_worker_termination.py: 6 warnings
+tests/api/test_model_evaluation.py: 30 warnings
+tests/api/test_multiobjective.py: 20 warnings
+tests/api/test_multiresponse.py: 34 warnings
+tests/api/test_penetration_security.py: 47 warnings
+tests/api/test_persistence.py: 27 warnings
+tests/api/test_persistence_database.py: 18 warnings
+tests/api/test_pharmacogenomics.py: 15 warnings
+tests/api/test_pkpd_chart_contract.py: 12 warnings
+tests/api/test_pkpd_ddi.py: 16 warnings
+tests/api/test_pkpd_nlme.py: 7 warnings
+tests/api/test_pkpd_ode.py: 9 warnings
+tests/api/test_pkpd_sensitivity.py: 14 warnings
+tests/api/test_repurposing.py: 10 warnings
+tests/api/test_rsm.py: 34 warnings
+tests/api/test_runs.py: 29 warnings
+tests/api/test_samples.py: 25 warnings
+tests/api/test_samples_packaging.py: 4 warnings
+tests/api/test_sampling.py: 13 warnings
+tests/api/test_system.py: 10 warnings
+tests/api/test_system_compute_devices.py: 19 warnings
+tests/api/test_system_diagnostics.py: 19 warnings
+tests/api/test_system_presets.py: 6 warnings
+tests/api/test_system_telemetry.py: 7 warnings
+tests/api/test_trusted_origins.py: 33 warnings
+tests/api/test_unsupervised_reinforce.py: 33 warnings
+tests/api/test_visualization_chem.py: 16 warnings
+tests/api/test_visualization_data_echo.py: 7 warnings
+tests/api/test_visualization_interactive.py: 24 warnings
+tests/api/test_visualization_stat_matrix.py: 14 warnings
+tests/api/test_workflow.py: 17 warnings
+tests/api/test_ws_origin.py: 11 warnings
+  /home/z/my-project/pharma-ml-toolkit/src/pharmaml/api/__init__.py:245: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+tests/api/test_admet.py: 16 warnings
+tests/api/test_algorithms.py: 20 warnings
+tests/api/test_amr.py: 66 warnings
+tests/api/test_amr_figures.py: 40 warnings
+tests/api/test_artifact_cors_exposure.py: 10 warnings
+tests/api/test_artifact_provenance.py: 30 warnings
+tests/api/test_backend_service.py: 58 warnings
+tests/api/test_bulk_lifecycle.py: 32 warnings
+tests/api/test_chemistry_catalog.py: 18 warnings
+tests/api/test_chemistry_compute_rejects.py: 8 warnings
+tests/api/test_chemistry_feature_frames.py: 18 warnings
+tests/api/test_chemistry_sa_score.py: 34 warnings
+tests/api/test_cleaning.py: 26 warnings
+tests/api/test_contracts.py: 4 warnings
+tests/api/test_data_quality.py: 44 warnings
+tests/api/test_datasets_endpoint.py: 28 warnings
+tests/api/test_datasets_ml_artifacts.py: 218 warnings
+tests/api/test_datasets_molecules.py: 14 warnings
+tests/api/test_dependency_error_mapping.py: 12 warnings
+tests/api/test_distributions.py: 28 warnings
+tests/api/test_dl_architectures.py: 62 warnings
+tests/api/test_dl_efficiency.py: 14 warnings
+tests/api/test_dl_gnn_explain.py: 10 warnings
+tests/api/test_dl_mpnn.py: 10 warnings
+tests/api/test_dl_semi_generative.py: 82 warnings
+tests/api/test_dl_tune.py: 12 warnings
+tests/api/test_docking_bad_res.py: 26 warnings
+tests/api/test_docking_campaign.py: 8 warnings
+tests/api/test_docking_figures.py: 38 warnings
+tests/api/test_docking_grid_site.py: 50 warnings
+tests/api/test_docking_import.py: 30 warnings
+tests/api/test_docking_pkpd_md_viz_ad.py: 132 warnings
+tests/api/test_docking_receptor_format.py: 10 warnings
+tests/api/test_docking_spacing.py: 4 warnings
+tests/api/test_drugresponse.py: 22 warnings
+tests/api/test_dta.py: 20 warnings
+tests/api/test_generative_mcts.py: 10 warnings
+tests/api/test_generative_rl.py: 8 warnings
+tests/api/test_generative_selfies.py: 16 warnings
+tests/api/test_glossary.py: 10 warnings
+tests/api/test_md_cv.py: 28 warnings
+tests/api/test_md_hbond.py: 26 warnings
+tests/api/test_md_load.py: 10 warnings
+tests/api/test_md_plif.py: 24 warnings
+tests/api/test_md_rdf.py: 26 warnings
+tests/api/test_ml_drift.py: 12 warnings
+tests/api/test_ml_feature_selection.py: 10 warnings
+tests/api/test_ml_parallelism_safety.py: 2 warnings
+tests/api/test_ml_pdf_reports.py: 10 warnings
+tests/api/test_ml_predict_evaluation_curves.py: 20 warnings
+tests/api/test_ml_registry.py: 20 warnings
+tests/api/test_ml_worker_termination.py: 12 warnings
+tests/api/test_model_evaluation.py: 60 warnings
+tests/api/test_multiobjective.py: 40 warnings
+tests/api/test_multiresponse.py: 68 warnings
+tests/api/test_penetration_security.py: 94 warnings
+tests/api/test_persistence.py: 54 warnings
+tests/api/test_persistence_database.py: 36 warnings
+tests/api/test_pharmacogenomics.py: 30 warnings
+tests/api/test_pkpd_chart_contract.py: 24 warnings
+tests/api/test_pkpd_ddi.py: 32 warnings
+tests/api/test_pkpd_nlme.py: 14 warnings
+tests/api/test_pkpd_ode.py: 18 warnings
+tests/api/test_pkpd_sensitivity.py: 28 warnings
+tests/api/test_repurposing.py: 20 warnings
+tests/api/test_rsm.py: 68 warnings
+tests/api/test_runs.py: 58 warnings
+tests/api/test_samples.py: 50 warnings
+tests/api/test_samples_packaging.py: 8 warnings
+tests/api/test_sampling.py: 26 warnings
+tests/api/test_system.py: 20 warnings
+tests/api/test_system_compute_devices.py: 38 warnings
+tests/api/test_system_diagnostics.py: 38 warnings
+tests/api/test_system_presets.py: 12 warnings
+tests/api/test_system_telemetry.py: 14 warnings
+tests/api/test_trusted_origins.py: 66 warnings
+tests/api/test_unsupervised_reinforce.py: 66 warnings
+tests/api/test_visualization_chem.py: 32 warnings
+tests/api/test_visualization_data_echo.py: 14 warnings
+tests/api/test_visualization_interactive.py: 48 warnings
+tests/api/test_visualization_stat_matrix.py: 28 warnings
+tests/api/test_workflow.py: 34 warnings
+tests/api/test_ws_origin.py: 22 warnings
+  /home/z/.venv/lib/python3.12/site-packages/fastapi/applications.py:4576: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    return self.router.on_event(event_type)
+
+tests/api/test_admet.py: 8 warnings
+tests/api/test_algorithms.py: 10 warnings
+tests/api/test_amr.py: 33 warnings
+tests/api/test_amr_figures.py: 20 warnings
+tests/api/test_artifact_cors_exposure.py: 5 warnings
+tests/api/test_artifact_provenance.py: 15 warnings
+tests/api/test_backend_service.py: 29 warnings
+tests/api/test_bulk_lifecycle.py: 16 warnings
+tests/api/test_chemistry_catalog.py: 9 warnings
+tests/api/test_chemistry_compute_rejects.py: 4 warnings
+tests/api/test_chemistry_feature_frames.py: 9 warnings
+tests/api/test_chemistry_sa_score.py: 17 warnings
+tests/api/test_cleaning.py: 13 warnings
+tests/api/test_contracts.py: 2 warnings
+tests/api/test_data_quality.py: 22 warnings
+tests/api/test_datasets_endpoint.py: 14 warnings
+tests/api/test_datasets_ml_artifacts.py: 109 warnings
+tests/api/test_datasets_molecules.py: 7 warnings
+tests/api/test_dependency_error_mapping.py: 6 warnings
+tests/api/test_distributions.py: 14 warnings
+tests/api/test_dl_architectures.py: 31 warnings
+tests/api/test_dl_efficiency.py: 7 warnings
+tests/api/test_dl_gnn_explain.py: 5 warnings
+tests/api/test_dl_mpnn.py: 5 warnings
+tests/api/test_dl_semi_generative.py: 41 warnings
+tests/api/test_dl_tune.py: 6 warnings
+tests/api/test_docking_bad_res.py: 13 warnings
+tests/api/test_docking_campaign.py: 4 warnings
+tests/api/test_docking_figures.py: 19 warnings
+tests/api/test_docking_grid_site.py: 25 warnings
+tests/api/test_docking_import.py: 15 warnings
+tests/api/test_docking_pkpd_md_viz_ad.py: 66 warnings
+tests/api/test_docking_receptor_format.py: 5 warnings
+tests/api/test_docking_spacing.py: 2 warnings
+tests/api/test_drugresponse.py: 11 warnings
+tests/api/test_dta.py: 10 warnings
+tests/api/test_generative_mcts.py: 5 warnings
+tests/api/test_generative_rl.py: 4 warnings
+tests/api/test_generative_selfies.py: 8 warnings
+tests/api/test_glossary.py: 5 warnings
+tests/api/test_md_cv.py: 14 warnings
+tests/api/test_md_hbond.py: 13 warnings
+tests/api/test_md_load.py: 5 warnings
+tests/api/test_md_plif.py: 12 warnings
+tests/api/test_md_rdf.py: 13 warnings
+tests/api/test_ml_drift.py: 6 warnings
+tests/api/test_ml_feature_selection.py: 5 warnings
+tests/api/test_ml_parallelism_safety.py: 1 warning
+tests/api/test_ml_pdf_reports.py: 5 warnings
+tests/api/test_ml_predict_evaluation_curves.py: 10 warnings
+tests/api/test_ml_registry.py: 10 warnings
+tests/api/test_ml_worker_termination.py: 6 warnings
+tests/api/test_model_evaluation.py: 30 warnings
+tests/api/test_multiobjective.py: 20 warnings
+tests/api/test_multiresponse.py: 34 warnings
+tests/api/test_penetration_security.py: 47 warnings
+tests/api/test_persistence.py: 27 warnings
+tests/api/test_persistence_database.py: 18 warnings
+tests/api/test_pharmacogenomics.py: 15 warnings
+tests/api/test_pkpd_chart_contract.py: 12 warnings
+tests/api/test_pkpd_ddi.py: 16 warnings
+tests/api/test_pkpd_nlme.py: 7 warnings
+tests/api/test_pkpd_ode.py: 9 warnings
+tests/api/test_pkpd_sensitivity.py: 14 warnings
+tests/api/test_repurposing.py: 10 warnings
+tests/api/test_rsm.py: 34 warnings
+tests/api/test_runs.py: 29 warnings
+tests/api/test_samples.py: 25 warnings
+tests/api/test_samples_packaging.py: 4 warnings
+tests/api/test_sampling.py: 13 warnings
+tests/api/test_system.py: 10 warnings
+tests/api/test_system_compute_devices.py: 19 warnings
+tests/api/test_system_diagnostics.py: 19 warnings
+tests/api/test_system_presets.py: 6 warnings
+tests/api/test_system_telemetry.py: 7 warnings
+tests/api/test_trusted_origins.py: 33 warnings
+tests/api/test_unsupervised_reinforce.py: 33 warnings
+tests/api/test_visualization_chem.py: 16 warnings
+tests/api/test_visualization_data_echo.py: 7 warnings
+tests/api/test_visualization_interactive.py: 24 warnings
+tests/api/test_visualization_stat_matrix.py: 14 warnings
+tests/api/test_workflow.py: 17 warnings
+tests/api/test_ws_origin.py: 11 warnings
+  /home/z/my-project/pharma-ml-toolkit/src/pharmaml/api/__init__.py:250: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("shutdown")
+
+tests/api/test_artifact_cors_exposure.py: 3 warnings
+tests/api/test_artifact_provenance.py: 10 warnings
+tests/api/test_bulk_lifecycle.py: 1 warning
+tests/api/test_datasets_ml_artifacts.py: 7 warnings
+tests/api/test_penetration_security.py: 2 warnings
+tests/api/test_persistence.py: 1 warning
+  /home/z/my-project/pharma-ml-toolkit/src/pharmaml/viz/figures.py:717: UserWarning: No artists with labels found to put in legend.  Note that artists whose label start with an underscore are ignored when legend() is called with no argument.
+    ax.legend(loc="best")
+
+tests/api/test_artifact_provenance.py::TestOwnershipFilters::test_reference_filters_narrow_to_one_calculation
+  /home/z/my-project/pharma-ml-toolkit/src/pharmaml/viz/figures.py:697: RuntimeWarning: More than 20 figures have been opened. Figures created through the pyplot interface (`matplotlib.pyplot.figure`) are retained until explicitly closed and may consume too much memory. (To control this warning, see the rcParam `figure.max_open_warning`). Consider using `matplotlib.pyplot.close()`.
+    fig, ax = plt.subplots(figsize=(8.0, 6.0))
+
+tests/api/test_backend_service.py::TestStartupHandshake::test_port0_serve_binds_loopback_and_emits_handshake
+  /home/z/.venv/lib/python3.12/site-packages/websockets/legacy/__init__.py:6: DeprecationWarning: websockets.legacy is deprecated; see https://websockets.readthedocs.io/en/stable/howto/upgrade.html for upgrade instructions
+    warnings.warn(  # deprecated in 14.0 - 2024-11-09
+
+tests/api/test_backend_service.py::TestStartupHandshake::test_port0_serve_binds_loopback_and_emits_handshake
+  /home/z/.venv/lib/python3.12/site-packages/uvicorn/protocols/websockets/websockets_impl.py:17: DeprecationWarning: websockets.server.WebSocketServerProtocol is deprecated
+    from websockets.server import WebSocketServerProtocol
+
+tests/api/test_backend_service.py::TestGracefulShutdownPush::test_shutdown_envelope_reaches_open_sockets
+  /home/z/.venv/lib/python3.12/site-packages/websockets/legacy/server.py:1178: DeprecationWarning: remove second argument of ws_handler
+    warnings.warn("remove second argument of ws_handler", DeprecationWarning)
+
+tests/api/test_data_quality.py: 16 warnings
+  /home/z/.venv/lib/python3.12/site-packages/numpy/lib/function_base.py:2742: RuntimeWarning: invalid value encountered in subtract
+    X -= avg[:, None]
+
+tests/api/test_data_quality.py::TestReadOnlyGuarantee::test_the_profile_and_view_are_unchanged_by_the_scan
+tests/api/test_data_quality.py::TestReadOnlyGuarantee::test_the_profile_and_view_are_unchanged_by_the_scan
+tests/api/test_samples.py::TestWorkflowUsability::test_datasets_workflow_profiles_the_demo_library
+tests/api/test_samples.py::TestWorkflowUsability::test_datasets_workflow_profiles_the_demo_library
+  /home/z/my-project/pharma-ml-toolkit/src/pharmaml/data_profiling.py:78: UserWarning: Could not infer format, so each element will be parsed individually, falling back to `dateutil`. To ensure parsing is consistent and as-expected, please specify a format.
+    parsed = pd.to_datetime(sample, errors="coerce")
+
+tests/api/test_data_quality.py::TestReadOnlyGuarantee::test_the_profile_and_view_are_unchanged_by_the_scan
+tests/api/test_data_quality.py::TestReadOnlyGuarantee::test_the_profile_and_view_are_unchanged_by_the_scan
+  /home/z/.venv/lib/python3.12/site-packages/pandas/core/nanops.py:1016: RuntimeWarning: invalid value encountered in subtract
+    sqr = _ensure_numeric((avg - values) ** 2)
+
+tests/api/test_data_quality.py::TestReadOnlyGuarantee::test_the_profile_and_view_are_unchanged_by_the_scan
+tests/api/test_data_quality.py::TestReadOnlyGuarantee::test_the_profile_and_view_are_unchanged_by_the_scan
+  /home/z/.venv/lib/python3.12/site-packages/numpy/lib/function_base.py:4658: RuntimeWarning: invalid value encountered in subtract
+    subtract(b, diff_b_a * (1 - t), out=lerp_interpolation, where=t >= 0.5,
+
+tests/api/test_data_quality.py::TestReadOnlyGuarantee::test_the_profile_and_view_are_unchanged_by_the_scan
+tests/api/test_data_quality.py::TestReadOnlyGuarantee::test_the_profile_and_view_are_unchanged_by_the_scan
+  /home/z/.venv/lib/python3.12/site-packages/pandas/core/nanops.py:1256: RuntimeWarning: invalid value encountered in subtract
+    adjusted = values - mean
+
+tests/api/test_data_quality.py::TestReadOnlyGuarantee::test_the_profile_and_view_are_unchanged_by_the_scan
+tests/api/test_data_quality.py::TestReadOnlyGuarantee::test_the_profile_and_view_are_unchanged_by_the_scan
+  /home/z/.venv/lib/python3.12/site-packages/pandas/core/nanops.py:1344: RuntimeWarning: invalid value encountered in subtract
+    adjusted = values - mean
+
+tests/api/test_dl_mpnn.py::test_the_rejected_rows_ride_their_own_accounting
+  /home/z/.venv/lib/python3.12/site-packages/numpy/lib/function_base.py:2897: RuntimeWarning: invalid value encountered in divide
+    c /= stddev[:, None]
+
+tests/api/test_dl_mpnn.py::test_the_rejected_rows_ride_their_own_accounting
+  /home/z/.venv/lib/python3.12/site-packages/numpy/lib/function_base.py:2898: RuntimeWarning: invalid value encountered in divide
+    c /= stddev[None, :]
+
+tests/api/test_dl_semi_generative.py::TestSemiSupervisedRoutes::test_train_with_mask_fraction_and_predict_path
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/base.py:486: UserWarning: X has feature names, but SelfTrainingClassifier was fitted without feature names
+    warnings.warn(
+
+tests/api/test_docking_pkpd_md_viz_ad.py: 11 warnings
+tests/api/test_model_evaluation.py: 6 warnings
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but SimpleImputer was fitted with feature names
+    warnings.warn(
+
+tests/api/test_multiresponse.py::TestStrategies::test_every_strategy_key_trains_on_the_demo_frame
+tests/api/test_multiresponse.py::TestStrategies::test_every_strategy_key_trains_on_the_demo_frame
+tests/api/test_multiresponse.py::TestStrategies::test_every_strategy_key_trains_on_the_demo_frame
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/neural_network/_multilayer_perceptron.py:690: ConvergenceWarning: Stochastic Optimizer: Maximum iterations (120) reached and the optimization hasn't converged yet.
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/api/test_system_compute_devices.py::TestAccessAndShape::test_top_level_camel_case_shape
+FAILED tests/api/test_system_compute_devices.py::TestAccessAndShape::test_family_blocks_carry_no_snake_case_keys
+FAILED tests/api/test_system_compute_devices.py::TestAccessAndShape::test_the_scope_block_rides
+FAILED tests/api/test_system_compute_devices.py::TestDlBlock::test_cuda_verdict_matches_torch_first_hand
+FAILED tests/api/test_system_compute_devices.py::TestDlBlock::test_offered_tokens_match_the_verdict
+FAILED tests/api/test_system_compute_devices.py::TestDlBlock::test_tokens_stay_inside_the_route_own_vocabulary
+FAILED tests/api/test_system_compute_devices.py::TestDlBlock::test_cpu_only_host_is_the_honest_empty_not_a_fake
+FAILED tests/api/test_system_compute_devices.py::TestDlBlock::test_the_fabricated_cuda_branch_rides_the_composition_only
+FAILED tests/api/test_system_compute_devices.py::TestBoostingBlock::test_exactly_the_three_wired_engines_no_invented_rows
+FAILED tests/api/test_system_compute_devices.py::TestBoostingBlock::test_xgboost_row_is_consistent_with_the_library_own_build_info
+FAILED tests/api/test_system_compute_devices.py::TestBoostingBlock::test_gpu_enabled_only_when_a_probe_actually_ran_on_gpu
+FAILED tests/api/test_system_compute_devices.py::TestBoostingBlock::test_the_cpu_only_reality_is_stated_not_hidden
+FAILED tests/api/test_system_compute_devices.py::TestDockingBlock::test_exactly_the_integrated_engines_autodock_gpu_absent
+FAILED tests/api/test_system_compute_devices.py::TestDockingBlock::test_every_integrated_engine_is_honestly_cpu
+FAILED tests/api/test_system_compute_devices.py::TestDockingBlock::test_the_no_gpu_option_note_rides
+FAILED tests/api/test_system_compute_devices.py::TestMeasuredOnceCache::test_second_query_serves_the_same_measurement
+FAILED tests/api/test_system_compute_devices.py::TestMeasuredOnceCache::test_busting_the_cache_re_measures
+
+[gate] leg=api files=83 rc=1 duration=794s log=/home/z/my-project/scratch/p27_r463_gate_api.txt

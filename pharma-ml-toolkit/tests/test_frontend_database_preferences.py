@@ -41,7 +41,7 @@ SUITE = SRC / "components" / "system" / "__tests__" / "DatabasePreferences.test.
 DB_CLIENT = SRC / "services" / "database" / "client.ts"
 PAGE = SRC / "features" / "introduction" / "IntroductionPage.tsx"
 ROUTE = ROOT / "src" / "pharmaml" / "api" / "routes" / "database.py"
-PERSISTENCE = ROOT / "src" / "pharmaml" / "api" / "persistence.py"
+PERSISTENCE = ROOT / "src" / "pharmaml" / "runtime" / "persistence.py"
 
 
 def _read(path: Path) -> str:

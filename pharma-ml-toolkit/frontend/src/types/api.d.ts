@@ -46,10 +46,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Catalog
+         * Algorithms Catalog
          * @description The nine categories with counts (or one category's cards).
          */
-        get: operations["catalog_api_v1_algorithms_get"];
+        get: operations["algorithms_catalog_api_v1_algorithms_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -567,8 +567,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Analyze */
-        post: operations["analyze_api_v1_applicability_domain_analyze_post"];
+        /** Applicability Domain Analyze */
+        post: operations["applicability_domain_analyze_api_v1_applicability_domain_analyze_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -582,8 +582,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Catalog */
-        get: operations["catalog_api_v1_applicability_domain_catalog_get"];
+        /** Applicability Domain Catalog */
+        get: operations["applicability_domain_catalog_api_v1_applicability_domain_catalog_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1025,10 +1025,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Catalog
+         * Cleaning Catalog
          * @description The nine operation kinds with their rules and contracts.
          */
-        get: operations["catalog_api_v1_cleaning_get"];
+        get: operations["cleaning_catalog_api_v1_cleaning_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1487,10 +1487,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Catalog
+         * Distributions Catalog
          * @description The nine families with their parameters, support and units.
          */
-        get: operations["catalog_api_v1_distributions_get"];
+        get: operations["distributions_catalog_api_v1_distributions_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1509,10 +1509,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Diagnostics
+         * Distributions Diagnostics
          * @description A sample against its population: moments + the GOF verdict.
          */
-        post: operations["diagnostics_api_v1_distributions_diagnostics_post"];
+        post: operations["distributions_diagnostics_api_v1_distributions_diagnostics_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1529,10 +1529,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Evaluate
+         * Distributions Evaluate
          * @description The density/mass + CDF at caller points (the measure named).
          */
-        post: operations["evaluate_api_v1_distributions_evaluate_post"];
+        post: operations["distributions_evaluate_api_v1_distributions_evaluate_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1569,10 +1569,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Sample
+         * Distributions Sample
          * @description Seeded random variates + the light moment comparison.
          */
-        post: operations["sample_api_v1_distributions_sample_post"];
+        post: operations["distributions_sample_api_v1_distributions_sample_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1835,8 +1835,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Train */
-        post: operations["train_api_v1_dl_train_post"];
+        /** Dl Train */
+        post: operations["dl_train_api_v1_dl_train_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2245,8 +2245,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Analyze */
-        post: operations["analyze_api_v1_drugresponse_analyze_post"];
+        /** Drugresponse Analyze */
+        post: operations["drugresponse_analyze_api_v1_drugresponse_analyze_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2260,8 +2260,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Registry */
-        get: operations["registry_api_v1_drugresponse_registry_get"];
+        /** Drugresponse Registry */
+        get: operations["drugresponse_registry_api_v1_drugresponse_registry_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2294,8 +2294,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Registry */
-        get: operations["registry_api_v1_dta_registry_get"];
+        /** Dta Registry */
+        get: operations["dta_registry_api_v1_dta_registry_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2449,8 +2449,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Optimize */
-        post: operations["optimize_api_v1_generative_optimize_post"];
+        /** Generative Optimize */
+        post: operations["generative_optimize_api_v1_generative_optimize_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2526,8 +2526,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Sample */
-        post: operations["sample_api_v1_generative_rnn_sample_post"];
+        /** Generative Sample */
+        post: operations["generative_sample_api_v1_generative_rnn_sample_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2671,8 +2671,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Analyze */
-        post: operations["analyze_api_v1_md_analyze_post"];
+        /** Md Analyze */
+        post: operations["md_analyze_api_v1_md_analyze_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2686,8 +2686,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Catalog */
-        get: operations["catalog_api_v1_md_catalog_get"];
+        /** Md Catalog */
+        get: operations["md_catalog_api_v1_md_catalog_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2814,8 +2814,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Pca */
-        post: operations["pca_api_v1_md_pca_post"];
+        /** Md Pca */
+        post: operations["md_pca_api_v1_md_pca_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2994,8 +2994,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Predict */
-        post: operations["predict_api_v1_ml_predict_post"];
+        /** Ml Predict */
+        post: operations["ml_predict_api_v1_ml_predict_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3012,7 +3012,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Report
+         * Ml Report
          * @description The first-class PDF report (part23 §2.4) for a trained model.
          *
          *     Backend-generated through the shared report engine, registered as
@@ -3020,7 +3020,7 @@ export interface paths {
          *     artifact service with the same SHA-256 digest contract as every
          *     other artifact. Serves classic ML and torch DL models alike.
          */
-        post: operations["report_api_v1_ml_report_post"];
+        post: operations["ml_report_api_v1_ml_report_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3105,8 +3105,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Catalog */
-        get: operations["catalog_api_v1_model_evaluation_catalog_get"];
+        /** Model Evaluation Catalog */
+        get: operations["model_evaluation_catalog_api_v1_model_evaluation_catalog_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3175,8 +3175,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Optimize */
-        post: operations["optimize_api_v1_multiobjective_optimize_post"];
+        /** Multiobjective Optimize */
+        post: operations["multiobjective_optimize_api_v1_multiobjective_optimize_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3190,8 +3190,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Registry */
-        get: operations["registry_api_v1_multiobjective_registry_get"];
+        /** Multiobjective Registry */
+        get: operations["multiobjective_registry_api_v1_multiobjective_registry_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3208,10 +3208,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Models
+         * Multiresponse Models
          * @description The session's multi-response models — the comparison surface.
          */
-        get: operations["models_api_v1_multiresponse_models_get"];
+        get: operations["multiresponse_models_api_v1_multiresponse_models_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3229,8 +3229,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Predict */
-        post: operations["predict_api_v1_multiresponse_predict_post"];
+        /** Multiresponse Predict */
+        post: operations["multiresponse_predict_api_v1_multiresponse_predict_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3244,8 +3244,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Registry */
-        get: operations["registry_api_v1_multiresponse_registry_get"];
+        /** Multiresponse Registry */
+        get: operations["multiresponse_registry_api_v1_multiresponse_registry_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3263,8 +3263,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Train */
-        post: operations["train_api_v1_multiresponse_train_post"];
+        /** Multiresponse Train */
+        post: operations["multiresponse_train_api_v1_multiresponse_train_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3280,8 +3280,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Analyze */
-        post: operations["analyze_api_v1_pharmacogenomics_analyze_post"];
+        /** Pharmacogenomics Analyze */
+        post: operations["pharmacogenomics_analyze_api_v1_pharmacogenomics_analyze_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3295,8 +3295,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Registry */
-        get: operations["registry_api_v1_pharmacogenomics_registry_get"];
+        /** Pharmacogenomics Registry */
+        get: operations["pharmacogenomics_registry_api_v1_pharmacogenomics_registry_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3329,8 +3329,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Catalog */
-        get: operations["catalog_api_v1_pkpd_catalog_get"];
+        /** Pkpd Catalog */
+        get: operations["pkpd_catalog_api_v1_pkpd_catalog_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3586,10 +3586,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Evaluate
+         * Reinforce Evaluate
          * @description Deterministic greedy rollouts of a trained policy (no learning).
          */
-        post: operations["evaluate_api_v1_reinforce_evaluate_post"];
+        post: operations["reinforce_evaluate_api_v1_reinforce_evaluate_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3604,10 +3604,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Methods
+         * Reinforce Methods
          * @description The capability listing with the experimental label front and centre.
          */
-        get: operations["methods_api_v1_reinforce_methods_get"];
+        get: operations["reinforce_methods_api_v1_reinforce_methods_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3625,8 +3625,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Train */
-        post: operations["train_api_v1_reinforce_train_post"];
+        /** Reinforce Train */
+        post: operations["reinforce_train_api_v1_reinforce_train_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3640,8 +3640,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Registry */
-        get: operations["registry_api_v1_repurposing_registry_get"];
+        /** Repurposing Registry */
+        get: operations["repurposing_registry_api_v1_repurposing_registry_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3726,10 +3726,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Models
+         * Rsm Models
          * @description The session's RSM models — the comparison surface.
          */
-        get: operations["models_api_v1_rsm_models_get"];
+        get: operations["rsm_models_api_v1_rsm_models_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3747,8 +3747,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Optimize */
-        post: operations["optimize_api_v1_rsm_optimize_post"];
+        /** Rsm Optimize */
+        post: operations["rsm_optimize_api_v1_rsm_optimize_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3764,8 +3764,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Predict */
-        post: operations["predict_api_v1_rsm_predict_post"];
+        /** Rsm Predict */
+        post: operations["rsm_predict_api_v1_rsm_predict_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3779,8 +3779,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Registry */
-        get: operations["registry_api_v1_rsm_registry_get"];
+        /** Rsm Registry */
+        get: operations["rsm_registry_api_v1_rsm_registry_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4032,10 +4032,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Catalog
+         * Sampling Catalog
          * @description The nine designs with their rules (the honesty rule included).
          */
-        get: operations["catalog_api_v1_sampling_get"];
+        get: operations["sampling_catalog_api_v1_sampling_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4073,8 +4073,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Evaluate */
-        post: operations["evaluate_api_v1_semi_supervised_evaluate_post"];
+        /** Semi Supervised Evaluate */
+        post: operations["semi_supervised_evaluate_api_v1_semi_supervised_evaluate_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4115,8 +4115,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Train */
-        post: operations["train_api_v1_semi_supervised_train_post"];
+        /** Semi Supervised Train */
+        post: operations["semi_supervised_train_api_v1_semi_supervised_train_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4183,10 +4183,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Diagnostics
+         * System Diagnostics
          * @description The §15.5 read-only diagnostics answer (see the section notes).
          */
-        get: operations["diagnostics_api_v1_system_diagnostics_get"];
+        get: operations["system_diagnostics_api_v1_system_diagnostics_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4293,10 +4293,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Methods
+         * Unsupervised Methods
          * @description The capability listing (the §9 "complete integration path" door).
          */
-        get: operations["methods_api_v1_unsupervised_methods_get"];
+        get: operations["unsupervised_methods_api_v1_unsupervised_methods_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4315,11 +4315,11 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Pca
+         * Unsupervised Pca
          * @description ML-4's PCA sibling — the first plot every chemist asks for on a
          *     descriptor matrix, served over the real ``pca_reduce`` engine.
          */
-        post: operations["pca_api_v1_unsupervised_pca_post"];
+        post: operations["unsupervised_pca_api_v1_unsupervised_pca_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4333,8 +4333,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Catalog */
-        get: operations["catalog_api_v1_visualization_catalog_get"];
+        /** Visualization Catalog */
+        get: operations["visualization_catalog_api_v1_visualization_catalog_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4445,8 +4445,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Report */
-        post: operations["report_api_v1_visualization_report_post"];
+        /** Visualization Report */
+        post: operations["visualization_report_api_v1_visualization_report_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4675,15 +4675,18 @@ export interface components {
         };
         /**
          * AmrFigureRequest
-         * @description One AMR figure render across the seven R20 families.
+         * @description One AMR figure render across the eight R20+R22 families.
          *
          *     The interpretation-derived families (ast-heatmap,
          *     mic-distribution, antibiogram-stacked, resistance-prevalence) and
          *     the session families (genome-qc over the validated uploads,
-         *     amr-ml-roc over the latest training run's score rows) read the
-         *     session store; only surveillance-trend takes explicit rows — the
-         *     surveillance import lane answers records without storing them, so
-         *     the client passes them back here.
+         *     amr-ml-roc over the latest training run's score rows,
+         *     gene-phenotype-concordance over the imported gene-call sets joined
+         *     to the called interpretations) read the session store; only
+         *     surveillance-trend takes explicit rows — the surveillance import
+         *     lane answers records without storing them, so the client passes
+         *     them back here.  The request body stays empty for every family
+         *     except surveillance-trend.
          */
         AmrFigureRequest: {
             /**
@@ -9651,7 +9654,7 @@ export interface operations {
             };
         };
     };
-    catalog_api_v1_algorithms_get: {
+    algorithms_catalog_api_v1_algorithms_get: {
         parameters: {
             query?: {
                 category?: string | null;
@@ -10451,7 +10454,7 @@ export interface operations {
             };
         };
     };
-    analyze_api_v1_applicability_domain_analyze_post: {
+    applicability_domain_analyze_api_v1_applicability_domain_analyze_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -10486,7 +10489,7 @@ export interface operations {
             };
         };
     };
-    catalog_api_v1_applicability_domain_catalog_get: {
+    applicability_domain_catalog_api_v1_applicability_domain_catalog_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -11278,7 +11281,7 @@ export interface operations {
             };
         };
     };
-    catalog_api_v1_cleaning_get: {
+    cleaning_catalog_api_v1_cleaning_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -12145,7 +12148,7 @@ export interface operations {
             };
         };
     };
-    catalog_api_v1_distributions_get: {
+    distributions_catalog_api_v1_distributions_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -12167,7 +12170,7 @@ export interface operations {
             };
         };
     };
-    diagnostics_api_v1_distributions_diagnostics_post: {
+    distributions_diagnostics_api_v1_distributions_diagnostics_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -12202,7 +12205,7 @@ export interface operations {
             };
         };
     };
-    evaluate_api_v1_distributions_evaluate_post: {
+    distributions_evaluate_api_v1_distributions_evaluate_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -12272,7 +12275,7 @@ export interface operations {
             };
         };
     };
-    sample_api_v1_distributions_sample_post: {
+    distributions_sample_api_v1_distributions_sample_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -12714,7 +12717,7 @@ export interface operations {
             };
         };
     };
-    train_api_v1_dl_train_post: {
+    dl_train_api_v1_dl_train_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -13351,7 +13354,7 @@ export interface operations {
             };
         };
     };
-    analyze_api_v1_drugresponse_analyze_post: {
+    drugresponse_analyze_api_v1_drugresponse_analyze_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -13386,7 +13389,7 @@ export interface operations {
             };
         };
     };
-    registry_api_v1_drugresponse_registry_get: {
+    drugresponse_registry_api_v1_drugresponse_registry_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -13443,7 +13446,7 @@ export interface operations {
             };
         };
     };
-    registry_api_v1_dta_registry_get: {
+    dta_registry_api_v1_dta_registry_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -13697,7 +13700,7 @@ export interface operations {
             };
         };
     };
-    optimize_api_v1_generative_optimize_post: {
+    generative_optimize_api_v1_generative_optimize_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -13822,7 +13825,7 @@ export interface operations {
             };
         };
     };
-    sample_api_v1_generative_rnn_sample_post: {
+    generative_sample_api_v1_generative_rnn_sample_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -14068,7 +14071,7 @@ export interface operations {
             };
         };
     };
-    analyze_api_v1_md_analyze_post: {
+    md_analyze_api_v1_md_analyze_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -14103,7 +14106,7 @@ export interface operations {
             };
         };
     };
-    catalog_api_v1_md_catalog_get: {
+    md_catalog_api_v1_md_catalog_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -14265,7 +14268,7 @@ export interface operations {
             };
         };
     };
-    pca_api_v1_md_pca_post: {
+    md_pca_api_v1_md_pca_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -14579,7 +14582,7 @@ export interface operations {
             };
         };
     };
-    predict_api_v1_ml_predict_post: {
+    ml_predict_api_v1_ml_predict_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -14614,7 +14617,7 @@ export interface operations {
             };
         };
     };
-    report_api_v1_ml_report_post: {
+    ml_report_api_v1_ml_report_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -14772,7 +14775,7 @@ export interface operations {
             };
         };
     };
-    catalog_api_v1_model_evaluation_catalog_get: {
+    model_evaluation_catalog_api_v1_model_evaluation_catalog_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -14899,7 +14902,7 @@ export interface operations {
             };
         };
     };
-    optimize_api_v1_multiobjective_optimize_post: {
+    multiobjective_optimize_api_v1_multiobjective_optimize_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -14934,7 +14937,7 @@ export interface operations {
             };
         };
     };
-    registry_api_v1_multiobjective_registry_get: {
+    multiobjective_registry_api_v1_multiobjective_registry_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -14956,7 +14959,7 @@ export interface operations {
             };
         };
     };
-    models_api_v1_multiresponse_models_get: {
+    multiresponse_models_api_v1_multiresponse_models_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -14978,7 +14981,7 @@ export interface operations {
             };
         };
     };
-    predict_api_v1_multiresponse_predict_post: {
+    multiresponse_predict_api_v1_multiresponse_predict_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -15013,7 +15016,7 @@ export interface operations {
             };
         };
     };
-    registry_api_v1_multiresponse_registry_get: {
+    multiresponse_registry_api_v1_multiresponse_registry_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -15035,7 +15038,7 @@ export interface operations {
             };
         };
     };
-    train_api_v1_multiresponse_train_post: {
+    multiresponse_train_api_v1_multiresponse_train_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -15070,7 +15073,7 @@ export interface operations {
             };
         };
     };
-    analyze_api_v1_pharmacogenomics_analyze_post: {
+    pharmacogenomics_analyze_api_v1_pharmacogenomics_analyze_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -15105,7 +15108,7 @@ export interface operations {
             };
         };
     };
-    registry_api_v1_pharmacogenomics_registry_get: {
+    pharmacogenomics_registry_api_v1_pharmacogenomics_registry_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -15162,7 +15165,7 @@ export interface operations {
             };
         };
     };
-    catalog_api_v1_pkpd_catalog_get: {
+    pkpd_catalog_api_v1_pkpd_catalog_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -15604,7 +15607,7 @@ export interface operations {
             };
         };
     };
-    evaluate_api_v1_reinforce_evaluate_post: {
+    reinforce_evaluate_api_v1_reinforce_evaluate_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -15639,7 +15642,7 @@ export interface operations {
             };
         };
     };
-    methods_api_v1_reinforce_methods_get: {
+    reinforce_methods_api_v1_reinforce_methods_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -15661,7 +15664,7 @@ export interface operations {
             };
         };
     };
-    train_api_v1_reinforce_train_post: {
+    reinforce_train_api_v1_reinforce_train_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -15696,7 +15699,7 @@ export interface operations {
             };
         };
     };
-    registry_api_v1_repurposing_registry_get: {
+    repurposing_registry_api_v1_repurposing_registry_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -15858,7 +15861,7 @@ export interface operations {
             };
         };
     };
-    models_api_v1_rsm_models_get: {
+    rsm_models_api_v1_rsm_models_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -15880,7 +15883,7 @@ export interface operations {
             };
         };
     };
-    optimize_api_v1_rsm_optimize_post: {
+    rsm_optimize_api_v1_rsm_optimize_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -15915,7 +15918,7 @@ export interface operations {
             };
         };
     };
-    predict_api_v1_rsm_predict_post: {
+    rsm_predict_api_v1_rsm_predict_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -15950,7 +15953,7 @@ export interface operations {
             };
         };
     };
-    registry_api_v1_rsm_registry_get: {
+    rsm_registry_api_v1_rsm_registry_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -16307,7 +16310,7 @@ export interface operations {
             };
         };
     };
-    catalog_api_v1_sampling_get: {
+    sampling_catalog_api_v1_sampling_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -16364,7 +16367,7 @@ export interface operations {
             };
         };
     };
-    evaluate_api_v1_semi_supervised_evaluate_post: {
+    semi_supervised_evaluate_api_v1_semi_supervised_evaluate_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -16434,7 +16437,7 @@ export interface operations {
             };
         };
     };
-    train_api_v1_semi_supervised_train_post: {
+    semi_supervised_train_api_v1_semi_supervised_train_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -16513,7 +16516,7 @@ export interface operations {
             };
         };
     };
-    diagnostics_api_v1_system_diagnostics_get: {
+    system_diagnostics_api_v1_system_diagnostics_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -16649,7 +16652,7 @@ export interface operations {
             };
         };
     };
-    methods_api_v1_unsupervised_methods_get: {
+    unsupervised_methods_api_v1_unsupervised_methods_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -16671,7 +16674,7 @@ export interface operations {
             };
         };
     };
-    pca_api_v1_unsupervised_pca_post: {
+    unsupervised_pca_api_v1_unsupervised_pca_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -16706,7 +16709,7 @@ export interface operations {
             };
         };
     };
-    catalog_api_v1_visualization_catalog_get: {
+    visualization_catalog_api_v1_visualization_catalog_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -16903,7 +16906,7 @@ export interface operations {
             };
         };
     };
-    report_api_v1_visualization_report_post: {
+    visualization_report_api_v1_visualization_report_post: {
         parameters: {
             query?: never;
             header?: never;

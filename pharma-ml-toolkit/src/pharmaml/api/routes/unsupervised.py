@@ -377,7 +377,7 @@ def _resolve_dataset(request: Request, dataset_id: str):
 
 
 @router.get("/methods")
-def methods() -> dict:
+def unsupervised_methods() -> dict:
     """The capability listing (the §9 "complete integration path" door)."""
     return {
         "clustering": [
@@ -570,7 +570,7 @@ def _pca_body(
 
 
 @router.post("/pca")
-def pca(req: UnsupervisedPcaRequest, request: Request) -> dict:
+def unsupervised_pca(req: UnsupervisedPcaRequest, request: Request) -> dict:
     """ML-4's PCA sibling — the first plot every chemist asks for on a
     descriptor matrix, served over the real ``pca_reduce`` engine."""
     dataset = _resolve_dataset(request, req.dataset_id)

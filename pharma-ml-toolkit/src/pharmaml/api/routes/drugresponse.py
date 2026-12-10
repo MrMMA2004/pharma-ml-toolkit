@@ -129,7 +129,7 @@ class DrugResponseAnalyzeRequest(BaseModel):
     n_folds: int = Field(default=3, ge=2, le=_MAX_FOLDS)
 
 
-def _provenance_block() -> dict[str, Any]:
+def _drugresponse_provenance_block() -> dict[str, Any]:
     """The provenance + limitations block (the §11.1-honest state)."""
     return {
         "backend": "pharmaml.ml.drugresponse",
@@ -168,14 +168,14 @@ def _provenance_block() -> dict[str, Any]:
     }
 
 
-def _finite(value: float) -> float | None:
+def _drugresponse_finite(value: float) -> float | None:
     """JSON-safe float (NaN/inf metrics read as null, never as lies)."""
     number = float(value)
     return number if math.isfinite(number) else None
 
 
 @router.get("/registry")
-def registry(request: Request) -> dict:
+def drugresponse_registry(request: Request) -> dict:
     return {
         "model": {
             "family": "CaDRReS-style bilinear factorisation with a sigmoid link",
@@ -304,7 +304,7 @@ def registry(request: Request) -> dict:
                 "never as zero"
             ),
         },
-        "provenance": _provenance_block(),
+        "provenance": _drugresponse_provenance_block(),
         "analyze_url": "/api/v1/drugresponse/analyze",
         "note": (
             "sync-only light compute — dense bounded matrices; every "
@@ -316,7 +316,7 @@ def registry(request: Request) -> dict:
 
 
 @router.post("/analyze")
-def analyze(req: DrugResponseAnalyzeRequest, request: Request) -> dict:
+def drugresponse_analyze(req: DrugResponseAnalyzeRequest, request: Request) -> dict:
     # the real backend round trip: seeded screen -> CaDRReS fit ->
     # predicted response matrix -> metric contract -> sensitivity
     # ranking -> biomarker weights -> cross-cell-line validation
@@ -389,12 +389,12 @@ def analyze(req: DrugResponseAnalyzeRequest, request: Request) -> dict:
             "n_test_cells": int(fold.n_test_cells),
             "n_observed": int(fold.n_observed),
             "metrics": {
-                key: _finite(value) for key, value in fold.metrics.items()
+                key: _drugresponse_finite(value) for key, value in fold.metrics.items()
             },
         }
         for fold in cv_report.folds
     ]
-    summary = {key: _finite(value) for key, value in cv_report.summary.items()}
+    summary = {key: _drugresponse_finite(value) for key, value in cv_report.summary.items()}
 
     observed_entries = int(mask.to_numpy().sum())
     total_entries = int(mask.to_numpy().size)
@@ -433,10 +433,10 @@ def analyze(req: DrugResponseAnalyzeRequest, request: Request) -> dict:
         "training": {
             "epochs_run": int(history.n_epochs),
             "max_epochs": req.epochs,
-            "final_loss": _finite(history.final_loss),
-            "first_loss": _finite(first_loss) if first_loss is not None else None,
+            "final_loss": _drugresponse_finite(history.final_loss),
+            "first_loss": _drugresponse_finite(first_loss) if first_loss is not None else None,
             "n_observed": int(history.n_observed),
-            "pearson_r": _finite(history.pearson_r),
+            "pearson_r": _drugresponse_finite(history.pearson_r),
             "n_factors": model.n_factors,
             "note": (
                 "the trainer has no live per-epoch callback — the "
@@ -446,7 +446,7 @@ def analyze(req: DrugResponseAnalyzeRequest, request: Request) -> dict:
             ),
         },
         "metrics": {
-            key: _finite(value) for key, value in metrics.items()
+            key: _drugresponse_finite(value) for key, value in metrics.items()
         },
         "ranking": {
             "n_profiles": len(per_cell),
@@ -474,7 +474,7 @@ def analyze(req: DrugResponseAnalyzeRequest, request: Request) -> dict:
                 "metric contract"
             ),
         },
-        "provenance": _provenance_block(),
+        "provenance": _drugresponse_provenance_block(),
         "note": (
             "predicted response scores are model estimates over the "
             "synthetic screen — sensitivity rankings and biomarker "

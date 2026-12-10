@@ -37,6 +37,11 @@ SRC = FRONTEND / "src"
 RUNS = SRC / "services" / "runs"
 COMPONENTS = SRC / "components" / "runs"
 API = ROOT / "src" / "pharmaml" / "api"
+# R461 — the infrastructure extraction: events/jobs/stores/
+# persistence/runs moved verbatim into the runtime layer; the
+# backend-source pins below read the module that OWNS the
+# implementation now (the old api paths are shims).
+RUNTIME = ROOT / "src" / "pharmaml" / "runtime"
 ROUTES = API / "routes"
 ML_PAGE = SRC / "features" / "ml" / "MLPage.tsx"
 
@@ -133,11 +138,11 @@ def test_the_status_vocabulary_is_the_same_three_states() -> None:
 
 def test_the_schema_pin_stands_on_both_sides() -> None:
     assert "pharmaml-experiment-run/1" in _read(RUNS / "types.ts")
-    assert "pharmaml-experiment-run/1" in _read(API / "runs.py")
+    assert "pharmaml-experiment-run/1" in _read(RUNTIME / "runs.py")
 
 
 def test_the_backend_record_carries_the_checklist() -> None:
-    runs = _read(API / "runs.py")
+    runs = _read(RUNTIME / "runs.py")
     for field in (
         '"dataset"',
         '"feature_configuration"',
@@ -188,7 +193,7 @@ def test_the_store_is_wired_into_the_app_factory() -> None:
 
 
 def test_the_v3_migration_stands() -> None:
-    persistence = _read(API / "persistence.py")
+    persistence = _read(RUNTIME / "persistence.py")
     assert "CREATE TABLE experiment_runs" in persistence
     assert "(3, _V3_SCHEMA)" in persistence, (
         "the migration ledger must carry the runs table as v3"

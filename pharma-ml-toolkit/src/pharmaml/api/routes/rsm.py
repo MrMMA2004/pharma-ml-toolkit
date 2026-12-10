@@ -67,7 +67,6 @@ experimental fact.
 
 from __future__ import annotations
 
-import uuid
 from typing import Any, Literal
 
 import pandas as pd
@@ -75,6 +74,7 @@ from fastapi import APIRouter, Request
 from pydantic import BaseModel, Field
 
 from pharmaml import __version__ as _toolkit_version
+from pharmaml.api.routes._helpers import _uuid12
 from pharmaml.api.runs import ExperimentRunRecord
 from pharmaml.api.stores import TrainedModelRecord
 from pharmaml.ml.rsm import (
@@ -104,14 +104,11 @@ _MAX_SEED = 2147483647
 _MAX_CONSTRAINT_LIST = MAX_CONSTRAINTS
 
 
-def _now_iso() -> str:
+def _rsm_now_iso() -> str:
     import datetime as _dt
 
     return _dt.datetime.now(_dt.timezone.utc).isoformat()
 
-
-def _uuid12() -> str:
-    return uuid.uuid4().hex[:12]
 
 
 class FactorSpecModel(BaseModel):
@@ -248,7 +245,7 @@ def _get_rsm_model(request: Request, model_id: str) -> TrainedModelRecord:
     return record
 
 
-def _model_view_block(record: TrainedModelRecord) -> dict[str, Any]:
+def _rsm_model_view_block(record: TrainedModelRecord) -> dict[str, Any]:
     """The standard view + the RSM contract block."""
     view = record.view()
     bundle = record.model
@@ -268,7 +265,7 @@ def _model_view_block(record: TrainedModelRecord) -> dict[str, Any]:
 
 
 @router.get("/registry")
-def registry() -> dict:
+def rsm_registry() -> dict:
     payload = rsm_registry_payload()
     return {
         "designs": payload["designs"],
@@ -365,7 +362,7 @@ def fit(req: FitRsmRequest, request: Request) -> dict:
             {"type": "ccd", "alpha_type": "rotatable", "alpha": 1.681793}
         )
 
-    started_at = _now_iso()
+    started_at = _rsm_now_iso()
     try:
         result = fit_response_surface(
             frame,
@@ -474,12 +471,12 @@ def fit(req: FitRsmRequest, request: Request) -> dict:
         },
         logs={"fit_seconds": result["fit_seconds"]},
         started_at=started_at,
-        completed_at=_now_iso(),
+        completed_at=_rsm_now_iso(),
     )
     request.app.state.run_store.register(run)
 
     return {
-        "model": _model_view_block(record),
+        "model": _rsm_model_view_block(record),
         "run_id": run.run_id,
         "provenance": provenance,
         "configuration": {
@@ -504,7 +501,7 @@ def fit(req: FitRsmRequest, request: Request) -> dict:
 
 
 @router.post("/predict")
-def predict(req: PredictRsmRequest, request: Request) -> dict:
+def rsm_predict(req: PredictRsmRequest, request: Request) -> dict:
     record = _get_rsm_model(request, req.model_id)
     points = pd.DataFrame(req.points)
     try:
@@ -550,7 +547,7 @@ def contour(req: ContourRsmRequest, request: Request) -> dict:
 
 
 @router.post("/optimize")
-def optimize(req: OptimizeRsmRequest, request: Request) -> dict:
+def rsm_optimize(req: OptimizeRsmRequest, request: Request) -> dict:
     record = _get_rsm_model(request, req.model_id)
     constraints_payload = (
         [c.model_dump() for c in req.constraints]
@@ -577,11 +574,11 @@ def optimize(req: OptimizeRsmRequest, request: Request) -> dict:
 
 
 @router.get("/models")
-def models(request: Request) -> dict:
+def rsm_models(request: Request) -> dict:
     """The session's RSM models — the comparison surface."""
     views = []
     for record in request.app.state.model_store.list():
         got = request.app.state.model_store.get(record["model_id"])
         if got is not None and got.task == "rsm-fit":
-            views.append(_model_view_block(got))
+            views.append(_rsm_model_view_block(got))
     return {"models": views}

@@ -5,6 +5,20 @@ REAL torch backend (part10's queued row).
   :mod:`pharmaml.ml.neural` (DeepMLP / ResidualMLP, classifier and
   regressor), each with its live default hyperparameters read off
   the class signature (one source of truth, never re-declared).
+
+part27 Phase 4 (R462): the six train bodies and the lane machinery
+they own (the NETWORKS registry, the hyperparameter vocabulary, the
+catalog projection, the per-epoch progress hook, the honest
+SMILES-row parse accounting) moved verbatim to
+``pharmaml.application.deep_learning`` (the Application layer — the
+R461 unblocker realized: the use cases NAME the runtime record types
+they construct instead of duck-typing the whole store surface).  This
+route module keeps the **compatibility facades** (identical job-body
+signatures and JobManager wiring), translates the use cases'
+``UseCaseCancelled`` into the Job Manager's ``CancelledJob``, and
+keeps auth/validation/DTO policy at this boundary (the direction
+api → application → runtime → domain is enforced by
+``tests/test_architecture_boundaries_r441.py``).
 * ``POST /api/v1/dl/train`` — one torch network trained by its REAL
   ``fit(X, y, on_epoch=...)`` on a registered dataset (sync or
   managed job).  The estimator's own per-epoch hook drives the
@@ -89,11 +103,8 @@ The GNN/MPNN lane (part13 Phase 5's first item — the API leg):
 from __future__ import annotations
 
 import copy
-import inspect
 import math
 import tempfile
-import time
-import uuid
 from collections.abc import Callable
 from functools import partial
 from pathlib import Path
@@ -104,6 +115,24 @@ import pandas as pd
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
+from pharmaml.application.deep_learning import (
+    HYPERPARAM_SPEC,
+    MIN_MPNN_ROWS,
+    MIN_TUNE_ROWS,
+    NETWORKS,
+    accepted_keys,
+    network_catalog,
+    parse_smiles_rows,
+    resolve_hyperparams,
+    train_cnn_network,
+    train_dmpnn,
+    train_gnn_network,
+    train_tabular_autoencoder,
+    train_tabular_network,
+    training_progress_hook,
+    tune_tabular_network,
+)
+from pharmaml.application.descriptors import UseCaseCancelled
 from pharmaml.exceptions import DataValidationError, ModelError
 from pharmaml.ml.autoencoder import TabularAutoencoder
 from pharmaml.ml.cnn import (
@@ -132,86 +161,46 @@ from pharmaml.ml.gnnxai import (
 from pharmaml.ml.hpo import (
     CategoricalParam,
     FloatParam,
-    HPOStudy,
     IntParam,
     SearchSpace,
 )
 from pharmaml.ml.mpnn import DMPNN
-from pharmaml.ml.neural import (
-    DeepMLPClassifier,
-    DeepMLPRegressor,
-    ResidualMLPClassifier,
-    ResidualMLPRegressor,
-)
 from pharmaml.ml.pruning import count_sparsity, magnitude_mask
 from pharmaml.ml.quantization import quantization_report
-from pharmaml.ml.transformer import (
-    TabularTransformerClassifier,
-    TabularTransformerRegressor,
-)
 from pharmaml.viz.report import export_table
 
-from ..events import EventType
 from ..jobs import CancelledJob
-from ..stores import TrainedModelRecord, json_safe
+from ..stores import json_safe
 
 router = APIRouter(prefix="/dl", tags=["dl"])
 
-_NETWORKS: dict[str, tuple[type, str]] = {
-    "deep_mlp_classifier": (DeepMLPClassifier, "classification"),
-    "deep_mlp_regressor": (DeepMLPRegressor, "regression"),
-    "residual_mlp_classifier": (ResidualMLPClassifier, "classification"),
-    "residual_mlp_regressor": (ResidualMLPRegressor, "regression"),
-    # part18 §5.4 — the tabular Transformer lane (from scratch; no
-    # pretrained molecular transformer is claimed anywhere)
-    "tabular_transformer_classifier": (
-        TabularTransformerClassifier, "classification",
-    ),
-    "tabular_transformer_regressor": (
-        TabularTransformerRegressor, "regression",
-    ),
-}
+# ---------------------------------------------------------------------------
+# part27 Phase 4 (R462) — the dl route-family migration: the six train
+# bodies (the tabular train body, the DL-1 search body, the GNN/CNN/
+# autoencoder/D-MPNN train bodies) and the lane machinery they own (the
+# NETWORKS registry, the hyperparameter vocabulary, the catalog
+# projection, the per-epoch progress hook, the honest SMILES-row parse
+# accounting) moved verbatim to ``pharmaml.application.deep_learning``
+# (the Application layer; ADR: docs/ARCHITECTURE/ADR_MODULAR_MONOLITH.md).
+# The names below are the **compatibility facades**: the job-body
+# signatures, the JobManager wiring and the public API contract are
+# unchanged.  This adapter layer translates the use cases'
+# ``UseCaseCancelled`` into the Job Manager's ``CancelledJob``; auth,
+# validation and DTO policy stay at this boundary.
+# ---------------------------------------------------------------------------
 
-
-def _network_catalog() -> list[dict[str, Any]]:
-    """The live catalog: defaults read off the class signatures."""
-    out: list[dict[str, Any]] = []
-    for name, (cls, task) in _NETWORKS.items():
-        defaults: dict[str, Any] = {}
-        try:
-            sig = inspect.signature(cls)
-            for pname, param in sig.parameters.items():
-                if pname == "self" or param.default is inspect.Parameter.empty:
-                    continue
-                defaults[pname] = json_safe(param.default)
-        except (TypeError, ValueError):  # pragma: no cover - signature drift
-            pass
-        out.append(
-            {
-                "network": name,
-                "class": cls.__name__,
-                "module": cls.__module__,
-                "task": task,
-                "engine": "torch",
-                # part23 §2.2 — the honest per-network GPU classification:
-                # these tabular lanes accept the device token and run on
-                # CUDA when a CUDA build of torch sees a device; `auto`
-                # falls back to CPU. Never a claim of universal support.
-                "gpu_support": {
-                    "classification": "cuda-capable",
-                    "device_param": "device (auto|cpu|cuda)",
-                    "note": (
-                        "runs on a CUDA device only when torch reports "
-                        "one (auto = cuda if visible, else cpu); an "
-                        "explicit cuda request on a CUDA-less host fails "
-                        "honestly — never a silent CPU fallback"
-                    ),
-                },
-                "defaults": defaults,
-                "train_url": "/api/v1/dl/train",
-            }
-        )
-    return out
+#: Facades — the implementation moved to the application layer; the
+#: aliases keep the historical import surface of this module stable for
+#: every existing importer (identity-pinned to the owning module).
+_NETWORKS = NETWORKS
+_HYPERPARAM_SPEC = HYPERPARAM_SPEC
+_MIN_TUNE_ROWS = MIN_TUNE_ROWS
+_MIN_MPNN_ROWS = MIN_MPNN_ROWS
+_network_catalog = network_catalog
+_resolve_hyperparams = resolve_hyperparams
+_accepted_keys = accepted_keys
+_training_progress_hook = training_progress_hook
+_parse_smiles_rows = parse_smiles_rows
 
 
 class DLTrainRequest(BaseModel):
@@ -236,69 +225,6 @@ class DLTrainRequest(BaseModel):
     sampler: Literal["tpe", "random"] = "tpe"
     seed: int = Field(default=0, ge=0, le=2**31 - 1)
     mode: Literal["job", "sync"] = "job"
-
-
-# the tabular families' constructor-key vocabulary, one source: the
-# union of the live class signatures (validated per-network below)
-_HYPERPARAM_SPEC = {
-    "hidden_layers": list[int],
-    "dropout": float,
-    "activation": str,
-    "batchnorm": bool,
-    "epochs": int,
-    "batch_size": int,
-    "learning_rate": float,
-    "weight_decay": float,
-    "patience": int,
-    "val_split": float,
-    "random_state": int,
-    "device": str,
-    # the tabular Transformer family (part18 §5.4)
-    "d_model": int,
-    "heads": int,
-    "n_blocks": int,
-    "dim_feedforward": int,
-}
-
-
-def _resolve_hyperparams(
-    raw: dict[str, Any] | None, network_name: str | None = None
-) -> dict[str, Any]:
-    """Validate the client hyperparameters against the network signature.
-
-    With ``network_name`` the accepted keys are the live constructor
-    parameters of THAT network (unknown key -> 422, never an
-    asynchronous TypeError); without it the union vocabulary above
-    gates the up-front check only.
-    """
-    accepted = set(_HYPERPARAM_SPEC)
-    if network_name is not None:
-        cls, _task = _NETWORKS[network_name]
-        accepted = {
-            name for name, param in inspect.signature(cls).parameters.items()
-            if name != "self"
-        }
-    params: dict[str, Any] = {}
-    for key, value in (raw or {}).items():
-        if key not in accepted:
-            raise HTTPException(
-                status_code=422,
-                detail=(
-                    f"unknown hyperparameter {key!r}; network {network_name!r} "
-                    f"accepts {sorted(accepted)}"
-                ),
-            )
-        params[key] = value
-    return params
-
-
-def _accepted_keys(network_name: str) -> set[str]:
-    """The live constructor vocabulary of one network."""
-    cls, _task = _NETWORKS[network_name]
-    return {
-        name for name in inspect.signature(cls).parameters
-        if name != "self"
-    }
 
 
 def _build_search_space(
@@ -431,42 +357,7 @@ def networks(request: Request) -> dict:
     }
 
 
-def _training_progress_hook(
-    bus,
-    manager=None,
-    job_id: str | None = None,
-) -> Any:
-    """The per-epoch adapter: REAL ``on_epoch`` dicts become typed events."""
-
-    def on_epoch(info: dict[str, Any]) -> None:
-        epoch = int(info.get("epoch", 0))
-        epochs = max(1, int(info.get("epochs", 1)))
-        metrics = {
-            "epoch": epoch,
-            "epochs": epochs,
-            "train_loss": json_safe(info.get("train_loss")),
-            "val_loss": json_safe(info.get("val_loss")),
-            "best_val": json_safe(info.get("best_val")),
-            "stale": int(info.get("stale", 0)),
-        }
-        progress = min(100, int(100.0 * epoch / epochs))
-        stage = f"epoch {epoch}/{epochs}"
-        if manager is not None and job_id is not None:
-            manager.report_progress(
-                job_id, progress, stage, event=EventType.TRAINING_PROGRESS
-            )
-        else:
-            bus.publish(
-                EventType.TRAINING_PROGRESS,
-                {"progress": progress, "stage": stage},
-                job_id=job_id,
-            )
-        bus.publish(EventType.TRAINING_METRICS, metrics, job_id=job_id)
-
-    return on_epoch
-
-
-def _train_body(
+def _dl_train_body(
     dataset_id: str,
     dataset_X,
     dataset_y,
@@ -479,65 +370,25 @@ def _train_body(
     job_id: str | None = None,
     cancel_event=None,
 ) -> dict:
-    """Job/sync body: the REAL torch fit + store registration."""
-    if cancel_event is not None and cancel_event.is_set():
-        raise CancelledJob("Cancelled before the network build stage.")
-    cls, task = _NETWORKS[network_name]
-    params = _resolve_hyperparams(hyperparams, network_name)
-    if manager is not None and job_id is not None:
-        manager.report_progress(
-            job_id, 5, "building the torch network"
+    """Compatibility facade →
+    :func:`pharmaml.application.deep_learning.train_tabular_network`.
+
+    Job/sync body: the real torch fit + the model registration — the
+    orchestration lives in the application layer now.
+    """
+    try:
+        return train_tabular_network(
+            dataset_id, dataset_X, dataset_y, target, network_name,
+            hyperparams, model_store,
+            bus=bus, manager=manager, job_id=job_id,
+            cancel_event=cancel_event,
         )
-    estimator = cls(**params)
-    on_epoch = _training_progress_hook(bus, manager, job_id)
-    started = time.monotonic()
-    estimator.fit(dataset_X, dataset_y, on_epoch=on_epoch)
-    fit_seconds = time.perf_counter() - started
-    record = TrainedModelRecord(
-        model_id=f"mdl-{uuid.uuid4().hex[:12]}",
-        model=estimator,
-        name=network_name,
-        task=task,
-        dataset_id=dataset_id,
-        target=target,
-        features=[str(c) for c in dataset_X.columns],
-        n_train_rows=len(dataset_X),
-        best_params={"network": network_name, **params},
-        cv_scores=None,  # no CV in this path — honest, not faked
-        cv_mean=None,
-        cv_std=None,
-        fit_seconds=fit_seconds,
-    )
-    model_store.register(record)
-    view = record.view()
-    view["engine"] = "torch"
-    view["predict_url"] = "/api/v1/ml/predict"
-    # part23 §2.3 — the complete DL training bundle: the estimator's
-    # own summary (optimizer, loss function, epochs actually run,
-    # early-stopping outcome, the device ACTUALLY used — the resolved
-    # string, never merely the requested token) plus the full per-epoch
-    # loss history (the same stream the WS events carried live, now in
-    # the final answer). Bounded to the epochs cap the request schema
-    # already enforces — never a silent truncation.
-    summary = getattr(estimator, "training_summary_", None)
-    history = getattr(estimator, "history_", None)
-    if summary is not None:
-        view["training"] = {
-            **summary,
-            "history": [
-                {
-                    "epoch": int(h["epoch"]),
-                    "train_loss": json_safe(h["train_loss"]),
-                    "val_loss": json_safe(h["val_loss"]),
-                }
-                for h in (history or [])
-            ],
-        }
-    return {"model": view}
+    except UseCaseCancelled as exc:
+        raise CancelledJob(str(exc)) from exc
 
 
 @router.post("/train")
-def train(req: DLTrainRequest, request: Request) -> dict:
+def dl_train(req: DLTrainRequest, request: Request) -> dict:
     store = request.app.state.dataset_store
     dataset = store.get(req.dataset_id)
     if dataset is None:
@@ -617,7 +468,7 @@ def train(req: DLTrainRequest, request: Request) -> dict:
     if req.mode == "sync":
         return {
             "mode": "sync",
-            **_train_body(
+            **_dl_train_body(
                 req.dataset_id, dataset.X, dataset.y, dataset.target,
                 req.network, req.hyperparams, model_store,
                 bus=bus,
@@ -626,7 +477,7 @@ def train(req: DLTrainRequest, request: Request) -> dict:
     record = manager.submit(
         "dl.train",
         "deep-learning",
-        _train_body,
+        _dl_train_body,
         configuration={
             "dataset_id": req.dataset_id,
             "network": req.network,
@@ -647,8 +498,6 @@ def train(req: DLTrainRequest, request: Request) -> dict:
 
 # -- DL-1: the search lane body (the roadmap's row 13) ---------------------
 
-_MIN_TUNE_ROWS = 12
-
 
 def _dl_tune_body(
     dataset_id: str,
@@ -668,139 +517,21 @@ def _dl_tune_body(
     job_id: str | None = None,
     cancel_event=None,
 ) -> dict:
-    """DL-1 — the search body: trials through the REAL TPE engine.
+    """Compatibility facade →
+    :func:`pharmaml.application.deep_learning.tune_tabular_network`.
 
-    The objective is the honest one the roadmap names: each candidate
-    configuration is BUILT and FIT on a seeded train side of the
-    dataset, then scored on the held-out val side (accuracy for the
-    classifiers, R² for the regressors — the sklearn mixin score,
-    the same semantics the ML lane's TuneReport carries), negated so
-    smaller-is-better inside the study (the optuna rule the engine
-    documents).  Cancellation lands between trials (the
-    population-route precedent); the winner is refit on the FULL data
-    through the same `_train_body` fit path and registers like any
-    trained model — one prediction path for every trainer, never two.
+    Job/sync body: the search through the REAL TPE engine — the
+    orchestration lives in the application layer now.
     """
-    if cancel_event is not None and cancel_event.is_set():
-        raise CancelledJob("Cancelled before the search stage.")
-    cls, task = _NETWORKS[network_name]
-    base = _resolve_hyperparams(hyperparams, network_name)
-
-    # the seeded objective carve (train on one side, score on the other)
-    rng = np.random.default_rng(seed)
-    n = len(dataset_X)
-    if n < _MIN_TUNE_ROWS:
-        raise HTTPException(
-            status_code=422,
-            detail=(
-                f"the tune lane needs >= {_MIN_TUNE_ROWS} rows for its "
-                f"objective carve; the dataset carries {n}"
-            ),
+    try:
+        return tune_tabular_network(
+            dataset_id, dataset_X, dataset_y, target, network_name,
+            hyperparams, space, n_trials, sampler, seed, model_store,
+            search_echo=search_echo, bus=bus, manager=manager,
+            job_id=job_id, cancel_event=cancel_event,
         )
-    perm = rng.permutation(n)
-    val_n = max(2, round(0.2 * n))
-    val_idx = perm[:val_n]
-    train_idx = perm[val_n:]
-    X_train = dataset_X.iloc[train_idx]
-    y_train = dataset_y.iloc[train_idx]
-    X_val = dataset_X.iloc[val_idx]
-    y_val = dataset_y.iloc[val_idx]
-
-    def objective(params) -> float:
-        estimator = cls(**{**base, **dict(params)})
-        estimator.fit(X_train, y_train)
-        return -float(estimator.score(X_val, y_val))
-
-    study = HPOStudy(
-        objective=objective, space=space, sampler=sampler, seed=seed
-    )
-    completed = 0
-    for _ in range(n_trials):
-        if cancel_event is not None and cancel_event.is_set():
-            raise CancelledJob(
-                f"Cancelled between trials (after {completed} of {n_trials})"
-            )
-        study.run(1)
-        completed += 1
-        if manager is not None and job_id is not None:
-            manager.report_progress(
-                job_id,
-                min(90, int(100.0 * completed / n_trials)),
-                f"trial {completed}/{n_trials}",
-                event=EventType.TRAINING_PROGRESS,
-            )
-    if not study.trials:
-        raise HTTPException(  # pragma: no cover - n_trials >= 1 always
-            status_code=500,
-            detail="the search produced no trials",
-        )
-    best = study.best()
-    if best.value is None:  # pragma: no cover - objective always returns
-        raise HTTPException(
-            status_code=500,
-            detail="the search produced no completed trial",
-        )
-    best_params = {**base, **dict(best.params)}
-    if manager is not None and job_id is not None:
-        manager.report_progress(
-            job_id, 95, "refitting the best configuration on the full data"
-        )
-
-    # the winner refit on the FULL data — the same fit + telemetry path
-    # the fixed-config lane rides (per-epoch events included)
-    estimator = cls(**best_params)
-    on_epoch = _training_progress_hook(bus, manager, job_id)
-    started = time.monotonic()
-    estimator.fit(dataset_X, dataset_y, on_epoch=on_epoch)
-    fit_seconds = time.perf_counter() - started
-    record = TrainedModelRecord(
-        model_id=f"mdl-{uuid.uuid4().hex[:12]}",
-        model=estimator,
-        name=network_name,
-        task=task,
-        dataset_id=dataset_id,
-        target=target,
-        features=[str(c) for c in dataset_X.columns],
-        n_train_rows=len(dataset_X),
-        best_params={"network": network_name, **best_params},
-        cv_scores=None,  # no CV in this path — honest, not faked
-        cv_mean=None,
-        cv_std=None,
-        fit_seconds=fit_seconds,
-    )
-    model_store.register(record)
-    view = record.view()
-    view["engine"] = "torch"
-    view["predict_url"] = "/api/v1/ml/predict"
-
-    # the refit's comparable score on the SAME carve — the acceptance
-    # clause the roadmap names (the refit metric vs the fixed-config
-    # baseline, one scale, never a second evaluation authority)
-    refit_score = float(estimator.score(X_val, y_val))
-    return {
-        "model": view,
-        "tune": {
-            "best_params": dict(best.params),
-            "best_score": -float(best.value),
-            "n_trials": completed,
-            "task": task,
-            "trials": [
-                {
-                    "number": t.number,
-                    "params": dict(t.params),
-                    "value": t.value,
-                }
-                for t in study.trials
-            ],
-            "refit_score": refit_score,
-            "sampler": sampler,
-            "seed": seed,
-            "searched": {
-                name: dict(spec)
-                for name, spec in (search_echo or {}).items()
-            },
-        },
-    }
+    except UseCaseCancelled as exc:
+        raise CancelledJob(str(exc)) from exc
 
 
 # -- the GNN/MPNN lane (part13 Phase 5, the API leg) -----------------------
@@ -858,52 +589,20 @@ def _gnn_train_body(
     job_id: str | None = None,
     cancel_event=None,
 ) -> dict:
-    """Job/sync body: the REAL GraphClassifier fit + store registration."""
-    if cancel_event is not None and cancel_event.is_set():
-        raise CancelledJob("Cancelled before the graph assembly stage.")
-    if manager is not None and job_id is not None:
-        # stage-level telemetry only — the torch GNN trainer has no
-        # live per-epoch callback (loss_history_ lands AFTER the fit);
-        # this lane never fabricates an epoch stream
-        manager.report_progress(job_id, 5, "assembling the graph batch")
-    estimator = GraphClassifier(**hyperparams)
-    if manager is not None and job_id is not None:
-        manager.report_progress(
-            job_id, 50, "training the conv stack (history lands in loss_history_)"
+    """Compatibility facade →
+    :func:`pharmaml.application.deep_learning.train_gnn_network`.
+
+    Job/sync body: the real GraphClassifier fit + the model
+    registration — the orchestration lives in the application layer
+    now.
+    """
+    try:
+        return train_gnn_network(
+            graphs, labels, hyperparams, model_store,
+            manager=manager, job_id=job_id, cancel_event=cancel_event,
         )
-    started = time.monotonic()
-    estimator.fit(graphs, labels)
-    fit_seconds = time.perf_counter() - started
-    train_accuracy = float(estimator.score(graphs, labels))
-    record = TrainedModelRecord(
-        model_id=f"mdl-{uuid.uuid4().hex[:12]}",
-        model=estimator,
-        name="gnn_graph_classifier",
-        task="classification",
-        dataset_id=None,  # no tabular dataset behind a graph model — honest
-        target=None,
-        features=[],  # node features are per-graph matrices, not columns
-        n_train_rows=len(graphs),
-        best_params={"network": "gnn", **hyperparams},
-        cv_scores=None,  # no CV in this path — honest, not faked
-        cv_mean=None,
-        cv_std=None,
-        fit_seconds=fit_seconds,
-    )
-    model_store.register(record)
-    view = record.view()
-    view["engine"] = "torch"
-    view["graph_model"] = True
-    view["predict_url"] = "/api/v1/dl/gnn-predict"
-    return {
-        "model": view,
-        "train_accuracy": train_accuracy,
-        "loss_history_tail": estimator.loss_history_[-5:],
-        "n_graphs": len(graphs),
-        "classes": [json_safe(c) for c in estimator.classes_],
-        "conv": hyperparams.get("conv"),
-        "pool": hyperparams.get("pool"),
-    }
+    except UseCaseCancelled as exc:
+        raise CancelledJob(str(exc)) from exc
 
 
 @router.post("/gnn-train")
@@ -1081,50 +780,20 @@ def _cnn_train_body(
     job_id: str | None = None,
     cancel_event=None,
 ) -> dict:
-    """Job/sync body: the REAL SequenceCNN fit + store registration."""
-    if cancel_event is not None and cancel_event.is_set():
-        raise CancelledJob("Cancelled before the sequence assembly stage.")
-    task = hyperparams.pop("_task", "classification")
-    cls = SequenceCNNClassifier if task == "classification" else SequenceCNNRegressor
-    estimator = cls(**hyperparams)
-    on_epoch = _training_progress_hook(bus, manager, job_id)
-    started = time.monotonic()
-    estimator.fit(x, y, on_epoch=on_epoch)
-    fit_seconds = time.perf_counter() - started
-    record = TrainedModelRecord(
-        model_id=f"mdl-{uuid.uuid4().hex[:12]}",
-        model=estimator,
-        name=f"sequence_cnn_{task}",
-        task=task,
-        dataset_id=None,  # no tabular dataset behind a sequence model — honest
-        target=None,
-        features=[],  # time-step channels are per-sequence matrices, not columns
-        n_train_rows=len(x),
-        best_params={"network": "sequence_cnn", **hyperparams},
-        cv_scores=None,  # no CV in this path — honest, not faked
-        cv_mean=None,
-        cv_std=None,
-        fit_seconds=fit_seconds,
-    )
-    model_store.register(record)
-    view = record.view()
-    view["engine"] = "torch"
-    view["sequence_model"] = True
-    view["predict_url"] = "/api/v1/dl/cnn-predict"
-    out = {
-        "model": view,
-        "seq_len": int(x.shape[1]),
-        "n_channels": int(x.shape[2]),
-        "n_iter": int(estimator.n_iter_),
-    }
-    if task == "classification":
-        out["classes"] = [json_safe(c) for c in estimator.classes_]
-        out["train_accuracy"] = float(
-            np.mean(estimator.predict(x) == y)
+    """Compatibility facade →
+    :func:`pharmaml.application.deep_learning.train_cnn_network`.
+
+    Job/sync body: the real SequenceCNN fit + the model registration —
+    the orchestration lives in the application layer now.
+    """
+    try:
+        return train_cnn_network(
+            x, y, hyperparams, model_store,
+            bus=bus, manager=manager, job_id=job_id,
+            cancel_event=cancel_event,
         )
-    else:
-        out["train_mae"] = float(np.mean(np.abs(estimator.predict(x) - y)))
-    return out
+    except UseCaseCancelled as exc:
+        raise CancelledJob(str(exc)) from exc
 
 
 @router.post("/cnn-train")
@@ -1287,41 +956,20 @@ def _autoencoder_train_body(
     job_id: str | None = None,
     cancel_event=None,
 ) -> dict:
-    """Job/sync body: the REAL TabularAutoencoder fit + registration."""
-    if cancel_event is not None and cancel_event.is_set():
-        raise CancelledJob("Cancelled before the autoencoder build stage.")
-    estimator = TabularAutoencoder(**hyperparams)
-    on_epoch = _training_progress_hook(bus, manager, job_id)
-    started = time.monotonic()
-    estimator.fit(dataset_X, on_epoch=on_epoch)
-    fit_seconds = time.perf_counter() - started
-    record = TrainedModelRecord(
-        model_id=f"mdl-{uuid.uuid4().hex[:12]}",
-        model=estimator,
-        name="tabular_autoencoder",
-        task="unsupervised",  # honest: representation/reconstruction lane
-        dataset_id=dataset_id,
-        target=None,
-        features=[str(c) for c in dataset_X.columns],
-        n_train_rows=len(dataset_X),
-        best_params={"network": "autoencoder", **hyperparams},
-        cv_scores=None,  # unsupervised — no CV metric exists, not faked
-        cv_mean=None,
-        cv_std=None,
-        fit_seconds=fit_seconds,
-    )
-    model_store.register(record)
-    view = record.view()
-    view["engine"] = "torch"
-    view["encode_url"] = "/api/v1/dl/autoencoder-encode"
-    return {
-        "model": view,
-        "latent_dim": int(estimator.latent_dim),
-        "n_iter": int(estimator.n_iter_),
-        "mean_reconstruction_error": float(
-            estimator.reconstruction_errors(dataset_X.to_numpy()).mean()
-        ),
-    }
+    """Compatibility facade →
+    :func:`pharmaml.application.deep_learning.train_tabular_autoencoder`.
+
+    Job/sync body: the real TabularAutoencoder fit + the registration —
+    the orchestration lives in the application layer now.
+    """
+    try:
+        return train_tabular_autoencoder(
+            dataset_id, dataset_X, hyperparams, model_store,
+            bus=bus, manager=manager, job_id=job_id,
+            cancel_event=cancel_event,
+        )
+    except UseCaseCancelled as exc:
+        raise CancelledJob(str(exc)) from exc
 
 
 @router.post("/autoencoder-train")
@@ -1910,10 +1558,6 @@ def dl_efficiency(req: DLEfficiencyRequest, request: Request) -> dict:
 
 # -- DL-4: the D-MPNN SMILES lane (the roadmap's row 16) --------------------
 
-#: the lane's own carve minimum — the held-out validation needs both
-#: sides (the tune lane's own rule, one vocabulary)
-_MIN_MPNN_ROWS = 12
-
 
 class MpnnTrainRequest(BaseModel):
     """POST /api/v1/dl/mpnn-train — the D-MPNN's dataset+SMILES body."""
@@ -1948,46 +1592,6 @@ class MpnnPredictRequest(BaseModel):
     smiles: list[str] = Field(min_length=1, max_length=500)
 
 
-def _parse_smiles_rows(
-    smiles_values: list[Any],
-) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """Parse the SMILES column row by row — the honest accounting.
-
-    Returns the valid rows (index + molecule) and the rejected rows
-    (index + the row's own error message): a null cell, a non-string,
-    or a syntax/valence problem is a row-labeled rejection, never a
-    silently dropped row and never a fake molecule.
-    """
-    from pharmaml.chem.molgraph import parse_smiles as _parse_smiles
-
-    valid: list[dict[str, Any]] = []
-    rejected: list[dict[str, Any]] = []
-    for index, value in enumerate(smiles_values):
-        if value is None or (isinstance(value, float) and np.isnan(value)):
-            rejected.append(
-                {"index": index, "smiles": None, "error": "a null cell"}
-            )
-            continue
-        if not isinstance(value, str):
-            rejected.append(
-                {
-                    "index": index,
-                    "smiles": str(value),
-                    "error": f"a {type(value).__name__} cell, not a string",
-                }
-            )
-            continue
-        try:
-            molecule = _parse_smiles(value)
-        except DataValidationError as exc:
-            rejected.append(
-                {"index": index, "smiles": value, "error": str(exc)}
-            )
-            continue
-        valid.append({"index": index, "smiles": value, "molecule": molecule})
-    return valid, rejected
-
-
 def _mpnn_train_body(
     dataset_id: str,
     smiles_column: str,
@@ -2002,154 +1606,20 @@ def _mpnn_train_body(
     job_id: str | None = None,
     cancel_event=None,
 ) -> dict:
-    """Job/sync body: the REAL DMPNN fit + the held-out validation."""
-    if cancel_event is not None and cancel_event.is_set():
-        raise CancelledJob("Cancelled before the SMILES assembly stage.")
-    if manager is not None and job_id is not None:
-        manager.report_progress(job_id, 5, "assembling the molecule batch")
+    """Compatibility facade →
+    :func:`pharmaml.application.deep_learning.train_dmpnn`.
 
-    valid, rejected = _parse_smiles_rows(smiles_values)
-    # the honest null-target accounting rides the same lane
-    rows: list[dict[str, Any]] = []
-    for entry in valid:
-        target = target_values[entry["index"]]
-        if target is None or (
-            isinstance(target, float) and np.isnan(target)
-        ):
-            rejected.append(
-                {
-                    "index": entry["index"],
-                    "smiles": entry["smiles"],
-                    "error": "a null target cell",
-                }
-            )
-            continue
-        rows.append(
-            {
-                "index": entry["index"],
-                "smiles": entry["smiles"],
-                "molecule": entry["molecule"],
-                "target": float(target),
-            }
+    Job/sync body: the real D-MPNN fit + the held-out validation — the
+    orchestration lives in the application layer now.
+    """
+    try:
+        return train_dmpnn(
+            dataset_id, smiles_column, target_name, smiles_values,
+            target_values, hyperparams, val_split, seed, model_store,
+            manager=manager, job_id=job_id, cancel_event=cancel_event,
         )
-    if len(rows) < _MIN_MPNN_ROWS:
-        raise HTTPException(
-            status_code=422,
-            detail=(
-                f"the carve needs >= {_MIN_MPNN_ROWS} parseable rows; the "
-                f"column carries {len(rows)} (with {len(rejected)} "
-                "rejected rows — the lane needs both sides of the split)"
-            ),
-        )
-
-    # the seeded held-out carve (the roadmap's own validation step)
-    rng = np.random.default_rng(seed)
-    order = rng.permutation(len(rows))
-    val_n = max(2, round(val_split * len(rows)))
-    val_idx = sorted(int(i) for i in order[:val_n])
-    train_idx = sorted(int(i) for i in order[val_n:])
-    train_rows = [rows[i] for i in train_idx]
-    val_rows = [rows[i] for i in val_idx]
-
-    if manager is not None and job_id is not None:
-        manager.report_progress(
-            job_id, 45, "fitting the train side (the held-out carve)"
-        )
-    constructor = {
-        key: hyperparams[key]
-        for key in (
-            "hidden_size",
-            "depth",
-            "ffn_hidden",
-            "aggregation",
-            "aggregation_norm",
-            "dropout",
-            "seed",
-        )
-    }
-    fit_knobs = {
-        "epochs": hyperparams["epochs"],
-        "lr": hyperparams["lr"],
-        "batch_size": hyperparams["batch_size"],
-        "standardize": hyperparams["standardize"],
-        "seed": seed,
-    }
-    started = time.monotonic()
-    carve_model = DMPNN(**constructor)
-    history = carve_model.fit(
-        [row["molecule"] for row in train_rows],
-        [row["target"] for row in train_rows],
-        **fit_knobs,
-    )
-    val_predictions = carve_model.predict(
-        [row["molecule"] for row in val_rows]
-    ).ravel()
-    val_targets = np.asarray([row["target"] for row in val_rows])
-    val_rmse = float(
-        np.sqrt(np.mean((val_predictions - val_targets) ** 2))
-    )
-    val_corr = (
-        float(np.corrcoef(val_predictions, val_targets)[0, 1])
-        if len(val_rows) > 2
-        else None
-    )
-    if val_corr is not None and not np.isfinite(val_corr):
-        # a degenerate (constant) prediction side is honestly null,
-        # never a serialized NaN
-        val_corr = None
-
-    if manager is not None and job_id is not None:
-        manager.report_progress(
-            job_id, 85, "refitting on the full corpus (the shipped model)"
-        )
-    # the shipped model: the refit over the FULL parseable corpus
-    # (the tune lane's own rule — the carve measures, the full fit
-    # ships), registered like any trained model
-    estimator = DMPNN(**constructor)
-    refit_history = estimator.fit(
-        [row["molecule"] for row in rows],
-        [row["target"] for row in rows],
-        **fit_knobs,
-    )
-    fit_seconds = time.perf_counter() - started
-    record = TrainedModelRecord(
-        model_id=f"mdl-{uuid.uuid4().hex[:12]}",
-        model=estimator,
-        name="dmpnn_molecular_regressor",
-        task="regression",
-        dataset_id=dataset_id,
-        target=target_name,
-        features=[smiles_column],
-        n_train_rows=len(rows),
-        best_params={"network": "dmpnn", **constructor},
-        cv_scores=None,  # the held-out carve rides the response, not CV
-        cv_mean=None,
-        cv_std=None,
-        fit_seconds=fit_seconds,
-    )
-    model_store.register(record)
-    view = record.view()
-    view["engine"] = "numpy"
-    view["molecular_model"] = True
-    view["predict_url"] = "/api/v1/dl/mpnn-predict"
-    return {
-        "model": view,
-        "val_rmse": val_rmse,
-        "val_n": len(val_rows),
-        "val_correlation": val_corr,
-        "train_history_tail": [float(v) for v in history[-5:]],
-        "refit_history_tail": [float(v) for v in refit_history[-5:]],
-        "n_rows": len(rows),
-        "n_rejected": len(rejected),
-        "rejected": rejected[:10],
-        "n_parameters": estimator.n_parameters(),
-        "held_out_note": (
-            "the carve is seeded and held out: the val_rmse rides the "
-            "train-side model's predictions on rows it never saw; the "
-            "shipped model is the FULL-corpus refit (the tune lane's own "
-            "rule — the carve measures, the full fit ships)"
-        ),
-    }
+    except UseCaseCancelled as exc:
+        raise CancelledJob(str(exc)) from exc
 
 
 @router.post("/mpnn-train")

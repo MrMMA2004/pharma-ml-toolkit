@@ -32,12 +32,16 @@ SRC = Path(__file__).resolve().parent.parent / "src" / "pharmaml"
 
 #: Layer classification for every top-level subpackage of pharmaml.
 #: ``api`` = the FastAPI adapter layer; ``application`` = use-case
-#: orchestration (the R441 layer); the domain engines own the science;
-#: everything else is cross-cutting plumbing (config/logger/exceptions/
-#: utils/legacy studio surface).
+#: orchestration (the R441 layer); ``runtime`` = the session
+#: infrastructure (the R461 extraction: events/jobs/stores/
+#: persistence — the bus, the Job Manager, the stores, the SQLite
+#: durability); the domain engines own the science; everything else
+#: is cross-cutting plumbing (config/logger/exceptions/utils/legacy
+#: studio surface).
 LAYERS: dict[str, str] = {
     "api": "api",
     "application": "application",
+    "runtime": "runtime",
     "chem": "domain",
     "ml": "domain",
     "docking": "domain",
@@ -272,15 +276,24 @@ def main() -> int:
         for dst in dsts:
             layer_edges[s_layer][layer_of(dst)] += 1
 
-    #: The part27 Phase 4 dependency direction. application -> api and
-    #: domain -> api/application are forbidden.
+    #: The part27 Phase 4 dependency direction (the R461 runtime
+    #: extraction included). application -> api, domain -> outer
+    #: layers, and runtime -> api/application are forbidden.
     forbidden = []
     for src, dsts in graph.edges.items():
         s_layer = layer_of(src)
         for dst in dsts:
             d_layer = layer_of(dst)
-            bad = (s_layer == "application" and d_layer == "api") or (
-                s_layer == "domain" and d_layer in {"api", "application"}
+            bad = (
+                (s_layer == "application" and d_layer == "api")
+                or (
+                    s_layer == "domain"
+                    and d_layer in {"api", "application", "runtime"}
+                )
+                or (
+                    s_layer == "runtime"
+                    and d_layer in {"api", "application"}
+                )
             )
             if bad:
                 forbidden.append({"from": src, "to": dst})

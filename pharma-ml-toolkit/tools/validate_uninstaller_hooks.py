@@ -44,7 +44,7 @@ from pathlib import Path
 HOOKS = Path(__file__).resolve().parents[1] / "packaging" / "windows" / "nsis" / "uninstaller-hooks.nsh"
 
 #: The PharmaML-owned purge allow-list (part25 Phase 10; cross-pinned
-#: with src/pharmaml/api/persistence.py's APP_DIR_NAME home and the
+#: with src/pharmaml/runtime/persistence.py's APP_DIR_NAME home and the
 #: studio workspace family's ~/.pharmaml home by
 #: tests/test_uninstaller_policy.py).
 OWNED_PURGE_TARGETS = {

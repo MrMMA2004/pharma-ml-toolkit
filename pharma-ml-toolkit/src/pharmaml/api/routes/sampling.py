@@ -52,7 +52,7 @@ class SamplingDrawRequest(BaseModel):
     waves: int = Field(default=1, ge=0, le=10)
 
 
-def _frame(columns: dict[str, list[Any]]) -> pd.DataFrame:
+def _sampling_frame(columns: dict[str, list[Any]]) -> pd.DataFrame:
     lengths = {len(v) for v in columns.values()}
     if len(lengths) != 1:
         raise DataValidationError(
@@ -65,24 +65,24 @@ def _frame(columns: dict[str, list[Any]]) -> pd.DataFrame:
     return pd.DataFrame(columns)
 
 
-def _run(fn, *args, **kwargs) -> Any:
+def _sampling_run(fn, *args, **kwargs) -> Any:
     try:
         return json_safe(fn(*args, **kwargs))
     except DataValidationError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
-def _frame_or_422(columns: dict[str, list[Any]]) -> pd.DataFrame:
+def _sampling_frame_or_422(columns: dict[str, list[Any]]) -> pd.DataFrame:
     """Build the inline table; a DataFrame is NOT json_safe (the
     frame stays raw, only the final payload is serialized)."""
     try:
-        return _frame(columns)
+        return _sampling_frame(columns)
     except DataValidationError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @router.get("")
-def catalog() -> dict:
+def sampling_catalog() -> dict:
     """The nine designs with their rules (the honesty rule included)."""
     return json_safe(list_sampling_designs())
 
@@ -90,7 +90,7 @@ def catalog() -> dict:
 @router.post("/draw")
 def draw(req: SamplingDrawRequest) -> dict:
     """One seeded draw: the sample + probabilities + the statement."""
-    frame = _frame_or_422(req.columns)
+    frame = _sampling_frame_or_422(req.columns)
     try:
         result = draw_sample(
             frame, req.design,

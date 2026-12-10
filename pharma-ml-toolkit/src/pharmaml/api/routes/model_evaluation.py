@@ -45,6 +45,7 @@ import numpy as np
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
+from pharmaml.api.routes._helpers import _matrix
 from pharmaml.exceptions import DataValidationError, ModelError
 from pharmaml.ml.conformal import calibrate_split_conformal
 from pharmaml.ml.conformal_classification import (
@@ -120,7 +121,7 @@ class CoverageDiagnosticsRequest(BaseModel):
 
 
 @router.get("/catalog")
-def catalog(request: Request) -> dict:
+def model_evaluation_catalog(request: Request) -> dict:
     return {
         "entry_points": [
             {
@@ -161,24 +162,6 @@ def catalog(request: Request) -> dict:
         ],
     }
 
-
-def _matrix(rows: list[list[float]], what: str) -> np.ndarray:
-    try:
-        matrix = np.asarray(rows, dtype=float)
-    except (TypeError, ValueError) as exc:
-        raise HTTPException(
-            status_code=422, detail=f"{what} must be numeric rows: {exc}"
-        ) from exc
-    if matrix.ndim != 2:
-        raise HTTPException(
-            status_code=422, detail=f"{what} must be a 2-D rows x features array"
-        )
-    if matrix.shape[1] > _MAX_FEATURES:
-        raise HTTPException(
-            status_code=422,
-            detail=f"{what} has {matrix.shape[1]} features; the limit is {_MAX_FEATURES}",
-        )
-    return matrix
 
 
 def _group_row(row: CoverageGroup) -> dict:

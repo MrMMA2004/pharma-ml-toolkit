@@ -81,7 +81,7 @@ class RepurposingScreenRequest(BaseModel):
     profiles: int = Field(default=3, ge=1, le=_MAX_PROFILES)
 
 
-def _provenance_block() -> dict[str, Any]:
+def _repurposing_provenance_block() -> dict[str, Any]:
     """The provenance + limitations block (the §11.1-honest state)."""
     return {
         "backend": "pharmaml.ml.response_model",
@@ -119,14 +119,14 @@ def _provenance_block() -> dict[str, Any]:
     }
 
 
-def _finite(value: float) -> float | None:
+def _repurposing_finite(value: float) -> float | None:
     """JSON-safe float (NaN/inf metrics read as null, never as lies)."""
     number = float(value)
     return number if math.isfinite(number) else None
 
 
 @router.get("/registry")
-def registry(request: Request) -> dict:
+def repurposing_registry(request: Request) -> dict:
     return {
         "split_strategies": {
             "within_table": list(SPLIT_STRATEGIES),
@@ -224,7 +224,7 @@ def registry(request: Request) -> dict:
                 "metrics read as null, never as zero"
             ),
         },
-        "provenance": _provenance_block(),
+        "provenance": _repurposing_provenance_block(),
         "screen_url": "/api/v1/repurposing/screen",
         "note": (
             "sync-only light compute — dense bounded matrices; every "
@@ -314,11 +314,11 @@ def screen(req: RepurposingScreenRequest, request: Request) -> dict:
             "epochs_run": len(model.history),
             "max_epochs": req.max_epochs,
             "stopped_early": bool(model.stopped_early),
-            "observed_rmse": _finite(model.observed_rmse),
-            "first_epoch_rmse": _finite(first_rmse) if first_rmse is not None else None,
+            "observed_rmse": _repurposing_finite(model.observed_rmse),
+            "first_epoch_rmse": _repurposing_finite(first_rmse) if first_rmse is not None else None,
             "first_epoch": int(first_epoch),
             "first_epoch_ndcg": (
-                _finite(first_ndcg) if first_ndcg is not None else None
+                _repurposing_finite(first_ndcg) if first_ndcg is not None else None
             ),
             "n_factors": model.n_factors,
             "note": (
@@ -329,7 +329,7 @@ def screen(req: RepurposingScreenRequest, request: Request) -> dict:
             ),
         },
         "metrics": {
-            key: _finite(value) for key, value in metrics.items()
+            key: _repurposing_finite(value) for key, value in metrics.items()
         },
         "candidates": {
             "n_profiles": len(per_profile),
@@ -338,7 +338,7 @@ def screen(req: RepurposingScreenRequest, request: Request) -> dict:
             "per_profile": per_profile,
             "ordering": "lowest predicted IC50 = rank 1 (most sensitive first)",
         },
-        "provenance": _provenance_block(),
+        "provenance": _repurposing_provenance_block(),
         "note": (
             "predicted IC50 values are model estimates over the "
             "synthetic screen — ranked hypotheses for triage, never "

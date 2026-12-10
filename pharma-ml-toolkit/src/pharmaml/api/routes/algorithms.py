@@ -33,7 +33,7 @@ from ..stores import json_safe
 router = APIRouter(prefix="/algorithms", tags=["algorithms"])
 
 
-def _run(fn, *args, **kwargs) -> Any:
+def _algorithms_run(fn, *args, **kwargs) -> Any:
     try:
         return json_safe(fn(*args, **kwargs))
     except DataValidationError as exc:
@@ -41,15 +41,15 @@ def _run(fn, *args, **kwargs) -> Any:
 
 
 @router.get("")
-def catalog(category: str | None = Query(default=None)) -> dict:
+def algorithms_catalog(category: str | None = Query(default=None)) -> dict:
     """The nine categories with counts (or one category's cards)."""
     if category is not None:
-        return {"category": category, "algorithms": _run(
+        return {"category": category, "algorithms": _algorithms_run(
             list_algorithms, category
         )}
     return {
-        "categories": _run(algorithm_categories),
-        "n_entries": _run(lambda: len(list_algorithms())),
+        "categories": _algorithms_run(algorithm_categories),
+        "n_entries": _algorithms_run(lambda: len(list_algorithms())),
     }
 
 
@@ -70,4 +70,4 @@ def search(q: str = Query(min_length=1)) -> dict:
 @router.get("/{name}")
 def card(name: str) -> dict:
     """One algorithm's full model card."""
-    return _run(lambda: get_algorithm(name).card())
+    return _algorithms_run(lambda: get_algorithm(name).card())

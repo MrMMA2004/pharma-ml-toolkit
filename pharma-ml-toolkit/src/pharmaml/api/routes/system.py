@@ -707,7 +707,7 @@ def _recovery_block(request: Request) -> dict:
 
 
 @router.get("/diagnostics")
-def diagnostics(request: Request) -> dict:
+def system_diagnostics(request: Request) -> dict:
     """The §15.5 read-only diagnostics answer (see the section notes)."""
     return {
         "backend": {
@@ -1233,12 +1233,14 @@ def _docking_device_block() -> dict:
     ``/docking/engines`` catalog runs.  None of the integrated engines
     has a GPU execution mode (AutoDock-GPU is NOT integrated) — stated
     exactly, never papered over with a fake option."""
+    # R463: the engine registry moved with the catalog machinery into
+    # the application layer (the owning module, one source — the same
+    # class as the NETWORKS registry the dl lane rides).
+    from pharmaml.application.docking import ENGINES
     from pharmaml.docking.workflow import engine_argv
 
-    from .docking import _ENGINES
-
     engines: list[dict] = []
-    for name in _ENGINES:
+    for name in ENGINES:
         launchable = False
         boundary = None
         try:

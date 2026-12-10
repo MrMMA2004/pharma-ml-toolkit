@@ -223,7 +223,7 @@ class TestDerivedProvenanceRidesTheStore:
 
     def test_store_records_and_views_the_derived_block(self):
         stores = (
-            REPO / "src" / "pharmaml" / "api" / "stores.py"
+            REPO / "src" / "pharmaml" / "runtime" / "stores.py"
         ).read_text(encoding="utf-8")
         assert "derived: dict | None = None" in stores
         assert 'payload["derived"] = json_safe(self.derived)' in stores

@@ -47,7 +47,6 @@ never an experimental fact.
 
 from __future__ import annotations
 
-import uuid
 from typing import Any, Literal
 
 import pandas as pd
@@ -55,6 +54,7 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from pharmaml import __version__ as _toolkit_version
+from pharmaml.api.routes._helpers import _uuid12
 from pharmaml.api.runs import ExperimentRunRecord
 from pharmaml.api.stores import TrainedModelRecord
 from pharmaml.ml.multiresponse import (
@@ -79,14 +79,11 @@ _MAX_PARAM_KEYS = 12
 _MAX_ROWS_PREDICT = 500
 
 
-def _now_iso() -> str:
+def _multiresponse_now_iso() -> str:
     import datetime as _dt
 
     return _dt.datetime.now(_dt.timezone.utc).isoformat()
 
-
-def _uuid12() -> str:
-    return uuid.uuid4().hex[:12]
 
 
 class TrainMultiResponseRequest(BaseModel):
@@ -168,7 +165,7 @@ def _resolve_frame(
     return frame, provenance
 
 
-def _model_view_block(record: TrainedModelRecord) -> dict[str, Any]:
+def _multiresponse_model_view_block(record: TrainedModelRecord) -> dict[str, Any]:
     """The standard view + the multiresponse contract block."""
     view = record.view()
     bundle = record.model
@@ -188,7 +185,7 @@ def _model_view_block(record: TrainedModelRecord) -> dict[str, Any]:
 
 
 @router.get("/registry")
-def registry() -> dict:
+def multiresponse_registry() -> dict:
     payload = strategy_registry_payload()
     return {
         "strategies": payload["strategies"],
@@ -208,7 +205,7 @@ def registry() -> dict:
 
 
 @router.post("/train")
-def train(req: TrainMultiResponseRequest, request: Request) -> dict:
+def multiresponse_train(req: TrainMultiResponseRequest, request: Request) -> dict:
     frame, provenance = _resolve_frame(request, req)
     if len(frame) > _MAX_ROWS:
         raise HTTPException(
@@ -219,7 +216,7 @@ def train(req: TrainMultiResponseRequest, request: Request) -> dict:
                 "stated, never silently clamped"
             ),
         )
-    started_at = _now_iso()
+    started_at = _multiresponse_now_iso()
     try:
         result = train_multi_response(
             frame,
@@ -335,12 +332,12 @@ def train(req: TrainMultiResponseRequest, request: Request) -> dict:
         },
         logs={"fit_seconds": result["fit_seconds"]},
         started_at=started_at,
-        completed_at=_now_iso(),
+        completed_at=_multiresponse_now_iso(),
     )
     request.app.state.run_store.register(run)
 
     return {
-        "model": _model_view_block(record),
+        "model": _multiresponse_model_view_block(record),
         "run_id": run.run_id,
         "provenance": provenance,
         "configuration": {
@@ -370,7 +367,7 @@ def train(req: TrainMultiResponseRequest, request: Request) -> dict:
 
 
 @router.post("/predict")
-def predict(req: PredictMultiResponseRequest, request: Request) -> dict:
+def multiresponse_predict(req: PredictMultiResponseRequest, request: Request) -> dict:
     record = request.app.state.model_store.get(req.model_id)
     if record is None:
         raise HTTPException(status_code=404, detail="Unknown model_id.")
@@ -399,11 +396,11 @@ def predict(req: PredictMultiResponseRequest, request: Request) -> dict:
 
 
 @router.get("/models")
-def models(request: Request) -> dict:
+def multiresponse_models(request: Request) -> dict:
     """The session's multi-response models — the comparison surface."""
     views = []
     for record in request.app.state.model_store.list():
         got = request.app.state.model_store.get(record["model_id"])
         if got is not None and got.task == "multiresponse-regression":
-            views.append(_model_view_block(got))
+            views.append(_multiresponse_model_view_block(got))
     return {"models": views, "metrics": list(METRIC_NAMES)}

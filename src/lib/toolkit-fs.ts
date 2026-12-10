@@ -40,6 +40,10 @@ export const EXCLUDED_DIRS = new Set([
   ".idea",
   ".vscode",
   ".cache",
+  // (r465) hypothesis's example database — test-run state written inside
+  // the toolkit root the moment a property suite runs (the same class as
+  // .pytest_cache: regenerated local state, never source).
+  ".hypothesis",
 ]);
 
 /** Generated-output directories on the Python side, excluded by RELATIVE

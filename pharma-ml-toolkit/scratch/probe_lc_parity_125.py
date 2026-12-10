@@ -82,12 +82,22 @@ def main() -> None:
 
     # The threshold literal, read from the shipped source (the boundary
     # both sides agree on).
-    source = (
-        Path(__file__).resolve().parents[1] / "src" / "pharmaml" / "viz" / "ml_plots.py"
-    ).read_text(encoding="utf-8")
-    match = re.search(r"if gap > ([0-9.]+)", source)
+    # r466: the learning-curve body moved to the ml_eval_plots family
+    # module in the ml_plots split; the compat hub re-exports it -- the
+    # probe reads the family surface, ml_plots.py first then the split
+    # family modules (the literal lives wherever the function lives).
+    viz_dir = Path(__file__).resolve().parents[1] / "src" / "pharmaml" / "viz"
+    match = None
+    for probe_file in ("ml_plots.py", "ml_eval_plots.py"):
+        source = (viz_dir / probe_file).read_text(encoding="utf-8")
+        match = re.search(r"if gap > ([0-9.]+)", source)
+        if match is not None:
+            break
     if match is None:
-        raise SystemExit("the gap threshold literal was not found in ml_plots.py")
+        raise SystemExit(
+            "the gap threshold literal was not found in ml_plots.py "
+            "(or its r466 family modules)"
+        )
     threshold = float(match.group(1))
 
     cases = []

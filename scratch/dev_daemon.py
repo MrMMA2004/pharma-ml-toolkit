@@ -52,7 +52,13 @@ def start() -> int:
     os.dup2(devnull_out, 2)
     devnull = os.open(os.devnull, os.O_RDONLY)
     os.dup2(devnull, 0)
-    subprocess.run(["bun", "run", "dev"])
+    # the dev script's `| tee` pipe makes bun fall back to a shell that
+    # does NOT inherit bun's node_modules/.bin PATH prefix (the r463
+    # find: `next: command not found` after a fresh re-provision) — so
+    # the daemon injects the repo's own .bin into PATH itself.
+    env = dict(os.environ)
+    env["PATH"] = f"{REPO}/node_modules/.bin:" + env.get("PATH", "")
+    subprocess.run(["bun", "run", "dev"], env=env)
     os._exit(0)  # unreachable while the server lives
 
 

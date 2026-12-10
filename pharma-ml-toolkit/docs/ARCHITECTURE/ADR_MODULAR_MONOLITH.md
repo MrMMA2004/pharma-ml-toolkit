@@ -50,14 +50,18 @@ state.
    | Layer | Home | Owns | Never imports |
    | --- | --- | --- | --- |
    | API adapters | `pharmaml.api` (routes, security, server) | HTTP, DTOs, auth/origin/token policy, request validation, job-manager wiring | — |
-   | Application / use cases | `pharmaml.application` (new) | orchestration: input → validate → domain call → payload/reject accounting → result | `pharmaml.api` |
-   | Domain engines | `pharmaml.{chem,ml,docking,md,amr,generative,pkpd,pharma,biology,viz,workflow}` | the science — algorithms, catalogs, models | `pharmaml.api`, `pharmaml.application` |
-   | Infrastructure | today resident under `pharmaml.api` (`jobs`, `stores`, `events`, `persistence`) — extraction is a queued later lane, not this ADR | job lifecycle, dataset/artifact persistence | (as today) |
+   | Application / use cases | `pharmaml.application` (R441) | orchestration: input → validate → domain call → payload/reject accounting → result | `pharmaml.api` |
+   | Infrastructure / runtime | `pharmaml.runtime` (R461 — the extraction) | job lifecycle, stores, the event bus, SQLite/file-vault durability (moved verbatim from `pharmaml.api`; `events` / `jobs` / `stores` / `persistence`, with compatibility shims at the old paths) | `pharmaml.api`, `pharmaml.application` |
+   | Domain engines | `pharmaml.{chem,ml,docking,md,amr,generative,pkpd,pharma,biology,viz,workflow}` | the science — algorithms, catalogs, models | `pharmaml.api`, `pharmaml.application`, `pharmaml.runtime` |
 
-   Dependency direction: **api → application → domain**;
-   infrastructure is reached only from the api/adapter side. The
-   direction rules apply to **every import in a file, including
-   function-local lazy imports**.
+   Dependency direction: **api → application → runtime → domain**
+   (api may import any lower layer; application reaches the
+   runtime directly — naming the record types its use cases
+   construct — and the domain below it; the runtime reaches only
+   the domain/cross-cutting plumbing; the domain imports nothing
+   from above). The direction rules apply to **every import in a
+   file, including function-local lazy imports** (and, since R461,
+   to RELATIVE imports too — the guard's walkers resolve them).
 
 2. **Ports, not framework leakage.** A use case receives its
    collaborators as ports — `cancel_event` (duck-typed
@@ -101,15 +105,23 @@ state.
    EXE/MSI.
 
 7. **Enforcement.** `tests/test_architecture_boundaries_r441.py`
-   (14 tests) fails on: application→api imports, domain→api/
-   application imports, any module-scope cycle, a polluted migrated-
-   lane dependency set (the descriptor lane AND the register lanes),
+   (29 tests) fails on: application→api imports, domain→api/
+   application/runtime imports, runtime→api/application imports (the
+   R461 extraction's own direction rule), any module-scope cycle,
+   a polluted migrated-lane dependency set (the descriptor lane AND
+   the register lanes AND the runtime layer's own exact graph AND
+   the dl AND docking AND generative route families' exact graphs),
    a missing/changed facade symbol (the R441 five AND the R460
-   register-lane three), endpoint↔use-case payload divergence, and a
-   stale committed measurement. Fail-first evidence: injected
-   violations (a `pharmaml.api.jobs` import; a loadable `_cycle_a ↔
-   _cycle_b` pair) turned 4 tests red with the exact violation named;
-   the clean tree passes 14/14.
+   register-lane three AND the R461 infrastructure shim surface AND
+   the R462 dl six AND the R463 docking facades AND the R464
+   generative facades — every historical name identity-checked against
+   the owning module's own object), endpoint↔use-case payload
+   divergence, and a stale committed measurement. Since R461 the
+   walkers resolve RELATIVE imports too — a lazy `from ..api import`
+   hiding behind a relative path is caught the same as an absolute one.
+   Fail-first evidence: injected violations (a `pharmaml.api.jobs`
+   import; a loadable `_cycle_a ↔ _cycle_b` pair) turned 4 tests red
+   with the exact violation named; the clean tree passes 29/29.
 
 ## Consequences
 
@@ -123,11 +135,140 @@ state.
   with the same facade pattern (the route file now 920 lines); the
   store rides a duck-typed PORT (no `pharmaml.api` import in the
   use-case layer — the direction rules stay enforced repo-wide).
-* The **next queued migrations** (same pattern): the other route
-  families (`dl`, `docking`, `generative`, …) and the infrastructure
-  extraction (`jobs`/`stores` out of `pharmaml.api`).
-* The 24 duplicate route-helper names and the large-file queue are
-  recorded in the committed measurement, not silently duplicated
+* The infrastructure extraction is MIGRATED (R461): `events` /
+  `jobs` / `stores` / `persistence` — plus `runs`, surfaced by the
+  extraction itself (the persistence layer's registry rehydration
+  constructs `ExperimentRunRecord` from its own sibling) — moved
+  VERBATIM (git history preserved) out of `pharmaml.api` into
+  `pharmaml.runtime` — a session-services layer with zero FastAPI
+  imports of its own, importable directly by the Application layer
+  (the queued `dl`/`docking`/`generative` train bodies can now NAME
+  the `TrainedModelRecord` they construct instead of duck-typing the
+  whole store surface). The old paths remain compatibility shims
+  re-exporting every historical name — `pharmaml.api.stores`,
+  `.jobs`, `.events`, `.persistence`, `.runs` — identity-checked by
+  the guard suite; the fresh measurement is 361 modules / 1,007
+  edges / 0 cycles / 0 forbidden-direction edges (the R462 move: the
+  +1 module = `application/deep_learning.py`, the +12 edges = its
+  exact dependency set — eight domain engines + chem.molgraph +
+  exceptions + the sibling cancellation signal + the two runtime
+  modules whose record types the use cases NAME). The R463 move: the
+  +1 module = `application/docking.py`, the +7 edges = its exact
+  dependency set (workflow + smiles_docking + exceptions + the
+  sibling cancellation signal + runtime.stores) plus the layer
+  surface's two new wiring edges; the R464 move: the +1 module =
+  `application/generative.py`, the +11 edges = its exact dependency
+  set (seven domain engines + exceptions + the sibling cancellation
+  signal + the two runtime modules); the fresh measurement is 363
+  modules / 1,025 edges / 0 cycles / 0 forbidden-direction edges.
+* The dl route family is MIGRATED (R462): the six train bodies (the
+  tabular train body, the DL-1 search body, the GNN/CNN/autoencoder/
+  D-MPNN train bodies) and the lane machinery they own (the NETWORKS
+  registry, the hyperparameter vocabulary, the catalog projection,
+  the per-epoch progress hook, the honest SMILES-row parse
+  accounting) moved verbatim into
+  `pharmaml/application/deep_learning.py` with the R441/R460 facade
+  pattern — the route keeps identity-pinned aliases + the six
+  job-body facades (the JobManager wiring unchanged) and translates
+  `UseCaseCancelled` into `CancelledJob`; the in-body 422 lanes
+  became the application layer's `DataValidationError` (the same
+  wire shape the app handler serves), and the use cases NAME the
+  runtime record types — the R461 unblocker's first realized
+  migration.
+* The docking route family is MIGRATED (R463): the lane bodies and
+  the machinery they own (the engine catalog projection, the RDKit
+  ligand parse with the honest reject accounting, the dock job/sync
+  body over `dock_smiles_array`, the campaign lane's durable root +
+  resume census + job body over `run_vina_batch`) moved verbatim into
+  `pharmaml/application/docking.py` with the same facade pattern —
+  the route keeps the identity-pinned aliases (`_engine_catalog` /
+  `_parse_ligand_structure` / `_census_view`) + the `_dock_body`
+  facade + the campaigns-root facade + the campaign closure facade
+  (the historical default-arg shape preserved so the JobManager wiring
+  is unchanged) and translates `UseCaseCancelled` into `CancelledJob`;
+  the dock body NAMEs the runtime module's `json_safe` for its result
+  projection (the R461 unblocker realized for the second family), and
+  the campaign's durable-folder/census machinery rides the
+  persistence PORT. The round's own catch (the r460/r462 class again):
+  four source-pin suites re-scoped to the owning module — the engine
+  catalog entry dict, the dock rows answer block, the spacing
+  forwarding into `dock_smiles_array`, and the campaign
+  implementation pins (run_vina_batch / vina_batch_progress /
+  on_ligand / the durable-data-dir refusal).
+* The generative route family is MIGRATED (R464) — the LAST queued
+  family, closing part27 Phase 4's route-family queue: the six job
+  bodies (the prior-train body, the GA optimize body, the GAN and
+  diffusion train bodies, the RL and MCTS optimize bodies) and the
+  lane machinery they own (the objective-spec vocabulary — the
+  `OBJECTIVE_CATALOG` + the one `build_objective` builder) moved
+  verbatim into `pharmaml/application/generative.py` with the same
+  facade pattern — the route keeps the identity-pinned aliases
+  (`_OBJECTIVE_CATALOG` / `_build_objective`) + the six job-body
+  facades (the JobManager wiring unchanged) and translates
+  `UseCaseCancelled` into `CancelledJob`; the use cases NAME the
+  runtime record types (`PriorRecord` / `FeaturePriorRecord` — the
+  R461 unblocker realized for the third family). The round's own
+  catch (the r460/r462/r463 class again, SEVEN sites): four
+  workspace-mirror pins (the objective catalog, the
+  TRAINING_METRICS publish block, the ITERATION_UPDATE event, the
+  optimize answer + ranked-top blocks), the two frontend mirrors'
+  engine pins (rl + mcts), and the BEHAVIORAL variant —
+  `tests/api/test_dependency_error_mapping.py`'s generative
+  monkeypatch rows (the GAN/diffusion constructor call sites moved
+  with the train bodies; the patch targets re-scoped to the owning
+  module, the r462 precedent's own note trued).
+* The **route-family queue is CLOSED** — every family the ADR queued
+  has landed on the Application layer (the descriptor lane R441, the
+  register lanes R460, the infrastructure extraction R461, the dl
+  family R462, the docking family R463, the generative family R464);
+  the next queued migrations are the ADR's own remaining notes (the
+  large-file queue + the duplicate route-helper names recorded in the
+  committed measurement), not new route families.
+* The **large-file queue's head is SPLIT (R465)** — `ml/catalog.py`
+  9,121 lines → `ml/catalog.py` 636 (the query surface: the four
+  dataclasses, `CATEGORY_COVERAGE`, the lookup + the six
+  search/rank/coverage functions) + the new `ml/catalog_data.py` 8,513
+  (the snapshot data block — `CATALOG_CATEGORIES` +
+  `CATALOG_PROJECTS` — plus the provenance constants, moved VERBATIM:
+  the R441 stance "the catalog is a data table — size is content, not
+  coupling" is realized, not contradicted: the content now rides its
+  own pure-literals module and the coupling-bearing surface shrinks
+  14x; the public surface is pinned by `__all__` and unchanged — the
+  package re-exports (all 20 names), the docstring doctests, and
+  every caller import stay identical; the split's own guard rides the
+  architecture measurement: 364 modules / 1,026 edges / 0 cycles / 0
+  forbidden-direction edges, the +1 module and +1 edge being exactly
+  `catalog_data` and `catalog → catalog_data`, re-committed fresh).
+  The queue's remainder (`viz/ml_plots.py` 4,532, `cli.py` 4,101, the
+  ~2,000-line tier) and the duplicate route-helper names stay queued.
+* The **queue's remainder head is SPLIT and the duplicate names are
+  CLEARED (R466)** — `viz/ml_plots.py` 4,532 lines → the compatibility
+  hub `viz/ml_plots.py` 219 (the docstring + the pinned `__all__` +
+  the re-export surface, every previously importable name — the
+  externally observed `_extract_importances` included — resolving
+  identically) + four family modules (`ml_eval_plots.py` 1,114 /
+  `ml_shap_plots.py` 1,557 / `ml_domain_plots.py` 763 /
+  `ml_optim_plots.py` 667) + the shared-private-helpers module
+  `_ml_plot_helpers.py` 379; all 55 function blocks moved VERBATIM
+  (sha-asserted), each family module carrying its own filtered import
+  set (ruff F401-clean) and `_LOG`. `cli.py` 4,101 → `cli.py` 1,493
+  (the argparse builder, the `_HANDLERS` dispatch, the console-error
+  filter and `main()` — the `pharmaml.cli:main` console-script entry
+  unchanged) + `cli_commands.py` 2,677 (the 60 command bodies + their
+  private helpers, verbatim; the seam import carries the 44 handler
+  names). The 24 duplicate route-helper names: the body-identity audit
+  split them — `_matrix`/`_uuid12` identical bodies HOISTED once each
+  into `api/routes/_helpers.py`, the 22 family-specific groups
+  AST-renamed per family (`_provenance_block` →
+  `_drugresponse_provenance_block`; route functions
+  `catalog` → `algorithms_catalog` — paths unchanged, operationIds
+  now unique, the committed `contracts/openapi.json` re-exported per
+  the drift-gate process); the committed measurement re-committed
+  fresh: 371 modules / 1,051 edges / 0 cycles / 0 forbidden /
+  **duplicate groups 0**. The queue's true remainder after R466:
+  `cli_commands.py` 2,677 + the ~2,000-line tier (features 2,616 /
+  tuner 2,542 / xai 2,491 / explain 2,285 / molgraph 2,180 /
+  rsm 2,037), recorded in the measurement, not silently duplicated
   into the new layer.
 * No microservice, no new process, no new dependency, no public
   contract change — the incremental monolith stays monolithic.

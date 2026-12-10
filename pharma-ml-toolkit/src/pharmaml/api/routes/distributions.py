@@ -87,7 +87,7 @@ class DistributionDiagnosticsRequest(BaseModel):
     values: list[float] = Field(min_length=2, max_length=_MAX_DIAGNOSTIC_VALUES)
 
 
-def _run(fn, *args, **kwargs) -> dict[str, Any]:
+def _distributions_run(fn, *args, **kwargs) -> dict[str, Any]:
     """Run a backend call, mapping the typed validation error to 422."""
     try:
         return json_safe(fn(*args, **kwargs))
@@ -96,16 +96,16 @@ def _run(fn, *args, **kwargs) -> dict[str, Any]:
 
 
 @router.get("")
-def catalog() -> dict:
+def distributions_catalog() -> dict:
     """The nine families with their parameters, support and units."""
     return json_safe(list_distributions())
 
 
 @router.post("/evaluate")
-def evaluate(req: DistributionEvaluateRequest) -> dict:
+def distributions_evaluate(req: DistributionEvaluateRequest) -> dict:
     """The density/mass + CDF at caller points (the measure named)."""
-    result = _run(density_or_mass, req.kind, req.points, **req.params)
-    cdf = _run(cdf_values, req.kind, req.points, **req.params)
+    result = _distributions_run(density_or_mass, req.kind, req.points, **req.params)
+    cdf = _distributions_run(cdf_values, req.kind, req.points, **req.params)
     result["cdf_values"] = cdf["values"]
     return result
 
@@ -113,16 +113,16 @@ def evaluate(req: DistributionEvaluateRequest) -> dict:
 @router.post("/quantiles")
 def quantiles_endpoint(req: DistributionQuantilesRequest) -> dict:
     """The PPF (inverse CDF) at caller probabilities."""
-    return _run(quantiles, req.kind, req.probabilities, **req.params)
+    return _distributions_run(quantiles, req.kind, req.probabilities, **req.params)
 
 
 @router.post("/sample")
-def sample(req: DistributionSampleRequest) -> dict:
+def distributions_sample(req: DistributionSampleRequest) -> dict:
     """Seeded random variates + the light moment comparison."""
-    draw = _run(
+    draw = _distributions_run(
         sample_values, req.kind, req.size, seed=req.seed, **req.params
     )
-    summary = _run(distribution_summary, req.kind, **req.params)
+    summary = _distributions_run(distribution_summary, req.kind, **req.params)
     draw["population_mean"] = summary["mean"]
     draw["population_std"] = summary["std"]
     return draw
@@ -131,10 +131,10 @@ def sample(req: DistributionSampleRequest) -> dict:
 @router.post("/summary")
 def summary(req: DistributionSummaryRequest) -> dict:
     """The family's moments (honest null where none exist)."""
-    return _run(distribution_summary, req.kind, **req.params)
+    return _distributions_run(distribution_summary, req.kind, **req.params)
 
 
 @router.post("/diagnostics")
-def diagnostics(req: DistributionDiagnosticsRequest) -> dict:
+def distributions_diagnostics(req: DistributionDiagnosticsRequest) -> dict:
     """A sample against its population: moments + the GOF verdict."""
-    return _run(sample_diagnostics, req.kind, req.values, **req.params)
+    return _distributions_run(sample_diagnostics, req.kind, req.values, **req.params)

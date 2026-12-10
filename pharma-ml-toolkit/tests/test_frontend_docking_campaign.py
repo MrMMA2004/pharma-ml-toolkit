@@ -34,6 +34,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 ROUTE = REPO / "src" / "pharmaml" / "api" / "routes" / "docking.py"
+USE_CASE = REPO / "src" / "pharmaml" / "application" / "docking.py"
 ENGINE = REPO / "src" / "pharmaml" / "docking" / "workflow.py"
 CLIENT = REPO / "frontend" / "src" / "services" / "docking" / "client.ts"
 PAGE = REPO / "frontend" / "src" / "features" / "docking" / "DockingPage.tsx"
@@ -49,8 +50,19 @@ ROADMAP = REPO / "docs" / "QA" / "WORKFLOW_ENHANCEMENT_ROADMAP.md"
 
 
 def test_the_route_serves_the_real_engine_durably() -> None:
-    """The campaign route over the REAL run_vina_batch, durably."""
+    """The campaign route over the REAL run_vina_batch, durably.
+
+    R463 (the part27 Phase-4 docking route-family migration): the
+    campaign lane's implementation moved verbatim into
+    ``pharmaml/application/docking.py`` — the source pins follow the
+    OWNING module now (the r460/r462 collision-truing class), with
+    BOTH lane surfaces covered: the route keeps the route decorators
+    + the engine pre-flight import + the facade wiring, the use case
+    carries the engine call, the durable folder, the census and the
+    cancellation seam.
+    """
     src = ROUTE.read_text(encoding="utf-8")
+    own = USE_CASE.read_text(encoding="utf-8")
     assert '@router.post("/campaign")' in src, (
         "the campaign route was removed from routes/docking.py"
     )
@@ -58,18 +70,31 @@ def test_the_route_serves_the_real_engine_durably() -> None:
         '@router.get("/campaign/{campaign_id}/census")' in src
     ), "the campaign census read lane was removed"
     assert "from pharmaml.docking.workflow import" in src
-    assert "run_vina_batch," in src or "run_vina_batch" in src
-    assert "vina_batch_progress" in src, (
-        "the route stopped reusing the engine's own resume census"
+    # the route's facades stay wired to the application layer
+    assert "from pharmaml.application.docking import" in src, (
+        "the campaign facade lost its application-layer import"
+    )
+    assert "run_docking_campaign(" in src, (
+        "the campaign body facade stopped delegating to the use case"
+    )
+    assert "campaigns_root(request.app.state.persistence)" in src, (
+        "the campaigns-root facade lost its persistence port"
+    )
+    # the engine + durability implementation lives in the use case now
+    assert "from pharmaml.docking.workflow import" in own
+    assert "run_vina_batch," in own or "run_vina_batch" in own
+    assert "vina_batch_progress" in own, (
+        "the use case stopped reusing the engine's own resume census"
     )
     # the durable folder under the persistence data dir
-    assert "campaigns" in src and "persistence.data_dir" in src
+    assert "campaigns" in own and "persistence.data_dir" in own
     # the ephemeral-session boundary is an honest refusal
-    assert "durable data dir" in src
-    # the engine's own cancellation seam rides the route body
-    assert "on_ligand" in src
-    assert "Cancelled between campaign ligands" in src
+    assert "durable data dir" in own
+    # the engine's own cancellation seam rides the use-case body
+    assert "on_ligand" in own
+    assert "Cancelled between campaign ligands" in own
     # the skip lane forwards the engine's own heuristic
+    assert "skip_existing" in own
     assert "skip_existing" in src
 
 

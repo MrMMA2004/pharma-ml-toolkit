@@ -23,7 +23,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 ROUTE = REPO / "src" / "pharmaml" / "api" / "routes" / "database.py"
-PERSISTENCE = REPO / "src" / "pharmaml" / "api" / "persistence.py"
+PERSISTENCE = REPO / "src" / "pharmaml" / "runtime" / "persistence.py"
 CLIENT = (
     REPO / "frontend" / "src" / "services" / "database" / "client.ts"
 )

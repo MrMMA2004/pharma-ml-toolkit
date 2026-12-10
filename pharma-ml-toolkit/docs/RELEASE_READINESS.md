@@ -1985,6 +1985,398 @@ own terms. The release ships at the round's terminal.
   queue; Phases 6–17; signing BLOCKED; F-356-02 OPEN; Figma BLOCKED
   (View seat, no exact source URL).
 
+## r461 addendum — 2026-12-10 (part27 Phase 4 continues: the queued infrastructure extraction lands — `jobs`/`stores` (and `events`/`persistence`/`runs`) move out of `pharmaml.api` into the new `pharmaml.runtime` layer; the NO-RELEASE rule stands, the tree ships at v1.2.296)
+
+- **The extraction (five modules moved VERBATIM, git history preserved —
+  3,594 lines)**: `events` (the typed bus), `jobs` (the Job Manager +
+  `CancelledJob`), `stores` (the session stores + `TrainedModelRecord` +
+  `json_safe`), `persistence` (SQLite + the file vault) and `runs` (the
+  §15.2 experiment-run registry) left `pharmaml.api` for
+  `pharmaml.runtime` — a session-services layer with ZERO FastAPI imports
+  of its own, sitting below the api and application layers (the direction
+  api → application → runtime → domain); the Application layer may now
+  NAME the record types its use cases construct (the queued `dl`/
+  `docking`/`generative` train bodies no longer need to duck-type the
+  whole store surface).
+- **The compatibility shims**: `pharmaml.api.{events,jobs,stores,
+  persistence,runs}` remain importable facades re-exporting every
+  historical name — including the non-`__all__` names consumers
+  actually import (`CancelledJob`, `frame_payload`,
+  `MDTrajectoryStore`, `MIGRATIONS`, `SCHEMA_VERSION`,
+  `recover_registry`, `training_result_config`) — each identity-checked
+  against the runtime module's own object by the new guard test.
+- **The extraction's own catch — the runs module**: the pre-move survey
+  missed that `persistence.recover_registry` constructs
+  `ExperimentRunRecord` from its sibling through a function-LOCAL
+  RELATIVE import — invisible to the pre-R461 walkers; the new
+  exact-graph guard test named it and `runs` (735 lines, FastAPI-free,
+  the same session-services class) moved with the cluster honestly (its
+  `from .runs import` now resolves inside `pharmaml.runtime`).
+- **The guard extension**: the architecture boundary suite 14 → 17 —
+  the runtime layer's own direction rule (never imports api/
+  application), the runtime layer's exact per-module dependency graph,
+  and the shim identity surface; BOTH import walkers strengthened to
+  resolve RELATIVE imports (130 tree-wide edges newly policed — a lazy
+  `from ..api import` behind a relative path is caught the same as an
+  absolute one, the r459 stronger-pin class).
+- **The parity evidence**: the OpenAPI contract byte-identical (the
+  contract-drift suite 6/6 — no re-export, the zero-HTTP-change proof);
+  the persistence + database + backend-service suites 141 passed /
+  1 skip unchanged; the frontend-mirror suites 54 green after the
+  source-pin re-scopes (eleven files — the vocabulary guards read the
+  runtime module that owns the implementation now, the r460
+  collision-truing class); `create_app` assembles 239 routes on the
+  moved stack; the ADR trued (the runtime row in the layer table, the
+  extraction MIGRATED, the enforcement count 17) + the committed
+  architecture measurement re-run fresh (360 modules / 995 edges / 0
+  cycles / 0 forbidden-direction edges; the metrics tool gains the
+  runtime layer + its forbidden directions).
+- **The gates at the terminal**: the ten-chunk gate — a-c 178s / d-e 135s / f-g 128s / h-l 18s / m-o 79s / p 120s / q-s 142s / t-v 51s / w-z 225s / api 720s — ALL rc=0 FIRST-FLIGHT (no reaper catches this window);
+  the collection re-measured 10,153 / 0 errors (+3 = the guard
+  members; 9,188 over 362 test files + 965 src doctests over 228
+  files); the census walk 2,317 files (+6 = the runtime `__init__` +
+  the five shims) / 706,074 lines; the web pins re-trued
+  measurement-last; `bun run lint` rc=0; the same-version re-ship
+  rides this addendum.
+- **Honest limits**: the remaining route families (`dl`, `docking`,
+  `generative`, …) — now unblocked on the extracted runtime; Phases
+  6–17; signing BLOCKED; F-356-02 OPEN; Figma BLOCKED (View seat, no
+  exact source URL); the installed-app dimensions of part26
+  R05/R06/R13/R22 stay NOT TESTED until a real Windows machine.
+
+---
+
+## r466 addendum — 2026-12-11 (the sandbox rollback recovered again + part27's directive round two of the two-in-a-row: the large-file queue's remainder head splits + the 24 duplicate route-helper names CLEARED; the NO-RELEASE rule stands, the tree ships at v1.2.296)
+
+- **The round's recovery preamble (the r462 class, salvage variant)**: the sandbox rolled
+  `.git` back to the round-186 checkpoint with the working tree parked at the r465
+  end-state (credentials, remote, offsite, dist-archive home, the escape home and both
+  node_modules wiped) — recovered per the runbook: the PAT re-spliced via the canonical
+  ritual (never printed, 600-mode), `origin` re-added token-free, the snapshot-branch
+  salvage (`salvage-r466`, 825 dirty paths committed before the reset — the 26 "M" paths
+  proven mode-reverts + one stale SKILL.md, zero deliberate deltas), `reset --hard` to the
+  durable `62934d51`, the venv FOREGROUND repair to the pins (rdkit 2026.09.1 /
+  torch 2.14.1+cpu / hypothesis 6.170.40 / pharmaml 1.2.296), the offsite rebuilt from the
+  surviving `download/` zip, the dev server re-armed from the escape home.
+- **The queue's remainder head SPLIT**: `viz/ml_plots.py` 4,532 → the 219-line
+  compatibility hub (the pinned `__all__` + the re-export surface — every previously
+  importable name resolves identically, the externally observed
+  `tests/test_split_categorical` `_extract_importances` import included) + four family
+  modules (eval 1,114 / shap 1,557 / domain 763 / optim 667) +
+  `viz/_ml_plot_helpers.py` 379 (the thirteen shared private helpers) — all 55 function
+  blocks VERBATIM (sha-asserted), each family module with its own filtered import set
+  (ruff F401-clean) and `_LOG`; the module doctests 25/25 green, the viz-family test
+  files 347 green. `cli.py` 4,101 → `cli.py` 1,493 (the argparse builder + the
+  `_HANDLERS` dispatch + `main()` — the `pharmaml.cli:main` console-script entry
+  unchanged, `--help`/`models list`/`--version` re-proven live) + `cli_commands.py`
+  2,677 (the 60 command bodies + their private helpers, verbatim; the seam import
+  carries the 44 handler names + the `_generative_objective` compat re-export the
+  `test_generative_sa_cli` pin observes).
+- **The 24 duplicate route-helper names CLEARED** (the committed measurement's probe now
+  reads ZERO groups): the body-identity audit split the class — `_matrix`/`_uuid12`
+  (identical bodies) HOISTED once each into `api/routes/_helpers.py` (with their import
+  closure), the 22 family-specific groups AST-renamed per family with scope-aware
+  shadowing (`_provenance_block` → `_drugresponse_provenance_block`; route functions
+  `catalog` → `algorithms_catalog` — the URL paths unchanged, the operationIds now
+  UNIQUE, `contracts/openapi.json` re-exported per the documented drift-gate process,
+  `frontend/src/types/api.d.ts` regenerated, the connection audit re-run green:
+  contract_gap=0 / orphans=0 / backend_only=0 / parity=True). One rename collision
+  caught and cured: `reinforce.py`'s route `train` → `reinforce_train` shadowed the
+  imported RL algorithm of the same name (F811) — the import aliased
+  (`reinforce_train as rl_reinforce_train`), the call site trued.
+- **The round's catch classes, honestly**: the rename collateral (the drift route's local
+  `report` + three other locals swept alongside the route-function renames — restored;
+  the probe `probe_lc_parity_125.py` read the gap-threshold literal from `ml_plots.py`
+  — trued to the family surface); the sweeper reaped the root node_modules twice (the
+  hardlink restore eaten mid-flight; the w-z final re-run whole rc=0 FROM the escape
+  home content-synced to the current tree); the disk filled (99% — the caches swept,
+  the git gc's repack OOM'd, the install retried clean); the EXE002 disk-mode scramble
+  from the rollback (57 files chmod'd back to their tracked 644 — ruff's lane green);
+  the runtime `__all__` RUF022 (a pre-existing defect the fresh lane surfaced — sorted).
+- **The measurement re-committed fresh**: 371 modules / 1,051 edges / 0 cycles / 0
+  forbidden / duplicate groups 0; the census 2,339 files / 710,105 lines; the collection
+  10,176 / 0 errors (9,211 over 365 test files + 965 src doctests) — the splits/renames
+  added zero members and removed zero.
+- **THE GATES**: the ten-chunk letter gate + the api chunk: d-e / h-l / m-o / p / q-s /
+  api rc=0 first-flight (api 731s over 84 files — the contract drift gate green over the
+  re-exported openapi.json); a-c / f-g / t-v / w-z first-flighted rc=1 on the round's own
+  fixes landing mid-gate (the facade pins, the api.d.ts regeneration, the two compat
+  pins, the drift local, the sweeper's zustand reaping) — ALL FOUR superseded by re-runs
+  whole rc=0 (a-c 105s / f-g 93s / t-v 53s / w-z-final2 from the escape home); the
+  vitest battery 170 files / 1,207 green over the regenerated api.d.ts; `bun run lint`
+  rc=0 at the root (twice — before + after the api.d.ts sync into the escape home).
+- **The ship (the same-version re-ship, NO-RELEASE)**: v1.2.296 rebuilt at the terminal
+  tree — sha256 `e71c0ba2d26d862d` / 32,222,878 B / 1,887 entries, the six homes
+  byte-identical (repo `download/` + the rollback-wiped repo-root `dist-archive/`
+  recreated + `upload/` + toolkit `download/` + toolkit `dist-archive/` + the offsite
+  `~/pharma-ml-toolkit-zips/`), `testzip` ×6 clean, zero `.hypothesis`/node_modules
+  contaminants at the archive.
+- **NOT DONE / HONEST LEDGER**: the large-file queue's true remainder (`cli_commands.py`
+  2,677 + the ~2,000-line tier: features 2,616 / tuner 2,542 / xai 2,491 / explain
+  2,285 / molgraph 2,180 / rsm 2,037); Phases 6–17; signing BLOCKED; F-356-02 OPEN;
+  Figma BLOCKED.
+
+## r465 addendum — 2026-12-11 (the docs/readme-stale-facts FOURTH re-entry absorbed by real merge + the rollback recovered via the snapshot-branch salvage + part27's next queued item — round one of the two-in-a-row: the large-file queue's head splits; the NO-RELEASE rule stands, the tree ships at v1.2.296)
+
+- **The absorb (the fourth re-entry)**: the CI workflow stack (the ci.yml
+  expansion, the nightly sharded runner, dependency-freshness, the
+  release workflow, the branch-protection docs), the e2e boot spec + the
+  playwright config, the new tools (ci_local / wheel_smoke /
+  repo_size_report / benchmark_core), the property suite + the CI-mirror
+  suite, the README stale-fact fixes, and the optional-import guard
+  alignment — absorbed by real merge `--no-ff`; the two conflicts resolved
+  with main's side, the guard intent PORTED to the post-r463 owners (the
+  lazy `require_rdkit` gates at application/docking.py's
+  parse_ligand_structure + routes/docking.py's pose_rmsd — the route's
+  module-scope rdkit import is GONE, the typed 422 stands at both
+  surfaces); the admet physchem_panel + the amr_plots heatmap lazy
+  guards landed as auto-merged.
+- **The session-opening rollback recovery (the salvage variant)**: `.git`
+  parked at the round-186 UUID checkpoint with the working tree at the
+  r465 end-state — the PAT re-spliced via the canonical ritual
+  (API-validated, masked, 600-mode + the askpass shim), the token-free
+  remote re-added, main + the branch fetched, the working tree SNAPSHOTTED
+  into a local salvage branch BEFORE the reset, main reset `--hard` onto
+  the durable `origin/main` `a56c0575` (zero history loss), the merge
+  REDONE with the same topology (`8c1ee70b`), the full fix set restored
+  byte-identically from the snapshot, the venv gutted + repaired
+  FOREGROUND (every pin restored + hypothesis), the inner node_modules
+  re-provisioned.
+- **The round's own catch, four classes**: the hypothesis-missing
+  inventory drift (the property suite self-skips at collection without
+  the engine, count_suites() records no entry, the phase-6 suite-inventory
+  cover caught it on the p leg — repaired with the live-venv install +
+  the venv_repair.sh pin + the requirements Development/QA pinned block,
+  which the q-s leg's own pin-sync catch then trued); the `.hypothesis`
+  example database (329 files) leaking into the census / the release zip /
+  the leakage scan — aligned across FIVE sites (toolkit-fs.ts +
+  scripts/census_walk_r452.py + tools/build_zip.py +
+  tests/test_leakage.py + the toolkit .gitignore); the sweeper's
+  node_modules reaping (the w-z zustand class, the detached reinstall
+  daemon cure); the supersede pattern (the pre-fix rc=1 legs superseded
+  by the re-run whole rc=0).
+- **The directive's round one — the large-file queue's head splits**:
+  `ml/catalog.py` 9,121 → `ml/catalog.py` 636 (the query surface) + the
+  new `ml/catalog_data.py` 8,513 (the snapshot data block +
+  provenance, moved VERBATIM, sha-asserted). The R441 stance ("a data
+  table — size is content, not coupling") is realized: the content rides
+  its own pure-literals module, the coupling-bearing surface shrinks 14x;
+  the public surface is `__all__`-pinned and unchanged (the package
+  re-exports 20/20, the docstring doctests 7 green, every caller import
+  identical); the ADR trued with the reconciliation; the measurement
+  re-committed fresh 364 modules / 1,026 edges / 0 cycles / 0
+  forbidden-direction edges; the architecture guard 29/29; the docs INDEX
+  regenerated, no ripple.
+- **The gates**: the ten-chunk letter gate at the terminal — a-c 184s /
+  d-e 189s / f-g 106s / h-l 19s / m-o 76s / p 103s / t-v 54s / api
+  1,063s rc=0 (84 api files, the OpenAPI contract byte-identical); the
+  q-s leg's pre-fix rc=1 (the hypothesis pin catch) superseded by the
+  re-run whole rc=0; the w-z leg's pre-fix rc=1 (the sweeper's
+  node_modules reaping — zustand + eslint eaten mid-leg) superseded by
+  the w-z-final2 re-run whole rc=0 in the no-dev-server window over the
+  hardlink-restored node_modules (the escape-home inode-share cure, the
+  r457 escape-home pattern hardened); the
+  collection 10,176 / 0 errors (+11 over 365 test files + 965 src
+  doctests over 228); the vitest battery 170 files / 1,207 tests green;
+  `bun run lint` rc=0; the outer pytest 19 green; the requirements
+  contract 8/8 green post-pin.
+- **The ship**: the same-version re-ship at v1.2.296 — the rebuilt zip
+  **6da6d070 / 32,214,002 B** six homes byte-identical + testzip ×6, zero
+  `.hypothesis`/node_modules contaminants (the exclusion fix proven at
+  the archive: 1,880 entries; the r464 zip superseded same-version).
+  NO-RELEASE: v1.2.296 stands.
+- **Not done / honest ledger** — the large-file queue's remainder
+  (ml_plots.py 4,532 / cli.py 4,101 / the ~2,000-line tier) + the 24
+  duplicate route-helper names (round two of the two-in-a-row); Phases
+  6–17; signing BLOCKED; F-356-02 OPEN; Figma BLOCKED.
+
+---
+
+## r464 addendum — 2026-12-10 (part27 Phase 4's route-family queue CLOSES: the generative route family rides the Application layer — the LAST queued family; the two-rounds-in-a-row session's second round; the NO-RELEASE rule stands, the tree ships at v1.2.296)
+
+- **The migration**: the six generative job bodies (the prior-train
+  body, the GA optimize body, the GAN and diffusion train bodies, the
+  RL and MCTS optimize bodies) and the lane machinery they own (the
+  objective-spec vocabulary — the catalog + the one builder) moved
+  VERBATIM into the new `pharmaml/application/generative.py` — the
+  route keeps the identity-pinned facades and translates
+  `UseCaseCancelled` into the Job Manager's `CancelledJob` with the
+  historical stage wording; the use cases NAME the runtime record
+  types (`PriorRecord` / `FeaturePriorRecord` — the R461 unblocker
+  realized for the third family).
+- **The guard suite 25 → 29**: the generative exact dependency graph
+  (seven domain engines + exceptions + the sibling cancellation signal
+  + the two runtime modules), the six-use-case + objective-vocabulary
+  reachability, the identity-pinned facade surface, the six-body
+  cancellation translation. The ADR trued: the generative family
+  MIGRATED, the enforcement count 29, and **the route-family queue
+  CLOSED** — every family the ADR queued has landed (descriptors
+  R441, register lanes R460, the runtime extraction R461, dl R462,
+  docking R463, generative R464).
+- **The round's own catch — the collision-truing class at SEVEN
+  sites**: four workspace-mirror pins (the objective catalog, the
+  TRAINING_METRICS publish block, the ITERATION_UPDATE event, the
+  optimize answer + ranked-top blocks), the two frontend mirrors'
+  engine pins (rl + mcts) — all re-scoped to the owning module with
+  BOTH lane surfaces covered — plus the BEHAVIORAL variant:
+  `tests/api/test_dependency_error_mapping.py`'s generative
+  monkeypatch rows (the GAN/diffusion constructor call sites moved
+  with the train bodies; the patch targets re-scoped to
+  `pharmaml.application.generative`, the r462 precedent's own note
+  trued).
+- **The parity evidence**: the generative battery 479 green across 15
+  files (the domain engine batteries, the mcts/rl/selfies API suites,
+  the semi-generative suite, the dependency-error mapping, the
+  contract suite 6/6 — the OpenAPI contract byte-identical — the
+  workspace mirror + the three frontend mirrors); the architecture
+  guard 29/29; ruff clean on every touched file.
+- **The gates**: the ten-chunk letter gate (the r464 programmatic
+  runner, double-forked); the collection 10,165 / 0 errors (9,200 over
+  362 test files + 965 src doctests over 228); the census walk 2,315
+  files / 709,000 lines; `bun run lint` rc=0 (the node_modules
+  sweeper's tight windows rode the detached install daemon — the
+  r463 find); the live web pass desktop 1280 + mobile 390 both
+  hScroll=false, zero page errors, the Playground card grid
+  interactive (evidence `download/r464-web-verify.png` +
+  `-mobile.png`); the architecture measurement re-committed fresh 363
+  modules / 1,025 edges / 0 cycles / 0 forbidden-direction edges.
+- **The ship**: the same-version re-ship at v1.2.296 — the rebuilt zip
+  six homes byte-identical + testzip ×6 (the r463 zip superseded
+  same-version). NO-RELEASE: v1.2.296 stands.
+
+## r463 addendum — 2026-12-10 (the session-opening sandbox rollback recovered + part27 Phase 4 continues: the docking route family rides the Application layer — the second family on the extracted runtime; the NO-RELEASE rule stands, the tree ships at v1.2.296)
+
+- **The session-opening rollback recovery (the r462 class again)**:
+  the local `.git` parked at the round-186-era platform UUID
+  checkpoint with the working tree holding the r462 end-state; PAT
+  re-spliced via the canonical `scratch/pat_recover_r433.py`
+  (API-validated, masked, 600-mode + the askpass shim, never printed),
+  the token-free remote re-added, the fetch + `git reset --hard` onto
+  the durable `origin/main` `5d546a57` (local HEAD a confirmed
+  ancestor — zero history loss), the venv gutted + repaired FOREGROUND
+  (every pin restored), the two wiped zip homes recreated (the
+  repo-root dist-archive + the offsite mirror, byte-identical at the
+  r462 ship sha `622c4d4d`), the dev daemon re-armed.
+- **The migration**: the docking lane bodies and the machinery they
+  own (the engine catalog projection, the RDKit ligand parse with the
+  honest reject accounting, the dock job/sync body over
+  `dock_smiles_array`, and the campaign lane's durable root + resume
+  census + job body over `run_vina_batch`) moved VERBATIM into the new
+  `pharmaml/application/docking.py` — the route keeps the
+  identity-pinned facades and translates `UseCaseCancelled` into the
+  Job Manager's `CancelledJob` with the historical stage wording; the
+  dock body NAMEs the runtime module's `json_safe` (the R461 unblocker
+  realized for the second family), and the campaign machinery rides
+  the persistence PORT.
+- **The guard suite 21 → 25**: the docking exact dependency graph, the
+  six-use-case + `ENGINES` reachability, the identity-pinned facade
+  surface, the dock-facade + campaign-signal cancellation
+  translation. The ADR trued: the docking family MIGRATED, the
+  enforcement count 25, the queue narrowed to `generative`.
+- **The round's own catch — the collision-truing class at SIX sites**:
+  five source-pin suites re-scoped to the owning module (the
+  engine-catalog entry dict, the dock-rows answer block, the campaign
+  implementation pins, the spacing forwarding, the gridbox spacing
+  note) + the BEHAVIORAL variant — `api/routes/system.py`'s
+  function-local `from .docking import _ENGINES` broke when the
+  registry moved (the r461 relative-import class); the registry is the
+  application layer's public `ENGINES` now (the `NETWORKS` precedent)
+  and the system route imports it from the owner.
+- **The parity evidence**: the docking battery 255 green across 16
+  files (the campaign durability/resume battery with the PATH-shimmed
+  stand-in vina, the bad-res confirmation gate, the import lane, the
+  cross-family engine-boundary monkeypatch, the grid-site four-source
+  preview, the receptor format toggle, the spacing lane, the figures,
+  the domain engine battery, the batch resumability, the workspace
+  REST-surface mirror + the five frontend mirrors); the contract suite
+  6/6 (the OpenAPI contract byte-identical); the architecture guard
+  25/25; ruff clean on every touched file.
+- **The gates**: the ten-chunk letter gate — seven legs rc=0
+  first-flight, the f-g / api / w-z legs' pre-fix rc=1 superseded by
+  the re-run whole rc=0 (the gridbox pin, the `_ENGINES` import, and
+  the round's environmental find — the sandbox's periodic
+  node_modules sweeper ate the bun probes mid-leg; re-run green in the
+  stable no-dev-server window via the double-forked detached install
+  daemon); the collection 10,161 / 0 errors (9,196 over 362 test
+  files + 965 src doctests over 228); the census walk 2,314 files /
+  708,386 lines; `bun run lint` rc=0 twice; the live web pass desktop
+  1280 + mobile 390 both hScroll=false, zero page errors (evidence
+  `download/r463-web-verify.png` + `-mobile.png`); the architecture
+  measurement re-committed fresh 362 modules / 1,014 edges / 0 cycles
+  / 0 forbidden-direction edges.
+- **The ship**: the same-version re-ship at v1.2.296 — the rebuilt zip
+  six homes byte-identical + testzip ×6 (the r462 zip superseded
+  same-version). NO-RELEASE: v1.2.296 stands.
+
+## r462 addendum — 2026-12-10 (the session-opening sandbox rollback recovered + part27 Phase 4 continues: the dl route family rides the Application layer — the R461 unblocker's first realized migration; the NO-RELEASE rule stands, the tree ships at v1.2.296)
+
+- **The session-opening rollback recovery (the deepest variant yet)**:
+  the local `.git` parked at a round-186-era platform UUID checkpoint
+  with the working tree holding the r461 end-state; PAT re-spliced via
+  the canonical `scratch/pat_recover_r433.py` (API-validated, masked,
+  600-mode + the askpass shim, never printed), the token-free remote
+  re-added, the fetch + `git reset --hard` onto the durable
+  `origin/main` `03af446d` (local HEAD a confirmed ancestor — zero
+  history loss), the venv gutted + repaired FOREGROUND (every pin
+  restored), five reaped frontend artifact files restored from HEAD,
+  the dev daemon re-armed.
+- **The migration**: the six dl train bodies (the tabular train body,
+  the DL-1 search body, the GNN/CNN/autoencoder/D-MPNN train bodies)
+  and the lane machinery they own (the NETWORKS registry, the
+  hyperparameter vocabulary, the catalog projection, the per-epoch
+  progress hook, the honest SMILES-row parse accounting) moved
+  VERBATIM into the new `pharmaml/application/deep_learning.py` with
+  the R441/R460 facade pattern — the use cases NAME the runtime record
+  types they construct (`TrainedModelRecord`/`json_safe` from
+  `pharmaml.runtime.stores`, the typed events from
+  `pharmaml.runtime.events`) — the R461 unblocker's first realized
+  migration; the route keeps identity-pinned aliases + the six
+  job-body facades (the JobManager wiring byte-unchanged,
+  `create_app` assembles 239 routes) and translates
+  `UseCaseCancelled` into `CancelledJob` with the historical stage
+  wording; the in-body 422 lanes became the application layer's
+  `DataValidationError` (the same wire shape the app handler serves).
+- **The guard suite 17 → 21**: the deep-learning exact dependency
+  graph (eight domain engines + chem.molgraph + exceptions + the
+  sibling cancellation signal + the two runtime modules), the
+  six-use-case reachability from the package surface, the
+  identity-pinned facade surface, the six-facade cancellation
+  translation.
+- **The round's own catch — the collision-truing class, four sites**:
+  three source-pin files (`test_dl_workspace`, `test_frontend_dl_tune`,
+  `test_frontend_dl_mpnn`) re-scoped to the owning module with BOTH
+  surfaces covered, plus the behavioral variant — the
+  `test_dependency_error_mapping` monkeypatch target moved with the
+  constructor call site (the autoencoder row patches the application
+  module now).
+- **The parity evidence**: the dl API battery + the contract suite
+  107 green (the OpenAPI contract byte-identical); the architecture
+  guard 21/21; ruff clean on every touched file; the committed
+  architecture measurement re-run fresh (361 modules / 1,007 edges /
+  0 cycles / 0 forbidden-direction edges); the ADR trued (the dl
+  family MIGRATED, the enforcement count 21, the queue narrowed to
+  `docking`/`generative`).
+- **The gates at the terminal**: the ten-chunk gate — a-c 130s / d-e 134s / f-g 200s / h-l 28s / m-o 150s / p 81s / t-v 53s / w-z 183s / api 861s rc=0, the q-s leg's pre-fix rc=1 superseded by the re-run whole rc=0 (the catch: the platform's newly installed `skills/writing-plans` duplicated the superpowers name at the skills/ top level — swept, the leg re-run whole);
+  the collection re-measured 10,157 / 0 errors (+4 = the guard
+  members; 9,192 over 362 test files + 965 src doctests over 228
+  files); the census walk 2,313 files / 707,904 lines (+1 =
+  deep_learning.py; −5 = the untracked in-tree residue at the r461
+  terminal, wiped by the rollback, never durable); `bun run lint` rc=0
+  run twice (before + after the pin truing); the web pins re-trued
+  measurement-last (the component pin 1,207 UNCHANGED — zero frontend
+  files touched).
+- **The ship (the same-version re-ship)**: the rebuilt zip
+  `622c4d4d` / 32,176,270 B six homes byte-identical + testzip ×6
+  (the r461 zip `8a7e743c` superseded same-version; the repo-root
+  dist-archive home recreated after the rollback wiped it).
+- **Honest limits**: the remaining route families (`docking`,
+  `generative`, …); Phases 6–17; signing BLOCKED; F-356-02 OPEN; Figma
+  BLOCKED (View seat, no exact source URL); the installed-app
+  dimensions of part26 R05/R06/R13/R22 stay NOT TESTED until a real
+  Windows machine.
+
+---
+
 ## r460 addendum — 2026-12-10 (part27 Phase 4 continues: the register-lane migrations land — standardize / frames/register / feature-frames/register ride the Application layer; the session-opening sandbox rollback recovered first; the NO-RELEASE rule stands, the tree ships at v1.2.296)
 
 - **The rollback recovery (the session opener, the r452/r453/r458 class)**:

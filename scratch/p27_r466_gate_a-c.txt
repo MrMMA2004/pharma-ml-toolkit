@@ -1,0 +1,151 @@
+........................................................................ [  3%]
+........................................................................ [  7%]
+........................................................................ [ 10%]
+........................................................................ [ 14%]
+........................................................................ [ 17%]
+....................................................................FF.. [ 21%]
+......F................................................................. [ 24%]
+........................................................................ [ 28%]
+........................................................................ [ 31%]
+........................................................................ [ 35%]
+........................................................................ [ 38%]
+........................................................................ [ 42%]
+........................................................................ [ 45%]
+........................................................................ [ 49%]
+........................................................................ [ 52%]
+........................................................................ [ 56%]
+........................................................................ [ 59%]
+........................................................................ [ 63%]
+........................................................................ [ 66%]
+........................................................................ [ 70%]
+........................................................................ [ 73%]
+........................................................................ [ 77%]
+........................................................................ [ 80%]
+........................................................................ [ 84%]
+..............................................................F...F..... [ 87%]
+........................................................................ [ 91%]
+........................................................................ [ 94%]
+........................................................................ [ 98%]
+........................................                                 [100%]
+=================================== FAILURES ===================================
+_____ TestFacadeStability.test_the_dl_route_family_facades_stay_importable _____
+tests/test_architecture_boundaries_r441.py:801: in test_the_dl_route_family_facades_stay_importable
+    assert callable(dl_routes._train_body)
+                    ^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'pharmaml.api.routes.dl' has no attribute '_train_body'. Did you mean: '_dl_train_body'?
+_ TestFacadeStability.test_the_dl_route_family_cancellation_translates_to_cancelled_job _
+tests/test_architecture_boundaries_r441.py:835: in test_the_dl_route_family_cancellation_translates_to_cancelled_job
+    dl_routes._train_body(
+    ^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'pharmaml.api.routes.dl' has no attribute '_train_body'. Did you mean: '_dl_train_body'?
+___ TestCommittedMeasurements.test_the_committed_dependency_graph_is_current ___
+tests/test_architecture_boundaries_r441.py:1062: in test_the_committed_dependency_graph_is_current
+    assert data["measured_files"] == fresh_files, (
+E   AssertionError: stale measurement: committed=364 files, tree=371 files — re-run tools/architecture_metrics.py
+E   assert 364 == 371
+___________________________ test_zero_contract_gaps ____________________________
+tests/test_connection_audit.py:63: in test_zero_contract_gaps
+    assert counts["contract_gap"] == 0
+E   assert 45 == 0
+________________________ test_spot_lanes_stay_connected ________________________
+tests/test_connection_audit.py:118: in test_spot_lanes_stay_connected
+    assert row["verdict"] == "CONNECTED", f"{method} {path}: {row}"
+E   AssertionError: POST /api/v1/dl/train: {'method': 'POST', 'path': '/api/v1/dl/train', 'operation_id': 'dl_train_api_v1_dl_train_post', 'backend': 'src/pharmaml/api/routes/dl.py:390', 'callers': ['services/dl/client.ts:695 dlApi()'], 'callers_raw': [CallSite(file='frontend/src/services/dl/client.ts', line=695, verb='post', literal='"/api/v1/dl/train"', normalized='/api/v1/dl/train', fn='dlApi')], 'op_pin': False, 'schema_pin': True, 'guard': False, 'api_test': True, 'consumers': ['components/training/LossCurveChart.tsx', 'components/training/__tests__/LossCurveChart.test.tsx', 'features/dl/DLPage.tsx', 'features/dl/ResultExplainabilityLane.tsx', 'features/generative/GenerativePage.tsx', 'services/dl/__tests__/dl-efficiency.test.ts', 'services/dl/__tests__/dl-tune.test.ts', 'services/dl/__tests__/gnn-explain.test.ts', 'services/dl/__tests__/mpnn-client.test.ts'], 'verdict': 'CONTRACT-GAP'}
+E   assert 'CONTRACT-GAP' == 'CONNECTED'
+E     
+E     - CONNECTED
+E     + CONTRACT-GAP
+=============================== warnings summary ===============================
+tests/test_active_learning.py: 25 warnings
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but RandomForestClassifier was fitted with feature names
+    warnings.warn(
+
+tests/test_active_learning.py::TestWorkflowContract::test_custom_model_accepted
+tests/test_active_learning.py::TestWorkflowContract::test_custom_model_accepted
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but LogisticRegression was fitted with feature names
+    warnings.warn(
+
+tests/test_architecture_boundaries_r441.py::TestEndToEndParity::test_descriptors_sync_endpoint_matches_the_use_case
+tests/test_architecture_boundaries_r441.py::TestEndToEndParity::test_fingerprints_sync_endpoint_matches_the_use_case
+tests/test_architecture_boundaries_r441.py::TestEndToEndParity::test_the_reject_accounting_contract_survived_the_migration
+tests/test_connection_audit.py::test_contract_parity_holds
+  /home/z/my-project/pharma-ml-toolkit/src/pharmaml/api/__init__.py:245: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+tests/test_architecture_boundaries_r441.py::TestEndToEndParity::test_descriptors_sync_endpoint_matches_the_use_case
+tests/test_architecture_boundaries_r441.py::TestEndToEndParity::test_descriptors_sync_endpoint_matches_the_use_case
+tests/test_architecture_boundaries_r441.py::TestEndToEndParity::test_fingerprints_sync_endpoint_matches_the_use_case
+tests/test_architecture_boundaries_r441.py::TestEndToEndParity::test_fingerprints_sync_endpoint_matches_the_use_case
+tests/test_architecture_boundaries_r441.py::TestEndToEndParity::test_the_reject_accounting_contract_survived_the_migration
+tests/test_architecture_boundaries_r441.py::TestEndToEndParity::test_the_reject_accounting_contract_survived_the_migration
+tests/test_connection_audit.py::test_contract_parity_holds
+tests/test_connection_audit.py::test_contract_parity_holds
+  /home/z/.venv/lib/python3.12/site-packages/fastapi/applications.py:4576: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    return self.router.on_event(event_type)
+
+tests/test_architecture_boundaries_r441.py::TestEndToEndParity::test_descriptors_sync_endpoint_matches_the_use_case
+tests/test_architecture_boundaries_r441.py::TestEndToEndParity::test_fingerprints_sync_endpoint_matches_the_use_case
+tests/test_architecture_boundaries_r441.py::TestEndToEndParity::test_the_reject_accounting_contract_survived_the_migration
+tests/test_connection_audit.py::test_contract_parity_holds
+  /home/z/my-project/pharma-ml-toolkit/src/pharmaml/api/__init__.py:250: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("shutdown")
+
+tests/test_calibration.py::TestCalibrateCli::test_bundle_flow_reports_and_writes_table
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/base.py:486: UserWarning: X has feature names, but LogisticRegression was fitted without feature names
+    warnings.warn(
+
+tests/test_cli_features.py::TestMLTuneCommand::test_random_search_regression_with_out_and_save_best
+tests/test_cli_features.py::TestMLTuneCommand::test_random_search_regression_with_out_and_save_best
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/neural_network/_multilayer_perceptron.py:690: ConvergenceWarning: Stochastic Optimizer: Maximum iterations (700) reached and the optimization hasn't converged yet.
+    warnings.warn(
+
+tests/test_cli_features.py::TestMLTuneCommand::test_float_targets_flip_to_regression
+tests/test_cli_features.py::TestMLTuneCommand::test_float_targets_flip_to_regression
+tests/test_cli_features.py::TestMLTuneCommand::test_float_targets_flip_to_regression
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/neural_network/_multilayer_perceptron.py:690: ConvergenceWarning: Stochastic Optimizer: Maximum iterations (500) reached and the optimization hasn't converged yet.
+    warnings.warn(
+
+tests/test_cli_features.py: 18 warnings
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/neural_network/_multilayer_perceptron.py:690: ConvergenceWarning: Stochastic Optimizer: Maximum iterations (1) reached and the optimization hasn't converged yet.
+    warnings.warn(
+
+tests/test_cli_features.py: 16 warnings
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/neural_network/_multilayer_perceptron.py:690: ConvergenceWarning: Stochastic Optimizer: Maximum iterations (3) reached and the optimization hasn't converged yet.
+    warnings.warn(
+
+tests/test_cli_features.py: 13 warnings
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/neural_network/_multilayer_perceptron.py:690: ConvergenceWarning: Stochastic Optimizer: Maximum iterations (9) reached and the optimization hasn't converged yet.
+    warnings.warn(
+
+tests/test_clustering.py::TestSpectral::test_blobs_nearest_neighbors
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/manifold/_spectral_embedding.py:329: UserWarning: Graph is not fully connected, spectral embedding may not work as expected.
+    warnings.warn(
+
+tests/test_comparison.py::TestCompareSignificanceCLI::test_wilcoxon_and_correction_flags
+  /home/z/.venv/lib/python3.12/site-packages/scipy/stats/_wilcoxon.py:199: UserWarning: Sample size too small for normal approximation.
+    temp = _wilcoxon_iv(x, y, zero_method, correction, alternative, method, axis)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_architecture_boundaries_r441.py::TestFacadeStability::test_the_dl_route_family_facades_stay_importable
+FAILED tests/test_architecture_boundaries_r441.py::TestFacadeStability::test_the_dl_route_family_cancellation_translates_to_cancelled_job
+FAILED tests/test_architecture_boundaries_r441.py::TestCommittedMeasurements::test_the_committed_dependency_graph_is_current
+FAILED tests/test_connection_audit.py::test_zero_contract_gaps - assert 45 == 0
+FAILED tests/test_connection_audit.py::test_spot_lanes_stay_connected - Asser...
+
+[gate] leg=a-c files=58 rc=1 duration=106s log=/home/z/my-project/scratch/p27_r466_gate_a-c.txt

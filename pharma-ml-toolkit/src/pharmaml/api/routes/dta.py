@@ -78,7 +78,7 @@ class DtaFeaturesRequest(BaseModel):
     dipeptides: bool = False
 
 
-def _provenance_block() -> dict[str, Any]:
+def _dta_provenance_block() -> dict[str, Any]:
     """The provenance + limitations block (the §11.1-honest state)."""
     return {
         "backend": "pharmaml.ml.dta",
@@ -119,7 +119,7 @@ def _protein_card(row: pd.Series) -> dict[str, Any]:
 
 
 @router.get("/registry")
-def registry(request: Request) -> dict:
+def dta_registry(request: Request) -> dict:
     n_base = 3 + len(AMINO_ACIDS)
     n_dipeptide_extras = 1 + len(AMINO_ACIDS) ** 2
     n_with_dipeptides = n_base + n_dipeptide_extras
@@ -200,7 +200,7 @@ def registry(request: Request) -> dict:
                 "non-benchmark pairs for the offline GUI"
             ),
         },
-        "provenance": _provenance_block(),
+        "provenance": _dta_provenance_block(),
         "features_url": "/api/v1/dta/features",
         "note": (
             "sync-only light compute — the chemistry-descriptors "
@@ -285,7 +285,7 @@ def features(req: DtaFeaturesRequest, request: Request) -> dict:
         "dipeptides": bool(req.dipeptides),
         "rows": rows,
         "affinity": affinity_summary,
-        "provenance": _provenance_block(),
+        "provenance": _dta_provenance_block(),
         "note": (
             "the feature matrix is the product — an all-invalid batch "
             "is the backend's own 422, not an empty answer; predicted "

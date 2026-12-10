@@ -40,6 +40,7 @@ VITEST_CLIENT = (
     / "rl-client.test.ts"
 )
 ROUTE = REPO / "src" / "pharmaml" / "api" / "routes" / "generative.py"
+USE_CASE = REPO / "src" / "pharmaml" / "application" / "generative.py"
 ENGINE = REPO / "src" / "pharmaml" / "generative" / "rl.py"
 ROADMAP = REPO / "docs" / "QA" / "WORKFLOW_ENHANCEMENT_ROADMAP.md"
 
@@ -57,24 +58,37 @@ def _page() -> str:
 
 
 def test_the_route_serves_the_real_engine() -> None:
-    """The rl-optimize route over the REAL run_rl_optimization engine."""
+    """The rl-optimize route over the REAL run_rl_optimization engine.
+
+    R464 (the part27 Phase-4 generative route-family migration): the
+    RL body moved verbatim into ``pharmaml/application/generative.py``
+    — the implementation pins follow the OWNING module (the
+    r460/r462/r463 collision-truing class), with BOTH lane surfaces
+    covered: the route keeps the decorators + the honest pre-flight
+    refusals, the use case carries the engine call, the cancellation
+    seam and the telemetry event.
+    """
     src = _route()
+    own = USE_CASE.read_text(encoding="utf-8")
     assert '@router.post("/rl-optimize")' in src, (
         "the rl-optimize route was removed from routes/generative.py"
     )
-    assert "from pharmaml.generative.rl import run_rl_optimization" in src, (
-        "the route stopped importing the REAL RL engine"
+    assert "from pharmaml.generative.rl import run_rl_optimization" in own, (
+        "the use case stopped importing the REAL RL engine"
     )
-    # the engine's own cancellation seam rides the route body
-    assert "on_iteration" in src
-    assert "Cancelled between RL iterations" in src
+    # the engine's own cancellation seam rides the use-case body
+    assert "on_iteration" in own
+    assert "Cancelled between RL iterations" in own
     # the per-step telemetry publishes through the prior-train lane's
     # own event (TRAINING_METRICS)
-    assert "rl optimized" in src
+    assert "rl optimized" in own
     # the objective spec rides the SAME builder the GA lane serves
-    assert "_build_objective(objective_spec)" in src
+    assert "build_objective(objective_spec)" in own
+    # the route's facades stay wired to the application layer
+    assert "from pharmaml.application.generative import" in src
+    assert "rl_optimize_use_case(" in src
     # the honest refusals: prior_id + corpus both, the feature-prior
-    # pointer, the too-small corpus minimum
+    # pointer, the too-small corpus minimum (the route's pre-flights)
     assert "not both" in src
     assert "MOLECULAR prior" in src
     assert "at least 5 SMILES" in src

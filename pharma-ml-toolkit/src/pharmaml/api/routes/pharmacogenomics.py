@@ -84,7 +84,7 @@ class PharmacogenomicsAnalyzeRequest(BaseModel):
     include_msi: bool = Field(default=True)
 
 
-def _provenance_block() -> dict[str, Any]:
+def _pharmacogenomics_provenance_block() -> dict[str, Any]:
     """The provenance + limitations block (the §11.1-honest state)."""
     return {
         "backend": "pharmaml.ml.pharmacogenomics",
@@ -138,14 +138,14 @@ def _provenance_block() -> dict[str, Any]:
     }
 
 
-def _finite(value: float) -> float | None:
+def _pharmacogenomics_finite(value: float) -> float | None:
     """JSON-safe float (NaN/inf metrics read as null, never as lies)."""
     number = float(value)
     return number if math.isfinite(number) else None
 
 
 @router.get("/registry")
-def registry(request: Request) -> dict:
+def pharmacogenomics_registry(request: Request) -> dict:
     return {
         "associations": {
             "family": "the classic GDSC ANOVA (gdsctools' anova.py)",
@@ -288,7 +288,7 @@ def registry(request: Request) -> dict:
             ),
             "missing": "~15 % of the (cell, drug) pairs are untested (NaN)",
         },
-        "provenance": _provenance_block(),
+        "provenance": _pharmacogenomics_provenance_block(),
         "analyze_url": "/api/v1/pharmacogenomics/analyze",
         "note": (
             "sync-only light compute — a 40x12 screen with small "
@@ -301,7 +301,7 @@ def registry(request: Request) -> dict:
 
 
 @router.post("/analyze")
-def analyze(req: PharmacogenomicsAnalyzeRequest, request: Request) -> dict:
+def pharmacogenomics_analyze(req: PharmacogenomicsAnalyzeRequest, request: Request) -> dict:
     # the real backend round trip: seeded screen -> the classic GDSC
     # ANOVA over every feasible drug x feature pair -> the volcano
     # verdicts -> the top associations -> the mean-effects ruler
@@ -334,20 +334,20 @@ def analyze(req: PharmacogenomicsAnalyzeRequest, request: Request) -> dict:
                 "feature": str(row["feature"]),
                 "n_pos": int(row["n_pos"]),
                 "n_neg": int(row["n_neg"]),
-                "mean_pos": _finite(row["mean_pos"]),
-                "mean_neg": _finite(row["mean_neg"]),
-                "delta_mean": _finite(row["delta_mean"]),
-                "effect_size": _finite(row["effect_size"]),
-                "glass_pos": _finite(row["glass_pos"]),
-                "glass_neg": _finite(row["glass_neg"]),
-                "t_pvalue": _finite(row["t_pvalue"]),
-                "pvalue": _finite(row["pvalue"]),
-                "qvalue": _finite(row["qvalue"]),
-                "fdr_percent": _finite(row["fdr_percent"]),
-                "tissue_pvalue": _finite(row["tissue_pvalue"]),
-                "msi_pvalue": _finite(row["msi_pvalue"]),
-                "volcano_x": _finite(volcano_x[i]) if i < len(volcano_x) else None,
-                "volcano_y": _finite(volcano_y[i]) if i < len(volcano_y) else None,
+                "mean_pos": _pharmacogenomics_finite(row["mean_pos"]),
+                "mean_neg": _pharmacogenomics_finite(row["mean_neg"]),
+                "delta_mean": _pharmacogenomics_finite(row["delta_mean"]),
+                "effect_size": _pharmacogenomics_finite(row["effect_size"]),
+                "glass_pos": _pharmacogenomics_finite(row["glass_pos"]),
+                "glass_neg": _pharmacogenomics_finite(row["glass_neg"]),
+                "t_pvalue": _pharmacogenomics_finite(row["t_pvalue"]),
+                "pvalue": _pharmacogenomics_finite(row["pvalue"]),
+                "qvalue": _pharmacogenomics_finite(row["qvalue"]),
+                "fdr_percent": _pharmacogenomics_finite(row["fdr_percent"]),
+                "tissue_pvalue": _pharmacogenomics_finite(row["tissue_pvalue"]),
+                "msi_pvalue": _pharmacogenomics_finite(row["msi_pvalue"]),
+                "volcano_x": _pharmacogenomics_finite(volcano_x[i]) if i < len(volcano_x) else None,
+                "volcano_y": _pharmacogenomics_finite(volcano_y[i]) if i < len(volcano_y) else None,
                 "verdict": verdicts[i] if i < len(verdicts) else None,
             }
         )
@@ -457,15 +457,15 @@ def analyze(req: PharmacogenomicsAnalyzeRequest, request: Request) -> dict:
                 "the tissue-aware mean-effects ruler: overall + tissue "
                 "+ cell-residual + drug (no double counting)"
             ),
-            "guarded": {key: _finite(v) for key, v in guarded.items()},
+            "guarded": {key: _pharmacogenomics_finite(v) for key, v in guarded.items()},
             "naive_drug_mean": {
-                key: _finite(v) for key, v in naive_drug_guarded.items()
+                key: _pharmacogenomics_finite(v) for key, v in naive_drug_guarded.items()
             },
             "naive_cell_mean": {
-                key: _finite(v) for key, v in naive_cell_guarded.items()
+                key: _pharmacogenomics_finite(v) for key, v in naive_cell_guarded.items()
             },
             "normalized_beyond_drug_mean": {
-                key: _finite(v) for key, v in normalized.items()
+                key: _pharmacogenomics_finite(v) for key, v in normalized.items()
             },
             "guards_note": (
                 "a constant prediction scores 0, a constant target or "
@@ -478,7 +478,7 @@ def analyze(req: PharmacogenomicsAnalyzeRequest, request: Request) -> dict:
                 "y_pred - y_naive)"
             ),
         },
-        "provenance": _provenance_block(),
+        "provenance": _pharmacogenomics_provenance_block(),
         "note": (
             "p-values, q-values, effect sizes and rankings are "
             "statistics over the synthetic screen — associations are "
