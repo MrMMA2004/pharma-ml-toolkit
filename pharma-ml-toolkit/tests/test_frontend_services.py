@@ -33,6 +33,11 @@ FRONTEND = ROOT / "frontend"
 SERVICES = FRONTEND / "src" / "services"
 HOOKS = FRONTEND / "src" / "hooks"
 API = ROOT / "src" / "pharmaml" / "api"
+# R461 — the infrastructure extraction: events/jobs/stores/
+# persistence/runs moved verbatim into the runtime layer; the
+# backend-source pins below read the module that OWNS the
+# implementation now (the old api paths are shims).
+RUNTIME = ROOT / "src" / "pharmaml" / "runtime"
 
 
 def _read(path: Path) -> str:
@@ -88,7 +93,7 @@ def _frontend_path_set(source: str) -> set[str]:
 
 
 def test_event_vocabulary_mirrors_the_backend() -> None:
-    backend = _read(API / "events.py")
+    backend = _read(RUNTIME / "events.py")
     enum_src = backend.split("class EventType", 1)[1].split("class ", 1)[0]
     backend_values = re.findall(r'=\s*"([^"]+)"', enum_src)
     assert len(backend_values) >= 20, "the backend vocabulary shrank?"
@@ -227,7 +232,7 @@ def test_job_rest_surface_covered() -> None:
 
 
 def test_job_state_vocabulary_mirrors_the_backend() -> None:
-    jobs_src = _read(API / "jobs.py")
+    jobs_src = _read(RUNTIME / "jobs.py")
     enum_src = jobs_src.split("class JobState", 1)[1].split("class ", 1)[0]
     backend_states = re.findall(r'=\s*"([A-Z_]+)"', enum_src)
 
@@ -242,7 +247,7 @@ def test_job_state_vocabulary_mirrors_the_backend() -> None:
 
 
 def test_job_view_fields_mirror_the_backend_public() -> None:
-    jobs_src = _read(API / "jobs.py")
+    jobs_src = _read(RUNTIME / "jobs.py")
     public_block = jobs_src.split("def public(self)", 1)[1]
     public_block = public_block.split("}", 1)[0]
     backend_fields = set(re.findall(r'"([a-z_]+)":', public_block))

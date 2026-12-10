@@ -48,7 +48,7 @@ RNN = REPO / "src" / "pharmaml" / "generative" / "rnn.py"
 CODEC = REPO / "src" / "pharmaml" / "chem" / "selfies_codec.py"
 CONTRACT = REPO / "contracts" / "openapi.json"
 GENERATED = REPO / "frontend" / "src" / "types" / "api.d.ts"
-STORES = REPO / "src" / "pharmaml" / "api" / "stores.py"
+STORES = REPO / "src" / "pharmaml" / "runtime" / "stores.py"
 
 
 def _route() -> str:

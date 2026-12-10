@@ -50,6 +50,11 @@ SERVICES = FRONTEND / "src" / "services"
 FEATURES = FRONTEND / "src" / "features"
 APP = FRONTEND / "src" / "app"
 API = ROOT / "src" / "pharmaml" / "api"
+# R461 — the infrastructure extraction: events/jobs/stores/
+# persistence/runs moved verbatim into the runtime layer; the
+# backend-source pins below read the module that OWNS the
+# implementation now (the old api paths are shims).
+RUNTIME = ROOT / "src" / "pharmaml" / "runtime"
 CONTRACTS = ROOT / "contracts"
 
 
@@ -272,7 +277,7 @@ def test_prior_view_fields_mirror_the_backend() -> None:
     """The prior view parser keeps every key ``PriorRecord.view()``
     emits (the registry's own dict in stores.py)."""
     client = _read(SERVICES / "generative" / "client.ts")
-    stores = _read(API / "stores.py")
+    stores = _read(RUNTIME / "stores.py")
     block = re.search(
         r"class PriorRecord.*?def view\(self\).*?return\s*\{(.*?)\n\s*\}",
         stores,
@@ -326,7 +331,7 @@ def test_iteration_update_fields_mirror_the_backend() -> None:
     """The per-generation telemetry parser keys are exactly the envelope
     dict ``JobManager.report_progress`` publishes (jobs.py's own)."""
     client = _read(SERVICES / "generative" / "client.ts")
-    jobs = _read(API / "jobs.py")
+    jobs = _read(RUNTIME / "jobs.py")
     block = re.search(
         r"self\._bus\.publish\(event,\s*\{(.*?)\}", jobs, re.DOTALL
     )

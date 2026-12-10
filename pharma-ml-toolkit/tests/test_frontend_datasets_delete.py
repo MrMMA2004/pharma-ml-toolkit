@@ -36,7 +36,7 @@ PAGE = SRC / "features" / "datasets" / "DatasetsPage.tsx"
 CLIENT = SRC / "services" / "datasets" / "client.ts"
 SUITE = SRC / "features" / "datasets" / "__tests__" / "DatasetsPage.test.tsx"
 ROUTES = ROOT / "src" / "pharmaml" / "api" / "routes" / "datasets.py"
-STORES = ROOT / "src" / "pharmaml" / "api" / "stores.py"
+STORES = ROOT / "src" / "pharmaml" / "runtime" / "stores.py"
 API_TESTS = ROOT / "tests" / "api" / "test_datasets_ml_artifacts.py"
 
 

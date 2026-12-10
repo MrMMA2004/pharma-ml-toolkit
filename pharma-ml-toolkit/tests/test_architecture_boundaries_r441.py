@@ -25,6 +25,15 @@ The Modular Monolith rules the ADR
 
 The scanner below is deliberately self-contained (AST, no imports
 from ``tools/``) so the guard runs in every CI environment.
+
+**R461 strengthens the scanner**: the import walkers now resolve
+RELATIVE imports too (``from ..stores import X`` in a route file is
+an ``api → runtime`` dependency the pre-R461 walker could not see —
+the r459 "stronger pin" class), and the direction rules gain the
+runtime layer (the infrastructure extraction: ``events`` / ``jobs``
+/ ``stores`` / ``persistence`` moved verbatim from ``pharmaml.api``
+into ``pharmaml.runtime`` with compatibility shims at the old
+paths — every historical name re-exported, identity-checked).
 """
 
 from __future__ import annotations
@@ -72,8 +81,28 @@ DOMAIN_PACKAGES = (
 TEST_TOKEN = "test-session-token-0123456789"
 
 
-def _import_targets(tree: ast.Module) -> set[str]:
-    """Every ``pharmaml...`` import target in the tree (any scope)."""
+def _absolute_relative(src_module: str, is_package: bool,
+                        level: int, module: str) -> str:
+    """R461 — resolve a relative import to its absolute module path.
+
+    ``from ..stores import X`` in ``pharmaml.api.routes.dl`` names
+    ``pharmaml.api.stores``; the pre-R461 walker only counted
+    ``pharmaml``-prefixed ABSOLUTE imports and was blind to the
+    relative ones (130 edges tree-wide — the strengthening's own
+    motivation).  ``__init__.py`` files ARE the package, so level 1
+    resolves to the module itself, not its parent.
+    """
+    parts = src_module.split(".")
+    drop = level - 1 if is_package else level
+    base = parts[: len(parts) - drop]
+    return ".".join(base + ([module] if module else []))
+
+
+def _import_targets(tree: ast.Module, path: Path) -> set[str]:
+    """Every ``pharmaml...`` import target in the tree (any scope) —
+    absolute and relative (R461) alike."""
+    src_module = _module_name(path)
+    is_package = path.name == "__init__.py"
     found: set[str] = set()
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
@@ -84,6 +113,10 @@ def _import_targets(tree: ast.Module) -> set[str]:
                     found.add(alias.name)
         elif isinstance(node, ast.ImportFrom):
             mod = node.module or ""
+            if node.level:
+                mod = _absolute_relative(
+                    src_module, is_package, node.level, mod
+                )
             if mod == "pharmaml" or mod.startswith("pharmaml."):
                 found.add(mod)
                 for alias in node.names:
@@ -91,8 +124,11 @@ def _import_targets(tree: ast.Module) -> set[str]:
     return found
 
 
-def _module_level_import_targets(tree: ast.Module) -> set[str]:
-    """Same, but module scope only (the hard load-time graph)."""
+def _module_level_import_targets(tree: ast.Module, path: Path) -> set[str]:
+    """Same, but module scope only (the hard load-time graph) —
+    absolute and relative (R461) alike."""
+    src_module = _module_name(path)
+    is_package = path.name == "__init__.py"
     found: set[str] = set()
     for node in tree.body:
         if isinstance(node, ast.Import):
@@ -103,6 +139,10 @@ def _module_level_import_targets(tree: ast.Module) -> set[str]:
                     found.add(alias.name)
         elif isinstance(node, ast.ImportFrom):
             mod = node.module or ""
+            if node.level:
+                mod = _absolute_relative(
+                    src_module, is_package, node.level, mod
+                )
             if mod == "pharmaml" or mod.startswith("pharmaml."):
                 found.add(mod)
                 for alias in node.names:
@@ -141,7 +181,7 @@ class TestDependencyDirection:
         violations = []
         for path in _iter_py("application"):
             tree = ast.parse(path.read_text(encoding="utf-8"))
-            for target in _import_targets(tree):
+            for target in _import_targets(tree, path):
                 if target == "pharmaml.api" or target.startswith(
                     "pharmaml.api."
                 ):
@@ -158,15 +198,38 @@ class TestDependencyDirection:
         for pkg in DOMAIN_PACKAGES:
             for path in _iter_py(pkg):
                 tree = ast.parse(path.read_text(encoding="utf-8"))
-                for target in _import_targets(tree):
+                for target in _import_targets(tree, path):
                     if target.startswith(
                         ("pharmaml.api", "pharmaml.api.",
-                         "pharmaml.application", "pharmaml.application.")
+                         "pharmaml.application", "pharmaml.application.",
+                         "pharmaml.runtime", "pharmaml.runtime.")
                     ):
                         violations.append((str(path), target))
         assert not violations, (
-            "domain → api/application imports violate the dependency "
-            f"direction (domain is the innermost layer): {violations}"
+            "domain → api/application/runtime imports violate the "
+            "dependency direction (domain is the innermost layer): "
+            f"{violations}"
+        )
+
+    def test_the_runtime_layer_never_imports_the_api_or_application_layers(
+        self,
+    ):
+        """R461 — the infrastructure extraction's own direction rule:
+        the runtime sits BELOW the api and application layers (both
+        may import it; it imports neither — only the domain/cross-
+        cutting plumbing underneath)."""
+        violations = []
+        for path in _iter_py("runtime"):
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+            for target in _import_targets(tree, path):
+                if target.startswith(
+                    ("pharmaml.api", "pharmaml.api.",
+                     "pharmaml.application", "pharmaml.application.")
+                ):
+                    violations.append((str(path), target))
+        assert not violations, (
+            "runtime → api/application imports violate the dependency "
+            f"direction (runtime is below both): {violations}"
         )
 
     def test_the_descriptor_use_case_depends_only_on_the_domain_layer(self):
@@ -177,7 +240,7 @@ class TestDependencyDirection:
         tree = ast.parse(path.read_text(encoding="utf-8"))
         resolved = {
             resolved
-            for target in _import_targets(tree)
+            for target in _import_targets(tree, path)
             if (resolved := _resolve(target)) is not None
         }
         # normalize: drop targets that are mere ancestors of another
@@ -208,7 +271,7 @@ class TestDependencyDirection:
         tree = ast.parse(path.read_text(encoding="utf-8"))
         resolved = {
             resolved
-            for target in _import_targets(tree)
+            for target in _import_targets(tree, path)
             if (resolved := _resolve(target)) is not None
         }
         internal = {
@@ -235,6 +298,54 @@ class TestDependencyDirection:
         assert callable(register_feature_frame)
         assert callable(register_family_feature_frame)
 
+    def test_the_runtime_layer_depends_only_on_the_domain_layer(self):
+        """R461 — the extracted infrastructure's exact graph, module
+        by module: ``runtime.events`` → nothing internal (pydantic +
+        stdlib only); ``runtime.jobs`` → its sibling events;
+        ``runtime.stores`` → pharmaml.data + the TYPE_CHECKING-only
+        persistence hint; ``runtime.persistence`` → its sibling
+        stores + the function-local data/runs imports its registry
+        rehydration needs; ``runtime.runs`` → its sibling stores +
+        pharmaml.exceptions; the package ``__init__`` → the five
+        submodules. Nothing else internal — the FastAPI adapters
+        live outside this layer, the science below it."""
+        expected = {
+            "events": set(),
+            "jobs": {"pharmaml.runtime.events"},
+            "stores": {"pharmaml.data", "pharmaml.runtime.persistence"},
+            "persistence": {
+                "pharmaml.data",
+                "pharmaml.runtime.runs",
+                "pharmaml.runtime.stores",
+            },
+            "runs": {"pharmaml.exceptions", "pharmaml.runtime.stores"},
+            "__init__": {
+                "pharmaml.runtime.events",
+                "pharmaml.runtime.jobs",
+                "pharmaml.runtime.persistence",
+                "pharmaml.runtime.runs",
+                "pharmaml.runtime.stores",
+            },
+        }
+        for stem, want in expected.items():
+            path = SRC / "runtime" / f"{stem}.py"
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+            resolved = {
+                resolved
+                for target in _import_targets(tree, path)
+                if (resolved := _resolve(target)) is not None
+            }
+            internal = {
+                r for r in resolved
+                if not any(
+                    o != r and o.startswith(r + ".") for o in resolved
+                )
+            }
+            assert internal == want, (
+                f"runtime/{stem}.py unexpected internal dependencies: "
+                f"{internal} (want {want})"
+            )
+
 
 class TestCyclePrevention:
     def test_the_module_scope_import_graph_is_acyclic(self):
@@ -242,7 +353,7 @@ class TestCyclePrevention:
         for path in SRC.rglob("*.py"):
             src = _module_name(path)
             tree = ast.parse(path.read_text(encoding="utf-8"))
-            for target in _module_level_import_targets(tree):
+            for target in _module_level_import_targets(tree, path):
                 dst = _resolve(target)
                 if dst is not None and dst != src:
                     edges[src].add(dst)
@@ -318,6 +429,89 @@ class TestFacadeStability:
         assert callable(chemistry_routes._standardize_body)
         assert callable(chemistry_routes._frames_register_body)
         assert callable(chemistry_routes._feature_frames_body)
+
+    def test_the_infrastructure_shims_re_export_every_historical_name(
+        self,
+    ):
+        """R461 — the infrastructure extraction's compatibility
+        surface: every name any consumer ever imported from
+        ``pharmaml.api.events`` / ``.jobs`` / ``.stores`` /
+        ``.persistence`` (the ``__all__`` members plus the
+        non-``__all__`` names the routes and suites actually import —
+        ``CancelledJob``, ``frame_payload``, ``MDTrajectoryStore``,
+        ``MIGRATIONS``, ``SCHEMA_VERSION``, ``recover_registry``)
+        stays importable from the old path AND names the runtime
+        module's own object (identity — a shim, never a copy)."""
+        import importlib
+
+        cases = {
+            "pharmaml.api.events": (
+                "pharmaml.runtime.events",
+                ["EventBus", "EventEnvelope", "EventType"],
+            ),
+            "pharmaml.api.jobs": (
+                "pharmaml.runtime.jobs",
+                ["JobManager", "JobRecord", "JobState", "CancelledJob"],
+            ),
+            "pharmaml.api.stores": (
+                "pharmaml.runtime.stores",
+                [
+                    "MAX_ARTIFACTS", "MAX_ARTIFACT_TOTAL_BYTES",
+                    "MAX_DATASETS", "MAX_PRIORS", "MAX_TRAINED_MODELS",
+                    "MAX_UPLOAD_BYTES", "ArtifactRecord", "ArtifactStore",
+                    "DatasetRecord", "DatasetStore", "FeaturePriorRecord",
+                    "MDTrajectoryStore", "ModelStore", "PriorRecord",
+                    "PriorStore", "TrainedModelRecord", "frame_payload",
+                    "json_safe",
+                ],
+            ),
+            "pharmaml.api.persistence": (
+                "pharmaml.runtime.persistence",
+                [
+                    "APP_DIR_NAME", "FileVault", "Persistence",
+                    "default_data_dir", "resolve_data_dir",
+                    "MIGRATIONS", "SCHEMA_VERSION", "recover_registry",
+                ],
+            ),
+            "pharmaml.api.runs": (
+                "pharmaml.runtime.runs",
+                [
+                    "MAX_COMPARE_RUNS", "MAX_RUNS", "ExperimentRunRecord",
+                    "RunStore", "build_ml_train_failed_run",
+                    "build_ml_train_run", "compare_run_records",
+                    "training_result_config",
+                    "training_result_primary_metric", "uuid_hex12",
+                ],
+            ),
+        }
+        for old_path, (new_path, names) in cases.items():
+            old_mod = importlib.import_module(old_path)
+            new_mod = importlib.import_module(new_path)
+            for name in names:
+                assert hasattr(old_mod, name), (
+                    f"{old_path} lost the historical name {name!r}"
+                )
+                assert getattr(old_mod, name) is getattr(new_mod, name), (
+                    f"{old_path}.{name} is not the runtime module's own "
+                    f"object — the shim must re-export, never copy"
+                )
+        # the runtime package surface re-exports the same objects too
+        import pharmaml.runtime as runtime_pkg
+        assert runtime_pkg.EventBus is importlib.import_module(
+            "pharmaml.runtime.events"
+        ).EventBus
+        assert runtime_pkg.CancelledJob is importlib.import_module(
+            "pharmaml.runtime.jobs"
+        ).CancelledJob
+        assert runtime_pkg.TrainedModelRecord is importlib.import_module(
+            "pharmaml.runtime.stores"
+        ).TrainedModelRecord
+        assert runtime_pkg.Persistence is importlib.import_module(
+            "pharmaml.runtime.persistence"
+        ).Persistence
+        assert runtime_pkg.RunStore is importlib.import_module(
+            "pharmaml.runtime.runs"
+        ).RunStore
 
     def test_the_use_case_cancellation_translates_to_cancelled_job(self):
         from pharmaml.api.jobs import CancelledJob

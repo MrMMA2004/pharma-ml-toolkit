@@ -50,14 +50,18 @@ state.
    | Layer | Home | Owns | Never imports |
    | --- | --- | --- | --- |
    | API adapters | `pharmaml.api` (routes, security, server) | HTTP, DTOs, auth/origin/token policy, request validation, job-manager wiring | — |
-   | Application / use cases | `pharmaml.application` (new) | orchestration: input → validate → domain call → payload/reject accounting → result | `pharmaml.api` |
-   | Domain engines | `pharmaml.{chem,ml,docking,md,amr,generative,pkpd,pharma,biology,viz,workflow}` | the science — algorithms, catalogs, models | `pharmaml.api`, `pharmaml.application` |
-   | Infrastructure | today resident under `pharmaml.api` (`jobs`, `stores`, `events`, `persistence`) — extraction is a queued later lane, not this ADR | job lifecycle, dataset/artifact persistence | (as today) |
+   | Application / use cases | `pharmaml.application` (R441) | orchestration: input → validate → domain call → payload/reject accounting → result | `pharmaml.api` |
+   | Infrastructure / runtime | `pharmaml.runtime` (R461 — the extraction) | job lifecycle, stores, the event bus, SQLite/file-vault durability (moved verbatim from `pharmaml.api`; `events` / `jobs` / `stores` / `persistence`, with compatibility shims at the old paths) | `pharmaml.api`, `pharmaml.application` |
+   | Domain engines | `pharmaml.{chem,ml,docking,md,amr,generative,pkpd,pharma,biology,viz,workflow}` | the science — algorithms, catalogs, models | `pharmaml.api`, `pharmaml.application`, `pharmaml.runtime` |
 
-   Dependency direction: **api → application → domain**;
-   infrastructure is reached only from the api/adapter side. The
-   direction rules apply to **every import in a file, including
-   function-local lazy imports**.
+   Dependency direction: **api → application → runtime → domain**
+   (api may import any lower layer; application reaches the
+   runtime directly — naming the record types its use cases
+   construct — and the domain below it; the runtime reaches only
+   the domain/cross-cutting plumbing; the domain imports nothing
+   from above). The direction rules apply to **every import in a
+   file, including function-local lazy imports** (and, since R461,
+   to RELATIVE imports too — the guard's walkers resolve them).
 
 2. **Ports, not framework leakage.** A use case receives its
    collaborators as ports — `cancel_event` (duck-typed
@@ -101,15 +105,21 @@ state.
    EXE/MSI.
 
 7. **Enforcement.** `tests/test_architecture_boundaries_r441.py`
-   (14 tests) fails on: application→api imports, domain→api/
-   application imports, any module-scope cycle, a polluted migrated-
-   lane dependency set (the descriptor lane AND the register lanes),
-   a missing/changed facade symbol (the R441 five AND the R460
-   register-lane three), endpoint↔use-case payload divergence, and a
-   stale committed measurement. Fail-first evidence: injected
-   violations (a `pharmaml.api.jobs` import; a loadable `_cycle_a ↔
-   _cycle_b` pair) turned 4 tests red with the exact violation named;
-   the clean tree passes 14/14.
+   (17 tests) fails on: application→api imports, domain→api/
+   application/runtime imports, runtime→api/application imports (the
+   R461 extraction's own direction rule), any module-scope cycle,
+   a polluted migrated-lane dependency set (the descriptor lane AND
+   the register lanes AND the runtime layer's own exact graph), a
+   missing/changed facade symbol (the R441 five AND the R460
+   register-lane three AND the R461 infrastructure shim surface —
+   every historical name identity-checked against the runtime
+   module's own object), endpoint↔use-case payload divergence, and
+   a stale committed measurement. Since R461 the walkers resolve
+   RELATIVE imports too — a lazy `from ..api import` hiding behind
+   a relative path is caught the same as an absolute one. Fail-first
+   evidence: injected violations (a `pharmaml.api.jobs` import; a
+   loadable `_cycle_a ↔ _cycle_b` pair) turned 4 tests red with the
+   exact violation named; the clean tree passes 17/17.
 
 ## Consequences
 
@@ -123,9 +133,28 @@ state.
   with the same facade pattern (the route file now 920 lines); the
   store rides a duck-typed PORT (no `pharmaml.api` import in the
   use-case layer — the direction rules stay enforced repo-wide).
+* The infrastructure extraction is MIGRATED (R461): `events` /
+  `jobs` / `stores` / `persistence` — plus `runs`, surfaced by the
+  extraction itself (the persistence layer's registry rehydration
+  constructs `ExperimentRunRecord` from its own sibling) — moved
+  VERBATIM (git history preserved) out of `pharmaml.api` into
+  `pharmaml.runtime` — a session-services layer with zero FastAPI
+  imports of its own, importable directly by the Application layer
+  (the queued `dl`/`docking`/`generative` train bodies can now NAME
+  the `TrainedModelRecord` they construct instead of duck-typing the
+  whole store surface). The old paths remain compatibility shims
+  re-exporting every historical name — `pharmaml.api.stores`,
+  `.jobs`, `.events`, `.persistence`, `.runs` — identity-checked by
+  the guard suite; the fresh measurement is 360 modules / 995
+  edges / 0 cycles / 0 forbidden-direction edges (the +6 files =
+  the runtime package `__init__` + the five shims; the +10 edges =
+  the shims' re-exports + the package surface). The round's own
+  catch, by the strengthened guard: the pre-move survey missed
+  `runs`' `ExperimentRunRecord` dependency — the exact-graph test
+  named it, the move completed honestly.
 * The **next queued migrations** (same pattern): the other route
-  families (`dl`, `docking`, `generative`, …) and the infrastructure
-  extraction (`jobs`/`stores` out of `pharmaml.api`).
+  families (`dl`, `docking`, `generative`, …) — now unblocked on
+  the extracted runtime.
 * The 24 duplicate route-helper names and the large-file queue are
   recorded in the committed measurement, not silently duplicated
   into the new layer.

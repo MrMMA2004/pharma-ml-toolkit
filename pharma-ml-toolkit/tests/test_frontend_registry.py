@@ -40,6 +40,11 @@ SRC = FRONTEND / "src"
 COMPONENTS = SRC / "components" / "registry"
 ML_SERVICE = SRC / "services" / "ml"
 API = ROOT / "src" / "pharmaml" / "api"
+# R461 — the infrastructure extraction: events/jobs/stores/
+# persistence/runs moved verbatim into the runtime layer; the
+# backend-source pins below read the module that OWNS the
+# implementation now (the old api paths are shims).
+RUNTIME = ROOT / "src" / "pharmaml" / "runtime"
 ROUTES = API / "routes"
 ML_PAGE = SRC / "features" / "ml" / "MLPage.tsx"
 
@@ -146,7 +151,7 @@ def test_the_backend_catalog_and_trained_surfaces_stand() -> None:
 
 def test_the_store_bound_is_stated_where_it_acts() -> None:
     card = _read(COMPONENTS / "ModelRegistry.tsx")
-    stores = _read(API / "stores.py")
+    stores = _read(RUNTIME / "stores.py")
     match = re.search(r"TRAINED_STORE_BOUND = (\d+)", card)
     assert match is not None, "the card must state the store's own bound"
     bound_card = int(match.group(1))

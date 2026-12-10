@@ -1985,6 +1985,67 @@ own terms. The release ships at the round's terminal.
   queue; Phases 6–17; signing BLOCKED; F-356-02 OPEN; Figma BLOCKED
   (View seat, no exact source URL).
 
+## r461 addendum — 2026-12-10 (part27 Phase 4 continues: the queued infrastructure extraction lands — `jobs`/`stores` (and `events`/`persistence`/`runs`) move out of `pharmaml.api` into the new `pharmaml.runtime` layer; the NO-RELEASE rule stands, the tree ships at v1.2.296)
+
+- **The extraction (five modules moved VERBATIM, git history preserved —
+  3,594 lines)**: `events` (the typed bus), `jobs` (the Job Manager +
+  `CancelledJob`), `stores` (the session stores + `TrainedModelRecord` +
+  `json_safe`), `persistence` (SQLite + the file vault) and `runs` (the
+  §15.2 experiment-run registry) left `pharmaml.api` for
+  `pharmaml.runtime` — a session-services layer with ZERO FastAPI imports
+  of its own, sitting below the api and application layers (the direction
+  api → application → runtime → domain); the Application layer may now
+  NAME the record types its use cases construct (the queued `dl`/
+  `docking`/`generative` train bodies no longer need to duck-type the
+  whole store surface).
+- **The compatibility shims**: `pharmaml.api.{events,jobs,stores,
+  persistence,runs}` remain importable facades re-exporting every
+  historical name — including the non-`__all__` names consumers
+  actually import (`CancelledJob`, `frame_payload`,
+  `MDTrajectoryStore`, `MIGRATIONS`, `SCHEMA_VERSION`,
+  `recover_registry`, `training_result_config`) — each identity-checked
+  against the runtime module's own object by the new guard test.
+- **The extraction's own catch — the runs module**: the pre-move survey
+  missed that `persistence.recover_registry` constructs
+  `ExperimentRunRecord` from its sibling through a function-LOCAL
+  RELATIVE import — invisible to the pre-R461 walkers; the new
+  exact-graph guard test named it and `runs` (735 lines, FastAPI-free,
+  the same session-services class) moved with the cluster honestly (its
+  `from .runs import` now resolves inside `pharmaml.runtime`).
+- **The guard extension**: the architecture boundary suite 14 → 17 —
+  the runtime layer's own direction rule (never imports api/
+  application), the runtime layer's exact per-module dependency graph,
+  and the shim identity surface; BOTH import walkers strengthened to
+  resolve RELATIVE imports (130 tree-wide edges newly policed — a lazy
+  `from ..api import` behind a relative path is caught the same as an
+  absolute one, the r459 stronger-pin class).
+- **The parity evidence**: the OpenAPI contract byte-identical (the
+  contract-drift suite 6/6 — no re-export, the zero-HTTP-change proof);
+  the persistence + database + backend-service suites 141 passed /
+  1 skip unchanged; the frontend-mirror suites 54 green after the
+  source-pin re-scopes (eleven files — the vocabulary guards read the
+  runtime module that owns the implementation now, the r460
+  collision-truing class); `create_app` assembles 239 routes on the
+  moved stack; the ADR trued (the runtime row in the layer table, the
+  extraction MIGRATED, the enforcement count 17) + the committed
+  architecture measurement re-run fresh (360 modules / 995 edges / 0
+  cycles / 0 forbidden-direction edges; the metrics tool gains the
+  runtime layer + its forbidden directions).
+- **The gates at the terminal**: the ten-chunk gate — a-c 178s / d-e 135s / f-g 128s / h-l 18s / m-o 79s / p 120s / q-s 142s / t-v 51s / w-z 225s / api 720s — ALL rc=0 FIRST-FLIGHT (no reaper catches this window);
+  the collection re-measured 10,153 / 0 errors (+3 = the guard
+  members; 9,188 over 362 test files + 965 src doctests over 228
+  files); the census walk 2,317 files (+6 = the runtime `__init__` +
+  the five shims) / 706,074 lines; the web pins re-trued
+  measurement-last; `bun run lint` rc=0; the same-version re-ship
+  rides this addendum.
+- **Honest limits**: the remaining route families (`dl`, `docking`,
+  `generative`, …) — now unblocked on the extracted runtime; Phases
+  6–17; signing BLOCKED; F-356-02 OPEN; Figma BLOCKED (View seat, no
+  exact source URL); the installed-app dimensions of part26
+  R05/R06/R13/R22 stay NOT TESTED until a real Windows machine.
+
+---
+
 ## r460 addendum — 2026-12-10 (part27 Phase 4 continues: the register-lane migrations land — standardize / frames/register / feature-frames/register ride the Application layer; the session-opening sandbox rollback recovered first; the NO-RELEASE rule stands, the tree ships at v1.2.296)
 
 - **The rollback recovery (the session opener, the r452/r453/r458 class)**:

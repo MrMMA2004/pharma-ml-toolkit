@@ -41,7 +41,7 @@ def _read(path: str) -> str:
 
 class TestNoCascadeSourceGuards:
     def test_the_dataset_purge_never_touches_other_stores(self):
-        source = _read("src/pharmaml/api/stores.py")
+        source = _read("src/pharmaml/runtime/stores.py")
         # the purge helper is the ONLY removal path the purge lane
         # calls, and it calls the persistence's own dataset lane
         start = source.index("def _purge_one(self, dataset_id: str)")
@@ -53,7 +53,7 @@ class TestNoCascadeSourceGuards:
         assert "purge_run" not in purge_block
 
     def test_the_run_purge_only_removes_the_run_row(self):
-        source = _read("src/pharmaml/api/runs.py")
+        source = _read("src/pharmaml/runtime/runs.py")
         block = source[
             source.index("def _purge_one(self, run_id: str) -> None:")
         : source.index("def get(self, run_id: str)")
@@ -64,12 +64,12 @@ class TestNoCascadeSourceGuards:
         assert "delete_model" not in block
 
     def test_the_lifecycle_lock_guards_the_batch(self):
-        source = _read("src/pharmaml/api/stores.py")
+        source = _read("src/pharmaml/runtime/stores.py")
         assert "def bulk_lifecycle(" in source
         assert "with self._lifecycle_lock:" in source.split(
             "def bulk_lifecycle("
         )[1].split("def ")[0]
-        runs_source = _read("src/pharmaml/api/runs.py")
+        runs_source = _read("src/pharmaml/runtime/runs.py")
         assert "with self._lifecycle_lock:" in runs_source.split(
             "def bulk_lifecycle("
         )[1].split("def ")[0]
@@ -87,13 +87,13 @@ class TestNoCascadeSourceGuards:
             assert id_field in source
 
     def test_trashed_records_are_invisible_to_get(self):
-        source = _read("src/pharmaml/api/stores.py")
+        source = _read("src/pharmaml/runtime/stores.py")
         get_block = source[
             source.index('def get(self, dataset_id: str) -> DatasetRecord')
         : source.index('def get_any(self, dataset_id: str)')
         ]
         assert "deleted_at is not None" in get_block
-        runs_source = _read("src/pharmaml/api/runs.py")
+        runs_source = _read("src/pharmaml/runtime/runs.py")
         run_get = runs_source[
             runs_source.index('def get(self, run_id: str) -> dict')
         : runs_source.index('def get_any(self, run_id: str)')
