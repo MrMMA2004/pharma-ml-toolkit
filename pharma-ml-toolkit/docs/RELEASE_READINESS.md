@@ -2710,3 +2710,37 @@ own terms. The release ships at the round's terminal.
 - Honest limits: the queue's remainder (explain 2,285 / molgraph 2,180 /
   rsm 2,037 / genetic 2,020); Phases 6-17; signing BLOCKED; F-356-02
   OPEN; Figma BLOCKED.
+
+### R471 addendum (the part27 queue-head split, second of the three-in-a-row; v1.2.296 re-shipped same-version)
+
+- The queue's head split: `ml/explain.py` 2,285 -> the 905-line hub + one
+  module — `_explain_offline.py` 1,446 (the Round-187 pure-numpy SHAP
+  explainer ports VERBATIM: the path-dependent TreeSHAP machinery, the
+  interventional/correlation linear SHAP, the antithetic permutation
+  sampling, the all-coalitions exact sweep, the identity/logit link pair,
+  the kernel-style honesty check); BOTH `__all__` blocks pinned
+  byte-identical in the hub (the gated `__all__ = [...]` AND the trailing
+  `__all__ += [...]`); the ONE cross-dependency (`ShapSummary` constructed
+  at three runtime sites) trued by THREE in-body lazy seams (the
+  cli_commands_ml lazy-import precedent) + a TYPE_CHECKING block for the
+  annotation-only uses (the feature_select precedent) — never a
+  module-level hub back-import, no cycle; the module's own `_LOG` (the
+  r469 engine idiom).
+- The measurement fresh: **385 modules / 1,096 edges / 0 cycles /
+  0 forbidden / duplicate groups 0** (the committed JSON re-committed
+  fresh); explain.py LEAVES the largest-files table — the queue's new
+  head is `chem/molgraph.py` 2,180; the census walk == fresh live paint
+  converged; the collection **10,179 / 0 errors unchanged** (the split
+  adds ZERO members).
+- The gates: the explain battery **115 green** (the 16 shap-gated skips
+  now RUN post-venv-repair — shap 0.54.1 reinstalled by the r470
+  recovery, so the gated class executes for the first time since r469)
+  + the split pair's doctests **10 green** + the hygiene pair 499 green +
+  the ten-chunk letter gate (evidence scratch/p27_r471_gate_*.txt) + ruff
+  src+tests clean (the r470 noqa-placement lesson applied at first
+  flight: the re-export comment rides the opening import line, and no
+  F401 fires at all when every name rides `__all__`) + `bun run lint` +
+  vitest + the re-ship per the round close.
+- Honest limits: the queue's remainder (molgraph 2,180 / rsm 2,037 /
+  genetic 2,020); Phases 6-17; signing BLOCKED; F-356-02 OPEN; Figma
+  BLOCKED.

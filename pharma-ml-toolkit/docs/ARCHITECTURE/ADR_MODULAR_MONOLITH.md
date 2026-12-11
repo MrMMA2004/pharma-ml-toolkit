@@ -386,3 +386,27 @@ state.
   largest-files table — the queue's new head is ml/explain.py 2,285).
   No microservice, no new process, no new dependency, no public
   contract change — the incremental monolith stays monolithic.
+
+* **R471 (the standing part27 three-rounds-in-a-row re-fire, the second
+  round)**: THE QUEUE'S HEAD SPLIT — `ml/explain.py` 2,285 -> the
+  905-line hub (the module docstring, the gated shap-package family —
+  ShapSummary/shap_summary, ShapInteractions/shap_interactions,
+  GroupDifference/group_difference — the constants, BOTH `__all__`
+  blocks byte-identical: the gated `__all__ = [...]` and the trailing
+  `__all__ += [...]`) + `_explain_offline.py` 1,446 (the Round-187
+  pure-numpy SHAP explainer ports verbatim — TreeSHAP's PathElement
+  machinery, linear SHAP, permutation sampling, the exact sweep, the
+  links, the kernel honesty check); the ONE cross-dependency
+  (`ShapSummary` constructed at three runtime sites: linear_shap /
+  permutation_shap / exact_shap) trued by THREE in-body lazy seams
+  (the cli_commands_ml precedent — never a module-level hub
+  back-import) + TYPE_CHECKING for the annotation-only use (the
+  feature_select precedent); the module's own `_LOG` (the r469 engine
+  idiom); the four-segment + three-seam verbatim proof
+  (scratch/p27_r471_split_evidence.txt); doctest parity green over the
+  pair.
+  The measurement re-committed fresh: 385 modules / 1,096 edges /
+  0 cycles / 0 forbidden / duplicate groups 0 (explain.py LEAVES the
+  largest-files table — the queue's new head is chem/molgraph.py
+  2,180). No microservice, no new process, no new dependency, no
+  public contract change — the incremental monolith stays monolithic.

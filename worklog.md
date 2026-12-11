@@ -21749,3 +21749,21 @@ The counter moves 264 -> **265** at this close.
 **NOT DONE / HONEST LEDGER** — the queue's remainder (ml/explain.py 2,285 / chem/molgraph.py 2,180 / ml/rsm.py 2,037 / generative/genetic.py 2,020); Phases 6-17; signing BLOCKED; F-356-02 OPEN; Figma BLOCKED.
 
 The counter moves 265 -> **266** at this close.
+
+## r471 — the explain split, the second of three
+
+**R471 — the 267th recorded run** (the standing "Continue MASTER_PROMPT part27 (three rounds in a row) / Answer in English / Push" directive, trace 1a264334385b6e2d, the second round).
+
+**THE QUEUE'S HEAD SPLIT — `ml/explain.py` 2,285 → the 905-line hub + one module, the tuner/xai template**: `ml/_explain_offline.py` 1,446 (the Round-187 pure-numpy SHAP explainer ports VERBATIM — the path-dependent TreeSHAP machinery, the interventional/correlation linear SHAP, the antithetic permutation sampling, the all-coalitions exact sweep, the identity/logit link pair, the kernel-style honesty check); BOTH `__all__` blocks pinned byte-identical in the hub (the gated `__all__ = [8 names]` AND the trailing `__all__ += [7 names]`); the ONE cross-dependency (`ShapSummary` constructed at THREE runtime sites) trued by THREE in-body lazy seams (the cli_commands_ml precedent — never a module-level hub back-import) + TYPE_CHECKING for the annotation-only use (the feature_select precedent) + the module's own `_LOG` (the r469 engine idiom); the four-segment + three-seam verbatim proof (scratch/p27_r471_split_evidence.txt); every caller resolving identically (the ml/__init__ 8-name seam, the workflow runner + api route lazy imports, the viz docstring pairs).
+
+**The measurement fresh**: **385 modules / 1,096 edges / 0 cycles / 0 forbidden / duplicate groups 0** (the committed JSON re-committed fresh); **explain.py LEAVES the largest-files table — the queue's new head is `chem/molgraph.py` 2,180**; the census **2,356 files / 711,605 lines — walk == fresh live paint CONVERGED** (the `?fresh=1` route over the synced escape home); the collection **10,179 / 0 errors unchanged** (the split adds ZERO members).
+
+**The gates**: the explain battery **115 green** (the 16 shap-gated skips RUN for the first time since r469 — the repaired venv carries shap 0.54.1) + the split pair's doctests **10 green** + the hygiene pair 499 green + the ten-chunk letter gate — **a-c / d-e / f-g / h-l / m-o / p / t-v / w-z ALL first-flight rc=0** (123s / 160s / 193s / 25s / 84s with the known 1-fits note / 88s / 55s / 182s — w-z green THIS round) + **q-s superseded by the clean full re-run rc=0** (the first flight failed on MY OWN /tmp/pytest-of-z deletion racing the live fixtures — a self-inflicted tool race, honestly attributed) + **api superseded by the detached re-run green-by-evidence** (the daemonized first flight killed rc=-9 by the concurrent tool window — the r468 class; the detached re-run reached 100% with zero FAILED/ERROR) + ruff src+tests clean (the r470 noqa-placement lesson applied at first flight) + `bun run lint` rc=0 from the escape home + **vitest 170/1,207** green + the live API census painting exactly the trued pins (2,356 / 711,605).
+
+**The round's catches, honestly**: the sweeper's FOURTH root-node_modules reap mid-round (the repo root's bun reinstall hit NoSpaceLeft — the disk at 90%; cured by trimming the puppeteer + pip caches for 1.16G back; the escape-home lint carried the gate) + my own /tmp/pytest-of-z cleanup racing the live q-s leg (the supersede honestly attributed) + the multi-destination cp blunder leaving a stray docs/QA/RELEASE_READINESS.md in the escape home (caught by the walk==live-paint divergence check — the census discipline catching a carrier-sync error exactly as it caught the compact JSON at r470) + the splitter's own proof bug (stripping seams from the needle can never match a hay that contains them — rewritten to the four-segment pre/post idiom).
+
+**THE SHIP (the same-version re-ship, v1.2.296 stands)**: rebuilt at the terminal tree — the six homes byte-identical + `testzip` x6 + zero contaminants proven at the archive.
+
+**NOT DONE / HONEST LEDGER** — the queue's remainder (chem/molgraph.py 2,180 / ml/rsm.py 2,037 / generative/genetic.py 2,020); Phases 6-17; signing BLOCKED; F-356-02 OPEN; Figma BLOCKED.
+
+The counter moves 266 -> **267** at this close.

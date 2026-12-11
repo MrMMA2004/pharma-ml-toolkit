@@ -1,0 +1,1052 @@
+........................................................................ [  8%]
+............................................FEEEEEEEEE......EEEEEEEE.... [ 16%]
+..............EEE..................................................EEEEE [ 24%]
+EEEEEEEEEEE......................EEEEEEEE............................... [ 32%]
+..............................................EEEE.EEE...E.....E........ [ 40%]
+........................................................................ [ 48%]
+........................................................................ [ 56%]
+........................................................................ [ 64%]
+.................s......................EEEEEE.EE.E..................... [ 72%]
+.E.E..........EEE....................................................... [ 80%]
+...........................................................EEE....EEEEEE [ 88%]
+EEEEEEEEE....E....EEEEEEEE...EE......................................... [ 96%]
+.........EEEEEEEEE............                                           [100%]
+==================================== ERRORS ====================================
+__ ERROR at setup of test_partial_publication_is_inventoried_without_changes ___
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+___ ERROR at setup of test_invalid_candidate_and_duplicate_destinations_fail ___
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+_ ERROR at setup of test_symlinks_are_not_treated_as_independent_matching_copies _
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+________________ ERROR at setup of test_hardlink_is_identified _________________
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+_________ ERROR at setup of test_add_image_embeds_the_files_own_bytes __________
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+___________ ERROR at setup of test_add_image_refuses_a_missing_file ____________
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+______________ ERROR at setup of test_add_image_refuses_a_non_png ______________
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+__________ ERROR at setup of test_run_report_embeds_recorded_figures ___________
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+_________ ERROR at setup of test_run_report_without_figures_unchanged __________
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+_ ERROR at setup of TestManifestContract.test_json_parses_with_all_field_groups _
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+_ ERROR at setup of TestManifestContract.test_versions_match_the_running_interpreter _
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+_ ERROR at setup of TestManifestContract.test_versions_are_cached_after_first_use _
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+_____ ERROR at setup of TestRunSlice.test_manual_n_jobs_records_end_to_end _____
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+____ ERROR at setup of TestRunSlice.test_runs_never_recomputed_just_carried ____
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+___ ERROR at setup of TestRunSlice.test_config_slice_rides_along_when_given ____
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+_ ERROR at setup of TestDatasetSlice.test_round_trip_names_the_same_fingerprint _
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+_ ERROR at setup of TestDatasetSlice.test_dataclass_and_mapping_dataset_rows_agree _
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+_________ ERROR at setup of test_manifest_comparison_and_changed_input _________
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+__________ ERROR at setup of test_invalid_manifest_and_blank_strategy __________
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+___________ ERROR at setup of test_cli_read_only_json_and_comparison ___________
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+___ ERROR at setup of test_plan_is_read_only_and_resume_copies_missing_only ____
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+______________ ERROR at setup of test_collision_blocks_all_writes ______________
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+__ ERROR at setup of test_unsafe_preflight_refuses_publication[wrong_digest] ___
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+__ ERROR at setup of test_unsafe_preflight_refuses_publication[wrong_backup] ___
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+___ ERROR at setup of test_unsafe_preflight_refuses_publication[same_backup] ___
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+_ ERROR at setup of test_unsafe_preflight_refuses_publication[backup_in_home] __
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+____ ERROR at setup of test_unsafe_preflight_refuses_publication[duplicate] ____
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+_________ ERROR at setup of test_hardlinked_backup_is_not_independent __________
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+_ ERROR at setup of test_racing_file_is_not_overwritten_and_earlier_copy_survives _
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+_________________ ERROR at setup of test_cli_defaults_to_plan __________________
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+____ ERROR at setup of test_symlink_destination_and_home_alias_are_rejected ____
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+_________ ERROR at setup of test_corrupted_staged_copy_never_published _________
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+_ ERROR at setup of test_sigkill_then_resume_with_preserved_candidate_and_backup _
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+___ ERROR at setup of test_resume_is_idempotent_when_all_destinations_match ____
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+_ ERROR at setup of test_backup_change_after_first_copy_stops_future_publication _
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+____________ ERROR at setup of test_invalid_zip_is_never_published _____________
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+____________ ERROR at setup of test_every_section_present_in_order _____________
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+__________ ERROR at setup of test_units_travel_and_sig_figs_preserved __________
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+___________ ERROR at setup of test_unknown_units_are_never_invented ____________
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+_ ERROR at setup of test_limitations_are_factual_and_conclusions_never_auto_written _
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+_________________ ERROR at setup of test_empty_sections_say_so _________________
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+_________ ERROR at setup of test_plots_section_lists_recorded_figures __________
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+______ ERROR at setup of test_training_history_is_summarized_not_redrawn _______
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+______________ ERROR at setup of test_report_saves_self_contained ______________
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+_ ERROR at setup of TestResolver.test_rdkit_tree_inside_a_bundle_private_dir_resolves _
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+_ ERROR at setup of TestResolver.test_env_override_is_first_and_still_verified _
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+_ ERROR at setup of TestResolver.test_missing_everywhere_returns_none_and_names_the_paths _
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+_ ERROR at setup of TestResolver.test_modified_bytes_are_located_but_not_verified _
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+_ ERROR at setup of TestDigestGatedLoad.test_official_table_loads_and_scores_reference_values _
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+_ ERROR at setup of TestDigestGatedLoad.test_modified_bytes_are_never_unpickled _
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+_ ERROR at setup of TestDigestGatedLoad.test_missing_file_raises_with_the_tried_paths _
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+_ ERROR at setup of TestBuildGuard.test_guard_fails_the_build_on_modified_bytes _
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+_ ERROR at setup of TestPackagingValidator.test_dist_check_detects_absence_and_tampering _
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+_ ERROR at setup of TestSimilarityCampaignResume.test_resumed_campaign_is_bit_exact _
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+_ ERROR at setup of TestSimilarityCampaignResume.test_partial_checkpoint_resumes_only_the_tail _
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+_ ERROR at setup of TestSimilarityCampaignResume.test_cancel_preserves_partial_rows_on_the_exception _
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+_ ERROR at setup of TestSimilarityCampaignResume.test_stale_config_checkpoint_refuses_to_resume _
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+_ ERROR at setup of TestSimilarityCampaignResume.test_stale_dataset_checkpoint_refuses_to_resume _
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+_ ERROR at setup of TestSimilarityCampaignResume.test_checkpoints_carry_the_v2_envelope _
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+_ ERROR at setup of TestSimilarityCampaignResume.test_checkpoint_every_validation _
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+_ ERROR at setup of TestSimilarityCampaignResume.test_checkpoint_every_thins_the_saves _
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+_ ERROR at setup of TestSimilarityCampaignResume.test_manager_names_the_campaign _
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+__________ ERROR at setup of TestSplitTable.test_write_produces_files __________
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+_______________ ERROR at setup of TestSplitTable.test_path_input _______________
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+__________ ERROR at setup of TestLoadDatasetKeepCategorical.test_keep __________
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+_____ ERROR at setup of TestLoadDatasetKeepCategorical.test_default_drops ______
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+_ ERROR at setup of TestLoadDatasetKeepCategorical.test_end_to_end_through_training _
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+___________ ERROR at setup of TestLargeImports.test_large_csv_import ___________
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+__ ERROR at setup of TestLargeImports.test_large_csv_export_import_roundtrip ___
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+__________ ERROR at setup of TestLargeImports.test_large_excel_import __________
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+___ ERROR at setup of TestLargePlotGeneration.test_large_scatter_generation ____
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+___ ERROR at setup of TestLargePlotGeneration.test_large_heatmap_generation ____
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+_ ERROR at setup of TestGuiResponsiveness.test_data_explorer_load_stays_off_the_gui_thread _
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+____ ERROR at setup of test_child_diagnostic_preserves_strict_drift_status _____
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+___ ERROR at setup of test_bad_child_result_refused[import sys; sys.exit(2)] ___
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+______ ERROR at setup of test_bad_child_result_refused[print('bad json')] ______
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+_ ERROR at setup of test_bad_child_result_refused[import json; print(json.dumps({'strict_check_exit_code': 0, 'strict_drift': ['x']}))] _
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+_ ERROR at setup of test_bad_child_result_refused[import json; print(json.dumps({"strict_check_exit_code": 1, "strict_drift": []}))] _
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+_________________ ERROR at setup of test_missing_tool_reported _________________
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+______ ERROR at setup of TestRunRecords.test_record_and_latest_round_trip ______
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+__________ ERROR at setup of TestRunRecords.test_newest_record_first ___________
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+_ ERROR at setup of TestRunRecords.test_writing_never_raises_on_unwritable_home _
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+___ ERROR at setup of TestRunRecords.test_numpy_scalars_and_paths_serialize ____
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+_ ERROR at setup of TestRunRecords.test_foreign_schema_and_corrupt_files_are_skipped _
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+_ ERROR at setup of TestRunRecords.test_run_families_counts_only_real_directories _
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+_ ERROR at setup of TestEmptyStates.test_collectors_without_data_return_their_empty_states _
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+_________ ERROR at setup of TestSavedRunEvidence.test_ml_evaluation_cv _________
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+_ ERROR at setup of TestSavedRunEvidence.test_ml_held_out_is_distinguished_from_cv _
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+________ ERROR at setup of TestSavedRunEvidence.test_dl_history_curves _________
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+_______ ERROR at setup of TestSavedRunEvidence.test_generative_sa_batch ________
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+_____ ERROR at setup of TestSavedRunEvidence.test_generative_pareto_front ______
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+_________ ERROR at setup of TestSavedRunEvidence.test_docking_campaign _________
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+_ ERROR at setup of TestSavedRunEvidence.test_pkpd_regimen_with_units_and_parameters _
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+____________ ERROR at setup of TestSavedRunEvidence.test_viz_export ____________
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+____ ERROR at setup of TestCollectBoard.test_context_feeds_the_dataset_card ____
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+_ ERROR at setup of TestCollectBoard.test_every_card_survives_an_exotic_context _
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+__ ERROR at setup of TestSubgroupCli.test_reports_table_worst_group_and_plot ___
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+_ ERROR at setup of TestSubgroupCli.test_default_metric_is_accuracy_for_classification _
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+______ ERROR at setup of TestSubgroupCli.test_regression_bundle_uses_rmse ______
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+__ ERROR at setup of TestSubgroupCli.test_metric_absent_from_task_is_rejected __
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+_____ ERROR at setup of TestSubgroupCli.test_unknown_by_column_is_rejected _____
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+___ ERROR at setup of TestSubgroupCli.test_missing_label_column_is_rejected ____
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+____ ERROR at setup of TestSubgroupCli.test_scan_reports_corrected_p_values ____
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+__________ ERROR at setup of TestSubgroupCli.test_scan_defaults_to_bh __________
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+____ ERROR at setup of TestSubgroupCli.test_scan_rejects_unknown_correction ____
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-z/pytest-21'
+=================================== FAILURES ===================================
+_______________________ test_standalone_archive_profile ________________________
+tests/test_release_portability.py:66: in test_standalone_archive_profile
+    assert result.returncode == 0, result.stdout + result.stderr
+E   AssertionError: Traceback (most recent call last):
+E       File "<frozen runpy>", line 198, in _run_module_as_main
+E       File "<frozen runpy>", line 88, in _run_code
+E       File "/home/z/.venv/lib/python3.12/site-packages/pytest/__main__.py", line 9, in <module>
+E         raise SystemExit(pytest.console_main())
+E                          ^^^^^^^^^^^^^^^^^^^^^
+E       File "/home/z/.venv/lib/python3.12/site-packages/_pytest/config/__init__.py", line 223, in console_main
+E         code = main()
+E                ^^^^^^
+E       File "/home/z/.venv/lib/python3.12/site-packages/_pytest/config/__init__.py", line 193, in main
+E         config = _prepareconfig(new_args, plugins)
+E                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       File "/home/z/.venv/lib/python3.12/site-packages/_pytest/config/__init__.py", line 352, in _prepareconfig
+E         initial_config = get_config(args, plugins)
+E                          ^^^^^^^^^^^^^^^^^^^^^^^^^
+E       File "/home/z/.venv/lib/python3.12/site-packages/_pytest/config/__init__.py", line 315, in get_config
+E         dir=pathlib.Path.cwd(),
+E             ^^^^^^^^^^^^^^^^^^
+E       File "/home/z/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/pathlib.py", line 1195, in cwd
+E         return cls().absolute()
+E                ^^^^^^^^^^^^^^^^
+E       File "/home/z/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/pathlib.py", line 1216, in absolute
+E         cwd = os.getcwd()
+E               ^^^^^^^^^^^
+E     FileNotFoundError: [Errno 2] No such file or directory
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/home/z/.venv/bin/python', '-m', 'pytest', '-p', 'no:cacheprovider', '-o', 'addopts=-q --tb=sh..., in absolute\n    cwd = os.getcwd()\n          ^^^^^^^^^^^\nFileNotFoundError: [Errno 2] No such file or directory\n').returncode
+=============================== warnings summary ===============================
+tests/test_semi_supervised_regression.py::TestRegressionRoute::test_train_with_mask_and_baseline_comparison
+tests/test_semi_supervised_regression.py::TestRegressionRoute::test_classification_dataset_is_refused
+tests/test_semi_supervised_regression.py::TestRegressionRoute::test_unknown_dataset_404
+tests/test_semi_supervised_regression.py::TestRegressionRoute::test_marker_encoded_target_without_mask
+  /home/z/my-project/pharma-ml-toolkit/src/pharmaml/api/__init__.py:245: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+tests/test_semi_supervised_regression.py::TestRegressionRoute::test_train_with_mask_and_baseline_comparison
+tests/test_semi_supervised_regression.py::TestRegressionRoute::test_train_with_mask_and_baseline_comparison
+tests/test_semi_supervised_regression.py::TestRegressionRoute::test_classification_dataset_is_refused
+tests/test_semi_supervised_regression.py::TestRegressionRoute::test_classification_dataset_is_refused
+tests/test_semi_supervised_regression.py::TestRegressionRoute::test_unknown_dataset_404
+tests/test_semi_supervised_regression.py::TestRegressionRoute::test_unknown_dataset_404
+tests/test_semi_supervised_regression.py::TestRegressionRoute::test_marker_encoded_target_without_mask
+tests/test_semi_supervised_regression.py::TestRegressionRoute::test_marker_encoded_target_without_mask
+  /home/z/.venv/lib/python3.12/site-packages/fastapi/applications.py:4576: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    return self.router.on_event(event_type)
+
+tests/test_semi_supervised_regression.py::TestRegressionRoute::test_train_with_mask_and_baseline_comparison
+tests/test_semi_supervised_regression.py::TestRegressionRoute::test_classification_dataset_is_refused
+tests/test_semi_supervised_regression.py::TestRegressionRoute::test_unknown_dataset_404
+tests/test_semi_supervised_regression.py::TestRegressionRoute::test_marker_encoded_target_without_mask
+  /home/z/my-project/pharma-ml-toolkit/src/pharmaml/api/__init__.py:250: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("shutdown")
+
+tests/test_subgroups.py: 63 warnings
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/metrics/_classification.py:409: UserWarning: A single label was found in 'y_true' and 'y_pred'. For the confusion matrix to have the correct shape, use the 'labels' parameter to pass all known labels.
+    warnings.warn(
+
+tests/test_subgroups.py::TestSubgroupGap::test_worse_group_is_flagged_and_delta_is_negative
+tests/test_subgroups.py::TestSubgroupGap::test_better_group_is_flagged
+tests/test_subgroups.py::TestSubgroupGap::test_regression_gap_uses_rmse_direction
+tests/test_subgroups.py::TestSubgroupGap::test_significant_when_the_gap_is_total_and_large
+tests/test_subgroups.py::TestSubgroupGapScan::test_regression_scan_defaults_to_rmse
+tests/test_subgroups.py::TestSubgroupGapScan::test_regression_scan_defaults_to_rmse
+tests/test_subgroups.py::TestSubgroupGapScan::test_nan_p_value_is_left_out_of_the_family
+tests/test_subgroups.py::TestSubgroupGapScan::test_nan_p_value_is_left_out_of_the_family
+  /home/z/.venv/lib/python3.12/site-packages/scipy/stats/_axis_nan_policy.py:573: RuntimeWarning: Precision loss occurred in moment calculation due to catastrophic cancellation. This occurs when the data are nearly identical. Results may be unreliable.
+    res = hypotest_fun_out(*samples, **kwds)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_release_portability.py::test_standalone_archive_profile - A...
+ERROR tests/test_release_recovery_status.py::test_partial_publication_is_inventoried_without_changes
+ERROR tests/test_release_recovery_status.py::test_invalid_candidate_and_duplicate_destinations_fail
+ERROR tests/test_release_recovery_status.py::test_symlinks_are_not_treated_as_independent_matching_copies
+ERROR tests/test_release_recovery_status.py::test_hardlink_is_identified - Fi...
+ERROR tests/test_report_figures.py::test_add_image_embeds_the_files_own_bytes
+ERROR tests/test_report_figures.py::test_add_image_refuses_a_missing_file - F...
+ERROR tests/test_report_figures.py::test_add_image_refuses_a_non_png - FileNo...
+ERROR tests/test_report_figures.py::test_run_report_embeds_recorded_figures
+ERROR tests/test_report_figures.py::test_run_report_without_figures_unchanged
+ERROR tests/test_reproducibility_manifest.py::TestManifestContract::test_json_parses_with_all_field_groups
+ERROR tests/test_reproducibility_manifest.py::TestManifestContract::test_versions_match_the_running_interpreter
+ERROR tests/test_reproducibility_manifest.py::TestManifestContract::test_versions_are_cached_after_first_use
+ERROR tests/test_reproducibility_manifest.py::TestRunSlice::test_manual_n_jobs_records_end_to_end
+ERROR tests/test_reproducibility_manifest.py::TestRunSlice::test_runs_never_recomputed_just_carried
+ERROR tests/test_reproducibility_manifest.py::TestRunSlice::test_config_slice_rides_along_when_given
+ERROR tests/test_reproducibility_manifest.py::TestDatasetSlice::test_round_trip_names_the_same_fingerprint
+ERROR tests/test_reproducibility_manifest.py::TestDatasetSlice::test_dataclass_and_mapping_dataset_rows_agree
+ERROR tests/test_research_provenance.py::test_manifest_comparison_and_changed_input
+ERROR tests/test_research_provenance.py::test_invalid_manifest_and_blank_strategy
+ERROR tests/test_research_provenance.py::test_cli_read_only_json_and_comparison
+ERROR tests/test_resume_release.py::test_plan_is_read_only_and_resume_copies_missing_only
+ERROR tests/test_resume_release.py::test_collision_blocks_all_writes - FileNo...
+ERROR tests/test_resume_release.py::test_unsafe_preflight_refuses_publication[wrong_digest]
+ERROR tests/test_resume_release.py::test_unsafe_preflight_refuses_publication[wrong_backup]
+ERROR tests/test_resume_release.py::test_unsafe_preflight_refuses_publication[same_backup]
+ERROR tests/test_resume_release.py::test_unsafe_preflight_refuses_publication[backup_in_home]
+ERROR tests/test_resume_release.py::test_unsafe_preflight_refuses_publication[duplicate]
+ERROR tests/test_resume_release.py::test_hardlinked_backup_is_not_independent
+ERROR tests/test_resume_release.py::test_racing_file_is_not_overwritten_and_earlier_copy_survives
+ERROR tests/test_resume_release.py::test_cli_defaults_to_plan - FileNotFoundE...
+ERROR tests/test_resume_release.py::test_symlink_destination_and_home_alias_are_rejected
+ERROR tests/test_resume_release.py::test_corrupted_staged_copy_never_published
+ERROR tests/test_resume_release.py::test_sigkill_then_resume_with_preserved_candidate_and_backup
+ERROR tests/test_resume_release.py::test_resume_is_idempotent_when_all_destinations_match
+ERROR tests/test_resume_release.py::test_backup_change_after_first_copy_stops_future_publication
+ERROR tests/test_resume_release.py::test_invalid_zip_is_never_published - Fil...
+ERROR tests/test_run_reports.py::test_every_section_present_in_order - FileNo...
+ERROR tests/test_run_reports.py::test_units_travel_and_sig_figs_preserved - F...
+ERROR tests/test_run_reports.py::test_unknown_units_are_never_invented - File...
+ERROR tests/test_run_reports.py::test_limitations_are_factual_and_conclusions_never_auto_written
+ERROR tests/test_run_reports.py::test_empty_sections_say_so - FileNotFoundErr...
+ERROR tests/test_run_reports.py::test_plots_section_lists_recorded_figures - ...
+ERROR tests/test_run_reports.py::test_training_history_is_summarized_not_redrawn
+ERROR tests/test_run_reports.py::test_report_saves_self_contained - FileNotFo...
+ERROR tests/test_sa_score_data.py::TestResolver::test_rdkit_tree_inside_a_bundle_private_dir_resolves
+ERROR tests/test_sa_score_data.py::TestResolver::test_env_override_is_first_and_still_verified
+ERROR tests/test_sa_score_data.py::TestResolver::test_missing_everywhere_returns_none_and_names_the_paths
+ERROR tests/test_sa_score_data.py::TestResolver::test_modified_bytes_are_located_but_not_verified
+ERROR tests/test_sa_score_data.py::TestDigestGatedLoad::test_official_table_loads_and_scores_reference_values
+ERROR tests/test_sa_score_data.py::TestDigestGatedLoad::test_modified_bytes_are_never_unpickled
+ERROR tests/test_sa_score_data.py::TestDigestGatedLoad::test_missing_file_raises_with_the_tried_paths
+ERROR tests/test_sa_score_data.py::TestBuildGuard::test_guard_fails_the_build_on_modified_bytes
+ERROR tests/test_sa_score_packaging.py::TestPackagingValidator::test_dist_check_detects_absence_and_tampering
+ERROR tests/test_similarity_campaign_resumability.py::TestSimilarityCampaignResume::test_resumed_campaign_is_bit_exact
+ERROR tests/test_similarity_campaign_resumability.py::TestSimilarityCampaignResume::test_partial_checkpoint_resumes_only_the_tail
+ERROR tests/test_similarity_campaign_resumability.py::TestSimilarityCampaignResume::test_cancel_preserves_partial_rows_on_the_exception
+ERROR tests/test_similarity_campaign_resumability.py::TestSimilarityCampaignResume::test_stale_config_checkpoint_refuses_to_resume
+ERROR tests/test_similarity_campaign_resumability.py::TestSimilarityCampaignResume::test_stale_dataset_checkpoint_refuses_to_resume
+ERROR tests/test_similarity_campaign_resumability.py::TestSimilarityCampaignResume::test_checkpoints_carry_the_v2_envelope
+ERROR tests/test_similarity_campaign_resumability.py::TestSimilarityCampaignResume::test_checkpoint_every_validation
+ERROR tests/test_similarity_campaign_resumability.py::TestSimilarityCampaignResume::test_checkpoint_every_thins_the_saves
+ERROR tests/test_similarity_campaign_resumability.py::TestSimilarityCampaignResume::test_manager_names_the_campaign
+ERROR tests/test_split_categorical.py::TestSplitTable::test_write_produces_files
+ERROR tests/test_split_categorical.py::TestSplitTable::test_path_input - File...
+ERROR tests/test_split_categorical.py::TestLoadDatasetKeepCategorical::test_keep
+ERROR tests/test_split_categorical.py::TestLoadDatasetKeepCategorical::test_default_drops
+ERROR tests/test_split_categorical.py::TestLoadDatasetKeepCategorical::test_end_to_end_through_training
+ERROR tests/test_stress_performance.py::TestLargeImports::test_large_csv_import
+ERROR tests/test_stress_performance.py::TestLargeImports::test_large_csv_export_import_roundtrip
+ERROR tests/test_stress_performance.py::TestLargeImports::test_large_excel_import
+ERROR tests/test_stress_performance.py::TestLargePlotGeneration::test_large_scatter_generation
+ERROR tests/test_stress_performance.py::TestLargePlotGeneration::test_large_heatmap_generation
+ERROR tests/test_stress_performance.py::TestGuiResponsiveness::test_data_explorer_load_stays_off_the_gui_thread
+ERROR tests/test_studio_diagnostics.py::test_child_diagnostic_preserves_strict_drift_status
+ERROR tests/test_studio_diagnostics.py::test_bad_child_result_refused[import sys; sys.exit(2)]
+ERROR tests/test_studio_diagnostics.py::test_bad_child_result_refused[print('bad json')]
+ERROR tests/test_studio_diagnostics.py::test_bad_child_result_refused[import json; print(json.dumps({'strict_check_exit_code': 0, 'strict_drift': ['x']}))]
+ERROR tests/test_studio_diagnostics.py::test_bad_child_result_refused[import json; print(json.dumps({"strict_check_exit_code": 1, "strict_drift": []}))]
+ERROR tests/test_studio_diagnostics.py::test_missing_tool_reported - FileNotF...
+ERROR tests/test_studio_evidence.py::TestRunRecords::test_record_and_latest_round_trip
+ERROR tests/test_studio_evidence.py::TestRunRecords::test_newest_record_first
+ERROR tests/test_studio_evidence.py::TestRunRecords::test_writing_never_raises_on_unwritable_home
+ERROR tests/test_studio_evidence.py::TestRunRecords::test_numpy_scalars_and_paths_serialize
+ERROR tests/test_studio_evidence.py::TestRunRecords::test_foreign_schema_and_corrupt_files_are_skipped
+ERROR tests/test_studio_evidence.py::TestRunRecords::test_run_families_counts_only_real_directories
+ERROR tests/test_studio_evidence.py::TestEmptyStates::test_collectors_without_data_return_their_empty_states
+ERROR tests/test_studio_evidence.py::TestSavedRunEvidence::test_ml_evaluation_cv
+ERROR tests/test_studio_evidence.py::TestSavedRunEvidence::test_ml_held_out_is_distinguished_from_cv
+ERROR tests/test_studio_evidence.py::TestSavedRunEvidence::test_dl_history_curves
+ERROR tests/test_studio_evidence.py::TestSavedRunEvidence::test_generative_sa_batch
+ERROR tests/test_studio_evidence.py::TestSavedRunEvidence::test_generative_pareto_front
+ERROR tests/test_studio_evidence.py::TestSavedRunEvidence::test_docking_campaign
+ERROR tests/test_studio_evidence.py::TestSavedRunEvidence::test_pkpd_regimen_with_units_and_parameters
+ERROR tests/test_studio_evidence.py::TestSavedRunEvidence::test_viz_export - ...
+ERROR tests/test_studio_evidence.py::TestCollectBoard::test_context_feeds_the_dataset_card
+ERROR tests/test_studio_evidence.py::TestCollectBoard::test_every_card_survives_an_exotic_context
+ERROR tests/test_subgroups.py::TestSubgroupCli::test_reports_table_worst_group_and_plot
+ERROR tests/test_subgroups.py::TestSubgroupCli::test_default_metric_is_accuracy_for_classification
+ERROR tests/test_subgroups.py::TestSubgroupCli::test_regression_bundle_uses_rmse
+ERROR tests/test_subgroups.py::TestSubgroupCli::test_metric_absent_from_task_is_rejected
+ERROR tests/test_subgroups.py::TestSubgroupCli::test_unknown_by_column_is_rejected
+ERROR tests/test_subgroups.py::TestSubgroupCli::test_missing_label_column_is_rejected
+ERROR tests/test_subgroups.py::TestSubgroupCli::test_scan_reports_corrected_p_values
+ERROR tests/test_subgroups.py::TestSubgroupCli::test_scan_defaults_to_bh - Fi...
+ERROR tests/test_subgroups.py::TestSubgroupCli::test_scan_rejects_unknown_correction
+
+[gate] leg=q-s files=41 rc=1 duration=95s log=/home/z/my-project/scratch/p27_r471_gate_q-s.txt
