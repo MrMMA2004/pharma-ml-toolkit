@@ -2609,3 +2609,10 @@ own terms. The release ships at the round's terminal.
   and the importorskip silently zero-collecting test_features.py).
 - Honest limits: the queue's remainder (tuner 2,542 next); Phases
   6-17; signing BLOCKED; F-356-02 OPEN; Figma BLOCKED.
+
+- **R468 close-out**: the writer's PR #22 absorbed by real merge (zero
+  overlap with the split; surfaces green; collection 10,179 unchanged);
+  the terminal census CONVERGED walk == fresh live paint at **711,020
+  lines / 2,350 files**; the terminal re-ship **ce003128 / 32,241,772 B
+  / 1,898 entries** six homes byte-identical + testzip x6 + zero
+  contaminants (superseding the pre-merge ee1bd239).

@@ -21703,3 +21703,7 @@ The session survived its SECOND sandbox refresh mid-round (the platform re-graft
 **NOT DONE / HONEST LEDGER** — the queue's remainder (ml/tuner.py 2,542 / ml/xai.py 2,491 / ml/explain.py 2,285 / chem/molgraph.py 2,180 / ml/rsm.py 2,037 / generative/genetic.py 2,020); Phases 6-17; signing BLOCKED; F-356-02 OPEN; Figma BLOCKED.
 
 The counter moves 263 -> **264** at this close.
+
+**r468 close-out**: the platform writer's PR #22 landed mid-round (the savgol negative-zero doctest fix in `ml/signal.py` + the doctor test's honest skip guard — absorbed by REAL MERGE `8382abd0`, zero file overlap with the split; their surfaces re-verified green, 17 items; the collection re-measured **10,179 / 0 errors unchanged** — the +11 test-file lines add a guard, not members). The terminal re-measure: the census walk and the fresh live paint CONVERGED at **711,020 lines** (the pre-carrier 710,927 walk + the carriers' own ~90 lines + the writer's +16; the four-file empty-semantics gap resolved at this terminal — walk == live == pin); files **2,350** unchanged. THE TERMINAL RE-SHIP (superseding the pre-merge ee1bd239): **ce003128 / 32,241,772 B / 1,898 entries** six homes byte-identical + testzip x6 + zero contaminants. The escape home content-synced to the merged terminal; the dev server re-probed **200** from it.
+
+The counter moves 263 -> **264** at this close (the merged terminal).
