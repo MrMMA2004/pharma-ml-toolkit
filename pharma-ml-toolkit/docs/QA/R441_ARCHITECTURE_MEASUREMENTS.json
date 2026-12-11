@@ -1,8 +1,8 @@
 {
   "tool": "tools/architecture_metrics.py",
-  "measured_files": 385,
-  "internal_modules": 385,
-  "internal_edges": 1096,
+  "measured_files": 387,
+  "internal_modules": 387,
+  "internal_edges": 1100,
   "cycles": [],
   "cycle_count": 0,
   "lazy_import_edges": [
@@ -821,10 +821,6 @@
       "lines": 8513
     },
     {
-      "file": "pharmaml/chem/molgraph.py",
-      "lines": 2180
-    },
-    {
       "file": "pharmaml/ml/rsm.py",
       "lines": 2037
     },
@@ -895,6 +891,10 @@
     {
       "file": "pharmaml/ml/applicability.py",
       "lines": 1491
+    },
+    {
+      "file": "pharmaml/cli_commands_ml.py",
+      "lines": 1480
     }
   ],
   "route_complexity": [
@@ -1111,16 +1111,16 @@
     "application": {
       "application": 9,
       "domain": 24,
-      "cross-cutting": 5,
-      "runtime": 5
+      "runtime": 5,
+      "cross-cutting": 5
     },
     "cross-cutting": {
       "cross-cutting": 81,
       "domain": 62
     },
     "domain": {
-      "domain": 315,
-      "cross-cutting": 384
+      "domain": 318,
+      "cross-cutting": 385
     },
     "runtime": {
       "runtime": 5,

@@ -21767,3 +21767,21 @@ The counter moves 265 -> **266** at this close.
 **NOT DONE / HONEST LEDGER** — the queue's remainder (chem/molgraph.py 2,180 / ml/rsm.py 2,037 / generative/genetic.py 2,020); Phases 6-17; signing BLOCKED; F-356-02 OPEN; Figma BLOCKED.
 
 The counter moves 266 -> **267** at this close.
+
+## r472 — the molgraph split, the third of three
+
+**R472 — the 268th recorded run** (the standing "Continue MASTER_PROMPT part27 (three rounds in a row) / Answer in English / Push" directive, trace 1a264334385b6e2d, the third round).
+
+**THE QUEUE'S HEAD SPLIT — `chem/molgraph.py` 2,180 → the 250-line hub + two modules, the house template**: `chem/_molgraph_core.py` 877 (the element data with ELEMENTS/ElementInfo, MolAtom/MolBond/Molecule, the bracket-atom SMILES parser with aromaticity finalisation and kekulisation, the valence model, the ring perception — VERBATIM) + `chem/_molgraph_descriptors.py` 1,139 (the file's own `# Descriptors` banner block VERBATIM: the Hill formula, the average weight, the CSP3 fraction, the rotatable bonds, the Lipinski profile, the TPSA table, the Morgan fingerprints + environments, the substructure queries, the canonical SMILES, the 2D coordinate generator, the mol block / SDF text, the molecule_profile aggregate); the descriptors half imports TEN core names one-directionally (ELEMENTS / the classes / parse_smiles / implicit_hydrogens / find_rings / the ring privates — the core never imports the family, no cycle); the hub's `__all__` (24 names) UNCHANGED with every caller resolving identically — the chem/__init__ seam, the graphics3d/molgrid/featurize/application consumers, the gnn + stress + api-dl_mpnn test census, and the privately-probed `_valence_for` (ml/mpnn's in-body import) re-exported via the hub with noqa; three sha-asserted verbatim regions substring-proven (scratch/p27_r472_split_evidence.txt); doctest parity 41 = 41 lines.
+
+**The measurement fresh**: **387 modules / 1,100 edges / 0 cycles / 0 forbidden / duplicate groups 0** (the committed JSON re-committed fresh); **molgraph.py LEAVES the largest-files table — the queue's new head is `ml/rsm.py` 2,037**; the census **2,358 files / 711,748 lines — walk == fresh live paint CONVERGED**; the collection **10,179 / 0 errors unchanged** (the split adds ZERO members).
+
+**The gates**: the consumer battery green (test_gnn + test_stress + test_features 184 + the pre-existing skip) + the split trio's doctests green + the hygiene pair 499 green + the ten-chunk letter gate — **a-c / d-e / f-g / h-l / m-o / p / q-s / t-v / api ALL first-flight rc=0** (165s / 154s / 180s / 19s / 78s with the known 1-fits note / 85s / 116s / 54s / 889s) with **w-z superseded by the escape-home detached re-run green-by-evidence** — the sweeper's SIXTH root-node_modules reap (zustand unresolvable at first flight; the detached supersede reached 100% with zero FAILED/ERROR) + ruff src+tests clean + `bun run lint` rc=0 from the escape home + **vitest 170/1,207** green + the live API census painting exactly the trued pins (2,358 / 711,748).
+
+**The round's catches, honestly**: the hub's docstring doctests reference `np` bare (the resource_bounds class — the hub keeps `import numpy as np`, and the ruff autofix REMOVED it once as F401-unused before the protective noqa landed — the static truth vs the doctest truth, reconciled); the recurring noqa-placement lesson (the re-export comment rides the OPENING import line — re-learned cleanly at first flight); the sweeper's sixth node_modules reap (the frontend's deps reinstalled from the bun cache twice, the root's hardlink path abandoned on the full disk — the escape home carried lint + w-z).
+
+**THE SHIP (the same-version re-ship, v1.2.296 stands)**: rebuilt at the terminal tree — the six homes byte-identical + `testzip` x6 + zero contaminants proven at the archive.
+
+**NOT DONE / HONEST LEDGER** — the queue's remainder (ml/rsm.py 2,037 / generative/genetic.py 2,020); Phases 6-17; signing BLOCKED; F-356-02 OPEN; Figma BLOCKED.
+
+The counter moves 267 -> **268** at this close.

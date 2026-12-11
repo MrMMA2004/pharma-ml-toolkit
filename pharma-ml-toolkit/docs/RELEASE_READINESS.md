@@ -2744,3 +2744,36 @@ own terms. The release ships at the round's terminal.
 - Honest limits: the queue's remainder (molgraph 2,180 / rsm 2,037 /
   genetic 2,020); Phases 6-17; signing BLOCKED; F-356-02 OPEN; Figma
   BLOCKED.
+
+### R472 addendum (the part27 queue-head split, third of the three-in-a-row; v1.2.296 re-shipped same-version)
+
+- The queue's head split: `chem/molgraph.py` 2,180 -> the 250-line hub +
+  two modules — `_molgraph_core.py` 877 (the element data with
+  ``ELEMENTS``/``ElementInfo``, ``MolAtom``/``MolBond``/``Molecule``, the
+  bracket-atom SMILES parser with aromaticity finalisation and
+  kekulisation, the valence model, the ring perception — VERBATIM) +
+  `_molgraph_descriptors.py` 1,139 (the file's own ``# Descriptors``
+  banner block VERBATIM: the Hill formula, the weight, the CSP3 fraction,
+  the rotatable bonds, the Lipinski profile, the TPSA table, the Morgan
+  fingerprints + environments, the substructure queries, the canonical
+  SMILES, the 2D coordinate generator, the mol block / SDF text, the
+  ``molecule_profile`` aggregate); the descriptors half imports TEN core
+  names one-directionally (the core never imports the family — no
+  cycle); the hub's `__all__` (24 names) UNCHANGED with every caller
+  resolving identically — the `chem/__init__` seam, the graphics3d /
+  molgrid / featurize / application consumers, the gnn + stress +
+  api-dl_mpnn test census, and the privately-probed `_valence_for`
+  (ml/mpnn's in-body import) re-exported via the hub with noqa.
+- The measurement fresh: **387 modules / 1,100 edges / 0 cycles /
+  0 forbidden / duplicate groups 0** (the committed JSON re-committed
+  fresh); molgraph.py LEAVES the largest-files table — the queue's new
+  head is `ml/rsm.py` 2,037; the census walk == fresh live paint
+  converged; the collection **10,179 / 0 errors unchanged** (the split
+  adds ZERO members — the doctest parity 41 = 41 lines).
+- The gates: the consumer battery green (test_gnn + test_stress +
+  test_features 184 + the pre-existing skip) + the split trio's doctests
+  green + the hygiene pair 499 green + the ten-chunk letter gate
+  (evidence scratch/p27_r472_gate_*.txt) + ruff src+tests clean + `bun
+  run lint` + vitest + the re-ship per the round close.
+- Honest limits: the queue's remainder (rsm 2,037 / genetic 2,020);
+  Phases 6-17; signing BLOCKED; F-356-02 OPEN; Figma BLOCKED.

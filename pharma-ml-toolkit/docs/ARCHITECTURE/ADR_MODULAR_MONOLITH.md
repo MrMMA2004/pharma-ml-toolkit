@@ -410,3 +410,25 @@ state.
   largest-files table — the queue's new head is chem/molgraph.py
   2,180). No microservice, no new process, no new dependency, no
   public contract change — the incremental monolith stays monolithic.
+
+* **R472 (the standing part27 three-rounds-in-a-row re-fire, the third
+  round)**: THE QUEUE'S HEAD SPLIT — `chem/molgraph.py` 2,180 -> the
+  250-line hub (the module docstring, `__all__` 24 names unchanged,
+  every caller resolving identically incl. the privately-probed
+  `_valence_for` re-export for ml/mpnn's in-body import) +
+  `_molgraph_core.py` 877 (the element data, the graph classes, the
+  SMILES parser, the ring perception — verbatim) +
+  `_molgraph_descriptors.py` 1,139 (the file's own ``# Descriptors``
+  banner block verbatim — the formulae through fingerprints, the
+  substructure queries, the canonical SMILES, the 2D coordinates, the
+  mol block); the descriptors half imports TEN core names
+  one-directionally (ELEMENTS / the classes / parse_smiles /
+  implicit_hydrogens / find_rings / the ring privates — the core
+  never imports the family, no cycle); three sha-asserted verbatim
+  regions substring-proven (scratch/p27_r472_split_evidence.txt);
+  doctest parity 41 = 41 lines.
+  The measurement re-committed fresh: 387 modules / 1,100 edges /
+  0 cycles / 0 forbidden / duplicate groups 0 (molgraph.py LEAVES the
+  largest-files table — the queue's new head is ml/rsm.py 2,037). No
+  microservice, no new process, no new dependency, no public contract
+  change — the incremental monolith stays monolithic.
