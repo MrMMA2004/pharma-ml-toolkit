@@ -102,7 +102,7 @@ from pathlib import Path
 
 from pharmaml.exceptions import DockingError
 from pharmaml.logger import get_logger
-from pharmaml.utils.io import safe_filename
+from pharmaml.utils.io import safe_filename, safe_path_component
 
 _LOG = get_logger(__name__)
 
@@ -557,6 +557,10 @@ def run_autodock4(
     work = Path(directory)
     if not work.is_dir():
         raise DockingError(f"docking directory not found: {work}")
+
+    # the parameter names become paths below: keep them single components
+    grid_field = safe_path_component(str(grid_field), "r.gpf")
+    dock_param = safe_path_component(str(dock_param), "r.dpf")
 
     glg = work / "r.glg"
     dlg = work / "r.dlg"

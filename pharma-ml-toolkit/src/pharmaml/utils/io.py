@@ -43,6 +43,14 @@ pharmaml.exceptions.DataValidationError: Input file not found: /tmp/pharmaml_doc
 >>> safe_filename("ligand (1).sdf")
 'ligand_1_.sdf'
 
+>>> from pharmaml.utils.io import path_within, safe_path_component
+>>> safe_path_component("../../etc/passwd")    # one component only
+'passwd'
+>>> safe_path_component("..")
+'unnamed'
+>>> path_within("/tmp/base", "ligand.pdbqt")
+PosixPath('/tmp/base/ligand.pdbqt')
+
 >>> import shutil
 >>> from pharmaml.utils.io import ensure_directory, write_table
 >>> frame = pd.DataFrame({"smiles": ["CCO"]})
@@ -703,3 +711,35 @@ def safe_filename(name: str, replacement: str = "_") -> str:
     if stem in _RESERVED_WINDOWS:
         cleaned = f"_{cleaned}"
     return cleaned or "unnamed"
+
+
+def safe_path_component(name: str, fallback: str = "unnamed") -> str:
+    """Reduce ``name`` to one safe path component (no directories).
+
+    Both separators are honoured, so a Windows-style ``..\\..\\x`` is
+    reduced on every platform.  The result never contains ``/``, ``\\``,
+    ``.`` or ``..``: joining it to a directory cannot leave that
+    directory.
+    """
+    candidate = Path(str(name).replace("\\", "/")).name
+    if candidate in {"", ".", ".."}:
+        return fallback
+    return candidate[:200]
+
+
+def path_within(base: str | Path, *parts: str) -> Path:
+    """Join sanitised components under ``base`` and require containment.
+
+    Every part passes through :func:`safe_path_component`; the resolved
+    result must stay inside the resolved base, else it raises
+    :class:`DataValidationError`.  Use this where a request value
+    becomes a file path.
+    """
+    root = Path(base).resolve()
+    path = root
+    for part in parts:
+        path = path / safe_path_component(str(part))
+    path = path.resolve()
+    if path != root and root not in path.parents:
+        raise DataValidationError(f"path escapes {root}: {parts!r}")
+    return path

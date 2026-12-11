@@ -135,6 +135,7 @@ from pharmaml.viz.docking_plots import (
     plot_receptor_atom_types,
     plot_top_ligands,
 )
+from pharmaml.utils.io import path_within, safe_path_component
 from pharmaml.viz.export import export_figure
 
 from ..jobs import CancelledJob
@@ -418,14 +419,13 @@ def receptor_prepare(req: ReceptorPrepareRequest, request: Request) -> dict:
     # (the engine's own mode branch keys on it); the stem is the
     # caller's filename's own stem (basename-only, never a path).  The
     # pdbqt lane keeps the caller's filename exactly as before.
+    source_name = safe_path_component(req.filename, "receptor.pdbqt")
     if req.format == "pdb":
-        stem = Path(req.filename).stem or "receptor"
+        stem = Path(source_name).stem or "receptor"
         source_name = f"{stem}.pdb"
-    else:
-        source_name = req.filename
     try:
         with tempfile.TemporaryDirectory(prefix="pharmaml-dock-") as tmp:
-            source = Path(tmp) / source_name
+            source = path_within(tmp, source_name)
             source.write_text(req.pdbqt_text)
             output = Path(tmp) / "receptor-clean.pdbqt"
             report = prepare_protein(
@@ -580,7 +580,7 @@ async def _read_structure_upload(
     """
     if file is None or not file.filename:
         return None
-    name = Path(file.filename).name  # basename-only, never a path
+    name = safe_path_component(file.filename, "upload")  # basename-only, never a path
     suffix = Path(name).suffix.lower()
     if suffix not in allowed:
         raise HTTPException(
@@ -671,7 +671,7 @@ async def import_structures(
         source_name = f"{stem}{suffix}"
         try:
             with tempfile.TemporaryDirectory(prefix="pharmaml-import-") as tmp:
-                source = Path(tmp) / source_name
+                source = path_within(tmp, source_name)
                 source.write_bytes(data)
                 output = Path(tmp) / "receptor-clean.pdbqt"
                 report = prepare_protein(source, output, allow_bad_res=allow_bad_res)
@@ -1494,7 +1494,7 @@ def campaign_submit(req: CampaignRequest, request: Request) -> dict:
                     "[A-Za-z0-9][A-Za-z0-9._-]{0,63}"
                 ),
             )
-        campaign_dir = root / campaign_id
+        campaign_dir = path_within(root, campaign_id)
         if not campaign_dir.is_dir():
             raise HTTPException(
                 status_code=404,
@@ -1502,7 +1502,7 @@ def campaign_submit(req: CampaignRequest, request: Request) -> dict:
             )
     else:
         campaign_id = f"campaign-{uuid.uuid4().hex[:12]}"
-        campaign_dir = root / campaign_id
+        campaign_dir = path_within(root, campaign_id)
 
     # the ligand-name validations BEFORE any write (a doomed request
     # is a client error, never a half-written campaign folder)
@@ -1543,13 +1543,13 @@ def campaign_submit(req: CampaignRequest, request: Request) -> dict:
     ligands_dir = campaign_dir / "ligands"
     ligands_dir.mkdir(parents=True, exist_ok=True)
     for ligand in req.ligands:
-        (ligands_dir / f"{ligand.name}.pdbqt").write_text(
+        path_within(ligands_dir, f"{ligand.name}.pdbqt").write_text(
             ligand.text, encoding="utf-8"
         )
 
     # the receptor + the Vina conf (the engine resolves the receptor
     # relative to the conf's own directory)
-    (campaign_dir / "receptor.pdbqt").write_text(
+    path_within(campaign_dir, "receptor.pdbqt").write_text(
         req.receptor_pdbqt, encoding="utf-8"
     )
     conf_lines = [
@@ -1564,7 +1564,7 @@ def campaign_submit(req: CampaignRequest, request: Request) -> dict:
         f"num_modes = {int(req.num_modes)}",
         f"seed = {int(req.seed)}",
     ]
-    conf_path = campaign_dir / "vina.conf"
+    conf_path = path_within(campaign_dir, "vina.conf")
     conf_path.write_text("\n".join(conf_lines) + "\n", encoding="utf-8")
 
     out_dir = campaign_dir / "out"
@@ -1642,7 +1642,7 @@ def campaign_census(campaign_id: str, request: Request) -> dict:
             detail="campaign_id must be filename-safe",
         )
     root = _campaign_root(request)
-    campaign_dir = root / campaign_id
+    campaign_dir = path_within(root, campaign_id)
     if not campaign_dir.is_dir():
         raise HTTPException(
             status_code=404, detail=f"Unknown campaign_id {campaign_id!r}."
