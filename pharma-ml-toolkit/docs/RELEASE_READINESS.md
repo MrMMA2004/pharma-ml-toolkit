@@ -2903,3 +2903,38 @@ own terms. The release ships at the round's terminal.
   the maintenance-era rounds continue with the standing gates, the
   absorption ritual and the verification passes; Phases 6-17; signing
   BLOCKED; F-356-02 OPEN; Figma BLOCKED.
+
+## The R476 addendum — the 2h-sync housekeeping firing, the absorb round
+
+- The 02:30 +08 housekeeping firing (the 272nd recorded run, job
+  MASTER_PROMPT-2h-sync-100x): the PAT verified intact (the stored
+  93-char two-line-splice credential, mode 600 — recovered, never
+  printed); `fetch --prune` clean; main == origin/main ff-only at the
+  r475 terminal `a349b91e` before the round's own merge; **no
+  `arena/*` branches**.
+- The platform writer's `docs/readme-stale-facts` branch re-entered
+  the remote with one new commit (`de4249c8`) on top of the absorbed
+  r469 state — **absorbed by real merge** (merge `b99e29be`, the
+  r469/r456 absorb-then-delete precedent; the remote ref is deleted
+  after this round's push): the hashed `requirements.lock`
+  (pip-compile `--generate-hashes` FROM `requirements.txt` — a lock
+  artifact referenced by no CI job, not a pin change),
+  `tools/benchmark_trend.py` (the rolling-history helper, 87 lines),
+  the non-gating Python 3.13 experimental lane (`continue-on-error`),
+  the nightly benchmark artifact upload, and the
+  `benchmark_history.jsonl` gitignore extension.
+- The venv verified AT the pins (rdkit 2026.09.1 / torch 2.14.1+cpu /
+  numpy 1.26.4 / pandas 2.2.3 / sklearn 1.5.2 / shap 0.54.1 /
+  hypothesis 6.170.40) — **no drift, no repair run**; the dev server
+  healthy on port 3000 (the escape-home daemon, GET / 200).
+- The tree delta **+2 files / +88 lines** (the lock counts as a file,
+  not viewable lines; the tool +87; the gitignore +1): the census pins
+  re-trued measurement-last **2,362 / 712,175 → 2,364 / 712,263**, the
+  fresh `/api/toolkit/tree?fresh=1` paint == the pins CONVERGED (the
+  same proof class as r475's three-way terminal).  The committed
+  measurement re-verified fresh == committed: **391 modules / 1,113
+  edges / 0 cycles / 0 forbidden / duplicate groups 0** (the absorb
+  adds zero `src/` modules).
+- Honest limits: the split queue stays **EMPTY, CLOSED** (the queue's
+  head `drugresponse.py` 1,994 rides under the threshold); Phases
+  6-17; signing BLOCKED; F-356-02 OPEN; Figma BLOCKED.

@@ -527,3 +527,25 @@ state.
   dependency, no public contract change — the incremental monolith
   stays monolithic, now with no file over the 2,000-line threshold
   except the declared data table.
+
+* **R476 (the 2h-sync housekeeping firing, the 272nd recorded run)**:
+  the platform writer's `docs/readme-stale-facts` branch RE-ENTERED the
+  remote with one new commit after the r469 absorb-and-delete had
+  retired the ref — ABSORBED BY REAL MERGE (the r469/r456 precedent,
+  merge `b99e29be`): the hashed `requirements.lock` (pip-compile
+  `--generate-hashes`, generated FROM `requirements.txt`, referenced by
+  no CI job yet — a lock artifact, not a pin change), the
+  `tools/benchmark_trend.py` rolling-history helper (87 lines), the
+  non-gating Python 3.13 experimental lane in `ci.yml`
+  (`continue-on-error: true`), the nightly benchmark-timing artifact
+  upload, and the `benchmark_history.jsonl` gitignore extension.  No
+  file overlap with the r469-r475 span (the merge-base check: the
+  branch parent `e8226009` is IN main — the commit rides directly on
+  the absorbed r469 state).  Zero `src/` modules — the committed
+  measurement 391 / 1,113 / 0 / 0 re-verified fresh == committed.  The
+  tree delta +2 files / +88 lines (the lock counts as a file, not
+  viewable lines; the tool +87; the gitignore +1): the census pins
+  re-trued measurement-last **2,364 / 712,263**, the fresh
+  `/api/toolkit/tree?fresh=1` paint == the pins CONVERGED.  No
+  microservice, no new process, no new runtime dependency, no public
+  contract change — the incremental monolith stays monolithic.
