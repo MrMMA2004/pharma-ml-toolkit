@@ -1,8 +1,8 @@
 {
   "tool": "tools/architecture_metrics.py",
-  "measured_files": 378,
-  "internal_modules": 378,
-  "internal_edges": 1079,
+  "measured_files": 380,
+  "internal_modules": 380,
+  "internal_edges": 1085,
   "cycles": [],
   "cycle_count": 0,
   "lazy_import_edges": [
@@ -85,6 +85,10 @@
     {
       "from": "pharmaml.chem.csv_standardize",
       "to": "pharmaml.chem.standardize"
+    },
+    {
+      "from": "pharmaml.chem.feature_select",
+      "to": "pharmaml.chem.features"
     },
     {
       "from": "pharmaml.chem.features",
@@ -813,10 +817,6 @@
       "lines": 8513
     },
     {
-      "file": "pharmaml/chem/features.py",
-      "lines": 2616
-    },
-    {
       "file": "pharmaml/ml/tuner.py",
       "lines": 2542
     },
@@ -870,7 +870,11 @@
     },
     {
       "file": "pharmaml/api/routes/docking.py",
-      "lines": 1650
+      "lines": 1653
+    },
+    {
+      "file": "pharmaml/chem/features.py",
+      "lines": 1628
     },
     {
       "file": "pharmaml/chem/structure.py",
@@ -897,7 +901,7 @@
     },
     {
       "file": "api/routes/docking.py",
-      "lines": 1650,
+      "lines": 1653,
       "endpoints": 18
     },
     {
@@ -1098,7 +1102,7 @@
       "runtime": 5,
       "domain": 138,
       "api": 8,
-      "application": 9
+      "application": 10
     },
     "application": {
       "application": 9,
@@ -1111,8 +1115,8 @@
       "domain": 62
     },
     "domain": {
-      "domain": 303,
-      "cross-cutting": 380
+      "domain": 307,
+      "cross-cutting": 381
     },
     "runtime": {
       "runtime": 5,

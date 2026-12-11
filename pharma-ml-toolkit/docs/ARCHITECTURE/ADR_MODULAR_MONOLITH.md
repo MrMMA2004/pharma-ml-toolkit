@@ -291,3 +291,35 @@ state.
   is the new in-house ceiling, under the 2,000 threshold).
   No microservice, no new process, no new dependency, no public
   contract change — the incremental monolith stays monolithic.
+
+* **R468 (the standing part27 directive re-fire, "do multiple rounds in
+  a row")**: the session survived a second sandbox refresh mid-round (the
+  platform re-grafted `.git` at a UUID checkpoint carrying the r467
+  tree; PAT/remote/venv/escape-home/offsite wiped) — recovered to
+  `origin/main` 1cc58da8 which had advanced with the platform writer's
+  CI/nightly PRs #20/#21 (absorbed; the writer's test_contracts +3
+  rides the collection). THE QUEUE'S HEAD SPLIT — `chem/features.py`
+  2,616 -> the 1,628-line compute hub (the module docstring with its
+  doctests, `__all__` 30 names unchanged, FeatureReport, the computers,
+  `compute_feature_frame`) + `chem/_feature_vocab.py` 172 (the
+  constants block VERBATIM — the canonical family order, the prefix
+  map, every family's bit width, the rank-method/task whitelists; pure
+  literals, zero imports; the mutable `_DESCRIPTOR_NAMES_CACHE` carved
+  to the hub so its `global` mutation semantics survive) +
+  `chem/feature_select.py` 911 (FeatureSelection + family_of_column +
+  the whole selection half VERBATIM — rank/select/metadata/recalculate/
+  filter_low_variance + VarianceFilterResult + the private
+  model/importance helpers); ONE seam trued openly (the
+  `cli_commands_ml` lazy-import precedent): `recalculate_selected_
+  features` lazily imports `compute_feature_frame` + `_as_smiles_list`
+  from the hub — the single family-to-hub runtime dependency, the
+  hub-side annotations riding TYPE_CHECKING so no cycle exists; seven
+  sha-asserted verbatim regions substring-proven
+  (scratch/p27_r468_split_evidence.txt); ruff's three auto-fixes
+  confined to the replicated headers (I001 order + the hub's
+  now-unused `Mapping` trim).
+  The measurement re-committed fresh: 380 modules / 1,085 edges /
+  0 cycles / 0 forbidden / duplicate groups 0 (features.py LEAVES
+  the largest-files table — the queue's new head is ml/tuner.py
+  2,542). No microservice, no new process, no new dependency, no
+  public contract change — the incremental monolith stays monolithic.

@@ -2567,3 +2567,45 @@ own terms. The release ships at the round's terminal.
   byte-identical + testzip x6 at the terminal re-ship.
 - Honest limits: the queue's remainder (features 2,616 next); Phases
   6-17; signing BLOCKED; F-356-02 OPEN; Figma BLOCKED.
+
+### R468 addendum (the part27 queue-head split, the second-rollback recovery edition; v1.2.296 re-shipped same-version)
+
+- The session's second sandbox refresh mid-round (the platform
+  re-grafted `.git` at a UUID checkpoint carrying the r467 tree;
+  PAT/remote/venv/escape-home/offsite wiped) recovered to origin/main
+  1cc58da8 — advanced past r467 with the platform writer's CI/nightly
+  PRs #20/#21 absorbed (nightly shards' optional-stack installs, the
+  release-tag guard, tools openapi_diff/setup_ci_env, test_contracts
+  6 -> 9, test_property_smiles trued); zero deliberate-path loss.
+- The queue's head split: `chem/features.py` 2,616 -> the 1,628-line
+  compute hub + `_feature_vocab.py` 172 (the constants block verbatim,
+  the mutable cache carved to the hub) + `feature_select.py` 911
+  (the selection half verbatim + FeatureSelection + family_of_column);
+  the ONE trued seam (the cli_commands_ml lazy-import precedent) in
+  `recalculate_selected_features`; seven sha-asserted verbatim regions
+  substring-proven (scratch/p27_r468_split_evidence.txt); the
+  doctest parity 6 items = 6 items, 74 example lines = 74.
+- The measurement fresh: **380 modules / 1,085 edges / 0 cycles /
+  0 forbidden / duplicate groups 0** (features.py leaves the
+  largest-files table; the queue's new head is tuner.py 2,542); the
+  census **2,350 files / 710,927 walk** (the live app paint 710,931 —
+  the four-file empty-semantics gap, the r467 class; the pin trued to
+  the live paint); the collection **10,179 / 0 errors** (+3 = the
+  writer's test_contracts; the split adds ZERO).
+- The gates: test_features 127 (126 passed + 1 pre-existing skip), the
+  module doctests 6 green, the consumer battery green (feature_config +
+  ml_feature_selection + chemistry_feature_frames + ml_pipeline 211),
+  the hygiene pair 499, the ten-chunk letter gate rc=0 (a-c's first
+  flight caught the stale committed-measurement — re-committed fresh;
+  w-z superseded by the escape-home re-run whole rc=0, the sweeper's
+  node_modules reap; api leg nohup'd to 100% with zero
+  FAILED/ERROR; evidence scratch/p27_r468_gate_*.txt); ruff src+tests
+  clean after the EXE002 mode re-cure (85 files); `bun run lint` rc=0
+  and vitest 170/1,207 green from the escape home; the live API census
+  paints exactly the trued pins (2,350 / 710,931).
+- The round's own catches, honestly: the venv's rdkit wiped by the
+  refresh (the venv_repair.sh foreground pin restored it — which
+  exposed two vacuous-green readings of my own: pipe-rc measurement
+  and the importorskip silently zero-collecting test_features.py).
+- Honest limits: the queue's remainder (tuner 2,542 next); Phases
+  6-17; signing BLOCKED; F-356-02 OPEN; Figma BLOCKED.
