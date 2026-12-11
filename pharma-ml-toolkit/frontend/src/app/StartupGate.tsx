@@ -26,6 +26,8 @@ import {
   type StartupInfo,
   type StartupFailureCause,
 } from "@/services/api/startup";
+import { fmt, fmt2, useTranslation } from "@/services/i18n";
+import type { Dictionary } from "@/services/i18n/en";
 
 type Phase = "connecting" | "failed" | "ready";
 
@@ -36,26 +38,28 @@ interface Failure {
 }
 
 /**
- * The honest headline per failure cause (part14 D-3 — §3.1 item
- * 12): "The backend did not start" is reserved for failures that
- * actually are startup failures; authorization rejections and
- * reachability/CORS blocks get named for what they are.
+ * part27 Phase 6 (flight 3) — the honest headline per failure cause
+ * rides the live locale (part14 D-3 — §3.1 item 12: "The backend did
+ * not start" is reserved for failures that actually are startup
+ * failures; authorization rejections and reachability/CORS blocks get
+ * named for what they are — in BOTH locales now).
  */
-function headlineFor(cause: StartupFailureCause): string {
+function headlineFor(cause: StartupFailureCause, t: Dictionary): string {
   switch (cause) {
     case "auth":
-      return "The backend rejected this app's request";
+      return t.startup.headlineAuth;
     case "network":
-      return "The backend could not be reached";
+      return t.startup.headlineNetwork;
     case "http":
     case "protocol":
-      return "The backend is not healthy";
+      return t.startup.headlineUnhealthy;
     default:
-      return "The backend did not start";
+      return t.startup.headlineDefault;
   }
 }
 
 export function StartupGate({ children }: { children: ReactNode }) {
+  const { t } = useTranslation();
   const [phase, setPhase] = useState<Phase>("connecting");
   const [info, setInfo] = useState<StartupInfo | null>(null);
   const [failure, setFailure] = useState<Failure | null>(null);
@@ -126,15 +130,13 @@ export function StartupGate({ children }: { children: ReactNode }) {
             PharmaML Studio
           </div>
           <h1 className="mt-1 text-base font-semibold text-[var(--color-foreground)]">
-            Starting the local scientific backend
+            {t.startup.startingTitle}
           </h1>
           <p className="mt-2 text-sm text-[var(--color-muted-foreground)]">
-            Completing the secure startup handshake: launching the Python
-            sidecar, verifying backend health, and opening the live event
-            stream. The nine workspaces unlock when the backend is ready.
+            {t.startup.startingProse}
           </p>
           <p className="sr-only" role="status">
-            Backend startup in progress
+            {t.startup.startingStatus}
           </p>
         </div>
       </div>
@@ -146,10 +148,10 @@ export function StartupGate({ children }: { children: ReactNode }) {
       <div className="flex min-h-screen items-center justify-center bg-[var(--color-background)] p-6">
         <div className="w-full max-w-md rounded-xl border border-red-300 bg-[var(--color-card)] p-6 shadow-sm">
           <h1 className="text-base font-semibold text-[var(--color-foreground)]">
-            {headlineFor(failure.cause)}
+            {headlineFor(failure.cause, t)}
           </h1>
           <p className="mt-1 text-xs font-medium uppercase tracking-wide text-[var(--color-muted-foreground)]">
-            stage: {failure.stage} · cause: {failure.cause}
+            {fmt2(t.startup.stageCause, failure.stage, failure.cause)}
           </p>
           <p className="mt-2 break-words text-sm text-[var(--color-foreground)]">
             {failure.message}
@@ -159,7 +161,7 @@ export function StartupGate({ children }: { children: ReactNode }) {
             onClick={retry}
             className="mt-4 inline-flex h-9 items-center justify-center rounded-md bg-[var(--color-primary)] px-4 text-sm font-medium text-[var(--color-primary-foreground)] transition-colors hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
           >
-            Retry the startup handshake
+            {t.startup.retry}
           </button>
         </div>
       </div>
@@ -171,7 +173,7 @@ export function StartupGate({ children }: { children: ReactNode }) {
     <>
       {info !== null && (
         <span className="sr-only" data-testid="startup-ready">
-          backend {info.version} ready via {info.source}
+          {fmt2(t.startup.readySr, info.version, info.source)}
         </span>
       )}
       <ConnectionBanner />
@@ -188,21 +190,22 @@ export function StartupGate({ children }: { children: ReactNode }) {
  * never a blocker: job progress falls back to polling.
  */
 function ConnectionBanner() {
+  const { t } = useTranslation();
   const ws = useEventStreamState();
   if (ws.state === "open" || ws.state === "idle") {
     return null;
   }
   const label =
     ws.state === "connecting"
-      ? "connecting the live event stream"
+      ? t.startup.wsConnecting
       : ws.state === "reconnecting"
-        ? `reconnecting the live event stream (attempt ${ws.attempts})`
+        ? fmt(t.startup.wsReconnecting, String(ws.attempts))
         : ws.terminalReason !== null
           // the D-6 lane: a policy rejection (untrusted Origin / refused
           // token) is permanent — name the cause so the operator can act,
           // instead of a mute "closed" the storm used to end on
-          ? `live updates closed — ${ws.terminalReason}; job progress falls back to REST polling`
-          : "live updates closed — job progress falls back to REST polling";
+          ? fmt(t.startup.wsClosedReason, ws.terminalReason)
+          : t.startup.wsClosed;
   return (
     <div
       role="status"

@@ -181,6 +181,31 @@ export const en = {
     "interval-range": "resourceMonitor.updateIntervalMs must be an integer in {0}",
     "monitor-visible-type": "resourceMonitor.visible must be a boolean",
   },
+  /**
+   * part27 Phase 6 (flight 3 — the startup surface): the boot gate's
+   * own chrome — the honest failure headlines (the part14 D-3 rule:
+   * each cause named for what it IS), the connecting prose, the retry
+   * action and the live-update banner. The brand wordmark and the
+   * stage/cause machine ids stay untranslated (machine data).
+   */
+  startup: {
+    headlineAuth: "The backend rejected this app's request",
+    headlineNetwork: "The backend could not be reached",
+    headlineUnhealthy: "The backend is not healthy",
+    headlineDefault: "The backend did not start",
+    startingTitle: "Starting the local scientific backend",
+    startingProse:
+      "Completing the secure startup handshake: launching the Python sidecar, verifying backend health, and opening the live event stream. The nine workspaces unlock when the backend is ready.",
+    startingStatus: "Backend startup in progress",
+    stageCause: "stage: {0} · cause: {1}",
+    retry: "Retry the startup handshake",
+    readySr: "backend {0} ready via {1}",
+    wsConnecting: "connecting the live event stream",
+    wsReconnecting: "reconnecting the live event stream (attempt {0})",
+    wsClosedReason:
+      "live updates closed — {0}; job progress falls back to REST polling",
+    wsClosed: "live updates closed — job progress falls back to REST polling",
+  },
   shell: {
     backToTop: "Back to top",
     workflowTitle: "The sequential workflow",

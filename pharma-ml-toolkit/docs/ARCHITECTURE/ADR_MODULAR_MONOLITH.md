@@ -615,3 +615,17 @@ state.
   the two new surfaces. The dependency graph is unchanged (zero new
   imports beyond the i18n binding; the shell and the search were
   already leaf consumers of the store-backed locale).
+* **R479 (the standing part27 three-rounds-in-a-row re-fire, the
+  third round — part27 Phase 6 flight 3)**: the locale lane extends to
+  the boot boundary — the startup gate's chrome (the honest failure
+  headlines, the connecting prose, the retry action, the ready
+  diagnostic and the live-update banner's four lanes) rides the
+  `startup` dictionary branch consumed through the same
+  `useTranslation()` binding; no architectural change. The machine
+  contract preserved verbatim: the brand wordmark stays the component
+  literal, the stage/cause machine ids flow through the positional
+  template untranslated, the raw failure message renders as-is, and
+  the D-6 policy-rejection lane keeps naming its cause in the live
+  locale. The sr-only live-region status carries no aria-label — its
+  accessible name computes empty by spec, so the test lane asserts the
+  CONTENT (the text IS the announcement) rather than the name.

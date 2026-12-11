@@ -425,3 +425,70 @@ def test_the_settings_errors_branch_is_bilingual() -> None:
     # the Persian branch is a real translation, machine tokens Latin
     assert "باید یک شیء باشد" in fa
     assert "schemaVersion باید 1 باشد" in fa
+
+
+# ---------------------------------------------------------------------------
+# part27 Phase 6 flight 3 — the startup surface
+
+
+def test_the_startup_gate_renders_the_dictionary_chrome() -> None:
+    """The boot gate's chrome — the D-3 honest headlines, the connecting
+    prose, the retry action, the ready diagnostic and the WS banner —
+    renders through the startup branch; the brand wordmark and the
+    stage/cause machine ids stay untranslated."""
+    gate = _read(SRC / "app" / "StartupGate.tsx")
+    assert 'from "@/services/i18n"' in gate, "the gate left the i18n binding"
+    for key in (
+        "t.startup.headlineAuth",
+        "t.startup.headlineNetwork",
+        "t.startup.headlineUnhealthy",
+        "t.startup.headlineDefault",
+        "t.startup.startingTitle",
+        "t.startup.startingProse",
+        "t.startup.startingStatus",
+        "t.startup.stageCause",
+        "t.startup.retry",
+        "t.startup.readySr",
+        "t.startup.wsConnecting",
+        "t.startup.wsReconnecting",
+        "t.startup.wsClosedReason",
+        "t.startup.wsClosed",
+    ):
+        assert key in gate, f"the gate lost the {key} lookup"
+    # the machine data never translated: the wordmark literal stays,
+    # the machine ids flow through the template untouched
+    assert "PharmaML Studio" in gate, "the brand wordmark left the component"
+    assert 'return "The backend rejected' not in gate, (
+        "a frozen English headline returned to the switch"
+    )
+
+
+def test_the_startup_branch_is_bilingual() -> None:
+    """Both dictionaries carry the startup branch over the same key
+    inventory; the English values are the pre-lane literals; the
+    Persian is a real translation with the machine tokens (sidecar,
+    REST) Latin."""
+    en = _read(I18N / "en.ts")
+    fa = _read(I18N / "fa.ts")
+    keys = (
+        "headlineAuth",
+        "headlineNetwork",
+        "headlineUnhealthy",
+        "headlineDefault",
+        "startingTitle",
+        "startingProse",
+        "startingStatus",
+        "stageCause",
+        "retry",
+        "readySr",
+        "wsConnecting",
+        "wsReconnecting",
+        "wsClosedReason",
+        "wsClosed",
+    )
+    for key in keys:
+        assert f"{key}:" in en and f"{key}:" in fa, f"{key} drifted between locales"
+    assert 'startingTitle: "Starting the local scientific backend"' in en
+    assert 'headlineDefault: "The backend did not start"' in en
+    assert 'startingTitle: "راه‌اندازیِ پس‌زمینهٔ علمیِ محلی"' in fa
+    assert 'headlineDefault: "پس‌زمینه شروع نشد"' in fa

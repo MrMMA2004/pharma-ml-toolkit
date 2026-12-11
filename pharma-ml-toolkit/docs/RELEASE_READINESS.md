@@ -3025,3 +3025,10 @@ own terms. The release ships at the round's terminal.
   gates over the real tree.
 - The re-ship rides this addendum (the same-version v1.2.296 rule).
 
+## The R479 addendum — the part27 Phase-6 flight 3, the startup surface bilingual
+
+- The standing three-round re-fire, the third round (the 275th recorded run): the boot gate's own chrome rides the `startup` dictionary branch — the D-3 honest failure headlines, the connecting prose, the sr-only live-region status, the stage/cause frame (the machine ids through the template untouched), the retry action, the ready diagnostic and the ConnectionBanner's four WS lanes; the brand wordmark stays the component literal (machine data never translated).
+- The test lane: the new `StartupGate.i18n.test.tsx` (the connecting state byte-identical under English and Persian under the live locale, the failed state naming the cause honestly in Persian with the raw machine diagnostic verbatim, the banner's reconnecting and policy-rejection lanes templated) + two Python twin guards (the gate's 14 dictionary lookups incl. the machine-data rule; the bilingual branch inventory).
+- The gates: tsc rc=0; the vitest battery **177 / 1,242** (+1/+3); ruff src+tests clean; `bun run lint` rc=0; the collection **604 / 10,200 / 0** (+2); the census pins re-trued measurement-last; the same-version re-ship rides the close.
+- NOT DONE: the locale flights continue (the page-registry stage labels + the definitions-registry introductions the next coverage dimension; the App-shell chrome queued); Phases 6-17; signing BLOCKED; F-356-02 OPEN; Figma BLOCKED.
+

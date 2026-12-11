@@ -442,7 +442,7 @@ tests/test_frontend_generative_rl.py: 7
 tests/test_frontend_generative_selfies.py: 11
 tests/test_frontend_glossary.py: 6
 tests/test_frontend_gridbox.py: 13
-tests/test_frontend_i18n.py: 19
+tests/test_frontend_i18n.py: 21
 tests/test_frontend_job_center.py: 14
 tests/test_frontend_md_cv.py: 5
 tests/test_frontend_md_hbond.py: 5
@@ -604,5 +604,5 @@ tests/test_workspace_gaps.py: 5
 tests/test_xai_registry.py: 11
 
 summary: 
-per-file files: 604  summed: 10198
-rc=0  36s
+per-file files: 604  summed: 10200
+rc=0  53s
