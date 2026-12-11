@@ -1,8 +1,8 @@
 {
   "tool": "tools/architecture_metrics.py",
-  "measured_files": 387,
-  "internal_modules": 387,
-  "internal_edges": 1100,
+  "measured_files": 389,
+  "internal_modules": 389,
+  "internal_edges": 1103,
   "cycles": [],
   "cycle_count": 0,
   "lazy_import_edges": [
@@ -821,10 +821,6 @@
       "lines": 8513
     },
     {
-      "file": "pharmaml/ml/rsm.py",
-      "lines": 2037
-    },
-    {
       "file": "pharmaml/generative/genetic.py",
       "lines": 2020
     },
@@ -895,6 +891,10 @@
     {
       "file": "pharmaml/cli_commands_ml.py",
       "lines": 1480
+    },
+    {
+      "file": "pharmaml/ml/pharmacogenomics.py",
+      "lines": 1465
     }
   ],
   "route_complexity": [
@@ -1119,7 +1119,7 @@
       "domain": 62
     },
     "domain": {
-      "domain": 318,
+      "domain": 321,
       "cross-cutting": 385
     },
     "runtime": {

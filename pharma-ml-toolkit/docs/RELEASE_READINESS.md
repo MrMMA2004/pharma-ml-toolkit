@@ -2777,3 +2777,37 @@ own terms. The release ships at the round's terminal.
   run lint` + vitest + the re-ship per the round close.
 - Honest limits: the queue's remainder (rsm 2,037 / genetic 2,020);
   Phases 6-17; signing BLOCKED; F-356-02 OPEN; Figma BLOCKED.
+
+## The R473 addendum — the rsm split, the first round of the standing three
+
+- THE QUEUE'S HEAD SPLIT — `ml/rsm.py` 2,037 -> the 158-line hub +
+  `ml/_rsm_core.py` 1,076 (the bounds, `FactorSpec`, the design
+  generators, the term registry / model matrix, the ANOVA fit
+  machinery, the `ResponseSurfaceBundle` carrier, the environment
+  metadata, the prediction zone vocabulary — VERBATIM) +
+  `ml/_rsm_desirability.py` 909 (the contour grids, the
+  Derringer-Suich optimiser, the synthetic demo, the registry payload
+  — VERBATIM, the file's own ``# 6.5 the contour / surface grids``
+  banner seam); the family imports SIXTEEN core names
+  one-directionally (the core never imports the family — no cycle);
+  the hub's `__all__` (24 names) UNCHANGED with every caller
+  resolving identically — the api/routes/rsm.py 18-name seam, the
+  tests/api/test_rsm.py probes, and the privately-probed quartet
+  (`_DEMO_COEFS` / `_d_value` / `_validate_goals` /
+  `_individual_desirability`) re-exported via the hub with noqa.
+- The measurement fresh: **389 modules / 1,103 edges / 0 cycles /
+  0 forbidden / duplicate groups 0** (the committed JSON re-committed
+  fresh); rsm.py LEAVES the largest-files table — the queue's new
+  head is `generative/genetic.py` 2,020 (drugresponse.py 1,994 sits
+  under the 2,000 threshold); the census **2,360 files / 711,864
+  lines — walk == fresh live paint CONVERGED**; the collection
+  **10,179 / 0 errors unchanged** (the split adds ZERO members).
+- The gates: the consumer battery green (tests/api/test_rsm.py +
+  tests/test_frontend_rsm.py 54) + the hygiene pair 499 green + the
+  ten-chunk letter gate (evidence scratch/p27_r473_gate_*.txt) +
+  ruff src+tests clean (the 84-file EXE002 exec-bit re-cure, the
+  refresh class) + `bun run lint` rc=0 + vitest 170/1,207 green +
+  the re-ship per the round close.
+- Honest limits: the queue's remainder (genetic 2,020 — the LAST file
+  over the 2,000 threshold); Phases 6-17; signing BLOCKED; F-356-02
+  OPEN; Figma BLOCKED.

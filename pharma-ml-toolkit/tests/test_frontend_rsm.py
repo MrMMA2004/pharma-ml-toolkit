@@ -57,6 +57,16 @@ ML_CLIENT = SRC / "services" / "ml" / "client.ts"
 MLPAGE = ML_FEATURES / "MLPage.tsx"
 VITEST = ML_FEATURES / "__tests__" / "RsmLane.test.tsx"
 MODULE = ROOT / "src" / "pharmaml" / "ml" / "rsm.py"
+# (r473) the module split along its own contour-grids banner into the
+# hub + _rsm_core.py (the designs, the terms, the fit, the bundle, the
+# prediction) + _rsm_desirability.py (the contour grids, the optimiser,
+# the demo, the registry); the source-text honesty pins below must
+# span the whole surface, exactly as they spanned the one file before.
+MODULE_SURFACE = [
+    ROOT / "src" / "pharmaml" / "ml" / "rsm.py",
+    ROOT / "src" / "pharmaml" / "ml" / "_rsm_core.py",
+    ROOT / "src" / "pharmaml" / "ml" / "_rsm_desirability.py",
+]
 ROUTE = ROOT / "src" / "pharmaml" / "api" / "routes" / "rsm.py"
 ROUTE_INIT = ROOT / "src" / "pharmaml" / "api" / "routes" / "__init__.py"
 API_TESTS = ROOT / "tests" / "api" / "test_rsm.py"
@@ -74,6 +84,7 @@ def _read(path: Path) -> str:
 
 def test_the_module_route_and_both_suites_exist() -> None:
     assert MODULE.is_file(), "the part17 §6 rsm module is missing"
+    assert all(p.is_file() for p in MODULE_SURFACE[1:]), "the r473 split family is missing"
     assert ROUTE.is_file(), "the /api/v1/rsm route is missing"
     assert API_TESTS.is_file(), "the API test suite is missing"
     assert VITEST.is_file(), "the vitest component suite is missing"
@@ -153,7 +164,7 @@ def test_the_contract_carries_the_seven_new_paths() -> None:
 
 
 def test_the_rotatable_alpha_disclosure_is_pinned() -> None:
-    module = _read(MODULE)
+    module = "\n".join(_read(p) for p in MODULE_SURFACE)
     # the axial runs sit OUTSIDE the declared ranges — disclosed
     assert "OUTSIDE the declared factor ranges" in module
     # the rotatable alpha formula itself
@@ -163,7 +174,7 @@ def test_the_rotatable_alpha_disclosure_is_pinned() -> None:
 
 
 def test_the_design_refusals_are_typed() -> None:
-    module = _read(MODULE)
+    module = "\n".join(_read(p) for p in MODULE_SURFACE)
     # the Box-Behnken minimum factor count
     assert "a Box-Behnken design needs at least 3 factors" in module
     # the full factorial cap
@@ -184,7 +195,7 @@ def test_the_design_refusals_are_typed() -> None:
 
 
 def test_the_anova_nulls_are_honest() -> None:
-    module = _read(MODULE)
+    module = "\n".join(_read(p) for p in MODULE_SURFACE)
     # no replicated design points -> the pure error / LOF rows are
     # nulls, never invented
     assert "nulls, never invented" in module
@@ -195,7 +206,7 @@ def test_the_anova_nulls_are_honest() -> None:
 
 
 def test_the_hierarchy_notes_flag_never_remove() -> None:
-    module = _read(MODULE)
+    module = "\n".join(_read(p) for p in MODULE_SURFACE)
     assert "NEVER auto-removed" in module
     assert "keep the parents anyway" in module
     # the aliasing disclosure exists at source
@@ -205,7 +216,7 @@ def test_the_hierarchy_notes_flag_never_remove() -> None:
 
 
 def test_the_machine_precision_diagnostics_guard_exists() -> None:
-    module = _read(MODULE)
+    module = "\n".join(_read(p) for p in MODULE_SURFACE)
     # the noise-free demo class reports its scaled diagnostics as
     # exact zeros -- never flags floating-point dust as outliers
     assert "machine precision" in module
@@ -213,7 +224,7 @@ def test_the_machine_precision_diagnostics_guard_exists() -> None:
 
 
 def test_the_demo_experiment_is_labelled_synthetic() -> None:
-    module = _read(MODULE)
+    module = "\n".join(_read(p) for p in MODULE_SURFACE)
     assert "the seeded SYNTHETIC experiment frame" in module
     route = _read(ROUTE)
     assert "SYNTHETIC" in route
@@ -225,7 +236,7 @@ def test_the_demo_experiment_is_labelled_synthetic() -> None:
 
 
 def test_the_desirability_goals_and_region_notes() -> None:
-    module = _read(MODULE)
+    module = "\n".join(_read(p) for p in MODULE_SURFACE)
     # the Derringer-Suich goal vocabulary
     assert 'GOALS = ("maximize", "minimize", "target", "range")' in module
     # the region confinement -- cannot extrapolate by construction

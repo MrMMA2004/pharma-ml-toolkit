@@ -432,3 +432,35 @@ state.
   largest-files table — the queue's new head is ml/rsm.py 2,037). No
   microservice, no new process, no new dependency, no public contract
   change — the incremental monolith stays monolithic.
+
+* **R473 (the standing part27 three-rounds-in-a-row re-fire, the first
+  round)**: THE QUEUE'S HEAD SPLIT — `ml/rsm.py` 2,037 -> the 158-line
+  hub (the module docstring, `__all__` 24 names unchanged, every caller
+  resolving identically incl. the privately-probed quartet
+  `_DEMO_COEFS` / `_d_value` / `_validate_goals` /
+  `_individual_desirability` re-exported for tests/api/test_rsm.py's
+  in-body imports) + `_rsm_core.py` 1,076 (the bounds, FactorSpec with
+  the factor validation and the alpha helpers, the design generators —
+  central composite / Box-Behnken / full 2^k factorial —, the term
+  registry with the coded model matrix, the honest least-squares fit
+  with the ANOVA partition and the alias disclosure, the
+  ResponseSurfaceBundle carrier with the environment metadata, the
+  prediction lane with its zone vocabulary — verbatim) +
+  `_rsm_desirability.py` 909 (the file's own ``# 6.5 the contour /
+  surface grids`` banner block verbatim — the contour grids, the
+  Derringer-Suich desirability machinery and the multi-start optimiser,
+  the synthetic demo, the registry payload); the desirability half
+  imports SIXTEEN core names one-directionally (the bounds, FactorSpec,
+  build_design / build_terms / model_matrix, ResponseSurfaceBundle,
+  _MAX_SEED, _factorial_rows — the core never imports the family, no
+  cycle); three sha-asserted verbatim regions substring-proven
+  (scratch/p27_r473_split_evidence.txt); doctest parity 0 = 0 lines
+  (the module never carried doctests); the frontend twin's
+  MODULE_SURFACE read spans the whole three-file surface so its
+  source-text honesty pins hold unchanged.
+  The measurement re-committed fresh: 389 modules / 1,103 edges /
+  0 cycles / 0 forbidden / duplicate groups 0 (rsm.py LEAVES the
+  largest-files table — the queue's new head is
+  generative/genetic.py 2,020). No microservice, no new process, no
+  new dependency, no public contract change — the incremental monolith
+  stays monolithic.
