@@ -48,3 +48,4 @@ artifacts/
 
 # CatBoost training logs (created by compare_models runs)
 catboost_info/
+benchmark_history.jsonl

@@ -498,6 +498,29 @@ jobs:
           python -m pytest tests/api -o addopts="-q --tb=short"
           --cov=pharmaml.api --cov-report=term-missing --cov-fail-under=85
 
+  python-313-experimental:
+    name: Python 3.13 (experimental, non-gating)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    defaults:
+      run:
+        working-directory: pharma-ml-toolkit
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Install core stack
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip install --no-deps -e .
+          python -m pip install pytest==9.0.2
+      - name: Focused tests
+        run: >-
+          python -m pytest tests/test_data_loading.py tests/test_pk.py tests/test_amr_domain.py
+          -o addopts="-q --tb=short"
+
   web:
     name: Web console
     runs-on: ubuntu-latest
