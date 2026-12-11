@@ -464,3 +464,37 @@ state.
   generative/genetic.py 2,020). No microservice, no new process, no
   new dependency, no public contract change — the incremental monolith
   stays monolithic.
+
+* **R474 (the standing part27 three-rounds-in-a-row re-fire, the second
+  round)**: THE QUEUE'S HEAD SPLIT — `generative/genetic.py` 2,020 -> the
+  136-line hub (the module docstring with its 15 doctest lines, `__all__`
+  2 names unchanged, every caller resolving identically incl. the
+  privately-probed quartet `_build_decoration_pool` / `_scaffold_mutate` /
+  `_scaffold_split` / `_OperatorBook` re-exported for
+  tests/test_generative.py's in-body imports) + `_genetic_scaffold.py` 427
+  (the two constants with their starvation-floor documentation, the cached
+  labelled-Murcko `_scaffold_split`, the dummy-label stripping, the
+  corpus-backed decoration pool, the scaffold-preserving mutation, the
+  adaptive `_OperatorBook` — verbatim) + `_genetic_optimizer.py` 1,533
+  (the `_validated_score` objective contract, the 1,429-line
+  `GeneticOptimizer` class — a class is never split across files — and
+  the one-call wrapper, verbatim; the module's own `_LOG`, the r469
+  engine idiom); the optimizer imports THREE scaffold names
+  one-directionally (the scaffold never imports the optimizer, no cycle);
+  five sha-asserted verbatim regions substring-proven
+  (scratch/p27_r474_split_evidence.txt); doctest parity 28 = 28 lines.
+  THE ROUND'S OWN CARRIER TRUE-UP, honestly: the checkpoint
+  `OPERATION_REGISTRY`'s `generative_search` implementation entry stayed
+  at the hub while the executing loop moved — the save-side fingerprint
+  (registry) and the resume-side check (`sys.modules[__name__]`) hashed
+  different files and every checkpoint resume failed closed — cured by
+  truing the registry entry to
+  `pharmaml.generative._genetic_optimizer` (the implementation module
+  followed the implementation) + the two test pins that name it.
+  The measurement re-committed fresh: 391 modules / 1,113 edges /
+  0 cycles / 0 forbidden / duplicate groups 0 (genetic.py LEAVES the
+  largest-files table — **the ~2,000-line tier is now EMPTY**; the only
+  over-threshold file left is `ml/catalog_data.py` 8,513, the R441
+  data-table stance: size is content, not coupling). No microservice, no
+  new process, no new dependency, no public contract change — the
+  incremental monolith stays monolithic.

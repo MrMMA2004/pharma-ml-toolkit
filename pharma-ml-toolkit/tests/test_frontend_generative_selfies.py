@@ -44,6 +44,16 @@ VITEST = (
 API_SUITE = REPO / "tests" / "api" / "test_generative_selfies.py"
 ROUTE = REPO / "src" / "pharmaml" / "api" / "routes" / "generative.py"
 ENGINE = REPO / "src" / "pharmaml" / "generative" / "genetic.py"
+# (r474) the engine module split along the GeneticOptimizer class boundary
+# into the hub + _genetic_scaffold.py (the Murcko split / decoration pool /
+# scaffold mutation / operator book) + _genetic_optimizer.py (the class,
+# the runner, _validated_score); the source-text assertions below must
+# span the whole surface, exactly as they spanned the one file before.
+ENGINE_SURFACE = [
+    REPO / "src" / "pharmaml" / "generative" / "genetic.py",
+    REPO / "src" / "pharmaml" / "generative" / "_genetic_scaffold.py",
+    REPO / "src" / "pharmaml" / "generative" / "_genetic_optimizer.py",
+]
 RNN = REPO / "src" / "pharmaml" / "generative" / "rnn.py"
 CODEC = REPO / "src" / "pharmaml" / "chem" / "selfies_codec.py"
 CONTRACT = REPO / "contracts" / "openapi.json"
@@ -65,7 +75,7 @@ def _page() -> str:
 
 def test_the_engine_serves_the_selfies_genome_vocabulary() -> None:
     """The GA's representation parameter over the codec's own pieces."""
-    src = ENGINE.read_text(encoding="utf-8")
+    src = "\n".join(p.read_text(encoding="utf-8") for p in ENGINE_SURFACE)
     # the switch itself + the honest guards
     assert 'representation: str = "smiles"' in src
     assert "the SELFIES representation needs the optional" in src
@@ -77,7 +87,7 @@ def test_the_engine_serves_the_selfies_genome_vocabulary() -> None:
     assert "selfies_tokens" in src
     # the decode + RDKit admission (the valence-gap honesty)
     assert "_decode_genome" in src
-    assert "RDKit stays the final arbiter" in ENGINE.read_text(encoding="utf-8")
+    assert "RDKit stays the final arbiter" in "\n".join(p.read_text(encoding="utf-8") for p in ENGINE_SURFACE)
     # the decoded working set in the result + the history
     assert "smiles_list = [self._working(smiles) for smiles, _ in ranked_all]" in src
     # the smiles lane stays byte-identical (the default + the same

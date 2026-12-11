@@ -1,8 +1,8 @@
 {
   "tool": "tools/architecture_metrics.py",
-  "measured_files": 389,
-  "internal_modules": 389,
-  "internal_edges": 1103,
+  "measured_files": 391,
+  "internal_modules": 391,
+  "internal_edges": 1113,
   "cycles": [],
   "cycle_count": 0,
   "lazy_import_edges": [
@@ -391,28 +391,28 @@
       "to": "pharmaml.utils.checkpoints"
     },
     {
-      "from": "pharmaml.generative.checkpoint_identity",
+      "from": "pharmaml.generative._genetic_optimizer",
       "to": "pharmaml"
     },
     {
-      "from": "pharmaml.generative.genetic",
-      "to": "pharmaml"
-    },
-    {
-      "from": "pharmaml.generative.genetic",
+      "from": "pharmaml.generative._genetic_optimizer",
       "to": "pharmaml.exceptions"
     },
     {
-      "from": "pharmaml.generative.genetic",
+      "from": "pharmaml.generative._genetic_optimizer",
       "to": "pharmaml.generative.checkpoint_identity"
     },
     {
-      "from": "pharmaml.generative.genetic",
+      "from": "pharmaml.generative._genetic_optimizer",
       "to": "pharmaml.utils.checkpoint_schema"
     },
     {
-      "from": "pharmaml.generative.genetic",
+      "from": "pharmaml.generative._genetic_optimizer",
       "to": "pharmaml.utils.checkpoints"
+    },
+    {
+      "from": "pharmaml.generative.checkpoint_identity",
+      "to": "pharmaml"
     },
     {
       "from": "pharmaml.generative.mcts",
@@ -821,10 +821,6 @@
       "lines": 8513
     },
     {
-      "file": "pharmaml/generative/genetic.py",
-      "lines": 2020
-    },
-    {
       "file": "pharmaml/ml/drugresponse.py",
       "lines": 1994
     },
@@ -867,6 +863,10 @@
     {
       "file": "pharmaml/viz/ml_shap_plots.py",
       "lines": 1557
+    },
+    {
+      "file": "pharmaml/generative/_genetic_optimizer.py",
+      "lines": 1533
     },
     {
       "file": "pharmaml/viz/interactive.py",
@@ -1119,7 +1119,7 @@
       "domain": 62
     },
     "domain": {
-      "domain": 321,
+      "domain": 331,
       "cross-cutting": 385
     },
     "runtime": {

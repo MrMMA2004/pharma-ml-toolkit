@@ -2811,3 +2811,67 @@ own terms. The release ships at the round's terminal.
 - Honest limits: the queue's remainder (genetic 2,020 — the LAST file
   over the 2,000 threshold); Phases 6-17; signing BLOCKED; F-356-02
   OPEN; Figma BLOCKED.
+
+## The R474 addendum — the genetic split, the second round of the standing three
+
+- THE QUEUE'S HEAD SPLIT — `generative/genetic.py` 2,020 -> the 136-line
+  hub + `generative/_genetic_scaffold.py` 427 (the two constants, the
+  cached labelled-Murcko split, the decoration pool, the
+  scaffold-preserving mutation, the adaptive operator book — VERBATIM) +
+  `generative/_genetic_optimizer.py` 1,533 (`_validated_score`, the
+  1,429-line `GeneticOptimizer` class, the one-call wrapper — VERBATIM;
+  the module's own `_LOG`); the optimizer imports THREE scaffold names
+  one-directionally (no cycle); the hub's `__all__` (2 names) UNCHANGED
+  with every caller resolving identically — the generative/__init__
+  2-name seam, the studio pipeline + application facades, and the
+  privately-probed quartet (`_build_decoration_pool` /
+  `_scaffold_mutate` / `_scaffold_split` / `_OperatorBook`) re-exported
+  via the hub with noqa on the OPENING import line.
+- THE ROUND'S OWN CATCH, honestly: the checkpoint registry's
+  `generative_search` implementation entry stayed at the hub module
+  while the executing loop moved — the save-side and resume-side
+  implementation fingerprints diverged and every checkpoint resume
+  failed closed (the identity guard working exactly as designed, on the
+  wrong module name); cured by truing the registry entry to the
+  implementation module + the two test pins (the registry pin + the
+  caplog logger name) that follow it.  The splitter's alias-import bug
+  (`Callable as AnyCallable`) caught by the import smoke before any
+  test ran; the stale-inode escape-home divergence (the git-checkout
+  inode replacement froze the escape copy of genetic.py at the
+  original content — caught by the walk-vs-paint divergence, cured by
+  the two-file refresh); the freeze-smoke contention flake (the first
+  f-g supersede raced the concurrent api leg — the quiet sequential
+  re-run whole rc=0); the frontend node_modules reaped AGAIN
+  (reinstalled from the bun cache, the r471 class).
+- The measurement fresh: **391 modules / 1,113 edges / 0 cycles /
+  0 forbidden / duplicate groups 0**; genetic.py LEAVES the
+  largest-files table — **the ~2,000-line tier is now EMPTY**
+  (drugresponse.py 1,994 sits under it; the only over-threshold file is
+  `ml/catalog_data.py` 8,513, the R441 data-table stance); the census
+  **2,362 files / 712,118 lines — walk == fresh live paint CONVERGED at
+  the terminal** (the r474 continuation session's three-way proof: the
+  strict census walk 712,118 == the escape-home walk 712,118 == the
+  live `/api/toolkit/tree` paint 712,118; the first-flight paint's
+  712,020 was the compile-race transient, superseded); the collection
+  **10,179 / 0 errors unchanged** (the split preserves the 3 doctest
+  items across the hub + the optimizer).
+- The gates: the consumer battery **336 green** (test_generative + the
+  three frontend twins + the checkpoint identity + search resumability
+  suites) + the three modules' doctests 3 green + the hygiene pair 499
+  green + the ten-chunk letter gate (d-e / h-l / m-o / p / q-s / t-v
+  first-flight rc=0; **a-c superseded by the post-pointer-edit whole
+  re-run rc=0** — the first flight pre-dated the registry cure, the
+  re-run rides the r474 continuation session; **f-g superseded by the
+  sequential quiet re-run whole rc=0** (281s) — the first flight failed
+  on the registry-fingerprint class cured mid-gate, the first supersede
+  flaked on the contention with the concurrent api leg; **w-z
+  superseded by the escape-home re-run whole rc=0** — the repo-root
+  node_modules stays reaped (the eighth reap, the r473 class);
+  **api superseded by the detached re-run green-by-evidence** — the
+  first flight killed rc=-9 by the same contention, the quiet re-run
+  whole 777s rc=0) + ruff clean + `bun run lint` rc=0 from the escape
+  home + vitest 170/1,207 green + the live API census painting exactly
+  the trued pins.
+- Honest limits: the queue's remainder — **NONE over the 2,000-line
+  threshold**; the large-file queue closes with this round; Phases
+  6-17; signing BLOCKED; F-356-02 OPEN; Figma BLOCKED.

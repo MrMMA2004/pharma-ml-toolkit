@@ -674,7 +674,9 @@ class TestGeneticOptimizer:
         pharma_root.propagate = True
         try:
             with caplog.at_level(
-                _logging.WARNING, logger="pharmaml.generative.genetic"
+                _logging.WARNING,
+                # (r474) the class's own logger rides the optimizer module
+                logger="pharmaml.generative._genetic_optimizer",
             ):
                 result = GeneticOptimizer(
                     QedObjective(), population_size=16, generations=1, seed=1
