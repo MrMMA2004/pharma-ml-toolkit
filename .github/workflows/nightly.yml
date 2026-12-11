@@ -409,4 +409,17 @@ jobs:
           python -m pip install -r requirements.txt
           python -m pip install --no-deps -e .
       - name: Run
-        run: python tools/benchmark_core.py
+        run: |
+          set -euo pipefail
+          python tools/benchmark_core.py | tee /tmp/benchmark.txt
+          python tools/benchmark_trend.py || true
+
+      - name: Keep the benchmark timing
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-timing
+          path: |
+            /tmp/benchmark.txt
+            pharma-ml-toolkit/tools/benchmark_history.jsonl
+          if-no-files-found: ignore
