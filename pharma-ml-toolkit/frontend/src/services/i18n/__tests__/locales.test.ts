@@ -71,7 +71,11 @@ describe("the per-locale completeness gate (phase 6 acceptance)", () => {
   });
 
   it("keeps the English dictionary pinned to the WORKSPACES registry (single source of truth)", () => {
-    expect(en.workspaces[WORKSPACES[0].id].label).toBe(WORKSPACES[0].label);
+    // WORKSPACES[0] under noUncheckedIndexedAccess is T | undefined —
+    // the fresh toolchain resolution surfaced this pair the reaped
+    // toolchain masked; the registry is a provable ten-entry const,
+    // so the non-null assertions are the honest form here.
+    expect(en.workspaces[WORKSPACES[0]!.id].label).toBe(WORKSPACES[0]!.label);
     for (const workspace of WORKSPACES) {
       expect(en.workspaces[workspace.id].label).toBe(workspace.label);
       expect(en.workspaces[workspace.id].summary).toBe(workspace.summary);

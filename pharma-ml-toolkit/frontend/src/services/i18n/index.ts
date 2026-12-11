@@ -51,6 +51,16 @@ export function fmt(template: string, value: string): string {
 }
 
 /**
+ * part27 Phase 6 (flight 2) — two-argument template fill:
+ * `fmt2("go to {0} — {1}", workflow, section)`. Same discipline as
+ * `fmt`: the placeholders are positional and the Persian templates
+ * reorder freely around them ("رفتن به {0} — {1}").
+ */
+export function fmt2(template: string, first: string, second: string): string {
+  return template.replace("{0}", first).replace("{1}", second);
+}
+
+/**
  * The translation binding: the live dictionary for the live locale.
  * Components read typed branches (`t.settings.language.title`), so a
  * missing key is a compile error, never a runtime blank.

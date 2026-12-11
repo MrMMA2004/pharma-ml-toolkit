@@ -2993,3 +2993,35 @@ own terms. The release ships at the round's terminal.
   bidirectional containers, the store's validation-error localization
   and the Persian typography polish ride the phase's later flights;
   Phases 7-17; signing BLOCKED; F-356-02 OPEN; Figma BLOCKED.
+## The R478 addendum — the part27 Phase-6 flight 2, the shared workflow chrome + the search surface bilingual
+
+- The standing "Continue MASTER_PROMPT part27 (three rounds in a row)"
+  re-fire, the second round (the 274th recorded run): the concurrent
+  session's flight 1 (`77daec0e`, the Persian locale foundation) was
+  absorbed ff-only before this round's work; the ten-chunk gate it
+  flew closed green (the w-z + api legs superseded by their reruns —
+  the node_modules-reap and rc=-9 classes, the honest ledger in its
+  own entry).
+- The flight-2 surface: the shell's OWN chrome vocabulary moved into
+  the dictionaries (`workflowChrome`: Overview, the honest status
+  labels with the stable machine state names untouched, Open, the
+  accessibility-name templates around the registry-owned titles, the
+  honesty note, the region names) — consumed by all ten workspaces;
+  the REQ-10 section search goes bilingual (`sectionSearch`) while its
+  MATCHING INDEX stays the registry's English vocabulary (machine
+  data never translated) and the result-group headers resolve the
+  live locale's workspace labels; `fmt2` (two-argument positional
+  fill) joins the i18n index; the logical-CSS rule extends to both
+  new floating surfaces (start-0 / end-0 / text-start).
+- The gates: tsc rc=0 (the fresh toolchain surfaced the
+  `noUncheckedIndexedAccess` pair in the locales suite's `WORKSPACES[0]`
+  access the reaped toolchain had masked — repaired, the honest
+  non-null form); vitest **176 / 1,235** (+2/+6); ruff src+tests clean;
+  `bun run lint` rc=0; the collection **604 / 10,195 / 0** (+4, the
+  twin guards); the census pins re-trued measurement-last.
+- The toolchain honesty: the sweeper reaped BOTH homes'
+  `frontend/node_modules` mid-round — the frontend gates flew over the
+  escape mirror carrying the file-identical flight-2 delta, the Python
+  gates over the real tree.
+- The re-ship rides this addendum (the same-version v1.2.296 rule).
+

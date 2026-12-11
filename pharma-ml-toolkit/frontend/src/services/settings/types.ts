@@ -97,3 +97,31 @@ export interface SettingsPatch {
   readonly execution?: { readonly defaultParallelism?: number };
   readonly resourceMonitor?: { readonly updateIntervalMs?: number; readonly visible?: boolean };
 }
+
+/**
+ * part27 Phase 6 (flight 2 — the cut-off lane, completed) — the
+ * stable machine codes behind the validation errors, parallel to the
+ * English machine strings by index. The panel maps a code onto the
+ * live locale's message; an unknown code falls back to the English
+ * string, so a NEW validation rule can never render a blank. The
+ * codes are part of the public contract now: renaming one is a
+ * breaking change to the panel's dictionary.
+ */
+export const SETTINGS_ERROR_CODES = [
+  "root-object",
+  "unknown-key",
+  "schema-version",
+  "language-enum",
+  "theme-enum",
+  "density-enum",
+  "group-object",
+  "unknown-group-key",
+  "charts-colorblindSafe-type",
+  "charts-format-enum",
+  "notifications-toasts-type",
+  "parallelism-range",
+  "interval-range",
+  "monitor-visible-type",
+] as const;
+
+export type SettingsErrorCode = (typeof SETTINGS_ERROR_CODES)[number];

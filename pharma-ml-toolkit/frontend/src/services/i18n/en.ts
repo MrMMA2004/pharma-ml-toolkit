@@ -1,4 +1,5 @@
 import type { WorkspaceId } from "@/app/workspaces";
+import type { SettingsErrorCode } from "@/services/settings/types";
 
 /**
  * part27 Phase 6 (flight 1 — the locale foundation) — the ENGLISH
@@ -155,11 +156,85 @@ export const en = {
     reset: "Reset all settings to defaults",
     wholeNumber: "the value must be a whole number",
   },
+  /**
+   * part27 Phase 6 (flight 2 — the cut-off lane, completed) — the
+   * validation-error messages keyed by the store's stable machine
+   * codes. The English values mirror the store's machine strings
+   * verbatim (the pre-lane rendering preserved); {0} templates the
+   * dynamic part (the quoted key, the contract range) at render time.
+   * An unknown code never reaches here — the panel falls back to the
+   * English machine string, so a future rule can never render a blank.
+   */
+  settingsErrors: {
+    "root-object": "settings must be an object",
+    "unknown-key": "unknown setting \"{0}\" (rejected — no unsafe values)",
+    "schema-version": "schemaVersion must be 1",
+    "language-enum": "language must be one of \"en\" | \"fa\"",
+    "theme-enum": "theme must be one of \"light\" | \"dark\" | \"system\"",
+    "density-enum": "density must be \"comfortable\" | \"compact\"",
+    "group-object": "{0} must be an object",
+    "unknown-group-key": "unknown setting \"{0}\"",
+    "charts-colorblindSafe-type": "charts.colorblindSafe must be a boolean",
+    "charts-format-enum": "charts.defaultExportFormat must be \"png\" | \"svg\"",
+    "notifications-toasts-type": "notifications.jobCompletionToasts must be a boolean",
+    "parallelism-range": "execution.defaultParallelism must be an integer in {0}",
+    "interval-range": "resourceMonitor.updateIntervalMs must be an integer in {0}",
+    "monitor-visible-type": "resourceMonitor.visible must be a boolean",
+  },
   shell: {
     backToTop: "Back to top",
     workflowTitle: "The sequential workflow",
     workflowDescription:
       "The §11 workflow this workspace will implement, connected to the real backend API in its campaign row:",
+  },
+  /**
+   * part27 Phase 6 (flight 2) — the shared workflow chrome: the
+   * shell's own vocabulary (Overview, the honest status labels, the
+   * accessibility names, the honesty note) consumed by ALL TEN
+   * workspaces. The workspace title / purpose / stage labels /
+   * introductions stay page-registry-owned (the parity pins read
+   * them verbatim) — this branch owns only what the shell itself
+   * renders. The templates carry the registry-owned titles through
+   * positional placeholders.
+   */
+  workflowChrome: {
+    overview: "Overview",
+    open: "Open",
+    statusTodo: "not started",
+    statusInProgress: "in progress",
+    statusDone: "done",
+    sectionsAria: "{0} sections",
+    stagesAria: "{0} stages",
+    showSectionsTitle: "{0} — show sections",
+    goToStageAria: "go to stage {0}",
+    stageRegionAria: "stage {0}",
+    overviewRegionAria: "workflow overview",
+    errorRegionAria: "workflow error",
+    statusNote:
+      "Stage statuses are honest progress markers only — every stage stays independently navigable and no stage is ever blocked on another's completion.",
+  },
+  /**
+   * part27 Phase 6 (flight 2) — the cross-workflow section search
+   * (REQ-10's surface): the search MATCHES the registry's English
+   * vocabulary (the index is machine data, never translated), while
+   * every string THIS component renders comes from here — the group
+   * headers resolve the live locale's workspace labels from the
+   * dictionaries, the hit descriptors and the guidance strings are
+   * fully bilingual.
+   */
+  sectionSearch: {
+    placeholder: "Search {0} sections…",
+    inputAria: "Search workflow sections",
+    resultsAria: "Section search results",
+    openWorkflowAria: "go to {0}",
+    openSectionAria: "go to {0} — {1}",
+    wholeWorkflow: "the whole workflow",
+    stageSubsection: "stage subsection",
+    noResultsAria: "no search results",
+    noResults:
+      "No section matches “{0}” — try a workflow name, a stage label, or a schema keyword.",
+    censusHint:
+      "Search {0} sections across the ten workflows — names, summaries, stage labels, and schema keywords.",
   },
 } as const;
 
@@ -180,3 +255,9 @@ export type Dictionary = Widen<typeof en>;
 // nav and the shell consume exactly this set).
 const _workspaceCoverage: Record<WorkspaceId, WorkspaceStrings> = en.workspaces;
 void _workspaceCoverage;
+
+// Compile-time coverage: every machine error code carries its message
+// (the panel's settingsErrors mapping consumes exactly this set) — a
+// NEW validation rule without a dictionary entry fails the build.
+const _errorCodeCoverage: Record<SettingsErrorCode, string> = en.settingsErrors;
+void _errorCodeCoverage;

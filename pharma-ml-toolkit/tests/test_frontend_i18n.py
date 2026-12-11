@@ -214,3 +214,214 @@ def test_the_binding_is_typed_over_the_settings_store() -> None:
     # English shape (Widen), so key drift fails the build
     en = _read(I18N / "en.ts")
     assert "type Widen<T>" in en and "export type Dictionary = Widen<typeof en>" in en
+
+
+# ---------------------------------------------------------------------------
+# part27 Phase 6 flight 2 — the workflow chrome + the section search
+
+
+def test_the_workflow_shell_renders_the_dictionary_chrome() -> None:
+    """The shell's own vocabulary comes from the workflowChrome branch:
+    Overview/Open, the honest status labels, the aria names and the
+    honesty note all render through the dictionary — a re-frozen
+    English literal in the shell is a red test."""
+    shell = _read(COMPONENTS / "workflow" / "WorkflowShell.tsx")
+    assert 'from "@/services/i18n"' in shell, "the shell left the i18n binding"
+    assert "t.workflowChrome" in shell, "the shell chrome left the dictionary"
+    for key in (
+        "chrome.overview",
+        "chrome.open",
+        "t.workflowChrome.statusTodo",
+        "t.workflowChrome.statusInProgress",
+        "t.workflowChrome.statusDone",
+        "chrome.sectionsAria",
+        "chrome.stagesAria",
+        "chrome.showSectionsTitle",
+        "chrome.goToStageAria",
+        "chrome.stageRegionAria",
+        "chrome.overviewRegionAria",
+        "chrome.statusNote",
+    ):
+        assert key in shell, f"the shell lost the {key} lookup"
+    # the module-level STATUS_LABELS table is gone — the vocabulary
+    # moved into the dictionary (the fa branch proves the translation)
+    assert "STATUS_LABELS" not in shell
+    # the error state is its own component and carries its own binding
+    assert "t.workflowChrome.errorRegionAria" in shell
+
+
+def test_the_workflow_chrome_dictionary_branch_is_bilingual() -> None:
+    """Both dictionaries carry the workflowChrome + sectionSearch
+    branches with the SAME key inventory — the compile-time Widen
+    contract plus this source-level check keeps the pair honest."""
+    en = _read(I18N / "en.ts")
+    fa = _read(I18N / "fa.ts")
+    keys = (
+        "overview",
+        "open",
+        "statusTodo",
+        "statusInProgress",
+        "statusDone",
+        "sectionsAria",
+        "stagesAria",
+        "showSectionsTitle",
+        "goToStageAria",
+        "stageRegionAria",
+        "overviewRegionAria",
+        "errorRegionAria",
+        "statusNote",
+    )
+    for key in keys:
+        assert f"{key}:" in en and f"{key}:" in fa, f"{key} drifted between locales"
+    # the English literals stay byte-identical to the pre-lane chrome
+    assert 'overview: "Overview"' in en
+    assert 'open: "Open"' in en
+    assert 'statusTodo: "not started"' in en
+    assert 'statusInProgress: "in progress"' in en
+    assert 'statusDone: "done"' in en
+    # the Persian branch is a REAL translation (spot the lexical tokens,
+    # not just any non-empty string) and keeps the mixed-script rule
+    assert 'overview: "نمای کلی"' in fa
+    assert 'open: "باز کردن"' in fa
+    assert 'statusTodo: "شروع نشده"' in fa
+    assert 'statusInProgress: "در حال اجرا"' in fa
+    assert 'statusDone: "انجام شد"' in fa
+
+
+def test_the_section_search_renders_the_dictionary_strings() -> None:
+    """The REQ-10 surface goes bilingual WITHOUT translating the
+    matching index: the search still matches the registry's English
+    vocabulary (machine data), the rendered strings come from the
+    sectionSearch branch, and the group header resolves the live
+    locale's workspace label from the dictionaries."""
+    search = _read(COMPONENTS / "workflow" / "WorkflowSectionSearch.tsx")
+    assert 'from "@/services/i18n"' in search, "the search left the i18n binding"
+    assert "t.sectionSearch" in search, "the search strings left the dictionary"
+    for key in (
+        "strings.inputAria",
+        "strings.placeholder",
+        "strings.resultsAria",
+        "strings.openWorkflowAria",
+        "strings.openSectionAria",
+        "strings.wholeWorkflow",
+        "strings.stageSubsection",
+        "strings.noResultsAria",
+        "strings.noResults",
+        "strings.censusHint",
+    ):
+        assert key in search, f"the search lost the {key} lookup"
+    # the group header resolves the live locale's label — not the
+    # index's English displayName
+    assert "t.workspaces[group.workflowId].label" in search
+    assert "{group.workflowLabel}" not in search
+    # the two-argument template fill exists and the search is its
+    # consumer (the "go to {0} — {1}" aria name)
+    index = _read(I18N / "index.ts")
+    assert "export function fmt2(" in index
+    assert "fmt2(" in search
+
+
+def test_the_flight2_surfaces_keep_logical_css_properties() -> None:
+    """The shell's section menu and the search panel float: they anchor
+    to the inline start/end and read the inline start — RTL mirrors
+    instead of clipping (the flight-1 rule extended to the two new
+    surfaces)."""
+    shell = _read(COMPONENTS / "workflow" / "WorkflowShell.tsx")
+    search = _read(COMPONENTS / "workflow" / "WorkflowSectionSearch.tsx")
+    assert "start-0" in shell, "the section menu lost the logical start anchor"
+    assert "left-0" not in shell, "the section menu froze a physical edge"
+    assert "text-start" in shell
+    assert "text-left" not in shell
+    assert "end-0" in search, "the search panel lost the logical end anchor"
+    assert "right-0" not in search, "the search panel froze a physical edge"
+    assert "text-start" in search
+    assert "text-left" not in search
+
+
+# ---------------------------------------------------------------------------
+# part27 Phase 6 flight 2 — the validation-codes lane (the cut-off
+# session's carriers, kept and finished per the completion precedent)
+
+
+def test_the_store_carries_the_machine_codes_contract() -> None:
+    """The verdict carries stable machine codes parallel to the English
+    machine strings by index; the codes live in a public vocabulary
+    table typed into the push signature — a typo'd code fails the
+    build, not the panel."""
+    store = _read(SETTINGS / "store.ts")
+    types_src = _read(SETTINGS / "types.ts")
+    assert "SETTINGS_ERROR_CODES" in types_src, "the vocabulary table left the schema types"
+    for code in (
+        "root-object",
+        "unknown-key",
+        "schema-version",
+        "language-enum",
+        "theme-enum",
+        "density-enum",
+        "group-object",
+        "unknown-group-key",
+        "charts-colorblindSafe-type",
+        "charts-format-enum",
+        "notifications-toasts-type",
+        "parallelism-range",
+        "interval-range",
+        "monitor-visible-type",
+    ):
+        assert f'"{code}"' in types_src, f"the vocabulary lost {code}"
+    assert "readonly codes" in store, "the verdict lost the codes lane"
+    assert "const push = (code: SettingsErrorCode" in store, (
+        "the push signature lost the vocabulary typing"
+    )
+    assert "SETTINGS_VALIDATION_RANGES" in store, (
+        "the range constants left the contract (the dictionaries must "
+        "never re-hard-code the numbers)"
+    )
+
+
+def test_the_panel_maps_codes_onto_the_live_locale() -> None:
+    """The panel renders the localized message per code with the
+    English fallback — an unknown code can never render a blank."""
+    panel = _read(COMPONENTS / "settings" / "SettingsPanel.tsx")
+    assert "export function localizeSettingError" in panel
+    assert "t.settingsErrors" in panel, "the panel left the error dictionary"
+    assert "SETTINGS_VALIDATION_RANGES" in panel, "the range codes lost the contract constants"
+    assert 'if (template === undefined)' in panel, (
+        "the unknown-code fallback (the English machine string) is the "
+        "never-blank contract"
+    )
+
+
+def test_the_settings_errors_branch_is_bilingual() -> None:
+    """Both dictionaries carry the settingsErrors branch over the SAME
+    14-code inventory; the English values mirror the store's machine
+    strings verbatim; the Persian values are real translations with
+    the machine tokens untouched."""
+    en = _read(I18N / "en.ts")
+    fa = _read(I18N / "fa.ts")
+    codes = (
+        "root-object",
+        "unknown-key",
+        "schema-version",
+        "language-enum",
+        "theme-enum",
+        "density-enum",
+        "group-object",
+        "unknown-group-key",
+        "charts-colorblindSafe-type",
+        "charts-format-enum",
+        "notifications-toasts-type",
+        "parallelism-range",
+        "interval-range",
+        "monitor-visible-type",
+    )
+    for code in codes:
+        assert f'"{code}":' in en and f'"{code}":' in fa, f"{code} drifted between locales"
+    # the compile-time coverage guard pins the branch over the type
+    assert "_errorCodeCoverage: Record<SettingsErrorCode, string>" in en
+    # the English machine strings stay verbatim (the twins pin the
+    # store's phrases; the dictionary mirrors them)
+    assert '"settings must be an object"' in en
+    assert '"schemaVersion must be 1"' in en
+    # the Persian branch is a real translation, machine tokens Latin
+    assert "باید یک شیء باشد" in fa
+    assert "schemaVersion باید 1 باشد" in fa

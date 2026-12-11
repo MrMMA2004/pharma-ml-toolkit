@@ -3,7 +3,9 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { SettingsEntry } from "@/components/settings/SettingsEntry";
-import { getSettingsStore, SETTINGS_STORAGE_KEY } from "@/services/settings/store";
+import { localizeSettingError } from "@/components/settings/SettingsPanel";
+import { getSettingsStore, SETTINGS_STORAGE_KEY, SETTINGS_VALIDATION_RANGES } from "@/services/settings/store";
+import { fa } from "@/services/i18n";
 
 /**
  * part27 Phase 6 (flight 1) — the Language section, through the real
@@ -80,5 +82,54 @@ describe("the Phase-6 Language section (runtime locale switching)", () => {
     expect(
       screen.getByRole("button", { name: "Reset all settings to defaults" }),
     ).toBeInTheDocument();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// part27 Phase 6 flight 2 (the cut-off lane, completed) — the error lane
+
+describe("the localized validation errors (flight 2)", () => {
+  it("maps the machine codes onto the live locale's messages", () => {
+    // the PERSIAN dictionary read directly — the mapping is a pure
+    // function over (code, english, messages, ranges)
+    const messages = fa.settingsErrors;
+    // unknown-key: the quoted key templates out of the English string
+    expect(
+      localizeSettingError(
+        "unknown-key",
+        'unknown setting "evil" (rejected — no unsafe values)',
+        messages,
+        SETTINGS_VALIDATION_RANGES,
+      ),
+    ).toBe('تنظیمِ ناشناختهٔ «evil» (رد شد — بدون هیچ مقدارِ ناامن)');
+    // the range codes template the contract constants
+    expect(
+      localizeSettingError(
+        "parallelism-range",
+        "execution.defaultParallelism must be an integer in -1..64",
+        messages,
+        SETTINGS_VALIDATION_RANGES,
+      ),
+    ).toBe("execution.defaultParallelism باید عددیِ صحیح در -1..64 باشد");
+    // a static code renders its message as-is
+    expect(
+      localizeSettingError(
+        "schema-version",
+        "schemaVersion must be 1",
+        messages,
+        SETTINGS_VALIDATION_RANGES,
+      ),
+    ).toBe("schemaVersion باید 1 باشد");
+  });
+
+  it("falls back to the English machine string for an unknown code", () => {
+    expect(
+      localizeSettingError(
+        "a-future-rule",
+        "a future rule the dictionary has not met yet",
+        fa.settingsErrors,
+        SETTINGS_VALIDATION_RANGES,
+      ),
+    ).toBe("a future rule the dictionary has not met yet");
   });
 });

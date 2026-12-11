@@ -3,10 +3,14 @@ import { beforeEach, describe, expect, it } from "vitest";
 import {
   DEFAULT_SETTINGS,
   SETTINGS_STORAGE_KEY,
+  SETTINGS_VALIDATION_RANGES,
   createSettingsStore,
   validateSettings,
 } from "@/services/settings/store";
-import type { AppSettings } from "@/services/settings/types";
+import {
+  SETTINGS_ERROR_CODES,
+  type AppSettings,
+} from "@/services/settings/types";
 
 /**
  * part27 Phase 6 (flight 1) — the language setting's store contract.
@@ -156,5 +160,46 @@ describe("the additive-field hydration (blobs persisted before the language fiel
     expect(snapshot).toEqual(DEFAULT_SETTINGS);
     expect(snapshot.theme).toBe(DEFAULT_SETTINGS.theme);
     store.dispose();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// part27 Phase 6 flight 2 (the cut-off lane, completed) — the codes contract
+
+describe("validateSettings — the machine codes (flight 2)", () => {
+  it("carries codes parallel to errors by index on every rejection", () => {
+    const verdict = validateSettings({ schemaVersion: 1, nonsense: true });
+    expect(verdict.ok).toBe(false);
+    if (verdict.ok) return;
+    expect(verdict.errors.length).toBe(verdict.codes.length);
+    expect(verdict.codes).toContain("unknown-key");
+    const whole = validateSettings("a string");
+    expect(whole.ok).toBe(false);
+    if (whole.ok) return;
+    expect(whole.codes).toEqual(["root-object"]);
+    expect(whole.errors).toEqual(["settings must be an object"]);
+  });
+
+  it("pushes only codes from the public vocabulary table", () => {
+    const bad = {
+      schemaVersion: 2,
+      language: "fr",
+      theme: "sepia",
+      density: "cozy",
+      charts: { colorblindSafe: "yes", defaultExportFormat: "pdf" },
+      notifications: { jobCompletionToasts: 3 },
+      execution: { defaultParallelism: 999 },
+      resourceMonitor: { updateIntervalMs: 1, visible: "no" },
+    };
+    const verdict = validateSettings(bad);
+    expect(verdict.ok).toBe(false);
+    if (verdict.ok) return;
+    expect(verdict.errors.length).toBe(verdict.codes.length);
+    for (const code of verdict.codes) {
+      expect(SETTINGS_ERROR_CODES).toContain(code);
+    }
+    // the range codes ride the contract constants (never re-hard-coded)
+    expect(SETTINGS_VALIDATION_RANGES.parallelism).toBe("-1..64");
+    expect(SETTINGS_VALIDATION_RANGES.intervalMs).toBe("250..60000");
   });
 });

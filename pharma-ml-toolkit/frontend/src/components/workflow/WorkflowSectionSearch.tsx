@@ -5,6 +5,7 @@ import {
   searchIndexSize,
   searchWorkflows,
 } from "@/features/workflows/search";
+import { fmt, fmt2, useTranslation } from "@/services/i18n";
 import type { WorkspaceId } from "@/app/workspaces";
 
 /**
@@ -21,7 +22,12 @@ import type { WorkspaceId } from "@/app/workspaces";
  * - "show workflow + subsection context" — results render grouped by
  *   workflow (the group header is the workflow context; each hit line
  *   is the subsection, the workflow root hits read "the whole
- *   workflow").
+ *   workflow"). part27 Phase 6 (flight 2): the header resolves the
+ *   LIVE locale's workspace label from the dictionaries (the en
+ *   dictionary stays pinned to the registry, so the English rendering
+ *   is byte-identical to the pre-lane literals) while the matching
+ *   index stays the registry's own English vocabulary — machine data
+ *   is never translated.
  * - "route to the exact section" — every hit button carries the
  *   routing pair and fires `onNavigate(workflowId, stageId | null)`;
  *   the App wires the pair to the workspace switch and the target
@@ -44,6 +50,8 @@ export interface WorkflowSectionSearchProps {
 }
 
 export function WorkflowSectionSearch({ onNavigate }: WorkflowSectionSearchProps) {
+  const { t } = useTranslation();
+  const strings = t.sectionSearch;
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const trimmed = query.trim();
@@ -72,7 +80,7 @@ export function WorkflowSectionSearch({ onNavigate }: WorkflowSectionSearchProps
       }}
     >
       <label className="sr-only" htmlFor="workflow-section-search">
-        Search workflow sections
+        {strings.inputAria}
       </label>
       <div className="flex items-center gap-2 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2.5 py-1.5">
         <Search
@@ -83,8 +91,8 @@ export function WorkflowSectionSearch({ onNavigate }: WorkflowSectionSearchProps
           id="workflow-section-search"
           type="search"
           value={query}
-          placeholder={`Search ${totalSections} sections…`}
-          aria-label="Search workflow sections"
+          placeholder={fmt(strings.placeholder, String(totalSections))}
+          aria-label={strings.inputAria}
           onChange={(event) => {
             setQuery(event.target.value);
             setOpen(true);
@@ -107,26 +115,29 @@ export function WorkflowSectionSearch({ onNavigate }: WorkflowSectionSearchProps
           grouped.length > 0 ? (
             <div
               role="group"
-              aria-label="Section search results"
-              className="absolute right-0 z-40 mt-2 max-h-96 w-80 overflow-y-auto rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] p-2 shadow-lg"
+              aria-label={strings.resultsAria}
+              className="absolute end-0 z-40 mt-2 max-h-96 w-80 overflow-y-auto rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] p-2 shadow-lg"
             >
               {grouped.map((group) => (
                 <div key={group.workflowId} className="mt-2 first:mt-0">
                   <p className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--color-muted-foreground)]">
-                    {group.workflowLabel}
+                    {t.workspaces[group.workflowId].label}
                   </p>
                   {group.rootHit ? (
                     <button
                       type="button"
-                      aria-label={`go to ${group.workflowLabel}`}
+                      aria-label={fmt(
+                        strings.openWorkflowAria,
+                        t.workspaces[group.workflowId].label,
+                      )}
                       onClick={() => chooseHit(group.workflowId, null)}
-                      className="block w-full rounded-md px-2 py-1.5 text-left transition-colors hover:bg-[var(--color-muted)]"
+                      className="block w-full rounded-md px-2 py-1.5 text-start transition-colors hover:bg-[var(--color-muted)]"
                     >
                       <span className="block text-xs font-medium text-[var(--color-foreground)]">
                         {group.rootHit.sectionTitle}
                       </span>
                       <span className="block text-[11px] text-[var(--color-muted-foreground)]">
-                        the whole workflow
+                        {strings.wholeWorkflow}
                       </span>
                     </button>
                   ) : null}
@@ -134,15 +145,19 @@ export function WorkflowSectionSearch({ onNavigate }: WorkflowSectionSearchProps
                     <button
                       key={hit.stageId}
                       type="button"
-                      aria-label={`go to ${group.workflowLabel} — ${hit.sectionTitle}`}
+                      aria-label={fmt2(
+                        strings.openSectionAria,
+                        t.workspaces[group.workflowId].label,
+                        hit.sectionTitle,
+                      )}
                       onClick={() => chooseHit(group.workflowId, hit.stageId)}
-                      className="block w-full rounded-md px-2 py-1.5 text-left transition-colors hover:bg-[var(--color-muted)]"
+                      className="block w-full rounded-md px-2 py-1.5 text-start transition-colors hover:bg-[var(--color-muted)]"
                     >
                       <span className="block text-xs font-medium text-[var(--color-foreground)]">
                         {hit.sectionTitle}
                       </span>
                       <span className="block text-[11px] text-[var(--color-muted-foreground)]">
-                        stage subsection
+                        {strings.stageSubsection}
                       </span>
                     </button>
                   ))}
@@ -152,17 +167,15 @@ export function WorkflowSectionSearch({ onNavigate }: WorkflowSectionSearchProps
           ) : (
             <p
               role="status"
-              aria-label="no search results"
-              className="absolute right-0 z-40 mt-2 w-80 rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] p-3 text-xs leading-relaxed text-[var(--color-muted-foreground)] shadow-lg"
+              aria-label={strings.noResultsAria}
+              className="absolute end-0 z-40 mt-2 w-80 rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] p-3 text-xs leading-relaxed text-[var(--color-muted-foreground)] shadow-lg"
             >
-              No section matches “{trimmed}” — try a workflow name, a stage
-              label, or a schema keyword.
+              {fmt(strings.noResults, trimmed)}
             </p>
           )
         ) : (
-          <p className="absolute right-0 z-40 mt-2 w-80 rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] p-3 text-xs leading-relaxed text-[var(--color-muted-foreground)] shadow-lg">
-            Search {totalSections} sections across the ten workflows — names,
-            summaries, stage labels, and schema keywords.
+          <p className="absolute end-0 z-40 mt-2 w-80 rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] p-3 text-xs leading-relaxed text-[var(--color-muted-foreground)] shadow-lg">
+            {fmt(strings.censusHint, String(totalSections))}
           </p>
         )
       ) : null}

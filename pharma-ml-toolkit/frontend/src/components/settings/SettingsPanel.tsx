@@ -21,7 +21,7 @@ import { Button } from "@/components/ui/button";
 import { useSettings } from "@/hooks/useSettings";
 import { fmt, useTranslation } from "@/services/i18n";
 import { APP_VERSION } from "@/lib/version";
-import { getSettingsStore } from "@/services/settings/store";
+import { getSettingsStore, SETTINGS_VALIDATION_RANGES } from "@/services/settings/store";
 import { getLastStartupInfo } from "@/services/api/startup";
 import { systemApi, type PresetsView } from "@/services/system/client";
 
@@ -102,11 +102,43 @@ function Toggle({
   );
 }
 
+/**
+ * part27 Phase 6 (flight 2 — the cut-off lane, completed) — one
+ * validation error, localized: the store's stable machine code maps
+ * onto the live locale's message; an UNKNOWN code (or a future rule
+ * without a dictionary entry yet) falls back to the English machine
+ * string, so a new validation rule can never render a blank. The
+ * quoted-key codes template the key out of the English string; the
+ * range codes template the store's contract constants.
+ */
+export function localizeSettingError(
+  code: string,
+  english: string,
+  messages: Readonly<Record<string, string>>,
+  ranges: Readonly<Record<"parallelism" | "intervalMs", string>>,
+): string {
+  const template = messages[code];
+  if (template === undefined) {
+    return english;
+  }
+  if (code === "parallelism-range") {
+    return fmt(template, ranges.parallelism);
+  }
+  if (code === "interval-range") {
+    return fmt(template, ranges.intervalMs);
+  }
+  const quoted = /"([^"]+)"/.exec(english)?.[1];
+  if (quoted !== undefined && template.includes("{0}")) {
+    return fmt(template, quoted);
+  }
+  return template;
+}
+
 export function SettingsPanel() {
   const settings = useSettings();
   const store = getSettingsStore();
   const { t } = useTranslation();
-  const [errors, setErrors] = useState<string[]>([]);
+  const [errors, setErrors] = useState<ReadonlyArray<{ readonly code: string; readonly english: string }>>([]);
   const [parallelismDraft, setParallelismDraft] = useState(() =>
     String(settings.execution.defaultParallelism),
   );
@@ -138,9 +170,16 @@ export function SettingsPanel() {
     };
   }, []);
 
-  const commit = (apply: () => { ok: boolean; errors?: string[] }) => {
+  const commit = (apply: () => { ok: boolean; errors?: string[]; codes?: readonly string[] }) => {
     const verdict = apply();
-    setErrors(verdict.ok ? [] : verdict.errors ?? ["invalid value"]);
+    setErrors(
+      verdict.ok
+        ? []
+        : (verdict.errors ?? ["invalid value"]).map((english, index) => ({
+            code: verdict.codes?.[index] ?? "",
+            english,
+          })),
+    );
   };
 
   const commitNumber = (
@@ -149,7 +188,7 @@ export function SettingsPanel() {
   ) => {
     const parsed = Number(draft);
     if (draft.trim() === "" || !Number.isInteger(parsed)) {
-      setErrors([t.settings.wholeNumber]);
+      setErrors([{ code: "", english: t.settings.wholeNumber }]);
       return;
     }
     apply(parsed);
@@ -356,8 +395,10 @@ export function SettingsPanel() {
 
       {errors.length > 0 ? (
         <div role="alert" className="rounded-md border border-[var(--color-destructive)] bg-[var(--color-muted)] px-3 py-2 text-xs text-[var(--color-foreground)]">
-          {errors.map((error) => (
-            <p key={error}>{error}</p>
+          {errors.map(({ code, english }) => (
+            <p key={`${code}:${english}`}>
+              {localizeSettingError(code, english, t.settingsErrors, SETTINGS_VALIDATION_RANGES)}
+            </p>
           ))}
         </div>
       ) : null}

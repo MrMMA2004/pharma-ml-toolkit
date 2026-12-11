@@ -595,3 +595,23 @@ state.
   pin trued to the flag + the dictionary.  No microservice, no new
   process, no new runtime dependency, no public contract change — the
   incremental monolith stays monolithic.
+* **R478 (the standing part27 three-rounds-in-a-row re-fire, the
+  second round — part27 Phase 6 flight 2)**: the locale lane extends
+  to the shared workflow chrome and the REQ-10 search surface — no
+  architectural change, the flight-1 pattern applied wider: the
+  shell's chrome vocabulary moved from the module-level
+  `STATUS_LABELS` table and inline literals into the `workflowChrome`
+  dictionary branch (the machine state names `todo`/`in-progress`/
+  `done` stay the stable contract; only the rendered labels localize),
+  the search component reads `sectionSearch` and resolves its result
+  group headers through the live locale's workspace labels (the en
+  dictionary stays registry-pinned — the English rendering is
+  byte-identical, provable by the locales suite's registry pin), and
+  the matching index remains untranslated machine data. The i18n core
+  gains `fmt2` (the two-argument positional fill) beside `fmt`. The
+  floating chrome's physical anchors (`left-0`/`right-0`) and reading
+  directions (`text-left`) convert to the logical properties
+  (`start-0`/`end-0`/`text-start`) — the flight-1 RTL rule applied to
+  the two new surfaces. The dependency graph is unchanged (zero new
+  imports beyond the i18n binding; the shell and the search were
+  already leaf consumers of the store-backed locale).

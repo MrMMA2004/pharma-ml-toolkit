@@ -25,7 +25,9 @@
 
 import {
   DEFAULT_SETTINGS,
+  SETTINGS_ERROR_CODES,
   type AppSettings,
+  type SettingsErrorCode,
   type SettingsPatch,
   type ThemeSetting,
 } from "@/services/settings/types";
@@ -39,12 +41,33 @@ import {
 export { DEFAULT_SETTINGS };
 export type { AppSettings, SettingsPatch };
 
+/**
+ * The compile-time guard: every code the validator pushes must be in
+ * the public vocabulary (a typo'd code fails the build, not the
+ * panel).
+ */
+const _codeCoverage: readonly SettingsErrorCode[] = SETTINGS_ERROR_CODES;
+void _codeCoverage;
+
 /** The one localStorage key (schema-versioned). */
 export const SETTINGS_STORAGE_KEY = "pharmaml.studio.settings.v1";
 
 export type ValidationVerdict =
   | { readonly ok: true; readonly value: AppSettings }
-  | { readonly ok: false; readonly errors: string[] };
+  | {
+      readonly ok: false;
+      /** The English machine contract (the twins pin these phrases). */
+      readonly errors: string[];
+      /**
+       * part27 Phase 6 flight 2 — the stable machine code per error,
+       * parallel to `errors` by index. The panel maps a code onto the
+       * live locale's message; an unknown code falls back to the
+       * English string, so a NEW validation rule can never render a
+       * blank. Codes are part of the public contract now: renaming
+       * one is a breaking change to the panel's dictionary.
+       */
+      readonly codes: readonly string[];
+    };
 
 const THEMES: readonly ThemeSetting[] = ["light", "dark", "system"];
 const DENSITIES: readonly string[] = ["comfortable", "compact"];
@@ -64,6 +87,17 @@ const PARALLELISM_MAX = 64;
 const INTERVAL_MIN_MS = 250;
 const INTERVAL_MAX_MS = 60_000;
 
+/**
+ * part27 Phase 6 (flight 2 — the cut-off lane, completed) — the two
+ * dynamic validation ranges as contract constants: the panel's
+ * localized range messages template them in (never re-hard-coded in
+ * the dictionaries — one source per number).
+ */
+export const SETTINGS_VALIDATION_RANGES = {
+  parallelism: `${PARALLELISM_MIN}..${PARALLELISM_MAX}`,
+  intervalMs: `${INTERVAL_MIN_MS}..${INTERVAL_MAX_MS}`,
+} as const;
+
 const isPlainObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
@@ -77,31 +111,36 @@ const isInteger = (value: unknown): value is number =>
  */
 export function validateSettings(candidate: unknown): ValidationVerdict {
   const errors: string[] = [];
+  const codes: SettingsErrorCode[] = [];
+  const push = (code: SettingsErrorCode, message: string): void => {
+    codes.push(code);
+    errors.push(message);
+  };
   if (!isPlainObject(candidate)) {
-    return { ok: false, errors: ["settings must be an object"] };
+    return { ok: false, errors: ["settings must be an object"], codes: ["root-object"] };
   }
   for (const key of Object.keys(candidate)) {
     if (!(TOP_LEVEL_KEYS as readonly string[]).includes(key)) {
-      errors.push(`unknown setting "${key}" (rejected — no unsafe values)`);
+      push("unknown-key", `unknown setting "${key}" (rejected — no unsafe values)`);
     }
   }
   if (candidate["schemaVersion"] !== 1) {
-    errors.push("schemaVersion must be 1");
+    push("schema-version", "schemaVersion must be 1");
   }
   const language = candidate["language"];
   if (
     typeof language !== "string" ||
     !SUPPORTED_LOCALES.includes(language as Locale)
   ) {
-    errors.push('language must be one of "en" | "fa"');
+    push("language-enum", 'language must be one of "en" | "fa"');
   }
   const theme = candidate["theme"];
   if (typeof theme !== "string" || !THEMES.includes(theme as ThemeSetting)) {
-    errors.push('theme must be one of "light" | "dark" | "system"');
+    push("theme-enum", 'theme must be one of "light" | "dark" | "system"');
   }
   const density = candidate["density"];
   if (typeof density !== "string" || !DENSITIES.includes(density)) {
-    errors.push('density must be "comfortable" | "compact"');
+    push("density-enum", 'density must be "comfortable" | "compact"');
   }
   const group = (
     name: string,
@@ -110,28 +149,28 @@ export function validateSettings(candidate: unknown): ValidationVerdict {
   ): void => {
     const raw = candidate[name];
     if (!isPlainObject(raw)) {
-      errors.push(`${name} must be an object`);
+      push("group-object", `${name} must be an object`);
       return;
     }
     for (const key of Object.keys(raw)) {
       if (!keys.includes(key)) {
-        errors.push(`unknown setting "${name}.${key}"`);
+        push("unknown-group-key", `unknown setting "${name}.${key}"`);
       }
     }
     check(raw);
   };
   group("charts", ["colorblindSafe", "defaultExportFormat"], (charts) => {
     if (typeof charts["colorblindSafe"] !== "boolean") {
-      errors.push("charts.colorblindSafe must be a boolean");
+      push("charts-colorblindSafe-type", "charts.colorblindSafe must be a boolean");
     }
     const format = charts["defaultExportFormat"];
     if (typeof format !== "string" || !EXPORT_FORMATS.includes(format)) {
-      errors.push('charts.defaultExportFormat must be "png" | "svg"');
+      push("charts-format-enum", 'charts.defaultExportFormat must be "png" | "svg"');
     }
   });
   group("notifications", ["jobCompletionToasts"], (notifications) => {
     if (typeof notifications["jobCompletionToasts"] !== "boolean") {
-      errors.push("notifications.jobCompletionToasts must be a boolean");
+      push("notifications-toasts-type", "notifications.jobCompletionToasts must be a boolean");
     }
   });
   group("execution", ["defaultParallelism"], (execution) => {
@@ -141,7 +180,8 @@ export function validateSettings(candidate: unknown): ValidationVerdict {
       parallelism < PARALLELISM_MIN ||
       parallelism > PARALLELISM_MAX
     ) {
-      errors.push(
+      push(
+        "parallelism-range",
         `execution.defaultParallelism must be an integer in ${PARALLELISM_MIN}..${PARALLELISM_MAX}`,
       );
     }
@@ -153,16 +193,17 @@ export function validateSettings(candidate: unknown): ValidationVerdict {
       interval < INTERVAL_MIN_MS ||
       interval > INTERVAL_MAX_MS
     ) {
-      errors.push(
+      push(
+        "interval-range",
         `resourceMonitor.updateIntervalMs must be an integer in ${INTERVAL_MIN_MS}..${INTERVAL_MAX_MS}`,
       );
     }
     if (typeof monitor["visible"] !== "boolean") {
-      errors.push("resourceMonitor.visible must be a boolean");
+      push("monitor-visible-type", "resourceMonitor.visible must be a boolean");
     }
   });
   if (errors.length > 0) {
-    return { ok: false, errors };
+    return { ok: false, errors, codes };
   }
   return {
     ok: true,
