@@ -10,6 +10,7 @@ import pytest
 from pharmaml.exceptions import DataValidationError
 from pharmaml.utils.io import (
     ensure_directory,
+    is_safe_name,
     path_within,
     read_table,
     safe_filename,
@@ -737,3 +738,36 @@ class TestReadIndexedTableWithProgress:
         )
         assert_frame_equal(frame, pd.read_csv(path, index_col="cl"))
         assert frame["v"].dtype == np.float64
+
+
+class TestIsSafeName:
+    """(r478) the one filename-safe identifier rule the API DTOs use."""
+
+    @pytest.mark.parametrize(
+        "name",
+        ["ligand-01.pdbqt", "campaign-abc123", "a.b_c-d", "A" * 64],
+    )
+    def test_plain_filenames_pass(self, name: str) -> None:
+        assert is_safe_name(name) is True
+
+    @pytest.mark.parametrize(
+        "name",
+        [
+            "../escape",
+            "..",
+            "a/b",
+            "a\\b",
+            "C:evil.pdb",
+            " leading",
+            "trailing ",
+            "a.b:stream",
+            "",
+            "A" * 65,
+            "CON",
+            "con.pdbqt",
+            "NUL",
+            "LPT1",
+        ],
+    )
+    def test_path_parts_and_device_names_are_refused(self, name: str) -> None:
+        assert is_safe_name(name) is False

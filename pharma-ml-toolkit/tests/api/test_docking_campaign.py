@@ -277,6 +277,14 @@ def test_the_honest_refusal_lanes(tmp_path: Path):
         )
         assert r.status_code == 422
 
+        # a Windows device name is a 422 too: the DTO rule, not the
+        # route, refuses it (one rule for every name that becomes a file)
+        r = _submit(
+            client,
+            ligands=[{"name": "CON", "text": "ROOT\nENDROOT\n"}],
+        )
+        assert r.status_code == 422
+
         # duplicate ligand names are a 422 (the stems would collide)
         r = _submit(
             client,

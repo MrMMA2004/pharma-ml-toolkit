@@ -159,6 +159,8 @@ __all__ = [
     "read_indexed_table_with_progress",
     "read_table",
     "read_table_with_progress",
+    "SAFE_NAME_PATTERN",
+    "is_safe_name",
     "path_within",
     "safe_filename",
     "safe_path_component",
@@ -763,3 +765,37 @@ def path_within(base: str | Path, *parts: str) -> Path:
     if not path.is_relative_to(root):
         raise DataValidationError(f"path escapes {root}: {parts!r}")
     return path
+
+
+#: the filename-safe identifier rule: one leading letter or digit, then
+#: letters, digits, dots, underscores or dashes, 64 characters at most.
+#: Separators, drive prefixes, NTFS stream colons and spaces cannot pass.
+SAFE_NAME_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+
+_SAFE_NAME_RE = re.compile(SAFE_NAME_PATTERN)
+
+
+def is_safe_name(name: str) -> bool:
+    """Say whether ``name`` can become a filename with no path part.
+
+    One rule for every request value that names a file, so a new route
+    cannot forget the guard.  Unlike :func:`safe_path_component`, this
+    function refuses a bad name instead of repairing it, and it also
+    refuses Windows device names (``CON``, ``NUL``, ``COM1`` …), which
+    the sanitising path would rename to a different file.
+
+    Returns:
+        ``True`` when the name matches :data:`SAFE_NAME_PATTERN` and is
+        not a reserved device name.
+
+    Examples:
+        >>> is_safe_name("ligand-01.pdbqt")
+        True
+        >>> is_safe_name("../../etc")
+        False
+        >>> is_safe_name("con")
+        False
+    """
+    if not _SAFE_NAME_RE.match(str(name)):
+        return False
+    return str(name).split(".", 1)[0].upper() not in _RESERVED_WINDOWS
