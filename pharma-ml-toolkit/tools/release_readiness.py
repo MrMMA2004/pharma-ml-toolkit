@@ -168,6 +168,13 @@ def count_suites() -> dict[str, int]:
                 else:
                     name = str(file_path)
                 counts[name] = counts.get(name, 0) + 1
+            # A module-level skip (pytest.importorskip at the top of a file)
+            # collects zero node ids, so that file never entered `counts` and
+            # the inventory pin in tests/test_phase6_readiness.py reported it
+            # as missing. Record every collected file, zero included.
+            for path in paths[i:i + half]:
+                rel = str(Path(path).relative_to(TK))
+                counts.setdefault(rel, 0)
     return counts
 
 
