@@ -2875,3 +2875,31 @@ own terms. The release ships at the round's terminal.
 - Honest limits: the queue's remainder — **NONE over the 2,000-line
   threshold**; the large-file queue closes with this round; Phases
   6-17; signing BLOCKED; F-356-02 OPEN; Figma BLOCKED.
+
+## The R475 addendum — the queue-closure verification pass, the third round of the standing three
+
+- **THE LARGE-FILE QUEUE CLOSES — the round is the independent verification
+  pass** (the r305 precedent): every r473/r474 claim re-verified against the
+  live terminal tree, zero new defects found.  The ELEVEN split families
+  (r465-r474) re-probed live: the hubs' `__all__` surfaces resolve from the
+  hub alone (catalog 20 / ml_plots 42 / cli_commands 62 / features 30 /
+  tuner 20 / xai 45 / explain 15 / molgraph 24 / rsm 24 / genetic 2 names +
+  the no-`__all__` cli lane), the r474 five-region and r473 three-region
+  verbatim proofs re-read from their evidence files, the family-import
+  direction re-checked (no cycles — the fresh measurement agrees).
+- The measurement re-committed fresh at the terminal: **391 modules /
+  1,113 edges / 0 cycles / 0 forbidden / duplicate groups 0**; the
+  largest-files head is **drugresponse.py 1,994 — under the 2,000
+  threshold** (the only over-threshold file is `ml/catalog_data.py` 8,513,
+  the R441 data-table stance) — **the queue is CLOSED**.
+- The gates re-run whole at the terminal: the hygiene pair **499 green** +
+  the split-family doctests (the genetic trio 3 + the rsm trio 0 — parity
+  held) + ruff src+tests clean + `bun run lint` rc=0 from the escape home +
+  vitest 170/1,207 green + the collection 10,179 / 0 errors + the census
+  walk == the escape-home walk == the live `/api/toolkit/tree` paint
+  (the pins trued measurement-last at the terminal) + the six homes
+  byte-identical re-verified at the round's ship.
+- Honest limits: **the split queue is EMPTY — no next split is queued**;
+  the maintenance-era rounds continue with the standing gates, the
+  absorption ritual and the verification passes; Phases 6-17; signing
+  BLOCKED; F-356-02 OPEN; Figma BLOCKED.

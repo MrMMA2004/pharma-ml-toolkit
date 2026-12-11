@@ -21823,3 +21823,17 @@ The counter moves 268 -> **269** at this close.
 **NOT DONE / HONEST LEDGER** — the queue's remainder: **NONE over the 2,000-line threshold — the large-file queue empties with this round** (the formal closure verification rides the third round); Phases 6-17; signing BLOCKED; F-356-02 OPEN; Figma BLOCKED.
 
 The counter moves 269 -> **270** at this close.
+
+## r475 — the queue-closure verification pass, the third of three
+
+**R475 — the 271st recorded run** (the standing "Continue MASTER_PROMPT part27 (three rounds in a row) / Answer in English / Push" directive, trace `1a265a2054ab7661`, the third round — the r305/r464 verification precedent: the round is the independent verification pass at the terminal, the queue-closure round).
+
+**THE LARGE-FILE QUEUE CLOSES — verified, not merely claimed**: the ELEVEN head-splits r465-r474 (catalog 9,121 → 636 + catalog_data 8,513 the data-table stance; ml_plots 4,532; cli 4,101; the cli_commands family r467; features 2,616; tuner 2,542; xai 2,491; explain 2,285; molgraph 2,180; rsm 2,037; genetic 2,020) all landed with sha-asserted verbatim regions, unchanged `__all__`-pinned surfaces and one-directional family imports; the fresh largest-files head is `ml/drugresponse.py` 1,994 — UNDER the 2,000 threshold (the only over-threshold file is `ml/catalog_data.py` 8,513, the R441 data-table stance, not coupling); the duplicate route-helper names closed at R466 (zero groups in the committed measurement since).  **NO next split is queued — the maintenance-era rounds continue with the standing gates, the absorption ritual and the verification passes.**
+
+**The independent verification pass, zero new defects**: the ELEVEN hubs' public surfaces re-probed LIVE (scratch/verify_surfaces_r475.py — catalog 20 / ml_plots 42 / cli_commands 62 / features 30 / tuner 20 / xai 45 / explain 15 / molgraph 24 / rsm 24 / genetic 2 names + the no-`__all__` cli lane, every name resolving from the hub alone); the r474 five-region and r473 three-region verbatim proofs re-read from their evidence files; the r474 surface re-checks re-run (the quartet re-export, the no-reverse import direction, the hub seam — all OK); the hygiene pair **499 green** re-run whole at the terminal + the split-family doctests (the genetic trio 3 green + the rsm trio's parity held) + ruff src+tests clean + `bun run lint` rc=0 + **vitest 170/1,207 green** + the collection **10,179 / 0 errors** + the measurement re-committed fresh **391 modules / 1,113 edges / 0 cycles / 0 forbidden / duplicate groups 0**; the census **2,362 files / 712,175 lines — walk == the escape-home walk == the live `/api/toolkit/tree` paint, three-way CONVERGED at the terminal** (the strict walk 712,185 − the `.hypothesis` state 10; the pins re-trued measurement-last, the paint == pins proven at `?fresh=1`); the round's own catch recorded honestly: the hygiene-pair evidence file landed inside the toolkit tree by a cwd slip (caught by the census file-count, moved to the evidence home before any pin moved).
+
+**THE SHIP (the same-version re-ship, v1.2.296 stands)**: rebuilt at the queue-closure terminal — **bc6a6619b2ce309b / 32,271,331 B / 1,910 entries** — the six homes byte-identical + `testzip` ×6 + zero contaminants, the closure carriers (the ADR entry + the R475 addendum) ride the archive.
+
+**NOT DONE / HONEST LEDGER** — the split queue: **EMPTY, CLOSED** (no next split queued); Phases 6-17; signing BLOCKED; F-356-02 OPEN; Figma BLOCKED.
+
+The counter moves 270 -> **271** at this close.

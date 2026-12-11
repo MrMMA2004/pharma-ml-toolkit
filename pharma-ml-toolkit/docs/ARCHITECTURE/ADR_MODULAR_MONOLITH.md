@@ -498,3 +498,32 @@ state.
   data-table stance: size is content, not coupling). No microservice, no
   new process, no new dependency, no public contract change — the
   incremental monolith stays monolithic.
+
+* **R475 (the standing part27 three-rounds-in-a-row re-fire, the third
+  round)**: THE LARGE-FILE QUEUE **CLOSES — verified, not merely
+  claimed**.  The queue the ADR recorded at R464 ("the large-file queue
+  + the duplicate route-helper names") is EMPTY at the terminal tree:
+  ELEVEN head-splits landed r465-r474 (`ml/catalog.py` 9,121 → 636 +
+  `ml/catalog_data.py` 8,513 the data-table stance; `viz/ml_plots.py`
+  4,532; `cli.py` 4,101; the `cli_commands` family r467;
+  `chem/features.py` 2,616; `ml/tuner.py` 2,542; `ml/xai.py` 2,491;
+  `ml/explain.py` 2,285; `chem/molgraph.py` 2,180; `ml/rsm.py` 2,037;
+  `generative/genetic.py` 2,020 — every split with sha-asserted
+  verbatim regions, an unchanged `__all__`-pinned surface, and the
+  one-directional family imports, no cycles).  The independent
+  verification pass at the terminal: the ELEVEN hubs' public surfaces
+  re-probed live (20/42/62/30/20/45/15/24/24/2 names + the no-`__all__`
+  cli lane — every name resolves from the hub alone); the fresh
+  largest-files table's head is `ml/drugresponse.py` 1,994 — UNDER the
+  2,000 threshold (the only over-threshold file is
+  `ml/catalog_data.py` 8,513, the R441 data-table stance, not
+  coupling); the measurement 391 modules / 1,113 edges / 0 cycles /
+  0 forbidden / duplicate groups 0 re-committed fresh; the hygiene
+  pair 499 re-run green; ruff clean; the split-family doctests green;
+  the census walk == the escape-home walk == the live paint (the
+  numbers ride the round's pins, measurement-last).  The duplicate
+  route-helper names closed at R466 (the committed measurement carries
+  zero groups since).  No microservice, no new process, no new
+  dependency, no public contract change — the incremental monolith
+  stays monolithic, now with no file over the 2,000-line threshold
+  except the declared data table.
