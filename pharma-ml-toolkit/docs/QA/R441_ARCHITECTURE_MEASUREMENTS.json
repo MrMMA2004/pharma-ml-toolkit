@@ -1,8 +1,8 @@
 {
   "tool": "tools/architecture_metrics.py",
-  "measured_files": 380,
-  "internal_modules": 380,
-  "internal_edges": 1085,
+  "measured_files": 382,
+  "internal_modules": 382,
+  "internal_edges": 1089,
   "cycles": [],
   "cycle_count": 0,
   "lazy_import_edges": [
@@ -431,6 +431,18 @@
       "to": "pharmaml.chem.sa_scoring"
     },
     {
+      "from": "pharmaml.ml._tuner_engine",
+      "to": "pharmaml.ml.hierarchical"
+    },
+    {
+      "from": "pharmaml.ml._tuner_engine",
+      "to": "pharmaml.ml.models"
+    },
+    {
+      "from": "pharmaml.ml._tuner_engine",
+      "to": "pharmaml.ml.neural"
+    },
+    {
       "from": "pharmaml.ml.active_learning",
       "to": "pharmaml.ml.applicability"
     },
@@ -581,18 +593,6 @@
     {
       "from": "pharmaml.ml.training_provenance",
       "to": "pharmaml.ml.training"
-    },
-    {
-      "from": "pharmaml.ml.tuner",
-      "to": "pharmaml.ml.hierarchical"
-    },
-    {
-      "from": "pharmaml.ml.tuner",
-      "to": "pharmaml.ml.models"
-    },
-    {
-      "from": "pharmaml.ml.tuner",
-      "to": "pharmaml.ml.neural"
     },
     {
       "from": "pharmaml.ml.uncertainty_workbench",
@@ -817,10 +817,6 @@
       "lines": 8513
     },
     {
-      "file": "pharmaml/ml/tuner.py",
-      "lines": 2542
-    },
-    {
       "file": "pharmaml/ml/xai.py",
       "lines": 2491
     },
@@ -891,6 +887,10 @@
     {
       "file": "pharmaml/api/routes/md.py",
       "lines": 1519
+    },
+    {
+      "file": "pharmaml/ml/_tuner_engine.py",
+      "lines": 1504
     }
   ],
   "route_complexity": [
@@ -1115,8 +1115,8 @@
       "domain": 62
     },
     "domain": {
-      "domain": 307,
-      "cross-cutting": 381
+      "domain": 310,
+      "cross-cutting": 382
     },
     "runtime": {
       "runtime": 5,

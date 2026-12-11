@@ -2616,3 +2616,41 @@ own terms. The release ships at the round's terminal.
   lines / 2,350 files**; the terminal re-ship **ce003128 / 32,241,772 B
   / 1,898 entries** six homes byte-identical + testzip x6 + zero
   contaminants (superseding the pre-merge ee1bd239).
+
+### R469 addendum (the part27 queue-head split, absorb-then-delete edition; v1.2.296 re-shipped same-version)
+
+- The owner's absorb-then-delete instruction executed: the remote's
+  `docs/readme-stale-facts` branch (two CI commits — the doctest lane
+  split, the frontend-types/benchmark gates, the benchmark tooling +
+  baseline JSON, the 3x tolerance relaxation with warm-up +
+  median-of-repeats, the duplicate-doctest drop) ABSORBED BY REAL MERGE
+  `5fb82dba` (surfaces verified green: the stress-performance suite
+  10/10, benchmark_core imports, the collection 10,179 unchanged) and
+  the branch DELETED from the remote; the local salvage-r468 graft
+  verified zero-deliberate-unique-content and deleted — only `main`
+  remains, local and remote.
+- The queue's head split: `ml/tuner.py` 2,542 -> the 170-line hub
+  (`__all__` 20 names unchanged, every caller resolving identically —
+  the 17-name `ml/__init__` seam, the CLI's builder import, the viz
+  surface, the test census incl. the five privately-imported names) +
+  `_tuner_engine.py` 1,505 + `_tuner_search.py` 961; five
+  sha-asserted verbatim regions substring-proven; doctest parity
+  118 = 118.
+- The measurement fresh: **382 modules / 1,089 edges / 0 cycles /
+  0 forbidden / duplicate groups 0** (tuner leaves the largest-files
+  table; the queue's new head is xai.py 2,491); the census **2,353
+  files / 711,203 lines — walk == fresh live paint converged**; the
+  collection **10,179 / 0 errors unchanged**.
+- The gates: the tuner battery (test_tuner 118 + the hpo trio 142 +
+  the consumers) green, the module doctests 17 green, the hygiene pair
+  green, the ten-chunk letter gate rc=0 (d-e's first flight caught the
+  r468 bold-ledger gap — the documentation-consistency guard went red
+  only after the r468 counter moved and the d-e leg was never re-run
+  post-carriers; cured openly at this close; w-z superseded by the
+  escape-home re-run whole rc=0 — the sweeper reaped the repo-root
+  node_modules again; api leg detached-green; evidence
+  scratch/p27_r469_gate_*.txt); ruff src+tests clean; `bun run lint`
+  rc=0 + vitest 170/1,207 from the escape home; the live API census
+  painting exactly the trued pins (2,353 / 711,203).
+- Honest limits: the queue's remainder (xai 2,491 next); Phases
+  6-17; signing BLOCKED; F-356-02 OPEN; Figma BLOCKED.

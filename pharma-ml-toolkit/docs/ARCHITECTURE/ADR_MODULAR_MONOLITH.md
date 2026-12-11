@@ -323,3 +323,33 @@ state.
   the largest-files table — the queue's new head is ml/tuner.py
   2,542). No microservice, no new process, no new dependency, no
   public contract change — the incremental monolith stays monolithic.
+
+* **R469 (the standing part27 directive re-fire, absorb-then-delete
+  edition)**: the remote's `docs/readme-stale-facts` branch ABSORBED BY
+  REAL MERGE (its two CI commits -- the doctest lane split, the
+  frontend-types/benchmark gates, the benchmark tooling+baseline, the
+  3x tolerance relaxation; surfaces verified green) and the branch
+  DELETED from the remote; the local salvage-r468 graft branch verified
+  (zero deliberate unique content -- only checkpoint-era zombie residue
+  the real history deliberately swept) and deleted: only `main`
+  remains. THE QUEUE'S HEAD SPLIT — `ml/tuner.py` 2,542 -> the
+  170-line hub (the module docstring with its examples, `__all__` 20
+  names unchanged, every caller resolving identically) +
+  `ml/_tuner_engine.py` 1,505 (specs/results/pruners/trial
+  machinery/RandomSearch + HyperModel + the ready-made build_*
+  hypermodels + the registry — the builders ride the ENGINE because
+  `resource_bounds`' doctest example references `build_ann_regressor`
+  bare in the module namespace, the verbatim-preserving cure found by
+  the first doctest run) + `ml/_tuner_search.py` 961 (the TPE Parzen
+  math + TPESearch + Hyperband + HyperparameterImportance verbatim);
+  the search half imports THIRTEEN engine names (the one-directional
+  seam, the engine never imports the family; ruff's F821 caught the
+  `_LOG` export my region-intersect dropped); five sha-asserted
+  verbatim regions substring-proven
+  (scratch/p27_r469_split_evidence.txt); doctest parity 118 = 118
+  lines.
+  The measurement re-committed fresh: 382 modules / 1,089 edges /
+  0 cycles / 0 forbidden / duplicate groups 0 (tuner.py LEAVES the
+  largest-files table — the queue's new head is ml/xai.py 2,491). No
+  microservice, no new process, no new dependency, no public contract
+  change — the incremental monolith stays monolithic.
