@@ -549,3 +549,49 @@ state.
   `/api/toolkit/tree?fresh=1` paint == the pins CONVERGED.  No
   microservice, no new process, no new runtime dependency, no public
   contract change — the incremental monolith stays monolithic.
+
+* **R477 (the standing part27 three-rounds-in-a-row re-fire, the first
+  round — part27 Phase 6 flight 1, REQ-11: the Persian locale
+  foundation)**: the locale lane rides the EXISTING settings store —
+  no new runtime dependency, no react-i18next, no fetched translations
+  (offline-first): `language: Locale` is a first-class validated
+  setting (`"en" | "fa"`, English the shipped default, persisted in the
+  same schema-versioned localStorage blob), and the document-level
+  protocol (`documentElement.lang` = `fa-IR` / `documentElement.dir` =
+  `rtl` under Persian) is written by the store's OWN `applyToDocument`
+  pass — the same protocol that applies the theme class, the density
+  attribute and the CVD palette class, one place.  The additive-field
+  hydration: blobs persisted BEFORE the field existed merge over the
+  shipped defaults first (validate-on-read unchanged in spirit — the
+  user's theme/density/toasts survive the upgrade, the locale defaults
+  English; unknown keys and bad values still degrade whole).  The
+  dictionaries are typed at compile time: `fa: Dictionary` (the
+  widened shape of the English source of truth) — a missing key, an
+  extra key or a non-string leaf fails the build, and the runtime
+  parity suite re-proves it (identical key-path sets both directions,
+  no empty strings, the English dictionary pinned to the WORKSPACES
+  registry so the English rendering stays byte-identical to the
+  pre-lane literals).  Canonical scientific tokens keep their exact
+  Latin spelling inside the Persian prose (PK/PD, AMR, AST/MIC,
+  MDR/XDR/PDR, GNN/MPNN, D-MPNN, SELFIES, n_jobs) — the mixed-script
+  rule; machine-readable values are never translated.  The shell
+  chrome converts to LOGICAL CSS properties (BackToTop `left-4` ->
+  `start-4`, the toast lane `right-4` -> `end-4`, the settings
+  popover `right-0` -> `end-0`, the diagnostics row `text-right` ->
+  `text-end`) so RTL MIRRORS instead of clipping.  The translated
+  surface this flight: the nav (ten labels + the shell
+  title/summary/description), the full settings panel (every section,
+  legend, option, hint and the whole-number error — the presets
+  failure became a FLAG so the locale can never freeze the message),
+  BackToTop and the settings entry's accessible names.  The
+  Python-side drift guards: the new 12-member `test_frontend_i18n.py`
+  twin (the service quartet, the no-new-dependency rule, the schema
+  field + validation pins, the DOM protocol pins, the dictionary
+  registry parity, the logical-property pins, the vitest pair's
+  existence) + the `test_frontend_settings.py` carrier truing (the
+  §10 inventory gains `language`, the validate-on-read pin rides the
+  hydrate migration, the entry/panel pins ride the wiring + the
+  dictionary literals) + the `test_frontend_presets.py` unreachable
+  pin trued to the flag + the dictionary.  No microservice, no new
+  process, no new runtime dependency, no public contract change — the
+  incremental monolith stays monolithic.

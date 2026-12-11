@@ -2938,3 +2938,58 @@ own terms. The release ships at the round's terminal.
 - Honest limits: the split queue stays **EMPTY, CLOSED** (the queue's
   head `drugresponse.py` 1,994 rides under the threshold); Phases
   6-17; signing BLOCKED; F-356-02 OPEN; Figma BLOCKED.
+
+## The R477 addendum — the part27 Phase-6 flight 1, the Persian locale foundation
+
+- The standing "Continue MASTER_PROMPT part27 (three rounds in a row)"
+  re-fire (the 273rd recorded run): the session opened into the
+  r438-class rollback aftermath (`.git` at the round-186-era snapshot,
+  `origin` unconfigured, the credential home wiped, the offsite +
+  `dist-archive/` + the escape home gone, the venv rdkit-wiped) —
+  recovered per the runbook BEFORE the round's work: the PAT
+  re-established disk-only (API-validated, mode 600, never printed),
+  `origin` re-added with askpass (the token never in a URL), fetch +
+  mixed-reset reconciliation at `fa5ee685` with a clean tracked tree,
+  the stale pre-part25§16 `SKILL.md` restored from origin/main, the
+  rollback-resurrected playground pair + the nested `.github/` + the
+  old zip pairs + the `pg131` evidence twin re-swept, the two wiped
+  zip homes (`dist-archive/` + the offsite) rebuilt byte-identical
+  `2bb6570f`, the venv repaired foreground AT the pins, the escape
+  home rebuilt with a real `bun install`, the dev server re-armed from
+  it (GET / 200), the stale puppeteer/playwright/pip caches purged for
+  the disk headroom the install needed.
+- **The round's substance (part27 Phase 6 flight 1, REQ-11)**: the
+  Persian locale foundation — the i18n service quartet
+  (`types/en/fa/index`) with NO new runtime dependency and no fetched
+  translations; `language` a first-class validated setting (English
+  default, `fa` the explicitly selectable optional locale, persisted
+  and migrated for pre-Phase-6 blobs via the additive-field
+  hydration); the document-level `lang`/`dir` protocol riding the
+  store's own `applyToDocument` pass; the compile-time `Dictionary`
+  shape contract; the logical CSS property conversions so RTL mirrors
+  instead of clipping; the self-named Language section; the translated
+  nav + settings + shell chrome; the canonical scientific tokens kept
+  Latin in the Persian prose.
+- The gates: `vitest` **174 files / 1,229 passed** (+4 files / +22
+  tests — the locale parity suite, the store language lane, the panel
+  runtime-switch suite, the nav locale suite); `tsc --noEmit` rc=0;
+  the Python collection **604 files / 10,191 collected / 0 errors**
+  (+12 = the i18n twin; 366 test files + 238 src doctest files);
+  `ruff src tests` clean (after the rollback's 755-mode EXE002 sweep —
+  84 files de-execed — and one unused-import fix in the new twin);
+  the committed architecture measurement re-verified fresh ==
+  committed: **391 modules / 1,113 edges / 0 cycles / 0 forbidden /
+  duplicate groups 0** (the round touches zero `src/pharmaml` files —
+  a frontend-only round); the ten-chunk letter gate + the detached
+  api leg at the identical collection (the round worklog carries the
+  per-leg ledger).
+- The carrier twins trued to the two-file truth (the panel wiring +
+  the dictionary literals), the census pins re-trued measurement-last
+  at the terminal, the fresh `/api/toolkit/tree?fresh=1` paint == the
+  pins CONVERGED, and the same-version re-ship (the NO-RELEASE rule
+  stands — v1.2.296) over the six homes + the offsite.
+- Honest limits: this flight translates the SHELL + SETTINGS surface
+  only — the ten workflow pages' in-depth coverage, the chart
+  bidirectional containers, the store's validation-error localization
+  and the Persian typography polish ride the phase's later flights;
+  Phases 7-17; signing BLOCKED; F-356-02 OPEN; Figma BLOCKED.

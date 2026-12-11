@@ -86,7 +86,7 @@ export function JobCompletionToasts() {
   return (
     <div
       aria-live="polite"
-      className="pointer-events-none fixed bottom-4 right-4 z-40 flex flex-col gap-2"
+      className="pointer-events-none fixed bottom-4 end-4 z-40 flex flex-col gap-2"
     >
       {toasts.map((toast) => (
         <div

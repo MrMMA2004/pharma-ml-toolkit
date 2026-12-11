@@ -108,8 +108,12 @@ def test_the_panel_maps_the_preset_onto_the_existing_field() -> None:
     ), "the preset stopped mapping onto the existing execution field"
     # the picker renders the engine's labels + the live recommendation
     assert 'data-testid="execution-presets"' in src
-    # the honest unreachable state: the n_jobs field stands alone
-    assert "the presets lane is unreachable" in src
+    # the honest unreachable state: the n_jobs field stands alone —
+    # part27 Phase 6: the sentence renders through the live locale now
+    # (the English literal lives in the i18n dictionary; the flag is
+    # boolean so the locale switch can never freeze the message)
+    assert "presetsFailed" in src
+    assert "t.settings.execution.presetsUnreachable" in src
 
 
 def test_the_vitest_pair_exists() -> None:

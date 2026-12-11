@@ -29,6 +29,12 @@ import {
   type SettingsPatch,
   type ThemeSetting,
 } from "@/services/settings/types";
+import {
+  LOCALE_DIR,
+  LOCALE_LANG,
+  SUPPORTED_LOCALES,
+  type Locale,
+} from "@/services/i18n/types";
 
 export { DEFAULT_SETTINGS };
 export type { AppSettings, SettingsPatch };
@@ -45,6 +51,7 @@ const DENSITIES: readonly string[] = ["comfortable", "compact"];
 const EXPORT_FORMATS: readonly string[] = ["png", "svg"];
 const TOP_LEVEL_KEYS = [
   "schemaVersion",
+  "language",
   "theme",
   "density",
   "charts",
@@ -80,6 +87,13 @@ export function validateSettings(candidate: unknown): ValidationVerdict {
   }
   if (candidate["schemaVersion"] !== 1) {
     errors.push("schemaVersion must be 1");
+  }
+  const language = candidate["language"];
+  if (
+    typeof language !== "string" ||
+    !SUPPORTED_LOCALES.includes(language as Locale)
+  ) {
+    errors.push('language must be one of "en" | "fa"');
   }
   const theme = candidate["theme"];
   if (typeof theme !== "string" || !THEMES.includes(theme as ThemeSetting)) {
@@ -156,6 +170,28 @@ export function validateSettings(candidate: unknown): ValidationVerdict {
   };
 }
 
+/**
+ * part27 Phase 6 (flight 1) — the additive-field hydration: a blob
+ * persisted BEFORE the language field existed hydrates over the
+ * shipped defaults first, so the user's theme/density/toasts survive
+ * the upgrade and only the missing field takes its default (English).
+ * Hydration never rescues anything the validation would reject — an
+ * unknown key or a bad value still degrades the whole blob to the
+ * defaults (the §10 validated-on-read contract is untouched).
+ */
+function hydrate(raw: Record<string, unknown>): Record<string, unknown> {
+  const merged: Record<string, unknown> = { ...DEFAULT_SETTINGS };
+  for (const key of Object.keys(raw)) {
+    const value = raw[key];
+    if (isPlainObject(value) && isPlainObject(merged[key])) {
+      merged[key] = { ...(merged[key] as Record<string, unknown>), ...value };
+    } else {
+      merged[key] = value;
+    }
+  }
+  return merged;
+}
+
 /** Read the persisted settings — validated on read, null on anything invalid. */
 function readPersisted(): AppSettings | null {
   try {
@@ -163,7 +199,11 @@ function readPersisted(): AppSettings | null {
     if (raw === null) {
       return null;
     }
-    const verdict = validateSettings(JSON.parse(raw) as unknown);
+    const parsed = JSON.parse(raw);
+    if (!isPlainObject(parsed)) {
+      return null;
+    }
+    const verdict = validateSettings(hydrate(parsed));
     return verdict.ok ? verdict.value : null;
   } catch {
     // corrupt JSON, storage unavailable, private-mode refusals: the
@@ -243,6 +283,7 @@ export class SettingsStore {
   update(patch: SettingsPatch): ValidationVerdict {
     const merged: AppSettings = {
       ...this.current,
+      ...(patch.language !== undefined ? { language: patch.language } : {}),
       ...(patch.theme !== undefined ? { theme: patch.theme } : {}),
       ...(patch.density !== undefined ? { density: patch.density } : {}),
       charts: { ...this.current.charts, ...(patch.charts ?? {}) },
@@ -273,7 +314,7 @@ export class SettingsStore {
     }
   }
 
-  /** All three DOM applications (theme class, density, CVD palette). */
+  /** All the DOM applications (theme class, density, CVD palette, locale). */
   private applyToDocument(): void {
     this.applyTheme();
     document.documentElement.dataset.density = this.current.density;
@@ -281,6 +322,12 @@ export class SettingsStore {
       "charts-cvd",
       this.current.charts.colorblindSafe,
     );
+    // part27 Phase 6 — the document-level locale protocol: lang and
+    // dir are written HERE (one place), exactly like the theme class
+    // and the density attribute. RTL layout flows from
+    // documentElement.dir through the CSS logical properties.
+    document.documentElement.lang = LOCALE_LANG[this.current.language];
+    document.documentElement.dir = LOCALE_DIR[this.current.language];
   }
 
   private applyTheme(): void {

@@ -19,6 +19,7 @@ import { useEffect, useState, type KeyboardEvent } from "react";
 
 import { Button } from "@/components/ui/button";
 import { useSettings } from "@/hooks/useSettings";
+import { fmt, useTranslation } from "@/services/i18n";
 import { APP_VERSION } from "@/lib/version";
 import { getSettingsStore } from "@/services/settings/store";
 import { getLastStartupInfo } from "@/services/api/startup";
@@ -41,7 +42,10 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-3 py-0.5 text-xs">
       <span className="shrink-0 text-[var(--color-muted-foreground)]">{label}</span>
-      <span className="text-right text-[var(--color-foreground)]">{value}</span>
+      {/* part27 Phase 6 — `text-end` (logical), so the value column
+          aligns to the inline end under RTL too, not to the physical
+          right edge. */}
+      <span className="text-end text-[var(--color-foreground)]">{value}</span>
     </div>
   );
 }
@@ -101,6 +105,7 @@ function Toggle({
 export function SettingsPanel() {
   const settings = useSettings();
   const store = getSettingsStore();
+  const { t } = useTranslation();
   const [errors, setErrors] = useState<string[]>([]);
   const [parallelismDraft, setParallelismDraft] = useState(() =>
     String(settings.execution.defaultParallelism),
@@ -114,8 +119,10 @@ export function SettingsPanel() {
   // table + the live-memory recommendation, fetched once per panel
   // mount (the panel still renders honestly when the backend is
   // unreachable — the picker hides, the n_jobs field stays).
+  // part27 Phase 6 — the failure state is a FLAG, not a frozen string,
+  // so the unreachable-note renders in the live locale.
   const [presetsView, setPresetsView] = useState<PresetsView | null>(null);
-  const [presetsError, setPresetsError] = useState<string | null>(null);
+  const [presetsFailed, setPresetsFailed] = useState(false);
   useEffect(() => {
     let active = true;
     systemApi
@@ -124,7 +131,7 @@ export function SettingsPanel() {
         if (active) setPresetsView(view);
       })
       .catch(() => {
-        if (active) setPresetsError("the presets lane is unreachable");
+        if (active) setPresetsFailed(true);
       });
     return () => {
       active = false;
@@ -142,7 +149,7 @@ export function SettingsPanel() {
   ) => {
     const parsed = Number(draft);
     if (draft.trim() === "" || !Number.isInteger(parsed)) {
-      setErrors(["the value must be a whole number"]);
+      setErrors([t.settings.wholeNumber]);
       return;
     }
     apply(parsed);
@@ -168,25 +175,46 @@ export function SettingsPanel() {
 
   return (
     <div className="flex flex-col gap-3">
-      <Section title="Appearance">
-        <fieldset className="mb-2">
-          <legend className="mb-1 text-xs text-[var(--color-muted-foreground)]">Theme</legend>
+      {/* part27 Phase 6 — the Language section: REQ-11's selectable
+          optional locale, persisted through the same store as every
+          other setting. The two option labels are self-named (each
+          locale name rendered in its own language — the universal
+          locale-picker convention), so switching the locale never
+          hides the other option's name. */}
+      <Section title={t.settings.language.title}>
+        <fieldset>
+          <legend className="mb-1 text-xs text-[var(--color-muted-foreground)]">
+            {t.settings.language.legend}
+          </legend>
           <div className="flex flex-wrap gap-1.5">
-            <Radio name="settings-theme" value="light" label="Light" checked={settings.theme === "light"} onChange={() => { void store.update({ theme: "light" }); }} />
-            <Radio name="settings-theme" value="dark" label="Dark" checked={settings.theme === "dark"} onChange={() => { void store.update({ theme: "dark" }); }} />
-            <Radio name="settings-theme" value="system" label="System" checked={settings.theme === "system"} onChange={() => { void store.update({ theme: "system" }); }} />
+            <Radio name="settings-language" value="en" label={t.settings.language.english} checked={settings.language === "en"} onChange={() => { void store.update({ language: "en" }); }} />
+            <Radio name="settings-language" value="fa" label={t.settings.language.persian} checked={settings.language === "fa"} onChange={() => { void store.update({ language: "fa" }); }} />
+          </div>
+          <p className="mt-0.5 text-[11px] leading-snug text-[var(--color-muted-foreground)]">
+            {t.settings.language.note}
+          </p>
+        </fieldset>
+      </Section>
+
+      <Section title={t.settings.appearance.title}>
+        <fieldset className="mb-2">
+          <legend className="mb-1 text-xs text-[var(--color-muted-foreground)]">{t.settings.appearance.theme}</legend>
+          <div className="flex flex-wrap gap-1.5">
+            <Radio name="settings-theme" value="light" label={t.settings.appearance.light} checked={settings.theme === "light"} onChange={() => { void store.update({ theme: "light" }); }} />
+            <Radio name="settings-theme" value="dark" label={t.settings.appearance.dark} checked={settings.theme === "dark"} onChange={() => { void store.update({ theme: "dark" }); }} />
+            <Radio name="settings-theme" value="system" label={t.settings.appearance.system} checked={settings.theme === "system"} onChange={() => { void store.update({ theme: "system" }); }} />
           </div>
         </fieldset>
         <fieldset>
-          <legend className="mb-1 text-xs text-[var(--color-muted-foreground)]">Density</legend>
+          <legend className="mb-1 text-xs text-[var(--color-muted-foreground)]">{t.settings.appearance.density}</legend>
           <div className="flex flex-wrap gap-1.5">
-            <Radio name="settings-density" value="comfortable" label="Comfortable" checked={settings.density === "comfortable"} onChange={() => { void store.update({ density: "comfortable" }); }} />
-            <Radio name="settings-density" value="compact" label="Compact" checked={settings.density === "compact"} onChange={() => { void store.update({ density: "compact" }); }} />
+            <Radio name="settings-density" value="comfortable" label={t.settings.appearance.comfortable} checked={settings.density === "comfortable"} onChange={() => { void store.update({ density: "comfortable" }); }} />
+            <Radio name="settings-density" value="compact" label={t.settings.appearance.compact} checked={settings.density === "compact"} onChange={() => { void store.update({ density: "compact" }); }} />
           </div>
         </fieldset>
       </Section>
 
-      <Section title="Charts">
+      <Section title={t.settings.charts.title}>
         {/* part26 R08 — the chart palette picker: exactly the two
             palettes the design canvas documents. Default = the canvas's
             paired sets (seven colors, light and dark differ — the
@@ -195,43 +223,41 @@ export function SettingsPanel() {
             design). The boolean maps to the store's legacy
             colorblindSafe flag: true = the classic set. */}
         <fieldset>
-          <legend className="mb-1 text-xs text-[var(--color-muted-foreground)]">Chart palette (the canvas's two documented sets)</legend>
+          <legend className="mb-1 text-xs text-[var(--color-muted-foreground)]">{t.settings.charts.paletteLegend}</legend>
           <div className="flex flex-wrap gap-1.5">
             <Radio
               name="settings-chart-palette"
               value="canvas"
-              label="Canvas paired (7 · light/dark)"
+              label={t.settings.charts.canvas}
               checked={!settings.charts.colorblindSafe}
               onChange={() => { void store.update({ charts: { colorblindSafe: false } }); }}
             />
             <Radio
               name="settings-chart-palette"
               value="okabe-ito"
-              label="Classic Okabe-Ito (5 · fixed)"
+              label={t.settings.charts.okabe}
               checked={settings.charts.colorblindSafe}
               onChange={() => { void store.update({ charts: { colorblindSafe: true } }); }}
             />
           </div>
           <p className="mt-0.5 text-[11px] leading-snug text-[var(--color-muted-foreground)]">
-            The canvas set follows the theme (a separate brightened dark
-            palette); the classic set keeps the same five colors on both
-            surfaces. Data colors never borrow the action teal.
+            {t.settings.charts.paletteNote}
           </p>
         </fieldset>
         <fieldset className="mt-1">
-          <legend className="mb-1 text-xs text-[var(--color-muted-foreground)]">Default chart export</legend>
+          <legend className="mb-1 text-xs text-[var(--color-muted-foreground)]">{t.settings.charts.exportLegend}</legend>
           <div className="flex flex-wrap gap-1.5">
-            <Radio name="settings-export-format" value="png" label="PNG" checked={settings.charts.defaultExportFormat === "png"} onChange={() => { void store.update({ charts: { defaultExportFormat: "png" } }); }} />
-            <Radio name="settings-export-format" value="svg" label="SVG" checked={settings.charts.defaultExportFormat === "svg"} onChange={() => { void store.update({ charts: { defaultExportFormat: "svg" } }); }} />
+            <Radio name="settings-export-format" value="png" label={t.settings.charts.png} checked={settings.charts.defaultExportFormat === "png"} onChange={() => { void store.update({ charts: { defaultExportFormat: "png" } }); }} />
+            <Radio name="settings-export-format" value="svg" label={t.settings.charts.svg} checked={settings.charts.defaultExportFormat === "svg"} onChange={() => { void store.update({ charts: { defaultExportFormat: "svg" } }); }} />
           </div>
         </fieldset>
       </Section>
 
-      <Section title="Scientific execution defaults">
+      <Section title={t.settings.execution.title}>
         {presetsView !== null ? (
           <fieldset className="mb-2" data-testid="execution-presets">
             <legend className="mb-1 text-xs text-[var(--color-muted-foreground)]">
-              Resource preset (the engine&apos;s own table)
+              {t.settings.execution.presetLegend}
             </legend>
             <div className="flex flex-wrap gap-1.5">
               {presetsView.presets.map((preset) => (
@@ -246,22 +272,25 @@ export function SettingsPanel() {
               ))}
             </div>
             <p className="mt-0.5 text-[11px] leading-snug text-[var(--color-muted-foreground)]">
-              {presetsView.recommendation.preset === "eco" ?
-                "the live snapshot recommends the low-memory preset" :
-                "the live snapshot does not signal low memory — balanced stands"}
+              {presetsView.recommendation.preset === "eco"
+                ? t.settings.execution.recommendsLow
+                : t.settings.execution.recommendsBalanced}
               {presetsView.snapshot.memory_bytes !== null
-                ? ` (memory: ${(presetsView.snapshot.memory_bytes / (1 << 30)).toFixed(1)} GiB via ${presetsView.snapshot.memory_source})`
-                : " (memory unknown — never treated as a low-memory signal)"}
-              . Selecting a preset prefills n_jobs for every workspace.
+                ? fmt(
+                    t.settings.execution.memoryVia,
+                    `${(presetsView.snapshot.memory_bytes / (1 << 30)).toFixed(1)} GiB via ${presetsView.snapshot.memory_source}`,
+                  )
+                : t.settings.execution.memoryUnknown}
+              {t.settings.execution.presetHint}
             </p>
           </fieldset>
-        ) : presetsError !== null ? (
+        ) : presetsFailed ? (
           <p className="mb-1 text-[11px] text-[var(--color-muted-foreground)]">
-            {presetsError} — the n_jobs field stands alone.
+            {t.settings.execution.presetsUnreachable}{t.settings.execution.standsAlone}
           </p>
         ) : null}
         <label className="flex items-center gap-2 py-1 text-xs text-[var(--color-foreground)]">
-          Default parallelism (n_jobs)
+          {t.settings.execution.parallelism}
           <input
             key={settings.execution.defaultParallelism}
             type="number"
@@ -276,22 +305,21 @@ export function SettingsPanel() {
           />
         </label>
         <p className="mt-0.5 text-[11px] leading-snug text-[var(--color-muted-foreground)]">
-          1 is conservative; -1 uses all cores (the memory-aware clamp stays automatic
-          and advisory-reported).
+          {t.settings.execution.parallelismHint}
         </p>
       </Section>
 
-      <Section title="Notifications">
+      <Section title={t.settings.notifications.title}>
         <Toggle
-          label="Job completion toasts"
+          label={t.settings.notifications.jobToasts}
           checked={settings.notifications.jobCompletionToasts}
           onChange={() => { void store.update({ notifications: { jobCompletionToasts: !settings.notifications.jobCompletionToasts } }); }}
         />
       </Section>
 
-      <Section title="Resource monitor">
+      <Section title={t.settings.monitor.title}>
         <label className="flex items-center gap-2 py-1 text-xs text-[var(--color-foreground)]">
-          Monitor update interval (ms)
+          {t.settings.monitor.interval}
           <input
             key={settings.resourceMonitor.updateIntervalMs}
             type="number"
@@ -306,25 +334,24 @@ export function SettingsPanel() {
           />
         </label>
         <Toggle
-          label="Show on launch"
+          label={t.settings.monitor.showOnLaunch}
           checked={settings.resourceMonitor.visible}
           onChange={() => { void store.update({ resourceMonitor: { visible: !settings.resourceMonitor.visible } }); }}
         />
         <p className="mt-0.5 text-[11px] leading-snug text-[var(--color-muted-foreground)]">
-          Consumed by the Phase-8 floating resource monitor when that lane ships
-          (the roadmap's #5); persisted here so the choice survives it.
+          {t.settings.monitor.hint}
         </p>
       </Section>
 
-      <Section title="Diagnostics">
-        <Row label="App version" value={APP_VERSION} />
+      <Section title={t.settings.diagnostics.title}>
+        <Row label={t.settings.diagnostics.appVersion} value={APP_VERSION} />
         <Row
-          label="Backend version"
-          value={backend === null ? "not connected yet" : `${backend.version} (${backend.source})`}
+          label={t.settings.diagnostics.backendVersion}
+          value={backend === null ? t.settings.diagnostics.backendNotConnected : `${backend.version} (${backend.source})`}
         />
-        <Row label="Settings storage" value="browser local storage (pharmaml.studio.settings.v1)" />
-        <Row label="Data + cache location" value="backend-managed (the artifact registry + dataset store); this app adds no local files beyond settings" />
-        <Row label="Privacy + security" value="offline application: no telemetry, no external network calls; the backend runs locally with session-token auth" />
+        <Row label={t.settings.diagnostics.settingsStorage} value={t.settings.diagnostics.settingsStorageValue} />
+        <Row label={t.settings.diagnostics.dataLocation} value={t.settings.diagnostics.dataLocationValue} />
+        <Row label={t.settings.diagnostics.privacy} value={t.settings.diagnostics.privacyValue} />
       </Section>
 
       {errors.length > 0 ? (
@@ -344,7 +371,7 @@ export function SettingsPanel() {
             setErrors([]);
           }}
         >
-          Reset all settings to defaults
+          {t.settings.reset}
         </Button>
       </div>
     </div>

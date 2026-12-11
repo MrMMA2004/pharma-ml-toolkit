@@ -66,6 +66,7 @@ def test_the_defaults_carry_the_full_section10_inventory() -> None:
     defaults = _read(SETTINGS / "types.ts")
     for key in (
         "schemaVersion",
+        "language",
         "theme",
         "density",
         "colorblindSafe",
@@ -115,7 +116,11 @@ def test_unknown_keys_are_rejected_the_no_unsafe_values_rule() -> None:
 def test_the_storage_layer_is_schema_versioned_and_validated_on_read() -> None:
     store = _read(SETTINGS / "store.ts")
     assert 'SETTINGS_STORAGE_KEY = "pharmaml.studio.settings.v1"' in store
-    assert "validateSettings(JSON.parse" in store, "validate-on-read vanished"
+    # part27 Phase 6: readPersisted hydrates the parsed blob over the
+    # shipped defaults FIRST (the additive-field migration) and then
+    # validates the whole — the validate-on-read contract unchanged.
+    assert "validateSettings(hydrate(parsed))" in store, "validate-on-read vanished"
+    assert "hydrate" in store, "the additive-field migration vanished"
     # corrupt storage degrades to defaults (never a crash)
     assert "catch" in store
     assert "readPersisted() ?? DEFAULT_SETTINGS" in store
@@ -127,10 +132,12 @@ def test_the_storage_layer_is_schema_versioned_and_validated_on_read() -> None:
 
 def test_the_header_entry_and_the_popover_dialog() -> None:
     entry = _read(COMPONENTS / "SettingsEntry.tsx")
-    assert 'aria-label="Settings"' in entry
+    # part27 Phase 6 — the accessible names render through the live
+    # locale; the English literals live in the dictionary (i18n twin)
+    assert "aria-label={t.settings.button}" in entry
     assert 'aria-haspopup="dialog"' in entry
     assert 'role="dialog"' in entry
-    assert 'aria-label="Application settings"' in entry
+    assert "aria-label={t.settings.dialog}" in entry
     assert "Escape" in entry, "the popover must close on Escape"
     assert "pointerdown" in entry, "the popover must close on outside click"
     # §10: compact — never a full-screen page
@@ -139,25 +146,28 @@ def test_the_header_entry_and_the_popover_dialog() -> None:
 
 def test_the_panel_carries_the_section10_control_set() -> None:
     panel = _read(COMPONENTS / "SettingsPanel.tsx")
-    for section in (
-        "Appearance",
-        "Charts",
-        "Scientific execution defaults",
-        "Notifications",
-        "Resource monitor",
-        "Diagnostics",
+    # part27 Phase 6 — every §10 string renders through the live
+    # dictionary: the WIRING is pinned here, the English literals are
+    # pinned in the dictionary itself (the i18n twin).
+    for wiring in (
+        "t.settings.appearance.title",
+        "t.settings.charts.title",
+        "t.settings.execution.title",
+        "t.settings.notifications.title",
+        "t.settings.monitor.title",
+        "t.settings.diagnostics.title",
+        "t.settings.reset",
+        "t.settings.execution.parallelism",
+        "t.settings.charts.canvas",
+        "t.settings.charts.okabe",
+        "t.settings.notifications.jobToasts",
+        "t.settings.monitor.interval",
     ):
-        assert section in panel, f"the panel lost the §10 section {section}"
-    assert "Reset all settings to defaults" in panel
+        assert wiring in panel, f"the panel lost the §10 wiring {wiring}"
+    # the Language section rides FIRST (REQ-11's selectable locale)
+    assert "t.settings.language.title" in panel
+    assert 'store.update({ language: "fa" })' in panel
     assert 'role="alert"' in panel, "validation errors must surface inline"
-    assert "Default parallelism (n_jobs)" in panel
-    # part26 R08 — the toggle became the two-palette picker (the canvas
-    # paired set + the classic Okabe-Ito lane); the store's boolean
-    # (colorblindSafe) and the .charts-cvd class protocol are unchanged
-    assert "Canvas paired (7 · light/dark)" in panel
-    assert "Classic Okabe-Ito (5 · fixed)" in panel
-    assert "Job completion toasts" in panel
-    assert "Monitor update interval (ms)" in panel
 
 
 def test_the_app_shell_mounts_the_entry_on_every_workspace() -> None:
@@ -171,6 +181,10 @@ def test_the_theme_class_protocol_and_the_density_and_cvd_palettes() -> None:
     assert 'classList.toggle(\n      "dark"' in store or 'classList.toggle("dark"' in store
     assert 'documentElement.dataset.density' in store
     assert '"charts-cvd"' in store
+    # part27 Phase 6 — the DOM locale protocol rides the same pass
+    assert "LOCALE_LANG" in store and "LOCALE_DIR" in store
+    assert "documentElement.lang = LOCALE_LANG" in store
+    assert "documentElement.dir = LOCALE_DIR" in store
     css = _read(SRC / "styles" / "globals.css")
     cvd = css.split(".charts-cvd")[-1]
     for token in ("--chart-1", "--chart-2", "--chart-3", "--chart-4", "--chart-5"):

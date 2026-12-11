@@ -21,6 +21,15 @@
  * URLs, no tokens — validation rejects unknown keys outright.
  */
 
+/**
+ * part27 Phase 6 (flight 1) — the interface locale. English is the
+ * shipped default; Persian is the explicitly selectable optional
+ * locale (REQ-11). The vocabulary lives in services/i18n/types (the
+ * leaf module — this file imports the type, the i18n index imports
+ * the settings hook; the graph stays acyclic).
+ */
+import type { Locale } from "@/services/i18n/types";
+
 /** The §10 theme vocabulary. `system` follows `prefers-color-scheme`. */
 export type ThemeSetting = "light" | "dark" | "system";
 
@@ -33,6 +42,7 @@ export type ChartExportFormat = "png" | "svg";
 /** The persisted settings object. `schemaVersion` gates migrations. */
 export interface AppSettings {
   readonly schemaVersion: 1;
+  readonly language: Locale;
   readonly theme: ThemeSetting;
   readonly density: DensitySetting;
   readonly charts: {
@@ -54,6 +64,7 @@ export interface AppSettings {
 /** The shipped defaults — conservative, honest, offline-first. */
 export const DEFAULT_SETTINGS: AppSettings = {
   schemaVersion: 1,
+  language: "en",
   theme: "system",
   density: "comfortable",
   charts: {
@@ -78,6 +89,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
  * anything applies (§10 validate-before-apply).
  */
 export interface SettingsPatch {
+  readonly language?: Locale;
   readonly theme?: ThemeSetting;
   readonly density?: DensitySetting;
   readonly charts?: { readonly colorblindSafe?: boolean; readonly defaultExportFormat?: ChartExportFormat };
