@@ -602,3 +602,7 @@ tests/test_workflow_engine.py: 22
 tests/test_workflow_pipelines.py: 20
 tests/test_workspace_gaps.py: 5
 tests/test_xai_registry.py: 11
+
+summary: 
+per-file files: 604  summed: 10198
+rc=0  36s
