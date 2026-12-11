@@ -87,6 +87,9 @@ scratch/part*.txt
 __pycache__/
 *.pyc
 
+# catboost local artifacts
+catboost_info/
+
 # r272: the root dist-archive/ is home 5 of the six-home zip ritual
 # (the task-text home) -- a local mirror, deliberately untracked like
 # the offsite ~/pharma-ml-toolkit-zips/ mirror.

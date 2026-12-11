@@ -86,6 +86,11 @@ jobs:
       - name: Install the locked Studio frontend dependencies
         run: npm ci --prefix frontend
 
+      - name: Regenerate the API types from the contract and fail on drift
+        run: |
+          npm --prefix frontend run generate:types
+          git diff --exit-code -- pharma-ml-toolkit/frontend/src/types/api.d.ts
+
       - name: Type-check and build the offline Studio frontend
         run: npm --prefix frontend run build
 
@@ -486,20 +491,6 @@ jobs:
         run: |
           python -c "import fastapi, httpx, psutil, rdkit, torch; print(psutil.__version__, torch.__version__)"
 
-      # The package's docstring examples are a tested contract (pyproject
-      # addopts carries --doctest-modules), but no lane ever ran them: the
-      # other jobs pass explicit test files, so a broken example stayed
-      # green. This job has the whole stack they need (torch, shap, rdkit,
-      # the report wheels), so it is the right place for the gate.
-      # Kept in this job rather than its own: the examples need torch, rdkit
-      # and shap, so a separate job would repeat this three-minute install
-      # and buy nothing.  The step still runs before the API suite, so a
-      # broken example reports first.
-      - name: Run the docstring examples
-        run: >-
-          python -m pytest src --doctest-modules
-          -o addopts="-q --tb=short"
-
       - name: Run the API suite
         # The floor sits below the measured 91% (r-measure: 9879 statements,
         # 879 missed); it catches a whole uncovered lane, not normal churn.
@@ -566,3 +557,39 @@ jobs:
           python-version: "3.12"
       - name: Build and smoke-test the wheel
         run: python tools/wheel_smoke.py
+
+  doctest:
+    name: Docstring examples
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: pharma-ml-toolkit
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install the core stack and the optional wheels the examples need
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip install -c requirements.txt -e ".[api]" \
+            pytest==9.0.2 pytest-cov==7.0.0 psutil==7.2.2 httpx==0.28.1 \
+            fastapi==0.128.0 uvicorn==0.44.0 python-multipart==0.0.24 \
+            websockets==16.0
+          python -m pip install -c requirements.txt \
+            rdkit==2026.9.1 mordred==1.2.0 meeko==0.8.0 gemmi==0.7.5 \
+            selfies==2.1.1 MDAnalysis==2.11.0 \
+            matplotlib==3.10.9 seaborn==0.13.2 fpdf2==2.8.5 \
+            python-docx==1.2.0 Pillow==11.3.0
+          python -m pip install -c requirements.txt shap==0.49.1
+          python -m pip install -c requirements.txt --no-deps \
+            --index-url https://download.pytorch.org/whl/cpu torch==2.14.1
+          python -m pip install -c requirements.txt filelock sympy networkx jinja2 fsspec
+
+      - name: Run the docstring examples
+        run: >-
+          python -m pytest src --doctest-modules
+          -o addopts="-q --tb=short"

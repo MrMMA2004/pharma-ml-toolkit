@@ -8,6 +8,7 @@ CI / Python 3.11
 CI / Python 3.12
 CI / API surface (tests/api)
 CI / Studio frontend
+CI / Docstring examples
 CI / Studio browser smoke
 CI / Wheel installs cleanly
 CI / Docker image builds and runs
