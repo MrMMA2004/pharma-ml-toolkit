@@ -498,8 +498,12 @@ def savgol_coeffs(
     >>> float(np.round(savgol_coeffs(7, 2).sum(), 6))   # unity DC gain (deriv=0)
     1.0
     >>> deriv1 = savgol_coeffs(7, 3, deriv=1)
-    >>> float(deriv1.sum().round(6))              # zero DC gain (deriv>0)
+    >>> float(np.abs(deriv1.sum()).round(6))      # zero DC gain (deriv>0)
     0.0
+
+    The absolute value is not cosmetic: the exact sum is zero, but floating
+    point can land on ``-0.0``, and a docstring that prints ``0.0`` would
+    then fail on a different BLAS or CPU.
     """
     _validate_savgol(window_length, polyorder, deriv)
     return _savgol_design(window_length, polyorder, deriv)[::-1].copy()
