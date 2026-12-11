@@ -48,8 +48,16 @@ pharmaml.exceptions.DataValidationError: Input file not found: /tmp/pharmaml_doc
 'passwd'
 >>> safe_path_component("..")
 'unnamed'
+>>> safe_path_component("C:evil.pdb")          # drive prefix dropped
+'evil.pdb'
+>>> safe_path_component("con.pdbqt")           # Windows device name
+'_con.pdbqt'
+>>> safe_path_component("ligand.sdf:stream")   # no NTFS alternate stream
+'ligand.sdf_stream'
 >>> path_within("/tmp/base", "ligand.pdbqt")
 PosixPath('/tmp/base/ligand.pdbqt')
+>>> path_within("/tmp/base", "../escape")
+PosixPath('/tmp/base/escape')
 
 >>> import shutil
 >>> from pharmaml.utils.io import ensure_directory, write_table
@@ -139,7 +147,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 import pandas as pd
 
@@ -151,7 +159,9 @@ __all__ = [
     "read_indexed_table_with_progress",
     "read_table",
     "read_table_with_progress",
+    "path_within",
     "safe_filename",
+    "safe_path_component",
     "write_table",
 ]
 
@@ -713,33 +723,43 @@ def safe_filename(name: str, replacement: str = "_") -> str:
     return cleaned or "unnamed"
 
 
+#: characters Windows refuses in a filename (``:`` also opens an NTFS
+#: alternate data stream) plus NUL and the control range
+_INVALID_PATH_CHARS = re.compile(r'[<>:"|?*\x00-\x1f]')
+
+
 def safe_path_component(name: str, fallback: str = "unnamed") -> str:
     """Reduce ``name`` to one safe path component (no directories).
 
-    Both separators are honoured, so a Windows-style ``..\\..\\x`` is
-    reduced on every platform.  The result never contains ``/``, ``\\``,
-    ``.`` or ``..``: joining it to a directory cannot leave that
-    directory.
+    ``PureWindowsPath`` splits on both separators and drops any drive or
+    UNC root on every platform, so ``..\\..\\x``, ``/etc/passwd`` and
+    ``C:evil.exe`` all reduce to one plain name.  Characters Windows
+    refuses, trailing dots/spaces and device names (``CON``, ``NUL``, …)
+    are neutralised, so joining the result to a directory always names a
+    file inside that directory -- on POSIX and on Windows alike.
     """
-    candidate = Path(str(name).replace("\\", "/")).name
-    if candidate in {"", ".", ".."}:
+    candidate = _INVALID_PATH_CHARS.sub("_", PureWindowsPath(str(name)).name)
+    candidate = candidate.rstrip(". ")
+    if not candidate:
         return fallback
-    return candidate[:200]
+    if candidate.split(".", 1)[0].upper() in _RESERVED_WINDOWS:
+        candidate = f"_{candidate}"
+    # keep the suffix when a long name is cut, so ``.pdbqt`` survives
+    stem, dot, suffix = candidate.partition(".")
+    return stem[:150] + dot + suffix[:40]
 
 
 def path_within(base: str | Path, *parts: str) -> Path:
     """Join sanitised components under ``base`` and require containment.
 
-    Every part passes through :func:`safe_path_component`; the resolved
-    result must stay inside the resolved base, else it raises
-    :class:`DataValidationError`.  Use this where a request value
-    becomes a file path.
+    Every part passes through :func:`safe_path_component`; the result is
+    resolved (symlinks followed) and must stay inside the resolved base,
+    else it raises :class:`DataValidationError`.  Use this where a request
+    value becomes a file path.  The check is point-in-time: do not hand
+    the path to another process that could swap a folder for a symlink.
     """
     root = Path(base).resolve()
-    path = root
-    for part in parts:
-        path = path / safe_path_component(str(part))
-    path = path.resolve()
-    if path != root and root not in path.parents:
+    path = root.joinpath(*(safe_path_component(str(p)) for p in parts)).resolve()
+    if not path.is_relative_to(root):
         raise DataValidationError(f"path escapes {root}: {parts!r}")
     return path

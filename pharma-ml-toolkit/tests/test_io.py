@@ -8,7 +8,14 @@ import pandas as pd
 import pytest
 
 from pharmaml.exceptions import DataValidationError
-from pharmaml.utils.io import ensure_directory, read_table, safe_filename, write_table
+from pharmaml.utils.io import (
+    ensure_directory,
+    path_within,
+    read_table,
+    safe_filename,
+    safe_path_component,
+    write_table,
+)
 
 
 class TestReadTable:
@@ -369,6 +376,49 @@ class TestSafeFilename:
 
     def test_custom_replacement(self) -> None:
         assert safe_filename("a b", replacement="-") == "a-b"
+
+
+class TestSafePathComponent:
+    """The path guards: one basename component on POSIX and Windows."""
+
+    @pytest.mark.parametrize(
+        ("raw", "expected"),
+        [
+            ("../../etc/passwd", "passwd"),
+            ("..\\..\\x.pdbqt", "x.pdbqt"),
+            ("/tmp/receptor.pdb", "receptor.pdb"),
+            ("C:evil.pdb", "evil.pdb"),
+            ("C:\\x\\y.pdb", "y.pdb"),
+            ("..", "unnamed"),
+            ("", "unnamed"),
+            ("con.pdbqt", "_con.pdbqt"),
+            ("ligand.sdf:stream", "ligand.sdf_stream"),
+            ("evil. ", "evil"),
+            ("a\x00b.pdb", "a_b.pdb"),
+        ],
+    )
+    def test_one_component(self, raw: str, expected: str) -> None:
+        assert safe_path_component(raw) == expected
+
+    def test_fallback_is_kept(self) -> None:
+        assert safe_path_component("..", "receptor.pdbqt") == "receptor.pdbqt"
+
+    def test_long_name_keeps_the_suffix(self) -> None:
+        name = safe_path_component("a" * 400 + ".pdbqt")
+        assert name.endswith(".pdbqt")
+        assert len(name) <= 200
+
+    def test_path_within_accepts_plain_names(self, tmp_path: Path) -> None:
+        assert path_within(tmp_path, "a.pdbqt") == tmp_path.resolve() / "a.pdbqt"
+
+    def test_path_within_rejects_a_symlink_escape(self, tmp_path: Path) -> None:
+        root = tmp_path / "root"
+        outside = tmp_path / "outside"
+        root.mkdir()
+        outside.mkdir()
+        (root / "link").symlink_to(outside, target_is_directory=True)
+        with pytest.raises(DataValidationError):
+            path_within(root, "link")
 
 
 class TestGuardRaggedBoundaries:
