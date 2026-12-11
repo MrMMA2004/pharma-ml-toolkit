@@ -390,7 +390,9 @@ def validate_dist(dist: Path, frozen_smoke: bool) -> int:
                 if pat.search(blob):
                     secret_hits.append(str(p.relative_to(dist)))
     if secret_hits:
-        r.fail(f"secret material found in: {', '.join(secret_hits[:5])}")
+        # names stay out of the build log: the count is enough to fail the
+        # build, and a logged path can still carry the matched material.
+        r.fail(f"secret-like material found in {len(secret_hits)} file(s)")
     else:
         r.ok("no token/key secret material in the bundle")
 

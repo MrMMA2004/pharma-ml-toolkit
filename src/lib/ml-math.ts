@@ -2140,8 +2140,9 @@ export function fitMlpRegressor(
   y: number[],
   opts: { hidden?: number; epochs?: number; lr?: number; rand: () => number } = { rand: mulberry32(0) }
 ): RowRegressor {
-  const hidden = opts.hidden ?? 16;
-  const epochs = opts.epochs ?? 200;
+  // bounded so a hostile options object cannot request an unbounded loop
+  const hidden = Math.max(1, Math.min(opts.hidden ?? 16, 1024));
+  const epochs = Math.max(1, Math.min(opts.epochs ?? 200, 20000));
   const lr = opts.lr ?? 0.05;
   const rand = opts.rand;
   const n = X.length;
@@ -2873,8 +2874,9 @@ export function fitMlpClassifier(
   labels: number[],
   opts: { hidden?: number; epochs?: number; lr?: number; rand: () => number } = { rand: mulberry32(0) }
 ): RowClassifier {
-  const hidden = opts.hidden ?? 16;
-  const epochs = opts.epochs ?? 200;
+  // bounded so a hostile options object cannot request an unbounded loop
+  const hidden = Math.max(1, Math.min(opts.hidden ?? 16, 1024));
+  const epochs = Math.max(1, Math.min(opts.epochs ?? 200, 20000));
   const lr = opts.lr ?? 0.05;
   const rand = opts.rand;
   const n = X.length;

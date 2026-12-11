@@ -8,10 +8,13 @@ PDF = "/home/z/my-project/upload/MASTER_PROMPT.pdf"
 CRED = "/home/z/my-project/.credentials/github_pat"
 EXPECTED = 93
 
-txt = tempfile.mktemp(suffix=".txt")
-subprocess.run(["pdftotext", "-layout", PDF, txt], check=True)
-lines = open(txt, encoding="utf-8", errors="replace").read().splitlines()
-os.unlink(txt)
+fd, txt = tempfile.mkstemp(suffix=".txt")
+os.close(fd)
+try:
+    subprocess.run(["pdftotext", "-layout", PDF, txt], check=True)
+    lines = open(txt, encoding="utf-8", errors="replace").read().splitlines()
+finally:
+    os.unlink(txt)
 
 token = None
 for i, line in enumerate(lines):
