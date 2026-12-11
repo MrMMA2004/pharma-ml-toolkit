@@ -353,3 +353,36 @@ state.
   largest-files table — the queue's new head is ml/xai.py 2,491). No
   microservice, no new process, no new dependency, no public contract
   change — the incremental monolith stays monolithic.
+
+* **R470 (the standing part27 three-rounds-in-a-row re-fire, the
+  third-refresh recovery edition)**: the sandbox's THIRD rollback this
+  arc re-grafted `.git` at the round-186 zombie with the post-r469
+  worktree intact — cured by the standing ritual (the PAT re-spliced
+  from the surviving fallback sources, the remote re-added token-free,
+  the fetch, the zero-deliberate-loss proof over all 5,214
+  origin/main-tracked files — the one mismatch a stale
+  environment-injected skill file, origin strictly fuller —
+  `git reset --hard origin/main` at 3b8296ea; the venv re-pinned by the
+  venv_repair.sh foreground drill; the six zip homes rebuilt
+  byte-identical; the dev server's Turbopack task database re-cured by
+  the clean-.next restart). THE QUEUE'S HEAD SPLIT — `ml/xai.py`
+  2,491 -> the 143-line hub (the module docstring, `__all__` 45 names
+  unchanged, every caller resolving identically — the test census'
+  privately-imported `_demo_network`/`_stack_score` re-export via the
+  hub) + `_xai_core.py` 1,248 (XaiError, the ATTRIBUTION_METHODS
+  registry, the result dataclasses, the LayerStack machinery, the four
+  base attribution methods, the sign-split color hexes, the activation
+  traces, the tabular anchors, the Quantus-style metrics, the attention
+  demo) + `_xai_methods.py` 1,216 (the Round-187 captum extensions
+  verbatim — gradient SHAP through attribution_effectiveness); three
+  sha-asserted verbatim regions substring-proven
+  (scratch/p27_r470_split_evidence.txt); doctest parity 96 = 96 lines;
+  the methods half imports thirteen core names one-directionally
+  (three of them doctest-referenced bare — the resource_bounds
+  precedent; the core never imports the family — no cycle, the hygiene
+  pair's graph guard green at 384/1,092).
+  The measurement re-committed fresh: 384 modules / 1,092 edges /
+  0 cycles / 0 forbidden / duplicate groups 0 (xai.py LEAVES the
+  largest-files table — the queue's new head is ml/explain.py 2,285).
+  No microservice, no new process, no new dependency, no public
+  contract change — the incremental monolith stays monolithic.

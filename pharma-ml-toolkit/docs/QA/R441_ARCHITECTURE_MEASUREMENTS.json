@@ -1,8 +1,8 @@
 {
   "tool": "tools/architecture_metrics.py",
-  "measured_files": 382,
-  "internal_modules": 382,
-  "internal_edges": 1089,
+  "measured_files": 384,
+  "internal_modules": 384,
+  "internal_edges": 1092,
   "cycles": [],
   "cycle_count": 0,
   "lazy_import_edges": [
@@ -443,6 +443,14 @@
       "to": "pharmaml.ml.neural"
     },
     {
+      "from": "pharmaml.ml._xai_core",
+      "to": "pharmaml.ml.attention"
+    },
+    {
+      "from": "pharmaml.ml._xai_core",
+      "to": "pharmaml.ml.numpy_neural"
+    },
+    {
       "from": "pharmaml.ml.active_learning",
       "to": "pharmaml.ml.applicability"
     },
@@ -609,14 +617,6 @@
     {
       "from": "pharmaml.ml.validation_workbench",
       "to": "pharmaml.utils.identifier_table"
-    },
-    {
-      "from": "pharmaml.ml.xai",
-      "to": "pharmaml.ml.attention"
-    },
-    {
-      "from": "pharmaml.ml.xai",
-      "to": "pharmaml.ml.numpy_neural"
     },
     {
       "from": "pharmaml.pharma.fih",
@@ -817,10 +817,6 @@
       "lines": 8513
     },
     {
-      "file": "pharmaml/ml/xai.py",
-      "lines": 2491
-    },
-    {
       "file": "pharmaml/ml/explain.py",
       "lines": 2285
     },
@@ -891,6 +887,10 @@
     {
       "file": "pharmaml/ml/_tuner_engine.py",
       "lines": 1504
+    },
+    {
+      "file": "pharmaml/cli.py",
+      "lines": 1493
     }
   ],
   "route_complexity": [
@@ -1106,8 +1106,8 @@
     },
     "application": {
       "application": 9,
-      "domain": 24,
       "cross-cutting": 5,
+      "domain": 24,
       "runtime": 5
     },
     "cross-cutting": {
@@ -1115,7 +1115,7 @@
       "domain": 62
     },
     "domain": {
-      "domain": 310,
+      "domain": 313,
       "cross-cutting": 382
     },
     "runtime": {

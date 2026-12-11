@@ -1,0 +1,12 @@
+R470 xai.py split evidence
+orig lines=2491
+boundaries: doc_close=30 future=32 all=43-89 core=92-1314 banner=1317 zoo=1317-2491
+CORE_EXPORT_TO_METHODS=['AttributionResult', 'LayerStack', 'XaiError', '_activation_derivative', '_as_row', '_forward_trace', '_input_gradient', '_np_activation', '_occlusion_score', 'numpy_layer_stack', '_demo_network', 'input_x_gradient', 'smoothgrad_attributions']
+runtime=['AttributionResult', 'LayerStack', 'XaiError', '_activation_derivative', '_as_row', '_forward_trace', '_input_gradient', '_np_activation', '_occlusion_score', 'numpy_layer_stack'] doctest_only=['_demo_network', 'input_x_gradient', 'smoothgrad_attributions']
+core_needs=['math', 'Callable', 'Any', 'np', 'PharmaMLError'] methods_needs=['math', 'Callable', 'Any', 'np']
+core_public=30 zoo_public=15 probed_privates=['_demo_network', '_stack_score']
+core half verbatim: VERBATIM-OK sha=8ee1dfed052423e6
+methods half (banner+zoo) verbatim: VERBATIM-OK sha=8f2a1ae037a5fe31
+__all__ verbatim in hub: VERBATIM-OK sha=432805f76cd95419
+hub=143 core=1248 methods=1216 __all__=45
+doctest lines old=96 new=96

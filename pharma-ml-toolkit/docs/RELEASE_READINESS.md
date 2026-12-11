@@ -2654,3 +2654,59 @@ own terms. The release ships at the round's terminal.
   painting exactly the trued pins (2,353 / 711,203).
 - Honest limits: the queue's remainder (xai 2,491 next); Phases
   6-17; signing BLOCKED; F-356-02 OPEN; Figma BLOCKED.
+
+### R470 addendum (the part27 queue-head split, three-rounds-in-a-row edition; v1.2.296 re-shipped same-version)
+
+- The THIRD rollback recovery this arc: the sandbox re-grafted `.git` at
+  the round-186 zombie `2eb0ede` with the post-r469 worktree intact —
+  cured by the standing ritual (the PAT re-spliced from the surviving
+  fallback sources and validated, never printed; the remote re-added
+  token-free; the fetch; the zero-deliberate-loss proof over all 5,214
+  origin/main-tracked files — one mismatch a stale environment-injected
+  skill file with origin strictly fuller, two mode-only diffs —
+  `git reset --hard origin/main` at 3b8296ea; the venv re-pinned by the
+  venv_repair.sh foreground drill — numpy 1.26.4, rdkit, shap, PySide6,
+  torch CPU, the EGL stub, the editable install; the root dist-archive/ +
+  offsite zip homes rebuilt from the verified download/ copy — six homes
+  byte-identical at 94d0e422 / 32,248,244 B; the dev server's Turbopack
+  task database re-cured by the clean-.next restart).
+- The queue's head split: `ml/xai.py` 2,491 -> the 143-line hub + two
+  modules — `_xai_core.py` 1,248 (XaiError, the ATTRIBUTION_METHODS
+  registry, the result dataclasses, the LayerStack machinery, the four
+  base attribution methods, the sign-split color hexes, the activation
+  traces, the tabular anchors, the Quantus-style metrics, the attention
+  demo) + `_xai_methods.py` 1,216 (the Round-187 captum extensions
+  verbatim — gradient SHAP, DeepLIFT, the kernel/LIME regressions,
+  Shapley, permutation, the noise tunnel, LRP, conductance, CAV, the
+  FGSM/PGD attackers, the validators); three sha-asserted verbatim
+  regions substring-proven (scratch/p27_r470_split_evidence.txt);
+  doctest parity 96 = 96 lines; the methods half imports thirteen core
+  names one-directionally (three of them doctest-referenced bare — the
+  resource_bounds precedent); the probed privates `_demo_network` /
+  `_stack_score` re-export via the hub.
+- The measurement fresh: **384 modules / 1,092 edges / 0 cycles /
+  0 forbidden / duplicate groups 0** (the committed JSON re-committed
+  fresh — the round's own catch: a compact regen without `--pretty`
+  cost 1,133 census lines and was caught by the walk==live-paint
+  convergence check before any pin moved); xai.py LEAVES the
+  largest-files table — the queue's new head is `ml/explain.py` 2,285;
+  the census walk == fresh live paint converged; the collection
+  **10,179 / 0 errors unchanged** (the split adds ZERO members — the
+  doctest parity 96 = 96).
+- The gates: the xai battery green (test_xai_registry 11 + the
+  test_explain consumers 126) + the three modules' doctests 21 green +
+  the hygiene pair 499 green + the ten-chunk letter gate
+  first-flight-green on nine legs (a-c 181s / d-e 119s / f-g 185s / h-l
+  30s / m-o 147s with the known 1-fits warnings-note / p 91s / q-s
+  116s / t-v 53s / api 771s) with **w-z superseded by the escape-home
+  re-run whole rc=0** — the sweeper reaped the repo-root node_modules
+  again mid-round (zustand unresolvable at first flight); the escape
+  home rebuilt (scripts/escape_home_r466.sh) and the dev server
+  restarted from it, port 200; evidence scratch/p27_r470_gate_*.txt;
+  ruff src+tests clean after the EXE002 exec-bit re-cure (85
+  refresh-chmodded files swept back to 644); `bun run lint` rc=0;
+  **vitest 170 / 1,207** green; the legacy consumer import green through
+  the headless bootstrap.
+- Honest limits: the queue's remainder (explain 2,285 / molgraph 2,180 /
+  rsm 2,037 / genetic 2,020); Phases 6-17; signing BLOCKED; F-356-02
+  OPEN; Figma BLOCKED.
