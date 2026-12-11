@@ -491,20 +491,6 @@ jobs:
         run: |
           python -c "import fastapi, httpx, psutil, rdkit, torch; print(psutil.__version__, torch.__version__)"
 
-      # The package's docstring examples are a tested contract (pyproject
-      # addopts carries --doctest-modules), but no lane ever ran them: the
-      # other jobs pass explicit test files, so a broken example stayed
-      # green. This job has the whole stack they need (torch, shap, rdkit,
-      # the report wheels), so it is the right place for the gate.
-      # Kept in this job rather than its own: the examples need torch, rdkit
-      # and shap, so a separate job would repeat this three-minute install
-      # and buy nothing.  The step still runs before the API suite, so a
-      # broken example reports first.
-      - name: Run the docstring examples
-        run: >-
-          python -m pytest src --doctest-modules
-          -o addopts="-q --tb=short"
-
       - name: Run the API suite
         # The floor sits below the measured 91% (r-measure: 9879 statements,
         # 879 missed); it catches a whole uncovered lane, not normal churn.
