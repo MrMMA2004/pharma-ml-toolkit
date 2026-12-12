@@ -1150,3 +1150,103 @@ def test_the_system_ledger_placeholders_survive_both_locales() -> None:
         assert "{1}" in jc["cancelTitle"], path.name
         assert "{1}" in jc["acknowledged"], path.name
         assert "{1}" in jc["alreadyGone"], path.name
+
+
+# ---------------------------------------------------------------------------
+# part27 Phase 6 flight 9 — the capability-census lane: the Introduction
+# workspace's live capability census card (the by-status summary, the
+# honest-exceptions table, the r426 detail drill-down) rides the live
+# locale. Every VALUE stays machine (the totals, the status names, the
+# card counts, the capability ids, the names, the workspaces, the test
+# files, the optional deps, the backend modules, the public API
+# symbols, the engines); the English chrome values are the pre-flight
+# literals verbatim (the frozen anchors); the Persian is a real
+# translation with the machine route kept Latin.
+CENSUS_CARD = COMPONENTS / "system" / "CapabilityCensusCard.tsx"
+
+
+def test_the_capability_census_component_consumes_the_dictionary() -> None:
+    """The card renders its chrome through the ``capabilityCensus``
+    branch — a re-frozen English literal in the card is a red test."""
+    src = _read(CENSUS_CARD)
+    assert "useTranslation" in src, "the census card left the binding"
+    assert "t.capabilityCensus" in src
+    assert 'aria-label="Live capability census"' not in src, "the card aria re-froze"
+    assert '"Live capability census"' not in src, "the title re-froze"
+    assert "every row is integrated" not in src, "the all-integrated label re-froze"
+    assert "no test references" not in src, "the no-tests label re-froze"
+    assert "Reading the registry" not in src, "the reading line re-froze"
+    assert "name a capability_id first" not in src, "the empty-id refusal re-froze"
+    assert "fmt(strings.totalTemplate" in src, "the count template fill left the card"
+    assert (
+        "strings.exceptionsSingular" in src
+        and "strings.exceptionsPlural" in src
+    ), "the exceptions templates left the toggle"
+
+
+def test_the_capability_census_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``capabilityCensus`` branch with the
+    identical flat key inventory; the English values are the
+    pre-flight literals verbatim (the frozen anchors); the Persian is
+    real with the machine route and the canonical tokens kept Latin."""
+    import json
+    import re
+
+    def branch(path: Path) -> dict[str, str]:
+        source = _read(path)
+        m = re.search(r"capabilityCensus: \{\n(.*?)\n  \},\n", source, re.DOTALL)
+        assert m, f"no capabilityCensus branch in {path.name}"
+        out: dict[str, str] = {}
+        for line in m.group(1).splitlines():
+            entry = re.match(r'\s{4}([a-zA-Z]+): ("(?:[^"\\]|\\.)*"),$', line)
+            if entry:
+                out[entry.group(1)] = json.loads(entry.group(2))
+        return out
+
+    en_branch = branch(I18N / "en.ts")
+    fa_branch = branch(I18N / "fa.ts")
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) >= 20
+    # the English frozen anchors (the pre-flight literals verbatim)
+    assert en_branch["title"] == "Live capability census"
+    assert en_branch["totalTemplate"] == "{0} capabilities"
+    assert en_branch["exceptionsAllIntegrated"] == "every row is integrated"
+    assert en_branch["exceptionsPlural"] == (
+        "the {0} rows not integrated (the honest exceptions)"
+    )
+    assert en_branch["colTests"] == "Tests & optional deps"
+    assert en_branch["detailAction"] == "Read the detail lane"
+    assert en_branch["detailEmptyId"] == (
+        "name a capability_id first (the census rows above carry them)"
+    )
+    # the machine route stays Latin inside the Persian prose; the
+    # machine example id stays Latin too
+    assert "GET /api/v1/capabilities/{capability_id}" in fa_branch["detailRouteNote"]
+    assert "ml.scaffold-split" in fa_branch["detailPlaceholder"]
+    # the Persian branch is real Persian
+    assert any("\u0600" <= ch <= "\u06FF" for ch in fa_branch["title"])
+    assert any("\u0600" <= ch <= "\u06FF" for ch in fa_branch["description"])
+
+
+def test_the_capability_census_placeholders_survive_both_locales() -> None:
+    """The positional template family: the count and the exceptions
+    templates carry their ``{0}`` placeholder in BOTH locales — a
+    placeholder dropped in the Persian translation is a red test (the
+    machine counts would never render into the Persian chrome)."""
+    import json
+    import re
+
+    def branch(path: Path) -> dict[str, str]:
+        source = _read(path)
+        m = re.search(r"capabilityCensus: \{\n(.*?)\n  \},\n", source, re.DOTALL)
+        assert m, f"no capabilityCensus branch in {path.name}"
+        out: dict[str, str] = {}
+        for line in m.group(1).splitlines():
+            entry = re.match(r'\s{4}([a-zA-Z]+): ("(?:[^"\\]|\\.)*"),$', line)
+            if entry:
+                out[entry.group(1)] = json.loads(entry.group(2))
+        return out
+
+    for path in (I18N / "en.ts", I18N / "fa.ts"):
+        census = branch(path)
+        for key in ("totalTemplate", "exceptionsSingular", "exceptionsPlural"):
+            assert "{0}" in census[key], (path.name, key)

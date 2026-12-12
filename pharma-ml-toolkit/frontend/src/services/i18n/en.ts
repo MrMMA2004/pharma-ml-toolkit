@@ -694,6 +694,50 @@ export const en = {
       fullReport: "the full recovery report",
     },
   },
+  /**
+   * part27 Phase 6 (flight 9 — the capability-census lane) — the
+   * Introduction workspace's live capability census card (the
+   * by-status summary, the honest-exceptions table, the r426 detail
+   * drill-down) rides the live locale. The English values are
+   * byte-identical to the card's pre-flight literals (the JSX
+   * `&rsquo;`/`&amp;`/`&#123;`/`&#125;` entities normalized to their
+   * rendered characters — the parity twin re-proves it source-level);
+   * every VALUE stays machine — the totals, the status names, the
+   * card counts, the capability ids, the names, the workspaces, the
+   * test files, the optional deps, the backend modules, the public
+   * API symbols, the engines — so only the chrome localizes. The
+   * `GET /api/v1/capabilities/{capability_id}` route stays Latin
+   * inside the Persian prose; the positional templates carry the
+   * machine counts through untouched.
+   */
+  capabilityCensus: {
+    cardAria: "Live capability census",
+    title: "Live capability census",
+    description: "What the backend actually ships, read from the live registry — the page's directory above is the curated view; this card is the honest count underneath it.",
+    refresh: "Refresh",
+    totalTemplate: "{0} capabilities",
+    exceptionsAllIntegrated: "every row is integrated",
+    exceptionsSingular: "the {0} row not integrated (the honest exceptions)",
+    exceptionsPlural: "the {0} rows not integrated (the honest exceptions)",
+    colStatus: "Status",
+    colCapability: "Capability",
+    colTests: "Tests & optional deps",
+    noTestReferences: "no test references",
+    rowOptionalPrefix: "optional: ",
+    detailTitle: "Inspect one capability (the detail lane)",
+    detailRouteNote: "GET /api/v1/capabilities/{capability_id} — the FULL registry record for one id: the backend module, the public API surface and the engines, fields the census summary above omits.",
+    detailLabel: "The capability id to inspect",
+    detailPlaceholder: "e.g. ml.scaffold-split",
+    detailEmptyId: "name a capability_id first (the census rows above carry them)",
+    detailReading: "Reading…",
+    detailAction: "Read the detail lane",
+    backendWord: "backend",
+    publicApiPrefix: "public API: ",
+    enginesPrefix: "engines: ",
+    testsPrefix: "tests: ",
+    optionalDepsPrefix: "optional deps: ",
+    reading: "Reading the registry…",
+  },
 } as const;
 
 /**

@@ -1,0 +1,2 @@
+files: 604  tests: 10218
+errors: 0 (no collection-error lines in the run — the single grep hit is the test_dependency_error_mapping.py FILENAME, not a collection error)
