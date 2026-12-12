@@ -22091,3 +22091,5 @@ The counter moves 282 -> **283** at this close — the three-round firing closes
 **NOT DONE / HONEST LEDGER** — **the Introduction page-body long tail is CLOSED: the Introduction workspace is now bilingual whole** (the flight-1 foundation through the flight-12 diagnostics card); the nine workflow pages' bodies remain the Phase-6 long tail; Phases 6-17; signing BLOCKED; F-356-02 OPEN; Figma BLOCKED.
 
 The counter moves 283 -> **284** at this close.
+
+**THE PUSH CI, verified at this close (the records duty)**: R488's terminal `c1ddde66` — **Push on main [48982896811] completed/success + CI [48982897728] completed/success, BOTH green at their terminals.** The r487 lesson held: the local tsc window was actually SEEN green before the commit this round, so no TS error sailed to the CI's Studio-frontend build — the first single-commit close since the flight-9 round.
