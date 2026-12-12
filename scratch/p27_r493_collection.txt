@@ -603,4 +603,4 @@ tests/test_workflow_pipelines.py: 20
 tests/test_workspace_gaps.py: 5
 tests/test_xai_registry.py: 11
 
-files: 604  tests: 10242 (+3 = the three flight-17 DL guards -- the concurrent session's guard set standing, the duplicate set absorbed) riding test_frontend_i18n.py; the DL Select Dataset lane, the second workspace of the standing two-workspaces directive opening)  errors: 0
+files: 604  tests: 10242 (+3 = the three flight-17 twin guards riding test_frontend_i18n.py; the DL Select Dataset lane, the second workspace of the standing two-workspaces directive opening)  errors: 0
