@@ -2141,3 +2141,155 @@ def test_the_datasets_inspect_templates_survive_both_locales() -> None:
                 continue
             assert slots(en_branch[key]), (name, key)
             assert slots(fa_branch[key]) == slots(en_branch[key]), (name, key)
+
+
+# ---------------------------------------------------------------------------
+# part27 Phase 6 (flight 15 — the ML page-body's Select Dataset lane, the
+# SECOND workspace of the two-workspaces directive): the §6.2 orientation
+# prose pair + the stage's ML-specific prose ride the ``mlSelectDataset``
+# branch; the registry table's chrome + the selected card's profile line
+# ride the SHARED ``datasetsInspect`` branch (the r490 shared-branch
+# precedent — the DATASET REGISTRY's own vocabulary).
+
+ML_PAGE = SRC / "features" / "ml" / "MLPage.tsx"
+
+
+def test_the_ml_select_dataset_lane_consumes_the_dictionary() -> None:
+    """The ML page renders its Select Dataset lane — the §6.2 orientation
+    prose, the registry table, the selected card — through the live
+    dictionary: the page's own prose through ``mlSelectDataset`` and the
+    registry chrome through the SHARED ``datasetsInspect`` branch (the
+    cross-page shared-vocabulary rule, the r490 precedent) — a
+    re-frozen English literal in the page is a red test."""
+    src = _read(ML_PAGE)
+
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.mlSelectDataset" in src
+    assert "t.datasetsInspect" in src, (
+        "the registry chrome left the shared branch (the shared-vocabulary rule)"
+    )
+    assert "mlStrings" in src
+    assert "registryStrings" in src
+    # the re-frozen-literal refusals (the pre-flight literals that moved)
+    assert "The complete sequential workflow" not in src, (
+        "the orientation P1 re-froze"
+    )
+    assert "State, honestly: the train" not in src, "the orientation P2 re-froze"
+    assert "No datasets registered yet — import one in the Datasets workspace." not in src, (
+        "the empty-registry pointer re-froze"
+    )
+    assert "reference this dataset_id" not in src, "the control-plane note re-froze"
+    assert '"Name", "Rows", "Columns", "Target", "Task", "Created"' not in src, (
+        "the registry headers re-froze (they ride the shared branch)"
+    )
+    assert "{selected.shape[0]} rows ×" not in src, (
+        "the selected card's metadata re-froze"
+    )
+    # the lookup render sites (the page's own prose)
+    for pin in (
+        "mlStrings.orientationWorkflow",
+        "mlStrings.orientationHonesty",
+        "mlStrings.emptyRegistry",
+        "mlStrings.controlPlaneNote",
+    ):
+        assert pin in src, f"the page's own lookup left the page: {pin}"
+    # the lookup render sites (the SHARED registry vocabulary)
+    for pin in (
+        "registryStrings.headerName",
+        "registryStrings.headerRows",
+        "registryStrings.headerColumns",
+        "registryStrings.headerTarget",
+        "registryStrings.headerTask",
+        "registryStrings.headerCreated",
+        "fmtN(registryStrings.selectedMetaTemplate",
+        "registryStrings.noTarget",
+        "registryStrings.inferredTask",
+    ):
+        assert pin in src, f"the shared-branch lookup left the page: {pin}"
+    # the machine values stay machine (the — fallback, the names, the
+    # shapes, the target/task cells)
+    assert 'entry.target ?? "—"' in src
+    assert 'entry.task ?? "—"' in src
+
+
+def test_the_ml_select_dataset_branches_are_bilingual() -> None:
+    """Both dictionaries carry the ``mlSelectDataset`` branch with the
+    identical flat key inventory; the English values are the
+    pre-flight literals verbatim (the frozen anchors); the Persian is
+    a real translation with the machine tokens (REST, Plotly, SHAP,
+    x_test, shap_summary, dataset_id, §17.1, Python, API) kept Latin
+    inside the Persian prose."""
+    en_branch = _ts_branch(I18N / "en.ts", "mlSelectDataset")
+    fa_branch = _ts_branch(I18N / "fa.ts", "mlSelectDataset")
+
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 4
+
+    # the English frozen anchors (the pre-flight literals verbatim —
+    # the normalized entities: the JSX &apos; renders the apostrophe)
+    assert en_branch["orientationWorkflow"] == (
+        "The complete sequential workflow — select dataset, target and "
+        "features, preprocess, configure split/CV, algorithm, "
+        "hyperparameters, train, evaluate, compare, applicability domain, "
+        "semi-supervised learning, explainability, export — every step "
+        "runs the real Python backend through the local API."
+    )
+    assert en_branch["orientationHonesty"].startswith(
+        "State, honestly: the train and semi-supervised lanes run as "
+        "managed background jobs"
+    )
+    assert en_branch["orientationHonesty"].endswith(
+        "No feature on this page is a claim that was not executed."
+    )
+    assert en_branch["emptyRegistry"] == (
+        "No datasets registered yet — import one in the Datasets workspace."
+    )
+    assert en_branch["controlPlaneNote"] == (
+        "The registered dataset's own view — the training, prediction and "
+        "applicability-domain lanes below all reference this dataset_id; "
+        "the authoritative frame stays server-side (§17.1's control-plane "
+        "rule)."
+    )
+
+    # the machine tokens stay Latin inside the Persian prose
+    for token in ("REST", "Plotly", "SHAP", "x_test", "shap_summary"):
+        assert token in fa_branch["orientationHonesty"], token
+    for token in ("Python", "API"):
+        assert token in fa_branch["orientationWorkflow"], token
+    for token in ("dataset_id", "§17.1"):
+        assert token in fa_branch["controlPlaneNote"], token
+
+    # the Persian branch is real Persian (every value carries
+    # Arabic-script characters)
+    for key, value in fa_branch.items():
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+
+def test_the_ml_select_dataset_shared_branch_ride_is_pinned() -> None:
+    """The SHARED-branch ride is structural, not incidental: the ML page
+    reads the ``datasetsInspect`` branch for the registry chrome AND
+    the selected card's profile line — the same five-slot template the
+    Datasets page renders (the r490 precedent extended from the shared
+    BulkActionBar machinery to the registry's own vocabulary) — and the
+    vitest twin carries the shared-branch assertions so the reuse
+    cannot silently regress to page-local literals."""
+    src = _read(ML_PAGE)
+    twin = _read(
+        FRONTEND / "src" / "features" / "ml" / "__tests__"
+        / "MLSelectDataset.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on
+    # a missing file)
+
+    # the page's own consumption sites (already pinned above) must sit
+    # INSIDE the Select Dataset stage block, not some other lane —
+    # the stage gating carries the ride
+    assert 'stage === "select-dataset"' in src
+    # the twin pins the shared-branch assertions both ways
+    for pin in (
+        "en.datasetsInspect.headerName",
+        "fa.datasetsInspect.headerName",
+        "en.mlSelectDataset.controlPlaneNote",
+        "fa.mlSelectDataset.emptyRegistry",
+        "Object.keys(fa.mlSelectDataset)",
+    ):
+        assert pin in twin, f"the twin lost the shared-branch pin: {pin}"

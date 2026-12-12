@@ -1026,6 +1026,32 @@ export const en = {
       trashedAnalysisResult: "trashed analysis result",
     },
   },
+  /**
+   * part27 Phase 6 (flight 15 — the ML page-body's Select Dataset
+   * lane, the SECOND workspace of the two-workspaces directive): the
+   * Machine Learning workspace's own orientation prose (the §6.2
+   * honesty pair riding the overviewExtra) plus the stage's
+   * ML-specific prose — the empty-registry pointer (its own sentence,
+   * distinct from the Datasets page's own empty lane) and the
+   * selected card's §17.1 control-plane note. The registry table's
+   * six column headers and the selected card's five-slot profile line
+   * are the DATASET REGISTRY's own vocabulary — the same literals the
+   * Datasets Inspect stage renders — so the ML page reads them from
+   * the shared ``datasetsInspect`` branch (the r490 shared-branch
+   * precedent extended to the registry chrome the Datasets/ML/DL
+   * pages all render). The English values are byte-identical to the
+   * page's pre-flight literals (the frozen anchors in the twin);
+   * every VALUE stays machine — the dataset names, the ids, the
+   * row/column counts, the feature counts, the timestamps, the
+   * backend's target/task vocabulary, the §17.1 token — so only the
+   * chrome localizes.
+   */
+  mlSelectDataset: {
+    orientationWorkflow: "The complete sequential workflow — select dataset, target and features, preprocess, configure split/CV, algorithm, hyperparameters, train, evaluate, compare, applicability domain, semi-supervised learning, explainability, export — every step runs the real Python backend through the local API.",
+    orientationHonesty: "State, honestly: the train and semi-supervised lanes run as managed background jobs with the authoritative REST result relay; the predict lane runs sync over the registered dataset's own feature matrix (its evaluation block now plots through the interactive Plotly lanes — the parity scatter with per-click sample metadata, the confusion heatmap, the AD query-distance view, the mean-|SHAP| bar); the applicability-domain stage assembles x_test through the bounded column bridge; the explainability stage runs the real shap_summary engine sync over a bounded sample (job mode available) and refuses non-tree estimators honestly. No feature on this page is a claim that was not executed.",
+    emptyRegistry: "No datasets registered yet — import one in the Datasets workspace.",
+    controlPlaneNote: "The registered dataset's own view — the training, prediction and applicability-domain lanes below all reference this dataset_id; the authoritative frame stays server-side (§17.1's control-plane rule).",
+  },
 } as const;
 
 /**

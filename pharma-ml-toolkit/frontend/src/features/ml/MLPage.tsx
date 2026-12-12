@@ -47,6 +47,7 @@ import {
 } from "@/components/ui/card";
 import { useJob } from "@/hooks/useJobTracking";
 import { jobsApi } from "@/services/jobs/client";
+import { fmtN, useTranslation } from "@/services/i18n";
 import { api, ApiError } from "@/services/api/client";
 import { getSettingsStore } from "@/services/settings/store";
 import { systemApi } from "@/services/system/client";
@@ -1516,6 +1517,20 @@ export function MLPage({
   stageRequest = null,
   onStageRequestConsumed,
 }: MLPageProps) {
+  // (part27 Phase 6, flight 15 — the second workspace of the
+  // two-workspaces directive) the ML page-body's Select Dataset lane
+  // + the §6.2 orientation prose ride the live locale: the page's
+  // own prose through the ``mlSelectDataset`` branch, and the
+  // registry table's chrome + the selected card's profile line
+  // through the shared ``datasetsInspect`` branch (the r490
+  // shared-branch precedent — the DATASET REGISTRY's own
+  // vocabulary, the same literals the Datasets Inspect stage
+  // renders). Every machine VALUE (the names, the shapes, the
+  // feature counts, the timestamps, the target/task values, the —
+  // fallbacks) stays machine.
+  const { t } = useTranslation();
+  const mlStrings = t.mlSelectDataset;
+  const registryStrings = t.datasetsInspect;
   const [stage, setStage] = useState<MLStageId>("overview");
 
   // part27 Phase 5 (r446) — the global subsection search's
@@ -4548,32 +4563,16 @@ export function MLPage({
             workflow="machine-learning"
             onDatasetLoaded={() => void refreshRegistry()}
           />
-          {/* the §6.2 prose lane — the page's own orientation,
-              verbatim from the pre-migration header (the shell
-              owns the h1 + purpose; this honesty statement stays
-              caller-owned) */}
+          {/* the §6.2 prose lane — the page's own orientation (the
+              shell owns the h1 + purpose; this honesty statement
+              stays caller-owned) riding the live locale through the
+              ``mlSelectDataset`` branch (flight 15) */}
           <div className="max-w-3xl">
             <p className="mt-2 text-sm leading-relaxed text-[var(--color-muted-foreground)]">
-              The complete sequential workflow — select dataset, target and
-              features, preprocess, configure split/CV, algorithm,
-              hyperparameters, train, evaluate, compare, applicability
-              domain, semi-supervised learning, explainability, export —
-              every step runs the real Python backend through the local API.
+              {mlStrings.orientationWorkflow}
             </p>
             <p className="mt-2 text-xs leading-relaxed text-[var(--color-muted-foreground)]">
-              State, honestly: the train and semi-supervised lanes run as
-              managed background jobs with the authoritative REST result
-              relay; the predict lane runs sync over the registered
-              dataset&apos;s own feature matrix (its evaluation block now
-              plots through the interactive Plotly lanes — the parity
-              scatter with per-click sample metadata, the confusion
-              heatmap, the AD query-distance view, the mean-|SHAP| bar);
-              the applicability-domain stage assembles x_test through
-              the bounded column bridge; the explainability stage runs
-              the real shap_summary engine sync over a bounded sample
-              (job mode available) and refuses non-tree estimators
-              honestly. No feature on this page is a claim that was not
-              executed.
+              {mlStrings.orientationHonesty}
             </p>
           </div>
         </div>
@@ -4587,7 +4586,14 @@ export function MLPage({
             <table className="w-full border-collapse text-xs">
               <thead className="sticky top-0 bg-[var(--color-muted)]">
                 <tr>
-                  {["Name", "Rows", "Columns", "Target", "Task", "Created"].map((header) => (
+                  {[
+                    registryStrings.headerName,
+                    registryStrings.headerRows,
+                    registryStrings.headerColumns,
+                    registryStrings.headerTarget,
+                    registryStrings.headerTask,
+                    registryStrings.headerCreated,
+                  ].map((header) => (
                     <th key={header} scope="col" className="whitespace-nowrap px-3 py-2 text-left font-semibold text-[var(--color-foreground)]">
                       {header}
                     </th>
@@ -4616,7 +4622,7 @@ export function MLPage({
                 {datasets.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="px-3 py-4 text-center text-[var(--color-muted-foreground)]">
-                      No datasets registered yet — import one in the Datasets workspace.
+                      {mlStrings.emptyRegistry}
                     </td>
                   </tr>
                 ) : null}
@@ -4630,17 +4636,18 @@ export function MLPage({
             <CardHeader>
               <CardTitle className="text-base">{selected.name}</CardTitle>
               <CardDescription>
-                {selected.shape[0]} rows × {selected.shape[1]} columns ·{" "}
-                {selected.n_features} numeric features · target{" "}
-                {selected.target ?? "none"} · task {selected.task ?? "inferred"}
+                {fmtN(registryStrings.selectedMetaTemplate, [
+                  String(selected.shape[0]),
+                  String(selected.shape[1]),
+                  String(selected.n_features),
+                  selected.target ?? registryStrings.noTarget,
+                  selected.task ?? registryStrings.inferredTask,
+                ])}
               </CardDescription>
             </CardHeader>
             <CardContent>
               <p className="text-xs text-[var(--color-muted-foreground)]">
-                The registered dataset&apos;s own view — the training,
-                prediction and applicability-domain lanes below all
-                reference this dataset_id; the authoritative frame stays
-                server-side (§17.1&apos;s control-plane rule).
+                {mlStrings.controlPlaneNote}
               </p>
             </CardContent>
           </Card>
