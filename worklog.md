@@ -22111,3 +22111,5 @@ The counter moves 283 -> **284** at this close.
 **NOT DONE / HONEST LEDGER** — the locale flights continue (the Datasets Inspect/registry lane next — the registry table, the bulk bar, the delete gate, the trash view, the selection card — then the remaining seven Datasets stages, then the eight other pages' bodies the long tail); the shared DemoDataSection card (used by every workspace's overview) remains a shared lane for a future flight; Phases 6-17; signing BLOCKED; F-356-02 OPEN; Figma BLOCKED.
 
 The counter moves 284 -> **285** at this close.
+
+**THE PUSH CI, verified at this close (the records duty)**: R489's terminal `8f371a58` — **Push on main [completed/success] + CI [completed/success], BOTH green** (the api-verified poll over the pushed SHA; the Nightly workflow's concurrent in-progress run is the scheduled lane, not the push's verification).
