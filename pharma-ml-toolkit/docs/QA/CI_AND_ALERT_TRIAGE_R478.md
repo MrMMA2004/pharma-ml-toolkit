@@ -169,3 +169,13 @@ requests only, so the proof lands with the next `main` run (item 1).
 
 Item 1, the merge to `main`, is still open. The 7 alerts close only
 after that merge and a new scan.
+
+**The catch from the first Windows dispatch.** The run failed in three
+places, and none came from this round's edits: `ruff check src/pharmaml`
+reported `RUF022` (`__all__` not sorted, `io.py`) and `I001` (the import
+block in `routes/docking.py`), and
+`test_original_docs_generator_matches_shipped_index` failed because the
+new `io` symbols were not in `docs/INDEX.md`. All three came from the
+earlier r478 commits and only show up when CI runs on the branch. Fixed
+here: `ruff check` is clean, `tools/build_docs_index.py` regenerated
+the index, and both portability tests pass locally.

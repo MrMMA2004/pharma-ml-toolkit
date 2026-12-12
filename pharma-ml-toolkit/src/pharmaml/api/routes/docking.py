@@ -125,6 +125,12 @@ from pharmaml.exceptions import (
     DockingError,
     DockingParseError,
 )
+from pharmaml.utils.io import (
+    SAFE_NAME_PATTERN,
+    is_safe_name,
+    path_within,
+    safe_path_component,
+)
 from pharmaml.viz.docking_plots import (
     plot_consensus_ranking,
     plot_contact_map,
@@ -133,12 +139,6 @@ from pharmaml.viz.docking_plots import (
     plot_pose_scores_vs_control,
     plot_receptor_atom_types,
     plot_top_ligands,
-)
-from pharmaml.utils.io import (
-    SAFE_NAME_PATTERN,
-    is_safe_name,
-    path_within,
-    safe_path_component,
 )
 from pharmaml.viz.export import export_figure
 
