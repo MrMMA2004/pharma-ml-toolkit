@@ -442,7 +442,7 @@ tests/test_frontend_generative_rl.py: 7
 tests/test_frontend_generative_selfies.py: 11
 tests/test_frontend_glossary.py: 6
 tests/test_frontend_gridbox.py: 13
-tests/test_frontend_i18n.py: 60
+tests/test_frontend_i18n.py: 63
 tests/test_frontend_job_center.py: 14
 tests/test_frontend_md_cv.py: 5
 tests/test_frontend_md_hbond.py: 5
@@ -603,4 +603,4 @@ tests/test_workflow_pipelines.py: 20
 tests/test_workspace_gaps.py: 5
 tests/test_xai_registry.py: 11
 
-files: 604  tests: 10239 (+3 = the three flight-16 twin guards riding test_frontend_i18n.py; the ML Target & Features lane, the first workspace of the standing two-workspaces directive continuing)  errors: 0
+files: 604  tests: 10242 (+3 = the three flight-16 twin guards riding test_frontend_i18n.py; the ML Target & Features lane, the first workspace of the standing two-workspaces directive continuing)  errors: 0

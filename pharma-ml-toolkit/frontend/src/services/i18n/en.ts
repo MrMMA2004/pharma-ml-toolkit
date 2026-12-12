@@ -1081,6 +1081,34 @@ export const en = {
     chipsMoreTemplate: "+{0} more",
     loaderPolicyNote: "The target and feature columns come from the registered dataset's own loader policy (target auto-detection, task inference, non-numeric column dropping) — this frame does not re-derive or override them; the matrix itself never crosses the JSON boundary.",
   },
+  /**
+   * part27 Phase 6 (flight 17 — the DL page-body's Select Dataset
+   * lane, the second workspace of the standing two-workspaces
+   * directive opening): the Deep Learning workspace's own orientation
+   * prose — the §6.2 honesty pair (the complete-sequential-workflow
+   * paragraph and the "State, honestly:" statement) — plus the
+   * stage's DL-specific prose (the empty-registry pointer, its own
+   * sentence under the mlSelectDataset precedent) rides the live
+   * locale through this branch. The registry table's chrome rides the
+   * SHARED ``datasetsInspect`` branch (the r491 shared-branch
+   * precedent extended to the DL page's own registry — the same six
+   * column headers the Datasets/ML registries render, read cross-page
+   * so the registry chrome can never fork between the pages). Every
+   * VALUE stays machine — the dataset names, the ids, the row/column
+   * counts, the timestamps, the backend's target/task vocabulary, the
+   * em-dash fallbacks — so only the chrome localizes. The English
+   * values are byte-identical to the page's pre-flight literals (the
+   * JSX &apos; entity normalized to the rendered apostrophe — the
+   * frozen anchors in the twin); the Persian is a real translation
+   * under the flight-1 rules (the machine tokens — training.metrics,
+   * /api/v1/ml/predict, joblib, torch, Python, API — stay Latin
+   * inside the Persian prose).
+   */
+  dlSelectDataset: {
+    orientationWorkflow: "The complete sequential workflow — select dataset, validate, preprocess, select the torch architecture, configure the model and the training, train, monitor the live loss and validation curves, evaluate, inspect predictions, visualize, save the checkpoint, export — every step runs the real Python backend through the local API.",
+    orientationHonesty: "State, honestly: the train lane runs as a managed background job whose REAL per-epoch `training.metrics` telemetry drives the Monitor stage; predictions ride the SINGLE session prediction path `/api/v1/ml/predict` (a DL-trained model registers in the same model store — never a second path); the checkpoint is the estimator's own joblib bundle with the full provenance metadata sidecar. The DL train route carries no preprocess toggle and no CV scores — both stated plainly in their own stages below. No feature on this page is a claim that was not executed.",
+    emptyRegistry: "No datasets registered yet — import one in the Datasets workspace.",
+  },
 } as const;
 
 /**

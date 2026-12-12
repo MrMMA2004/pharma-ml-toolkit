@@ -38,6 +38,7 @@ import {
 } from "@/services/system/compute";
 import { DeviceSelector } from "@/components/inputs/DeviceSelector";
 import { getEventStream } from "@/services/websocket/client";
+import { useTranslation } from "@/services/i18n";
 import { LossCurveChart } from "@/components/training/LossCurveChart";
 import {
   EvaluationCharts,
@@ -1041,6 +1042,19 @@ export function DLPage({
   stageRequest = null,
   onStageRequestConsumed,
 }: DLPageProps) {
+  const { t } = useTranslation();
+  // (part27 Phase 6, flight 17 — the second workspace of the standing
+  // two-workspaces directive opening) the DL page-body's Select
+  // Dataset lane rides the live locale through the ``dlSelectDataset``
+  // branch: the §6.2 orientation prose pair (the caller-owned honesty
+  // statement, the mlSelectDataset precedent) plus the stage's
+  // empty-registry pointer. The registry table's chrome rides the
+  // SHARED ``datasetsInspect`` branch (the r491 shared-branch
+  // precedent — the same six headers the Datasets/ML registries
+  // render, read cross-page so the chrome can never fork). Every
+  // VALUE stays machine — only the chrome localizes.
+  const dlStrings = t.dlSelectDataset;
+  const registryStrings = t.datasetsInspect;
   const [stage, setStage] = useState<DLStageId>("overview");
 
   // part27 Phase 5 (r447) — the global subsection search's
@@ -2338,24 +2352,10 @@ export function DLPage({
               caller-owned) */}
           <div className="max-w-3xl">
                   <p className="mt-2 text-sm leading-relaxed text-[var(--color-muted-foreground)]">
-                    The complete sequential workflow — select dataset, validate,
-                    preprocess, select the torch architecture, configure the model
-                    and the training, train, monitor the live loss and validation
-                    curves, evaluate, inspect predictions, visualize, save the
-                    checkpoint, export — every step runs the real Python backend
-                    through the local API.
+                    {dlStrings.orientationWorkflow}
                   </p>
                   <p className="mt-2 text-xs leading-relaxed text-[var(--color-muted-foreground)]">
-                    State, honestly: the train lane runs as a managed background
-                    job whose REAL per-epoch `training.metrics` telemetry drives
-                    the Monitor stage; predictions ride the SINGLE session
-                    prediction path `/api/v1/ml/predict` (a DL-trained model
-                    registers in the same model store — never a second path); the
-                    checkpoint is the estimator&apos;s own joblib bundle with the
-                    full provenance metadata sidecar. The DL train route carries
-                    no preprocess toggle and no CV scores — both stated plainly
-                    in their own stages below. No feature on this page is a claim
-                    that was not executed.
+                    {dlStrings.orientationHonesty}
                   </p>
           </div>
         </div>
@@ -2369,7 +2369,14 @@ export function DLPage({
             <table className="w-full border-collapse text-xs">
               <thead className="sticky top-0 bg-[var(--color-muted)]">
                 <tr>
-                  {["Name", "Rows", "Columns", "Target", "Task", "Created"].map((header) => (
+                  {[
+                    registryStrings.headerName,
+                    registryStrings.headerRows,
+                    registryStrings.headerColumns,
+                    registryStrings.headerTarget,
+                    registryStrings.headerTask,
+                    registryStrings.headerCreated,
+                  ].map((header) => (
                     <th key={header} scope="col" className="whitespace-nowrap px-3 py-2 text-left font-semibold text-[var(--color-foreground)]">
                       {header}
                     </th>
@@ -2398,7 +2405,7 @@ export function DLPage({
                 {datasets.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="px-3 py-4 text-center text-[var(--color-muted-foreground)]">
-                      No datasets registered yet — import one in the Datasets workspace.
+                      {dlStrings.emptyRegistry}
                     </td>
                   </tr>
                 ) : null}

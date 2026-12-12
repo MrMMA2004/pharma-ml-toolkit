@@ -2441,3 +2441,155 @@ def test_the_ml_target_features_featurechips_ride_is_pinned() -> None:
         'fa.mlTargetFeatures.chipsNone',
     ):
         assert pin in twin, f"the twin lost the lane pin: {pin}"
+
+
+# ---------------------------------------------------------------------------
+# part27 Phase 6 (flight 17 — the DL page-body's Select Dataset lane,
+# the second workspace of the standing two-workspaces directive
+# opening): the Deep Learning workspace's own orientation prose — the
+# §6.2 honesty pair (the caller-owned statement, the mlSelectDataset
+# precedent) — plus the stage's empty-registry pointer rides the
+# ``dlSelectDataset`` branch, and the registry table's chrome rides the
+# SHARED ``datasetsInspect`` branch (the r491 shared-branch precedent
+# extended to the DL page's own registry).
+
+
+def test_the_dl_select_dataset_lane_consumes_the_dictionary() -> None:
+    """The DL page renders its Select Dataset lane — the §6.2
+    orientation prose pair and the empty-registry pointer — through the
+    live ``dlSelectDataset`` branch, and the registry table's chrome
+    through the SHARED ``datasetsInspect`` branch: a re-frozen English
+    literal in the page is a red test."""
+    src = _read(SRC / "features" / "dl" / "DLPage.tsx")
+
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.dlSelectDataset" in src
+    assert "t.datasetsInspect" in src
+    assert "dlStrings" in src
+    assert "registryStrings" in src
+    # the re-frozen-literal refusals (the pre-flight literals that moved).
+    # NOTE the r489 lesson class, stated: the empty-registry sentence is
+    # word-identical to the ML page's own pointer (their flights moved
+    # both into their own branches) — the refusal below pins the DL
+    # page's copy only.
+    assert "No datasets registered yet — import one in the Datasets workspace." not in src, (
+        "the empty-registry pointer re-froze"
+    )
+    assert "The complete sequential workflow — select dataset, validate," not in src, (
+        "the orientation workflow paragraph re-froze"
+    )
+    assert "State, honestly: the train lane runs as a managed background" not in src, (
+        "the orientation honesty statement re-froze"
+    )
+    assert '["Name", "Rows", "Columns", "Target", "Task", "Created"]' not in src, (
+        "the registry headers re-froze"
+    )
+    # the lookup render sites (the prose pair, the pointer, the headers)
+    for pin in (
+        "dlStrings.orientationWorkflow",
+        "dlStrings.orientationHonesty",
+        "dlStrings.emptyRegistry",
+        "registryStrings.headerName",
+        "registryStrings.headerRows",
+        "registryStrings.headerColumns",
+        "registryStrings.headerTarget",
+        "registryStrings.headerTask",
+        "registryStrings.headerCreated",
+    ):
+        assert pin in src, f"the lane lookup left the page: {pin}"
+    # the stage gating carries the ride
+    assert 'stage === "select-dataset"' in src
+    # the machine values stay machine (the row cells)
+    assert "entry.dataset_id" in src
+    assert "entry.created_at" in src
+
+
+def test_the_dl_select_dataset_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``dlSelectDataset`` branch with the
+    identical flat key inventory; the English values are the pre-flight
+    literals verbatim (the frozen anchors); the Persian is a real
+    translation with the machine tokens (training.metrics,
+    /api/v1/ml/predict, joblib, torch, Python) kept Latin inside the
+    Persian prose."""
+    en_branch = _ts_branch(I18N / "en.ts", "dlSelectDataset")
+    fa_branch = _ts_branch(I18N / "fa.ts", "dlSelectDataset")
+
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 3
+
+    # the English frozen anchors (the pre-flight literals verbatim —
+    # the normalized entities: the JSX &apos; renders the apostrophe)
+    assert en_branch["orientationWorkflow"] == (
+        "The complete sequential workflow — select dataset, validate, "
+        "preprocess, select the torch architecture, configure the model "
+        "and the training, train, monitor the live loss and validation "
+        "curves, evaluate, inspect predictions, visualize, save the "
+        "checkpoint, export — every step runs the real Python backend "
+        "through the local API."
+    )
+    assert en_branch["orientationHonesty"] == (
+        "State, honestly: the train lane runs as a managed background "
+        "job whose REAL per-epoch `training.metrics` telemetry drives "
+        "the Monitor stage; predictions ride the SINGLE session "
+        "prediction path `/api/v1/ml/predict` (a DL-trained model "
+        "registers in the same model store — never a second path); the "
+        "checkpoint is the estimator's own joblib bundle with the full "
+        "provenance metadata sidecar. The DL train route carries no "
+        "preprocess toggle and no CV scores — both stated plainly in "
+        "their own stages below. No feature on this page is a claim "
+        "that was not executed."
+    )
+    assert en_branch["emptyRegistry"] == (
+        "No datasets registered yet — import one in the Datasets workspace."
+    )
+
+    # the machine tokens stay Latin inside the Persian prose
+    for token in ("training.metrics", "/api/v1/ml/predict", "joblib"):
+        assert token in fa_branch["orientationHonesty"], token
+    for token in ("torch", "Python", "API"):
+        assert token in fa_branch["orientationWorkflow"], token
+
+    # the Persian branch is real Persian (every value carries
+    # Arabic-script characters)
+    for key, value in fa_branch.items():
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+
+def test_the_dl_select_dataset_shared_branch_ride_is_pinned() -> None:
+    """The DL registry's chrome rides the SHARED ``datasetsInspect``
+    branch — the same six headers the Datasets/ML registries render —
+    and the vitest twin pins the shared headers, the machine rows, and
+    the Persian switch so the cross-page chrome can never fork."""
+    src = _read(SRC / "features" / "dl" / "DLPage.tsx")
+    twin = _read(
+        FRONTEND / "src" / "features" / "dl" / "__tests__"
+        / "DLSelectDataset.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on
+    # a missing file)
+
+    # the page reads the SHARED branch (the mlSelectDataset precedent
+    # pinned structurally: the same six header keys, no DL-local copies)
+    for pin in (
+        "registryStrings.headerName",
+        "registryStrings.headerCreated",
+    ):
+        assert pin in src, f"the shared-branch pin left the page: {pin}"
+    assert "dlSelectDataset.headerName" not in src, (
+        "the DL page forked the registry vocabulary"
+    )
+
+    # the twin pins the ride both ways
+    for pin in (
+        "en.datasetsInspect.headerName",
+        "fa.datasetsInspect.headerCreated",
+        "en.dlSelectDataset.orientationHonesty",
+        "fa.dlSelectDataset.emptyRegistry",
+        "Object.keys(fa.dlSelectDataset)",
+        '"torch-fixture.csv"',
+        '"2026-11-28T00:00:00Z"',
+        '"training.metrics"',
+        '"/api/v1/ml/predict"',
+        '"joblib"',
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
+
