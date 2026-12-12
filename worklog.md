@@ -22152,4 +22152,4 @@ The counter moves 285 -> **286** at this close.
 
 The counter moves 286 -> **287** at this close.
 
-**THE PUSH CI, verified at this close (the records duty)**: [the terminal verification rides the round's own push — the numbers at the close].
+**THE PUSH CI, verified at this close (the records duty)**: the round's own push `03ef7a80` — Push on main [49011530994] completed/success, its CI [49011531917] CANCELLED by the newer push (the concurrency-cancellation class — the concurrent close-out session's truing landed at the same window); **the round's terminal `91a30a28` (the concurrent session's collection-evidence truing over this round's own pushed substance, its duplicate census/ship absorbed by reverting to this round's terminal f8c44312dbdb9d4a / 32,442,653 B) — Push on main [49012499652] completed/success + CI [49012500985] completed/success, BOTH green at the terminal** (the double-session class, the r435 precedent — the verification rides the terminal the tree actually stands at).
