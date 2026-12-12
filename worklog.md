@@ -22132,4 +22132,4 @@ The counter moves 284 -> **285** at this close.
 
 The counter moves 285 -> **286** at this close.
 
-**THE PUSH CI, verified at this close (the records duty)**: [the terminal verification rides the round's own push — the numbers at the close].
+**THE PUSH CI, verified at this close (the records duty)**: R490's terminal `1286a48d` — **Push on main [49005356781] completed/success + CI [49005357850] completed/success, BOTH green** at their terminals (the api-verified poll over the pushed SHA; the local tsc window was SEEN green before the commit — the r487/r488 lesson held, no TS error sailed to the CI's Studio-frontend build).
