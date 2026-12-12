@@ -824,4 +824,29 @@ export const fa: Dictionary = {
     cleanupNotePlural: "{0} آمارِ نمونهٔ انبارشده پاک شد — داده‌هایِ کاربر محفوظ ماندند.",
     cleanupGuarantee: "§15.5: \"Do not delete user data during diagnostic or cleanup operations.\" فهرستِ پاک‌شده، سیاههٔ کاملِ انبارهایِ مشتقِ خودِ پس‌زمینه است — مجموعه‌داده‌ها، مدل‌ها، پیش‌ترجیح‌ها، مصنوعات، ترجیحات، تاریخ‌چهٔ کار و تبارِ اجرا محفوظ می‌مانند.",
   },
+  /** part27 Phase 6 (flight 13 — the Datasets Import stage lane, the
+   * first of the nine workflow pages' bodies): the same key inventory
+   * under a real Persian translation — the canonical Latin tokens
+   * (load_dataset, sdf_to_table, smi_to_csv, CSV / TSV / TXT / XLSX /
+   * SDF / MOL / SMI, SMILES, SD, API) stay Latin inside the Persian
+   * prose, and the positional placeholders ({0}/{1}) survive verbatim
+   * with the machine counts and percentages riding through. */
+  datasetsImport: {
+    orientation: "گردش‌کارِ کاملِ متوالی — درون‌ریزی، بازبینی، اعتبارسنجی، پاک‌سازی، گزینشِ ستون‌ها، تولیدِ توصیف‌گرها و اثرانگشت‌ها، شکافتن همراه با ممیزیِ نشت، مصورسازی و برون‌بری — هر گام، پس‌زمینهٔ واقعیِ پایتون را از طریقِ APIِ موضعی اجرا می‌کند.",
+    fileLabel: "پروندهٔ CSV / TSV / TXT / XLSX / SDF / MOL / SMI",
+    targetLabel: "ستونِ هدف",
+    targetPlaceholder: "بررسیِ خودکار",
+    taskLabel: "بازنویسیِ وظیفه",
+    taskPlaceholder: "استنباط‌شده",
+    uploadButton: "بالاگذاری",
+    uploading: "در حالِ بالاگذاری…",
+    parseNote: "بالاگذاری از موتورِ خودِ پس‌زمینهٔ load_dataset (بررسیِ خودکارِ هدف، استنباطِ وظیفه، سیاستِ ستون‌های غیرعددی) به‌عنوانِ کاریِ مدیریت‌شده در پس‌زمینه می‌گذرد. پرونده‌هایِ مولکولی (.sdf / .sdf.gz / .mol / .smi) نخست از موتورهایِ REAL یعنی sdf_to_table / smi_to_csv تبدیل می‌شوند — ستونِ SMILESِ قانونی به‌همراهِ هر ویژگیِ SD به‌عنوانِ ستون‌هایِ نوع‌دار، رکوردهایِ تجزیه‌ناپذیر شمرده می‌شوند، هرگز بی‌صدا کنار گذاشته نمی‌شوند — آن‌گاه همان مسیرِ ثبتِ هر جدول را می‌پیمایند.",
+    resultLabelUpload: "نمایِ مجموعه‌دادهٔ ثبت‌شده",
+    trackingJob: "در حالِ ردیابیِ کار…",
+    cancelJob: "لغو",
+    progressTemplate: "{0}٪ · {1}",
+    queuedStage: "در صف",
+    requestFailedPrefix: "درخواست شکست خورد:",
+    previewNoteTemplate: "{0} از {1} ردیف نمایش داده شد — پس‌زمینه قابِ معتبر را نگه می‌دارد؛ گردش‌کارها به شناسهٔ مجموعه‌داده ارجاع می‌دهند.",
+  },
 };

@@ -1666,3 +1666,164 @@ def test_the_diagnostics_placeholders_survive_both_locales() -> None:
         diag = branch(path)
         for key in one_slot:
             assert "{0}" in diag[key], (path.name, key)
+
+
+# ---------------------------------------------------------------------------
+# part27 Phase 6 (flight 13 — the Datasets page-body's Import stage lane):
+# the FIRST of the nine workflow pages' bodies
+
+DATASETS_PAGE = SRC / "features" / "datasets" / "DatasetsPage.tsx"
+
+
+def test_the_datasets_import_component_consumes_the_dictionary() -> None:
+    """The page renders its Import-stage chrome and its shared
+    upload-flow machinery through the ``datasetsImport`` branch — a
+    re-frozen English literal in the page is a red test."""
+    src = _read(DATASETS_PAGE)
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.datasetsImport" in src
+    # the re-frozen-literal refusals (the pre-flight literals that
+    # moved into the dictionary — the three OTHER JobRunCard result
+    # labels stay page literals until their own lanes land)
+    assert "CSV / TSV / TXT / XLSX / SDF / MOL / SMI file" not in src, (
+        "the file label re-froze"
+    )
+    assert '"Target column"' not in src, "the target label re-froze"
+    assert '"Task override"' not in src, "the task label re-froze"
+    assert 'placeholder="auto-detect"' not in src, "the target placeholder re-froze"
+    assert 'placeholder="inferred"' not in src, "the task placeholder re-froze"
+    assert '"Uploading…"' not in src, "the busy chrome re-froze"
+    assert '"Tracking job…"' not in src, "the tracking line re-froze"
+    assert '"Request failed:"' not in src, "the error prefix re-froze"
+    assert '"queued"' not in src, "the queued fallback re-froze"
+    # the result label survived exactly once — inside the upload
+    # handler's own doc comment (the r486 comment-collision class:
+    # the count-based pin, the frozen anchor lives in the dictionary)
+    assert src.count("the registered dataset view") == 1, (
+        "the result label re-froze outside the doc comment"
+    )
+    assert "The complete sequential workflow" not in src, "the orientation re-froze"
+    assert "The upload parses through the backend" not in src, "the parse note re-froze"
+    # (the parse-note honesty phrase "never silently dropped" is NOT
+    # refused: three other stage lanes' own notes still carry it
+    # verbatim — their flights will move them)
+    assert "rows shown — the backend keeps" not in src, (
+        "the preview footer re-froze"
+    )
+    # the lookup render sites (the chrome) and the template fills
+    for pin in (
+        "strings.orientation",
+        "strings.fileLabel",
+        "strings.targetLabel",
+        "strings.targetPlaceholder",
+        "strings.taskLabel",
+        "strings.taskPlaceholder",
+        "strings.uploadButton",
+        "strings.uploading",
+        "strings.parseNote",
+        "strings.resultLabelUpload",
+        "strings.trackingJob",
+        "strings.cancelJob",
+        "fmt2(strings.progressTemplate",
+        "strings.queuedStage",
+        "t.datasetsImport.requestFailedPrefix",
+        "t.datasetsImport.previewNoteTemplate",
+    ):
+        assert pin in src, f"the dictionary lookup left the page: {pin}"
+    # the machine VALUE stays machine: the accept-suffix list rides the
+    # backend's own ingestion vocabulary verbatim (never localized)
+    assert 'const ACCEPTED_SUFFIXES = ".csv,.tsv,.txt,.xlsx,.xls,.xlsm,.sdf,.mol,.smi,.gz"' in src
+
+
+def test_the_datasets_import_branch_is_bilingual() -> None:
+    """Both dictionaries carry the top-level ``datasetsImport`` branch
+    with the identical flat key inventory; the English values are the
+    pre-flight literals verbatim (the frozen anchors); the Persian is
+    a real translation with the canonical Latin engine tokens kept
+    Latin inside the Persian prose."""
+    import json
+    import re
+
+    def branch(path: Path) -> dict[str, str]:
+        source = _read(path)
+        m = re.search(r"\n  datasetsImport: \{\n(.*?)\n  \},\n", source, re.DOTALL)
+        assert m, f"no top-level datasetsImport branch in {path.name}"
+        out: dict[str, str] = {}
+        for line in m.group(1).splitlines():
+            entry = re.match(r'\s{4}([a-zA-Z]+): ("(?:[^"\\]|\\.)*"),$', line)
+            if entry:
+                out[entry.group(1)] = json.loads(entry.group(2))
+        return out
+
+    en_branch = branch(I18N / "en.ts")
+    fa_branch = branch(I18N / "fa.ts")
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) >= 16
+    # the English frozen anchors (the pre-flight literals verbatim)
+    assert en_branch["fileLabel"] == "CSV / TSV / TXT / XLSX / SDF / MOL / SMI file"
+    assert en_branch["targetLabel"] == "Target column"
+    assert en_branch["targetPlaceholder"] == "auto-detect"
+    assert en_branch["taskLabel"] == "Task override"
+    assert en_branch["taskPlaceholder"] == "inferred"
+    assert en_branch["uploadButton"] == "Upload"
+    assert en_branch["uploading"] == "Uploading…"
+    assert en_branch["trackingJob"] == "Tracking job…"
+    assert en_branch["cancelJob"] == "Cancel"
+    assert en_branch["queuedStage"] == "queued"
+    assert en_branch["progressTemplate"] == "{0}% · {1}"
+    assert en_branch["requestFailedPrefix"] == "Request failed:"
+    assert en_branch["resultLabelUpload"] == "the registered dataset view"
+    assert en_branch["parseNote"].startswith("The upload parses through the backend's own load_dataset")
+    assert "sdf_to_table / smi_to_csv" in en_branch["parseNote"]
+    assert "never silently dropped" in en_branch["parseNote"]
+    assert en_branch["previewNoteTemplate"] == (
+        "{0} of {1} rows shown — the backend keeps the authoritative "
+        "frame; workflows reference the dataset ID."
+    )
+    # the Latin engine tokens stay Latin inside the Persian prose
+    for token in ("load_dataset", "sdf_to_table", "smi_to_csv", "SMILES"):
+        assert token in fa_branch["parseNote"], token
+    assert ".sdf / .sdf.gz / .mol / .smi" in fa_branch["parseNote"]
+    assert "CSV / TSV / TXT / XLSX / SDF / MOL / SMI" in fa_branch["fileLabel"]
+    # the Persian branch is real Persian
+    for key in (
+        "orientation",
+        "fileLabel",
+        "targetLabel",
+        "taskLabel",
+        "uploadButton",
+        "uploading",
+        "parseNote",
+        "resultLabelUpload",
+        "trackingJob",
+        "queuedStage",
+        "requestFailedPrefix",
+        "previewNoteTemplate",
+    ):
+        assert any("\u0600" <= ch <= "\u06FF" for ch in fa_branch[key]), key
+
+
+def test_the_datasets_import_placeholders_survive_both_locales() -> None:
+    """The positional template family: the JobRunCard progress line
+    and the PreviewTable footer note carry their {0}/{1} placeholders
+    in BOTH locales — a dropped placeholder is a red test (the
+    machine counts and percentages would never render)."""
+    import json
+    import re
+
+    def branch(path: Path) -> dict[str, str]:
+        source = _read(path)
+        m = re.search(r"\n  datasetsImport: \{\n(.*?)\n  \},\n", source, re.DOTALL)
+        assert m, f"no top-level datasetsImport branch in {path.name}"
+        out: dict[str, str] = {}
+        for line in m.group(1).splitlines():
+            entry = re.match(r'\s{4}([a-zA-Z]+): ("(?:[^"\\]|\\.)*"),$', line)
+            if entry:
+                out[entry.group(1)] = json.loads(entry.group(2))
+        return out
+
+    two_slot = ("progressTemplate", "previewNoteTemplate")
+    for path in (I18N / "en.ts", I18N / "fa.ts"):
+        strings = branch(path)
+        for key in two_slot:
+            assert "{0}" in strings[key], (path.name, key)
+            assert "{1}" in strings[key], (path.name, key)

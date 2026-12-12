@@ -882,6 +882,47 @@ export const en = {
     cleanupNotePlural: "Cleared {0} cached sample stats — user data preserved.",
     cleanupGuarantee: "§15.5: \"Do not delete user data during diagnostic or cleanup operations.\" The cleared list is the complete inventory of the backend's derived caches — datasets, models, priors, artifacts, preferences, the job history, and the run lineage are preserved.",
   },
+  /**
+   * part27 Phase 6 (flight 13 — the Datasets page-body's Import
+   * stage lane, the FIRST of the nine workflow pages' bodies): the
+   * Datasets workspace's Import stage plus the page's shared
+   * upload-flow machinery rides the live locale — the §11.1
+   * orientation prose (the overviewExtra's caller-owned statement),
+   * the upload card (the file label, the target/task labels and
+   * placeholders, the upload button and busy state, the engine
+   * parse note), and the three shared subcomponents every later
+   * Datasets lane reuses: ErrorBanner's prefix, JobRunCard's chrome
+   * (Tracking / Cancel / the progress template / the queued
+   * fallback), and PreviewTable's footer note. The English values
+   * are byte-identical to the page's pre-flight literals (the JSX
+   * `&apos;` entity normalized to the rendered apostrophe — the
+   * frozen anchors in the twin); every VALUE stays machine — the
+   * accept-suffix list, the job states, the operations, the progress
+   * numbers, the backend stage words, the column names, the dtypes,
+   * the cells, the row counts — so only the chrome localizes. The
+   * canonical engine tokens (load_dataset, sdf_to_table,
+   * smi_to_csv, CSV / TSV / TXT / XLSX / SDF / MOL / SMI) stay
+   * Latin inside the Persian prose; the positional templates carry
+   * the machine counts and percentages through untouched.
+   */
+  datasetsImport: {
+    orientation: "The complete sequential workflow — import, inspect, validate, clean, select columns, generate descriptors and fingerprints, split with a leakage audit, visualize, and export — every step runs the real Python backend through the local API.",
+    fileLabel: "CSV / TSV / TXT / XLSX / SDF / MOL / SMI file",
+    targetLabel: "Target column",
+    targetPlaceholder: "auto-detect",
+    taskLabel: "Task override",
+    taskPlaceholder: "inferred",
+    uploadButton: "Upload",
+    uploading: "Uploading…",
+    parseNote: "The upload parses through the backend's own load_dataset engine (target auto-detection, task inference, non-numeric column policy) as a managed background job. Molecule files (.sdf / .sdf.gz / .mol / .smi) convert through the REAL sdf_to_table / smi_to_csv engines first — the canonical SMILES column plus every SD property as typed columns, unparseable records counted, never silently dropped — then take the same registration path as any table.",
+    resultLabelUpload: "the registered dataset view",
+    trackingJob: "Tracking job…",
+    cancelJob: "Cancel",
+    progressTemplate: "{0}% · {1}",
+    queuedStage: "queued",
+    requestFailedPrefix: "Request failed:",
+    previewNoteTemplate: "{0} of {1} rows shown — the backend keeps the authoritative frame; workflows reference the dataset ID.",
+  },
 } as const;
 
 /**

@@ -68,6 +68,7 @@ import {
   type ChemFigureResponse,
 } from "@/services/visualization/client";
 import { api } from "@/services/api/client";
+import { fmt2, useTranslation } from "@/services/i18n";
 import type { WorkspaceId } from "@/app/workspaces";
 import type { components } from "@/types/api.d";
 
@@ -265,12 +266,15 @@ function describeError(error: unknown): string {
 
 /** A dismissible error banner (§8.3: clear, actionable errors). */
 function ErrorBanner({ message }: { message: string }) {
+  // (part27 Phase 6, flight 13) the prefix rides the live locale; the
+  // message itself stays the machine error string, verbatim
+  const { t } = useTranslation();
   return (
     <div
       role="alert"
       className="rounded-md border border-[var(--color-destructive)] bg-[var(--color-destructive)]/10 px-3 py-2 text-sm text-[var(--color-foreground)]"
     >
-      <span className="font-medium">Request failed:</span>{" "}
+      <span className="font-medium">{t.datasetsImport.requestFailedPrefix}</span>{" "}
       <span className="text-[var(--color-muted-foreground)]">{message}</span>
     </div>
   );
@@ -326,6 +330,13 @@ function JobRunCard({
   resultLabel: string;
   onResult: (result: unknown) => void;
 }) {
+  // (part27 Phase 6, flight 13) the card's chrome rides the live
+  // locale — the tracking line, the cancel action, the progress
+  // template and the queued fallback — while every VALUE stays
+  // machine: the state, the operation, the progress number and the
+  // backend stage word render verbatim
+  const { t } = useTranslation();
+  const strings = t.datasetsImport;
   const { snapshot, cancel } = useJob(jobId);
   const relayed = useRef(false);
   const [relayError, setRelayError] = useState<string | null>(null);
@@ -347,7 +358,7 @@ function JobRunCard({
   }, [view, jobId, onResult]);
 
   if (view === null) {
-    return <p className="text-sm text-[var(--color-muted-foreground)]">Tracking job…</p>;
+    return <p className="text-sm text-[var(--color-muted-foreground)]">{strings.trackingJob}</p>;
   }
   const terminal = view.state === "COMPLETED" || view.state === "CANCELLED" || view.state === "FAILED";
   return (
@@ -361,7 +372,7 @@ function JobRunCard({
         </span>
         {!terminal ? (
           <Button size="sm" variant="outline" onClick={() => void cancel()}>
-            Cancel
+            {strings.cancelJob}
           </Button>
         ) : null}
       </div>
@@ -372,7 +383,7 @@ function JobRunCard({
         />
       </div>
       <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-        {view.progress}% · {view.stage || "queued"}
+        {fmt2(strings.progressTemplate, String(view.progress), view.stage || strings.queuedStage)}
       </p>
       {view.error !== null ? (
         <p className="mt-2 text-xs text-[var(--color-destructive)]">{view.error}</p>
@@ -384,6 +395,10 @@ function JobRunCard({
 
 /** The bounded preview table (§17.3: paginated, type-aware cells). */
 function PreviewTable({ preview }: { preview: FramePreview }) {
+  // (part27 Phase 6, flight 13) the footer note rides the live
+  // locale with the machine row counts carried through the
+  // positional template; the columns, dtypes and cells stay machine
+  const { t } = useTranslation();
   return (
     <div className="overflow-hidden rounded-lg border border-[var(--color-border)]">
       <div className="max-h-96 overflow-auto">
@@ -428,8 +443,7 @@ function PreviewTable({ preview }: { preview: FramePreview }) {
         </table>
       </div>
       <p className="border-t border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2 text-[11px] text-[var(--color-muted-foreground)]">
-        {preview.returned} of {preview.n_rows} rows shown — the backend keeps
-        the authoritative frame; workflows reference the dataset ID.
+        {fmt2(t.datasetsImport.previewNoteTemplate, String(preview.returned), String(preview.n_rows))}
       </p>
     </div>
   );
@@ -524,6 +538,13 @@ export function DatasetsPage({
   stageRequest = null,
   onStageRequestConsumed,
 }: DatasetsPageProps) {
+  // (part27 Phase 6, flight 13 — the Datasets page-body's first
+  // lane) the Import stage + the shared upload-flow machinery ride
+  // the live locale; every machine VALUE (the accept suffixes, the
+  // job states, the operations, the progress numbers, the row
+  // counts) stays machine
+  const { t } = useTranslation();
+  const strings = t.datasetsImport;
   // part27 Phase 5 (r456) — the shell stage state: "overview" is the
   // shell's own first stage; the eight §11.1 lanes follow in rail order.
   const [stage, setStage] = useState<DsStageId>("overview");
@@ -1791,14 +1812,11 @@ export function DatasetsPage({
           {/* the §11.1 orientation lane — the page's own orientation
               prose, verbatim from the pre-migration header (the shell
               owns the h1 + purpose; this statement stays
-              caller-owned) */}
+              caller-owned; part27 Phase 6 flight 13 rides it through
+              the live-locale dictionary) */}
           <div className="max-w-3xl">
             <p className="mt-2 text-sm leading-relaxed text-[var(--color-muted-foreground)]">
-              The complete sequential workflow — import, inspect,
-              validate, clean, select columns, generate descriptors and
-              fingerprints, split with a leakage audit, visualize, and
-              export — every step runs the real Python backend through
-              the local API.
+              {strings.orientation}
             </p>
           </div>
         </div>
@@ -1812,7 +1830,7 @@ export function DatasetsPage({
             <div className="grid gap-4 md:grid-cols-[1fr_auto_auto] md:items-end">
               <label className="text-sm">
                 <span className="mb-1 block font-medium text-[var(--color-foreground)]">
-                  CSV / TSV / TXT / XLSX / SDF / MOL / SMI file
+                  {strings.fileLabel}
                 </span>
                 <input
                   type="file"
@@ -1822,43 +1840,35 @@ export function DatasetsPage({
                 />
               </label>
               <label className="text-sm">
-                <span className="mb-1 block font-medium text-[var(--color-foreground)]">Target column</span>
+                <span className="mb-1 block font-medium text-[var(--color-foreground)]">{strings.targetLabel}</span>
                 <input
                   value={target}
                   onChange={(event) => setTarget(event.target.value)}
-                  placeholder="auto-detect"
+                  placeholder={strings.targetPlaceholder}
                   className="w-40 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 text-sm"
                 />
               </label>
               <label className="text-sm">
-                <span className="mb-1 block font-medium text-[var(--color-foreground)]">Task override</span>
+                <span className="mb-1 block font-medium text-[var(--color-foreground)]">{strings.taskLabel}</span>
                 <input
                   value={task}
                   onChange={(event) => setTask(event.target.value)}
-                  placeholder="inferred"
+                  placeholder={strings.taskPlaceholder}
                   className="w-32 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 text-sm"
                 />
               </label>
               <Button disabled={file === null || uploadBusy} onClick={() => void handleUpload()}>
                 <Upload aria-hidden className="h-4 w-4" />
-                {uploadBusy ? "Uploading…" : "Upload"}
+                {uploadBusy ? strings.uploading : strings.uploadButton}
               </Button>
             </div>
             <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-              The upload parses through the backend&apos;s own
-              load_dataset engine (target auto-detection, task
-              inference, non-numeric column policy) as a managed
-              background job. Molecule files (.sdf / .sdf.gz / .mol /
-              .smi) convert through the REAL sdf_to_table /
-              smi_to_csv engines first — the canonical SMILES column
-              plus every SD property as typed columns, unparseable
-              records counted, never silently dropped — then take the
-              same registration path as any table.
+              {strings.parseNote}
             </p>
             {uploadError !== null ? <div className="mt-3"><ErrorBanner message={uploadError} /></div> : null}
             {uploadJobId !== null ? (
               <div className="mt-3">
-                <JobRunCard jobId={uploadJobId} resultLabel="the registered dataset view" onResult={handleUploadResult} />
+                <JobRunCard jobId={uploadJobId} resultLabel={strings.resultLabelUpload} onResult={handleUploadResult} />
               </div>
             ) : null}
           </CardContent>
