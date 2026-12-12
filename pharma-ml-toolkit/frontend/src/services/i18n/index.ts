@@ -133,6 +133,25 @@ export function fmt2(template: string, first: string, second: string): string {
 }
 
 /**
+ * part27 Phase 6 (flight 11 — the database-preferences lane) —
+ * three-argument template fill:
+ * `fmt3("now holds {1} (the list showed {2})", key, actual, listed)`.
+ * Same discipline as `fmt`/`fmt2`: the placeholders are positional and
+ * the Persian templates reorder freely around them.
+ */
+export function fmt3(
+  template: string,
+  first: string,
+  second: string,
+  third: string,
+): string {
+  return template
+    .replace("{0}", first)
+    .replace("{1}", second)
+    .replace("{2}", third);
+}
+
+/**
  * The translation binding: the live dictionary for the live locale.
  * Components read typed branches (`t.settings.language.title`), so a
  * missing key is a compile error, never a runtime blank.

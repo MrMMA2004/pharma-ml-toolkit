@@ -111,7 +111,10 @@ def test_the_key_bound_is_enforced_client_side() -> None:
         "\n  const requestDelete", 1
     )[0]
     assert "key.length === 0 || key.length > 128" in gate
-    assert "the preference key must be 1–128 characters (the backend's own bound)" in gate
+    # (part27 flight 11) the refusal literal lives in the dictionary
+    # (the frozen anchor pinned in test_frontend_i18n); the component
+    # renders it through the LIVE-locale strings-dep closure
+    assert "strings.keyBoundError" in gate
     # the refusal fires BEFORE the busy flag or any request
     assert gate.index("key.length === 0 || key.length > 128") < gate.index(
         "setWriteBusy(true)"
@@ -124,7 +127,9 @@ def test_the_value_is_parsed_as_strict_json_before_the_request() -> None:
         "\n  const requestDelete", 1
     )[0]
     assert "JSON.parse(valueText)" in gate
-    assert "the preference value must be strict JSON" in gate
+    # (part27 flight 11) the refusal literal lives in the dictionary;
+    # the component renders it through the strings-dep closure
+    assert "strings.valueJsonError" in gate
 
 
 # ---------------------------------------------------------------------------
@@ -145,8 +150,10 @@ def test_only_the_confirm_button_fires_the_typed_delete() -> None:
     confirm = card.split("const confirmDelete = useCallback(")[1].split("\n  );", 1)[0]
     assert "await databaseApi.deletePreference(row.key);" in confirm
     assert confirm.count("databaseApi.deletePreference(") == 1
-    # the confirmation states the scope — exactly one row, nothing else
-    assert "This removes exactly this one row from the durable store." in card
+    # (part27 flight 11) the confirmation's scope statement lives in the
+    # dictionary (the frozen anchor pinned in test_frontend_i18n); the
+    # component renders it through the live-locale lookup
+    assert "strings.deleteConfirmBody" in card
 
 
 # ---------------------------------------------------------------------------
@@ -157,7 +164,10 @@ def test_the_404_lane_reconciles_the_list() -> None:
     card = _read(CARD)
     confirm = card.split("const confirmDelete = useCallback(")[1].split("\n  );", 1)[0]
     assert "err instanceof ApiError && err.status === 404" in confirm
-    assert "was already gone (404) — the list refreshed." in card
+    # (part27 flight 11) the already-gone notice literal lives in the
+    # dictionary; both lanes (verify + delete) fill it through the
+    # positional template carrying the machine key
+    assert card.count("fmt(strings.goneTemplate") == 2
 
 
 def test_the_409_non_durable_lane_renders_the_honest_note() -> None:
@@ -166,18 +176,25 @@ def test_the_409_non_durable_lane_renders_the_honest_note() -> None:
         "\n  useEffect(", 1
     )[0]
     assert "err instanceof ApiError && err.status === 409" in refresh
-    assert (
-        "Non-durable instance — the preference store is unavailable "
-        "(the shipped host always runs durable)."
-    ) in card
+    # (part27 flight 11) the ephemeral note lives in the dictionary and
+    # renders from the LIVE dictionary at render time (the dedicated
+    # ephemeral flag — never a locale-frozen closure snapshot); the
+    # frozen anchor itself is pinned in test_frontend_i18n
+    assert "strings.ephemeralNote" in card
+    assert "ephemeral ? (" in card
 
 
 def test_the_durable_vs_session_split_is_stated() -> None:
     card = _read(CARD)
-    # the prose wraps in the JSX — the pins stay line-safe
-    assert "The backend" in card and "local SQLite database" in card
-    assert "localStorage" in card
-    assert "neither pretends to" in card and "be the other." in card
+    # (part27 flight 11) the split statement lives in the dictionary;
+    # the component renders it through the live-locale lookup, and the
+    # dictionary's English anchor carries the honest split verbatim
+    assert "{strings.description}" in card
+    en = (SRC / "services" / "i18n" / "en.ts").read_text(encoding="utf-8")
+    assert "The backend's own user-preference key/value store" in en
+    assert "local SQLite database" in en
+    assert "localStorage" in en
+    assert "neither pretends to be the other." in en
 
 
 # ---------------------------------------------------------------------------
@@ -214,7 +231,8 @@ def test_the_persistence_layer_beneath() -> None:
 def test_the_card_is_mounted_in_the_introduction_workspace() -> None:
     page = _read(PAGE)
     assert "<DatabasePreferences />" in page
-    assert 'aria-label="Studio preferences"' in _read(CARD)
+    # (part27 flight 11) the section aria rides the dictionary lookup
+    assert "aria-label={strings.sectionAria}" in _read(CARD)
 
 
 def test_the_vitest_suite_carries_the_mandated_lanes() -> None:

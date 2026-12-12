@@ -53,6 +53,7 @@ import {
   databaseApi,
   type PreferenceRow,
 } from "@/services/database/client";
+import { fmt, fmt2, fmt3, useTranslation } from "@/services/i18n";
 
 function describeError(error: unknown): string {
   if (error instanceof ApiError) {
@@ -74,11 +75,28 @@ function formatValue(value: unknown): string {
   }
 }
 
+/**
+ * (part27 Phase 6, flight 11 — the database-preferences lane): the
+ * card's own chrome rides the live locale through the
+ * `databasePreferences` dictionary branch; every VALUE stays machine
+ * — the preference keys, the JSON values, the updated_at timestamps,
+ * the route tokens — the positional templates carry the machine keys
+ * and values through, and the refusal errors ride the LIVE locale
+ * through the strings-dep closures (the r485 stale-closure lesson
+ * applied from the start). The 409 ephemeral note renders from the
+ * live dictionary at render time (a dedicated flag, never a frozen
+ * closure snapshot).
+ */
 export function DatabasePreferences() {
+  const { t } = useTranslation();
+  const strings = t.databasePreferences;
   const [rows, setRows] = useState<readonly PreferenceRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState<string | null>(null);
+  // the honest ephemeral flag: a 409 renders the note from the LIVE
+  // dictionary at render time (never a locale-frozen closure snapshot)
+  const [ephemeral, setEphemeral] = useState(false);
   // the write lane (validated client-side before any request leaves)
   const [keyText, setKeyText] = useState("");
   const [valueText, setValueText] = useState("");
@@ -98,17 +116,18 @@ export function DatabasePreferences() {
     try {
       const next = await databaseApi.preferences();
       setRows(next);
+      setEphemeral(false);
     } catch (err) {
       if (err instanceof ApiError && err.status === 409) {
         // the honest ephemeral answer: persistence is disabled for
-        // this instance (the shipped host is always durable)
+        // this instance (the shipped host is always durable) — the
+        // NOTE renders from the live dictionary at render time
         setRows(null);
         setError(null);
-        setNotice(
-          "Non-durable instance — the preference store is unavailable (the shipped host always runs durable).",
-        );
+        setEphemeral(true);
         return;
       }
+      setEphemeral(false);
       setError(describeError(err));
     } finally {
       setLoading(false);
@@ -122,18 +141,14 @@ export function DatabasePreferences() {
   const handleSave = useCallback(async () => {
     const key = keyText.trim();
     if (key.length === 0 || key.length > 128) {
-      setError(
-        "the preference key must be 1–128 characters (the backend's own bound)",
-      );
+      setError(strings.keyBoundError);
       return;
     }
     let value: unknown;
     try {
       value = JSON.parse(valueText);
     } catch {
-      setError(
-        "the preference value must be strict JSON (a number, string, boolean, array or object)",
-      );
+      setError(strings.valueJsonError);
       return;
     }
     setWriteBusy(true);
@@ -141,7 +156,7 @@ export function DatabasePreferences() {
     setNotice(null);
     try {
       await databaseApi.setPreference(key, value);
-      setNotice(`Saved the preference "${key}".`);
+      setNotice(fmt(strings.savedTemplate, key));
       setValueText("");
       await refresh();
     } catch (err) {
@@ -149,7 +164,7 @@ export function DatabasePreferences() {
     } finally {
       setWriteBusy(false);
     }
-  }, [keyText, valueText, refresh]);
+  }, [keyText, valueText, refresh, strings]);
 
   const requestDelete = useCallback((row: PreferenceRow) => {
     setDeletePending(row);
@@ -169,13 +184,13 @@ export function DatabasePreferences() {
         setVerifyVerdict({
           key: row.key,
           ok: true,
-          message: `verified — the durable read-back for "${row.key}" matches the listed value`,
+          message: fmt(strings.verifiedTemplate, row.key),
         });
       } else {
         setVerifyVerdict({
           key: row.key,
           ok: false,
-          message: `CHANGED since the list was read — "${row.key}" now holds ${actual} (the list showed ${listed}); refresh to reconcile`,
+          message: fmt3(strings.changedTemplate, row.key, actual, listed),
         });
       }
     } catch (err) {
@@ -185,7 +200,7 @@ export function DatabasePreferences() {
         setVerifyVerdict({
           key: row.key,
           ok: false,
-          message: `"${row.key}" was already gone (404) — the list refreshed.`,
+          message: fmt(strings.goneTemplate, row.key),
         });
         return;
       }
@@ -193,7 +208,7 @@ export function DatabasePreferences() {
     } finally {
       setVerifyBusyKey(null);
     }
-  }, [refresh]);
+  }, [refresh, strings]);
 
   const cancelDelete = useCallback(() => {
     setDeletePending(null);
@@ -208,15 +223,13 @@ export function DatabasePreferences() {
         await databaseApi.deletePreference(row.key);
         setDeletePending(null);
         await refresh();
-        setNotice(`Deleted the preference "${row.key}".`);
+        setNotice(fmt(strings.deletedTemplate, row.key));
       } catch (err) {
         if (err instanceof ApiError && err.status === 404) {
           // the honest already-gone lane: reconcile the list
           setDeletePending(null);
           await refresh();
-          setNotice(
-            `"${row.key}" was already gone (404) — the list refreshed.`,
-          );
+          setNotice(fmt(strings.goneTemplate, row.key));
           return;
         }
         setError(describeError(err));
@@ -224,27 +237,22 @@ export function DatabasePreferences() {
         setDeleteBusy(false);
       }
     },
-    [refresh],
+    [refresh, strings],
   );
 
   return (
-    <section className="mt-12" aria-label="Studio preferences">
+    <section className="mt-12" aria-label={strings.sectionAria}>
       <div className="flex items-center gap-2">
         <SlidersHorizontal
           aria-hidden
           className="h-5 w-5 text-[var(--color-primary)]"
         />
         <h2 className="text-xl font-semibold text-[var(--color-foreground)]">
-          The durable preference store
+          {strings.title}
         </h2>
       </div>
       <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[var(--color-muted-foreground)]">
-        The backend&rsquo;s own user-preference key/value store over the
-        local SQLite database — one JSON value per key, persisted with
-        everything else in the backup bundles. The app&rsquo;s session
-        settings (theme, density) are a different surface — the
-        settings panel&rsquo;s localStorage store — neither pretends to
-        be the other.
+        {strings.description}
       </p>
 
       {error ? (
@@ -263,16 +271,27 @@ export function DatabasePreferences() {
           {notice}
         </p>
       ) : null}
+      {ephemeral ? (
+        <p
+          role="status"
+          className="mt-4 text-sm text-[var(--color-muted-foreground)]"
+        >
+          {strings.ephemeralNote}
+        </p>
+      ) : null}
 
       <Card className="mt-4">
         <CardHeader>
-          <CardTitle className="text-base">The stored preferences</CardTitle>
+          <CardTitle className="text-base">{strings.cardTitle}</CardTitle>
           <CardDescription>
             {loading
-              ? "Reading the store…"
+              ? strings.reading
               : rows === null
-                ? "The store is unavailable for this instance."
-                : `${rows.length} preference${rows.length === 1 ? "" : "s"} in the durable store.`}
+                ? strings.unavailable
+                : fmt(
+                    rows.length === 1 ? strings.countSingular : strings.countPlural,
+                    String(rows.length),
+                  )}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -288,7 +307,7 @@ export function DatabasePreferences() {
               ) : (
                 <RefreshCw aria-hidden className="h-4 w-4" />
               )}
-              Refresh
+              {strings.refresh}
             </Button>
           </div>
           {rows !== null && rows.length > 0 ? (
@@ -306,7 +325,7 @@ export function DatabasePreferences() {
                       {formatValue(row.value)}
                     </p>
                     <p className="mt-1 text-[11px] text-[var(--color-muted-foreground)]">
-                      updated {row.updated_at.slice(0, 19).replace("T", " ")}
+                      {strings.updatedPrefix}{row.updated_at.slice(0, 19).replace("T", " ")}
                     </p>
                   </div>
                   <div className="shrink-0">
@@ -315,22 +334,22 @@ export function DatabasePreferences() {
                         size="sm"
                         variant="outline"
                         disabled={verifyBusyKey !== null}
-                        aria-label={`Verify the stored value of ${row.key} through the single-key read lane`}
+                        aria-label={fmt(strings.verifyAriaTemplate, row.key)}
                         onClick={() => void verifyPreference(row)}
                       >
                         {verifyBusyKey === row.key
-                          ? "Reading…"
+                          ? strings.verifyReading
                           : <RefreshCw aria-hidden className="h-4 w-4" />}
-                        Verify
+                        {strings.verify}
                       </Button>
                       <Button
                         size="sm"
                         variant="outline"
                         onClick={() => requestDelete(row)}
-                        aria-label={`Delete preference ${row.key}`}
+                        aria-label={fmt(strings.deleteAriaTemplate, row.key)}
                       >
                         <Trash2 aria-hidden className="h-4 w-4" />
-                        Delete
+                        {strings.delete}
                       </Button>
                     </span>
                   </div>
@@ -339,8 +358,7 @@ export function DatabasePreferences() {
             </div>
           ) : rows !== null && rows.length === 0 ? (
             <p className="mt-4 text-sm text-[var(--color-muted-foreground)]">
-              The durable store is empty — save a preference below and it
-              lands here (and in every backup bundle).
+              {strings.empty}
             </p>
           ) : null}
 
@@ -359,32 +377,30 @@ export function DatabasePreferences() {
 
           <div className="mt-6 rounded-md border border-[var(--color-border)] p-4">
             <p className="text-xs font-semibold text-[var(--color-foreground)]">
-              Write one preference
+              {strings.writeTitle}
             </p>
             <p className="mt-1 text-[11px] text-[var(--color-muted-foreground)]">
-              PUT /api/v1/database/preferences/&#123;key&#125; — an existing
-              key is replaced, a new key is created. The value is validated
-              as strict JSON before the request leaves this page.
+              {strings.writeNote}
             </p>
             <div className="mt-3 flex flex-col gap-2 sm:flex-row">
               <label className="sr-only" htmlFor="preference-key">
-                The preference key
+                {strings.keyLabel}
               </label>
               <input
                 id="preference-key"
                 value={keyText}
                 onChange={(event) => setKeyText(event.target.value)}
-                placeholder="the key (1–128 characters)"
+                placeholder={strings.keyPlaceholder}
                 className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-1.5 font-mono text-xs text-[var(--color-foreground)] placeholder:text-[var(--color-muted-foreground)] sm:w-56"
               />
               <label className="sr-only" htmlFor="preference-value">
-                The preference value (strict JSON)
+                {strings.valueLabel}
               </label>
               <input
                 id="preference-value"
                 value={valueText}
                 onChange={(event) => setValueText(event.target.value)}
-                placeholder='the value (strict JSON — e.g. {"units": "mg/L"} or true)'
+                placeholder={strings.valuePlaceholder}
                 className="min-w-0 flex-1 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-1.5 font-mono text-xs text-[var(--color-foreground)] placeholder:text-[var(--color-muted-foreground)]"
               />
               <Button
@@ -393,7 +409,7 @@ export function DatabasePreferences() {
                 disabled={writeBusy}
               >
                 <Save aria-hidden className="h-4 w-4" />
-                {writeBusy ? "Saving…" : "Save"}
+                {writeBusy ? strings.saving : strings.save}
               </Button>
             </div>
           </div>
@@ -402,21 +418,21 @@ export function DatabasePreferences() {
             <div className="mt-4 rounded-md border border-[var(--color-destructive)]/40 p-4">
               <p className="text-sm font-semibold text-[var(--color-foreground)]">
                 <Trash2 aria-hidden className="mr-1 inline h-4 w-4" />
-                Delete the preference “{deletePending.key}”?
+                {fmt(strings.deleteConfirmTitle, deletePending.key)}
               </p>
               <p className="mt-2 break-all font-mono text-xs text-[var(--color-muted-foreground)]">
-                value {formatValue(deletePending.value)} · updated{" "}
-                {deletePending.updated_at.slice(0, 19).replace("T", " ")}
+                {fmt2(
+                  strings.deleteConfirmMetaTemplate,
+                  formatValue(deletePending.value),
+                  deletePending.updated_at.slice(0, 19).replace("T", " "),
+                )}
               </p>
               <p className="mt-2 text-sm text-[var(--color-muted-foreground)]">
-                This removes exactly this one row from the durable store.
-                Every other preference, every dataset, model and job stays
-                untouched — and the next backup bundle simply no longer
-                carries this key.
+                {strings.deleteConfirmBody}
               </p>
               <div className="mt-3 flex gap-2">
                 <Button variant="outline" size="sm" onClick={cancelDelete} disabled={deleteBusy}>
-                  Keep it
+                  {strings.keepIt}
                 </Button>
                 <Button
                   variant="destructive"
@@ -424,7 +440,7 @@ export function DatabasePreferences() {
                   onClick={() => void confirmDelete(deletePending)}
                   disabled={deleteBusy}
                 >
-                  {deleteBusy ? "Deleting…" : "Delete preference"}
+                  {deleteBusy ? strings.deleting : strings.deletePreference}
                 </Button>
               </div>
             </div>

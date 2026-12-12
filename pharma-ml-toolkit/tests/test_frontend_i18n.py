@@ -1369,3 +1369,147 @@ def test_the_design_directions_evidence_stays_machine_in_the_component() -> None
     # the swatch/fg-bg/palette hexes render machine (no re-worded copy)
     assert "direction.swatches.map" in src
     assert "CANVAS_DATA_PALETTES.light" in src and "CANVAS_DATA_PALETTES.dark" in src
+
+
+# ---------------------------------------------------------------------------
+# part27 Phase 6 flight 11 — the database-preferences lane: the
+# Introduction workspace's durable user-preference manager (the list /
+# write / delete / verify quartet's consumer) rides the live locale.
+# Every VALUE stays machine — the preference keys, the JSON values, the
+# updated_at timestamps, the route tokens; the English chrome values
+# are the pre-flight literals verbatim (the frozen anchors); the
+# Persian is a real translation with the machine route kept Latin and
+# the positional placeholders surviving verbatim in both locales.
+PREFERENCES_CARD = COMPONENTS / "system" / "DatabasePreferences.tsx"
+
+
+def test_the_database_preferences_component_consumes_the_dictionary() -> None:
+    """The card renders its chrome through the ``databasePreferences``
+    branch — a re-frozen English literal in the card is a red test."""
+    src = _read(PREFERENCES_CARD)
+    assert "useTranslation" in src, "the preferences card left the binding"
+    assert "t.databasePreferences" in src
+    assert 'aria-label="Studio preferences"' not in src, "the section aria re-froze"
+    assert '"The durable preference store"' not in src, "the title re-froze"
+    assert '"The stored preferences"' not in src, "the card title re-froze"
+    assert "the preference key must be" not in src, "the key-bound refusal re-froze"
+    assert "the preference value must be strict JSON" not in src
+    assert "Non-durable instance" not in src, "the ephemeral note re-froze"
+    assert "This removes exactly this one row" not in src
+    # the refusal errors ride the LIVE-locale closures (the strings deps)
+    assert "setError(strings.keyBoundError)" in src
+    assert "setError(strings.valueJsonError)" in src
+    # the ephemeral note renders from the live dictionary at render time
+    assert "strings.ephemeralNote" in src
+    assert "ephemeral ? (" in src
+    # the template fills at every render site
+    for pin in (
+        "fmt(strings.savedTemplate",
+        "fmt(strings.deletedTemplate",
+        "fmt(strings.goneTemplate",
+        "fmt(strings.verifiedTemplate",
+        "fmt3(strings.changedTemplate",
+        "fmt(strings.deleteConfirmTitle",
+        "strings.deleteConfirmMetaTemplate",
+        "fmt(strings.verifyAriaTemplate",
+        "fmt(strings.deleteAriaTemplate",
+        "strings.countSingular",
+        "strings.countPlural",
+    ):
+        assert pin in src, f"the template fill left the card: {pin}"
+
+
+def test_the_database_preferences_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``databasePreferences`` branch with
+    the identical flat key inventory; the English values are the
+    pre-flight literals verbatim (the frozen anchors); the Persian is
+    real with the machine route and the example JSON kept Latin."""
+    import json
+    import re
+
+    def branch(path: Path) -> dict[str, str]:
+        source = _read(path)
+        m = re.search(r"databasePreferences: \{\n(.*?)\n  \},\n", source, re.DOTALL)
+        assert m, f"no databasePreferences branch in {path.name}"
+        out: dict[str, str] = {}
+        for line in m.group(1).splitlines():
+            entry = re.match(r'\s{4}([a-zA-Z]+): ("(?:[^"\\]|\\.)*"),$', line)
+            if entry:
+                out[entry.group(1)] = json.loads(entry.group(2))
+        return out
+
+    en_branch = branch(I18N / "en.ts")
+    fa_branch = branch(I18N / "fa.ts")
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) >= 25
+    # the English frozen anchors (the pre-flight literals verbatim)
+    assert en_branch["title"] == "The durable preference store"
+    assert en_branch["cardTitle"] == "The stored preferences"
+    assert en_branch["countPlural"] == "{0} preferences in the durable store."
+    assert en_branch["keyBoundError"] == (
+        "the preference key must be 1–128 characters (the backend's own bound)"
+    )
+    assert en_branch["valueJsonError"] == (
+        "the preference value must be strict JSON "
+        "(a number, string, boolean, array or object)"
+    )
+    assert en_branch["deleteConfirmTitle"] == "Delete the preference “{0}”?"
+    assert en_branch["ephemeralNote"] == (
+        "Non-durable instance — the preference store is unavailable "
+        "(the shipped host always runs durable)."
+    )
+    assert en_branch["deleteConfirmBody"] == (
+        "This removes exactly this one row from the durable store. Every other "
+        "preference, every dataset, model and job stays untouched — and the "
+        "next backup bundle simply no longer carries this key."
+    )
+    # the machine route + the example JSON stay Latin inside the Persian
+    assert "PUT /api/v1/database/preferences/{key}" in fa_branch["writeNote"]
+    assert '{"units": "mg/L"}' in fa_branch["valuePlaceholder"]
+    # the Persian branch is real Persian
+    assert any("\u0600" <= ch <= "\u06FF" for ch in fa_branch["title"])
+    assert any("\u0600" <= ch <= "\u06FF" for ch in fa_branch["description"])
+    assert any("\u0600" <= ch <= "\u06FF" for ch in fa_branch["deleteConfirmBody"])
+
+
+def test_the_database_preferences_placeholders_survive_both_locales() -> None:
+    """The positional template family: the count/aria/verdict/notice
+    templates carry their {0}/{1}/{2} placeholders in BOTH locales — a
+    placeholder dropped in the Persian translation is a red test (the
+    machine keys and values would never render into the Persian
+    chrome)."""
+    import json
+    import re
+
+    def branch(path: Path) -> dict[str, str]:
+        source = _read(path)
+        m = re.search(r"databasePreferences: \{\n(.*?)\n  \},\n", source, re.DOTALL)
+        assert m, f"no databasePreferences branch in {path.name}"
+        out: dict[str, str] = {}
+        for line in m.group(1).splitlines():
+            entry = re.match(r'\s{4}([a-zA-Z]+): ("(?:[^"\\]|\\.)*"),$', line)
+            if entry:
+                out[entry.group(1)] = json.loads(entry.group(2))
+        return out
+
+    two_slot = (
+        "countSingular",
+        "countPlural",
+        "verifyAriaTemplate",
+        "deleteAriaTemplate",
+        "verifiedTemplate",
+        "goneTemplate",
+        "deleteConfirmTitle",
+        "savedTemplate",
+        "deletedTemplate",
+    )
+    for path in (I18N / "en.ts", I18N / "fa.ts"):
+        prefs = branch(path)
+        for key in two_slot:
+            assert "{0}" in prefs[key], (path.name, key)
+        assert "{0}" in prefs["changedTemplate"] and "{1}" in prefs["changedTemplate"]
+        assert "{2}" in prefs["changedTemplate"], (path.name, "changedTemplate {2}")
+        assert "{0}" in prefs["deleteConfirmMetaTemplate"]
+        assert "{1}" in prefs["deleteConfirmMetaTemplate"], (
+            path.name,
+            "deleteConfirmMetaTemplate {1}",
+        )

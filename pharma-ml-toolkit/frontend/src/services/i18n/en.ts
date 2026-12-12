@@ -772,6 +772,59 @@ export const en = {
     darkFgBg: "dark fg/bg",
     plotTitle: "The scientific plot contract",
   },
+  /**
+   * part27 Phase 6 (flight 11 — the database-preferences lane) — the
+   * Introduction workspace's durable user-preference manager rides the
+   * live locale. The English values are byte-identical to the card's
+   * pre-flight literals (the JSX `&rsquo;`/`&#123;`/`&#125;` entities
+   * normalized to their rendered characters, the curly quotes kept
+   * verbatim); every VALUE stays machine — the preference keys, the
+   * JSON values, the updated_at timestamps, the route tokens
+   * (PUT /api/v1/database/preferences/{key}) — so only the chrome
+   * localizes. The positional templates carry the machine keys and
+   * values through untouched; the refusal errors ride the LIVE locale
+   * through the strings-dep closures.
+   */
+  databasePreferences: {
+    sectionAria: "Studio preferences",
+    title: "The durable preference store",
+    description: "The backend's own user-preference key/value store over the local SQLite database — one JSON value per key, persisted with everything else in the backup bundles. The app's session settings (theme, density) are a different surface — the settings panel's localStorage store — neither pretends to be the other.",
+    cardTitle: "The stored preferences",
+    reading: "Reading the store…",
+    unavailable: "The store is unavailable for this instance.",
+    countSingular: "{0} preference in the durable store.",
+    countPlural: "{0} preferences in the durable store.",
+    refresh: "Refresh",
+    updatedPrefix: "updated ",
+    verifyAriaTemplate: "Verify the stored value of {0} through the single-key read lane",
+    verifyReading: "Reading…",
+    verify: "Verify",
+    deleteAriaTemplate: "Delete preference {0}",
+    delete: "Delete",
+    empty: "The durable store is empty — save a preference below and it lands here (and in every backup bundle).",
+    verifiedTemplate: "verified — the durable read-back for \"{0}\" matches the listed value",
+    changedTemplate: "CHANGED since the list was read — \"{0}\" now holds {1} (the list showed {2}); refresh to reconcile",
+    goneTemplate: "\"{0}\" was already gone (404) — the list refreshed.",
+    writeTitle: "Write one preference",
+    writeNote: "PUT /api/v1/database/preferences/{key} — an existing key is replaced, a new key is created. The value is validated as strict JSON before the request leaves this page.",
+    keyLabel: "The preference key",
+    keyPlaceholder: "the key (1–128 characters)",
+    valueLabel: "The preference value (strict JSON)",
+    valuePlaceholder: "the value (strict JSON — e.g. {\"units\": \"mg/L\"} or true)",
+    saving: "Saving…",
+    save: "Save",
+    deleteConfirmTitle: "Delete the preference “{0}”?",
+    deleteConfirmMetaTemplate: "value {0} · updated {1}",
+    deleteConfirmBody: "This removes exactly this one row from the durable store. Every other preference, every dataset, model and job stays untouched — and the next backup bundle simply no longer carries this key.",
+    keepIt: "Keep it",
+    deleting: "Deleting…",
+    deletePreference: "Delete preference",
+    keyBoundError: "the preference key must be 1–128 characters (the backend's own bound)",
+    valueJsonError: "the preference value must be strict JSON (a number, string, boolean, array or object)",
+    savedTemplate: "Saved the preference \"{0}\".",
+    deletedTemplate: "Deleted the preference \"{0}\".",
+    ephemeralNote: "Non-durable instance — the preference store is unavailable (the shipped host always runs durable).",
+  },
 } as const;
 
 /**
