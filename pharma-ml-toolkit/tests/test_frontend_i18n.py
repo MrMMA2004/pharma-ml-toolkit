@@ -885,3 +885,148 @@ def test_the_app_shell_keeps_the_machine_data_machine() -> None:
     # the machine values keep rendering from the snapshot
     assert "{snapshot.source}" in monitor or "snapshot.source" in monitor
     assert "snapshot.backend.version" in monitor
+
+
+# ---------------------------------------------------------------------------
+# part27 Phase 6 flight 7 — the page chrome: the shell title/purpose
+# wiring + the boundary-notice lane. The ten pages' own header literals
+# (the h1 title, the one-line purpose, the optional boundary notice)
+# ride the live locale through the pageChrome dictionary branch, keyed
+# by the stable workspace id, with the page's own props as the fallback
+# (the r459 defensive rule). The English values are byte-identical to
+# the pages' WorkflowShell prop literals (the r483 extractor generated
+# them mechanically — the parity guard re-proves it source-level); the
+# Persian is a real translation under the flight-1 rules with the
+# titles equal to the workspace registry labels.
+SHELL = COMPONENTS / "workflow" / "WorkflowShell.tsx"
+
+
+def _page_chrome_triples() -> dict[str, dict[str, str]]:
+    """Extract the (title, purpose, boundaryNotice) prop literals each
+    page hands its WorkflowShell — the parity source of truth."""
+    import json
+    import re
+
+    out: dict[str, dict[str, str]] = {}
+    for wid, rel in PAGE_STAGES:
+        src = _read(SRC / "features" / rel)
+        m = re.search(r"<WorkflowShell\b", src)
+        assert m, f"no WorkflowShell in {rel}"
+        block = src[m.start() : m.start() + 4000]
+        got: dict[str, str] = {}
+        for prop in ("workflowId", "title", "purpose", "boundaryNotice"):
+            pm = re.search(r"\b" + prop + r"=" + STAGE_STRING, block)
+            assert pm, f"no {prop} prop in {rel}"
+            got[prop] = json.loads(pm.group(0).split("=", 1)[1])
+        assert got["workflowId"] == wid, (wid, got["workflowId"])
+        out[wid] = {
+            "title": got["title"],
+            "purpose": got["purpose"],
+            "boundaryNotice": got["boundaryNotice"],
+        }
+    return out
+
+
+def _dictionary_page_chrome(path: Path) -> dict[str, dict[str, str]]:
+    """Parse the pageChrome branch out of a dictionary source."""
+    import json
+    import re
+
+    src = _read(path)
+    m = re.search(r"pageChrome: \{\n(.*?)\n  \},\n", src, re.DOTALL)
+    assert m, f"no pageChrome branch in {path.name}"
+    branch: dict[str, dict[str, str]] = {}
+    current: str | None = None
+    for line in m.group(1).splitlines():
+        ws = re.match(r'\s{4}(?:"([a-z-]+)"|([a-z-]+)): \{$', line)
+        if ws:
+            current = ws.group(1) or ws.group(2)
+            branch[current] = {}
+            continue
+        entry = re.match(r'\s{6}(title|purpose|boundaryNotice): ("(.*)"),$', line)
+        if entry and current is not None:
+            branch[current][entry.group(1)] = json.loads(entry.group(2))
+    return branch
+
+
+def test_the_shell_resolves_the_page_chrome_dictionary() -> None:
+    """The shell renders the header trio through the dictionary lookup:
+    the import carries ``pageChromeFor``, the resolver falls back to the
+    page's own props (never a blank, never a re-frozen literal), and the
+    h1/purpose/banner render sites all read the resolved strings."""
+    shell = _read(SHELL)
+    assert "pageChromeFor" in shell, "the shell lost the pageChrome lookup"
+    assert "pageChromeFor(locale, workflowId)" in shell
+    assert "pageStrings.title" in shell, "the h1 title render left the lookup"
+    assert "pageStrings.purpose" in shell, "the purpose render left the lookup"
+    assert "pageStrings.boundaryNotice" in shell, "the boundary render left the lookup"
+    # the r459 defensive fallback keeps the page's own props
+    assert "boundaryNotice ?? null" in shell, "the prop fallback left the resolver"
+    index = _read(I18N / "index.ts")
+    assert "export function pageChromeFor(" in index
+    assert "?? null" in index, "the defensive null contract left the accessor"
+
+
+def test_the_page_chrome_branch_is_bilingual() -> None:
+    """Both dictionaries carry the pageChrome branch over the ten
+    workspace keys with the identical field inventory; the titles equal
+    the workspace registry labels in both locales (one name per
+    workspace across the interface); the Persian entries are real
+    translations with the canonical Latin tokens kept Latin."""
+    en_branch = _dictionary_page_chrome(I18N / "en.ts")
+    fa_branch = _dictionary_page_chrome(I18N / "fa.ts")
+    assert set(en_branch) == set(fa_branch) == set(DEF_ORDER)
+    fields = ("title", "purpose", "boundaryNotice")
+    for wid in DEF_ORDER:
+        for field in fields:
+            assert en_branch[wid][field], (wid, field)
+            assert fa_branch[wid][field], (wid, field)
+        # the prose fields are real Persian; a TITLE may be the pure
+        # Latin token when the workspace's canonical label itself is
+        # (pkpd — the mixed-script rule, the r479 wordmark class)
+        for field in ("purpose", "boundaryNotice"):
+            assert any("\u0600" <= ch <= "\u06FF" for ch in fa_branch[wid][field]), (
+                wid,
+                field,
+            )
+    # the mixed-script rule: the canonical scientific tokens stay Latin
+    assert fa_branch["pkpd"]["title"] == "PK/PD"
+    assert "AST/MIC" in fa_branch["bacteriology-amr"]["purpose"]
+    assert "EUCAST / CLSI / FDA" in fa_branch["bacteriology-amr"]["purpose"]
+    assert "MDR/XDR/PDR" in fa_branch["bacteriology-amr"]["purpose"]
+    assert "Wilson 95%" in fa_branch["bacteriology-amr"]["purpose"]
+    assert "GNN/MPNN" in fa_branch["deep-learning"]["purpose"]
+    assert "D-MPNN" in fa_branch["deep-learning"]["purpose"]
+    assert "SELFIES" in fa_branch["generative-ai"]["purpose"]
+    assert "GAN" in fa_branch["generative-ai"]["purpose"]
+    assert "ADMET" in fa_branch["machine-learning"]["purpose"]
+    assert "DTI" in fa_branch["machine-learning"]["purpose"]
+    # the titles equal the workspace registry labels in both locales
+    import json
+    import re
+
+    for name in ("en", "fa"):
+        src = _read(I18N / f"{name}.ts")
+        labels: dict[str, str] = {}
+        for wid in DEF_ORDER:
+            key = wid if re.fullmatch(r"[a-z]+", wid) else f'"{wid}"'
+            m = re.search(r"\n    " + key + r": \{\n      label: (" + STAGE_STRING + r"),", src)
+            assert m, f"{name}: no workspace label for {wid}"
+            labels[wid] = json.loads(m.group(1))
+        branch = en_branch if name == "en" else fa_branch
+        for wid in DEF_ORDER:
+            assert branch[wid]["title"] == labels[wid], (name, wid)
+
+
+def test_the_page_chrome_matches_the_page_literals() -> None:
+    """The parity twin: every workflow's dictionary entry is
+    byte-identical, field by field, to the page's own WorkflowShell
+    prop literals — the dictionary can never drift from the pages."""
+    pages = _page_chrome_triples()
+    en_branch = _dictionary_page_chrome(I18N / "en.ts")
+    assert set(en_branch) == set(pages)
+    for wid in DEF_ORDER:
+        for field in ("title", "purpose", "boundaryNotice"):
+            assert en_branch[wid][field] == pages[wid][field], (
+                f"{wid}.{field}: the dictionary drifted from the page literal"
+            )

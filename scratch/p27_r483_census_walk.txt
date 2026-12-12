@@ -1,0 +1,3 @@
+[r483 census walk — measured live via the dev-server fresh API, measurement-last at the post-ship terminal]
+files: 2380  totalLines: 713562 (pre-ship read 713560; the rebuilt zip's binary line-count moved +2 — the standing ±1/±3 line-boundary class)
+(the pre-quarantine resurrected-junk sweep: the playground pair + the ghost .github/ci.yml + the stale zips + the r131 png quarantined to scratch/quarantine_r483 per the r450/r480 precedent — the r482-close pins 2,381/713,464 had carried the two ghost files, ci.yml 46 + png 3 = 49 lines, the exact delta)

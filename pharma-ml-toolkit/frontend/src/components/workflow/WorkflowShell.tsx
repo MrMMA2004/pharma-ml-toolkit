@@ -42,6 +42,7 @@ import {
 import { WORKFLOW_DEFINITIONS } from "@/features/workflows/definitions";
 import {
   fmt,
+  pageChromeFor,
   stageVocabularyFor,
   useTranslation,
   workflowIntroductionFor,
@@ -139,6 +140,18 @@ export function WorkflowShell({
 }: WorkflowShellProps) {
   const { locale, t } = useTranslation();
   const chrome = t.workflowChrome;
+  // part27 Phase 6 (flight 7 — the page chrome: the shell title/purpose
+  // wiring + the boundary-notice lane): the header's own literals — the
+  // h1 title, the one-line purpose under it, the optional boundary
+  // notice — resolve the LIVE locale's pageChrome entry keyed by the
+  // stable workspace id; a miss (a synthetic workflow id in an isolated
+  // unit context) falls back to the page's own props, never a blank
+  // (the r459 defensive rule). The English dictionary values are
+  // byte-identical to the pages' prop literals (the parity twin pins
+  // it), so the English path is unchanged.
+  const pageStrings =
+    pageChromeFor(locale, workflowId) ??
+    { title, purpose, boundaryNotice: boundaryNotice ?? null };
   // part27 Phase 6 (flight 4 — the page-registry stage vocabulary):
   // every stage the shell renders — the section menu, the rail, the
   // overview cards, the active stage's heading — resolves the LIVE
@@ -238,7 +251,7 @@ export function WorkflowShell({
               aria-haspopup="menu"
               aria-expanded={sectionMenuOpen}
               aria-controls={sectionMenuOpen ? `${workflowId}-section-menu` : undefined}
-              title={fmt(chrome.showSectionsTitle, title)}
+              title={fmt(chrome.showSectionsTitle, pageStrings.title)}
               className="inline-flex items-center gap-2 rounded-md text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
               onMouseEnter={() => setSectionMenuOpen(true)}
               onFocus={() => {
@@ -256,7 +269,7 @@ export function WorkflowShell({
                 }
               }}
             >
-              {title}
+              {pageStrings.title}
               <ChevronDown
                 aria-hidden
                 className={`h-5 w-5 shrink-0 text-[var(--color-muted-foreground)] transition-transform ${
@@ -269,7 +282,7 @@ export function WorkflowShell({
             <div
               id={`${workflowId}-section-menu`}
               role="menu"
-              aria-label={fmt(chrome.sectionsAria, title)}
+              aria-label={fmt(chrome.sectionsAria, pageStrings.title)}
               className="absolute start-0 z-30 mt-2 w-72 rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] p-2 shadow-lg"
             >
               <button
@@ -306,24 +319,24 @@ export function WorkflowShell({
             </div>
           ) : null}
         </div>
-        <p className="mt-1 text-sm text-[var(--color-muted-foreground)]">{purpose}</p>
+        <p className="mt-1 text-sm text-[var(--color-muted-foreground)]">{pageStrings.purpose}</p>
       </header>
 
-      {boundaryNotice ? (
+      {pageStrings.boundaryNotice ? (
         <div
           data-workflow-boundary
           className="mt-4 flex items-start gap-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] px-4 py-3"
         >
           <CircleAlert aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-foreground)]" />
           <p className="text-xs leading-relaxed text-[var(--color-muted-foreground)]">
-            {boundaryNotice}
+            {pageStrings.boundaryNotice}
           </p>
         </div>
       ) : null}
 
       {/* the stage navigation rail — one button per stage + Overview */}
       <nav
-        aria-label={fmt(chrome.stagesAria, title)}
+        aria-label={fmt(chrome.stagesAria, pageStrings.title)}
         className="mt-5 flex flex-wrap items-center gap-2"
       >
         <button

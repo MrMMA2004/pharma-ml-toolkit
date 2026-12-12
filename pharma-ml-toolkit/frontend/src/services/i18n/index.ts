@@ -95,6 +95,28 @@ export function workflowIntroductionFor(
   return branch ?? null;
 }
 
+/**
+ * part27 Phase 6 (flight 7 — the page chrome: the shell title/purpose
+ * wiring + the boundary-notice lane) — the live locale's rendering for
+ * one workflow's header chrome (the h1 title, the one-line purpose,
+ * the optional boundary notice), keyed by the stable workspace id.
+ * The English values are byte-identical to the pages' own
+ * WorkflowShell prop literals (the parity twin re-proves it
+ * source-level; the titles equal the workspace registry labels).
+ * Same defensive rule as every registry lookup: a synthetic workflow
+ * id returns null and the caller renders the PAGE's own props, never
+ * a blank and never a re-frozen literal.
+ */
+export function pageChromeFor(
+  locale: Locale,
+  workflowId: string,
+): { title: string; purpose: string; boundaryNotice: string } | null {
+  const branch = (DICTIONARIES[locale].pageChrome as Readonly<
+    Record<string, { title: string; purpose: string; boundaryNotice: string } | undefined>
+  >)[workflowId];
+  return branch ?? null;
+}
+
 /** One-argument template fill: `fmt(" (memory: {0})", value)`. */
 export function fmt(template: string, value: string): string {
   return template.replace("{0}", value);

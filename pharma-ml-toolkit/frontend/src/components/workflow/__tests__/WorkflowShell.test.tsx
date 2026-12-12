@@ -18,7 +18,11 @@ import {
  * flight 4 resolves known (workflowId, stageId) pairs through the
  * dictionaries, so a mechanics suite that borrowed real pkpd ids
  * would silently test the dictionary path instead of the fallback
- * registry rendering this suite exists to pin):
+ * registry rendering this suite exists to pin; part27 flight 7
+ * extended the same rule to the header trio — the title/purpose/
+ * boundary-notice test below carries its own synthetic workflow id
+ * too, because a REAL workspace id now resolves the pageChrome
+ * dictionary entry over the props the test hands the shell):
  *
  *   the chrome      — title + purpose + the optional boundary notice
  *                     render on every stage;
@@ -85,6 +89,11 @@ function renderShellWithUser(
 describe("WorkflowShell (part26 R02 — the shared shell contract)", () => {
   it("renders the workflow title, purpose, and boundary notice on every stage", () => {
     renderShell({
+      // flight 7: a synthetic workflow id keeps this pinning the
+      // prop-fallback path — a real id would resolve the pageChrome
+      // dictionary entry over these props (the r480 non-colliding
+      // rule, extended to the header trio)
+      workflowId: "mechanics-shell",
       boundaryNotice: "Research pharmacometrics — not a clinical dosing tool.",
     });
     expect(screen.getByRole("heading", { level: 1, name: "PK/PD" })).toBeInTheDocument();

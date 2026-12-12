@@ -552,6 +552,73 @@ export const en = {
       power: "Power",
     },
   },
+  /**
+   * part27 Phase 6 (flight 7 — the page chrome: the shell title/purpose
+   * wiring + the boundary-notice lane) — the ten pages' own header
+   * literals ride the live locale: the h1 title, the one-line purpose
+   * under it, and the optional boundary notice, each keyed by the
+   * STABLE workspace id. The English values are byte-identical to the
+   * pages' WorkflowShell prop literals (the r483 extractor generated
+   * them mechanically so transcription drift was impossible; the parity
+   * twin re-proves it source-level, and the titles equal the workspace
+   * registry labels); the Persian is a real translation under the
+   * flight-1 rules (the canonical Latin tokens — PK/PD, AST/MIC,
+   * EUCAST / CLSI / FDA, MDR/XDR/PDR, SMILES, CSV/TSV/Excel, GNN/MPNN,
+   * D-MPNN, SELFIES, GAN, ADMET, DTI, Wilson 95% — stay Latin inside
+   * the Persian prose).
+   */
+  pageChrome: {
+    introduction: {
+      title: "Introduction",
+      purpose: "What PharmaML Studio is, the scientific areas it covers, and the offline local-backend architecture.",
+      boundaryNotice: "Limitation: the scientific engines are research tools, not clinical or regulatory software — every result must be interpreted by a domain scientist before it informs any decision.",
+    },
+    datasets: {
+      title: "Datasets",
+      purpose: "Import → Inspect → Validate → Clean/Standardize/Select Columns → Descriptor/Fingerprint Generation → Split/Leakage Audit → Visualize → Export.",
+      boundaryNotice: "Standardization follows documented cheminformatics rules — stereochemistry and tautomer choices can change descriptor values, so record the standardization settings with every export: cleaned outputs are only comparable when their cleaning configuration is.",
+    },
+    "machine-learning": {
+      title: "Machine Learning",
+      purpose: "Select Dataset → Target & Features → Preprocess → Configure Split/CV → Select Algorithm → Configure Hyperparameters → Train → Evaluate → Compare → Applicability Domain → Explainability & Uncertainty → Export — with the specialist modeling lanes (ADMET, DTI, repurposing, drug response, pharmacogenomics, multi-objective, workflow builder, semi-supervised, multi-response, experimental design) and the catalog annexes.",
+      boundaryNotice: "Research modeling only — a fitted model is only as good as its split and its applicability domain: trust predictions inside the domain, treat extrapolation as a hypothesis rather than a result, and never use these outputs for clinical or regulatory decisions.",
+    },
+    "deep-learning": {
+      title: "Deep Learning",
+      purpose: "Select Dataset → Validate → Preprocess → Select Architecture → Configure Model → Configure Training → Train → Monitor → Evaluate → Visualize → Save Checkpoint / Export — with the representation annexes (GNN/MPNN, D-MPNN, Sequence CNN, the tabular autoencoder).",
+      boundaryNotice: "Research modeling only — a deep model is only as good as its split and its domain: treat a small-molecule network's gains over tuned classical models as real only when the split and the domain say so, and never use these outputs for clinical or regulatory decisions.",
+    },
+    "generative-ai": {
+      title: "Generative AI",
+      purpose: "Select Generation Method → Define Starting Molecules → Configure Constraints/Objectives → Generate → Validate → Calculate Properties → Filter → Rank → Visualize → Export — with the generative annexes (SELFIES robustness, the feature-space GAN & diffusion lanes).",
+      boundaryNotice: "Research hypothesis generation only — a generated molecule is a hypothesis with a synthesizability question mark: the workflow ranks candidates by the objectives you declared, it cannot promise that any of them can be made or will work, and never use these outputs for clinical or regulatory decisions.",
+    },
+    "molecular-docking": {
+      title: "Molecular Docking",
+      purpose: "Select Ligands → Prepare Ligands → Prepare Receptor → Define Binding Site/Grid → Configure Engine → Run Docking → Inspect Poses → Analyze Interactions → Visualize → Export.",
+      boundaryNotice: "Research hypothesis ranking only — docking scores are engine-specific rankings, not binding free energies: compare poses within one engine's run, validate top hypotheses experimentally, and never use these outputs for clinical or regulatory decisions.",
+    },
+    pkpd: {
+      title: "PK/PD",
+      purpose: "Import Data → Inspect → Select Model → Configure Parameters → Fit/Simulate → Diagnostics → Exposure/Response Visualization → Export — every lane the REAL pharmacometrics backend.",
+      boundaryNotice: "Research pharmacometrics — the computed exposures, fits and interaction estimates are research outputs, never clinical dosing or therapeutic guidance.",
+    },
+    "molecular-dynamics": {
+      title: "Molecular Dynamics Analysis",
+      purpose: "Load Topology/Trajectory → Validate → Select Analysis → Run Selected Analysis → Inspect → Visualize → Export. Trajectory analysis, distinct from simulation.",
+      boundaryNotice: "Every analysis inherits the source simulation's force field and sampling — an analysis cannot rescue a trajectory that never sampled the state you care about: validate the topology/trajectory pair first, and never treat these outputs as clinical or regulatory evidence.",
+    },
+    "bacteriology-amr": {
+      title: "Bacteriology & AMR",
+      purpose: "Organisms → Isolates → Antibiotics → AST/MIC → versioned breakpoint interpretation (EUCAST / CLSI / FDA) → resistance phenotypes with MDR/XDR/PDR coverage → genomics adapters → antibiograms with Wilson 95% CIs → manifest exports.",
+      boundaryNotice: "Research & laboratory data analysis only. Bacteriology & AMR is not a clinical diagnosis, treatment-selection or dosing system, and does not replace an accredited laboratory or an infectious-diseases specialist. Breakpoint tables ship as clearly-labelled synthetic demo rows until licensed verified data is imported.",
+    },
+    visualization: {
+      title: "Visualization",
+      purpose: "Select Dataset/Analysis Result → Choose Visualization → Variables → Generate → Inspect → Compare → Export.",
+      boundaryNotice: "Limitation: a comparison is only as aligned as its sources — differing splits, versions, or units must be stated by you, not inferred by the chart.",
+    },
+  },
 } as const;
 
 /**
