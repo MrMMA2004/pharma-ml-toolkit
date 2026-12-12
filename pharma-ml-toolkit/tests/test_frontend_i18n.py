@@ -1513,3 +1513,156 @@ def test_the_database_preferences_placeholders_survive_both_locales() -> None:
             path.name,
             "deleteConfirmMetaTemplate {1}",
         )
+
+
+# ---------------------------------------------------------------------------
+# part27 Phase 6 (flight 12 — the diagnostics lane): the §15.5
+# diagnostics/recovery card, the LAST Introduction page-body surface
+
+DIAGNOSTICS_CARD = COMPONENTS / "system" / "DiagnosticsCard.tsx"
+
+
+def test_the_diagnostics_component_consumes_the_dictionary() -> None:
+    """The card renders its chrome through the ``diagnostics`` branch
+    — a re-frozen English literal in the card is a red test."""
+    src = _read(DIAGNOSTICS_CARD)
+    assert "useTranslation" in src, "the diagnostics card left the binding"
+    assert "t.diagnostics" in src
+    assert '"System Diagnostics & Recovery"' not in src, "the title re-froze"
+    assert "The §15.5 surface:" not in src, "the description re-froze"
+    assert "Diagnostics failed:" not in src, "the error prefix re-froze"
+    assert "Loading the diagnostics snapshot" not in src, "the loading re-froze"
+    assert "Do not delete user data" not in src, "the §15.5 guarantee re-froze"
+    assert "Functional probes: " not in src, "the probes prefix re-froze"
+    assert "user data preserved" not in src, "the cleanup chrome re-froze"
+    assert "The dependency availability table" not in src, "the summary re-froze"
+    assert "No failed jobs recorded" not in src, "the empty crash state re-froze"
+    assert "Ephemeral session" not in src, "the ephemeral prefix re-froze"
+    assert "unavailable (" not in src, "the unavailable row re-froze"
+    # the lookup render sites (the chrome) and the template fills
+    for pin in (
+        "strings.title",
+        "strings.description",
+        "strings.refreshAria",
+        "strings.backendWord",
+        "strings.loading",
+        "strings.failedPrefix",
+        "strings.toolsTitle",
+        "strings.functionalProbesPrefix",
+        "strings.toolAbsent",
+        "strings.storageTitle",
+        "strings.diskFreeLabel",
+        "strings.databaseLabel",
+        "strings.vaultLabel",
+        "strings.ephemeralPrefix",
+        "strings.crashTitle",
+        "strings.logsTitle",
+        "strings.levelLabel",
+        "strings.handlersLabel",
+        "strings.handlersNone",
+        "strings.recoveryTitle",
+        "strings.persistedLabel",
+        "strings.inSessionLabel",
+        "strings.recoveryNone",
+        "strings.recoveryIdle",
+        "strings.cleanupButton",
+        "strings.cleanupAria",
+        "strings.cleanupGuarantee",
+        "fmt(strings.noFailedTemplate",
+        # the multiline fill (the r487 fmt2 lesson class) trued to the
+        # bare lookup; the unavailable template rides the subcomponent
+        # prop-passing site
+        "strings.dependencyTableTemplate",
+        "unavailableTemplate={strings.unavailableTemplate",
+        "fmt(unavailableTemplate, error)",
+        "strings.cleanupNoteSingular",
+        "strings.cleanupNotePlural",
+    ):
+        assert pin in src, f"the dictionary lookup left the card: {pin}"
+
+
+def test_the_diagnostics_branch_is_bilingual() -> None:
+    """Both dictionaries carry the top-level ``diagnostics`` branch
+    with the identical flat key inventory; the English values are the
+    pre-flight literals verbatim (the frozen anchors); the Persian is
+    real with the §15.5 guarantee quote kept VERBATIM (the
+    requirements' own English sentence, never translated)."""
+    import json
+    import re
+
+    def branch(path: Path) -> dict[str, str]:
+        source = _read(path)
+        # the anchored form: a NESTED ``diagnostics`` branch already
+        # lives inside ``settings`` — the 2-space anchor selects the
+        # TOP-LEVEL flight-12 branch only
+        m = re.search(r"\n  diagnostics: \{\n(.*?)\n  \},\n", source, re.DOTALL)
+        assert m, f"no top-level diagnostics branch in {path.name}"
+        out: dict[str, str] = {}
+        for line in m.group(1).splitlines():
+            entry = re.match(r'\s{4}([a-zA-Z]+): ("(?:[^"\\]|\\.)*"),$', line)
+            if entry:
+                out[entry.group(1)] = json.loads(entry.group(2))
+        return out
+
+    en_branch = branch(I18N / "en.ts")
+    fa_branch = branch(I18N / "fa.ts")
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) >= 30
+    # the English frozen anchors (the pre-flight literals verbatim)
+    assert en_branch["title"] == "System Diagnostics & Recovery"
+    assert en_branch["functionalProbesPrefix"] == "Functional probes: "
+    assert en_branch["dependencyTableTemplate"] == (
+        "The dependency availability table ({0} probes)"
+    )
+    assert en_branch["unavailableTemplate"] == "unavailable ({0})"
+    assert en_branch["noFailedTemplate"] == "No failed jobs recorded ({0})."
+    assert en_branch["ephemeralPrefix"] == "Ephemeral session — "
+    assert en_branch["cleanupNoteSingular"] == (
+        "Cleared {0} cached sample stat — user data preserved."
+    )
+    assert en_branch["cleanupNotePlural"] == (
+        "Cleared {0} cached sample stats — user data preserved."
+    )
+    assert en_branch["cleanupAria"] == "Clear the derived cache (user data preserved)"
+    assert en_branch["cleanupGuarantee"].startswith(
+        '§15.5: "Do not delete user data during diagnostic or cleanup operations."'
+    )
+    # the §15.5 guarantee quote stays VERBATIM inside the Persian prose
+    assert "Do not delete user data during diagnostic or cleanup operations." in (
+        fa_branch["cleanupGuarantee"]
+    )
+    # the Persian branch is real Persian
+    for key in ("title", "description", "toolsTitle", "storageTitle", "crashTitle"):
+        assert any("\u0600" <= ch <= "\u06FF" for ch in fa_branch[key]), key
+
+
+def test_the_diagnostics_placeholders_survive_both_locales() -> None:
+    """The positional template family: the dependency-table summary,
+    the unavailable row, the empty crash state and the cleanup notes
+    carry their {0} placeholder in BOTH locales — a placeholder
+    dropped in the Persian translation is a red test (the machine
+    counts and errors would never render into the Persian chrome)."""
+    import json
+    import re
+
+    def branch(path: Path) -> dict[str, str]:
+        source = _read(path)
+        m = re.search(r"\n  diagnostics: \{\n(.*?)\n  \},\n", source, re.DOTALL)
+        assert m, f"no top-level diagnostics branch in {path.name}"
+        out: dict[str, str] = {}
+        for line in m.group(1).splitlines():
+            entry = re.match(r'\s{4}([a-zA-Z]+): ("(?:[^"\\]|\\.)*"),$', line)
+            if entry:
+                out[entry.group(1)] = json.loads(entry.group(2))
+        return out
+
+    one_slot = (
+        "dependencyTableTemplate",
+        "unavailableTemplate",
+        "noFailedTemplate",
+        "cleanupNoteSingular",
+        "cleanupNotePlural",
+    )
+    for path in (I18N / "en.ts", I18N / "fa.ts"):
+        diag = branch(path)
+        for key in one_slot:
+            assert "{0}" in diag[key], (path.name, key)

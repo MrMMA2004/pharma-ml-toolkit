@@ -1,0 +1,356 @@
+......F.....F.F.......F..sFF............................................ [ 38%]
+F...........F..F..F..F..F..............................................F [ 77%]
+FF.................EEEEEEEEEEEEE...........                              [100%]
+==================================== ERRORS ====================================
+_____________ ERROR at setup of test_qsar_template_runs_end_to_end _____________
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   OSError: could not create numbered dir with prefix pytest- in /tmp/pytest-of-z after 10 tries
+_________ ERROR at setup of test_descriptors_template_runs_end_to_end __________
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   OSError: could not create numbered dir with prefix pytest- in /tmp/pytest-of-z after 10 tries
+___________ ERROR at setup of test_response_template_runs_end_to_end ___________
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   OSError: could not create numbered dir with prefix pytest- in /tmp/pytest-of-z after 10 tries
+__________ ERROR at setup of test_generative_template_runs_end_to_end __________
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   OSError: could not create numbered dir with prefix pytest- in /tmp/pytest-of-z after 10 tries
+_____ ERROR at setup of test_generative_template_rejects_unknown_objective _____
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   OSError: could not create numbered dir with prefix pytest- in /tmp/pytest-of-z after 10 tries
+_____________ ERROR at setup of test_pkpd_template_runs_end_to_end _____________
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   OSError: could not create numbered dir with prefix pytest- in /tmp/pytest-of-z after 10 tries
+______________ ERROR at setup of test_md_template_runs_end_to_end ______________
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   OSError: could not create numbered dir with prefix pytest- in /tmp/pytest-of-z after 10 tries
+___________ ERROR at setup of test_docking_template_runs_end_to_end ____________
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   OSError: could not create numbered dir with prefix pytest- in /tmp/pytest-of-z after 10 tries
+______________ ERROR at setup of test_favorite_toggle_round_trips ______________
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   OSError: could not create numbered dir with prefix pytest- in /tmp/pytest-of-z after 10 tries
+______________ ERROR at setup of test_export_folders_per_template ______________
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   OSError: could not create numbered dir with prefix pytest- in /tmp/pytest-of-z after 10 tries
+_____________ ERROR at setup of test_layout_preferences_round_trip _____________
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   OSError: could not create numbered dir with prefix pytest- in /tmp/pytest-of-z after 10 tries
+___________ ERROR at setup of test_old_payload_reads_as_empty_state ____________
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   OSError: could not create numbered dir with prefix pytest- in /tmp/pytest-of-z after 10 tries
+_________ ERROR at setup of test_corrupt_payload_reads_as_empty_state __________
+../../.venv/lib/python3.12/site-packages/pytestqt/plugin.py:178: in pytest_runtest_setup
+    result = yield
+             ^^^^^
+../../.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:728: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   OSError: could not create numbered dir with prefix pytest- in /tmp/pytest-of-z after 10 tries
+=================================== FAILURES ===================================
+___________ TestDockingConfigsParity.test_python_twin_still_asserts ____________
+tests/test_web_parity.py:218: in test_python_twin_still_asserts
+    _run(
+tests/test_web_parity.py:78: in _run
+    assert proc.returncode == 0, (
+E   AssertionError: ['/home/z/.venv/bin/python', '/home/z/my-project/pharma-ml-toolkit/scratch/probe_batch_parity_112.py'] exited 1
+E     stdout:
+E     
+E     stderr:
+E     Traceback (most recent call last):
+E       File "/home/z/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/pathlib.py", line 1311, in mkdir
+E         os.mkdir(self, mode)
+E     FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pharmaml_probe_112_campaign/01_aspirin'
+E     
+E     During handling of the above exception, another exception occurred:
+E     
+E     Traceback (most recent call last):
+E       File "/home/z/my-project/pharma-ml-toolkit/scratch/probe_batch_parity_112.py", line 73, in <module>
+E         main()
+E       File "/home/z/my-project/pharma-ml-toolkit/scratch/probe_batch_parity_112.py", line 42, in main
+E         (ROOT / "01_aspirin").mkdir(parents=True)
+E       File "/home/z/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/pathlib.py", line 1315, in mkdir
+E         self.parent.mkdir(parents=True, exist_ok=True)
+E       File "/home/z/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/pathlib.py", line 1311, in mkdir
+E         os.mkdir(self, mode)
+E     OSError: [Errno 28] No space left on device: '/tmp/pharmaml_probe_112_campaign'
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/home/z/.venv/bin/python', '/home/z/my-project/pharma-ml-toolkit/scratch/probe_batch_parity_11... mkdir\n    os.mkdir(self, mode)\nOSError: [Errno 28] No space left on device: \'/tmp/pharmaml_probe_112_campaign\'\n').returncode
+___________ TestSessionReportContract.test_session_report_round_trip ___________
+tests/test_web_parity.py:464: in test_session_report_round_trip
+    _run([BUN, "run", "scratch/probe_session_report_127.ts"], REPO_ROOT)
+tests/test_web_parity.py:78: in _run
+    assert proc.returncode == 0, (
+E   AssertionError: ['/usr/local/bin/bun', 'run', 'scratch/probe_session_report_127.ts'] exited 1
+E     stdout:
+E     
+E     stderr:
+E     error: Cannot find package 'zustand' from '/home/z/my-project/src/lib/store.ts'
+E     
+E     Bun v1.3.14 (Linux x64 baseline)
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/usr/local/bin/bun', 'run', 'scratch/probe_session_report_127.ts'], returncode=1, stdout='', s...error: Cannot find package 'zustand' from '/home/z/my-project/src/lib/store.ts'\n\nBun v1.3.14 (Linux x64 baseline)\n").returncode
+________ TestSessionReportSections.test_collector_section_control_pins _________
+tests/test_web_parity.py:583: in test_collector_section_control_pins
+    _run([BUN, "run", "scratch/probe_session_report_131.ts"], REPO_ROOT)
+tests/test_web_parity.py:78: in _run
+    assert proc.returncode == 0, (
+E   AssertionError: ['/usr/local/bin/bun', 'run', 'scratch/probe_session_report_131.ts'] exited 1
+E     stdout:
+E     
+E     stderr:
+E     error: Cannot find package 'zustand' from '/home/z/my-project/src/lib/store.ts'
+E     
+E     Bun v1.3.14 (Linux x64 baseline)
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/usr/local/bin/bun', 'run', 'scratch/probe_session_report_131.ts'], returncode=1, stdout='', s...error: Cannot find package 'zustand' from '/home/z/my-project/src/lib/store.ts'\n\nBun v1.3.14 (Linux x64 baseline)\n").returncode
+___________ TestSessionReportOrder.test_collector_walking_order_pins ___________
+tests/test_web_parity.py:762: in test_collector_walking_order_pins
+    _run([BUN, "run", "scratch/probe_session_report_132.ts"], REPO_ROOT)
+tests/test_web_parity.py:78: in _run
+    assert proc.returncode == 0, (
+E   AssertionError: ['/usr/local/bin/bun', 'run', 'scratch/probe_session_report_132.ts'] exited 1
+E     stdout:
+E     
+E     stderr:
+E     error: Cannot find package 'zustand' from '/home/z/my-project/src/lib/store.ts'
+E     
+E     Bun v1.3.14 (Linux x64 baseline)
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/usr/local/bin/bun', 'run', 'scratch/probe_session_report_132.ts'], returncode=1, stdout='', s...error: Cannot find package 'zustand' from '/home/z/my-project/src/lib/store.ts'\n\nBun v1.3.14 (Linux x64 baseline)\n").returncode
+___________ TestSessionReportPreview.test_figure_sketch_bounds_pins ____________
+tests/test_web_parity.py:888: in test_figure_sketch_bounds_pins
+    _run([BUN, "run", "scratch/probe_session_report_133.ts"], REPO_ROOT)
+tests/test_web_parity.py:78: in _run
+    assert proc.returncode == 0, (
+E   AssertionError: ['/usr/local/bin/bun', 'run', 'scratch/probe_session_report_133.ts'] exited 1
+E     stdout:
+E     
+E     stderr:
+E     error: Cannot find package 'zustand' from '/home/z/my-project/src/lib/store.ts'
+E     
+E     Bun v1.3.14 (Linux x64 baseline)
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/usr/local/bin/bun', 'run', 'scratch/probe_session_report_133.ts'], returncode=1, stdout='', s...error: Cannot find package 'zustand' from '/home/z/my-project/src/lib/store.ts'\n\nBun v1.3.14 (Linux x64 baseline)\n").returncode
+______ TestSessionReportPreview.test_preview_caps_and_section_stream_pins ______
+tests/test_web_parity.py:913: in test_preview_caps_and_section_stream_pins
+    _run([BUN, "run", "scratch/probe_session_report_133.ts"], REPO_ROOT)
+tests/test_web_parity.py:78: in _run
+    assert proc.returncode == 0, (
+E   AssertionError: ['/usr/local/bin/bun', 'run', 'scratch/probe_session_report_133.ts'] exited 1
+E     stdout:
+E     
+E     stderr:
+E     error: Cannot find package 'zustand' from '/home/z/my-project/src/lib/store.ts'
+E     
+E     Bun v1.3.14 (Linux x64 baseline)
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/usr/local/bin/bun', 'run', 'scratch/probe_session_report_133.ts'], returncode=1, stdout='', s...error: Cannot find package 'zustand' from '/home/z/my-project/src/lib/store.ts'\n\nBun v1.3.14 (Linux x64 baseline)\n").returncode
+____________ TestSessionReportInspect.test_trace_inspect_text_pins _____________
+tests/test_web_parity.py:2005: in test_trace_inspect_text_pins
+    _run([BUN, "run", "scratch/probe_session_report_134.ts"], REPO_ROOT)
+tests/test_web_parity.py:78: in _run
+    assert proc.returncode == 0, (
+E   AssertionError: ['/usr/local/bin/bun', 'run', 'scratch/probe_session_report_134.ts'] exited 1
+E     stdout:
+E     
+E     stderr:
+E     error: Cannot find package 'zustand' from '/home/z/my-project/src/lib/store.ts'
+E     
+E     Bun v1.3.14 (Linux x64 baseline)
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/usr/local/bin/bun', 'run', 'scratch/probe_session_report_134.ts'], returncode=1, stdout='', s...error: Cannot find package 'zustand' from '/home/z/my-project/src/lib/store.ts'\n\nBun v1.3.14 (Linux x64 baseline)\n").returncode
+_______________ TestPreviewContentsTwin.test_the_derivation_pins _______________
+tests/test_web_parity.py:2290: in test_the_derivation_pins
+    _run([BUN, "run", "scratch/probe_session_report_137.ts"], REPO_ROOT)
+tests/test_web_parity.py:78: in _run
+    assert proc.returncode == 0, (
+E   AssertionError: ['/usr/local/bin/bun', 'run', 'scratch/probe_session_report_137.ts'] exited 1
+E     stdout:
+E     
+E     stderr:
+E     error: Cannot find package 'zustand' from '/home/z/my-project/src/lib/store.ts'
+E     
+E     Bun v1.3.14 (Linux x64 baseline)
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/usr/local/bin/bun', 'run', 'scratch/probe_session_report_137.ts'], returncode=1, stdout='', s...error: Cannot find package 'zustand' from '/home/z/my-project/src/lib/store.ts'\n\nBun v1.3.14 (Linux x64 baseline)\n").returncode
+________________ TestPreviewContentsCensus.test_the_census_pins ________________
+tests/test_web_parity.py:2373: in test_the_census_pins
+    _run([BUN, "run", "scratch/probe_session_report_138.ts"], REPO_ROOT)
+tests/test_web_parity.py:78: in _run
+    assert proc.returncode == 0, (
+E   AssertionError: ['/usr/local/bin/bun', 'run', 'scratch/probe_session_report_138.ts'] exited 1
+E     stdout:
+E     
+E     stderr:
+E     error: Cannot find package 'zustand' from '/home/z/my-project/src/lib/store.ts'
+E     
+E     Bun v1.3.14 (Linux x64 baseline)
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/usr/local/bin/bun', 'run', 'scratch/probe_session_report_138.ts'], returncode=1, stdout='', s...error: Cannot find package 'zustand' from '/home/z/my-project/src/lib/store.ts'\n\nBun v1.3.14 (Linux x64 baseline)\n").returncode
+________ TestPreviewContentsSpotlight.test_the_legs_and_confession_pin _________
+tests/test_web_parity.py:2449: in test_the_legs_and_confession_pin
+    _run([BUN, "run", "scratch/probe_session_report_139.ts"], REPO_ROOT)
+tests/test_web_parity.py:78: in _run
+    assert proc.returncode == 0, (
+E   AssertionError: ['/usr/local/bin/bun', 'run', 'scratch/probe_session_report_139.ts'] exited 1
+E     stdout:
+E     
+E     stderr:
+E     error: Cannot find package 'zustand' from '/home/z/my-project/src/lib/store.ts'
+E     
+E     Bun v1.3.14 (Linux x64 baseline)
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/usr/local/bin/bun', 'run', 'scratch/probe_session_report_139.ts'], returncode=1, stdout='', s...error: Cannot find package 'zustand' from '/home/z/my-project/src/lib/store.ts'\n\nBun v1.3.14 (Linux x64 baseline)\n").returncode
+___________ TestPreviewKeyboardSpotlight.test_the_keyboard_map_pins ____________
+tests/test_web_parity.py:2538: in test_the_keyboard_map_pins
+    _run([BUN, "run", "scratch/probe_session_report_140.ts"], REPO_ROOT)
+tests/test_web_parity.py:78: in _run
+    assert proc.returncode == 0, (
+E   AssertionError: ['/usr/local/bin/bun', 'run', 'scratch/probe_session_report_140.ts'] exited 1
+E     stdout:
+E     
+E     stderr:
+E     error: Cannot find package 'zustand' from '/home/z/my-project/src/lib/store.ts'
+E     
+E     Bun v1.3.14 (Linux x64 baseline)
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/usr/local/bin/bun', 'run', 'scratch/probe_session_report_140.ts'], returncode=1, stdout='', s...error: Cannot find package 'zustand' from '/home/z/my-project/src/lib/store.ts'\n\nBun v1.3.14 (Linux x64 baseline)\n").returncode
+_____ TestLigandReportContract.test_the_collector_walks_the_ligands_group ______
+tests/test_web_parity.py:2615: in test_the_collector_walks_the_ligands_group
+    _run([BUN, "run", "scratch/probe_session_report_r30a.ts"], REPO_ROOT)
+tests/test_web_parity.py:78: in _run
+    assert proc.returncode == 0, (
+E   AssertionError: ['/usr/local/bin/bun', 'run', 'scratch/probe_session_report_r30a.ts'] exited 1
+E     stdout:
+E     
+E     stderr:
+E     error: Cannot find package 'zustand' from '/home/z/my-project/src/lib/store.ts'
+E     
+E     Bun v1.3.14 (Linux x64 baseline)
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/usr/local/bin/bun', 'run', 'scratch/probe_session_report_r30a.ts'], returncode=1, stdout='', ...error: Cannot find package 'zustand' from '/home/z/my-project/src/lib/store.ts'\n\nBun v1.3.14 (Linux x64 baseline)\n").returncode
+__ TestGoldenPath.test_guided_qsar_completes_with_lineage_and_reproducibility __
+tests/test_workflow_engine.py:187: in test_guided_qsar_completes_with_lineage_and_reproducibility
+    assert run.state == "COMPLETED", [n.error for n in run.nodes]
+E   AssertionError: [None, None, None, None, None, None, ...]
+E   assert 'PARTIAL' == 'COMPLETED'
+E     
+E     - COMPLETED
+E     + PARTIAL
+________ TestGoldenPath.test_same_seed_reproduces_the_artifact_digests _________
+tests/test_workflow_engine.py:228: in test_same_seed_reproduces_the_artifact_digests
+    assert first.state == "COMPLETED"
+E   AssertionError: assert 'PARTIAL' == 'COMPLETED'
+E     
+E     - COMPLETED
+E     + PARTIAL
+_______________ TestGoldenPath.test_the_public_view_is_json_safe _______________
+tests/test_workflow_engine.py:238: in test_the_public_view_is_json_safe
+    assert run.state == "COMPLETED"
+E   AssertionError: assert 'PARTIAL' == 'COMPLETED'
+E     
+E     - COMPLETED
+E     + PARTIAL
+=========================== short test summary info ============================
+FAILED tests/test_web_parity.py::TestDockingConfigsParity::test_python_twin_still_asserts
+FAILED tests/test_web_parity.py::TestSessionReportContract::test_session_report_round_trip
+FAILED tests/test_web_parity.py::TestSessionReportSections::test_collector_section_control_pins
+FAILED tests/test_web_parity.py::TestSessionReportOrder::test_collector_walking_order_pins
+FAILED tests/test_web_parity.py::TestSessionReportPreview::test_figure_sketch_bounds_pins
+FAILED tests/test_web_parity.py::TestSessionReportPreview::test_preview_caps_and_section_stream_pins
+FAILED tests/test_web_parity.py::TestSessionReportInspect::test_trace_inspect_text_pins
+FAILED tests/test_web_parity.py::TestPreviewContentsTwin::test_the_derivation_pins
+FAILED tests/test_web_parity.py::TestPreviewContentsCensus::test_the_census_pins
+FAILED tests/test_web_parity.py::TestPreviewContentsSpotlight::test_the_legs_and_confession_pin
+FAILED tests/test_web_parity.py::TestPreviewKeyboardSpotlight::test_the_keyboard_map_pins
+FAILED tests/test_web_parity.py::TestLigandReportContract::test_the_collector_walks_the_ligands_group
+FAILED tests/test_workflow_engine.py::TestGoldenPath::test_guided_qsar_completes_with_lineage_and_reproducibility
+FAILED tests/test_workflow_engine.py::TestGoldenPath::test_same_seed_reproduces_the_artifact_digests
+FAILED tests/test_workflow_engine.py::TestGoldenPath::test_the_public_view_is_json_safe
+ERROR tests/test_workflow_pipelines.py::test_qsar_template_runs_end_to_end - ...
+ERROR tests/test_workflow_pipelines.py::test_descriptors_template_runs_end_to_end
+ERROR tests/test_workflow_pipelines.py::test_response_template_runs_end_to_end
+ERROR tests/test_workflow_pipelines.py::test_generative_template_runs_end_to_end
+ERROR tests/test_workflow_pipelines.py::test_generative_template_rejects_unknown_objective
+ERROR tests/test_workflow_pipelines.py::test_pkpd_template_runs_end_to_end - ...
+ERROR tests/test_workflow_pipelines.py::test_md_template_runs_end_to_end - OS...
+ERROR tests/test_workflow_pipelines.py::test_docking_template_runs_end_to_end
+ERROR tests/test_workspace_gaps.py::test_favorite_toggle_round_trips - OSErro...
+ERROR tests/test_workspace_gaps.py::test_export_folders_per_template - OSErro...
+ERROR tests/test_workspace_gaps.py::test_layout_preferences_round_trip - OSEr...
+ERROR tests/test_workspace_gaps.py::test_old_payload_reads_as_empty_state - O...
+ERROR tests/test_workspace_gaps.py::test_corrupt_payload_reads_as_empty_state
+
+[gate] leg=w-z files=7 rc=1 duration=177s log=/home/z/my-project/scratch/p27_r488_gate_w-z.txt

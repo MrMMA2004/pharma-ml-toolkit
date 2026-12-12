@@ -825,6 +825,63 @@ export const en = {
     deletedTemplate: "Deleted the preference \"{0}\".",
     ephemeralNote: "Non-durable instance — the preference store is unavailable (the shipped host always runs durable).",
   },
+  /**
+   * part27 Phase 6 (flight 12 — the diagnostics lane) — the
+   * Introduction workspace's §15.5 diagnostics/recovery card rides
+   * the live locale: the LAST Introduction page-body surface. The
+   * English values are byte-identical to the card's pre-flight
+   * literals (the JSX `&amp;` entity normalized to the rendered
+   * `&`); every VALUE stays machine — the dependency names, the
+   * versions, the probe expressions, the tier tokens, the byte
+   * figures with their GB/kB units, the integrity tokens, the
+   * reasons, the crash rows (the job ids, the operations, the
+   * workspaces, the raw errors, the timestamps), the log level and
+   * the handler kinds, the recovery state tokens — so only the
+   * chrome localizes. The §15.5 guarantee quote stays VERBATIM in
+   * both locales (the requirements' own English sentence, quoted as
+   * the spec wrote it — the honest-evidence rule the
+   * design-directions lane set: localizing a direct quote would
+   * fabricate words the spec never said); the positional templates
+   * carry the machine counts and errors through, and the cleanup
+   * note renders from the LIVE dictionary at render time (the count
+   * held in state, never a locale-frozen closure snapshot — the
+   * r485/r487 lesson applied from the start).
+   */
+  diagnostics: {
+    title: "System Diagnostics & Recovery",
+    description: "The §15.5 surface: dependency and scientific-tool availability, storage health, crash diagnostics, logs, recoverable job state — and the safe cache cleanup.",
+    refresh: "Refresh",
+    refreshAria: "Refresh the diagnostics snapshot",
+    backendWord: "backend",
+    loading: "Loading the diagnostics snapshot…",
+    failedPrefix: "Diagnostics failed:",
+    toolsTitle: "Scientific tools",
+    functionalProbesPrefix: "Functional probes: ",
+    toolAbsent: "absent",
+    storageTitle: "Storage health",
+    diskFreeLabel: "disk free",
+    databaseLabel: "database",
+    vaultLabel: "vault",
+    ephemeralPrefix: "Ephemeral session — ",
+    dependencyTableTemplate: "The dependency availability table ({0} probes)",
+    unavailableTemplate: "unavailable ({0})",
+    crashTitle: "Crash diagnostics",
+    noFailedTemplate: "No failed jobs recorded ({0}).",
+    logsTitle: "Logs (configuration)",
+    levelLabel: "level",
+    handlersLabel: "handlers",
+    handlersNone: "none configured",
+    recoveryTitle: "Recoverable job state",
+    persistedLabel: "persisted",
+    inSessionLabel: "in-session",
+    recoveryNone: "none",
+    recoveryIdle: "idle",
+    cleanupButton: "Clear derived cache",
+    cleanupAria: "Clear the derived cache (user data preserved)",
+    cleanupNoteSingular: "Cleared {0} cached sample stat — user data preserved.",
+    cleanupNotePlural: "Cleared {0} cached sample stats — user data preserved.",
+    cleanupGuarantee: "§15.5: \"Do not delete user data during diagnostic or cleanup operations.\" The cleared list is the complete inventory of the backend's derived caches — datasets, models, priors, artifacts, preferences, the job history, and the run lineage are preserved.",
+  },
 } as const;
 
 /**

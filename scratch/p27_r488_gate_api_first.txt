@@ -1,0 +1,1 @@
+the api leg first flight (13:19:22-13:32:39, 797s, rc=1) died on the ENVIRONMENTAL /tmp no-space class: OSError Errno 28 No space left on device (the disk at 91%, the escape home 326MB + the headtree 174MB); the setup-error and amr-figure failures were all that class, zero source defects; the disk since freed (1.5G), the makeup rc=0 729s

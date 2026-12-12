@@ -18,6 +18,18 @@
  * enumerated derived cache, and the card renders the preserved
  * guarantee verbatim with the result. Nothing else here mutates
  * anything: the diagnostics are read-only by design.
+ *
+ * (part27 Phase 6, flight 12 — the diagnostics lane, the LAST
+ * Introduction page-body surface): the card's chrome rides the live
+ * locale through the `diagnostics` dictionary branch; every VALUE
+ * stays machine — the dependency names, the versions, the probe
+ * expressions, the tier tokens, the byte figures with their GB/kB
+ * units, the crash rows, the log level, the recovery state tokens —
+ * so only the chrome localizes. The §15.5 guarantee quote stays
+ * VERBATIM in both locales (the requirements' own English sentence);
+ * the cleanup note renders from the LIVE dictionary at render time
+ * (the machine count held in state, never a locale-frozen closure
+ * snapshot — the r485/r487 lesson applied from the start).
  */
 
 import { useCallback, useEffect, useState } from "react";
@@ -39,6 +51,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { systemApi, type DiagnosticsSnapshot } from "@/services/system/client";
+import { fmt, useTranslation } from "@/services/i18n";
 
 function describeError(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -63,11 +76,13 @@ function DependencyLine({
   version,
   error,
   tier,
+  unavailableTemplate,
 }: {
   name: string;
   version: string | null;
   error: string | null;
   tier: "required" | "optional";
+  unavailableTemplate: string;
 }) {
   return (
     <div className="flex items-baseline justify-between gap-3 py-0.5">
@@ -81,7 +96,7 @@ function DependencyLine({
       </span>
       {error !== null ? (
         <span className="text-right text-[11px] text-[var(--color-destructive)]">
-          unavailable ({error})
+          {fmt(unavailableTemplate, error)}
         </span>
       ) : (
         <span className="text-right font-mono text-[11px] text-[var(--color-muted-foreground)]">
@@ -97,10 +112,12 @@ function ToolLine({
   name,
   version,
   functionalProbe,
+  absentLabel,
 }: {
   name: string;
   version: string | null;
   functionalProbe: boolean | null;
+  absentLabel: string;
 }) {
   return (
     <div className="flex items-baseline justify-between gap-3 py-0.5">
@@ -125,7 +142,7 @@ function ToolLine({
         </span>
       </span>
       <span className="text-right font-mono text-[11px] text-[var(--color-muted-foreground)]">
-        {version ?? "absent"}
+        {version ?? absentLabel}
       </span>
     </div>
   );
@@ -137,11 +154,15 @@ function ToolLine({
  * no context — the host page only positions it.
  */
 export function DiagnosticsCard() {
+  const { t } = useTranslation();
+  const strings = t.diagnostics;
   const [snapshot, setSnapshot] = useState<DiagnosticsSnapshot | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [cleanupBusy, setCleanupBusy] = useState(false);
-  const [cleanupNote, setCleanupNote] = useState<string | null>(null);
+  // the machine count held in state: the note itself renders from the
+  // LIVE dictionary at render time (never a locale-frozen snapshot)
+  const [cleanupCount, setCleanupCount] = useState<number | null>(null);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -165,14 +186,10 @@ export function DiagnosticsCard() {
     }
     setCleanupBusy(true);
     setError(null);
-    setCleanupNote(null);
+    setCleanupCount(null);
     try {
       const answer = await systemApi.cleanupCache();
-      setCleanupNote(
-        `Cleared ${answer.cleared.samples_stats_entries} cached sample stat${
-          answer.cleared.samples_stats_entries === 1 ? "" : "s"
-        } — user data preserved.`,
-      );
+      setCleanupCount(answer.cleared.samples_stats_entries);
     } catch (requestError) {
       setError(describeError(requestError));
     } finally {
@@ -185,13 +202,9 @@ export function DiagnosticsCard() {
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
           <Activity aria-hidden className="size-4" />
-          System Diagnostics &amp; Recovery
+          {strings.title}
         </CardTitle>
-        <CardDescription>
-          The §15.5 surface: dependency and scientific-tool availability,
-          storage health, crash diagnostics, logs, recoverable job state —
-          and the safe cache cleanup.
-        </CardDescription>
+        <CardDescription>{strings.description}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
         <div className="flex items-center gap-2">
@@ -200,18 +213,19 @@ export function DiagnosticsCard() {
             size="sm"
             onClick={() => void refresh()}
             disabled={loading}
-            aria-label="Refresh the diagnostics snapshot"
+            aria-label={strings.refreshAria}
           >
             {loading ? (
               <LoaderCircle aria-hidden className="size-4 animate-spin" />
             ) : (
               <RefreshCw aria-hidden className="size-4" />
             )}
-            Refresh
+            {strings.refresh}
           </Button>
           {snapshot !== null && (
             <span className="text-xs text-[var(--color-muted-foreground)]">
-              backend <span className="font-mono">{snapshot.backend.version}</span>{" "}
+              {strings.backendWord}{" "}
+              <span className="font-mono">{snapshot.backend.version}</span>{" "}
               · Python {snapshot.backend.python}
             </span>
           )}
@@ -222,14 +236,14 @@ export function DiagnosticsCard() {
             role="alert"
             className="rounded-md border border-[var(--color-destructive)] bg-[var(--color-destructive)]/10 px-3 py-2 text-sm"
           >
-            <span className="font-medium">Diagnostics failed:</span>{" "}
+            <span className="font-medium">{strings.failedPrefix}</span>{" "}
             <span className="text-[var(--color-muted-foreground)]">{error}</span>
           </div>
         )}
 
         {loading && snapshot === null && (
           <p role="status" className="text-sm text-[var(--color-muted-foreground)]">
-            Loading the diagnostics snapshot…
+            {strings.loading}
           </p>
         )}
 
@@ -238,7 +252,7 @@ export function DiagnosticsCard() {
             <div className="grid gap-4 md:grid-cols-2">
               <div>
                 <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-[var(--color-muted-foreground)]">
-                  Scientific tools
+                  {strings.toolsTitle}
                 </h4>
                 <div className="rounded-md border border-[var(--color-border)] p-2">
                   {snapshot.scientific_tools.map((tool) => (
@@ -247,12 +261,14 @@ export function DiagnosticsCard() {
                       name={tool.name}
                       version={tool.version}
                       functionalProbe={tool.functional_probe}
+                      absentLabel={strings.toolAbsent}
                     />
                   ))}
                 </div>
                 <p className="mt-1 text-[11px] leading-snug text-[var(--color-muted-foreground)]">
-                  Functional probes: {snapshot.scientific_tools
-                    .map((t) => t.probe)
+                  {strings.functionalProbesPrefix}
+                  {snapshot.scientific_tools
+                    .map((tool) => tool.probe)
                     .join("; ")}.
                 </p>
               </div>
@@ -260,11 +276,13 @@ export function DiagnosticsCard() {
               <div>
                 <h4 className="mb-1 flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-[var(--color-muted-foreground)]">
                   <HardDrive aria-hidden className="size-3" />
-                  Storage health
+                  {strings.storageTitle}
                 </h4>
                 <div className="rounded-md border border-[var(--color-border)] p-2 text-xs">
                   <div className="flex items-baseline justify-between gap-3 py-0.5">
-                    <span className="text-[var(--color-muted-foreground)]">disk free</span>
+                    <span className="text-[var(--color-muted-foreground)]">
+                      {strings.diskFreeLabel}
+                    </span>
                     <span className="font-mono text-[var(--color-foreground)]">
                       {formatBytes(snapshot.storage.disk.free)} /{" "}
                       {formatBytes(snapshot.storage.disk.total)}
@@ -273,14 +291,18 @@ export function DiagnosticsCard() {
                   {snapshot.storage.database !== null ? (
                     <>
                       <div className="flex items-baseline justify-between gap-3 py-0.5">
-                        <span className="text-[var(--color-muted-foreground)]">database</span>
+                        <span className="text-[var(--color-muted-foreground)]">
+                          {strings.databaseLabel}
+                        </span>
                         <span className="font-mono text-[var(--color-foreground)]">
                           {formatBytes(snapshot.storage.database.size_bytes ?? 0)} ·{" "}
                           {snapshot.storage.integrity ?? "—"}
                         </span>
                       </div>
                       <div className="flex items-baseline justify-between gap-3 py-0.5">
-                        <span className="text-[var(--color-muted-foreground)]">vault</span>
+                        <span className="text-[var(--color-muted-foreground)]">
+                          {strings.vaultLabel}
+                        </span>
                         <span className="font-mono text-[var(--color-foreground)]">
                           {formatBytes(snapshot.storage.vault_bytes ?? 0)}
                         </span>
@@ -288,7 +310,8 @@ export function DiagnosticsCard() {
                     </>
                   ) : (
                     <p className="py-0.5 text-[11px] leading-snug text-[var(--color-muted-foreground)]">
-                      Ephemeral session — {snapshot.storage.reason ?? "no data_dir"}.
+                      {strings.ephemeralPrefix}
+                      {snapshot.storage.reason ?? "no data_dir"}.
                     </p>
                   )}
                 </div>
@@ -297,7 +320,10 @@ export function DiagnosticsCard() {
 
             <details className="rounded-md border border-[var(--color-border)] p-2">
               <summary className="cursor-pointer text-xs text-[var(--color-muted-foreground)]">
-                The dependency availability table ({snapshot.dependencies.length} probes)
+                {fmt(
+                  strings.dependencyTableTemplate,
+                  String(snapshot.dependencies.length),
+                )}
               </summary>
               <div className="mt-2 max-h-64 overflow-y-auto">
                 {snapshot.dependencies.map((row) => (
@@ -307,6 +333,7 @@ export function DiagnosticsCard() {
                     version={row.version}
                     error={row.error}
                     tier={row.tier}
+                    unavailableTemplate={strings.unavailableTemplate}
                   />
                 ))}
               </div>
@@ -314,11 +341,11 @@ export function DiagnosticsCard() {
 
             <div>
               <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-[var(--color-muted-foreground)]">
-                Crash diagnostics
+                {strings.crashTitle}
               </h4>
               {snapshot.crash.recent_failed.length === 0 ? (
                 <p className="rounded-md border border-[var(--color-border)] bg-[var(--color-muted)] p-2 text-xs text-[var(--color-muted-foreground)]">
-                  No failed jobs recorded ({snapshot.crash.source}).
+                  {fmt(strings.noFailedTemplate, snapshot.crash.source)}
                 </p>
               ) : (
                 <ul className="space-y-1">
@@ -355,45 +382,53 @@ export function DiagnosticsCard() {
             <div className="grid gap-4 md:grid-cols-2">
               <div>
                 <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-[var(--color-muted-foreground)]">
-                  Logs (configuration)
+                  {strings.logsTitle}
                 </h4>
                 <div className="rounded-md border border-[var(--color-border)] p-2 text-xs">
                   <div className="flex items-baseline justify-between gap-3 py-0.5">
-                    <span className="text-[var(--color-muted-foreground)]">level</span>
+                    <span className="text-[var(--color-muted-foreground)]">
+                      {strings.levelLabel}
+                    </span>
                     <span className="font-mono text-[var(--color-foreground)]">
                       {snapshot.logs.level}
                     </span>
                   </div>
                   <div className="flex items-baseline justify-between gap-3 py-0.5">
-                    <span className="text-[var(--color-muted-foreground)]">handlers</span>
+                    <span className="text-[var(--color-muted-foreground)]">
+                      {strings.handlersLabel}
+                    </span>
                     <span className="font-mono text-[var(--color-foreground)]">
                       {snapshot.logs.handlers
                         .map((h) => h.kind)
-                        .join(", ") || "none configured"}
+                        .join(", ") || strings.handlersNone}
                     </span>
                   </div>
                 </div>
               </div>
               <div>
                 <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-[var(--color-muted-foreground)]">
-                  Recoverable job state
+                  {strings.recoveryTitle}
                 </h4>
                 <div className="rounded-md border border-[var(--color-border)] p-2 text-xs">
                   <div className="flex items-baseline justify-between gap-3 py-0.5">
-                    <span className="text-[var(--color-muted-foreground)]">persisted</span>
+                    <span className="text-[var(--color-muted-foreground)]">
+                      {strings.persistedLabel}
+                    </span>
                     <span className="font-mono text-[var(--color-foreground)]">
                       {Object.entries(snapshot.recovery.persisted_by_state)
                         .map(([state, n]) => `${state}:${n}`)
-                        .join(" ") || "none"}
+                        .join(" ") || strings.recoveryNone}
                     </span>
                   </div>
                   <div className="flex items-baseline justify-between gap-3 py-0.5">
-                    <span className="text-[var(--color-muted-foreground)]">in-session</span>
+                    <span className="text-[var(--color-muted-foreground)]">
+                      {strings.inSessionLabel}
+                    </span>
                     <span className="font-mono text-[var(--color-foreground)]">
                       {Object.entries(snapshot.recovery.in_session_by_state)
                         .filter(([, n]) => n > 0)
                         .map(([state, n]) => `${state}:${n}`)
-                        .join(" ") || "idle"}
+                        .join(" ") || strings.recoveryIdle}
                     </span>
                   </div>
                 </div>
@@ -407,26 +442,28 @@ export function DiagnosticsCard() {
                   size="sm"
                   onClick={() => void runCleanup()}
                   disabled={cleanupBusy}
-                  aria-label="Clear the derived cache (user data preserved)"
+                  aria-label={strings.cleanupAria}
                 >
                   {cleanupBusy ? (
                     <LoaderCircle aria-hidden className="size-4 animate-spin" />
                   ) : (
                     <Trash2 aria-hidden className="size-4" />
                   )}
-                  Clear derived cache
+                  {strings.cleanupButton}
                 </Button>
-                {cleanupNote !== null && (
+                {cleanupCount !== null && (
                   <span role="status" className="text-xs text-[var(--color-foreground)]">
-                    {cleanupNote}
+                    {fmt(
+                      cleanupCount === 1
+                        ? strings.cleanupNoteSingular
+                        : strings.cleanupNotePlural,
+                      String(cleanupCount),
+                    )}
                   </span>
                 )}
               </div>
               <p className="mt-1 text-[11px] leading-snug text-[var(--color-muted-foreground)]">
-                §15.5: "Do not delete user data during diagnostic or cleanup
-                operations." The cleared list is the complete inventory of the
-                backend's derived caches — datasets, models, priors, artifacts,
-                preferences, the job history, and the run lineage are preserved.
+                {strings.cleanupGuarantee}
               </p>
             </div>
           </>
