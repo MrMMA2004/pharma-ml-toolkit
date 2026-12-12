@@ -738,6 +738,40 @@ export const en = {
     optionalDepsPrefix: "optional deps: ",
     reading: "Reading the registry…",
   },
+  /**
+   * part27 Phase 6 (flight 10 — the design-directions lane) — the
+   * Introduction workspace's design-directions evidence card rides the
+   * live locale. The English values are byte-identical to the card's
+   * pre-flight literals; every VALUE stays machine — the canvas's own
+   * extracted evidence (the direction card numbers/names, the state
+   * lines, the font stacks, the descriptions, the assessments, the
+   * swatch hexes and labels, the "Why Mineral wins" rationale lines,
+   * the three numbered principles, the plot-contract lines, the
+   * status-role names) renders verbatim from the canvasTokens
+   * registry, never re-worded and never translated — so only the
+   * surrounding chrome (the headings, the descriptions, the notes,
+   * the palette-row labels, the arias, the documentation-only
+   * notice) localizes. The machine tokens (01/MINERAL, chart/*,
+   * status/*, fg/bg) stay Latin inside the Persian prose.
+   */
+  designDirections: {
+    sectionAria: "Design directions",
+    title: "The design canvas: three directions, one scientific foundation",
+    description: "The authoritative design source (the 19.9 MB vector canvas) documents exactly three direction variants and their evidence. 01/MINERAL was selected — it is the theme this app ships (light and dark); the two alternatives are recorded here as documentation, never as invented themes.",
+    selectedAria: "selected direction",
+    swatchesAria: "direction swatches",
+    documentationOnly: "Documentation only — the canvas gives this direction a card and swatches, not a full token set. It is not offered as an app theme (that would invent tokens the canvas never documented).",
+    whyTitle: "Why Mineral wins",
+    palettesTitle: "The data palettes (chart/* primitives)",
+    palettesNote: "Seven colors per surface, separate from the action teal; the dark set is its own brightened palette, not a reuse.",
+    lightLabel: "Light",
+    darkLabel: "Dark",
+    statusTitle: "The semantic state colors (status/* roles)",
+    statusNote: "Distinct from the data palettes — states never borrow chart colors and vice versa.",
+    lightFgBg: "light fg/bg",
+    darkFgBg: "dark fg/bg",
+    plotTitle: "The scientific plot contract",
+  },
 } as const;
 
 /**

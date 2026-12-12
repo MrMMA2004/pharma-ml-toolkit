@@ -1250,3 +1250,122 @@ def test_the_capability_census_placeholders_survive_both_locales() -> None:
         census = branch(path)
         for key in ("totalTemplate", "exceptionsSingular", "exceptionsPlural"):
             assert "{0}" in census[key], (path.name, key)
+
+
+# ---------------------------------------------------------------------------
+# part27 Phase 6 flight 10 — the design-directions lane: the
+# Introduction workspace's design-directions evidence card (the three
+# canvas-documented direction variants, the rationale, the principles,
+# the data palettes + status roles + plot contract) rides the live
+# locale. Every VALUE stays machine — the canvas's own extracted
+# evidence (the direction card numbers/names, the state lines, the
+# fonts, the descriptions, the assessments, the swatch hexes and
+# labels, the rationale lines, the principles, the plot-contract
+# lines, the status-role names) renders verbatim from the
+# canvasTokens registry in BOTH locales; the English chrome values
+# are the pre-flight literals verbatim (the frozen anchors); the
+# Persian is a real translation with the machine tokens kept Latin.
+DESIGN_CARD = SRC / "features" / "introduction" / "DesignDirectionsCard.tsx"
+
+
+def test_the_design_directions_component_consumes_the_dictionary() -> None:
+    """The card renders its chrome through the ``designDirections``
+    branch — a re-frozen English literal in the card is a red test."""
+    src = _read(DESIGN_CARD)
+    assert "useTranslation" in src, "the design card left the binding"
+    assert "t.designDirections" in src
+    assert 'aria-label="Design directions"' not in src, "the section aria re-froze"
+    assert '"The design canvas: three directions, one scientific foundation"' not in src
+    assert '"The scientific plot contract"' not in src, "the plot title re-froze"
+    assert "Documentation only" not in src, "the not-a-theme notice re-froze"
+    assert 'label="Light"' not in src and 'label="Dark"' not in src
+    assert 'label="light fg/bg"' not in src and 'label="dark fg/bg"' not in src
+    # the render-site pins: every chrome render reads the dictionary
+    # (the phrase "Why Mineral wins" survives ONLY inside the doc
+    # comment's quoted rationale reference — never as a render site)
+    assert src.count("Why Mineral wins") == 1, "the rationale title re-froze"
+    for pin in (
+        "{strings.sectionAria}",
+        "{strings.title}",
+        "{strings.description}",
+        "{strings.selectedAria}",
+        "{strings.swatchesAria}",
+        "{strings.documentationOnly}",
+        "{strings.whyTitle}",
+        "{strings.palettesTitle}",
+        "{strings.palettesNote}",
+        "{strings.lightLabel}",
+        "{strings.darkLabel}",
+        "{strings.statusTitle}",
+        "{strings.statusNote}",
+        "{strings.lightFgBg}",
+        "{strings.darkFgBg}",
+        "{strings.plotTitle}",
+    ):
+        assert pin in src, f"the render site left the dictionary: {pin}"
+
+
+def test_the_design_directions_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``designDirections`` branch with the
+    identical flat key inventory; the English values are the
+    pre-flight literals verbatim (the frozen anchors); the Persian is
+    real with the machine tokens kept Latin."""
+    import json
+    import re
+
+    def branch(path: Path) -> dict[str, str]:
+        source = _read(path)
+        m = re.search(r"designDirections: \{\n(.*?)\n  \},\n", source, re.DOTALL)
+        assert m, f"no designDirections branch in {path.name}"
+        out: dict[str, str] = {}
+        for line in m.group(1).splitlines():
+            entry = re.match(r'\s{4}([a-zA-Z]+): ("(?:[^"\\]|\\.)*"),$', line)
+            if entry:
+                out[entry.group(1)] = json.loads(entry.group(2))
+        return out
+
+    en_branch = branch(I18N / "en.ts")
+    fa_branch = branch(I18N / "fa.ts")
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) >= 15
+    # the English frozen anchors (the pre-flight literals verbatim)
+    assert en_branch["title"] == (
+        "The design canvas: three directions, one scientific foundation"
+    )
+    assert en_branch["whyTitle"] == "Why Mineral wins"
+    assert en_branch["selectedAria"] == "selected direction"
+    assert en_branch["lightLabel"] == "Light"
+    assert en_branch["darkLabel"] == "Dark"
+    assert en_branch["lightFgBg"] == "light fg/bg"
+    assert en_branch["darkFgBg"] == "dark fg/bg"
+    assert en_branch["documentationOnly"].startswith("Documentation only")
+    # the machine tokens stay Latin inside the Persian prose
+    assert "01/MINERAL" in fa_branch["description"]
+    assert "chart/*" in fa_branch["palettesTitle"]
+    assert "status/*" in fa_branch["statusTitle"]
+    assert "fg/bg" in fa_branch["lightFgBg"]
+    # the Persian branch is real Persian
+    assert any("\u0600" <= ch <= "\u06FF" for ch in fa_branch["title"])
+    assert any("\u0600" <= ch <= "\u06FF" for ch in fa_branch["description"])
+    assert any("\u0600" <= ch <= "\u06FF" for ch in fa_branch["palettesNote"])
+
+
+def test_the_design_directions_evidence_stays_machine_in_the_component() -> None:
+    """The canvas's own extracted evidence renders verbatim from the
+    canvasTokens registry — the component keeps consuming the registry
+    directly (never a re-worded, never a translated copy)."""
+    src = _read(DESIGN_CARD)
+    for registry in (
+        "DESIGN_DIRECTIONS",
+        "WHY_MINERAL_WINS",
+        "DESIGN_PRINCIPLES",
+        "SCIENTIFIC_PLOT_CONTRACT",
+        "CANVAS_DATA_PALETTES",
+        "CANVAS_STATUS_ROLES",
+    ):
+        assert registry in src, f"the card dropped the {registry} registry"
+    assert "{direction.card}" in src and "{direction.state}" in src
+    assert "{swatch.hex}" in src and "{swatch.label}" in src
+    assert "{role.role}" in src
+    # the swatch/fg-bg/palette hexes render machine (no re-worded copy)
+    assert "direction.swatches.map" in src
+    assert "CANVAS_DATA_PALETTES.light" in src and "CANVAS_DATA_PALETTES.dark" in src
