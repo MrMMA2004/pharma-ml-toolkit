@@ -21985,3 +21985,5 @@ The counter moves 276 -> **277** at this close.
 **NOT DONE / HONEST LEDGER** — the locale flights continue (the shell title/purpose wiring + the boundary-notice lane the next named surfaces; the page-body strings the long tail); Phases 6-17; signing BLOCKED; F-356-02 OPEN; Figma BLOCKED.
 
 The counter moves 277 -> **278** at this close — the three-round firing closes whole (r480 the stage vocabulary / r481 the introductions / r482 the App-shell chrome).
+
+**THE PUSH CI, verified at this close** (the records duty, first-poll after the terminal settled): at `5ba720f7` — **Push on main [48926875195] completed/success + CI [48926875618] completed/success, BOTH green** — the firing's three pushed terminals (a67d7688 → 7106ecf5 → 5ba720f7) all rode the same CI lane green at the final head.
