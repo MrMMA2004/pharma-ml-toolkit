@@ -278,6 +278,20 @@ jobs:
       - name: Exercise bundled engines via toolkit workflows
         run: python tools/windows_engine_integration.py
 
+      # The path guards carry Windows-only rules: device names (CON,
+      # NUL, COM1), trailing dots and spaces, and drive prefixes. They
+      # were written and tested on Linux, where those names are legal
+      # files. This lane runs the same tests on a real Windows runner
+      # (r479).
+      - name: Install pytest for the path-guard lane
+        run: python -m pip install -c requirements.txt pytest==9.0.2
+
+      - name: Path guards (Windows device names, trailing dots, streams)
+        run: >-
+          python -m pytest tests/test_io.py
+          -k "SafePathComponent or IsSafeName"
+          -o addopts=" -q --tb=short"
+
       - name: AMR engine smoke (the part24 module through Windows)
         run: python tools/amr_engine_smoke.py
 

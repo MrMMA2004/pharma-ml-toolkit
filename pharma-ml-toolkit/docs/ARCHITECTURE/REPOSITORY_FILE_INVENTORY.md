@@ -1748,8 +1748,6 @@ worklog R399 entry; every future move batch must do the same:
 | `pharma-ml-toolkit/fonts/IBMPlexSans-SemiBold.ttf` | ttf | 209,768 | config/doc | no | keep | - |
 | `pharma-ml-toolkit/fonts/JetBrainsMono-OFL.txt` | txt | 4,399 | config/doc | build | keep | - |
 | `pharma-ml-toolkit/fonts/JetBrainsMono-Regular.ttf` | ttf | 270,224 | config/doc | no | keep | - |
-| `pharma-ml-toolkit/pharma-ml-toolkit-v1.2.209.zip` | zip | 10,800,374 | config/doc | no | keep | release zip (ship home) |
-| `pharma-ml-toolkit/pharma-ml-toolkit-v1.2.210.zip` | zip | 10,799,319 | config/doc | no | keep | release zip (ship home) |
 | `pharma-ml-toolkit/pyproject.toml` | toml | 6,285 | carrier/config | build | never-move (lockstep carrier) | version carrier |
 | `pharma-ml-toolkit/requirements.txt` | txt | 4,834 | carrier/config | build | never-move (lockstep carrier) | version carrier |
 | `pharma-ml-toolkit/scripts/build_capability_map.py` | py | 12,888 | config/doc | no | keep | - |
@@ -3809,7 +3807,6 @@ worklog R399 entry; every future move batch must do the same:
 | `scripts/start-standalone.mjs` | mjs | 1,109 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scripts/surgery_bridge.py` | py | 10,521 | tooling/env | dev-only | keep (dev-only, never shipped) | Stdin -> stdout JSON bridge for the Next.js ``/api/gen/surgery`` route. |
 | `scripts/sync_check_289.py` | py | 1,623 | tooling/env | dev-only | keep (dev-only, never shipped) | Compare every locally-modified tracked file's disk content against the |
-| `scripts/verify_pat_288.py` | py | 1,887 | tooling/env | dev-only | keep (dev-only, never shipped) | Re-extract the PAT from upload/MASTER_PROMPT.pdf (two-line splice) and |
 | `scripts/verify_release_r333.py` | py | 1,759 | tooling/env | dev-only | keep (dev-only, never shipped) | r333 housekeeping: verify the v1.2.240 release + CI verdict via GitHub API. |
 | `scripts/web_verify_r393.py` | py | 1,814 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 393 browser self-verification: the v1.2.264 banner + the |
 | `scripts/wire_startup_gate_289.py` | py | 4,419 | tooling/env | dev-only | keep (dev-only, never shipped) | r289 firing: finish the Phase Sixteen startup-gate wiring. |

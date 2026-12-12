@@ -55,8 +55,9 @@ scanned after the security branch lands there.
 
 ## 3. The chemistry test lanes
 
-`tests/api/test_docking_import.py` reports 13 passed and 2 skipped. The
-two skips are the receptor PDB lane:
+`tests/api/test_docking_import.py` reported 13 passed and 2 skipped in
+the first local venv, which had RDKit but no meeko. The two skips are the
+receptor PDB lane:
 
 ```
 SKIPPED: the pdb lane needs the pinned meeko extra
@@ -67,10 +68,14 @@ They are gated on the `docking` extra (`rdkit`, `meeko`, `gemmi` in
 docking preparation* job, green on the failed run, which installs that
 extra.
 
-**Open item for the owner.** This checkout has no `.github/` directory:
-`git ls-tree -r origin/main` lists no workflow file, so the pipeline
-cannot be changed from this branch. If the *API surface (tests/api)*
-job skips the same two tests, add `pip install -e ".[docking]"` there.
+**Correction (r479).** The first version of this note said the
+checkout has no `.github/` directory. That is wrong. The workflows
+live at the repository root, not under `pharma-ml-toolkit/`:
+`.github/workflows/` holds 9 files and `origin/main` tracks 14 files
+there. The *API surface* job in `.github/workflows/ci.yml` already
+installs `meeko==0.8.0` and `gemmi==0.7.5` under *Install the optional
+lanes the API tests exercise*. So the two skips came from the local
+test venv only, and no CI change is needed for that lane.
 `scripts/dev-env.sh` builds the same environment locally.
 
 ## 4. The error mapping (422, never 500)
@@ -113,3 +118,54 @@ model ever includes other local users: write through a directory
 handle (`os.open(dir, O_DIRECTORY)`) or open with `O_NOFOLLOW`. For a
 single-user desktop app the current guard is enough, and this note is
 the known limit.
+
+## 7. Follow-ups (r479)
+
+Items 2 to 8 of the ranked list, in order.
+
+**2. The workflow location.** Corrected in section 3. The workflows
+live at the repository root: `.github/workflows/` holds 9 files, and
+`origin/main` tracks 14 files there. The earlier "no `.github/`" claim
+came from looking under `pharma-ml-toolkit/` only.
+
+**3. The chemistry skips are local.** The API job already installs
+`meeko==0.8.0` and `gemmi==0.7.5`. In a fresh venv with
+`rdkit==2026.9.1`, `meeko==0.8.0` and `gemmi==0.7.5`,
+`tests/api/test_docking_import.py` reported **15 passed, 0 skipped**.
+No CI change was needed for that lane.
+
+**4. The two alerts outside the toolkit.**
+- `scripts/verify_pat_288.py` is deleted. It was a developer script
+  with hard-coded `/home/z/...` paths; it read a PDF and a credential
+  file that held a GitHub token. It is not part of the product.
+  **Owner action:** if that token was ever real, rotate it.
+- `packaging_validation.py` now sends every PASS/FAIL label through
+  `redact()`, which masks anything that matches `SECRET_PATTERNS`. The
+  full label stays in `Report.failures` in memory; the log gets the
+  masked text. Labels do carry file paths, so this is a real fix, not a
+  dismissal.
+
+**5. The caps have tests.** `tests/test_parser_line_caps.py` fails if
+either cap is removed: the ODE model refuses an over-long line, and the
+two docking parsers skip one. 4 passed.
+
+**6. The stale release zips are gone.** `pharma-ml-toolkit-v1.2.209.zip`
+and `pharma-ml-toolkit-v1.2.210.zip` sat in the toolkit root, outside
+the ship homes, and v1.2.296 replaced them. The homes (`download/`,
+`dist-archive/`, `upload/`) are unchanged, because the six-home ritual
+is a deliberate process.
+
+**7. The dataset upload lane is already safe.** The uploaded file name
+never becomes a path: `_load_and_register` writes `upload<suffix>`
+inside a `TemporaryDirectory`, the record id is a UUID, and the stored
+name comes from `safe_filename`. No guard was added.
+
+**8. A Windows runner now runs the guard tests.** The
+`windows-engine-integration` job in `.github/workflows/ci.yml` runs
+`pytest tests/test_io.py -k "SafePathComponent or IsSafeName"` on
+`windows-latest`, so device names, trailing dots and NTFS streams are
+checked on the target system. CI triggers on `main` push and pull
+requests only, so the proof lands with the next `main` run (item 1).
+
+Item 1, the merge to `main`, is still open. The 7 alerts close only
+after that merge and a new scan.
