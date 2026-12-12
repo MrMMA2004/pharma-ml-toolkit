@@ -619,6 +619,81 @@ export const en = {
       boundaryNotice: "Limitation: a comparison is only as aligned as its sources — differing splits, versions, or units must be stated by you, not inferred by the chart.",
     },
   },
+  /**
+   * part27 Phase 6 (flight 8 — the system-ledger lane) — the
+   * Introduction workspace's session-ledger cluster rides the live
+   * locale: the Job Center (the live cross-workspace job ledger), the
+   * audit-trail browser, and the startup-recovery notice. The English
+   * values are byte-identical to the components' pre-flight literals
+   * (the parity twin re-proves it source-level, with the JSX
+   * `&rsquo;` entity normalized to the rendered apostrophe); every
+   * VALUE stays machine — the job ids, the states, the operations, the
+   * workspaces, the progress numbers, the timestamps, the event
+   * types, the subject ids, the table names — so only the chrome
+   * localizes. The intro splits A/route/B around the machine `GET
+   * /api/v1/jobs` route so the <code> rendering survives; the
+   * positional templates carry the machine values through untouched.
+   */
+  systemLedger: {
+    jobCenter: {
+      sectionAria: "Job Center",
+      title: "The Job Center",
+      introA: "The live cross-workspace job ledger — every managed job of the current session over ",
+      introB: ", with the authoritative result and cancellation routes. This is the in-session operational view; the persisted history that survives restarts is the studio database card's own table below.",
+      cardTitle: "The session ledger",
+      reading: "Reading the ledger…",
+      unavailable: "The ledger is unavailable.",
+      countSingular: "{0} job in the current session.",
+      countPlural: "{0} jobs in the current session.",
+      refresh: "Refresh",
+      progressWord: "progress",
+      startedTemplate: " · started {0}",
+      idTemplate: " · id {0}",
+      fetchResultAria: "Fetch the result of {0}",
+      result: "Result",
+      hideResult: "Hide result",
+      cancelAria: "Cancel {0}",
+      cancelAction: "Cancel…",
+      fetchingResult: "fetching the completed result…",
+      empty: "No jobs this session yet — run a computation in any workspace and it lands here.",
+      cancelTitle: "Cancel {0} ({1})?",
+      cancelBody: "The job's cooperative cancellation is requested through POST /api/v1/jobs/{0}/cancel — a running computation stops at its next checkpoint. Completed jobs and the persisted history stay untouched.",
+      keepRunning: "Keep it running",
+      cancelling: "Cancelling…",
+      confirmCancel: "Confirm cancel",
+      acknowledged: "Cancellation acknowledged for {0} ({1}).",
+      alreadyGone: "{0} ({1}) was already gone (404) — ledger refreshed.",
+    },
+    auditTrail: {
+      cardAria: "Audit trail",
+      title: "The audit trail",
+      description: "The append-only ledger's own read lane — every download, every digest mismatch the client reports, and every lifecycle action, newest first. Read-only by construction: there is no edit or delete lane to call.",
+      refresh: "Refresh",
+      subjectType: "Subject type",
+      filterSubjectTypeAria: "Filter by subject type",
+      any: "any",
+      subjectId: "Subject id",
+      filterSubjectIdAria: "Filter by subject id",
+      eventType: "Event type",
+      filterEventTypeAria: "Filter by event type",
+      limit: "Limit",
+      tailBoundAria: "The tail bound",
+      empty: "No audit events matched — the ledger records downloads, reported digest mismatches and lifecycle actions (soft delete / restore / purge) as they happen.",
+      tableAria: "Audit events ({0})",
+      colWhen: "When",
+      colEvent: "Event",
+      colSubject: "Subject",
+      colDetail: "Detail",
+      loading: "Reading the audit tail…",
+      ringNote: "The in-memory ring keeps the newest 500 rows (an audit ring, not a ledger with legal-retention guarantees); the durable mode additionally writes every row to the local database — this table renders the route's own answer either way.",
+    },
+    startupRecovery: {
+      recoveredTemplate: "last session recovered: {0}",
+      droppedSingular: "{0} persisted row honestly dropped (version drift or corruption — reported, never silently skipped)",
+      droppedPlural: "{0} persisted rows honestly dropped (version drift or corruption — reported, never silently skipped)",
+      fullReport: "the full recovery report",
+    },
+  },
 } as const;
 
 /**

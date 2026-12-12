@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ArchiveRestore, ChevronDown, ChevronRight } from "lucide-react";
+import { fmt, useTranslation } from "@/services/i18n";
 
 /**
  * INT-2 (the roadmap's row 26) — the startup-recovery verdict, surfaced.
@@ -23,6 +24,11 @@ export function StartupRecoveryNotice({
 }: {
   report?: Readonly<Record<string, unknown>>;
 }) {
+  const { t } = useTranslation();
+  // part27 Phase 6 (flight 8 — the system-ledger lane): the notice's
+  // chrome rides the live locale; the counts join, the table names and
+  // the JSON payload stay machine.
+  const strings = t.systemLedger.startupRecovery;
   const [showJson, setShowJson] = useState(false);
 
   if (report === undefined) {
@@ -57,18 +63,21 @@ export function StartupRecoveryNotice({
       <div className="flex items-center gap-2 text-xs text-[var(--color-muted-foreground)]">
         <ArchiveRestore aria-hidden className="h-3.5 w-3.5" />
         <span>
-          last session recovered:{" "}
-          {counts
-            .filter(([, value]) => typeof value === "number")
-            .map(([label, value]) => `${value} ${label}`)
-            .join(" · ")}
+          {fmt(
+            strings.recoveredTemplate,
+            counts
+              .filter(([, value]) => typeof value === "number")
+              .map(([label, value]) => `${value} ${label}`)
+              .join(" · "),
+          )}
         </span>
       </div>
       {dropped.length > 0 ? (
         <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
-          {dropped.length} persisted row
-          {dropped.length === 1 ? "" : "s"} honestly dropped (version drift
-          or corruption — reported, never silently skipped)
+          {fmt(
+            dropped.length === 1 ? strings.droppedSingular : strings.droppedPlural,
+            String(dropped.length),
+          )}
         </p>
       ) : null}
       <button
@@ -82,7 +91,7 @@ export function StartupRecoveryNotice({
         ) : (
           <ChevronRight aria-hidden className="h-3 w-3" />
         )}
-        the full recovery report
+        {strings.fullReport}
       </button>
       {showJson ? (
         <pre className="mt-2 max-h-72 overflow-auto rounded-md border border-[var(--color-border)] bg-[var(--color-muted)] p-3 font-mono text-[11px] leading-relaxed text-[var(--color-foreground)]">

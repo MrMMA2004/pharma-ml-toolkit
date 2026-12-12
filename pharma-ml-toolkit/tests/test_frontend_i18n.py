@@ -1030,3 +1030,123 @@ def test_the_page_chrome_matches_the_page_literals() -> None:
             assert en_branch[wid][field] == pages[wid][field], (
                 f"{wid}.{field}: the dictionary drifted from the page literal"
             )
+
+
+# ---------------------------------------------------------------------------
+# part27 Phase 6 flight 8 — the system-ledger lane: the Introduction
+# workspace's session-ledger cluster rides the live locale — the Job
+# Center (the live cross-workspace job ledger), the audit-trail browser,
+# and the startup-recovery notice. Every VALUE stays machine (the job
+# ids, the states, the operations, the workspaces, the progress
+# numbers, the timestamps, the event types, the subject ids, the table
+# names); the English chrome values are the pre-flight literals
+# verbatim (pinned here as the anchor); the Persian is a real
+# translation with the machine routes kept Latin.
+JOB_CENTER = COMPONENTS / "system" / "JobCenterCard.tsx"
+AUDIT_TRAIL = COMPONENTS / "system" / "AuditTrailCard.tsx"
+RECOVERY = COMPONENTS / "system" / "StartupRecoveryNotice.tsx"
+
+
+def test_the_system_ledger_components_consume_the_dictionary() -> None:
+    """The three components render their chrome through the
+    ``systemLedger`` branch — a re-frozen English literal in any of
+    them is a red test."""
+    job_center = _read(JOB_CENTER)
+    assert "useTranslation" in job_center, "the Job Center left the binding"
+    assert "t.systemLedger.jobCenter" in job_center
+    assert 'aria-label="Job Center"' not in job_center, "the section aria re-froze"
+    assert '"The Job Center"' not in job_center, "the title re-froze"
+    assert "fmt(strings.cancelBody, cancelPending.job_id)" in job_center, (
+        "the machine id left the cancel-body template fill"
+    )
+    audit = _read(AUDIT_TRAIL)
+    assert "useTranslation" in audit
+    assert "t.systemLedger.auditTrail" in audit
+    assert 'aria-label="Audit trail"' not in audit
+    assert '"The audit trail"' not in audit
+    recovery = _read(RECOVERY)
+    assert "useTranslation" in recovery
+    assert "t.systemLedger.startupRecovery" in recovery
+    assert "last session recovered" not in recovery, "the recovered line re-froze"
+    assert "the full recovery report" not in recovery, "the reveal label re-froze"
+
+
+def test_the_system_ledger_branch_is_bilingual() -> None:
+    """Both dictionaries carry the three branches with the identical
+    key inventory; the English values are the pre-flight literals
+    verbatim (the frozen anchors); the Persian is real with the machine
+    routes and positional placeholders intact."""
+    en = _read(I18N / "en.ts")
+    fa = _read(I18N / "fa.ts")
+    for src in (en, fa):
+        for branch in ("jobCenter: {", "auditTrail: {", "startupRecovery: {"):
+            assert "systemLedger: {" in src and branch in src, branch
+    # the English frozen anchors (the pre-flight literals verbatim)
+    assert 'title: "The Job Center"' in en
+    assert 'cardTitle: "The session ledger"' in en
+    assert 'countPlural: "{0} jobs in the current session."' in en
+    assert 'empty: "No jobs this session yet — run a computation in any workspace and it lands here."' in en
+    assert 'title: "The audit trail"' in en
+    assert 'colWhen: "When"' in en and 'colDetail: "Detail"' in en
+    assert 'tableAria: "Audit events ({0})"' in en
+    assert 'recoveredTemplate: "last session recovered: {0}"' in en
+    # the machine routes stay Latin inside the Persian prose; the
+    # placeholders survive verbatim in both locales
+    assert "POST /api/v1/jobs/{0}/cancel" in fa
+    assert "{0}" in fa and "{1}" in fa
+    for probe in ("systemLedger",):
+        assert probe in fa
+    # the Persian branch is real Persian
+    fa_branch = _read(I18N / "fa.ts")
+    assert "مرکز کارها" in fa_branch
+    assert "ردِ ممیزی" in fa_branch
+    assert "نشستِ پیشین بازیابی شد: {0}" in fa_branch
+
+
+def test_the_system_ledger_placeholders_survive_both_locales() -> None:
+    """The positional template family: every template key carries its
+    {0}/{1} placeholder in BOTH locales — a placeholder dropped or
+    renamed in the Persian translation is a red test (the machine
+    values would never render into the Persian chrome)."""
+    import json
+    import re
+
+    def branch(path: Path, name: str) -> dict[str, str]:
+        src = _read(path)
+        m = re.search(name + r": \{\n(.*?)\n    \},\n", src, re.DOTALL)
+        assert m, f"no {name} branch in {path.name}"
+        out: dict[str, str] = {}
+        for line in m.group(1).splitlines():
+            entry = re.match(r'\s{6}([a-zA-Z]+): ("(?:[^"\\]|\\.)*"),$', line)
+            if entry:
+                out[entry.group(1)] = json.loads(entry.group(2))
+        return out
+
+    templates = (
+        "countSingular",
+        "countPlural",
+        "startedTemplate",
+        "idTemplate",
+        "fetchResultAria",
+        "cancelAria",
+        "cancelTitle",
+        "cancelBody",
+        "acknowledged",
+        "alreadyGone",
+    )
+    for name in templates:
+        for path in (I18N / "en.ts", I18N / "fa.ts"):
+            jc = branch(path, "jobCenter")
+            assert "{0}" in jc[name], (path.name, name)
+    for path in (I18N / "en.ts", I18N / "fa.ts"):
+        at = branch(path, "auditTrail")
+        assert "{0}" in at["tableAria"], path.name
+        sr = branch(path, "startupRecovery")
+        for key in ("recoveredTemplate", "droppedSingular", "droppedPlural"):
+            assert "{0}" in sr[key], (path.name, key)
+    # the cancel title/body and the notices carry the second slot too
+    for path in (I18N / "en.ts", I18N / "fa.ts"):
+        jc = branch(path, "jobCenter")
+        assert "{1}" in jc["cancelTitle"], path.name
+        assert "{1}" in jc["acknowledged"], path.name
+        assert "{1}" in jc["alreadyGone"], path.name

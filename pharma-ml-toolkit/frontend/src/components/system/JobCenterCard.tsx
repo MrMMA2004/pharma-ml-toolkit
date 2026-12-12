@@ -37,6 +37,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { jobsApi } from "@/services/jobs/client";
 import { ApiError } from "@/services/api/client";
 import type { JobView } from "@/services/jobs/types";
+import { fmt, fmt2, useTranslation } from "@/services/i18n";
 
 function describeError(error: unknown): string {
   if (error instanceof ApiError) {
@@ -96,6 +97,13 @@ function ResultPayload({ payload }: { payload: unknown }) {
 }
 
 export function JobCenterCard() {
+  const { t } = useTranslation();
+  // part27 Phase 6 (flight 8 — the system-ledger lane): the card's
+  // own chrome rides the live locale; every VALUE stays machine —
+  // the ids, the states, the operations, the workspaces, the
+  // progress numbers, the timestamps — the positional templates
+  // carry them through untouched.
+  const strings = t.systemLedger.jobCenter;
   const [jobs, setJobs] = useState<readonly JobView[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -154,9 +162,7 @@ export function JobCenterCard() {
       try {
         const view = await jobsApi.cancel(job.job_id);
         setCancelPending(null);
-        setNotice(
-          `Cancellation acknowledged for ${view.operation} (${view.state}).`,
-        );
+        setNotice(fmt2(strings.acknowledged, view.operation, view.state));
         await refresh();
       } catch (err) {
         if (err instanceof ApiError && err.status === 404) {
@@ -164,9 +170,7 @@ export function JobCenterCard() {
           // reconcile and say so, never a silent failure
           setCancelPending(null);
           await refresh();
-          setNotice(
-            `${job.operation} (${job.job_id}) was already gone (404) — ledger refreshed.`,
-          );
+          setNotice(fmt2(strings.alreadyGone, job.operation, job.job_id));
           return;
         }
         setError(describeError(err));
@@ -201,19 +205,17 @@ export function JobCenterCard() {
   }, []);
 
   return (
-    <section className="mt-12" aria-label="Job Center">
+    <section className="mt-12" aria-label={strings.sectionAria}>
       <div className="flex items-center gap-2">
         <Activity aria-hidden className="h-5 w-5 text-[var(--color-primary)]" />
         <h2 className="text-xl font-semibold text-[var(--color-foreground)]">
-          The Job Center
+          {strings.title}
         </h2>
       </div>
       <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[var(--color-muted-foreground)]">
-        The live cross-workspace job ledger — every managed job of the
-        current session over <code className="font-mono text-xs">GET /api/v1/jobs</code>,
-        with the authoritative result and cancellation routes. This is the
-        in-session operational view; the persisted history that survives
-        restarts is the studio database card&rsquo;s own table below.
+        {strings.introA}
+        <code className="font-mono text-xs">GET /api/v1/jobs</code>
+        {strings.introB}
       </p>
 
       {error ? (
@@ -232,13 +234,16 @@ export function JobCenterCard() {
 
       <Card className="mt-4">
         <CardHeader>
-          <CardTitle className="text-base">The session ledger</CardTitle>
+          <CardTitle className="text-base">{strings.cardTitle}</CardTitle>
           <CardDescription>
             {loading
-              ? "Reading the ledger…"
+              ? strings.reading
               : jobs === null
-                ? "The ledger is unavailable."
-                : `${jobs.length} job${jobs.length === 1 ? "" : "s"} in the current session.`}
+                ? strings.unavailable
+                : fmt(
+                    jobs.length === 1 ? strings.countSingular : strings.countPlural,
+                    String(jobs.length),
+                  )}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -254,7 +259,7 @@ export function JobCenterCard() {
               ) : (
                 <RefreshCw aria-hidden className="h-4 w-4" />
               )}
-              Refresh
+              {strings.refresh}
             </Button>
           </div>
           {jobs !== null && jobs.length > 0 ? (
@@ -273,14 +278,17 @@ export function JobCenterCard() {
                         </p>
                       </div>
                       <p className="mt-1 text-[11px] text-[var(--color-muted-foreground)]">
-                        {job.workspace} · progress {job.progress}% ·{" "}
+                        {job.workspace} · {strings.progressWord} {job.progress}% ·{" "}
                         {job.created_at.slice(0, 19).replace("T", " ")}
                         {job.completed_at !== null
                           ? ` → ${job.completed_at.slice(0, 19).replace("T", " ")}`
                           : job.started_at !== null
-                            ? ` · started ${job.started_at.slice(0, 19).replace("T", " ")}`
+                            ? fmt(
+                                strings.startedTemplate,
+                                job.started_at.slice(0, 19).replace("T", " "),
+                              )
                             : ""}{" "}
-                        · id {job.job_id}
+                        {fmt(strings.idTemplate, job.job_id)}
                       </p>
                       {job.error !== null ? (
                         <p className="mt-1 text-[11px] text-red-600 dark:text-red-400">
@@ -298,11 +306,11 @@ export function JobCenterCard() {
                               ? closeResult()
                               : void openResult(job)
                           }
-                          aria-label={`Fetch the result of ${job.operation}`}
+                          aria-label={fmt(strings.fetchResultAria, job.operation)}
                         >
                           {resultFor?.job_id === job.job_id
-                            ? "Hide result"
-                            : "Result"}
+                            ? strings.hideResult
+                            : strings.result}
                         </Button>
                       ) : null}
                       {CANCELLABLE_STATES.includes(job.state) ? (
@@ -310,10 +318,10 @@ export function JobCenterCard() {
                           size="sm"
                           variant="outline"
                           onClick={() => requestCancel(job)}
-                          aria-label={`Cancel ${job.operation}`}
+                          aria-label={fmt(strings.cancelAria, job.operation)}
                         >
                           <XCircle aria-hidden className="h-4 w-4" />
-                          Cancel…
+                          {strings.cancelAction}
                         </Button>
                       ) : null}
                     </div>
@@ -322,7 +330,7 @@ export function JobCenterCard() {
                     <div className="mt-3">
                       {resultBusy ? (
                         <p className="text-xs text-[var(--color-muted-foreground)]">
-                          fetching the completed result…
+                          {strings.fetchingResult}
                         </p>
                       ) : resultError !== null ? (
                         <p className="text-xs text-red-600 dark:text-red-400">
@@ -338,8 +346,7 @@ export function JobCenterCard() {
             </div>
           ) : jobs !== null && jobs.length === 0 ? (
             <p className="mt-4 text-sm text-[var(--color-muted-foreground)]">
-              No jobs this session yet — run a computation in any workspace
-              and it lands here.
+              {strings.empty}
             </p>
           ) : null}
 
@@ -347,17 +354,14 @@ export function JobCenterCard() {
             <div className="mt-4 rounded-md border border-[var(--color-destructive)]/40 p-4">
               <p className="text-sm font-semibold text-[var(--color-foreground)]">
                 <XCircle aria-hidden className="mr-1 inline h-4 w-4" />
-                Cancel {cancelPending.operation} ({cancelPending.state})?
+                {fmt2(strings.cancelTitle, cancelPending.operation, cancelPending.state)}
               </p>
               <p className="mt-2 text-sm text-[var(--color-muted-foreground)]">
-                The job&rsquo;s cooperative cancellation is requested through
-                POST /api/v1/jobs/{cancelPending.job_id}/cancel — a running
-                computation stops at its next checkpoint. Completed jobs and
-                the persisted history stay untouched.
+                {fmt(strings.cancelBody, cancelPending.job_id)}
               </p>
               <div className="mt-3 flex gap-2">
                 <Button variant="outline" size="sm" onClick={cancelRequest} disabled={cancelBusy}>
-                  Keep it running
+                  {strings.keepRunning}
                 </Button>
                 <Button
                   variant="destructive"
@@ -365,7 +369,7 @@ export function JobCenterCard() {
                   onClick={() => void confirmCancel(cancelPending)}
                   disabled={cancelBusy}
                 >
-                  {cancelBusy ? "Cancelling…" : "Confirm cancel"}
+                  {cancelBusy ? strings.cancelling : strings.confirmCancel}
                 </Button>
               </div>
             </div>
