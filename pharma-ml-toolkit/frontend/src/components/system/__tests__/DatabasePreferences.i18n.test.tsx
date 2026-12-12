@@ -230,11 +230,7 @@ describe("the database-preferences lane under the live locale (phase 6 flight 11
 
   it("renders the 409 ephemeral note from the live dictionary (never a frozen closure)", async () => {
     dbMocks.preferences.mockRejectedValue(
-      new ApiError(
-        409,
-        "GET /api/v1/database/preferences",
-        { detail: "persistence disabled" },
-      ),
+      new ApiError(409, "persistence is disabled for this app instance"),
     );
     render(<DatabasePreferences />);
     await waitFor(() => {
