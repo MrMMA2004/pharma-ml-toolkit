@@ -22022,4 +22022,4 @@ The counter moves 278 -> **279** at this close.
 
 The counter moves 279 -> **280** at this close — the two-round firing closes whole (r483 the page chrome / r484 the system-ledger lane).
 
-**THE PUSH CI, verified at this close (the records duty)**: R483's terminal `b7a28053` — **Push on main [48938716976] completed/success + CI [48938717039] completed/success, BOTH green** (the first-poll window after the terminal settled); R484's terminal ride verified below at its own push.
+**THE PUSH CI, verified at this close (the records duty)**: R483's terminal `b7a28053` — **Push on main [48938716976] completed/success + CI [48938717039] completed/success, BOTH green** (the first-poll window after the terminal settled); R484's terminal `596a665d` — **Push on main [48945048178] completed/success + CI [48945048632] completed/success, BOTH green** (the firing's two pushed terminals both rode the CI lane green).
