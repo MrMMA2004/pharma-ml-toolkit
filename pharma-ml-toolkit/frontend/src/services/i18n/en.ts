@@ -495,6 +495,63 @@ export const en = {
       "Limitation: a comparison is only as aligned as its sources — differing splits, versions, or units must be stated by you, not inferred by the chart.",
     ],
   },
+  /**
+   * part27 Phase 6 (flight 6 — the App-shell chrome): the shell-level
+   * surfaces the app renders AROUND the ten workspaces. The header
+   * tagline (the brand wordmark above it stays the component literal —
+   * machine data never translated, the r479 wordmark rule); the
+   * shell-mounted job-completion toast lane (the template carries the
+   * machine job id and the localized kind label through the
+   * positional {0}/{1}); the floating resource monitor's own chrome —
+   * its accessibility names, its two section titles, the health
+   * tooltip pair, the fetching line, and the telemetry row/meter
+   * labels (the VALUES stay machine: CPU/RAM/PID/GPU/1/5/15 keep
+   * their Latin canonical forms inside the Persian prose too).
+   */
+  appShell: {
+    tagline: "Offline computational pharmacy workbench",
+    jobToast: "Job {0} {1}",
+    jobCompleted: "completed",
+    jobFailed: "failed",
+    jobCancelled: "cancelled",
+  },
+  resourceMonitor: {
+    panelAria: "Resource monitor",
+    moveAria: "Move panel (drag or arrow keys)",
+    resizeAria: "Resize panel (drag or arrow keys)",
+    toggleAria: "Toggle detail",
+    closeAria: "Close resource monitor",
+    compactAria: "Compact summary",
+    compactJobs: "Jobs",
+    fetching: "fetching the first snapshot…",
+    healthyTitle: "backend live",
+    failingTitle: "snapshot failing",
+    systemSection: "System — host",
+    applicationSection: "Application — backend process",
+    rows: {
+      cpuCores: "CPU cores",
+      cpuUtilization: "CPU utilization",
+      loadAverage: "Load average (1/5/15)",
+      memoryUsedTotal: "Memory used / total",
+      memoryUsage: "Memory usage",
+      memoryAvailable: "Memory available",
+      swapUsedTotal: "Swap used / total",
+      swapUsage: "Swap usage",
+      diskUsedTotal: "Disk used / total",
+      diskUsage: "Disk usage",
+      diskFree: "Disk free",
+      backend: "Backend",
+      pid: "PID",
+      processCpu: "Process CPU",
+      memoryRss: "Memory (RSS)",
+      threads: "Threads",
+      jobsActive: "Jobs (active)",
+      gpuMemory: "GPU memory",
+      gpuTemp: "GPU temp",
+      driver: "Driver",
+      power: "Power",
+    },
+  },
 } as const;
 
 /**

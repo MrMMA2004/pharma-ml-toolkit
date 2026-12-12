@@ -160,9 +160,11 @@ def test_the_full_interaction_vocabulary_is_present() -> None:
     # resizable within the clamped limits, pointer AND keyboard
     assert 'data-testid="monitor-resize"' in panel
     assert "clampWidth" in panel
-    # collapsible + expandable + openable + closable
-    assert 'aria-label="Toggle detail"' in panel and "aria-expanded" in panel
-    assert 'aria-label="Close resource monitor"' in panel
+    # collapsible + expandable + openable + closable (the part27
+    # flight-6 truing: the chrome rides the resourceMonitor dictionary
+    # branch now — the lookup pin replaces the frozen literal)
+    assert "aria-label={monitor.toggleAria}" in panel and "aria-expanded" in panel
+    assert "aria-label={monitor.closeAria}" in panel
     # remembers position + size (the pocket round-trip)
     assert "savePanelState" in panel and "loadPanelState" in panel
 
@@ -172,7 +174,7 @@ def test_the_escape_scope_rule_and_aria_contract() -> None:
     # Escape closes only while the panel holds focus — an Escape aimed at
     # a dialog or the page never sweeps the floating panel away
     assert "asideRef.current?.contains(target)" in panel
-    assert 'aria-label="Resource monitor"' in panel
+    assert "aria-label={monitor.panelAria}" in panel
     # the entry button carries the live state to assistive tech
     assert 'aria-expanded={visible}' in panel
 
@@ -213,8 +215,8 @@ def test_the_poll_stops_when_closed_and_skips_when_hidden() -> None:
 
 def test_the_system_and_application_sections_are_separately_labeled() -> None:
     panel = _read(COMPONENTS / "ResourceMonitor.tsx")
-    assert 'aria-label="System — host"' in panel
-    assert 'aria-label="Application — backend process"' in panel
+    assert "aria-label={monitor.systemSection}" in panel
+    assert "aria-label={monitor.applicationSection}" in panel
     # the jobs vocabulary mirrors the backend's six states
     route = _read(ROUTES / "system.py")
     states = re.search(r"_JOB_STATES = \((.*?)\)", route, re.DOTALL)

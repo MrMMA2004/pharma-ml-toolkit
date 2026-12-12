@@ -19,6 +19,7 @@ import { BacteriologyPage } from "@/features/bacteriology/BacteriologyPage";
 import { StartupGate } from "@/app/StartupGate";
 import { MineralMark } from "@/components/brand/MineralMark";
 import { INITIAL_WORKSPACE, WORKSPACES, type WorkspaceId } from "@/app/workspaces";
+import { useTranslation } from "@/services/i18n";
 
 /**
  * The application shell — part11 §10.
@@ -53,6 +54,10 @@ import { INITIAL_WORKSPACE, WORKSPACES, type WorkspaceId } from "@/app/workspace
  * jump.
  */
 export function App() {
+  // part27 Phase 6 (flight 6 — the App-shell chrome): the header
+  // tagline rides the live locale; the brand wordmark above it stays
+  // the component literal (machine data never translated).
+  const { t } = useTranslation();
   const [active, setActive] = useState<WorkspaceId>(INITIAL_WORKSPACE);
   // the pending exact-section request from the global search (r443):
   // { stageId, nonce } — the nonce makes repeated requests to the same
@@ -130,7 +135,7 @@ export function App() {
                 PharmaML Studio
               </div>
               <div className="text-[11px] leading-tight text-[var(--color-muted-foreground)]">
-                Offline computational pharmacy workbench
+                {t.appShell.tagline}
               </div>
             </div>
             <div className="ml-auto flex items-center gap-2">

@@ -750,3 +750,138 @@ def test_the_introductions_match_the_definitions_registry() -> None:
         assert en_branch[wid] == registry[wid], (
             f"{wid}: the dictionary introduction drifted from the registry"
         )
+
+
+# ---------------------------------------------------------------------------
+# part27 Phase 6 flight 6 — the App-shell chrome: the shell-level
+# surfaces (the header tagline, the job-completion toast lane, the
+# floating resource monitor's own chrome) ride the live locale; the
+# machine values (the brand wordmark, the job ids, the numbers, the
+# backend name/version) never translate.
+APP = SRC / "app" / "App.tsx"
+TOASTS = SRC / "components" / "settings" / "JobCompletionToasts.tsx"
+MONITOR = SRC / "components" / "system" / "ResourceMonitor.tsx"
+
+
+def test_the_app_shell_consumes_the_dictionary() -> None:
+    """The three shell surfaces render through the dictionary: the
+    App header's tagline, the toast template + kind labels through
+    fmt2, and the monitor's chrome lookups — a re-frozen English
+    literal in any of them is a red test."""
+    app = _read(APP)
+    assert "useTranslation" in app, "the App shell left the i18n binding"
+    assert "t.appShell.tagline" in app, "the tagline left the dictionary"
+    toasts = _read(TOASTS)
+    assert "fmt2" in toasts, "the toast template left the positional fill"
+    assert "t.appShell.jobToast" in toasts
+    assert "KIND_LABEL_KEY" in toasts, "the kind labels left the dictionary"
+    monitor = _read(MONITOR)
+    assert "t.resourceMonitor" in monitor, "the monitor chrome left the dictionary"
+    for key in (
+        "monitor.panelAria",
+        "monitor.moveAria",
+        "monitor.toggleAria",
+        "monitor.closeAria",
+        "monitor.resizeAria",
+        "monitor.compactAria",
+        "monitor.fetching",
+        "monitor.systemSection",
+        "monitor.applicationSection",
+    ):
+        assert key in monitor, f"the monitor lost the {key} lookup"
+    # the row/meter labels resolve the dictionary (spot the lookups)
+    for key in ("rows.cpuCores", "rows.backend", "rows.jobsActive", "rows.gpuTemp"):
+        assert key in monitor, f"the monitor lost the {key} lookup"
+
+
+def test_the_app_shell_branches_are_bilingual() -> None:
+    """Both dictionaries carry the appShell + resourceMonitor branches
+    over the same key inventory; the English values are the pre-flight
+    component literals verbatim; the Persian is a real translation
+    with the canonical acronyms kept Latin."""
+    en = _read(I18N / "en.ts")
+    fa = _read(I18N / "fa.ts")
+    for src in (en, fa):
+        assert "appShell: {" in src and "resourceMonitor: {" in src
+    keys = (
+        "tagline",
+        "jobToast",
+        "jobCompleted",
+        "jobFailed",
+        "jobCancelled",
+    )
+    for key in keys:
+        assert f"{key}:" in en and f"{key}:" in fa, f"{key} drifted between locales"
+    assert 'tagline: "Offline computational pharmacy workbench"' in en
+    assert 'jobToast: "Job {0} {1}"' in en
+    assert 'jobCompleted: "completed"' in en
+    # the monitor branch inventory
+    monitor_keys = (
+        "panelAria",
+        "moveAria",
+        "resizeAria",
+        "toggleAria",
+        "closeAria",
+        "compactAria",
+        "compactJobs",
+        "fetching",
+        "healthyTitle",
+        "failingTitle",
+        "systemSection",
+        "applicationSection",
+        "cpuCores",
+        "cpuUtilization",
+        "loadAverage",
+        "memoryUsedTotal",
+        "memoryUsage",
+        "memoryAvailable",
+        "swapUsedTotal",
+        "swapUsage",
+        "diskUsedTotal",
+        "diskUsage",
+        "diskFree",
+        "backend",
+        "pid",
+        "processCpu",
+        "memoryRss",
+        "threads",
+        "jobsActive",
+        "gpuMemory",
+        "gpuTemp",
+        "driver",
+        "power",
+    )
+    for key in monitor_keys:
+        assert f"{key}:" in en, f"en lost the {key} entry"
+        assert f"{key}:" in fa, f"fa lost the {key} entry"
+    assert 'panelAria: "Resource monitor"' in en
+    assert 'systemSection: "System — host"' in en
+    assert 'fetching: "fetching the first snapshot…"' in en
+    assert 'jobsActive: "Jobs (active)"' in en
+    # the Persian branch is real with the template placeholders intact
+    assert 'tagline: "میزکارِ محاسباتیِ برون‌خطِ داروسازی"' in fa
+    assert 'jobToast: "کار {0} {1}"' in fa
+    assert 'panelAria: "پایشگرِ منابع"' in fa
+    # the mixed-script rule: the canonical acronyms stay Latin
+    assert 'pid: "PID"' in fa
+    assert "CPU" in fa and "GPU" in fa
+
+
+def test_the_app_shell_keeps_the_machine_data_machine() -> None:
+    """The machine-data rule: the brand wordmark stays the component
+    literal (never translated — the r479 wordmark rule), and the
+    monitor's VALUE renderers stay machine (the numbers, the backend
+    name/version, the snapshot source) — only the chrome localized."""
+    app = _read(APP)
+    assert "PharmaML Studio" in app, "the wordmark left the component literal"
+    assert "Offline computational pharmacy workbench" not in app, (
+        "the tagline re-froze off the dictionary"
+    )
+    monitor = _read(MONITOR)
+    assert 'aria-label="Resource monitor"' not in monitor, (
+        "the panel aria re-froze off the dictionary"
+    )
+    assert "backend live" not in monitor, "the health tooltip re-froze"
+    # the machine values keep rendering from the snapshot
+    assert "{snapshot.source}" in monitor or "snapshot.source" in monitor
+    assert "snapshot.backend.version" in monitor

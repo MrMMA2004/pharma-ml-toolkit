@@ -15,6 +15,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { getEventStream } from "@/services/websocket/client";
 import { getSettingsStore } from "@/services/settings/store";
+import { fmt2, useTranslation } from "@/services/i18n";
 import type { EventEnvelope } from "@/services/websocket/events";
 
 type ToastKind = "completed" | "failed" | "cancelled";
@@ -40,7 +41,23 @@ const KIND_CLASS: Record<ToastKind, string> = {
   cancelled: "border-[var(--color-border)]",
 };
 
+/**
+ * part27 Phase 6 (flight 6 — the App-shell chrome): the toast text
+ * rides the live locale — the machine job id flows through the
+ * positional template untouched and the kind label resolves the
+ * dictionary (the machine kind vocabulary above stays the CONTRACT).
+ */
+const KIND_LABEL_KEY: Record<
+  ToastKind,
+  "jobCompleted" | "jobFailed" | "jobCancelled"
+> = {
+  completed: "jobCompleted",
+  failed: "jobFailed",
+  cancelled: "jobCancelled",
+};
+
 export function JobCompletionToasts() {
+  const { t } = useTranslation();
   const [toasts, setToasts] = useState<readonly ToastEntry[]>([]);
   const timersRef = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
 
@@ -95,7 +112,7 @@ export function JobCompletionToasts() {
           data-kind={toast.kind}
           className={`rounded-md border bg-[var(--color-card)] px-3 py-2 text-xs text-[var(--color-foreground)] shadow-lg ${KIND_CLASS[toast.kind]}`}
         >
-          Job {toast.jobId} {toast.kind}
+          {fmt2(t.appShell.jobToast, toast.jobId, t.appShell[KIND_LABEL_KEY[toast.kind]])}
         </div>
       ))}
     </div>

@@ -48,6 +48,7 @@ import { Activity, ChevronDown, ChevronUp, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { useSettings } from "@/hooks/useSettings";
+import { useTranslation } from "@/services/i18n";
 import { getSettingsStore } from "@/services/settings/store";
 import { systemApi } from "@/services/system/client";
 import {
@@ -164,6 +165,14 @@ function Meter({
 export function ResourceMonitorPanel() {
   const store = getSettingsStore();
   const settings = useSettings();
+  // part27 Phase 6 (flight 6 — the App-shell chrome): the monitor's
+  // own chrome rides the live locale (the accessibility names, the
+  // section titles, the health tooltip, the fetching line, the
+  // telemetry row/meter labels); every VALUE stays machine — the
+  // numbers, the backend name/version, the snapshot source.
+  const { t } = useTranslation();
+  const monitor = t.resourceMonitor;
+  const rows = monitor.rows;
   const intervalMs = settings.resourceMonitor.updateIntervalMs;
   const [snapshot, setSnapshot] = useState<ResourceSnapshot | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -349,7 +358,7 @@ export function ResourceMonitorPanel() {
   return (
     <aside
       ref={asideRef}
-      aria-label="Resource monitor"
+      aria-label={monitor.panelAria}
       style={{
         position: "fixed",
         left: geometry.x,
@@ -361,7 +370,7 @@ export function ResourceMonitorPanel() {
       <div
         data-testid="monitor-drag"
         tabIndex={0}
-        aria-label="Move panel (drag or arrow keys)"
+        aria-label={monitor.moveAria}
         role="toolbar"
         onPointerDown={onStripPointerDown}
         onKeyDown={onStripKeyDown}
@@ -369,7 +378,7 @@ export function ResourceMonitorPanel() {
       >
         <span
           aria-hidden="true"
-          title={healthy ? "backend live" : "snapshot failing"}
+          title={healthy ? monitor.healthyTitle : monitor.failingTitle}
           className={`inline-block h-2 w-2 shrink-0 rounded-full ${
             healthy
               ? "bg-[var(--color-primary)]"
@@ -388,7 +397,7 @@ export function ResourceMonitorPanel() {
           ) : null}
           <button
             type="button"
-            aria-label="Toggle detail"
+            aria-label={monitor.toggleAria}
             aria-expanded={geometry.expanded}
             onPointerDown={(e) => e.stopPropagation()}
             onClick={() => persist({ ...geometry, expanded: !geometry.expanded })}
@@ -402,7 +411,7 @@ export function ResourceMonitorPanel() {
           </button>
           <button
             type="button"
-            aria-label="Close resource monitor"
+            aria-label={monitor.closeAria}
             onPointerDown={(e) => e.stopPropagation()}
             onClick={close}
             className="rounded p-1 text-[var(--color-muted-foreground)] hover:bg-[var(--color-accent)] hover:text-[var(--color-foreground)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
@@ -425,11 +434,11 @@ export function ResourceMonitorPanel() {
         </div>
       ) : snapshot === null ? (
         <div className="px-3 py-3 text-[11px] text-[var(--color-muted-foreground)]">
-          fetching the first snapshot…
+          {monitor.fetching}
         </div>
       ) : (
         <div className="px-3 py-2">
-          <div className="grid grid-cols-2 gap-x-3 gap-y-0.5" aria-label="Compact summary">
+          <div className="grid grid-cols-2 gap-x-3 gap-y-0.5" aria-label={monitor.compactAria}>
             <span className="font-mono text-[11px] tabular-nums text-[var(--color-foreground)]">
               CPU {formatPercent(cpuPercent)}
             </span>
@@ -437,7 +446,7 @@ export function ResourceMonitorPanel() {
               RAM {formatPercent(memoryPercent)}
             </span>
             <span className="font-mono text-[11px] tabular-nums text-[var(--color-foreground)]">
-              Jobs {snapshot.jobs.active}
+              {monitor.compactJobs} {snapshot.jobs.active}
             </span>
             <span className="font-mono text-[11px] tabular-nums text-[var(--color-foreground)]">
               v{snapshot.backend.version}
@@ -446,17 +455,17 @@ export function ResourceMonitorPanel() {
           {geometry.expanded ? (
             <div className="mt-2 max-h-72 overflow-y-auto border-t border-[var(--color-border)] pt-2">
               <section
-                aria-label="System — host"
+                aria-label={monitor.systemSection}
                 className="mb-2"
               >
                 <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--color-muted-foreground)]">
-                  System — host
+                  {monitor.systemSection}
                 </div>
-                <Row label="CPU cores" value={system?.cpu_count === null || system?.cpu_count === undefined ? "—" : String(system.cpu_count)} />
-                <Row label="CPU utilization" value={formatPercent(cpuPercent)} />
-                <Meter label="CPU utilization" percent={cpuPercent} caption={formatPercent(cpuPercent)} />
+                <Row label={rows.cpuCores} value={system?.cpu_count === null || system?.cpu_count === undefined ? "—" : String(system.cpu_count)} />
+                <Row label={rows.cpuUtilization} value={formatPercent(cpuPercent)} />
+                <Meter label={rows.cpuUtilization} percent={cpuPercent} caption={formatPercent(cpuPercent)} />
                 <Row
-                  label="Load average (1/5/15)"
+                  label={rows.loadAverage}
                   value={
                     system?.loadavg
                       ? system.loadavg.map((x) => x.toFixed(1)).join(" / ")
@@ -464,49 +473,49 @@ export function ResourceMonitorPanel() {
                   }
                 />
                 <Row
-                  label="Memory used / total"
+                  label={rows.memoryUsedTotal}
                   value={
                     system?.memory
                       ? `${formatBytes(system.memory.used)} / ${formatBytes(system.memory.total)} · ${formatPercent(system.memory.percent)}`
                       : "—"
                   }
                 />
-                <Meter label="Memory usage" percent={memoryPercent} caption={formatPercent(memoryPercent)} />
+                <Meter label={rows.memoryUsage} percent={memoryPercent} caption={formatPercent(memoryPercent)} />
                 <Row
-                  label="Memory available"
+                  label={rows.memoryAvailable}
                   value={system?.memory ? formatBytes(system.memory.available) : "—"}
                 />
                 <Row
-                  label="Swap used / total"
+                  label={rows.swapUsedTotal}
                   value={
                     system?.swap
                       ? `${formatBytes(system.swap.used)} / ${formatBytes(system.swap.total)} · ${formatPercent(system.swap.percent)}`
                       : "—"
                   }
                 />
-                <Meter label="Swap usage" percent={swapPercent} caption={formatPercent(swapPercent)} />
+                <Meter label={rows.swapUsage} percent={swapPercent} caption={formatPercent(swapPercent)} />
                 <Row
-                  label="Disk used / total"
+                  label={rows.diskUsedTotal}
                   value={
                     system
                       ? `${formatBytes(system.disk.used)} / ${formatBytes(system.disk.total)}`
                       : "—"
                   }
                 />
-                <Meter label="Disk usage" percent={diskPercent} caption={formatPercent(diskPercent)} />
-                <Row label="Disk free" value={system ? formatBytes(system.disk.free) : "—"} />
+                <Meter label={rows.diskUsage} percent={diskPercent} caption={formatPercent(diskPercent)} />
+                <Row label={rows.diskFree} value={system ? formatBytes(system.disk.free) : "—"} />
               </section>
-              <section aria-label="Application — backend process">
+              <section aria-label={monitor.applicationSection}>
                 <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--color-muted-foreground)]">
-                  Application — backend process
+                  {monitor.applicationSection}
                 </div>
-                <Row label="Backend" value={`${snapshot.backend.name} v${snapshot.backend.version}`} />
-                <Row label="PID" value={String(snapshot.process.pid)} />
-                <Row label="Process CPU" value={formatPercent(snapshot.process.cpu_percent)} />
-                <Meter label="Process CPU" percent={processCpuPercent} caption={formatPercent(processCpuPercent)} />
-                <Row label="Memory (RSS)" value={formatBytes(snapshot.process.memory_rss_bytes)} />
-                <Row label="Threads" value={snapshot.process.num_threads === null ? "—" : String(snapshot.process.num_threads)} />
-                <Row label="Jobs (active)" value={String(snapshot.jobs.active)} />
+                <Row label={rows.backend} value={`${snapshot.backend.name} v${snapshot.backend.version}`} />
+                <Row label={rows.pid} value={String(snapshot.process.pid)} />
+                <Row label={rows.processCpu} value={formatPercent(snapshot.process.cpu_percent)} />
+                <Meter label={rows.processCpu} percent={processCpuPercent} caption={formatPercent(processCpuPercent)} />
+                <Row label={rows.memoryRss} value={formatBytes(snapshot.process.memory_rss_bytes)} />
+                <Row label={rows.threads} value={snapshot.process.num_threads === null ? "—" : String(snapshot.process.num_threads)} />
+                <Row label={rows.jobsActive} value={String(snapshot.jobs.active)} />
                 <div className="mt-1 grid grid-cols-2 gap-x-3">
                   {Object.entries(snapshot.jobs.by_state).map(([state, count]) => (
                     <div key={state} className="flex items-center justify-between">
@@ -524,17 +533,17 @@ export function ResourceMonitorPanel() {
                       <div key={`${dev.name ?? "gpu"}-${index}`} className="mt-1">
                         <Row label={dev.name ?? "GPU"} value={dev.utilization_percent === null ? "—" : `${dev.utilization_percent.toFixed(0)}%`} />
                         <Row
-                          label="GPU memory"
+                          label={rows.gpuMemory}
                           value={
                             dev.memory_used_mb === null || dev.memory_total_mb === null
                               ? "—"
                               : `${(dev.memory_used_mb / 1024).toFixed(1)} / ${(dev.memory_total_mb / 1024).toFixed(1)} GB`
                           }
                         />
-                        <Row label="GPU temp" value={dev.temperature_c === null ? "—" : `${dev.temperature_c.toFixed(0)} °C`} />
-                        <Row label="Driver" value={dev.driver_version ?? "—"} />
+                        <Row label={rows.gpuTemp} value={dev.temperature_c === null ? "—" : `${dev.temperature_c.toFixed(0)} °C`} />
+                        <Row label={rows.driver} value={dev.driver_version ?? "—"} />
                         <Row
-                          label="Power"
+                          label={rows.power}
                           value={dev.power_draw_w === null ? "not supported" : `${dev.power_draw_w.toFixed(1)} W`}
                         />
                       </div>
@@ -575,7 +584,7 @@ export function ResourceMonitorPanel() {
       <div
         data-testid="monitor-resize"
         tabIndex={0}
-        aria-label="Resize panel (drag or arrow keys)"
+        aria-label={monitor.resizeAria}
         role="separator"
         onPointerDown={onResizePointerDown}
         onKeyDown={onResizeKeyDown}
@@ -592,6 +601,7 @@ export function ResourceMonitorPanel() {
 export function ResourceMonitorHost() {
   const store = getSettingsStore();
   const settings = useSettings();
+  const { t } = useTranslation();
   const visible = settings.resourceMonitor.visible;
 
   return (
@@ -599,7 +609,7 @@ export function ResourceMonitorHost() {
       <Button
         variant="ghost"
         size="icon"
-        aria-label="Resource monitor"
+        aria-label={t.resourceMonitor.panelAria}
         aria-expanded={visible}
         onClick={() => {
           store.update({ resourceMonitor: { visible: !visible } });
