@@ -636,3 +636,117 @@ def test_the_stage_vocabulary_matches_the_page_registries() -> None:
             assert entry["description"] == description, f"{ws}.{sid}: description drifted"
     total = sum(len(v) for v in en_branch.values())
     assert total == sum(len(_page_stages(rel)) for _, rel in PAGE_STAGES)
+
+
+# ---------------------------------------------------------------------------
+# part27 Phase 6 flight 5 — the definitions-registry introductions: the
+# overview's ~five-line introductions ride the live locale through the
+# new workflowIntroductions dictionary branch, with the definitions
+# registry's own array as the fallback (the r459 defensive rule). The
+# English values are byte-identical to the registry (the r481
+# extractor generated them mechanically — the guard re-proves it
+# source-level); the Persian is a real translation under the flight-1
+# rules with the line count itself pinned.
+DEF_ORDER = (
+    "introduction",
+    "datasets",
+    "machine-learning",
+    "deep-learning",
+    "generative-ai",
+    "molecular-docking",
+    "pkpd",
+    "molecular-dynamics",
+    "bacteriology-amr",
+    "visualization",
+)
+
+
+def _registry_introductions() -> dict[str, list[str]]:
+    """Extract the ten introduction arrays from definitions.ts."""
+    import json
+    import re
+
+    src = _read(SRC / "features" / "workflows" / "definitions.ts")
+    out: dict[str, list[str]] = {}
+    for wid in DEF_ORDER:
+        m = re.search(
+            r'id: "' + re.escape(wid) + r'".*?introduction: \[(.*?)\],\n',
+            src,
+            re.DOTALL,
+        )
+        assert m, f"no introduction for {wid}"
+        out[wid] = [json.loads(x) for x in re.findall(STAGE_STRING, m.group(1))]
+    return out
+
+
+def _dictionary_intro_branch(path: Path) -> dict[str, list[str]]:
+    """Parse the workflowIntroductions branch out of a dictionary."""
+    import json
+    import re
+
+    src = _read(path)
+    m = re.search(r"workflowIntroductions: \{\n(.*?)\n  \},\n", src, re.DOTALL)
+    assert m, f"no workflowIntroductions branch in {path.name}"
+    branch: dict[str, list[str]] = {}
+    current: str | None = None
+    for line in m.group(1).splitlines():
+        ws = re.match(r'\s{4}(?:"([a-z-]+)"|([a-z-]+)): \[$', line)
+        if ws:
+            current = ws.group(1) or ws.group(2)
+            branch[current] = []
+            continue
+        entry = re.match(r'\s{6}"(.*)",$', line)
+        if entry and current is not None:
+            branch[current].append(json.loads('"' + entry.group(1) + '"'))
+    return branch
+
+
+def test_the_shell_resolves_the_introduction_dictionary() -> None:
+    """The shell's overview introduction resolves the live locale's
+    dictionary lines FIRST with the definitions registry's own array
+    as the fallback — a re-frozen registry-only lookup is a red test."""
+    shell = _read(COMPONENTS / "workflow" / "WorkflowShell.tsx")
+    assert "workflowIntroductionFor" in shell, "the shell lost the intro lookup"
+    assert "workflowIntroductionFor(locale, workflowId)" in shell
+    assert "WORKFLOW_DEFINITIONS.find" in shell, "the registry fallback left the shell"
+    index = _read(I18N / "index.ts")
+    assert "export function workflowIntroductionFor(" in index
+    assert "?? null" in index, "the defensive null contract left the accessor"
+
+
+def test_the_workflow_introductions_branch_is_bilingual() -> None:
+    """Both dictionaries carry the workflowIntroductions branch over
+    the ten workspace keys with the SAME per-workspace line counts
+    (the tuple length is the compile-time contract; this is the
+    runtime re-proof) and the Persian lines are real translations."""
+    en_branch = _dictionary_intro_branch(I18N / "en.ts")
+    fa_branch = _dictionary_intro_branch(I18N / "fa.ts")
+    assert set(en_branch) == set(fa_branch) == set(DEF_ORDER)
+    total = 0
+    for wid in DEF_ORDER:
+        assert len(en_branch[wid]) == len(fa_branch[wid]) == 5, wid
+        total += len(en_branch[wid])
+        for line in fa_branch[wid]:
+            assert any("\u0600" <= ch <= "\u06FF" for ch in line), (wid, line[:40])
+        # the honest limitation line is the last, in both locales
+        assert en_branch[wid][4].startswith("Limitation:"), wid
+        assert fa_branch[wid][4].startswith("محدودیت:"), wid
+    assert total == 50
+    # the mixed-script rule: canonical Latin tokens stay Latin
+    assert "PK/PD" in fa_branch["pkpd"][0]
+    assert "AST/MIC" in fa_branch["bacteriology-amr"][0]
+    assert "S/I/R" in fa_branch["bacteriology-amr"][1]
+
+
+def test_the_introductions_match_the_definitions_registry() -> None:
+    """The parity twin: every workflow's dictionary introduction is
+    byte-identical, line by line, to the definitions registry's own
+    array — the dictionary can never drift from the registry the
+    overview renders."""
+    registry = _registry_introductions()
+    en_branch = _dictionary_intro_branch(I18N / "en.ts")
+    assert set(en_branch) == set(registry)
+    for wid in DEF_ORDER:
+        assert en_branch[wid] == registry[wid], (
+            f"{wid}: the dictionary introduction drifted from the registry"
+        )

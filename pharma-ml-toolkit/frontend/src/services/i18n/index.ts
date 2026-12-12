@@ -74,6 +74,27 @@ export function stageVocabularyFor(
   return hit ?? null;
 }
 
+/**
+ * part27 Phase 6 (flight 5 — the definitions-registry introductions)
+ * — the live locale's rendering for one workflow's ~five-line
+ * introduction, keyed by the stable workspace id. The English values
+ * are byte-identical to the definitions registry's arrays (the parity
+ * twin re-proves it); the Persian carries exactly the same line count
+ * (the tuple length is part of the compile-time Dictionary contract).
+ * Same defensive rule as every registry lookup: a synthetic workflow
+ * id returns null and the caller renders the REGISTRY's own lines,
+ * never a blank.
+ */
+export function workflowIntroductionFor(
+  locale: Locale,
+  workflowId: string,
+): readonly string[] | null {
+  const branch = (DICTIONARIES[locale].workflowIntroductions as Readonly<
+    Record<string, readonly string[] | undefined>
+  >)[workflowId];
+  return branch ?? null;
+}
+
 /** One-argument template fill: `fmt(" (memory: {0})", value)`. */
 export function fmt(template: string, value: string): string {
   return template.replace("{0}", value);

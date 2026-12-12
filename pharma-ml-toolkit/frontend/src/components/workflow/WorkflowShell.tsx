@@ -40,7 +40,12 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { WORKFLOW_DEFINITIONS } from "@/features/workflows/definitions";
-import { fmt, stageVocabularyFor, useTranslation } from "@/services/i18n";
+import {
+  fmt,
+  stageVocabularyFor,
+  useTranslation,
+  workflowIntroductionFor,
+} from "@/services/i18n";
 
 /**
  * A stage registry entry — part26 §4's "domain stage registry":
@@ -157,9 +162,16 @@ export function WorkflowShell({
   // isolated unit context simply renders no introduction, and the ten
   // real pages render THEIR OWN registry row (the single source — the
   // same verbatim rule the section menu follows).
+  // part27 Phase 6 (flight 5 — the definitions-registry introductions):
+  // the overview's introduction resolves the LIVE locale's dictionary
+  // lines first (the English values are byte-identical to the registry
+  // arrays — the parity twin pins it), with the registry's own array
+  // as the fallback — a synthetic workflow id keeps rendering exactly
+  // the registry row, never a blank.
   const registryIntroduction =
-    WORKFLOW_DEFINITIONS.find((def) => (def.id as string) === workflowId)
-      ?.introduction ?? null;
+    workflowIntroductionFor(locale, workflowId) ??
+    (WORKFLOW_DEFINITIONS.find((def) => (def.id as string) === workflowId)
+      ?.introduction ?? null);
 
   // part27 Phase 5 — the workflow-title section menu (r443). Hover
   // opens it, but hover is NEVER the only interaction: keyboard focus
