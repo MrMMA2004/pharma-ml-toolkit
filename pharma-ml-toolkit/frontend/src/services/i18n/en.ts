@@ -923,6 +923,109 @@ export const en = {
     requestFailedPrefix: "Request failed:",
     previewNoteTemplate: "{0} of {1} rows shown — the backend keeps the authoritative frame; workflows reference the dataset ID.",
   },
+  /**
+   * part27 Phase 6 (flight 14 — the Datasets page-body's
+   * Inspect/registry lane): the Inspect stage rides the live locale —
+   * the registry table's chrome (the bulk sr-only header, the seven
+   * column headers), the row action labels (the select / delete
+   * aria-label templates), the empty-registry lane, the honest
+   * deletion notices (rendered from the MACHINE payload state at
+   * render time — the r488 lesson), the two-step delete gate (the
+   * name-carrying title, the six-slot metadata line, the scope note,
+   * the Cancel / busy / confirm chrome), the trash view (the counted
+   * title, the restorable description, the two mode buttons, the
+   * trash table's headers), and the selected card (the five-slot
+   * profile line, the loader/categorical badges, the preview-limit
+   * label). The English values are byte-identical to the page's
+   * pre-flight literals (the frozen anchors in the twin); every VALUE
+   * stays machine — the dataset names, the ids, the row/column
+   * counts, the created timestamps, the backend's target/task
+   * vocabulary, the 404 token — so only the chrome localizes.
+   */
+  datasetsInspect: {
+    bulkHeaderSrOnly: "Select for bulk actions",
+    bulkHeaderChip: "Bulk",
+    headerName: "Name",
+    headerRows: "Rows",
+    headerColumns: "Columns",
+    headerTarget: "Target",
+    headerTask: "Task",
+    headerCreated: "Created",
+    headerActions: "Actions",
+    rowSelectTemplate: "Select {0} for bulk actions",
+    rowDeleteTemplate: "Delete dataset {0}",
+    deleteButton: "Delete",
+    emptyRegistry: "No datasets registered yet — import one above.",
+    deletedNoticeTemplate: "Deleted \"{0}\" from the registry.",
+    alreadyGoneNoticeTemplate: "\"{0}\" was already gone (404) — registry refreshed.",
+    deleteCardTitleTemplate: "Delete dataset “{0}”?",
+    deleteCardMetaTemplate: "{0} rows × {1} columns · target {2} · task {3} · created {4} · id {5}",
+    deleteCardBodyTemplate: "This evicts the session record and its persisted copy (dataset_id {0}). Exports and artifacts already generated from it stay in the artifact registry — this action never touches another record. A running job that already captured the frame is unaffected.",
+    noTarget: "none",
+    inferredTask: "inferred",
+    deleteCardCancel: "Cancel",
+    deleteCardBusy: "Deleting…",
+    deleteCardConfirm: "Delete dataset",
+    trashTitleTemplate: "Trash — {0} {1}",
+    trashCountNoun: "dataset",
+    trashDescription: "Bulk-deleted datasets stay here, restorable, invisible to every calculation until restored. The permanent purge (the second confirmation) removes them and their own source bytes forever — models, runs and artifacts are never touched by either action.",
+    trashEmpty: "the trash is empty — bulk-deleted datasets appear here with their restore and purge actions.",
+    restoreModeButton: "Restore mode",
+    purgeModeButton: "Permanently-delete mode",
+    trashCaptionSrOnly: "The trashed datasets (restorable)",
+    trashBulkHeaderSrOnly: "Select for trash actions",
+    trashHeaderDeleted: "Deleted",
+    trashRowSelectTemplate: "Select trashed dataset {0}",
+    selectedMetaTemplate: "{0} rows × {1} columns · {2} numeric features · target {3} · task {4}",
+    droppedBadgeTemplate: "{0} dropped by the loader",
+    categoricalBadgeTemplate: "{0} categorical",
+    rowsPerPageLabel: "rows",
+  },
+  /**
+   * part27 Phase 6 (flight 14 — the registry lane's shared bulk
+   * machinery): the BulkActionBar component (the Datasets page's
+   * registry + trash views AND the runs lineage's bulk lanes) rides
+   * the live locale through this branch. The bar counts rows by a
+   * caller-declared ``rowKind`` — the noun slot comes from ``nouns``
+   * keyed by that kind, pluralized per locale by ``countedNoun`` (en
+   * morphology appends the suffix; the fa numeral takes the singular
+   * noun). The English values are byte-identical to the component's
+   * pre-flight literals (including the pre-flight purge body's
+   * ``the trashed {noun}`` composition); every VALUE stays machine —
+   * the counts, the action tokens (delete / restore / purge), the
+   * per-ID outcome tokens, the id column — so only the chrome
+   * localizes.
+   */
+  bulkBar: {
+    noneSelectedTemplate: "No {0} selected",
+    selectedCountTemplate: "{0} of {1} {2} selected",
+    selectAllButtonTemplate: "Select all ({0})",
+    selectAllAriaTemplate: "Select all {0} filtered {1}",
+    clearButton: "Clear",
+    deleteLabelTemplate: "Delete {0} {1} (to trash)",
+    restoreLabelTemplate: "Restore {0} {1}",
+    purgeLabelTemplate: "Permanently delete {0} {1}",
+    busyTemplate: "the bulk {0} is running…",
+    deleteConfirmTemplate: "Move {0} {1} to the trash? Nothing is permanently deleted — the trash keeps them restorable, and nothing else is touched (models, runs, artifacts and source files survive; they keep their references).",
+    moveToTrashButton: "Move to trash",
+    cancelButton: "Cancel",
+    purgeConfirmTitleTemplate: "Permanently delete {0} {1}?",
+    purgeConfirmBodyTemplate: "This is the SECOND confirmation: the permanent purge removes the trashed {0} and their own source bytes forever. Models, runs and artifacts are never deleted by this action — only the {1} themselves and their own payloads.",
+    purgeAck: "I understand this cannot be undone (the restore lane is gone after the purge).",
+    purgeConfirmButton: "Permanently delete",
+    resultsTitleTemplate: "Bulk {0} — the per-ID outcomes",
+    dismissButton: "Dismiss",
+    dismissAria: "Dismiss the results summary",
+    duplicatesTemplate: " · duplicates collapsed: {0}",
+    deleteDialogAria: "Confirm the bulk delete",
+    purgeDialogAria: "Confirm the permanent purge",
+    nouns: {
+      dataset: "dataset",
+      trashedDataset: "trashed dataset",
+      analysisResult: "analysis result",
+      trashedAnalysisResult: "trashed analysis result",
+    },
+  },
 } as const;
 
 /**

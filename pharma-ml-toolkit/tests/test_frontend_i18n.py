@@ -1827,3 +1827,317 @@ def test_the_datasets_import_placeholders_survive_both_locales() -> None:
         for key in two_slot:
             assert "{0}" in strings[key], (path.name, key)
             assert "{1}" in strings[key], (path.name, key)
+
+
+# ---------------------------------------------------------------------------
+# part27 Phase 6 (flight 14 — the Datasets page-body's Inspect/registry lane):
+# the registry table, the deletion gate, the trash view, and the shared
+# BulkActionBar machinery (the ``bulkBar`` branch riding BOTH the Datasets
+# registry/trash views and the runs lineage's bulk lanes)
+
+BULK_BAR = COMPONENTS / "datasets" / "BulkActionBar.tsx"
+RUN_LINEAGE = COMPONENTS / "runs" / "RunLineage.tsx"
+
+
+def _ts_branch(path: Path, name: str) -> dict[str, str]:
+    """Extract a flat top-level string branch from a dictionary module."""
+    import json
+    import re
+
+    source = _read(path)
+    m = re.search(r"\n  " + name + r": \{\n(.*?)\n  \},\n", source, re.DOTALL)
+    assert m, f"no top-level {name} branch in {path.name}"
+    out: dict[str, str] = {}
+    for line in m.group(1).splitlines():
+        entry = re.match(r'\s{4}([a-zA-Z]+): ("(?:[^"\\]|\\.)*"),$', line)
+        if entry:
+            out[entry.group(1)] = json.loads(entry.group(2))
+    return out
+
+
+def test_the_datasets_inspect_component_consumes_the_dictionary() -> None:
+    """The page renders its Inspect/registry lane — the registry table,
+    the deletion gate, the trash view, the selected card — through the
+    ``datasetsInspect`` branch, the notices compose at render time from
+    the MACHINE payload state (the r488 lesson), and the shared
+    BulkActionBar rides the ``bulkBar`` branch keyed by the caller's
+    rowKind — a re-frozen English literal in the page or the bar is a
+    red test."""
+    src = _read(DATASETS_PAGE)
+    bar = _read(BULK_BAR)
+    lineage = _read(RUN_LINEAGE)
+
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.datasetsInspect" in src
+    assert "inspectStrings" in src
+    # the re-frozen-literal refusals (the pre-flight literals that
+    # moved — the distinctive forms; the OTHER stages' own literals
+    # stay frozen until their lanes land)
+    assert "No datasets registered yet — import one above." not in src, (
+        "the empty-registry lane re-froze"
+    )
+    assert "{deletePending.shape[0]} rows × {deletePending.shape[1]} columns" not in src, (
+        "the delete-gate metadata re-froze"
+    )
+    assert "{selected.shape[0]} rows ×" not in src, (
+        "the selected card's metadata re-froze"
+    )
+    assert "Delete dataset \u201c" not in src, "the gate title re-froze"
+    assert "was already gone (404) — registry refreshed." not in src, (
+        "the 404 notice re-froze"
+    )
+    assert 'Deleted "' not in src, "the success notice re-froze"
+    assert "dropped by the loader" not in src, "the loader badge re-froze"
+    assert "categorical_columns.length} categorical" not in src, (
+        "the categorical badge re-froze"
+    )
+    assert "Trash — {trash.length} dataset" not in src, "the trash title re-froze"
+    assert "the trash is empty" not in src, "the empty trash lane re-froze"
+    assert "Restore mode" not in src, "the restore mode re-froze"
+    assert "Permanently-delete mode" not in src, "the purge mode re-froze"
+    assert "Select for bulk actions" not in src, "the bulk sr-only re-froze"
+    assert "Select for trash actions" not in src, "the trash sr-only re-froze"
+    assert "restorable, invisible to" not in src, "the trash description re-froze"
+    assert '`Select ${entry.name} for bulk actions`' not in src, (
+        "the row select label re-froze"
+    )
+    # the lookup render sites (the chrome) and the template fills
+    for pin in (
+        "inspectStrings.bulkHeaderSrOnly",
+        "inspectStrings.bulkHeaderChip",
+        "inspectStrings.headerName",
+        "inspectStrings.headerRows",
+        "inspectStrings.headerColumns",
+        "inspectStrings.headerTarget",
+        "inspectStrings.headerTask",
+        "inspectStrings.headerCreated",
+        "inspectStrings.headerActions",
+        "fmt(inspectStrings.rowSelectTemplate, entry.name)",
+        "fmt(inspectStrings.rowDeleteTemplate, entry.name)",
+        "inspectStrings.deleteButton",
+        "inspectStrings.emptyRegistry",
+        "fmt(inspectStrings.deletedNoticeTemplate, deleteNotice.name)",
+        "fmt(inspectStrings.alreadyGoneNoticeTemplate, deleteNotice.name)",
+        "fmt(inspectStrings.deleteCardTitleTemplate, deletePending.name)",
+        "fmtN(inspectStrings.deleteCardMetaTemplate",
+        "fmt(inspectStrings.deleteCardBodyTemplate, deletePending.dataset_id)",
+        "inspectStrings.noTarget",
+        "inspectStrings.inferredTask",
+        "inspectStrings.deleteCardCancel",
+        "inspectStrings.deleteCardBusy",
+        "inspectStrings.deleteCardConfirm",
+        "fmt2(\n                inspectStrings.trashTitleTemplate,",
+        "inspectStrings.trashCountNoun",
+        "inspectStrings.trashDescription",
+        "inspectStrings.trashEmpty",
+        "inspectStrings.restoreModeButton",
+        "inspectStrings.purgeModeButton",
+        "inspectStrings.trashCaptionSrOnly",
+        "inspectStrings.trashBulkHeaderSrOnly",
+        "inspectStrings.trashHeaderDeleted",
+        "fmt(inspectStrings.trashRowSelectTemplate, entry.name)",
+        "fmtN(inspectStrings.selectedMetaTemplate",
+        "fmt(inspectStrings.droppedBadgeTemplate",
+        "fmt(inspectStrings.categoricalBadgeTemplate",
+        "inspectStrings.rowsPerPageLabel",
+        'rowKind="dataset"',
+        'rowKind="trashedDataset"',
+    ):
+        assert pin in src, f"the dictionary lookup left the page: {pin}"
+    # the machine payload state — the notices compose at render time
+    # from the machine name + the 404-ness, never a composed-string
+    # state (the r488 lesson)
+    assert "alreadyGone: true" in src, "the 404 lane lost its honest payload"
+    assert "alreadyGone: false" in src, "the success lane lost its payload"
+    assert "setDeleteNotice(`" not in src, "the notice state composes English"
+    # the counted-noun morphology rides the shared helper
+    assert "countedNoun(locale, inspectStrings.trashCountNoun, trash.length)" in src
+
+    # the shared bar rides the bulkBar branch with the rowKind prop
+    assert "useTranslation" in bar, "the bar left the binding"
+    assert "t.bulkBar" in bar
+    assert "countedNoun" in bar
+    assert "readonly rowKind: BulkRowKind" in bar
+    assert "rowLabel" not in bar, "the bar kept the raw-string noun prop"
+    assert "Delete ${count}" not in bar, "the delete label re-froze"
+    assert "is running\u2026" not in bar, "the busy line re-froze"
+    assert "Bulk {results.action}" not in bar, "the results title re-froze"
+    assert 'aria-label="Dismiss' not in bar, "the dismiss aria re-froze"
+    assert "SECOND confirmation" not in bar, "the purge body re-froze"
+    assert "cannot be undone" not in bar, "the purge ack re-froze"
+    assert "to the trash?" not in bar, "the confirm question re-froze"
+    for pin in (
+        "strings.noneSelectedTemplate",
+        "strings.selectedCountTemplate",
+        "strings.selectAllAriaTemplate",
+        "strings.selectAllButtonTemplate",
+        "strings.clearButton",
+        "strings.deleteLabelTemplate",
+        "strings.restoreLabelTemplate",
+        "strings.purgeLabelTemplate",
+        "strings.busyTemplate",
+        "strings.deleteConfirmTemplate",
+        "strings.moveToTrashButton",
+        "strings.cancelButton",
+        "strings.purgeConfirmTitleTemplate",
+        "strings.purgeConfirmBodyTemplate",
+        "strings.purgeAck",
+        "strings.purgeConfirmButton",
+        "strings.resultsTitleTemplate",
+        "strings.dismissButton",
+        "strings.dismissAria",
+        "strings.duplicatesTemplate",
+        "strings.deleteDialogAria",
+        "strings.purgeDialogAria",
+        "strings.nouns[rowKind]",
+    ):
+        assert pin in bar, f"the dictionary lookup left the bar: {pin}"
+
+    # the runs lineage passes the row KIND (its own page-body literals
+    # stay frozen until the runs lane lands)
+    assert 'rowKind="analysisResult"' in lineage
+    assert 'rowKind="trashedAnalysisResult"' in lineage
+    assert "rowLabel" not in lineage, "the lineage kept the raw-string prop"
+
+
+def test_the_datasets_inspect_branches_are_bilingual() -> None:
+    """Both dictionaries carry the ``datasetsInspect`` and ``bulkBar``
+    branches with the identical flat key inventories (the bar's
+    ``nouns`` sub-branch included); the English values are the
+    pre-flight literals verbatim (the frozen anchors); the Persian is
+    a real translation with the machine tokens (the ``dataset_id``
+    token, the 404 token) kept Latin inside the Persian prose."""
+    import json
+    import re
+
+    def branch_with_nouns(path: Path, name: str) -> tuple[dict[str, str], dict[str, str]]:
+        source = _read(path)
+        m = re.search(r"\n  " + name + r": \{\n(.*?)\n  \},\n", source, re.DOTALL)
+        assert m, f"no top-level {name} branch in {path.name}"
+        out: dict[str, str] = {}
+        nouns: dict[str, str] = {}
+        for line in m.group(1).splitlines():
+            flat = re.match(r'\s{4}([a-zA-Z]+): ("(?:[^"\\]|\\.)*"),$', line)
+            if flat:
+                out[flat.group(1)] = json.loads(flat.group(2))
+            nested = re.search(r"\n    nouns: \{\n(.*?)\n    \},", m.group(1), re.DOTALL)
+            if nested:
+                for nline in nested.group(1).splitlines():
+                    nentry = re.match(r'\s{6}([a-zA-Z]+): ("(?:[^"\\]|\\.)*"),$', nline)
+                    if nentry:
+                        nouns[nentry.group(1)] = json.loads(nentry.group(2))
+        return out, nouns
+
+    en_inspect, _ = branch_with_nouns(I18N / "en.ts", "datasetsInspect")
+    fa_inspect, _ = branch_with_nouns(I18N / "fa.ts", "datasetsInspect")
+    en_bar, en_nouns = branch_with_nouns(I18N / "en.ts", "bulkBar")
+    fa_bar, fa_nouns = branch_with_nouns(I18N / "fa.ts", "bulkBar")
+
+    assert sorted(en_inspect) == sorted(fa_inspect) and len(en_inspect) >= 30
+    assert sorted(en_bar) == sorted(fa_bar) and len(en_bar) >= 20
+    assert sorted(en_nouns) == sorted(fa_nouns) == sorted(
+        ["dataset", "trashedDataset", "analysisResult", "trashedAnalysisResult"]
+    )
+
+    # the English frozen anchors (the pre-flight literals verbatim)
+    assert en_inspect["bulkHeaderSrOnly"] == "Select for bulk actions"
+    assert en_inspect["headerName"] == "Name"
+    assert en_inspect["headerActions"] == "Actions"
+    assert en_inspect["rowSelectTemplate"] == "Select {0} for bulk actions"
+    assert en_inspect["rowDeleteTemplate"] == "Delete dataset {0}"
+    assert en_inspect["deleteButton"] == "Delete"
+    assert en_inspect["emptyRegistry"] == "No datasets registered yet — import one above."
+    assert en_inspect["deletedNoticeTemplate"] == 'Deleted "{0}" from the registry.'
+    assert en_inspect["alreadyGoneNoticeTemplate"] == (
+        '"{0}" was already gone (404) — registry refreshed.'
+    )
+    assert en_inspect["deleteCardTitleTemplate"] == "Delete dataset \u201c{0}\u201d?"
+    assert en_inspect["deleteCardMetaTemplate"] == (
+        "{0} rows × {1} columns · target {2} · task {3} · created {4} · id {5}"
+    )
+    assert "never touches another record" in en_inspect["deleteCardBodyTemplate"]
+    assert en_inspect["noTarget"] == "none"
+    assert en_inspect["inferredTask"] == "inferred"
+    assert en_inspect["deleteCardCancel"] == "Cancel"
+    assert en_inspect["deleteCardBusy"] == "Deleting\u2026"
+    assert en_inspect["deleteCardConfirm"] == "Delete dataset"
+    assert en_inspect["trashTitleTemplate"] == "Trash — {0} {1}"
+    assert en_inspect["trashCountNoun"] == "dataset"
+    assert en_inspect["trashEmpty"].startswith("the trash is empty")
+    assert en_inspect["restoreModeButton"] == "Restore mode"
+    assert en_inspect["purgeModeButton"] == "Permanently-delete mode"
+    assert en_inspect["trashCaptionSrOnly"] == "The trashed datasets (restorable)"
+    assert en_inspect["trashHeaderDeleted"] == "Deleted"
+    assert en_inspect["trashRowSelectTemplate"] == "Select trashed dataset {0}"
+    assert en_inspect["selectedMetaTemplate"] == (
+        "{0} rows × {1} columns · {2} numeric features · target {3} · task {4}"
+    )
+    assert en_inspect["droppedBadgeTemplate"] == "{0} dropped by the loader"
+    assert en_inspect["categoricalBadgeTemplate"] == "{0} categorical"
+    assert en_inspect["rowsPerPageLabel"] == "rows"
+
+    assert en_bar["noneSelectedTemplate"] == "No {0} selected"
+    assert en_bar["selectedCountTemplate"] == "{0} of {1} {2} selected"
+    assert en_bar["selectAllButtonTemplate"] == "Select all ({0})"
+    assert en_bar["selectAllAriaTemplate"] == "Select all {0} filtered {1}"
+    assert en_bar["clearButton"] == "Clear"
+    assert en_bar["deleteLabelTemplate"] == "Delete {0} {1} (to trash)"
+    assert en_bar["restoreLabelTemplate"] == "Restore {0} {1}"
+    assert en_bar["purgeLabelTemplate"] == "Permanently delete {0} {1}"
+    assert en_bar["busyTemplate"] == "the bulk {0} is running\u2026"
+    assert en_bar["deleteConfirmTemplate"].startswith("Move {0} {1} to the trash?")
+    assert "restorable, and nothing else is touched" in en_bar["deleteConfirmTemplate"]
+    assert en_bar["moveToTrashButton"] == "Move to trash"
+    assert en_bar["cancelButton"] == "Cancel"
+    assert en_bar["purgeConfirmTitleTemplate"] == "Permanently delete {0} {1}?"
+    assert en_bar["purgeConfirmBodyTemplate"].startswith(
+        "This is the SECOND confirmation:"
+    )
+    assert en_bar["purgeAck"].startswith("I understand this cannot be undone")
+    assert en_bar["purgeConfirmButton"] == "Permanently delete"
+    assert en_bar["resultsTitleTemplate"] == "Bulk {0} — the per-ID outcomes"
+    assert en_bar["dismissButton"] == "Dismiss"
+    assert en_bar["dismissAria"] == "Dismiss the results summary"
+    assert en_bar["duplicatesTemplate"] == " · duplicates collapsed: {0}"
+    assert en_bar["deleteDialogAria"] == "Confirm the bulk delete"
+    assert en_bar["purgeDialogAria"] == "Confirm the permanent purge"
+    assert en_nouns == {
+        "dataset": "dataset",
+        "trashedDataset": "trashed dataset",
+        "analysisResult": "analysis result",
+        "trashedAnalysisResult": "trashed analysis result",
+    }
+
+    # the machine tokens stay Latin inside the Persian prose
+    assert "dataset_id" in fa_inspect["deleteCardBodyTemplate"]
+    assert "404" in fa_inspect["alreadyGoneNoticeTemplate"]
+    # the Persian branches are real Persian
+    for key, value in fa_inspect.items():
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+    for key, value in fa_bar.items():
+        if key == "duplicatesTemplate":
+            # the leading machine separator rides the template
+            assert "\u00b7" in value
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+    for key, value in fa_nouns.items():
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+
+def test_the_datasets_inspect_templates_survive_both_locales() -> None:
+    """Every ``*Template`` key in both flight-14 branches carries its
+    {i} placeholder set in BOTH locales — a dropped slot is a red test
+    (the machine counts, names, ids and timestamps would never
+    render)."""
+    import re
+
+    def slots(value: str) -> set[str]:
+        return set(re.findall(r"\{\d+\}", value))
+
+    for name in ("datasetsInspect", "bulkBar"):
+        en_branch = _ts_branch(I18N / "en.ts", name)
+        fa_branch = _ts_branch(I18N / "fa.ts", name)
+        for key in en_branch:
+            if not key.endswith("Template"):
+                continue
+            assert slots(en_branch[key]), (name, key)
+            assert slots(fa_branch[key]) == slots(en_branch[key]), (name, key)

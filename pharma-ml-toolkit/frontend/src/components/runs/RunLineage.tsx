@@ -638,7 +638,7 @@ export function RunLineage({ className }: RunLineageProps) {
         {/* part25 Phase 9 — the analysis-result bulk lifecycle bar */}
         <div className="mb-3">
           <BulkActionBar
-            rowLabel="analysis result"
+            rowKind="analysisResult"
             filteredCount={runs === null ? 0 : runs.length}
             selectedIds={bulkSelected}
             onSelectAll={() =>
@@ -902,7 +902,7 @@ export function RunLineage({ className }: RunLineageProps) {
             </div>
             <div className="mt-3">
               <BulkActionBar
-                rowLabel="trashed analysis result"
+                rowKind="trashedAnalysisResult"
                 filteredCount={trash.length}
                 selectedIds={trashSelected}
                 onSelectAll={() =>

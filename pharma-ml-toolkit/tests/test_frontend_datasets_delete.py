@@ -95,19 +95,30 @@ def test_the_row_action_arms_the_gate_and_never_selects() -> None:
     assert "setDeletePending(entry);" in page
     # the propagation guard — the trash never selects the row
     assert "event.stopPropagation();" in page
-    assert 'aria-label={`Delete dataset ${entry.name}`}' in page
+    # (flight-14 truing) the row action label rides the dictionary
+    # template — the frozen anchor lives in the ``datasetsInspect``
+    # branch, pinned by the i18n guards
+    assert 'aria-label={fmt(inspectStrings.rowDeleteTemplate, entry.name)}' in page
 
 
 def test_the_confirmation_renders_name_and_metadata() -> None:
     page = _read(PAGE)
-    # the confirmation title carries the dataset's NAME
-    assert "Delete dataset “{deletePending.name}”?" in page
-    # the metadata line: rows, columns, target, task, created, id
-    assert "{deletePending.shape[0]} rows × {deletePending.shape[1]} columns" in page
-    assert "{deletePending.created_at}" in page
-    assert "id {deletePending.dataset_id}" in page
-    # the scope note — never touches another record
-    assert "never touches another record" in page
+    # the confirmation title carries the dataset's NAME through the
+    # dictionary template (the flight-14 truing — the English bytes
+    # are pinned in the i18n guards' frozen anchors)
+    assert "fmt(inspectStrings.deleteCardTitleTemplate, deletePending.name)" in page
+    # the metadata line: rows, columns, target, task, created, id —
+    # the six machine slots ride the six-slot template
+    assert "fmtN(inspectStrings.deleteCardMetaTemplate" in page
+    assert "String(deletePending.shape[0])" in page
+    assert "String(deletePending.shape[1])" in page
+    assert "deletePending.created_at" in page
+    assert "deletePending.dataset_id" in page
+    # the scope note — never touches another record (the lookup rides
+    # the ``deleteCardBodyTemplate``; the English bytes live in the
+    # dictionary, pinned by the i18n guards)
+    assert "fmt(inspectStrings.deleteCardBodyTemplate, deletePending.dataset_id)" in page
+    assert "never touches another record" not in page
     # the explicit Cancel + the destructive confirm button
     assert "onClick={cancelDelete}" in page
     assert 'variant="destructive"' in page
@@ -135,7 +146,12 @@ def test_only_the_confirm_button_fires_the_request() -> None:
 def test_the_404_lane_reconciles_the_registry() -> None:
     page = _read(PAGE)
     assert "error.status === 404" in page
-    assert "was already gone (404) — registry refreshed." in page
+    # (flight-14 truing) the notice rides the MACHINE payload state
+    # (alreadyGone: true) and composes at render time from the live
+    # dictionary — the honest 404 lane preserved at the source level
+    assert "alreadyGone: true" in page
+    assert "fmt(inspectStrings.alreadyGoneNoticeTemplate, deleteNotice.name)" in page
+    assert "setDeleteNotice(`" not in page
 
 
 def test_success_and_404_both_refresh_the_registry() -> None:

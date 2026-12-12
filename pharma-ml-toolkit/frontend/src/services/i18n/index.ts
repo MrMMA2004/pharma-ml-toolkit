@@ -152,6 +152,44 @@ export function fmt3(
 }
 
 /**
+ * part27 Phase 6 (flight 14 — the Datasets Inspect/registry lane) —
+ * the N-argument template fill for the count-dense metadata lines
+ * (the deletion gate's rows × columns · target · task · created · id
+ * line, the selected card's profile line):
+ * `fmtN("{0} rows × {1} columns · ...", values)`. Same discipline as
+ * `fmt`/`fmt2`/`fmt3`: the placeholders are positional and the Persian
+ * templates reorder freely around them. Every slot the English
+ * template carries must render in BOTH locales (the flight-14 guards
+ * pin the placeholder parity per template).
+ */
+export function fmtN(
+  template: string,
+  values: readonly string[],
+): string {
+  return values.reduce(
+    (acc, value, index) => acc.replace(`{${index}}`, value),
+    template,
+  );
+}
+
+/**
+ * part27 Phase 6 (flight 14 — the Inspect/registry lane) — the
+ * counted-noun form for the registry's count phrases ("3 datasets",
+ * "1 dataset"). English morphology appends the plural suffix to the
+ * noun slot; the Persian numeral takes the singular noun (no plural
+ * suffix after numbers). The MACHINE count itself never rides here —
+ * it is always a separate template slot — only the noun's morphology
+ * is locale-aware.
+ */
+export function countedNoun(
+  locale: Locale,
+  noun: string,
+  count: number,
+): string {
+  return locale === "en" ? `${noun}${count === 1 ? "" : "s"}` : noun;
+}
+
+/**
  * The translation binding: the live dictionary for the live locale.
  * Components read typed branches (`t.settings.language.title`), so a
  * missing key is a compile error, never a runtime blank.

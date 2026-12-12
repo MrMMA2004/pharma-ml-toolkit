@@ -849,4 +849,87 @@ export const fa: Dictionary = {
     requestFailedPrefix: "درخواست شکست خورد:",
     previewNoteTemplate: "{0} از {1} ردیف نمایش داده شد — پس‌زمینه قابِ معتبر را نگه می‌دارد؛ گردش‌کارها به شناسهٔ مجموعه‌داده ارجاع می‌دهند.",
   },
+  /**
+   * part27 Phase 6 (flight 14 — the Datasets Inspect/registry lane) —
+   * the Persian twin of the page's Inspect-stage branch. The machine
+   * values (dataset names, ids, counts, timestamps, the 404 token,
+   * the dataset_id token) stay Latin inside the Persian prose.
+   */
+  datasetsInspect: {
+    bulkHeaderSrOnly: "گزینش برای کنش‌های گروهی",
+    bulkHeaderChip: "گروهی",
+    headerName: "نام",
+    headerRows: "ردیف‌ها",
+    headerColumns: "ستون‌ها",
+    headerTarget: "هدف",
+    headerTask: "وظیفه",
+    headerCreated: "ایجادشده",
+    headerActions: "کنش‌ها",
+    rowSelectTemplate: "گزینشِ {0} برای کنش‌های گروهی",
+    rowDeleteTemplate: "حذفِ مجموعه‌دادهٔ {0}",
+    deleteButton: "حذف",
+    emptyRegistry: "هنوز هیچ مجموعه‌داده‌ای ثبت نشده — یکی از بالا درون‌ریزی کنید.",
+    deletedNoticeTemplate: "«{0}» از دفترِ ثبت حذف شد.",
+    alreadyGoneNoticeTemplate: "«{0}» از پیش ناپدید شده بود (404) — دفترِ ثبت نوسازی شد.",
+    deleteCardTitleTemplate: "مجموعه‌دادهٔ «{0}» حذف شود؟",
+    deleteCardMetaTemplate: "{0} ردیف × {1} ستون · هدف {2} · وظیفه {3} · ایجادشده در {4} · شناسه {5}",
+    deleteCardBodyTemplate: "این کار رکوردِ نشست و نسخهٔ پایدارِ آن را بیرون می‌گذارد (dataset_id {0}). برون‌بری‌ها و آرتیفکت‌هایی که پیش‌تر از آن تولید شده‌اند در دفترِ آرتیفکت می‌مانند — این کنش هرگز به رکوردِ دیگری دست نمی‌زند. کاریِ در حالِ اجرا که قاب را پیش‌تر گرفته، بی‌اثر می‌ماند.",
+    noTarget: "ندارد",
+    inferredTask: "استنباط‌شده",
+    deleteCardCancel: "لغو",
+    deleteCardBusy: "در حالِ حذف…",
+    deleteCardConfirm: "حذفِ مجموعه‌داده",
+    trashTitleTemplate: "زباله‌دان — {0} {1}",
+    trashCountNoun: "مجموعه‌داده",
+    trashDescription: "مجموعه‌داده‌های حذف‌شدهٔ گروهی این‌جا می‌مانند؛ بازگرداندنی و تا زمانِ بازگردانی از هر محاسبه‌ای پنهان. حذفِ همیشگی (تأییدِ دوم) آن‌ها و بایت‌هایِ منبعِ خودشان را برایِ همیشه برمی‌دارد — مدل‌ها، اجراها و آرتیفکت‌ها با هیچ‌کدام از این دو کنش دست نمی‌خورند.",
+    trashEmpty: "زباله‌دان خالی است — مجموعه‌داده‌های حذف‌شدهٔ گروهی همراه با کنش‌هایِ بازگردانی و حذفِ همیشگی‌شان این‌جا ظاهر می‌شوند.",
+    restoreModeButton: "حالتِ بازگردانی",
+    purgeModeButton: "حالتِ حذفِ همیشگی",
+    trashCaptionSrOnly: "مجموعه‌داده‌های زباله‌دان‌شده (بازگرداندنی)",
+    trashBulkHeaderSrOnly: "گزینش برای کنش‌های زباله‌دان",
+    trashHeaderDeleted: "حذف‌شده",
+    trashRowSelectTemplate: "گزینشِ مجموعه‌دادهٔ زباله‌دان‌شدهٔ {0}",
+    selectedMetaTemplate: "{0} ردیف × {1} ستون · {2} ویژگیِ عددی · هدف {3} · وظیفه {4}",
+    droppedBadgeTemplate: "{0} ستون توسطِ بارگذار کنار گذاشته شد",
+    categoricalBadgeTemplate: "{0} دسته‌ای",
+    rowsPerPageLabel: "ردیف",
+  },
+  /**
+   * part27 Phase 6 (flight 14 — the registry lane's shared bulk
+   * machinery) — the Persian twin of the BulkActionBar branch. The
+   * counts, the action tokens (delete / restore / purge) and the
+   * per-ID outcome tokens stay Latin machine values inside the
+   * Persian prose; the noun slots take the singular form (the fa
+   * numeral rule of ``countedNoun``).
+   */
+  bulkBar: {
+    noneSelectedTemplate: "هیچ {0}‌ای انتخاب نشده است",
+    selectedCountTemplate: "{0} از {1} {2} انتخاب شده است",
+    selectAllButtonTemplate: "گزینشِ همه ({0})",
+    selectAllAriaTemplate: "گزینشِ همهٔ {0} {1}ِ پالایش‌شده",
+    clearButton: "پاک‌کردن",
+    deleteLabelTemplate: "حذفِ {0} {1} (به زباله‌دان)",
+    restoreLabelTemplate: "بازگردانیِ {0} {1}",
+    purgeLabelTemplate: "حذفِ همیشگیِ {0} {1}",
+    busyTemplate: "کنشِ گروهیِ {0} در حالِ اجراست…",
+    deleteConfirmTemplate: "{0} {1} به زباله‌دان منتقل شود؟ هیچ‌چیز برایِ همیشه حذف نمی‌شود — زباله‌دان آن‌ها را بازگرداندنی نگه می‌دارد و هیچ‌چیزِ دیگری دست نمی‌خورد (مدل‌ها، اجراها، آرتیفکت‌ها و پرونده‌هایِ منبع زنده می‌مانند؛ ارجاع‌هایشان پابرجاست).",
+    moveToTrashButton: "انتقال به زباله‌دان",
+    cancelButton: "لغو",
+    purgeConfirmTitleTemplate: "{0} {1} برای همیشه حذف شود؟",
+    purgeConfirmBodyTemplate: "این تأییدِ دوم است: حذفِ همیشگی، {0} زباله‌دان‌شده و بایت‌هایِ منبعِ خودشان را برایِ همیشه برمی‌دارد. مدل‌ها، اجراها و آرتیفکت‌ها هرگز با این کنش حذف نمی‌شوند — فقط خودِ {1} و بارِ خودشان.",
+    purgeAck: "می‌دانم این کار بازگشت‌ناپذیر است (مسیرِ بازگردانی پس از حذفِ همیشگی از میان می‌رود).",
+    purgeConfirmButton: "حذفِ همیشگی",
+    resultsTitleTemplate: "کنشِ گروهیِ {0} — نتایجِ به‌تفکیکِ شناسه",
+    dismissButton: "نادیده‌گرفتن",
+    dismissAria: "نادیده‌گرفتنِ خلاصهٔ نتایج",
+    duplicatesTemplate: " · تکراری‌های فشرده‌شده: {0}",
+    deleteDialogAria: "تأییدِ حذفِ گروهی",
+    purgeDialogAria: "تأییدِ حذفِ همیشگی",
+    nouns: {
+      dataset: "مجموعه‌داده",
+      trashedDataset: "مجموعه‌دادهٔ زباله‌دان‌شده",
+      analysisResult: "نتیجهٔ تحلیل",
+      trashedAnalysisResult: "نتیجهٔ تحلیلِ زباله‌دان‌شده",
+    },
+  },
 };
