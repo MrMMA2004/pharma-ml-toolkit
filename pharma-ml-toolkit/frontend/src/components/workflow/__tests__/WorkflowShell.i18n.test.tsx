@@ -10,15 +10,18 @@ import { getSettingsStore } from "@/services/settings/store";
  * status labels, the accessibility names, the honesty note) renders
  * from the dictionary in BOTH locales, while the registry-owned
  * title/purpose/stage labels keep their page-provided literals in
- * every locale (their localization is the definitions-registry
- * flight, not this one). The English path is byte-identical to the
- * pre-lane literals — the existing WorkflowShell contract suite
- * pins it; this suite pins the Persian path and the runtime switch.
+ * every locale (their localization is a later flight). The stage
+ * labels became flight 4's own dimension — resolved through the
+ * dictionary for KNOWN ids — and this suite's synthetic stages
+ * deliberately ride the fallback path (non-colliding ids). The
+ * English path is byte-identical to the pre-lane literals — the
+ * existing WorkflowShell contract suite pins it; this suite pins
+ * the Persian path and the runtime switch.
  */
 
 const STAGES: readonly WorkflowStageDef[] = [
-  { id: "import", label: "Import Data", description: "the pasted series" },
-  { id: "fit", label: "Fit/Simulate", description: "the configured execution" },
+  { id: "lane-a", label: "Import Data", description: "the pasted series" },
+  { id: "lane-b", label: "Fit/Simulate", description: "the configured execution" },
 ];
 
 function renderShell() {
@@ -28,7 +31,7 @@ function renderShell() {
       title="PK/PD"
       purpose="the pharmacometrics sequential workflow"
       stages={STAGES}
-      stageStatus={{ import: "todo", fit: "in-progress" }}
+      stageStatus={{ "lane-a": "todo", "lane-b": "in-progress" }}
       activeStage="overview"
       onStageChange={() => undefined}
     >

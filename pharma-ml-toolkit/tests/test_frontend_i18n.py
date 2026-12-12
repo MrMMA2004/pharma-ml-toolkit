@@ -492,3 +492,147 @@ def test_the_startup_branch_is_bilingual() -> None:
     assert 'headlineDefault: "The backend did not start"' in en
     assert 'startingTitle: "راه‌اندازیِ پس‌زمینهٔ علمیِ محلی"' in fa
     assert 'headlineDefault: "پس‌زمینه شروع نشد"' in fa
+
+
+# ---------------------------------------------------------------------------
+# part27 Phase 6 flight 4 — the page-registry stage vocabulary: the
+# ten pages' own STAGES registries ride the live locale. The shell
+# resolves the dictionary by the STABLE ids with the registry's own
+# entry as the fallback; the English dictionary values are byte-identical
+# to the registries (the r480 extractor generated them mechanically —
+# this guard re-proves it source-level); the Persian branch is a real
+# translation under the flight-1 rules.
+STAGE_STRING = r'"(?:[^"\\]|\\.)*"'
+PAGE_STAGES: tuple[tuple[str, str], ...] = (
+    ("introduction", "introduction/IntroductionPage.tsx"),
+    ("datasets", "datasets/DatasetsPage.tsx"),
+    ("machine-learning", "ml/MLPage.tsx"),
+    ("deep-learning", "dl/DLPage.tsx"),
+    ("generative-ai", "generative/GenerativePage.tsx"),
+    ("molecular-docking", "docking/DockingPage.tsx"),
+    ("pkpd", "pkpd/PKPDPage.tsx"),
+    ("molecular-dynamics", "md/MDPage.tsx"),
+    ("bacteriology-amr", "bacteriology/BacteriologyPage.tsx"),
+    ("visualization", "visualization/VisualizationPage.tsx"),
+)
+
+
+def _page_stages(rel: str) -> list[tuple[str, str, str]]:
+    """Extract (id, label, description) from one page's STAGES array."""
+    import json
+    import re
+
+    src = _read(SRC / "features" / rel)
+    m = re.search(
+        r"const [A-Z_]+_STAGES: readonly WorkflowStageDef\[\] = \[(.*?)^\];",
+        src,
+        re.DOTALL | re.MULTILINE,
+    )
+    assert m, f"no STAGES registry found in {rel}"
+    out: list[tuple[str, str, str]] = []
+    for block in re.finditer(r"\{([^{}]*)\}", m.group(1)):
+        inner = block.group(1)
+        if not re.search(r"\bid:\s*" + STAGE_STRING, inner):
+            continue
+        sid = json.loads(re.search(r"\bid:\s*(" + STAGE_STRING + ")", inner).group(1))
+        label = json.loads(re.search(r"\blabel:\s*(" + STAGE_STRING + ")", inner).group(1))
+        d_at = inner.index("description:")
+        parts = re.findall(STAGE_STRING, inner[d_at:])
+        description = "".join(json.loads(p) for p in parts)
+        out.append((sid, label, description))
+    return out
+
+
+def _dictionary_stage_branch(path: Path) -> dict[str, dict[str, dict[str, str]]]:
+    """Parse the stageVocabulary branch out of a dictionary source."""
+    import json
+    import re
+
+    src = _read(path)
+    m = re.search(r"stageVocabulary: \{\n(.*?)\n  \},\n", src, re.DOTALL)
+    assert m, f"no stageVocabulary branch in {path.name}"
+    branch: dict[str, dict[str, dict[str, str]]] = {}
+    current: str | None = None
+    for line in m.group(1).splitlines():
+        ws = re.match(r"\s{4}([a-z-]+|\S+):\s*\{", line)
+        if ws:
+            current = json.loads(ws.group(1)) if ws.group(1).startswith('"') else ws.group(1)
+            branch[current] = {}
+            continue
+        entry = re.match(
+            r'\s{6}"([^"]+)": \{ label: (".*?"), description: (".*?") \},$', line
+        )
+        if entry and current is not None:
+            branch[current][entry.group(1)] = {
+                "label": json.loads(entry.group(2)),
+                "description": json.loads(entry.group(3)),
+            }
+    return branch
+
+
+def test_the_shell_resolves_the_stage_vocabulary_dictionary() -> None:
+    """The shell renders every stage through the dictionary lookup:
+    the import carries ``stageVocabularyFor``, the resolver falls back
+    to the registry's own entry, and the four render sites (the
+    section menu, the rail, the overview cards, the active heading)
+    consume the resolved strings — a re-frozen ``stage.label`` render
+    is a red test."""
+    shell = _read(COMPONENTS / "workflow" / "WorkflowShell.tsx")
+    assert "stageVocabularyFor" in shell, "the shell lost the stage lookup import"
+    assert "stageVocabularyFor(locale, workflowId, stage.id)" in shell
+    assert "?? stage" in shell, "the registry fallback left the resolver"
+    for site in ("stageStrings.label", "stageStrings.description"):
+        assert site in shell, f"the shell lost a {site} render site"
+    assert "resolveStage" in shell
+    assert "{stage.label}" not in shell, "a stage label re-froze off the dictionary"
+    assert "{stage.description}" not in shell, "a stage description re-froze off the dictionary"
+    index = _read(I18N / "index.ts")
+    assert "export function stageVocabularyFor(" in index
+    assert "?? null" in index, "the defensive null contract left the accessor"
+
+
+def test_the_stage_vocabulary_branch_is_bilingual() -> None:
+    """Both dictionaries carry the stageVocabulary branch over the ten
+    workspace keys with the same per-workspace stage-id inventory; the
+    Persian branch carries real Persian (not copies of English)."""
+    en = _read(I18N / "en.ts")
+    fa = _read(I18N / "fa.ts")
+    assert "stageVocabulary: {" in en and "stageVocabulary: {" in fa
+    en_branch = _dictionary_stage_branch(I18N / "en.ts")
+    fa_branch = _dictionary_stage_branch(I18N / "fa.ts")
+    assert set(en_branch) == set(fa_branch) == {ws for ws, _ in PAGE_STAGES}
+    total = 0
+    for ws, entries in en_branch.items():
+        assert set(entries) == set(fa_branch[ws]), f"{ws} stage ids drifted between locales"
+        total += len(entries)
+        for sid, entry in entries.items():
+            persian = fa_branch[ws][sid]
+            assert any("\u0600" <= ch <= "\u06FF" for ch in persian["label"]), (ws, sid)
+            assert any("\u0600" <= ch <= "\u06FF" for ch in persian["description"]), (ws, sid)
+            assert persian["description"] != entry["description"], (ws, sid)
+    assert total >= 100, f"the stage coverage is not whole ({total} entries)"
+    # the mixed-script rule: canonical Latin tokens stay Latin in the
+    # Persian stage surface
+    assert "GNN" in fa_branch["deep-learning"]["graph-neural-network"]["label"]
+    assert "SELFIES" in fa_branch["generative-ai"]["selfies-robustness"]["label"]
+    assert "AST/MIC" in fa_branch["bacteriology-amr"]["ast"]["description"]
+
+
+def test_the_stage_vocabulary_matches_the_page_registries() -> None:
+    """The parity twin: every stage of every page's STAGES registry
+    carries a dictionary entry with the BYTE-IDENTICAL English label
+    and description, over exactly the same id set — the dictionary can
+    never drift from the registries the pages render."""
+    en_branch = _dictionary_stage_branch(I18N / "en.ts")
+    for ws, rel in PAGE_STAGES:
+        stages = _page_stages(rel)
+        assert stages, f"no stages extracted from {rel}"
+        assert set(en_branch.get(ws, {})) == {s[0] for s in stages}, (
+            f"{ws}: the dictionary id set drifted from the page registry"
+        )
+        for sid, label, description in stages:
+            entry = en_branch[ws][sid]
+            assert entry["label"] == label, f"{ws}.{sid}: label drifted"
+            assert entry["description"] == description, f"{ws}.{sid}: description drifted"
+    total = sum(len(v) for v in en_branch.values())
+    assert total == sum(len(_page_stages(rel)) for _, rel in PAGE_STAGES)

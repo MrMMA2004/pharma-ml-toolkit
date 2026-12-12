@@ -45,6 +45,35 @@ export function workspaceStrings(
   return DICTIONARIES[locale].workspaces[id];
 }
 
+/**
+ * part27 Phase 6 (flight 4 — the page-registry stage vocabulary) —
+ * the live locale's rendering for one stage of one workflow, keyed by
+ * the STABLE ids (never the display strings). The dictionary branch's
+ * English values are byte-identical to the pages' own STAGES
+ * registries (the parity suite re-proves it), so the English path
+ * renders exactly the registry literal — and this lookup is the ONE
+ * boundary where dynamic ids cross into the typed dictionary: the
+ * cast is documented here, everything around it stays typed.
+ *
+ * The lookup is deliberately defensive (the r459
+ * registry-introduction rule): a synthetic workflow id or an unknown
+ * stage id — an isolated unit context, a future stage before its
+ * dictionary entry — returns null and the caller renders the
+ * REGISTRY's own label/description, never a blank and never a
+ * re-frozen literal.
+ */
+export function stageVocabularyFor(
+  locale: Locale,
+  workflowId: string,
+  stageId: string,
+): { label: string; description: string } | null {
+  const branch = (DICTIONARIES[locale].stageVocabulary as Readonly<
+    Record<string, Readonly<Record<string, { label: string; description: string } | undefined>> | undefined>
+  >)[workflowId];
+  const hit = branch?.[stageId];
+  return hit ?? null;
+}
+
 /** One-argument template fill: `fmt(" (memory: {0})", value)`. */
 export function fmt(template: string, value: string): string {
   return template.replace("{0}", value);

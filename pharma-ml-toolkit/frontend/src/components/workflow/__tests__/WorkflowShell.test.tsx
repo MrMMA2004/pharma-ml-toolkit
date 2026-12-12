@@ -13,7 +13,12 @@ import {
 /**
  * part26 §4 R02 — the shared workflow shell as a component-level
  * contract (the framework bacteriology inspired, generic and
- * domain-free by design):
+ * domain-free by design — the synthetic stage ids below are
+ * deliberately NON-colliding with the real registry ids: part27
+ * flight 4 resolves known (workflowId, stageId) pairs through the
+ * dictionaries, so a mechanics suite that borrowed real pkpd ids
+ * would silently test the dictionary path instead of the fallback
+ * registry rendering this suite exists to pin):
  *
  *   the chrome      — title + purpose + the optional boundary notice
  *                     render on every stage;
@@ -35,17 +40,17 @@ import {
 
 const STAGES: readonly WorkflowStageDef[] = [
   {
-    id: "import",
+    id: "first",
     label: "Import Data",
     description: "the pasted series or a registered dataset bridge",
   },
   {
-    id: "inspect",
+    id: "second",
     label: "Inspect",
     description: "the non-compartmental analysis over the series",
   },
   {
-    id: "run",
+    id: "third",
     label: "Fit/Simulate",
     description: "the configured model execution",
   },
@@ -104,7 +109,7 @@ describe("WorkflowShell (part26 R02 — the shared shell contract)", () => {
   });
 
   it("marks only the active stage with aria-current=step", () => {
-    renderShell({ activeStage: "inspect" });
+    renderShell({ activeStage: "second" });
     const active = screen.getByRole("button", { name: "2 · Inspect" });
     expect(active).toHaveAttribute("aria-current", "step");
     expect(
@@ -120,12 +125,12 @@ describe("WorkflowShell (part26 R02 — the shared shell contract)", () => {
     const user = userEvent.setup();
     renderShell({ onStageChange });
     await user.click(screen.getByRole("button", { name: "3 · Fit/Simulate" }));
-    expect(onStageChange).toHaveBeenCalledWith("run");
+    expect(onStageChange).toHaveBeenCalledWith("third");
   });
 
   it("the overview stage lists every stage's label, description, and honest status", () => {
     renderShell({
-      stageStatus: { import: "done", inspect: "in-progress", run: "todo" },
+      stageStatus: { first: "done", second: "in-progress", third: "todo" },
     });
     const overview = screen.getByRole("region", { name: "workflow overview" });
     expect(within(overview).getByText("Import Data")).toBeInTheDocument();
@@ -144,7 +149,7 @@ describe("WorkflowShell (part26 R02 — the shared shell contract)", () => {
     const user = userEvent.setup();
     renderShell({ onStageChange });
     await user.click(screen.getByRole("button", { name: /go to stage 1/i }));
-    expect(onStageChange).toHaveBeenCalledWith("import");
+    expect(onStageChange).toHaveBeenCalledWith("first");
   });
 
   // r459 — the Phase-5 exit-gate catch: the shell's own chrome list
@@ -177,7 +182,7 @@ describe("WorkflowShell (part26 R02 — the shared shell contract)", () => {
   });
 
   it("the introduction renders on the Overview only — never on a stage view", () => {
-    renderShell({ activeStage: "run" });
+    renderShell({ activeStage: "third" });
     expect(
       screen.queryByText(/quantified pharmacology/i),
     ).toBeNull();
@@ -194,7 +199,7 @@ describe("WorkflowShell (part26 R02 — the shared shell contract)", () => {
   });
 
   it("the active non-overview stage renders the registry heading around the caller's children", () => {
-    renderShell({ activeStage: "run" });
+    renderShell({ activeStage: "third" });
     expect(
       screen.getByRole("heading", { level: 2, name: "Fit/Simulate" }),
     ).toBeInTheDocument();
@@ -226,7 +231,7 @@ describe("WorkflowShell (part26 R02 — the shared shell contract)", () => {
 
   it("the overviewExtra slot renders only on the overview stage (r444)", () => {
     renderShell({
-      activeStage: "run",
+      activeStage: "third",
       overviewExtra: <p>the live module-status board marker</p>,
     });
     expect(
@@ -261,7 +266,7 @@ describe("WorkflowShell (part26 R02 — the shared shell contract)", () => {
   });
 
   it("the active stage renders its explanatory subtitle under the heading (r443)", () => {
-    renderShell({ activeStage: "run" });
+    renderShell({ activeStage: "third" });
     expect(
       screen.getByRole("heading", { level: 2, name: "Fit/Simulate" }),
     ).toBeInTheDocument();
@@ -331,7 +336,7 @@ describe("the workflow-title section menu (part27 Phase 5, r443)", () => {
     await user.click(screen.getByRole("button", { name: "PK/PD" }));
     const menu = screen.getByRole("menu", { name: "PK/PD sections" });
     await user.click(within(menu).getByRole("menuitem", { name: "Fit/Simulate" }));
-    expect(onStageChange).toHaveBeenCalledWith("run");
+    expect(onStageChange).toHaveBeenCalledWith("third");
     expect(screen.queryByRole("menu", { name: "PK/PD sections" })).toBeNull();
     expect(screen.getByRole("button", { name: "PK/PD" })).toHaveFocus();
   });

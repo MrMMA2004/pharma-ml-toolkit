@@ -40,7 +40,7 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { WORKFLOW_DEFINITIONS } from "@/features/workflows/definitions";
-import { fmt, useTranslation } from "@/services/i18n";
+import { fmt, stageVocabularyFor, useTranslation } from "@/services/i18n";
 
 /**
  * A stage registry entry — part26 §4's "domain stage registry":
@@ -132,10 +132,23 @@ export function WorkflowShell({
   children,
   overviewExtra,
 }: WorkflowShellProps) {
-  const { t } = useTranslation();
+  const { locale, t } = useTranslation();
   const chrome = t.workflowChrome;
+  // part27 Phase 6 (flight 4 — the page-registry stage vocabulary):
+  // every stage the shell renders — the section menu, the rail, the
+  // overview cards, the active stage's heading — resolves the LIVE
+  // locale's entry from the dictionaries, keyed by the stable ids; a
+  // miss (a synthetic workflow id, an unknown stage) falls back to
+  // the page registry's own label/description, never a blank. The
+  // English dictionary values are byte-identical to the registries
+  // (the parity suite pins it), so the English path is unchanged.
+  const resolveStage = (
+    stage: WorkflowStageDef,
+  ): { label: string; description: string } =>
+    stageVocabularyFor(locale, workflowId, stage.id) ?? stage;
   const activeStageDef =
     stages.find((stage) => stage.id === activeStage) ?? null;
+  const activeStageStrings = activeStageDef === null ? null : resolveStage(activeStageDef);
   const activeIndex =
     activeStageDef === null ? -1 : stages.indexOf(activeStageDef);
 
@@ -259,22 +272,25 @@ export function WorkflowShell({
               >
                 {chrome.overview}
               </button>
-              {stages.map((stage) => (
+              {stages.map((stage) => {
+                const stageStrings = resolveStage(stage);
+                return (
                 <button
                   key={stage.id}
                   type="button"
                   role="menuitem"
                   onClick={() => chooseFromMenu(stage.id)}
-                  title={stage.description}
+                  title={stageStrings.description}
                   className={`block w-full rounded-md px-3 py-1.5 text-start text-sm transition-colors hover:bg-[var(--color-muted)] ${
                     stage.id === activeStage
                       ? "font-semibold text-[var(--color-foreground)]"
                       : "text-[var(--color-muted-foreground)]"
                   }`}
                 >
-                  {stage.label}
+                  {stageStrings.label}
                 </button>
-              ))}
+                );
+              })}
             </div>
           ) : null}
         </div>
@@ -313,11 +329,12 @@ export function WorkflowShell({
         {stages.map((stage, index) => {
           const active = stage.id === activeStage;
           const status = stageStatus?.[stage.id];
+          const stageStrings = resolveStage(stage);
           return (
             <button
               key={stage.id}
               type="button"
-              title={stage.description}
+              title={stageStrings.description}
               onClick={() => onStageChange(stage.id)}
               aria-current={active ? "step" : undefined}
               className={`flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] ${
@@ -326,7 +343,7 @@ export function WorkflowShell({
                   : "border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)]"
               }`}
             >
-              <span className="font-semibold">{index + 1} · {stage.label}</span>
+              <span className="font-semibold">{index + 1} · {stageStrings.label}</span>
               {status ? (
                 <span aria-hidden="true">
                   <StatusBadge status={status} />
@@ -361,6 +378,7 @@ export function WorkflowShell({
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {stages.map((stage, index) => {
               const status = stageStatus?.[stage.id];
+              const stageStrings = resolveStage(stage);
               return (
               <div
                 key={stage.id}
@@ -371,11 +389,11 @@ export function WorkflowShell({
                     {index + 1}
                   </span>
                   <h2 className="text-sm font-semibold text-[var(--color-foreground)]">
-                    {stage.label}
+                    {stageStrings.label}
                   </h2>
                 </div>
                 <p className="mt-2 text-xs leading-relaxed text-[var(--color-muted-foreground)]">
-                  {stage.description}
+                  {stageStrings.description}
                 </p>
                 <div className="mt-3 flex items-center justify-between">
                   {status ? <StatusBadge status={status} /> : <span />}
@@ -416,7 +434,7 @@ export function WorkflowShell({
               {activeIndex + 1}
             </span>
             <h2 className="text-lg font-semibold text-[var(--color-foreground)]">
-              {activeStageDef.label}
+              {activeStageStrings?.label ?? activeStageDef.label}
             </h2>
           </div>
           {/* part27 Phase 5 — the explanatory subtitle: the stage's own
@@ -424,7 +442,7 @@ export function WorkflowShell({
               has to carry the whole scientific task (the Phase-5 rule:
               concise labels, explanatory subtitles where useful). */}
           <p className="mt-1 text-xs leading-relaxed text-[var(--color-muted-foreground)]">
-            {activeStageDef.description}
+            {activeStageStrings?.description ?? activeStageDef.description}
           </p>
           <div className="mt-3">{children}</div>
         </section>
