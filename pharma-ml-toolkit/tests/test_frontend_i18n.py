@@ -2293,3 +2293,151 @@ def test_the_ml_select_dataset_shared_branch_ride_is_pinned() -> None:
         "Object.keys(fa.mlSelectDataset)",
     ):
         assert pin in twin, f"the twin lost the shared-branch pin: {pin}"
+
+
+# ---------------------------------------------------------------------------
+# part27 Phase 6 (flight 16 — the ML page-body's Target & Features lane,
+# the first workspace of the standing two-workspaces directive
+# continuing): the stage's own prose — the empty-state pointer, the three
+# read-only chip templates + their fallback values, the feature-chips
+# title, the FeatureChips component's own chrome, the loader-policy
+# note — rides the ``mlTargetFeatures`` branch.
+
+
+def test_the_ml_target_features_lane_consumes_the_dictionary() -> None:
+    """The ML page renders its Target & Features lane — the empty state,
+    the three chips, the feature-chips section, the loader-policy note —
+    through the live ``mlTargetFeatures`` branch: the page's prose and
+    the chips' templates/fallbacks through the branch, and the chips'
+    VALUE slots (the target/task vocabulary, the n_features count, the
+    feature column names) staying machine — a re-frozen English literal
+    in the page is a red test."""
+    src = _read(ML_PAGE)
+
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.mlTargetFeatures" in src
+    assert "targetStrings" in src
+    # the re-frozen-literal refusals (the pre-flight literals that moved).
+    # NOTE the r489 lesson class, stated: the bare `?? "inferred"`
+    # fallback form also rides the algorithm/evaluate lanes' own cards
+    # (their flights will move them) — the refusal below pins THIS
+    # lane's own fallback pair, not the shared word.
+    assert "Select a dataset above to see its target and feature" not in src, (
+        "the empty-state pointer re-froze"
+    )
+    assert 'selected.target ?? "none (auto-detected)"' not in src, (
+        "the target-chip fallback re-froze"
+    )
+    assert "{selected.n_features} numeric features" not in src, (
+        "the numeric-features chip re-froze"
+    )
+    assert "Feature columns (the training matrix)" not in src, (
+        "the feature-chips title re-froze"
+    )
+    assert "The target and feature columns come from the" not in src, (
+        "the loader-policy note re-froze"
+    )
+    # the lookup render sites (the page's own prose + the chip templates)
+    for pin in (
+        "targetStrings.emptyState",
+        "targetStrings.targetFallback",
+        "targetStrings.taskFallback",
+        "targetStrings.featureChipsTitle",
+        "targetStrings.loaderPolicyNote",
+        "fmtN(targetStrings.targetChipTemplate",
+        "fmtN(targetStrings.taskChipTemplate",
+        "fmtN(targetStrings.numericFeaturesTemplate",
+    ):
+        assert pin in src, f"the lane lookup left the page: {pin}"
+    # the stage gating carries the ride
+    assert 'stage === "target-features"' in src
+    # the machine values stay machine (the target/task slots, the count)
+    assert "selected.target ??" in src
+    assert "selected.task ??" in src
+    assert "selected.n_features" in src
+
+
+def test_the_ml_target_features_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``mlTargetFeatures`` branch with the
+    identical flat key inventory; the English values are the pre-flight
+    literals verbatim (the frozen anchors); the Persian is a real
+    translation with the machine token (JSON) kept Latin inside the
+    Persian prose."""
+    en_branch = _ts_branch(I18N / "en.ts", "mlTargetFeatures")
+    fa_branch = _ts_branch(I18N / "fa.ts", "mlTargetFeatures")
+
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 10
+
+    # the English frozen anchors (the pre-flight literals verbatim —
+    # the normalized entities: the JSX &apos; renders the apostrophe)
+    assert en_branch["emptyState"] == (
+        "Select a dataset above to see its target and feature columns."
+    )
+    assert en_branch["targetChipTemplate"] == "target: {0}"
+    assert en_branch["targetFallback"] == "none (auto-detected)"
+    assert en_branch["taskChipTemplate"] == "task: {0}"
+    assert en_branch["taskFallback"] == "inferred"
+    assert en_branch["numericFeaturesTemplate"] == "{0} numeric features"
+    assert en_branch["featureChipsTitle"] == (
+        "Feature columns (the training matrix)"
+    )
+    assert en_branch["chipsNone"] == "none"
+    assert en_branch["chipsMoreTemplate"] == "+{0} more"
+    assert en_branch["loaderPolicyNote"] == (
+        "The target and feature columns come from the registered "
+        "dataset's own loader policy (target auto-detection, task "
+        "inference, non-numeric column dropping) — this frame does not "
+        "re-derive or override them; the matrix itself never crosses the "
+        "JSON boundary."
+    )
+
+    # the machine tokens stay Latin inside the Persian prose
+    assert "JSON" in fa_branch["loaderPolicyNote"], "JSON"
+
+    # the Persian branch is real Persian (every value carries
+    # Arabic-script characters)
+    for key, value in fa_branch.items():
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+
+def test_the_ml_target_features_featurechips_ride_is_pinned() -> None:
+    """The FeatureChips component's own chrome (the none fallback and
+    the +N-more overflow template) rides the SAME ``mlTargetFeatures``
+    branch directly (the BulkActionBar precedent — the component binds
+    the dictionary itself), and the vitest twin carries the
+    template-slot, overflow, and none-fallback assertions so the ride
+    cannot silently regress to component-local literals."""
+    src = _read(ML_PAGE)
+    twin = _read(
+        FRONTEND / "src" / "features" / "ml" / "__tests__"
+        / "MLTargetFeatures.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on
+    # a missing file)
+
+    # the component binds the dictionary itself and reads the branch
+    assert "chipStrings.chipsNone" in src, (
+        "the FeatureChips none fallback left the branch"
+    )
+    assert "chipStrings.chipsMoreTemplate" in src, (
+        "the FeatureChips overflow template left the branch"
+    )
+    assert 'columns.length - 24' in src, (
+        "the overflow machine count left the component"
+    )
+
+    # the twin pins the assertions both ways
+    for pin in (
+        "en.mlTargetFeatures.loaderPolicyNote",
+        "fa.mlTargetFeatures.emptyState",
+        "Object.keys(fa.mlTargetFeatures)",
+        '"target: y"',
+        '"هدف: y"',
+        '"task: inferred"',
+        '"وظیفه: استنباط‌شده"',
+        '"+6 more"',
+        '"‎+6 بیشتر"',
+        'en.mlTargetFeatures.chipsNone',
+        'fa.mlTargetFeatures.chipsNone',
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"

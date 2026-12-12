@@ -1052,6 +1052,35 @@ export const en = {
     emptyRegistry: "No datasets registered yet — import one in the Datasets workspace.",
     controlPlaneNote: "The registered dataset's own view — the training, prediction and applicability-domain lanes below all reference this dataset_id; the authoritative frame stays server-side (§17.1's control-plane rule).",
   },
+  /**
+   * part27 Phase 6 (flight 16 — the ML page-body's Target & Features
+   * lane, the first workspace of the standing two-workspaces directive
+   * continuing): the stage's own prose rides the live locale through
+   * this branch — the empty-state pointer, the three read-only chip
+   * templates (target / task / the numeric-features count) with their
+   * fallback values, the feature-chips section title, the
+   * FeatureChips component's own chrome (the none fallback, the
+   * +N-more overflow template), and the loader-policy note. The
+   * chips' VALUE slots stay machine — the backend's target/task
+   * vocabulary, the n_features count, the feature column names — so
+   * only the chrome localizes. The English values are byte-identical
+   * to the page's pre-flight literals (the JSX &apos; entity
+   * normalized to the rendered apostrophe — the frozen anchors in the
+   * twin); the Persian is a real translation under the flight-1
+   * rules (the JSON token stays Latin inside the Persian prose).
+   */
+  mlTargetFeatures: {
+    emptyState: "Select a dataset above to see its target and feature columns.",
+    targetChipTemplate: "target: {0}",
+    targetFallback: "none (auto-detected)",
+    taskChipTemplate: "task: {0}",
+    taskFallback: "inferred",
+    numericFeaturesTemplate: "{0} numeric features",
+    featureChipsTitle: "Feature columns (the training matrix)",
+    chipsNone: "none",
+    chipsMoreTemplate: "+{0} more",
+    loaderPolicyNote: "The target and feature columns come from the registered dataset's own loader policy (target auto-detection, task inference, non-numeric column dropping) — this frame does not re-derive or override them; the matrix itself never crosses the JSON boundary.",
+  },
 } as const;
 
 /**

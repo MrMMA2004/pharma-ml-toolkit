@@ -945,4 +945,22 @@ export const fa: Dictionary = {
     emptyRegistry: "هنوز هیچ مجموعه‌داده‌ای ثبت نشده — یکی را در فضای کاریِ مجموعه‌داده‌ها درون‌ریزی کنید.",
     controlPlaneNote: "نمایِ خودِ مجموعه‌دادهٔ ثبت‌شده — خطوطِ آموزش، پیش‌بینی و دامنهٔ کاربردِ زیر همگی به این dataset_id ارجاع می‌دهند؛ قابِ معتبر سمتِ سرور می‌ماند (قاعدهٔ صفحهٔ فرمانِ §17.1).",
   },
+  /** part27 Phase 6 (flight 16 — the ML Target & Features lane): the
+   * Persian twin of ``mlTargetFeatures`` (a real translation; the
+   * chips' machine VALUE slots — the target/task vocabulary, the
+   * feature counts, the column names — ride the templates' slots
+   * untouched, and the JSON token stays Latin inside the Persian
+   * prose). */
+  mlTargetFeatures: {
+    emptyState: "برای دیدنِ ستون‌های هدف و ویژگیِ آن، یک مجموعه‌داده را از بالا برگزینید.",
+    targetChipTemplate: "هدف: {0}",
+    targetFallback: "ندارد (خودکار یافت‌شده)",
+    taskChipTemplate: "وظیفه: {0}",
+    taskFallback: "استنباط‌شده",
+    numericFeaturesTemplate: "{0} ویژگیِ عددی",
+    featureChipsTitle: "ستون‌های ویژگی (ماتریسِ آموزش)",
+    chipsNone: "هیچ",
+    chipsMoreTemplate: "‎+{0} بیشتر",
+    loaderPolicyNote: "ستون‌های هدف و ویژگی از سیاستِ بارگذارِ خودِ مجموعه‌دادهٔ ثبت‌شده می‌آیند (بخش‌گیریِ خودکارِ هدف، استنباطِ وظیفه، کنارگذاشتنِ ستون‌های غیرِ عددی) — این قاب آن‌ها را بازسازی یا بازنویس نمی‌کند؛ خودِ ماتریس هرگز از مرزِ JSON عبور نمی‌کند.",
+  },
 };

@@ -1531,6 +1531,15 @@ export function MLPage({
   const { t } = useTranslation();
   const mlStrings = t.mlSelectDataset;
   const registryStrings = t.datasetsInspect;
+  // (part27 Phase 6, flight 16 — the first workspace of the standing
+  // two-workspaces directive continuing) the ML page-body's Target &
+  // Features lane rides the live locale through the
+  // ``mlTargetFeatures`` branch: the empty-state pointer, the three
+  // read-only chip templates + their fallback values, the
+  // feature-chips title, and the loader-policy note. The chips' VALUE
+  // slots (the target/task vocabulary, the n_features count, the
+  // feature column names) stay machine — only the chrome localizes.
+  const targetStrings = t.mlTargetFeatures;
   const [stage, setStage] = useState<MLStageId>("overview");
 
   // part27 Phase 5 (r446) — the global subsection search's
@@ -4661,30 +4670,30 @@ export function MLPage({
           <CardContent>
             {selected === null ? (
               <p className="text-sm text-[var(--color-muted-foreground)]">
-                Select a dataset above to see its target and feature
-                columns.
+                {targetStrings.emptyState}
               </p>
             ) : (
               <div>
                 <div className="flex flex-wrap gap-2">
                   <span className="rounded-md bg-[var(--color-muted)] px-2 py-1 text-[11px] text-[var(--color-muted-foreground)]">
-                    target: {selected.target ?? "none (auto-detected)"}
+                    {fmtN(targetStrings.targetChipTemplate, [
+                      selected.target ?? targetStrings.targetFallback,
+                    ])}
                   </span>
                   <span className="rounded-md bg-[var(--color-muted)] px-2 py-1 text-[11px] text-[var(--color-muted-foreground)]">
-                    task: {selected.task ?? "inferred"}
+                    {fmtN(targetStrings.taskChipTemplate, [
+                      selected.task ?? targetStrings.taskFallback,
+                    ])}
                   </span>
                   <span className="rounded-md bg-[var(--color-muted)] px-2 py-1 text-[11px] text-[var(--color-muted-foreground)]">
-                    {selected.n_features} numeric features
+                    {fmtN(targetStrings.numericFeaturesTemplate, [
+                      String(selected.n_features),
+                    ])}
                   </span>
                 </div>
-                <FeatureChips title="Feature columns (the training matrix)" columns={selected.feature_names} />
+                <FeatureChips title={targetStrings.featureChipsTitle} columns={selected.feature_names} />
                 <p className="mt-3 text-xs text-[var(--color-muted-foreground)]">
-                  The target and feature columns come from the
-                  registered dataset&apos;s own loader policy
-                  (target auto-detection, task inference, non-numeric
-                  column dropping) — this frame does not re-derive or
-                  override them; the matrix itself never crosses the
-                  JSON boundary.
+                  {targetStrings.loaderPolicyNote}
                 </p>
               </div>
             )}
@@ -10089,7 +10098,12 @@ export function MLPage({
   );
 }
 
-/** Feature chips — the training matrix's own column list. */
+/** part27 Phase 6 (flight 16): the FeatureChips chrome rides the live
+ * locale through the ``mlTargetFeatures`` branch (the BulkActionBar
+ * precedent — the component itself binds the dictionary): the none
+ * fallback and the +N-more overflow template localize; the column
+ * names themselves stay machine verbatim, and the count rides the
+ * title line's own slot. The caller passes the localized title. */
 function FeatureChips({
   title,
   columns,
@@ -10097,6 +10111,8 @@ function FeatureChips({
   title: string;
   columns: readonly string[];
 }) {
+  const { t } = useTranslation();
+  const chipStrings = t.mlTargetFeatures;
   return (
     <div className="mt-3">
       <p className="text-xs font-semibold text-[var(--color-foreground)]">
@@ -10104,7 +10120,7 @@ function FeatureChips({
       </p>
       <div className="mt-2 flex flex-wrap gap-1">
         {columns.length === 0 ? (
-          <span className="text-[11px] text-[var(--color-muted-foreground)]">none</span>
+          <span className="text-[11px] text-[var(--color-muted-foreground)]">{chipStrings.chipsNone}</span>
         ) : (
           columns.slice(0, 24).map((name) => (
             <span
@@ -10117,7 +10133,9 @@ function FeatureChips({
         )}
         {columns.length > 24 ? (
           <span className="text-[10px] text-[var(--color-muted-foreground)]">
-            +{columns.length - 24} more
+            {fmtN(chipStrings.chipsMoreTemplate, [
+              String(columns.length - 24),
+            ])}
           </span>
         ) : null}
       </div>
