@@ -60,7 +60,7 @@ catboost==1.2.8
 # and its hard runtime companions are pinned here instead (a
 # --no-deps install pulls none of them):
 numba==0.61.0
-llvmlite==0.44.0
+llvmlite==0.50.0
 slicer==0.0.8
 # (r297: cloudpickle — shap/__init__'s import chain reaches
 # shap._serializable, which imports cloudpickle unconditionally; the
