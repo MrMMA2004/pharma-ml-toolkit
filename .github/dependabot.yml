@@ -1,11 +1,51 @@
-# To get started with Dependabot version updates, you'll need to specify which
-# package ecosystems to update and where the package manifests are located.
-# Please see the documentation for all configuration options:
-# https://docs.github.com/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file
-
+# Dependabot version updates.
+#
+# The previous file declared `package-ecosystem: ""`, which is not a valid
+# value (the option is required). Dependabot therefore produced no version
+# updates at all. Each entry below names a real manifest directory.
+#
+# Package managers in this repository:
+#   - root web console: npm (`package-lock.json` is the install of record)
+#   - Studio frontend:  npm (`pharma-ml-toolkit/frontend/package-lock.json`)
+#   - Python sidecar:   pip (`pharma-ml-toolkit/requirements.txt`)
+#   - Windows installer pins: pip
+#     (`pharma-ml-toolkit/packaging/windows/installer-requirements.txt`)
+#   - Tauri host:       cargo (`pharma-ml-toolkit/src-tauri/Cargo.toml`)
+#   - workflows:        github-actions
 version: 2
 updates:
-  - package-ecosystem: "" # See documentation for possible values
-    directory: "/" # Location of package manifests
+  - package-ecosystem: "npm"
+    directory: "/"
     schedule:
       interval: "weekly"
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: "npm"
+    directory: "/pharma-ml-toolkit/frontend"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: "pip"
+    directory: "/pharma-ml-toolkit"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: "pip"
+    directory: "/pharma-ml-toolkit/packaging/windows"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: "cargo"
+    directory: "/pharma-ml-toolkit/src-tauri"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5

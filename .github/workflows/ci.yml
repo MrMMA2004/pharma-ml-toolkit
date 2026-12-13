@@ -543,25 +543,31 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Set up Bun
-        uses: oven-sh/setup-bun@v2
+      # part28: one package manager per directory. The root web console
+      # now uses npm, the same manager as the Studio frontend, the release
+      # pipeline and Dependabot. `bun.lock` was removed; `package-lock.json`
+      # is the install of record. tsx runs the TSX SSR check under Node.
+      - name: Set up Node
+        uses: actions/setup-node@v4
         with:
-          bun-version: latest
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: package-lock.json
 
       - name: Install dependencies
-        run: bun install --frozen-lockfile
+        run: npm ci
 
       - name: Generate Prisma client
-        run: bunx prisma generate
+        run: npx prisma generate
 
       - name: Lint web console
-        run: bun run lint
+        run: npm run lint
 
       - name: Verify code theme server rendering
-        run: bun run tests/code-block-ssr.tsx
+        run: npx tsx tests/code-block-ssr.tsx
 
       - name: Build web console
-        run: bun run build
+        run: npm run build
 
   docker-smoke:
     name: Docker image builds and runs

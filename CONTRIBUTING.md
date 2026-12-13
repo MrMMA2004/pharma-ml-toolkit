@@ -85,13 +85,14 @@ A browser session with live workflows needs a local backend plus the dev-only Vi
 From the repository root:
 
 ```bash
-bun install
-bunx prisma generate
-bun run lint
-bun run build
+npm ci
+npx prisma generate
+npm run lint
+npm run build
 ```
 
-Use `bun run dev` for local development. Browser-facing code must use relative application URLs rather than assuming a local backend address.
+Use `npm run dev` for local development. `package-lock.json` is the single
+lockfile for this app; the CI `Web console` job installs with `npm ci`. Browser-facing code must use relative application URLs rather than assuming a local backend address.
 
 ## Documentation and examples
 

@@ -596,7 +596,6 @@ worklog R399 entry; every future move batch must do the same:
 | --- | --- | ---: | --- | --- | --- | --- |
 | `pharma-ml-toolkit/frontend/.gitignore` | gitignore | 28 | source | shipped | keep | - |
 | `pharma-ml-toolkit/frontend/README.md` | md | 3,518 | source | shipped | keep | - |
-| `pharma-ml-toolkit/frontend/bun.lock` | lock | 68,170 | source | shipped | keep | - |
 | `pharma-ml-toolkit/frontend/index.html` | html | 2,215 | source | shipped | keep | - |
 | `pharma-ml-toolkit/frontend/package-lock.json` | json | 146,663 | source | shipped | keep | - |
 | `pharma-ml-toolkit/frontend/package.json` | json | 1,656 | source | shipped | keep | - |
@@ -1770,7 +1769,6 @@ worklog R399 entry; every future move batch must do the same:
 | --- | --- | ---: | --- | --- | --- | --- |
 | `.env.example` | example | 50 | config | build | keep | - |
 | `Caddyfile` | - | 493 | config | build | keep | - |
-| `bun.lock` | lock | 328,415 | config | build | keep | - |
 | `components.json` | json | 430 | config | build | keep | - |
 | `db/custom.db` | db | 24,576 | data (sqlite) | runtime (web data) | keep | - |
 | `eslint.config.mjs` | mjs | 2,691 | source | shipped (web) | keep | - |
@@ -3690,21 +3688,13 @@ worklog R399 entry; every future move batch must do the same:
 | `scratch/suite_rz_final_r400.py` | py | 1,226 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 400 FINAL r-z leg (the web-parity recycle class re-ride: the |
 | `scratch/supervisor_daemon.py` | py | 2,157 | tooling/env | dev-only | keep (dev-only, never shipped) | Launch scratch/console-supervisor.sh with the dev_daemon double-fork |
 | `scratch/svg_board1.png` | png | 405,262 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/svg_board1.svg` | svg | 19,899,232 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/svg_board2.png` | png | 212,396 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/svg_board2.svg` | svg | 19,899,235 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/svg_brandrow.png` | png | 63,120 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/svg_brandrow.svg` | svg | 19,899,232 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/svg_header.png` | png | 49,899 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/svg_header.svg` | svg | 19,899,230 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/svg_home.png` | png | 177,688 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/svg_home.svg` | svg | 19,899,232 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/svg_home2.png` | png | 178,435 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/svg_home2.svg` | svg | 19,899,233 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/svg_icons.png` | png | 22,448 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/svg_icons.svg` | svg | 19,899,235 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/svg_map.png` | png | 123,652 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/svg_map.svg` | svg | 19,899,232 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/venv_repair.sh` | sh | 6,771 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/verify_acquisition_parity_114.ts` | ts | 2,766 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/verify_corr_parity_153.ts` | ts | 2,602 | tooling/env | dev-only | keep (dev-only, never shipped) | - |

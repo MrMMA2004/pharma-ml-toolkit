@@ -288,7 +288,11 @@ jobs:
           fi
           export COVERAGE_FILE=/tmp/combined/.coverage
           python -m coverage combine /tmp/combined
-          python -m coverage report --skip-covered --skip-empty
+          # part28: the package-wide report now carries a floor. The
+          # measured total on 2026-12-12 was 71% (76,818 statements).
+          # The floor is a ratchet: raise it when the total rises, never
+          # lower it to make a red run green.
+          python -m coverage report --skip-covered --skip-empty --fail-under=70
           python -m coverage xml -o /tmp/coverage.xml
 
       - name: Keep the combined report

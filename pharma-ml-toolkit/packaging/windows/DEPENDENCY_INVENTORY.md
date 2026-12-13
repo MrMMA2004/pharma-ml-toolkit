@@ -97,32 +97,32 @@ release workflow's step-2 version lockstep gate enforces(`tests/test_windows_pip
 
 | Package/Component | Version | Purpose | Required or Optional | Frontend/Host/Backend | Included in Installer | Verification |
 | --- | --- | --- | --- | --- | --- | --- |
-| @radix-ui/react-tabs | ^1.1.13 | the shadcn/ui Tab head | Required (runtime) | Frontend | YES (bundled into the Vite static dist/) | package.json + bun.lock; tsc/vite build gates
-| @tauri-apps/api | ^2.12.5 | the startup bridge's invoke (backend_endpoint IPC; offline-bundled) | Required (runtime) | Frontend | YES (bundled into the Vite static dist/) | package.json + bun.lock; tsc/vite build gates
-| class-variance-authority | ^0.7.1 | shadcn/ui component variants | Required (runtime) | Frontend | YES (bundled into the Vite static dist/) | package.json + bun.lock; tsc/vite build gates
-| clsx | ^2.1.1 | shadcn/ui class merge | Required (runtime) | Frontend | YES (bundled into the Vite static dist/) | package.json + bun.lock; tsc/vite build gates
-| lucide-react | ^0.548.0 | the icon set | Required (runtime) | Frontend | YES (bundled into the Vite static dist/) | package.json + bun.lock; tsc/vite build gates
-| motion | ^12.23.24 | Motion for React — restrained shell animations (§8.5) | Required (runtime) | Frontend | YES (bundled into the Vite static dist/) | package.json + bun.lock; tsc/vite build gates
-| plotly.js-dist-min | ^3.1.1 | the mandated scientific charting stack (declared + chunked; src adoption is the §3.2 campaign row) | Required (runtime) | Frontend | YES (bundled into the Vite static dist/) | package.json + bun.lock; tsc/vite build gates
-| react | ^19.0.0 | the UI framework (the SPA's components/hooks) | Required (runtime) | Frontend | YES (bundled into the Vite static dist/) | package.json + bun.lock; tsc/vite build gates
-| react-dom | ^19.0.0 | React's DOM renderer | Required (runtime) | Frontend | YES (bundled into the Vite static dist/) | package.json + bun.lock; tsc/vite build gates
-| tailwind-merge | ^3.3.1 | shadcn/ui class merge | Required (runtime) | Frontend | YES (bundled into the Vite static dist/) | package.json + bun.lock; tsc/vite build gates
-| three | ^0.180.0 | the Three.js 3D molecular viewer + trajectory playback (§23) | Required (runtime) | Frontend | YES (bundled into the Vite static dist/) | package.json + bun.lock; tsc/vite build gates
-| @tailwindcss/vite | ^4 | the Tailwind 4 Vite integration (build-time) | Build-time only | Frontend (toolchain) | NO (never ships) | package.json + bun.lock
-| @testing-library/jest-dom | ^8.0.0 | build-time tooling (devDependency) | Build-time only | Frontend (toolchain) | NO (never ships) | package.json + bun.lock
-| @testing-library/react | ^16.3.3 | build-time tooling (devDependency) | Build-time only | Frontend (toolchain) | NO (never ships) | package.json + bun.lock
-| @testing-library/user-event | ^14.6.13 | build-time tooling (devDependency) | Build-time only | Frontend (toolchain) | NO (never ships) | package.json + bun.lock
-| @types/node | ^26.6.6 | type declarations (build-time) | Build-time only | Frontend (toolchain) | NO (never ships) | package.json + bun.lock
-| @types/react | ^19.0.0 | type declarations (build-time) | Build-time only | Frontend (toolchain) | NO (never ships) | package.json + bun.lock
-| @types/react-dom | ^19.0.0 | type declarations (build-time) | Build-time only | Frontend (toolchain) | NO (never ships) | package.json + bun.lock
-| @types/three | ^0.180.0 | type declarations (build-time) | Build-time only | Frontend (toolchain) | NO (never ships) | package.json + bun.lock
-| @vitejs/plugin-react | ^5.1.1 | the React transform (build-time) | Build-time only | Frontend (toolchain) | NO (never ships) | package.json + bun.lock
-| jsdom | ^31.0.1 | build-time tooling (devDependency) | Build-time only | Frontend (toolchain) | NO (never ships) | package.json + bun.lock
-| openapi-typescript | ^7.9.1 | generates src/types/api.d.ts from contracts/openapi.json (codegen-time — §12.2's single DTO source) | Build-time only | Frontend (toolchain) | NO (never ships) | package.json + bun.lock
-| tailwindcss | ^4 | the styling engine (build-time CSS generation) | Build-time only | Frontend (toolchain) | NO (never ships) | package.json + bun.lock
-| typescript | ^5 | strict typechecking (build-time) | Build-time only | Frontend (toolchain) | NO (never ships) | package.json + bun.lock
-| vite | ^7.1.10 | the static-asset build tool (build-time; dist/ ships) | Build-time only | Frontend (toolchain) | NO (never ships) | package.json + bun.lock
-| vitest | ^5.1.1 | build-time tooling (devDependency) | Build-time only | Frontend (toolchain) | NO (never ships) | package.json + bun.lock
+| @radix-ui/react-tabs | ^1.1.13 | the shadcn/ui Tab head | Required (runtime) | Frontend | YES (bundled into the Vite static dist/) | package.json + package-lock.json; tsc/vite build gates
+| @tauri-apps/api | ^2.12.5 | the startup bridge's invoke (backend_endpoint IPC; offline-bundled) | Required (runtime) | Frontend | YES (bundled into the Vite static dist/) | package.json + package-lock.json; tsc/vite build gates
+| class-variance-authority | ^0.7.1 | shadcn/ui component variants | Required (runtime) | Frontend | YES (bundled into the Vite static dist/) | package.json + package-lock.json; tsc/vite build gates
+| clsx | ^2.1.1 | shadcn/ui class merge | Required (runtime) | Frontend | YES (bundled into the Vite static dist/) | package.json + package-lock.json; tsc/vite build gates
+| lucide-react | ^0.548.0 | the icon set | Required (runtime) | Frontend | YES (bundled into the Vite static dist/) | package.json + package-lock.json; tsc/vite build gates
+| motion | ^12.23.24 | Motion for React — restrained shell animations (§8.5) | Required (runtime) | Frontend | YES (bundled into the Vite static dist/) | package.json + package-lock.json; tsc/vite build gates
+| plotly.js-dist-min | ^3.1.1 | the mandated scientific charting stack (declared + chunked; src adoption is the §3.2 campaign row) | Required (runtime) | Frontend | YES (bundled into the Vite static dist/) | package.json + package-lock.json; tsc/vite build gates
+| react | ^19.0.0 | the UI framework (the SPA's components/hooks) | Required (runtime) | Frontend | YES (bundled into the Vite static dist/) | package.json + package-lock.json; tsc/vite build gates
+| react-dom | ^19.0.0 | React's DOM renderer | Required (runtime) | Frontend | YES (bundled into the Vite static dist/) | package.json + package-lock.json; tsc/vite build gates
+| tailwind-merge | ^3.3.1 | shadcn/ui class merge | Required (runtime) | Frontend | YES (bundled into the Vite static dist/) | package.json + package-lock.json; tsc/vite build gates
+| three | ^0.180.0 | the Three.js 3D molecular viewer + trajectory playback (§23) | Required (runtime) | Frontend | YES (bundled into the Vite static dist/) | package.json + package-lock.json; tsc/vite build gates
+| @tailwindcss/vite | ^4 | the Tailwind 4 Vite integration (build-time) | Build-time only | Frontend (toolchain) | NO (never ships) | package.json + package-lock.json
+| @testing-library/jest-dom | ^8.0.0 | build-time tooling (devDependency) | Build-time only | Frontend (toolchain) | NO (never ships) | package.json + package-lock.json
+| @testing-library/react | ^16.3.3 | build-time tooling (devDependency) | Build-time only | Frontend (toolchain) | NO (never ships) | package.json + package-lock.json
+| @testing-library/user-event | ^14.6.13 | build-time tooling (devDependency) | Build-time only | Frontend (toolchain) | NO (never ships) | package.json + package-lock.json
+| @types/node | ^26.6.6 | type declarations (build-time) | Build-time only | Frontend (toolchain) | NO (never ships) | package.json + package-lock.json
+| @types/react | ^19.0.0 | type declarations (build-time) | Build-time only | Frontend (toolchain) | NO (never ships) | package.json + package-lock.json
+| @types/react-dom | ^19.0.0 | type declarations (build-time) | Build-time only | Frontend (toolchain) | NO (never ships) | package.json + package-lock.json
+| @types/three | ^0.180.0 | type declarations (build-time) | Build-time only | Frontend (toolchain) | NO (never ships) | package.json + package-lock.json
+| @vitejs/plugin-react | ^5.1.1 | the React transform (build-time) | Build-time only | Frontend (toolchain) | NO (never ships) | package.json + package-lock.json
+| jsdom | ^31.0.1 | build-time tooling (devDependency) | Build-time only | Frontend (toolchain) | NO (never ships) | package.json + package-lock.json
+| openapi-typescript | ^7.9.1 | generates src/types/api.d.ts from contracts/openapi.json (codegen-time — §12.2's single DTO source) | Build-time only | Frontend (toolchain) | NO (never ships) | package.json + package-lock.json
+| tailwindcss | ^4 | the styling engine (build-time CSS generation) | Build-time only | Frontend (toolchain) | NO (never ships) | package.json + package-lock.json
+| typescript | ^5 | strict typechecking (build-time) | Build-time only | Frontend (toolchain) | NO (never ships) | package.json + package-lock.json
+| vite | ^7.1.10 | the static-asset build tool (build-time; dist/ ships) | Build-time only | Frontend (toolchain) | NO (never ships) | package.json + package-lock.json
+| vitest | ^5.1.1 | build-time tooling (devDependency) | Build-time only | Frontend (toolchain) | NO (never ships) | package.json + package-lock.json
 | description (Rust) | The PharmaML Studio desktop host (Tauri 2): the offline WebView2 shell, the Python backend sidecar supervisor, and nothing else — no scientific logic lives in Rust (part11 §3). | host dependency (Cargo.toml) | Required (runtime) | Host | YES (compiled into pharmaml-studio.exe) | src-tauri/Cargo.toml (cargo build --release on the Windows runner)
 | edition (Rust) | 2021 | host dependency (Cargo.toml) | Required (runtime) | Host | YES (compiled into pharmaml-studio.exe) | src-tauri/Cargo.toml (cargo build --release on the Windows runner)
 | license (Rust) | MIT | host dependency (Cargo.toml) | Required (runtime) | Host | YES (compiled into pharmaml-studio.exe) | src-tauri/Cargo.toml (cargo build --release on the Windows runner)
