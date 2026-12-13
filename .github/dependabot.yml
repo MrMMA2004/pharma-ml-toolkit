@@ -22,6 +22,11 @@ updates:
     groups:
       minor-and-patch:
         update-types: ["minor", "patch"]
+    ignore:
+      # Major bumps (numpy 2, Prisma 7, TypeScript 7, ...) need a planned
+      # migration, not an automatic PR. Review them by hand.
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: "npm"
     directory: "/pharma-ml-toolkit/frontend"
@@ -31,6 +36,11 @@ updates:
     groups:
       minor-and-patch:
         update-types: ["minor", "patch"]
+    ignore:
+      # Major bumps (numpy 2, Prisma 7, TypeScript 7, ...) need a planned
+      # migration, not an automatic PR. Review them by hand.
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: "pip"
     directory: "/pharma-ml-toolkit"
@@ -40,6 +50,11 @@ updates:
     groups:
       minor-and-patch:
         update-types: ["minor", "patch"]
+    ignore:
+      # Major bumps (numpy 2, Prisma 7, TypeScript 7, ...) need a planned
+      # migration, not an automatic PR. Review them by hand.
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: "pip"
     directory: "/pharma-ml-toolkit/packaging/windows"
@@ -49,6 +64,11 @@ updates:
     groups:
       minor-and-patch:
         update-types: ["minor", "patch"]
+    ignore:
+      # Major bumps (numpy 2, Prisma 7, TypeScript 7, ...) need a planned
+      # migration, not an automatic PR. Review them by hand.
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: "cargo"
     directory: "/pharma-ml-toolkit/src-tauri"
@@ -58,6 +78,11 @@ updates:
     groups:
       minor-and-patch:
         update-types: ["minor", "patch"]
+    ignore:
+      # Major bumps (numpy 2, Prisma 7, TypeScript 7, ...) need a planned
+      # migration, not an automatic PR. Review them by hand.
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: "github-actions"
     directory: "/"
@@ -67,3 +92,8 @@ updates:
     groups:
       minor-and-patch:
         update-types: ["minor", "patch"]
+    ignore:
+      # Major bumps (numpy 2, Prisma 7, TypeScript 7, ...) need a planned
+      # migration, not an automatic PR. Review them by hand.
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
