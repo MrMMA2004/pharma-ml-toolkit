@@ -204,7 +204,10 @@ class TestPageAndParserContract:
 
     def test_ml_page_pins_the_leakage_verdict_and_the_group_gate(self):
         src = ML_PAGE.read_text(encoding="utf-8")
-        assert "shared groups across the sides" in src  # the verdict line
+        assert "mlTrainStrings.carveZeroSharedLead" in src  # the honest carve
+        assert "mlTrainStrings.sharedGroupsLeakageTemplate" in src  # the verdict
+        # (r501-530 lanes, the r498 truing class: the verdict templates moved
+        # to the ``mlTrain`` branch -- the lookup pins, intent unchanged)
         # the r497 lane: the gate hint rides the live locale through the
         # mlSplitCV branch (the page renders the lookup; the i18n guard
         # freezes the English anchor verbatim)

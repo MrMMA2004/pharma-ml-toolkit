@@ -157,9 +157,12 @@ def test_the_page_carries_the_molecular_lane() -> None:
     assert "held-out RMSE" in src
     # the molecular models' OWN prediction path over raw SMILES
     assert 'aria-label="the SMILES to predict"' in src
-    assert "rejected:" in src
+    assert "mpnnStrings.rejectedCellTemplate" in src
     # the honest task gate (the route's own refusal mirrored)
-    assert "the lane needs a regression target" in src
+    assert "mpnnStrings.taskGateTemplate" in src
+    # (r501-530 lanes, the r498 truing class: the rejected-cell + task-gate
+    # literals moved to the ``dlMpnn`` branch -- the lookup pins, intent
+    # unchanged)
 
 
 def test_the_vitest_pair_pins_the_acceptance() -> None:

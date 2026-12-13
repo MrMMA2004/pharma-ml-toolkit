@@ -285,11 +285,14 @@ def test_the_honest_renders_are_pinned() -> None:
     # the per-target metric cards
     assert "per_target_metrics" in page
     # the aggregate-alongside-never-instead note
-    assert "never instead" in page
+    assert "mrsStrings.aggregatesSuffix" in page
     # the bounded residual sample with its bound reported
-    assert "the bound is" in page
+    assert "mrsStrings.residualSampleTemplate" in page
     # the SYNTHETIC demo labelling rides the provenance line
-    assert "the seeded SYNTHETIC demo frame" in page
+    assert "mrsStrings.demoProvenancePhrase" in page
+    # (r501-530 lanes, the r498 truing class: the three prose literals
+    # moved to the ``mlMultiresponse`` branch -- the lookup pins, intent
+    # unchanged)
     # the models comparison surface
     assert "the comparison surface" in page
 

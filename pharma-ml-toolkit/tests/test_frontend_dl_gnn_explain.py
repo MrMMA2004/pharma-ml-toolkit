@@ -99,9 +99,11 @@ def test_the_client_carries_the_operation_and_parser() -> None:
 def test_the_page_carries_the_edge_attribution_card() -> None:
     """The card: the controls + the edge table + the sized-edge scatter."""
     src = _page()
-    assert "Edge attribution (GNN explainability)" in src, (
-        "the edge-attribution card's title was removed"
+    assert "gnnStrings.explainHeader" in src, (
+        "the edge-attribution card's title lookup was removed"
     )
+    # (r501-530 lanes, the r498 truing class: the title's literal moved to
+    # the ``dlGnn`` branch -- the lookup pin, intent unchanged)
     assert 'aria-label="the explain method"' in src
     assert 'aria-label="the graphs to explain"' in src
     # the edge table's top rows highlight with the verdict attribute

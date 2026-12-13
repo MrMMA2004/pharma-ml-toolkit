@@ -136,10 +136,14 @@ def test_the_lane_carries_the_six_chips_and_the_pca_card() -> None:
         assert f"aria-label={label}" in src, (
             f"the lane lost its aria-labelled control {label}"
         )
-    assert "Reduce (PCA)" in src, "the pca card lost its run button"
-    assert "PCA (dimensionality reduction)" in src, (
-        "the pca card title was lost"
+    assert "unsupervisedStrings.pcaButton" in src, (
+        "the pca card lost its run button lookup"
     )
+    assert "unsupervisedStrings.pcaTitle" in src, (
+        "the pca card title lookup was lost"
+    )
+    # (r501-530 lanes, the r498 truing class: the pca card's literals moved
+    # to the ``mlUnsupervised`` branch -- the lookup pins, intent unchanged)
 
 
 def test_the_client_carries_the_new_families_and_pca() -> None:

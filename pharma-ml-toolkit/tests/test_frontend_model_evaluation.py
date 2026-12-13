@@ -86,9 +86,12 @@ def test_the_four_paths_stay_consumed() -> None:
     assert "modelEvaluationApi" in page, (
         "the ML page stopped importing modelEvaluationApi"
     )
-    assert "Run the conformal calibration" in page, (
-        "the conformal panel's run button vanished"
+    assert "xaiStrings.conformalButton" in page, (
+        "the conformal panel's run button lookup vanished"
     )
+    # (r501-530 lanes, the r498 truing class: the run button's literal
+    # moved to the ``mlExplainability`` branch -- the lookup pin, intent
+    # unchanged)
 
 
 def test_conformal_regression_wire_mirror() -> None:
@@ -142,9 +145,12 @@ def test_the_page_renders_the_honest_panel() -> None:
     page = re.sub(r"\s+", " ", PAGE.read_text(encoding="utf-8"))
     for marker in (
         # the finite-sample caveat (the exchangeability honesty)
-        "finite-sample guarantee needs exchangeable held-out rows",
+        "xaiStrings.conformalIntroNote",
         # the empirical line renders "never the guarantee" on both lanes
-        "empirical coverage (never the guarantee)",
+        # (r501-530 lanes, the r498 truing class: the empirical templates
+        # moved to the ``mlExplainability`` branch -- the lookup pins)
+        "xaiStrings.empiricalCoverageTemplate",
+        "xaiStrings.clsEmpiricalTemplate",
         # the bounded tables' aria labels (interval / set / coverage)
         'aria-label="conformal interval rows"',
         'aria-label="conformal coverage table"',

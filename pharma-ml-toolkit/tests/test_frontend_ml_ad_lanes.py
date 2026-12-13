@@ -84,12 +84,15 @@ def test_client_carries_the_two_operations_and_parsers() -> None:
 def test_page_carries_both_sub_lane_cards() -> None:
     """Stage 10 renders the two ML-2 sub-lanes beside the analyze lane."""
     src = _page()
-    assert "Distance-only AD (kNN)" in src, (
-        "the distance-only sub-lane title was lost"
+    assert "adStrings.knnHeader" in src, (
+        "the distance-only sub-lane title lookup was lost"
     )
-    assert "Domain-box check" in src, (
-        "the domain-box sub-lane title was lost"
+    assert "adStrings.boxHeader" in src, (
+        "the domain-box sub-lane title lookup was lost"
     )
+    # (r501-530 lanes, the r498 truing class: the sub-lane titles moved to
+    # the ``mlApplicabilityDomain`` branch -- the lookup pins, intent
+    # unchanged)
     for label in (
         '"the x_train matrix"',
         '"the x_test matrix"',
@@ -101,29 +104,35 @@ def test_page_carries_both_sub_lane_cards() -> None:
         assert f'aria-label={label}' in src, (
             f"the ML-2 sub-lane lost its aria-labelled control {label}"
         )
-    assert "Run the distance-only AD" in src, (
-        "the kNN sub-lane lost its run button"
+    assert "adStrings.knnButton" in src, (
+        "the kNN sub-lane lost its run button lookup"
     )
-    assert "Check the domain box" in src, (
-        "the box sub-lane lost its check button"
+    assert "adStrings.boxButton" in src, (
+        "the box sub-lane lost its check button lookup"
     )
-    assert "Assemble rows from dataset" in src, (
-        "the box bridge lost its assemble button"
+    assert "adStrings.boxBridgeButton" in src, (
+        "the box bridge lost its assemble button lookup"
     )
+    # (r501-530 lanes, the r498 truing class: the bridge button's literal
+    # moved to the ``mlApplicabilityDomain`` branch -- the lookup pin,
+    # intent unchanged)
 
 
 def test_the_sub_lanes_render_without_a_trained_model() -> None:
     """The matrix-only clause: the sub-lanes live outside the gate."""
     src = _page()
     # the no-model chip the lane carries (the unsupervised case)
-    assert "no trained model required" in src, (
-        "the distance-only lane lost its no-model chip"
+    assert "adStrings.knnBadge" in src, (
+        "the distance-only lane lost its no-model chip lookup"
     )
     # the gate line the analyze lane rides sits above the sub-lanes --
     # the sub-lane JSX follows the gate's closing, not inside it
-    gate = src.find("Select a trained model in Evaluate or Compare")
-    knn_card = src.find("Distance-only AD (kNN)")
-    analyze_button = src.find("Run the AD analysis")
+    gate = src.find("adStrings.emptyState")
+    knn_card = src.find("adStrings.knnHeader")
+    analyze_button = src.find("adStrings.analyzeButton")
+    # (r501-530 lanes, the r498 truing class: the gate/chip/button prose
+    # moved to the ``mlApplicabilityDomain`` branch -- the ordering rides
+    # the lookup pins, intent unchanged)
     assert gate != -1 and knn_card != -1 and analyze_button != -1
     assert gate < analyze_button < knn_card, (
         "the ML-2 sub-lanes drifted inside the trained-model gate"
@@ -172,7 +181,7 @@ def test_the_matrix_parser_is_row_labeled() -> None:
 def test_the_box_lane_names_the_unchecked_reason() -> None:
     """The unchecked answer renders the route's own reason."""
     src = _page()
-    assert "not checked — " in src, (
+    assert "adStrings.boxNotCheckedTemplate" in src, (
         "the unchecked rendering lane was lost"
     )
     # the parser's own honest fallback rides the client, not the page
