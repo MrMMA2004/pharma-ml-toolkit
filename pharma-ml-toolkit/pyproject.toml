@@ -131,7 +131,7 @@ numba = [
     # startup).  Already in the release SBOM as a shap runtime
     # dependency (numba + llvmlite); this extra covers DIRECT toolkit
     # use.  Build size note: numba + llvmlite add ~80 MB installed.
-    "numba>=0.59,<0.63",
+    "numba>=0.59,<0.69",
 ]
 statsmodels = [
     # item 72: inferential statistics, diagnostics, GLM, time series --
