@@ -22244,3 +22244,7 @@ The counter rides the firing's window (289 -> **291** whole at the r495 close be
 **NOT DONE / HONEST LEDGER** — the locale flights continue (the DL page's remaining thirteen lanes, the ML page's remaining twenty-six lanes — the split/CV configure, the algorithm/hyperparameter/train/evaluate lanes — the Datasets remaining seven stages, then the six other pages' bodies the long tail); Phases 6-17; signing BLOCKED; F-356-02 OPEN; Figma BLOCKED. **The two-workspaces firing CLOSES WHOLE: r494 the DL Validate lane (the first workspace, DL, continuing) / r495 the ML Preprocess lane (the second workspace, ML, continuing) — both authored in ONE session window, the gates flown as the firing's one-window flight, the evidence standing under the firing's name.**
 
 The counter moves 289 -> **291** at this close (the firing's two runs, r494 + r495).
+
+## worklog: the r495 close's push-CI verification
+
+**The r494+r495 firing's close push `549f9420` — Push on main [49043286512] + CI [49043286290] both completed/success at their terminals (the records duty; the two-workspaces firing closed whole in one session window, both rounds' substance riding the single push).**
