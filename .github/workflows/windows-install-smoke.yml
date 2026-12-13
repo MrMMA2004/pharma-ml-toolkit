@@ -91,7 +91,7 @@ jobs:
       # RELEASE_MANIFEST.json embeds the build commit, GITHUB_SHA here
       # is the tag's commit — a moved tag fails the lane loudly.
       - name: "1. Checkout the release tag (the exact built revision)"
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ inputs.tag || github.event.release.tag_name }}
           persist-credentials: false

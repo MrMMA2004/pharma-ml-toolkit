@@ -91,7 +91,7 @@ jobs:
       # the builder's --check drift gate all compare raw bytes and
       # the smudged working tree failed all three on run 44490024011.
       - name: "1. Checkout the exact source revision"
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 

@@ -69,7 +69,7 @@ jobs:
     steps:
       # ---- 1. checkout HEAD (the revision under test) ---------------
       - name: "1. Checkout HEAD"
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
