@@ -185,7 +185,7 @@ jobs:
 
       - name: Archive the baseline reports and the target provenance
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: zap-baseline
           path: |
@@ -341,7 +341,7 @@ jobs:
 
       - name: Archive the stage reports, provenance and the progress manifest
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: zap-stage-${{ matrix.group }}
           path: |
@@ -435,7 +435,7 @@ jobs:
 
       - name: Archive the aggregate verdict
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: zap-aggregate-verdict
           path: ${{ runner.temp }}/zap-aggregate-verdict.txt

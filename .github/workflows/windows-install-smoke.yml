@@ -962,7 +962,7 @@ jobs:
       # never uploaded; a failed lane still ships its evidence
       - name: "14. Upload the evidence bundle"
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: windows-install-smoke-evidence
           path: ${{ env.EVIDENCE_DIR }}

@@ -424,7 +424,7 @@ jobs:
 
       # ---- 23. upload the artifacts ----------------------------
       - name: "23. Upload the release artifacts"
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: pharmaml-studio-windows-${{ github.sha }}
           # workspace-root-relative — RELEASE_DIR is absolute +
