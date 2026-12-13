@@ -71,6 +71,7 @@ import {
 } from "@/components/charts/PlotlyFigure";
 import { LossCurveChart } from "@/components/training/LossCurveChart";
 import type { TrainingMetricsPoint } from "@/services/dl/client";
+import { fmt, fmtN, useTranslation } from "@/services/i18n";
 
 import { WorkflowArtifactsCard } from "@/components/artifacts/WorkflowArtifactsCard";
 /**
@@ -420,6 +421,51 @@ export function GenerativePage({
   stageRequest = null,
   onStageRequestConsumed,
 }: GenerativePageProps) {
+  // part27 Phase 6 (r550 — the thirty-rounds firing continuing) — the
+  // Generate stage lane rides the live locale through the
+  // ``generativeGenerate`` branch: the four method bodies below (the
+  // prior-sample train/sample pair, the RL / MCTS / GA optimize lanes)
+  // localize their chrome — buttons, busy labels, route notes, verdict
+  // titles, knob labels + explanations, empty states, templates —
+  // while every VALUE stays machine (the backend's own route paths,
+  // the engine names, the measured report lines, the request
+  // vocabulary; see the stage region's own comments).
+  const { t } = useTranslation();
+  const generateStrings = t.generativeGenerate;
+  // part27 Phase 6 (r551 — the thirty-rounds firing continuing) — the
+  // Configure Constraints/Objectives stage lane rides the live locale
+  // through the ``generativeConstraints`` branch: the stage's two
+  // method bodies (the prior-sample architecture/registry pair and
+  // the optimize objective/evolution pair) localize their chrome —
+  // card titles + descriptions, the shared representation label, the
+  // two SELFIES hints, the prior-name explanation, the eighteen knob
+  // labels with their schema-anchored explanations, the operator-mode
+  // labels with their option glosses, the registry's empty option, and
+  // the objective-param explanation template — while every VALUE stays
+  // machine (the objective-kind names, the catalog's own description
+  // strings, the param field names, the prior registry's own rows and
+  // measured report, the representation tokens, the operator-mode
+  // values, and the spec echo; see the stage region's own comments).
+  const constraintStrings = t.generativeConstraints;
+  // part27 Phase 6 (r552 — the thirty-rounds firing continuing) — the
+  // Validate stage lane rides the live locale through the
+  // ``generativeValidate`` branch: the stage's own body (the blank-SMILES
+  // accounting note, the validate pair with its busy label and the
+  // descriptor route note, the job relay's result label, the valid/
+  // invalid verdict cards with their count templates and descriptions,
+  // the verdict empty state, the MOSES metrics card with its description,
+  // the reference-corpus label with its three options, the compute pair
+  // with its busy label, the working-set count note, the novelty
+  // not-measured note, the IntDiv truncation note, the property-shifts
+  // title with the four table headers, the reference lead with its
+  // none-supplied note, and the metrics empty state) localize their
+  // chrome — while every VALUE stays machine (the MOSES validity/
+  // uniqueness/novelty/IntDiv1/scaffold-diversity headline labels, the
+  // QED/SA-class property rows, the SMILES tokens, the computed
+  // percentages and counts, the select values, the aria labels, the
+  // descriptor.progress telemetry, and the backend's own route paths;
+  // see the stage region's own comments).
+  const validateStrings = t.generativeValidate;
   const [stage, setStage] = useState<GenStageId>("overview");
 
   // part27 Phase 5 (r448) — the global subsection search's
@@ -2099,18 +2145,17 @@ export function GenerativePage({
           <div className="grid gap-4 lg:grid-cols-2">
             <Card>
               <CardHeader>
-                <CardTitle className="text-base">Prior architecture + training</CardTitle>
+                <CardTitle className="text-base">
+                  {constraintStrings.priorArchCardTitle}
+                </CardTitle>
                 <CardDescription>
-                  The character-level RNN prior learned over the corpus —
-                  its embedding/LSTM capacity and the optimization
-                  knobs. Every bound below is the route&apos;s own
-                  (generative.py `PriorTrainRequest`), mirrored verbatim.
+                  {constraintStrings.priorArchCardDescription}
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="mb-3 flex flex-wrap items-center gap-2">
                   <span className="text-xs font-medium text-[var(--color-foreground)]">
-                    representation
+                    {constraintStrings.representationLabel}
                   </span>
                   {(["smiles", "selfies"] as const).map((mode) => (
                     <button
@@ -2140,10 +2185,7 @@ export function GenerativePage({
                   ))}
                   {representation === "selfies" ? (
                     <span className="text-[11px] text-[var(--color-muted-foreground)]">
-                      GEN-5: the corpus is encoded through the SELFIES codec
-                      before training — the symbol vocabulary makes every
-                      sample a grammatical genome (decoded for the working
-                      set; invalidity collapses toward zero)
+                      {constraintStrings.selfiesPriorHint}
                     </span>
                   ) : null}
                 </div>
@@ -2162,7 +2204,7 @@ export function GenerativePage({
                 <div className="grid gap-3 sm:grid-cols-2">
                   <SuggestedTextValueInput
                     label="name"
-                    explanation="The label the trained prior registers under in the session registry."
+                    explanation={constraintStrings.priorNameExplanation}
                     value={priorName}
                     onChange={setPriorName}
                     suggestions={["smiles-prior", "selfies-prior", "qed-prior"]}
@@ -2170,8 +2212,8 @@ export function GenerativePage({
                     maxLength={64}
                   />
                   <SuggestedValueInput
-                    label="Embedding dim"
-                    explanation="The dimensionality of the token embeddings — the vocabulary's learned representation."
+                    label={constraintStrings.embeddingDimLabel}
+                    explanation={constraintStrings.embeddingDimExplanation}
                     value={embeddingDim}
                     onChange={(value) => {
                       if (value !== null) {
@@ -2186,8 +2228,8 @@ export function GenerativePage({
                     defaultValue={48}
                   />
                   <SuggestedValueInput
-                    label="Hidden dim"
-                    explanation="The LSTM's hidden state width — the model's memory capacity per SMILES position."
+                    label={constraintStrings.hiddenDimLabel}
+                    explanation={constraintStrings.hiddenDimExplanation}
                     value={hiddenDim}
                     onChange={(value) => {
                       if (value !== null) {
@@ -2202,8 +2244,8 @@ export function GenerativePage({
                     defaultValue={96}
                   />
                   <SuggestedValueInput
-                    label="LSTM layers"
-                    explanation="Stacked recurrent layers — depth composes longer-range dependencies at a training cost."
+                    label={constraintStrings.nLayersLabel}
+                    explanation={constraintStrings.nLayersExplanation}
                     value={nLayers}
                     onChange={(value) => {
                       if (value !== null) {
@@ -2217,8 +2259,8 @@ export function GenerativePage({
                     defaultValue={1}
                   />
                   <SuggestedValueInput
-                    label="Epochs"
-                    explanation="Full passes over the corpus — the per-epoch loss curve reports when the prior has learned enough."
+                    label={constraintStrings.epochsLabel}
+                    explanation={constraintStrings.epochsExplanation}
                     value={epochs}
                     onChange={(value) => {
                       if (value !== null) {
@@ -2232,8 +2274,8 @@ export function GenerativePage({
                     defaultValue={8}
                   />
                   <SuggestedValueInput
-                    label="Batch size"
-                    explanation="Sequences per optimization step — larger batches smooth the gradient estimates."
+                    label={constraintStrings.batchSizeLabel}
+                    explanation={constraintStrings.batchSizeExplanation}
                     value={batchSize}
                     onChange={(value) => {
                       if (value !== null) {
@@ -2248,8 +2290,8 @@ export function GenerativePage({
                     defaultValue={32}
                   />
                   <SuggestedValueInput
-                    label="Learning rate"
-                    explanation="The optimizer's step size — sampled on a log scale because its effect is multiplicative."
+                    label={constraintStrings.lrLabel}
+                    explanation={constraintStrings.lrExplanation}
                     value={lr}
                     onChange={(value) => {
                       if (value !== null) {
@@ -2262,8 +2304,8 @@ export function GenerativePage({
                     defaultValue={0.005}
                   />
                   <SuggestedValueInput
-                    label="Grad clip"
-                    explanation="The gradient-norm ceiling — recurrent nets diverge without it; 5 is the standard guard."
+                    label={constraintStrings.gradClipLabel}
+                    explanation={constraintStrings.gradClipExplanation}
                     value={gradClip}
                     onChange={(value) => {
                       if (value !== null) {
@@ -2276,8 +2318,8 @@ export function GenerativePage({
                     defaultValue={5}
                   />
                   <SuggestedValueInput
-                    label="Prior seed"
-                    explanation="The RNG seed behind weight initialisation and shuffling — fixing it makes the trained prior reproducible."
+                    label={constraintStrings.priorSeedLabel}
+                    explanation={constraintStrings.priorSeedExplanation}
                     value={priorSeed}
                     onChange={(value) => {
                       if (value !== null) {
@@ -2295,19 +2337,21 @@ export function GenerativePage({
             </Card>
             <Card>
               <CardHeader>
-                <CardTitle className="text-base">The session prior registry</CardTitle>
+                <CardTitle className="text-base">
+                  {constraintStrings.priorRegistryCardTitle}
+                </CardTitle>
                 <CardDescription>
-                  A trained prior can be selected here directly — the
-                  sample lane rides any prior the session registered.
+                  {constraintStrings.priorRegistryCardDescription}
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 <select
                   value={selectedPriorId}
+                  aria-label="the session registry's prior"
                   onChange={(event) => selectPrior(event.target.value)}
                   className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 text-sm"
                 >
-                  <option value="">train a new prior below…</option>
+                  <option value="">{constraintStrings.registryEmptyOption}</option>
                   {priors.map((prior) => (
                     <option key={prior.prior_id} value={prior.prior_id}>
                       {prior.name} · {prior.n_train_smiles} SMILES ·{" "}
@@ -2335,18 +2379,17 @@ export function GenerativePage({
           <div className="grid gap-4 lg:grid-cols-2">
             <Card>
               <CardHeader>
-                <CardTitle className="text-base">Objective spec</CardTitle>
+                <CardTitle className="text-base">
+                  {constraintStrings.objectiveCardTitle}
+                </CardTitle>
                 <CardDescription>
-                  The scoring oracle the engines optimize against —
-                  drug-likeness (QED), synthetic accessibility, property
-                  bands, similarity, or a weighted mix. A missing required
-                  param is the route&apos;s honest 422, surfaced verbatim
-                  at Generate.
+                  {constraintStrings.objectiveCardDescription}
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 <select
                   value={objectiveKind}
+                  aria-label="the objective kind"
                   onChange={(event) => {
                     setObjectiveKind(event.target.value);
                     setObjectiveParams({});
@@ -2378,7 +2421,10 @@ export function GenerativePage({
                       <SuggestedTextValueInput
                         key={param}
                         label={param}
-                        explanation={`e.g. ${formatValue(example)} · freeform entry; the backend's honest 422 is the validation`}
+                        explanation={fmtN(
+                          constraintStrings.objectiveParamExplanationTemplate,
+                          [formatValue(example)],
+                        )}
                         value={objectiveParams[param] ?? ""}
                         onChange={(value) =>
                           setObjectiveParams((prev) => ({
@@ -2403,18 +2449,17 @@ export function GenerativePage({
             </Card>
             <Card>
               <CardHeader>
-                <CardTitle className="text-base">Evolution parameters</CardTitle>
+                <CardTitle className="text-base">
+                  {constraintStrings.evolutionCardTitle}
+                </CardTitle>
                 <CardDescription>
-                  The genetic optimizer&apos;s knobs — population, selection,
-                  and variation budget over the corpus&apos;s genomes. Every
-                  bound is the route&apos;s own (generative.py
-                  `OptimizeRequest`), mirrored verbatim.
+                  {constraintStrings.evolutionCardDescription}
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="mb-3 flex flex-wrap items-center gap-2">
                   <span className="text-xs font-medium text-[var(--color-foreground)]">
-                    representation
+                    {constraintStrings.representationLabel}
                   </span>
                   {(["smiles", "selfies"] as const).map((mode) => (
                     <button
@@ -2440,10 +2485,7 @@ export function GenerativePage({
                   ))}
                   {representation === "selfies" ? (
                     <span className="text-[11px] text-[var(--color-muted-foreground)]">
-                      the evolution runs over SELFIES genomes — symbol-level
-                      mutation + token splice (the structural operators need
-                      the SMILES grammar); the ranked working set comes back
-                      decoded
+                      {constraintStrings.selfiesEvolutionHint}
                     </span>
                   ) : null}
                 </div>
@@ -2454,8 +2496,8 @@ export function GenerativePage({
                     modes stay the engine-vocabulary selects */}
                 <div className="grid gap-3 sm:grid-cols-2">
                   <SuggestedValueInput
-                    label="Population size"
-                    explanation="Genomes alive per generation — larger pools keep more chemistry diversity before selection squeezes it."
+                    label={constraintStrings.populationSizeLabel}
+                    explanation={constraintStrings.populationSizeExplanation}
                     value={populationSize}
                     onChange={(value) => {
                       if (value !== null) {
@@ -2470,8 +2512,8 @@ export function GenerativePage({
                     defaultValue={64}
                   />
                   <SuggestedValueInput
-                    label="Generations"
-                    explanation="Selection/variation cycles — the per-generation telemetry shows when the best score plateaus."
+                    label={constraintStrings.generationsLabel}
+                    explanation={constraintStrings.generationsExplanation}
                     value={generations}
                     onChange={(value) => {
                       if (value !== null) {
@@ -2485,8 +2527,8 @@ export function GenerativePage({
                     defaultValue={20}
                   />
                   <SuggestedValueInput
-                    label="Mutation rate"
-                    explanation="The per-genome probability of a mutation move — the engine's exploration dial, linear in [0, 1]."
+                    label={constraintStrings.mutationRateLabel}
+                    explanation={constraintStrings.mutationRateExplanation}
                     value={mutationRate}
                     onChange={(value) => {
                       if (value !== null) {
@@ -2500,8 +2542,8 @@ export function GenerativePage({
                     defaultValue={0.08}
                   />
                   <SuggestedValueInput
-                    label="Crossover rate"
-                    explanation="The per-pair probability of recombination — how often parent genomes splice instead of passing through."
+                    label={constraintStrings.crossoverRateLabel}
+                    explanation={constraintStrings.crossoverRateExplanation}
                     value={crossoverRate}
                     onChange={(value) => {
                       if (value !== null) {
@@ -2515,8 +2557,8 @@ export function GenerativePage({
                     defaultValue={0.7}
                   />
                   <SuggestedValueInput
-                    label="Elitism"
-                    explanation="Top genomes copied unchanged into the next generation — protects the best chemistry found so far."
+                    label={constraintStrings.elitismLabel}
+                    explanation={constraintStrings.elitismExplanation}
                     value={elitism}
                     onChange={(value) => {
                       if (value !== null) {
@@ -2530,7 +2572,7 @@ export function GenerativePage({
                     defaultValue={4}
                   />
                   <label className="flex flex-col gap-1">
-                    mutation mode
+                    {constraintStrings.mutationModeLabel}
                     <select
                       value={gaMutationMode}
                       aria-label="ga mutation mode"
@@ -2548,18 +2590,18 @@ export function GenerativePage({
                       {(GA_MUTATION_LITERALS as readonly string[]).map((mode) => (
                         <option key={mode} value={mode}>
                           {mode === "uniform"
-                            ? "uniform (character moves)"
+                            ? constraintStrings.mutationModeUniformOption
                             : mode === "scaffold"
-                              ? "scaffold (decoration resampling)"
+                              ? constraintStrings.mutationModeScaffoldOption
                               : mode === "topology"
-                                ? "topology (ring-size moves)"
-                                : "bioisostere (matched pairs)"}
+                                ? constraintStrings.mutationModeTopologyOption
+                                : constraintStrings.mutationModeBioisostereOption}
                         </option>
                       ))}
                     </select>
                   </label>
                   <label className="flex flex-col gap-1">
-                    crossover mode
+                    {constraintStrings.crossoverModeLabel}
                     <select
                       value={gaCrossoverMode}
                       aria-label="ga crossover mode"
@@ -2573,16 +2615,16 @@ export function GenerativePage({
                       {(GA_CROSSOVER_LITERALS as readonly string[]).map((mode) => (
                         <option key={mode} value={mode}>
                           {mode === "splice"
-                            ? "splice (single-point)"
-                            : "scaffold_hop (BREED-style hop)"}
+                            ? constraintStrings.crossoverModeSpliceOption
+                            : constraintStrings.crossoverModeScaffoldHopOption}
                         </option>
                       ))}
                     </select>
                   </label>
                   {gaCrossoverMode === "scaffold_hop" ? (
                     <SuggestedValueInput
-                      label="Min heavy atoms"
-                      explanation="The scaffold-hop child gate — hops below this atom count are rejected as degenerate (1 = off, the engine's own default)."
+                      label={constraintStrings.minHeavyAtomsLabel}
+                      explanation={constraintStrings.minHeavyAtomsExplanation}
                       value={gaMinHeavyAtoms}
                       onChange={(value) => {
                         if (value !== null) {
@@ -2597,8 +2639,8 @@ export function GenerativePage({
                     />
                   ) : null}
                   <SuggestedValueInput
-                    label="Tournament k"
-                    explanation="The tournament selection size — larger k sharpens selection pressure toward the current best."
+                    label={constraintStrings.tournamentKLabel}
+                    explanation={constraintStrings.tournamentKExplanation}
                     value={tournamentK}
                     onChange={(value) => {
                       if (value !== null) {
@@ -2612,8 +2654,8 @@ export function GenerativePage({
                     defaultValue={3}
                   />
                   <SuggestedValueInput
-                    label="Max SMILES length"
-                    explanation="The genome length ceiling — drug-like SMILES rarely exceed ~100 characters; longer caps admit bigger but less drug-like molecules."
+                    label={constraintStrings.maxSmilesLengthLabel}
+                    explanation={constraintStrings.maxSmilesLengthExplanation}
                     value={maxSmilesLength}
                     onChange={(value) => {
                       if (value !== null) {
@@ -2628,8 +2670,8 @@ export function GenerativePage({
                     defaultValue={120}
                   />
                   <SuggestedValueInput
-                    label="Evolution seed"
-                    explanation="The RNG seed behind sampling and operator draws — fixing it makes the evolution reproducible."
+                    label={constraintStrings.evolutionSeedLabel}
+                    explanation={constraintStrings.evolutionSeedExplanation}
                     value={gaSeed}
                     onChange={(value) => {
                       if (value !== null) {
@@ -2643,8 +2685,8 @@ export function GenerativePage({
                     defaultValue={42}
                   />
                   <SuggestedValueInput
-                    label="Top n"
-                    explanation="How many of the ranked working set survive to the verdict table and the export lanes."
+                    label={constraintStrings.topNLabel}
+                    explanation={constraintStrings.topNExplanation}
                     value={topN}
                     onChange={(value) => {
                       if (value !== null) {
@@ -2679,18 +2721,19 @@ export function GenerativePage({
                   priorJobId !== null
                 }
               >
-                {trainBusy ? "training…" : "Train prior"}
+                {trainBusy
+                  ? generateStrings.trainingBusyLabel
+                  : generateStrings.trainPriorButton}
               </Button>
               <span className="text-xs text-[var(--color-muted-foreground)]">
-                POST /api/v1/generative/rnn/train (job mode) — the REAL
-                SmilesRnn.train_prior over the corpus
+                {generateStrings.trainRouteNote}
               </span>
             </div>
             {priorJobId !== null ? (
               <div className="mt-3">
                 <JobRunCard
                   jobId={priorJobId}
-                  resultLabel="the prior view relay"
+                  resultLabel={generateStrings.priorResultLabel}
                   onResult={handlePriorTrainResult}
                 />
                 {trainingMetrics !== null ? (
@@ -2713,19 +2756,14 @@ export function GenerativePage({
                         <LossCurveChart points={priorLossPoints} />
                       ) : (
                         <p className="text-xs text-[var(--color-muted-foreground)]">
-                          the curve draws only from the epochs that
-                          actually arrived — two epochs of loss telemetry
-                          is the honest minimum
+                          {generateStrings.curveTooFewPointsNote}
                         </p>
                       )}
                     </div>
                   </>
                 ) : (
                   <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                    the prior lane publishes its loss curve as ONE
-                    training.metrics envelope when training ends — the
-                    live per-epoch values arrive with the authoritative
-                    REST relay below
+                    {generateStrings.trainingMetricsPendingNote}
                   </p>
                 )}
               </div>
@@ -2755,8 +2793,8 @@ export function GenerativePage({
                     null (off / random), the raw fields' own semantics. */}
                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     <SuggestedValueInput
-                      label="Sample count"
-                      explanation="How many molecules to draw from the prior — the uniqueness count beside the list is the honest diversity readout."
+                      label={generateStrings.sampleCountLabel}
+                      explanation={generateStrings.sampleCountExplanation}
                       value={sampleN}
                       onChange={(value) => {
                         if (value !== null) {
@@ -2771,8 +2809,8 @@ export function GenerativePage({
                       defaultValue={20}
                     />
                     <SuggestedValueInput
-                      label="Temperature"
-                      explanation="Divides the token logits before the softmax — below 1 sharpens toward the training distribution, above 1 spreads into rarer chemistry (log-spaced suggestions, freely typeable)."
+                      label={generateStrings.temperatureLabel}
+                      explanation={generateStrings.temperatureExplanation}
                       value={temperature}
                       onChange={(value) => {
                         if (value !== null) {
@@ -2785,8 +2823,8 @@ export function GenerativePage({
                       defaultValue={1}
                     />
                     <SuggestedValueInput
-                      label="Top k"
-                      explanation="Restricts each token draw to the k most likely candidates — leave empty for the untruncated distribution."
+                      label={generateStrings.topKLabel}
+                      explanation={generateStrings.topKExplanation}
                       value={topK}
                       onChange={setTopK}
                       suggestions={[16, 50, 100, 256]}
@@ -2795,8 +2833,8 @@ export function GenerativePage({
                       integer
                     />
                     <SuggestedValueInput
-                      label="Sample seed"
-                      explanation="The sampler's RNG seed — leave empty for a random draw; fixing it reproduces the exact sample list."
+                      label={generateStrings.sampleSeedLabel}
+                      explanation={generateStrings.sampleSeedExplanation}
                       value={sampleSeed}
                       onChange={setSampleSeed}
                       suggestions={[0, 42, 123, 2024]}
@@ -2805,8 +2843,8 @@ export function GenerativePage({
                       integer
                     />
                     <SuggestedValueInput
-                      label="Max length"
-                      explanation="The generated SMILES character budget — drug-like strings rarely exceed ~100 characters."
+                      label={generateStrings.maxLengthLabel}
+                      explanation={generateStrings.maxLengthExplanation}
                       value={maxLength}
                       onChange={(value) => {
                         if (value !== null) {
@@ -2823,12 +2861,12 @@ export function GenerativePage({
                   </div>
                   <div className="mt-3 flex flex-wrap items-center gap-3">
                     <Button onClick={() => void handleSample()} disabled={sampleBusy}>
-                      {sampleBusy ? "sampling…" : "Sample molecules"}
+                      {sampleBusy
+                        ? generateStrings.samplingBusyLabel
+                        : generateStrings.sampleMoleculesButton}
                     </Button>
                     <span className="text-xs text-[var(--color-muted-foreground)]">
-                      POST /api/v1/generative/rnn/sample — this lane is
-                      sync by design: the route declares no job mode
-                      (honest, no pretend tracking)
+                      {generateStrings.sampleRouteNote}
                     </span>
                   </div>
                   {sampleError !== null ? (
@@ -2844,17 +2882,16 @@ export function GenerativePage({
                         {sampleResult.params.temperature} · top_k{" "}
                         {formatValue(sampleResult.params.top_k)}
                         {sampleResult.representation === "selfies"
-                          ? " · SELFIES genomes decoded for the working set"
+                          ? generateStrings.selfiesWorkingSetSuffix
                           : ""}
                       </p>
                       {sampleResult.roundtrip !== null ? (
                         <p className="mt-1 text-[11px] text-[var(--color-muted-foreground)]">
-                          round-trip: {sampleResult.roundtrip.n_decoded}/
-                          {sampleResult.roundtrip.n_raw} genomes decoded ·{" "}
-                          {sampleResult.roundtrip.n_rejected} rejected (the
-                          honest accounting — a genome that fails to decode,
-                          or decodes to a molecule RDKit refuses, is counted,
-                          never silently dropped)
+                          {fmtN(generateStrings.roundtripTemplate, [
+                            String(sampleResult.roundtrip.n_decoded),
+                            String(sampleResult.roundtrip.n_raw),
+                            String(sampleResult.roundtrip.n_rejected),
+                          ])}
                         </p>
                       ) : null}
                       <div className="mt-2 max-h-40 overflow-auto rounded-md border border-[var(--color-border)]">
@@ -2875,9 +2912,7 @@ export function GenerativePage({
               </Card>
             ) : (
               <p className="mt-3 text-sm text-[var(--color-muted-foreground)]">
-                Train a prior above (or select one from the session
-                registry in the Configure stage) — the sample lane opens
-                with the registered prior view.
+                {generateStrings.noPriorEmptyState}
               </p>
             )}
           </>
@@ -2886,7 +2921,7 @@ export function GenerativePage({
             {rlError !== null ? <ErrorBanner message={rlError} /> : null}
             <div className="flex flex-wrap items-end gap-3">
               <label className="text-xs text-[var(--color-muted-foreground)]">
-                prior
+                {generateStrings.priorSelectLabel}
                 <select
                   aria-label="the RL lane's prior"
                   value={rlPriorId}
@@ -2894,7 +2929,7 @@ export function GenerativePage({
                   className="mt-1 block w-44 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
                 >
                   <option value="">
-                    the engine&apos;s own (on-the-fly, DEFAULT_CORPUS)
+                    {generateStrings.engineOwnPriorOption}
                   </option>
                   {priors.map((prior) => (
                     <option key={prior.prior_id} value={prior.prior_id}>
@@ -2909,8 +2944,8 @@ export function GenerativePage({
                   batch_size ge=4 le=256, seed ge=0 le=2^31-1, top_n
                   ge=1 le=100) */}
               <SuggestedValueInput
-                label="RL iterations"
-                explanation="Policy-gradient fine-tuning steps against the objective — the step curve shows when the mean score stops climbing."
+                label={generateStrings.rlIterationsLabel}
+                explanation={generateStrings.rlIterationsExplanation}
                 value={rlIterations}
                 onChange={(value) => {
                   if (value !== null) {
@@ -2924,8 +2959,8 @@ export function GenerativePage({
                 defaultValue={30}
               />
               <SuggestedValueInput
-                label="RL batch size"
-                explanation="Molecules sampled per policy step — the gradient estimate's sample size."
+                label={generateStrings.rlBatchSizeLabel}
+                explanation={generateStrings.rlBatchSizeExplanation}
                 value={rlBatchSize}
                 onChange={(value) => {
                   if (value !== null) {
@@ -2940,8 +2975,8 @@ export function GenerativePage({
                 defaultValue={32}
               />
               <SuggestedValueInput
-                label="RL seed"
-                explanation="The RNG seed behind the prior, sampling, and replay — fixing it makes the run reproducible."
+                label={generateStrings.rlSeedLabel}
+                explanation={generateStrings.rlSeedExplanation}
                 value={rlSeed}
                 onChange={(value) => {
                   if (value !== null) {
@@ -2955,8 +2990,8 @@ export function GenerativePage({
                 defaultValue={42}
               />
               <SuggestedValueInput
-                label="RL top n"
-                explanation="How many ranked molecules the verdict table keeps from the run."
+                label={generateStrings.rlTopNLabel}
+                explanation={generateStrings.rlTopNExplanation}
                 value={rlTopN}
                 onChange={(value) => {
                   if (value !== null) {
@@ -2973,21 +3008,19 @@ export function GenerativePage({
                 onClick={() => void handleRlOptimize()}
                 disabled={rlBusy || rlJobId !== null}
               >
-                {rlBusy ? "submitting…" : "Run the RL optimization"}
+                {rlBusy
+                  ? generateStrings.submittingLabel
+                  : generateStrings.runRlButton}
               </Button>
             </div>
             <p className="mt-2 text-xs leading-relaxed text-[var(--color-muted-foreground)]">
-              POST /api/v1/generative/rl-optimize (job mode) — the REAL
-              REINVENT-style engine: the policy-gradient fine-tuning of the
-              prior against the objective spec, with the prior-drift anchor
-              and the experience-replay buffer; cancellation lands BETWEEN
-              iterations (the population-route precedent).
+              {generateStrings.rlRouteNote}
             </p>
             {rlJobId !== null ? (
               <div className="mt-3">
                 <JobRunCard
                   jobId={rlJobId}
-                  resultLabel="the RL optimization view relay"
+                  resultLabel={generateStrings.rlResultLabel}
                   onResult={handleRlOptimizeResult}
                 />
               </div>
@@ -2996,7 +3029,7 @@ export function GenerativePage({
               <Card className="mt-3">
                 <CardHeader>
                   <CardTitle className="text-base">
-                    The RL run&apos;s verdict
+                    {generateStrings.rlVerdictTitle}
                   </CardTitle>
                   <CardDescription>
                     best {formatValue(rlResult.optimization.best)} · score{" "}
@@ -3046,7 +3079,7 @@ export function GenerativePage({
                   </div>
                   <div className="mt-3">
                     <p className="text-xs font-semibold text-[var(--color-foreground)]">
-                      the per-iteration step curve (mean + best score)
+                      {generateStrings.rlStepCurveTitle}
                     </p>
                     {/* part23 §5.3 — every point carries its iteration's
                         own record in customdata (the 1-based iteration
@@ -3138,7 +3171,7 @@ export function GenerativePage({
             {mctsError !== null ? <ErrorBanner message={mctsError} /> : null}
             <div className="flex flex-wrap items-end gap-3">
               <label className="text-xs text-[var(--color-muted-foreground)]">
-                tree policy
+                {generateStrings.treePolicyLabel}
                 <select
                   aria-label="the MCTS lane's prior (the tree policy)"
                   value={mctsPriorId}
@@ -3146,7 +3179,7 @@ export function GenerativePage({
                   className="mt-1 block w-44 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
                 >
                   <option value="">
-                    the engine&apos;s own (on-the-fly, DEFAULT_CORPUS)
+                    {generateStrings.engineOwnPriorOption}
                   </option>
                   {priors.map((prior) => (
                     <option key={prior.prior_id} value={prior.prior_id}>
@@ -3156,11 +3189,11 @@ export function GenerativePage({
                 </select>
               </label>
               <label className="text-xs text-[var(--color-muted-foreground)]">
-                prefix (extension mode)
+                {generateStrings.prefixLabel}
                 <input
                   type="text"
                   value={mctsPrefix}
-                  placeholder="e.g. CC(=O)O — root the tree here"
+                  placeholder={generateStrings.prefixPlaceholder}
                   aria-label="the MCTS lane's prefix"
                   onChange={(event) => setMctsPrefix(event.target.value)}
                   className="mt-1 w-40 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 font-mono text-xs"
@@ -3171,8 +3204,8 @@ export function GenerativePage({
                   MctsOptimizeRequest's own: iterations ge=1 le=500,
                   seed ge=0 le=2^31-1, top_n ge=1 le=100) */}
               <SuggestedValueInput
-                label="MCTS cycles"
-                explanation="Tree-search cycles — each one expands, simulates, and backs up a batch of nodes; the same seed answers the same ranked tree."
+                label={generateStrings.mctsCyclesLabel}
+                explanation={generateStrings.mctsCyclesExplanation}
                 value={mctsIterations}
                 onChange={(value) => {
                   if (value !== null) {
@@ -3186,7 +3219,7 @@ export function GenerativePage({
                 defaultValue={16}
               />
               <label className="text-xs text-[var(--color-muted-foreground)]">
-                tree policy rule
+                {generateStrings.treePolicyRuleLabel}
                 <select
                   aria-label="the MCTS tree policy rule"
                   value={mctsTreePolicy}
@@ -3202,8 +3235,8 @@ export function GenerativePage({
                 </select>
               </label>
               <SuggestedValueInput
-                label="MCTS seed"
-                explanation="The deterministic budget's RNG seed — the same seed answers the same ranked tree."
+                label={generateStrings.mctsSeedLabel}
+                explanation={generateStrings.mctsSeedExplanation}
                 value={mctsSeed}
                 onChange={(value) => {
                   if (value !== null) {
@@ -3217,8 +3250,8 @@ export function GenerativePage({
                 defaultValue={42}
               />
               <SuggestedValueInput
-                label="MCTS top n"
-                explanation="How many ranked molecules the tree-search verdict table keeps."
+                label={generateStrings.mctsTopNLabel}
+                explanation={generateStrings.mctsTopNExplanation}
                 value={mctsTopN}
                 onChange={(value) => {
                   if (value !== null) {
@@ -3235,23 +3268,19 @@ export function GenerativePage({
                 onClick={() => void handleMctsOptimize()}
                 disabled={mctsBusy || mctsJobId !== null}
               >
-                {mctsBusy ? "submitting…" : "Run the tree search"}
+                {mctsBusy
+                  ? generateStrings.submittingLabel
+                  : generateStrings.runTreeSearchButton}
               </Button>
             </div>
             <p className="mt-2 text-xs leading-relaxed text-[var(--color-muted-foreground)]">
-              POST /api/v1/generative/mcts-optimize (job mode) — the REAL
-              ChemTSv2-style engine: UCB1/PUCT over SMILES prefixes with the
-              expansion threshold&apos;s adaptive branching and the dedup
-              cache scoring every distinct canonical molecule once; the same
-              seed answers the same ranked tree (deterministic budget);
-              cancellation lands BETWEEN cycles (the RL lane&apos;s own
-              precedent).
+              {generateStrings.mctsRouteNote}
             </p>
             {mctsJobId !== null ? (
               <div className="mt-3">
                 <JobRunCard
                   jobId={mctsJobId}
-                  resultLabel="the MCTS optimization view relay"
+                  resultLabel={generateStrings.mctsResultLabel}
                   onResult={handleMctsOptimizeResult}
                 />
               </div>
@@ -3260,7 +3289,7 @@ export function GenerativePage({
               <Card className="mt-3">
                 <CardHeader>
                   <CardTitle className="text-base">
-                    The tree search&apos;s verdict
+                    {generateStrings.mctsVerdictTitle}
                   </CardTitle>
                   <CardDescription>
                     best {formatValue(mctsResult.optimization.best)} · score{" "}
@@ -3318,8 +3347,7 @@ export function GenerativePage({
                   </div>
                   <div className="mt-3">
                     <p className="text-xs font-semibold text-[var(--color-foreground)]">
-                      the per-cycle step curve (mean + best score, unique
-                      molecules)
+                      {generateStrings.mctsStepCurveTitle}
                     </p>
                     {/* part23 §5.3 — every point carries its cycle's own
                         record in customdata (the 1-based cycle the x
@@ -3437,19 +3465,19 @@ export function GenerativePage({
                 onClick={() => void handleOptimize()}
                 disabled={optimizeBusy || optimizeJobId !== null}
               >
-                {optimizeBusy ? "submitting…" : "Run evolution"}
+                {optimizeBusy
+                  ? generateStrings.submittingLabel
+                  : generateStrings.runEvolutionButton}
               </Button>
               <span className="text-xs text-[var(--color-muted-foreground)]">
-                POST /api/v1/generative/optimize (job mode) — the REAL
-                GeneticOptimizer over the objective spec; cancelling is
-                native (the job lands in CANCELLED, never FAILED)
+                {generateStrings.gaRouteNote}
               </span>
             </div>
             {optimizeJobId !== null ? (
               <div className="mt-3">
                 <JobRunCard
                   jobId={optimizeJobId}
-                  resultLabel="the optimization view relay"
+                  resultLabel={generateStrings.gaResultLabel}
                   onResult={handleOptimizeResult}
                 />
                 {lastIteration !== null ? (
@@ -3459,8 +3487,7 @@ export function GenerativePage({
                   </p>
                 ) : (
                   <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                    the optimizer&apos;s own progress callback drives one
-                    iteration.update envelope per generation
+                    {generateStrings.gaProgressPendingNote}
                   </p>
                 )}
               </div>
@@ -3468,7 +3495,7 @@ export function GenerativePage({
             {optimization !== null ? (
               <Card className="mt-3">
                 <CardHeader>
-                  <CardTitle className="text-base">The evolution&apos;s verdict</CardTitle>
+                  <CardTitle className="text-base">{generateStrings.gaVerdictTitle}</CardTitle>
                   <CardDescription>
                     best {formatValue(optimization.best)} · score{" "}
                     {formatValue(optimization.best_score)} ·{" "}
@@ -3521,7 +3548,7 @@ export function GenerativePage({
         )}
         {workingSet.length > 0 ? (
           <p className="mt-3 text-sm text-[var(--color-foreground)]">
-            Working set: {workingSetLabel} — continue to Validate below.
+            {fmt(generateStrings.workingSetTemplate, workingSetLabel)}
           </p>
         ) : null}
         </>
@@ -3532,29 +3559,22 @@ export function GenerativePage({
         {descriptorError !== null ? <ErrorBanner message={descriptorError} /> : null}
         {blankCount > 0 ? (
           <p className="mb-2 text-xs text-[var(--color-muted-foreground)]">
-            {blankCount} blank sampled SMILES — the descriptor request’s
-            own contract (chemistry.py’s non-empty-string validator)
-            drops them before the request fires; they count in the
-            invalid lane below, the backend’s own blank-as-invalid
-            verdict, never hidden.
+            {fmt(validateStrings.blankCountNoteTemplate, String(blankCount))}
           </p>
         ) : null}
         <div className="flex flex-wrap items-center gap-3">
           <Button onClick={() => void handleValidate()} disabled={descriptorBusy || workingSet.length === 0}>
-            {descriptorBusy ? "validating…" : "Validate generated molecules"}
+            {descriptorBusy ? validateStrings.validatingBusyLabel : validateStrings.validateButton}
           </Button>
           <span className="text-xs text-[var(--color-muted-foreground)]">
-            POST /api/v1/chemistry/descriptors (rdkit_all) over the working
-            set — the backend drops every SMILES it cannot parse, so the
-            frame&apos;s own index is the validity verdict, never a
-            client-side guess
+            {validateStrings.descriptorRouteNote}
           </span>
         </div>
         {descriptorJobId !== null ? (
           <div className="mt-3">
             <JobRunCard
               jobId={descriptorJobId}
-              resultLabel="the descriptor frame relay"
+              resultLabel={validateStrings.descriptorResultLabel}
               onResult={handleDescriptorResult}
             />
             {descriptorProgress !== null ? (
@@ -3569,10 +3589,10 @@ export function GenerativePage({
             <Card>
               <CardHeader>
                 <CardTitle className="text-base">
-                  Valid — {validity.valid.length}
+                  {fmt(validateStrings.validCardTitleTemplate, String(validity.valid.length))}
                 </CardTitle>
                 <CardDescription>
-                  the molecules the descriptor engine actually parsed
+                  {validateStrings.validCardDescription}
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -3588,10 +3608,10 @@ export function GenerativePage({
             <Card>
               <CardHeader>
                 <CardTitle className="text-base">
-                  Invalid — {validity.invalid.length}
+                  {fmt(validateStrings.invalidCardTitleTemplate, String(validity.invalid.length))}
                 </CardTitle>
                 <CardDescription>
-                  dropped by the backend&apos;s own parse — stated, never hidden
+                  {validateStrings.invalidCardDescription}
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -3607,8 +3627,7 @@ export function GenerativePage({
           </div>
         ) : (
           <p className="mt-3 text-sm text-[var(--color-muted-foreground)]">
-            The verdict arrives with the descriptor frame — run the lane
-            above (needs a working set from Generate).
+            {validateStrings.verdictEmptyState}
           </p>
         )}
 
@@ -3622,20 +3641,16 @@ export function GenerativePage({
         <Card className="mt-4">
           <CardHeader>
             <CardTitle className="text-base">
-              MOSES generation metrics
+              {validateStrings.metricsCardTitle}
             </CardTitle>
             <CardDescription>
-              How good the generated set is, the MOSES way — validity,
-              uniqueness, internal diversity, and property shifts
-              against a chosen reference corpus. Novelty needs that
-              reference; without one it renders the honest &quot;not
-              measured&quot;, never a fake 1.0.
+              {validateStrings.metricsCardDescription}
             </CardDescription>
           </CardHeader>
           <CardContent>
             <div className="flex flex-wrap items-end gap-3">
               <label className="flex flex-col gap-1 text-xs">
-                reference corpus
+                {validateStrings.referenceCorpusLabel}
                 <select
                   value={metricsReference}
                   aria-label="metrics reference source"
@@ -3646,12 +3661,15 @@ export function GenerativePage({
                   }
                   className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
                 >
-                  <option value="none">none (novelty not measured)</option>
+                  <option value="none">{validateStrings.referenceNoneOption}</option>
                   <option value="inline">
-                    the inline starting molecules ({inlineCorpus.length})
+                    {fmt(
+                      validateStrings.referenceInlineOptionTemplate,
+                      String(inlineCorpus.length),
+                    )}
                   </option>
                   <option value="dataset">
-                    the selected dataset column
+                    {validateStrings.referenceDatasetOption}
                   </option>
                 </select>
               </label>
@@ -3659,10 +3677,13 @@ export function GenerativePage({
                 onClick={() => void handleMetrics()}
                 disabled={metricsBusy || workingSet.length === 0}
               >
-                {metricsBusy ? "auditing…" : "Compute MOSES metrics"}
+                {metricsBusy ? validateStrings.auditingBusyLabel : validateStrings.computeMetricsButton}
               </Button>
               <span className="text-xs text-[var(--color-muted-foreground)]">
-                {workingSet.length} molecules in the working set
+                {fmt(
+                  validateStrings.workingSetCountNote,
+                  String(workingSet.length),
+                )}
                 {workingSetLabel !== "" ? ` (${workingSetLabel})` : ""}
               </span>
             </div>
@@ -3690,7 +3711,7 @@ export function GenerativePage({
                       label: "novelty",
                       value:
                         metricsResult.reference.source === null
-                          ? "not measured (no reference)"
+                          ? validateStrings.noveltyNotMeasuredNote
                           : `${(metricsResult.novel_fraction * 100).toFixed(1)}% (${metricsResult.n_novel}/${metricsResult.n_unique})`,
                     },
                     {
@@ -3717,9 +3738,7 @@ export function GenerativePage({
                 </div>
                 {metricsResult.pairwise_truncated ? (
                   <p className="text-xs text-[var(--color-muted-foreground)]">
-                    the IntDiv loops ran on the first 2000 canonical-sorted
-                    unique molecules (the engine&apos;s own deterministic
-                    head, flagged honestly)
+                    {validateStrings.pairwiseTruncatedNote}
                   </p>
                 ) : null}
                 {/* part23 §5.2 — the property-shift table as a REAL
@@ -3728,7 +3747,7 @@ export function GenerativePage({
                     a table-only substitute) */}
                 <div>
                   <p className="text-xs font-semibold text-[var(--color-foreground)]">
-                    property shifts — generated vs reference means
+                    {validateStrings.propertyShiftsTitle}
                   </p>
                   <PropertyShiftFigure
                     rows={metricsResult.property_shifts}
@@ -3739,7 +3758,7 @@ export function GenerativePage({
                     <table className="w-full border-collapse text-xs" aria-label="moses property shifts">
                       <thead className="sticky top-0 bg-[var(--color-muted)]">
                         <tr>
-                          {["property", "generated mean", "reference mean", "shift"].map((header) => (
+                          {[validateStrings.propertyHeader, validateStrings.generatedMeanHeader, validateStrings.referenceMeanHeader, validateStrings.shiftHeader].map((header) => (
                             <th key={header} scope="col" className="whitespace-nowrap px-3 py-2 text-left font-semibold text-[var(--color-foreground)]">
                               {header}
                             </th>
@@ -3766,18 +3785,15 @@ export function GenerativePage({
                   </div>
                 </div>
                 <p className="text-xs text-[var(--color-muted-foreground)]">
-                  the reference:{" "}
+                  {validateStrings.referenceLead}{" "}
                   {metricsResult.reference.source === null
-                    ? "none supplied — novelty and the reference means are honestly not measured (the engine's own null, never a fake 1.0)"
+                    ? validateStrings.referenceNoneNote
                     : `${metricsResult.reference.source} (${metricsResult.reference.n} SMILES)`}
                 </p>
               </div>
             ) : (
               <p className="mt-3 text-sm text-[var(--color-muted-foreground)]">
-                The metrics card rides the working set from Generate —
-                validity confirmed against the parse verdict, uniqueness,
-                novelty vs your reference corpus, the internal diversity
-                and the property-shift table.
+                {validateStrings.metricsEmptyState}
               </p>
             )}
           </CardContent>

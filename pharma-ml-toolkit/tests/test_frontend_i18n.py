@@ -2855,7 +2855,6 @@ def test_the_ml_preprocess_ride_is_pinned() -> None:
         assert pin in twin, f"the twin lost the lane pin: {pin}"
 
 
-
 # ---------------------------------------------------------------------------
 # part27 Phase 6, flight 20 — the DL page-body's Preprocess lane (the
 # Deep Learning workspace continuing, the four-rounds firing opening):
@@ -10679,7 +10678,6 @@ The three guards below merge verbatim into tests/test_frontend_i18n.py:
 """
 
 
-
 def _split_stage_region(src: str) -> str:
     """The stage-gated region of the split lane: from the
     ``stage === "split-leakage-audit"`` gate to the next stage gate
@@ -11368,6 +11366,7948 @@ def test_the_datasets_export_ride_is_pinned() -> None:
         "آرتیفکت art-1",
         "در حالِ برون‌بری…",
         'getSettingsStore().update({ language: "fa" })',
+        "renderAtStage",
+        "gotoStage",
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
+
+# ---------------------------------------------------------------------------
+# part27 Phase 6 (r547 — the thirty-rounds firing continuing, the six pages'
+# bodies wave) — the Molecular Dynamics page-body's Inspect stage lane's
+# three i18n drift guards. The lane's dictionary branch (``mdInspect``,
+# 44 keys) and the page ride (the stage region in MDPage.tsx, ~lines
+# 3516-4177 — the biggest MD stage: the analysis-results inspection) are
+# staged by this wave-1 agent for the main session's merge; the vitest
+# twin ``MDInspect.i18n.test.tsx`` is the runtime half of the verification
+# layer.
+#
+# Staged for tests/test_frontend_i18n.py — the module constants _read,
+# _ts_branch, SRC, I18N, FRONTEND already exist there; the page constant
+# is defined fresh below (no other MD lane has landed one yet).
+
+
+MD_PAGE = SRC / "features" / "md" / "MDPage.tsx"
+
+
+def _md_inspect_region(src: str) -> str:
+    """The stage-gated region of the Inspect lane: from the JSX gate
+    ``{stage === "inspect" && (`` to the next stage gate
+    (``{stage === "visualize" && (``) — the slice the region-scoped
+    re-frozen-literal refusals police (phrases a neighboring stage or
+    a page-local figure component could legitimately carry stay out
+    of scope; the full JSX gate form is the anchor so a flight
+    comment naming the stage id never widens the slice)."""
+    start = src.find('{stage === "inspect" && (')
+    assert start != -1, "the inspect stage gate left the page"
+    end = src.find('{stage === "visualize" && (', start)
+    assert end != -1, "the following stage gate left the page"
+    return src[start:end]
+
+
+def test_the_md_inspect_lane_consumes_the_dictionary() -> None:
+    """The Molecular Dynamics page renders its Inspect stage — the card
+    title and description, the metric-bundle summary template with its
+    first/last-suffixed row templates, the contact-map & PCA title with
+    the unavailable fallback, the rmsf curve card with its note, the
+    g(r) card's five-slot header with its normalization note, the
+    dihedral card with its table headers, the `.xvg` stats card, the
+    ANM card, the standalone-PCA card with its preview note and chart
+    titles, the H-bond card's six-slot header with its zero-timeline
+    note and pairs empty verdict, the PLIF census headers and
+    honest-zero verdict, the CV card with its COLVAR reveal, the study
+    block's title templates, and the pre-run pointer — through the
+    ``mdInspect`` branch while every machine VALUE (the analysis
+    names, the trajectory vocabulary, the metric keys, the counts,
+    the cutoff numbers, the chart axis labels) stays machine — a
+    re-frozen English literal in the stage region is a red test."""
+    src = _read(MD_PAGE)
+    region = _md_inspect_region(src)
+
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.mdInspect" in src
+    assert "inspectStrings" in src, "the lane var left the page top"
+
+    # the lookup render sites — one pin per key of the branch (44)
+    for pin in (
+        "inspectStrings.title",
+        "inspectStrings.description",
+        "inspectStrings.bundleSummaryTemplate",
+        "inspectStrings.firstLastRowTemplate",
+        "inspectStrings.lastRowTemplate",
+        "inspectStrings.contactPcaTitle",
+        "inspectStrings.pcaUnavailableFallback",
+        "inspectStrings.rmsfCurveTitleTemplate",
+        "inspectStrings.rmsfCurveNote",
+        "inspectStrings.rdfTitleTemplate",
+        "inspectStrings.rdfNote",
+        "inspectStrings.dihedralTitleTemplate",
+        "inspectStrings.dihedralAtomsHeader",
+        "inspectStrings.dihedralFirstLastHeader",
+        "inspectStrings.dihedralMinMaxHeader",
+        "inspectStrings.xvgTitleTemplate",
+        "inspectStrings.anmTitleTemplate",
+        "inspectStrings.anmAtomHeader",
+        "inspectStrings.anmFluctuationHeader",
+        "inspectStrings.pcaTitleTemplate",
+        "inspectStrings.pcaFrameHeader",
+        "inspectStrings.pcaPreviewNoteTemplate",
+        "inspectStrings.pcaProjectionTitle",
+        "inspectStrings.pcaVarianceTitle",
+        "inspectStrings.hbondTitleTemplate",
+        "inspectStrings.hbondMeanMinMaxLabel",
+        "inspectStrings.saltBridgeMeanLabel",
+        "inspectStrings.donorHeader",
+        "inspectStrings.acceptorHeader",
+        "inspectStrings.framesHeader",
+        "inspectStrings.occupancyHeader",
+        "inspectStrings.hbondZeroNoteTemplate",
+        "inspectStrings.hbondEmptyState",
+        "inspectStrings.plifTitleTemplate",
+        "inspectStrings.plifLigandHeader",
+        "inspectStrings.plifProteinHeader",
+        "inspectStrings.plifInteractionHeader",
+        "inspectStrings.plifEmptyState",
+        "inspectStrings.cvTitleTemplate",
+        "inspectStrings.cvColvarSummary",
+        "inspectStrings.studyTitleTemplate",
+        "inspectStrings.studyRdfTitleTemplate",
+        "inspectStrings.studyDihedralTitle",
+        "inspectStrings.emptyState",
+    ):
+        assert pin in region, f"the lane lookup left the inspect stage: {pin}"
+
+    # the machine VALUE stays machine — the backend's own metric keys
+    # and the route-shaped composed lines ride verbatim
+    for machine_pin in (
+        "contact_map.n_pairs",
+        "contact_map.strong_pairs",
+        "contact_map.strong_pair_fraction",
+        "pca.explained_variance_ratio[{i}]",
+        "pca.method",
+        "native_contact_fraction_last",
+        "pca_explained_variance_ratio[{i}]",
+        ">{key}</td>",
+        ">mean</td>",
+        ">std</td>",
+        ">cv</td>",
+        ">CV</th>",
+        ">mean</th>",
+        ">std</th>",
+        ">min</th>",
+        ">max</th>",
+        ">rmsf_max</td>",
+        "entries · max ",
+        "pc{c + 1}",
+        "{family}: {plifResult.totals[family]}/",
+        "String(PREVIEW_ROWS)",
+    ):
+        assert machine_pin in region, f"the machine pin left: {machine_pin}"
+
+    # the chart axis labels and the cutoff/value formatting stay machine
+    for chart_pin in (
+        'xLabel="atom"',
+        'yLabel="rmsf"',
+        'pointNoun="atom"',
+        'yUnit="Å"',
+        'xLabel="r (Å)"',
+        'yLabel="g(r)"',
+        'yLabel="fluctuation"',
+        "formatValue(bundle.rdf.r_max)",
+        "formatValue(hbondResult.distance_cutoff)",
+        "formatValue(hbondResult.angle_cutoff)",
+        "formatValue(hbondResult.salt_bridge_cutoff)",
+        "formatValue(enmResult.cutoff)",
+        "formatValue(enmResult.gamma)",
+    ):
+        assert chart_pin in region, f"the chart pin left: {chart_pin}"
+
+    # the analysis names ride the page's own AnalysisKey union (the
+    # backend's own lane ids, never localized), and the eight lanes'
+    # route calls stay the request vocabulary
+    assert (
+        '"trajectory-metrics"\n  | "xvg-stats"\n  | "enm"\n  | "pca"\n'
+        '  | "hbond"\n  | "plif"\n  | "cv"\n  | "study";' in src
+    ), "the analysis-name union left the page"
+    for route_pin in (
+        "mdApi.analyze({",
+        "mdApi.xvg({",
+        "mdApi.enm({ coords, cutoff, gamma })",
+        "mdApi.pca({",
+        "mdApi.hbond({",
+        "mdApi.plif({",
+        "mdApi.cv({",
+        "mdApi.study({",
+    ):
+        assert route_pin in src, f"the route call pin left: {route_pin}"
+
+    # the re-frozen-literal refusals — the pre-flight literals that
+    # moved into the dictionary (the distinctive ones page-wide)
+    for refusal in (
+        '"Analysis results"',
+        "Every number below is the backend",
+        "Nothing is client-side imputed",
+        "metric bundle summary (",
+        " first / last",
+        "min / max",
+        "native_contact_fraction last",
+        "contact map &amp; PCA",
+        "contact map & PCA",
+        "unavailable for this trajectory",
+        "RMSF per atom (",
+        "carries N/CA/C",
+        "flexible-loop amplification",
+        "time-averaged over",
+        "zero-distance pairs",
+        "dihedral distributions — ",
+        "torsion(s)",
+        "per-frame series + histograms",
+        "`.xvg` series — ",
+        "Å · gamma",
+        "trajectory PCA — ",
+        "rows total",
+        "projection — one marker per frame",
+        "explained variance ratio per component",
+        "H-bond / salt-bridge timeline — ",
+        "hbond mean / min / max",
+        "salt-bridge mean",
+        " deg criterion",
+        "answers a zero timeline",
+        "the flat zero line is the verdict",
+        "held a bond under the cutoffs",
+        "ligand rows ×",
+        " own PRINT output",
+        "” · seed ",
+        "frames averaged",
+        "dihedral histograms (MD-4 include)",
+        "run an analysis first (stage four)",
+        '<th className="px-2 py-1 text-left font-medium">atoms</th>',
+        '<th className="px-2 py-1 text-left font-medium">first / last (deg)</th>',
+        '<th className="px-2 py-1 text-left font-medium">min / max</th>',
+        '<th className="px-2 py-1 text-left font-medium">atom</th>',
+        '<th className="px-2 py-1 text-left font-medium">fluctuation</th>',
+        '<th className="px-2 py-1 text-left font-medium">frame</th>',
+        '<th className="px-2 py-1 text-left font-medium">donor</th>',
+        '<th className="px-2 py-1 text-left font-medium">acceptor</th>',
+        '<th className="px-2 py-1 text-left font-medium">frames</th>',
+        '<th className="px-2 py-1 text-left font-medium">occupancy</th>',
+        '<th className="px-2 py-1 text-left font-medium">ligand row</th>',
+        '<th className="px-2 py-1 text-left font-medium">protein row</th>',
+        '<th className="px-2 py-1 text-left font-medium">interaction</th>',
+    ):
+        assert refusal not in src, f"the literal re-froze: {refusal}"
+
+    # the region-scoped refusals — phrases a neighboring stage or a
+    # page-local figure component could legitimately carry (the
+    # select-analysis prose, the CvSeriesFigure caption, the Visualize
+    # stage's export note, the page's own doc comment), so only this
+    # stage's re-freezes refuse
+    for region_refusal in (
+        "finite-system normalization",
+        "honest zero verdict",
+        "CVs over",
+        "carries every row",
+        "ANM fluctuations — ",
+    ):
+        assert region_refusal not in region, (
+            f"the literal re-froze in the inspect stage: {region_refusal}"
+        )
+
+
+def test_the_md_inspect_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``mdInspect`` branch with the
+    identical flat key inventory (44 keys); the English values are the
+    pre-flight literals verbatim (the frozen anchors — the JSX
+    entities normalized to the rendered characters); the Persian is a
+    real translation with the machine tokens (RMSD, RMSF, Rg,
+    native-contact, contact-map, PCA, ANM, g(r), r_max, `.xvg`,
+    H-bond, salt-bridge, hbond, COLVAR, PLUMED, PRINT, CV, MD-4) kept
+    Latin inside the Persian prose, and every multi-slot template
+    carries every positional placeholder in both locales."""
+    en_branch = _ts_branch(I18N / "en.ts", "mdInspect")
+    fa_branch = _ts_branch(I18N / "fa.ts", "mdInspect")
+
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 44
+
+    # the English frozen anchors (the LIVE en values, exact string
+    # equality — the pre-flight literals verbatim)
+    assert en_branch["title"] == "Analysis results"
+    assert en_branch["description"] == (
+        "Every number below is the backend's own verdict — RMSD / RMSF / Rg / "
+        "native-contact series, the contact-map occupancy summary, the PCA "
+        "explained variance; the study lane adds its own summary block. "
+        "Nothing is client-side imputed."
+    )
+    assert en_branch["bundleSummaryTemplate"] == "metric bundle summary ({0} lane)"
+    assert en_branch["firstLastRowTemplate"] == "{0} first / last"
+    assert en_branch["lastRowTemplate"] == "{0} last"
+    assert en_branch["rdfTitleTemplate"] == (
+        "g(r) — time-averaged over {0} frames · groups {1}/{2} atoms · "
+        "{3} bins · r_max {4} Å"
+    )
+    assert en_branch["hbondTitleTemplate"] == (
+        "H-bond / salt-bridge timeline — {0} lane · {1} frames × {2} atoms · "
+        "cutoffs {3} Å / {4} deg / {5} Å"
+    )
+    assert en_branch["hbondZeroNoteTemplate"] == (
+        "the engine honestly answers a zero timeline — no donor-acceptor "
+        "pair satisfies the {0} Å / {1} deg criterion in any frame (the "
+        "flat zero line is the verdict, never an error)"
+    )
+    assert en_branch["xvgTitleTemplate"] == "`.xvg` series — {0} · {1} points"
+    assert en_branch["cvColvarSummary"] == (
+        "the COLVAR text (PLUMED's own PRINT output)"
+    )
+    assert en_branch["studyTitleTemplate"] == "study “{0}” · seed {1}"
+    assert en_branch["emptyState"] == "run an analysis first (stage four)"
+
+    # the Latin machine tokens stay Latin inside the LIVE Persian prose
+    for token in (
+        "RMSD",
+        "RMSF",
+        "Rg",
+        "native-contact",
+        "contact-map",
+        "PCA",
+    ):
+        assert token in fa_branch["description"], (
+            f"the {token} token left the Persian description"
+        )
+    for token in ("g(r)", "r_max", "bins", "Å"):
+        assert token in fa_branch["rdfTitleTemplate"], (
+            f"the {token} token left the Persian rdf header"
+        )
+    for token in ("r_max", "g(r)"):
+        assert token in fa_branch["rdfNote"], (
+            f"the {token} token left the Persian rdf note"
+        )
+    assert "N/CA/C" in fa_branch["rmsfCurveNote"]
+    assert "`.xvg`" in fa_branch["xvgTitleTemplate"]
+    assert "ANM" in fa_branch["anmTitleTemplate"]
+    for token in ("H-bond", "salt-bridge", "Å", "deg"):
+        assert token in fa_branch["hbondTitleTemplate"], (
+            f"the {token} token left the Persian hbond header"
+        )
+    assert "hbond" in fa_branch["hbondMeanMinMaxLabel"]
+    assert "salt-bridge" in fa_branch["saltBridgeMeanLabel"]
+    for token in ("COLVAR", "PLUMED", "PRINT"):
+        assert token in fa_branch["cvColvarSummary"], (
+            f"the {token} token left the Persian COLVAR summary"
+        )
+    assert "CV" in fa_branch["cvTitleTemplate"]
+    assert "MD-4" in fa_branch["studyRdfTitleTemplate"]
+    assert "MD-4" in fa_branch["studyDihedralTitle"]
+
+    # every multi-slot template carries every positional placeholder in
+    # BOTH locales (the Persian reorders freely around them)
+    for key, slots in (
+        ("bundleSummaryTemplate", 1),
+        ("firstLastRowTemplate", 1),
+        ("lastRowTemplate", 1),
+        ("rmsfCurveTitleTemplate", 1),
+        ("rdfTitleTemplate", 5),
+        ("dihedralTitleTemplate", 1),
+        ("xvgTitleTemplate", 2),
+        ("anmTitleTemplate", 3),
+        ("pcaTitleTemplate", 3),
+        ("pcaPreviewNoteTemplate", 2),
+        ("hbondTitleTemplate", 6),
+        ("hbondZeroNoteTemplate", 2),
+        ("plifTitleTemplate", 4),
+        ("cvTitleTemplate", 4),
+        ("studyTitleTemplate", 2),
+        ("studyRdfTitleTemplate", 1),
+    ):
+        for index in range(slots):
+            slot = "{" + str(index) + "}"
+            assert slot in en_branch[key], f"the {slot} slot left the en {key}"
+            assert slot in fa_branch[key], (
+                f"the {slot} slot left the Persian {key}"
+            )
+
+    # the Persian branch is real Persian (every value carries
+    # Arabic-script characters)
+    for key, value in fa_branch.items():
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+
+def test_the_md_inspect_ride_is_pinned() -> None:
+    """The MD Inspect stage lane's vitest twin carries the frozen-anchor,
+    pre-run-pointer, request-payload, machine-metric-key, honest-zero,
+    runtime-switch, Persian-from-start, and data-guard assertions so
+    the ride cannot silently regress to page-local literals."""
+    twin = _read(
+        FRONTEND
+        / "src"
+        / "features"
+        / "md"
+        / "__tests__"
+        / "MDInspect.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on a
+    # missing file)
+
+    # the twin pins the lane both ways (the frozen anchors, the
+    # machine payloads, the runtime switch, the Persian drive, the
+    # data guards)
+    for pin in (
+        "en.mdInspect.title",
+        "en.mdInspect.description",
+        "en.mdInspect.bundleSummaryTemplate",
+        "en.mdInspect.firstLastRowTemplate",
+        "en.mdInspect.rdfTitleTemplate",
+        "en.mdInspect.hbondTitleTemplate",
+        "en.mdInspect.hbondZeroNoteTemplate",
+        "en.mdInspect.pcaUnavailableFallback",
+        "en.mdInspect.cvColvarSummary",
+        "en.mdInspect.emptyState",
+        "fa.mdInspect.bundleSummaryTemplate",
+        "fa.mdInspect.rmsfCurveTitleTemplate",
+        "fa.mdInspect.rdfTitleTemplate",
+        "fa.mdInspect.pcaUnavailableFallback",
+        "fa.mdInspect.emptyState",
+        "Object.keys(fa.mdInspect)",
+        "contact_map.n_pairs",
+        "pca.explained_variance_ratio[0]",
+        "ionic: 6/6 frames",
+        "1.5000 / 1 / 2",
+        "6 entries · max 3",
+        "0-1-2-3",
+        "Backbone RMSD",
+        "rmsf versus atom",
+        "the trajectory's PC1 versus PC2 projection scatter",
+        'getSettingsStore().update({ language: "fa" })',
+        "renderAtStage",
+        "gotoStage",
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
+
+# ---------------------------------------------------------------------------
+# part27 Phase 6 (r550 — the Generative page-body's Generate stage lane,
+# the thirty-rounds firing continuing, the page-body's first lane): the
+# stage's four method bodies (the prior-sample train/sample pair, the
+# RL-optimize lane, the MCTS-optimize lane, and the GA-optimize lane)
+# ride the live locale through the ``generativeGenerate`` branch (59
+# keys) — the run pairs with their busy labels, the five route notes,
+# the four job-relay result labels, the three verdict titles with their
+# step-curve titles, the twelve SuggestedValueInput labels with their
+# schema-anchored explanations, the select labels with the engine's-own
+# prior option and the prefix placeholder, the loss-curve honest notes,
+# the no-prior empty state, the SELFIES working-set suffix, the
+# round-trip accounting template, and the shared working-set template.
+#
+# Staged for tests/test_frontend_i18n.py — the module constants _read,
+# _ts_branch, SRC, I18N, FRONTEND already exist there; this page's own
+# constant is defined fresh here and the region-slice helper scopes the
+# refusals a neighboring stage could legitimately carry.
+
+GENERATIVE_PAGE = SRC / "features" / "generative" / "GenerativePage.tsx"
+
+
+def _generative_generate_stage_region(src: str) -> str:
+    """The stage-gated region of the Generate lane: from the
+    ``stage === "generate"`` gate to the next stage gate
+    (``stage === "validate"``) — the slice the region-scoped
+    re-frozen-literal refusals police (phrases the Configure stage's
+    knobs or the Validate stage's prose legitimately carry stay out of
+    scope)."""
+    start = src.find('stage === "generate"')
+    assert start != -1, "the generate stage gate left the page"
+    end = src.find('stage === "validate"', start)
+    assert end != -1, "the following stage gate left the page"
+    return src[start:end]
+
+
+def test_the_generative_generate_lane_consumes_the_dictionary() -> None:
+    """The Generative page renders its Generate stage — the four method
+    bodies' run pairs with their busy labels, the five route notes, the
+    four job-relay result labels, the three verdict titles with their
+    step-curve titles, the twelve knob labels with their schema-anchored
+    explanations, the prior/tree-policy/prefix/tree-policy-rule labels
+    with the engine's-own option and the prefix placeholder, the
+    loss-curve honest notes, the no-prior empty state, the SELFIES
+    working-set suffix, the round-trip accounting template, and the
+    shared working-set template — through the ``generativeGenerate``
+    branch while every machine VALUE (the backend's own route paths,
+    the engine names, the measured report lines, the request
+    vocabulary, the table headers mirroring the top-row fields, the
+    UCT (v2)/PUCT (v1) options, and the chart instrumentation) stays
+    machine — a re-frozen English literal in the stage is a red test."""
+    src = _read(GENERATIVE_PAGE)
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.generativeGenerate" in src
+    assert "generateStrings" in src, "the lane var left the page top"
+    region = _generative_generate_stage_region(src)
+
+    # the lookup render sites — one pin per key of the branch (59)
+    for pin in (
+        "generateStrings.trainPriorButton",
+        "generateStrings.trainingBusyLabel",
+        "generateStrings.trainRouteNote",
+        "generateStrings.priorResultLabel",
+        "generateStrings.trainingMetricsPendingNote",
+        "generateStrings.curveTooFewPointsNote",
+        "generateStrings.noPriorEmptyState",
+        "generateStrings.sampleCountLabel",
+        "generateStrings.sampleCountExplanation",
+        "generateStrings.temperatureLabel",
+        "generateStrings.temperatureExplanation",
+        "generateStrings.topKLabel",
+        "generateStrings.topKExplanation",
+        "generateStrings.sampleSeedLabel",
+        "generateStrings.sampleSeedExplanation",
+        "generateStrings.maxLengthLabel",
+        "generateStrings.maxLengthExplanation",
+        "generateStrings.sampleMoleculesButton",
+        "generateStrings.samplingBusyLabel",
+        "generateStrings.sampleRouteNote",
+        "generateStrings.selfiesWorkingSetSuffix",
+        "generateStrings.roundtripTemplate",
+        "generateStrings.priorSelectLabel",
+        "generateStrings.engineOwnPriorOption",
+        "generateStrings.rlIterationsLabel",
+        "generateStrings.rlIterationsExplanation",
+        "generateStrings.rlBatchSizeLabel",
+        "generateStrings.rlBatchSizeExplanation",
+        "generateStrings.rlSeedLabel",
+        "generateStrings.rlSeedExplanation",
+        "generateStrings.rlTopNLabel",
+        "generateStrings.rlTopNExplanation",
+        "generateStrings.submittingLabel",
+        "generateStrings.runRlButton",
+        "generateStrings.rlRouteNote",
+        "generateStrings.rlResultLabel",
+        "generateStrings.rlVerdictTitle",
+        "generateStrings.rlStepCurveTitle",
+        "generateStrings.treePolicyLabel",
+        "generateStrings.prefixLabel",
+        "generateStrings.prefixPlaceholder",
+        "generateStrings.treePolicyRuleLabel",
+        "generateStrings.mctsCyclesLabel",
+        "generateStrings.mctsCyclesExplanation",
+        "generateStrings.mctsSeedLabel",
+        "generateStrings.mctsSeedExplanation",
+        "generateStrings.mctsTopNLabel",
+        "generateStrings.mctsTopNExplanation",
+        "generateStrings.runTreeSearchButton",
+        "generateStrings.mctsRouteNote",
+        "generateStrings.mctsResultLabel",
+        "generateStrings.mctsVerdictTitle",
+        "generateStrings.mctsStepCurveTitle",
+        "generateStrings.runEvolutionButton",
+        "generateStrings.gaRouteNote",
+        "generateStrings.gaResultLabel",
+        "generateStrings.gaProgressPendingNote",
+        "generateStrings.gaVerdictTitle",
+        "generateStrings.workingSetTemplate",
+    ):
+        assert pin in region, f"the lane lookup left the generate stage: {pin}"
+
+    # the machine VALUE stays machine — the verdict tables' headers
+    # mirror the backend's top-row fields (smiles/score/breakdown) and
+    # the rank glyph; the GA table's mapped header array stays verbatim
+    for machine_pin in (
+        '<th scope="col" className="px-3 py-2">#</th>',
+        '<th scope="col" className="px-3 py-2">SMILES</th>',
+        '<th scope="col" className="px-3 py-2">score</th>',
+        '<th scope="col" className="px-3 py-2">breakdown</th>',
+        '{["SMILES", "Score", "Breakdown"].map((header) => (',
+        '<option value="uct">UCT (v2)</option>',
+        '<option value="puct">PUCT (v1)</option>',
+    ):
+        assert machine_pin in region, f"the machine pin left: {machine_pin}"
+
+    # the aria-labels stay machine page-local literals (the chart-aria
+    # precedent — they double as the tests' accessible hooks)
+    for aria_pin in (
+        'aria-label="the RL lane\'s prior"',
+        'aria-label="the MCTS lane\'s prior (the tree policy)"',
+        'aria-label="the MCTS lane\'s prefix"',
+        'aria-label="the MCTS tree policy rule"',
+        'ariaLabel="the RL run\'s per-iteration step curve"',
+        'ariaLabel="the MCTS run\'s per-cycle step curve"',
+    ):
+        assert aria_pin in region, f"the machine aria pin left: {aria_pin}"
+
+    # the chart instrumentation stays machine (trace names, axes,
+    # hovertemplates — the measured curves' own vocabulary)
+    for chart_pin in (
+        'name: "mean score"',
+        'name: "best score"',
+        'name: "unique molecules"',
+        'title: "RL iteration"',
+        'title: "objective score"',
+        'title: "MCTS cycle"',
+        'title: "objective score / unique count"',
+        "iteration %{customdata[0]} · mean %{customdata[1]} · best %{customdata[2]}",
+        "cycle %{customdata[0]} · mean %{customdata[1]} · best %{customdata[2]} · n_unique %{customdata[3]}",
+    ):
+        assert chart_pin in region, f"the chart pin left: {chart_pin}"
+
+    # the measured report lines stay machine (composed at render time
+    # from the backend's own values, never frozen into the dictionary)
+    for report_pin in (
+        "training.metrics: {trainingMetrics.stage}",
+        "training SMILES · {trainedPrior.n_epochs} epochs ·",
+        'final loss {formatValue(trainedPrior.final_loss)} ·',
+        'corpus {formatValue(trainedPrior.corpus_source["source"])}',
+        '{sampleResult.n_sampled} sampled ·{" "}',
+        '{sampleResult.unique} unique · temperature{" "}',
+        '· top_k{" "}',
+        '{rlResult.optimization.iterations} iterations ·{" "}',
+        "{rlResult.optimization.top.length} ranked molecules",
+        '{mctsResult.optimization.iterations} cycles ·{" "}',
+        '${mctsResult.optimization.metadata["n_nodes"]} tree nodes',
+        "{optimization.generations} generations ·",
+        "{iterations.length} iteration.update envelopes ·",
+        "iteration ${row.iteration + 1} · mean ${formatValue(row.mean_score)} · best ${formatValue(row.best_score)}",
+        "cycle ${row.cycle + 1} · mean ${formatValue(row.mean_score)} · best ${formatValue(row.best_score)} · n_unique ${formatValue(row.n_unique)}",
+    ):
+        assert report_pin in region, f"the report pin left: {report_pin}"
+
+    # the request vocabulary rides the backend's own shapes (the five
+    # call sites + the field names the handlers pass verbatim)
+    for request_pin in (
+        "generativeApi.trainPrior({",
+        "generativeApi.sample({",
+        "generativeApi.rlOptimize({",
+        "generativeApi.mctsOptimize({",
+        "generativeApi.optimize({",
+        'smiles: corpusSource === "inline" ? inlineCorpus : null,',
+        "seed: priorSeed,",
+        'priorId: rlPriorId === "" ? null : rlPriorId,',
+        "priorEpochs: 8,",
+        "temperature: 0.9,",
+        "anchorWeight: 0.1,",
+        "entropyBonus: 0.02,",
+        "replaySize: 64,",
+        "prefix: mctsPrefix,",
+        "treePolicy: mctsTreePolicy,",
+        "puctC: 2.5,",
+        "expansionThreshold: 0.995,",
+        "maxLen: 80,",
+        "seedSmiles:",
+        "mutationMode: gaMutationMode,",
+        "topN: rlTopN,",
+        "topN: mctsTopN,",
+        'mode: "job",',
+    ):
+        assert request_pin in src, f"the request pin left: {request_pin}"
+
+    # the template fills ride the runtime fmt/fmtN helpers (the
+    # placeholders are positional; the values stay machine)
+    assert "fmtN(generateStrings.roundtripTemplate, [" in region
+    assert "fmt(generateStrings.workingSetTemplate, workingSetLabel)" in region
+    assert "String(sampleResult.roundtrip.n_decoded)" in region
+    assert "String(sampleResult.roundtrip.n_raw)" in region
+    assert "String(sampleResult.roundtrip.n_rejected)" in region
+
+    # the re-frozen-literal refusals — the pre-flight literals that
+    # moved into the dictionary (page-wide for the distinctive
+    # phrases; the JSX entity and rendered forms both refused)
+    for refusal in (
+        '"Train prior"',
+        '"training…"',
+        '"sampling…"',
+        '"submitting…"',
+        '"Sample molecules"',
+        '"Run the RL optimization"',
+        '"Run the tree search"',
+        '"Run evolution"',
+        "SmilesRnn.train_prior over the corpus",
+        "the route declares no job mode",
+        "honest, no pretend tracking",
+        "REINVENT-style engine:",
+        "ChemTSv2-style engine:",
+        "GeneticOptimizer over the objective spec",
+        "the prior view relay",
+        "the RL optimization view relay",
+        "the MCTS optimization view relay",
+        "the optimization view relay",
+        "The RL run&apos;s verdict",
+        "The RL run's verdict",
+        "The tree search&apos;s verdict",
+        "The tree search's verdict",
+        "The evolution&apos;s verdict",
+        "The evolution's verdict",
+        "the per-iteration step curve (mean",
+        "the per-cycle step curve (mean",
+        "Train a prior above",
+        "the honest minimum",
+        "REST relay below",
+        "Working set: ",
+        "round-trip: ",
+        "the honest accounting",
+        "SELFIES genomes decoded for the working set",
+        "root the tree here",
+        "the uniqueness count beside the list",
+        "log-spaced suggestions, freely typeable",
+        "the k most likely candidates",
+        "the exact sample list",
+        "drug-like strings rarely exceed",
+        "the mean score stops climbing",
+        "the gradient estimate's sample size",
+        "the prior, sampling, and replay",
+        "the verdict table keeps from the run",
+        "the tree-search verdict table keeps",
+        "iteration.update envelope per generation",
+        "the engine&apos;s own (on-the-fly, DEFAULT_CORPUS)",
+        "the engine's own (on-the-fly, DEFAULT_CORPUS)",
+        '"Sample count"',
+        '"Temperature"',
+        '"Top k"',
+        '"Sample seed"',
+        '"Max length"',
+        '"RL iterations"',
+        '"RL batch size"',
+        '"RL seed"',
+        '"RL top n"',
+        '"MCTS cycles"',
+        '"MCTS seed"',
+        '"MCTS top n"',
+        '"prior"',
+        '"tree policy"',
+        '"prefix (extension mode)"',
+        '"tree policy rule"',
+    ):
+        assert refusal not in src, f"the literal re-froze: {refusal}"
+    # region-scoped where a neighbor stage or a page comment could
+    # legitimately carry the phrase ("sync by design" lives in the page
+    # header's own honesty statement; "step curve" in the machine aria
+    # labels; "verdict" in the Validate stage's prose)
+    for refusal in (
+        "sync by design",
+        "the deterministic budget's RNG seed",
+        "expands, simulates, and backs up",
+    ):
+        assert refusal not in region, (
+            f"the literal re-froze in the generate stage: {refusal}"
+        )
+
+
+def test_the_generative_generate_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``generativeGenerate`` branch with the
+    identical flat key inventory (59 keys); the English values are the
+    pre-flight literals verbatim (the frozen anchors, the JSX entities
+    normalized to the rendered characters); the Persian is a real
+    translation with the machine tokens (the backend's own route paths,
+    the engine names, SELFIES, SMILES, MCTS, RL, RDKit,
+    training.metrics, iteration.update, DEFAULT_CORPUS) kept Latin
+    inside the Persian prose."""
+    en_branch = _ts_branch(I18N / "en.ts", "generativeGenerate")
+    fa_branch = _ts_branch(I18N / "fa.ts", "generativeGenerate")
+
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 59
+
+    # the English frozen anchors (the LIVE en values, exact string
+    # equality — the pre-flight literals verbatim)
+    assert en_branch["trainPriorButton"] == "Train prior"
+    assert en_branch["trainingBusyLabel"] == "training…"
+    assert en_branch["submittingLabel"] == "submitting…"
+    assert en_branch["runRlButton"] == "Run the RL optimization"
+    assert en_branch["runTreeSearchButton"] == "Run the tree search"
+    assert en_branch["runEvolutionButton"] == "Run evolution"
+    assert en_branch["engineOwnPriorOption"] == (
+        "the engine's own (on-the-fly, DEFAULT_CORPUS)"
+    )
+    assert en_branch["roundtripTemplate"] == (
+        "round-trip: {0}/{1} genomes decoded · {2} rejected (the honest "
+        "accounting — a genome that fails to decode, or decodes to a "
+        "molecule RDKit refuses, is counted, never silently dropped)"
+    )
+    assert en_branch["workingSetTemplate"] == (
+        "Working set: {0} — continue to Validate below."
+    )
+    assert en_branch["rlRouteNote"] == (
+        "POST /api/v1/generative/rl-optimize (job mode) — the REAL "
+        "REINVENT-style engine: the policy-gradient fine-tuning of the "
+        "prior against the objective spec, with the prior-drift anchor "
+        "and the experience-replay buffer; cancellation lands BETWEEN "
+        "iterations (the population-route precedent)."
+    )
+    assert en_branch["noPriorEmptyState"] == (
+        "Train a prior above (or select one from the session registry "
+        "in the Configure stage) — the sample lane opens with the "
+        "registered prior view."
+    )
+    assert en_branch["trainRouteNote"] == (
+        "POST /api/v1/generative/rnn/train (job mode) — the REAL "
+        "SmilesRnn.train_prior over the corpus"
+    )
+    assert en_branch["mctsRouteNote"] == (
+        "POST /api/v1/generative/mcts-optimize (job mode) — the REAL "
+        "ChemTSv2-style engine: UCB1/PUCT over SMILES prefixes with the "
+        "expansion threshold's adaptive branching and the dedup cache "
+        "scoring every distinct canonical molecule once; the same seed "
+        "answers the same ranked tree (deterministic budget); "
+        "cancellation lands BETWEEN cycles (the RL lane's own "
+        "precedent)."
+    )
+    assert en_branch["gaRouteNote"] == (
+        "POST /api/v1/generative/optimize (job mode) — the REAL "
+        "GeneticOptimizer over the objective spec; cancelling is native "
+        "(the job lands in CANCELLED, never FAILED)"
+    )
+
+    # the Latin machine tokens stay Latin inside the LIVE Persian prose
+    for token in (
+        "POST /api/v1/generative/rnn/train",
+        "SmilesRnn.train_prior",
+    ):
+        assert token in fa_branch["trainRouteNote"], (
+            f"the {token} token left the Persian train note"
+        )
+    for token in ("training.metrics", "REST", "epoch"):
+        assert token in fa_branch["trainingMetricsPendingNote"], (
+            f"the {token} token left the Persian pending-metrics note"
+        )
+    assert "epoch" in fa_branch["curveTooFewPointsNote"]
+    assert "POST /api/v1/generative/rnn/sample" in fa_branch["sampleRouteNote"]
+    for token in ("POST /api/v1/generative/rl-optimize", "REINVENT-style"):
+        assert token in fa_branch["rlRouteNote"], (
+            f"the {token} token left the Persian RL note"
+        )
+    for token in (
+        "POST /api/v1/generative/mcts-optimize",
+        "ChemTSv2-style",
+        "UCB1/PUCT",
+        "SMILES",
+    ):
+        assert token in fa_branch["mctsRouteNote"], (
+            f"the {token} token left the Persian MCTS note"
+        )
+    for token in ("POST /api/v1/generative/optimize", "GeneticOptimizer", "CANCELLED"):
+        assert token in fa_branch["gaRouteNote"], (
+            f"the {token} token left the Persian GA note"
+        )
+    assert "DEFAULT_CORPUS" in fa_branch["engineOwnPriorOption"]
+    assert "SELFIES" in fa_branch["selfiesWorkingSetSuffix"]
+    assert " · " in fa_branch["selfiesWorkingSetSuffix"]
+    assert "RDKit" in fa_branch["roundtripTemplate"]
+    assert "{0}/{1}" in fa_branch["roundtripTemplate"]
+    assert "iteration.update" in fa_branch["gaProgressPendingNote"]
+    assert "{0}" in fa_branch["workingSetTemplate"]
+    assert "SMILES" in fa_branch["maxLengthExplanation"]
+    assert "CC(=O)O" in fa_branch["prefixPlaceholder"]
+    assert "MCTS" in fa_branch["mctsCyclesLabel"]
+    assert "RL" in fa_branch["rlIterationsLabel"]
+
+    # the Persian branch is real Persian (every value carries
+    # Arabic-script characters)
+    for key, value in fa_branch.items():
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+
+def test_the_generative_generate_ride_is_pinned() -> None:
+    """The Generate stage lane's vitest twin carries the frozen-anchor,
+    disabled-idle, request-payload, machine-report, busy-label,
+    error-path, runtime-switch, Persian-from-start (the MCTS lane driven
+    end-to-end under the Persian chrome), GA-progress-note, and
+    data-guard assertions so the ride cannot silently regress to
+    page-local literals."""
+    twin = _read(
+        FRONTEND
+        / "src"
+        / "features"
+        / "generative"
+        / "__tests__"
+        / "GenerativeGenerate.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on
+    # a missing file)
+
+    # the twin pins the lane both ways (the frozen anchors, the machine
+    # payloads, the busy labels, the runtime switch, the Persian
+    # drive, the data guards)
+    for pin in (
+        "en.generativeGenerate.trainPriorButton",
+        "en.generativeGenerate.noPriorEmptyState",
+        "en.generativeGenerate.rlRouteNote",
+        "en.generativeGenerate.mctsRouteNote",
+        "en.generativeGenerate.gaRouteNote",
+        "en.generativeGenerate.roundtripTemplate",
+        "en.generativeGenerate.workingSetTemplate",
+        "en.generativeGenerate.engineOwnPriorOption",
+        "fa.generativeGenerate.trainPriorButton",
+        "fa.generativeGenerate.runTreeSearchButton",
+        "fa.generativeGenerate.submittingLabel",
+        "fa.generativeGenerate.mctsVerdictTitle",
+        "fa.stageVocabulary",
+        "Object.keys(fa.generativeGenerate)",
+        "POST /api/v1/generative/rnn/train",
+        "DEFAULT_CORPUS",
+        "the engine's own (on-the-fly, DEFAULT_CORPUS)",
+        "smiles-prior · 10 SMILES",
+        "20 sampled SMILES off smiles-prior (sync lane)",
+        "the RL run's top 2 molecules",
+        "top_k",
+        "0.4830",
+        "60 tree nodes",
+        "qed=0.4830",
+        "UCT (v2)",
+        "PUCT (v1)",
+        "Request failed:",
+        "rnn train failed: engine offline",
+        "در حالِ ارسال…",
+        'getSettingsStore().update({ language: "fa" })',
+        "renderAtStage",
+        "gotoStage",
+        "plotly-stub",
+        "the RL run's per-iteration step curve",
+        "the MCTS run's per-cycle step curve",
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
+
+# ---------------------------------------------------------------------------
+# part27 Phase 6 (r553 — the thirty-rounds firing continuing, batch C wave 1)
+# — the PK/PD page-body's Diagnostics stage lane guards (the
+# ``pkpdDiagnostics`` branch, the twin, and the ride): the
+# model-diagnostics card, the DDI risk-assessment card, and the NLME
+# estimation card's poppk sub-card. Staged for tests/test_frontend_i18n.py
+# — expects the main file's existing _read / _ts_branch / SRC / I18N /
+# FRONTEND helpers to be in scope — reused, never redefined.
+
+PKPD_PAGE = SRC / "features" / "pkpd" / "PKPDPage.tsx"
+
+
+def _pkpd_diagnostics_region(src: str) -> str:
+    """The Diagnostics stage's own render region — from its stage gate to
+    the visualize stage's gate, so refusals for phrases that legitimately
+    live in a neighbor stage's region (the Inspect stage's own steady-state
+    lane, the Fit stage's population prose) stay region-scoped."""
+    start = src.index('{stage === "diagnostics"')
+    end = src.index('{stage === "visualize"')
+    return src[start:end]
+
+
+def test_the_pkpd_diagnostics_lane_consumes_the_dictionary() -> None:
+    """The PK/PD page renders its Diagnostics stage — the model-
+    diagnostics card's title/description/empty state with the terminal-
+    phase regression pair and the steady-state/population verdict
+    templates, the DDI risk-assessment card's mode/sample/scalar chrome
+    with the assess pair, the inhibition + qualification verdict
+    templates and the network table's headers, and the NLME estimation
+    card's source/mode/demo-knob/records chrome with the fit verdict's
+    templates, the poppk sub-card and its computed line — through the
+    ``pkpdDiagnostics`` branch while every machine VALUE (the model
+    names, the AIC/BIC-class metric keys, the backend's own route paths
+    and plot vocabulary, the option tokens, the classification strings,
+    the network's own perpetrator rows) stays machine — a re-frozen
+    English literal in the stage region is a red test."""
+    src = _read(PKPD_PAGE)
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.pkpdDiagnostics" in src
+    assert "diagnosticsStrings" in src, "the lane var left the page top"
+    region = _pkpd_diagnostics_region(src)
+
+    # the lookup render sites — one pin per key of the branch (103)
+    for key in (
+        "title",
+        "description",
+        "emptyState",
+        "terminalHeader",
+        "terminalFitTemplate",
+        "spanLeadTemplate",
+        "spanLowNote",
+        "spanAdequateNote",
+        "ssIntervalHeaderTemplate",
+        "ssMetricsTemplate",
+        "rAccumNote",
+        "popEnvelopeTemplate",
+        "gridMidpointTemplate",
+        "popSeedTemplate",
+        "ddiTitle",
+        "ddiDescription",
+        "ddiModeLabel",
+        "ddiModeAria",
+        "ddiSampleButton",
+        "ddiSampleNote",
+        "ddiKiLabel",
+        "ddiKiHint",
+        "ddiInhibitorConcLabel",
+        "ddiFmLabel",
+        "ddiFmHint",
+        "ddiIcLabel",
+        "ddiIcHint",
+        "ddiSubstrateLabel",
+        "ddiKmLabel",
+        "ddiObservedRatioLabel",
+        "ddiObservedRatioHint",
+        "ddiIncludeNetworkAria",
+        "ddiIncludeNetworkLabel",
+        "ddiObservedListLabel",
+        "ddiObservedListAria",
+        "ddiPredictedListLabel",
+        "ddiPredictedListAria",
+        "ddiAssessButton",
+        "ddiAssessingLabel",
+        "ddiInhibitionModeNote",
+        "ddiQualificationModeNote",
+        "ddiAucLeadTemplate",
+        "ddiRLineTemplate",
+        "ddiKiDerivedNote",
+        "ddiKiDirectNote",
+        "ddiGuestWindowTemplate",
+        "ddiGuestInsideNote",
+        "ddiGuestOutsideNote",
+        "ddiTwofoldWithinNote",
+        "ddiTwofoldOutsideNote",
+        "ddiObservedCategoryLead",
+        "ddiNoObservedNote",
+        "ddiScorecardTemplate",
+        "ddiGmfeTemplate",
+        "ddiNetworkLeadTemplate",
+        "ddiNetworkHeaderPerpetrator",
+        "ddiNetworkHeaderRoute",
+        "ddiNetworkHeaderN",
+        "ddiNetworkHeaderMedianAuc",
+        "ddiNetworkHeaderMin",
+        "ddiNetworkHeaderMax",
+        "ddiNetworkHeaderMedianCmax",
+        "nlmeTitle",
+        "nlmeDescription",
+        "nlmeSourceAria",
+        "nlmeSourceDemoOption",
+        "nlmeSourceRecordsOption",
+        "nlmeModeAria",
+        "nlmeModeJobOption",
+        "nlmeSeedLabel",
+        "nlmeSeedExplanation",
+        "nlmeSubjectsLabel",
+        "nlmeSubjectsExplanation",
+        "nlmeIterationsLabel",
+        "nlmeIterationsExplanation",
+        "nlmeRecordsLabel",
+        "nlmeRecordsAria",
+        "nlmeRunButton",
+        "nlmeEstimatingLabel",
+        "nlmeCancelNote",
+        "nlmeFitRelayLabel",
+        "nlmeFitHeaderTemplate",
+        "nlmeTableHeaderTheta",
+        "nlmeTableHeaderFit",
+        "nlmeTableHeaderTruth",
+        "nlmeTableHeaderDelta",
+        "nlmeEtaShrinkageTemplate",
+        "nlmeCountsTemplate",
+        "nlmeEmptyState",
+        "poppkTitle",
+        "poppkEtasLabel",
+        "poppkEtasAria",
+        "poppkOmegaLabel",
+        "poppkOmegaAria",
+        "poppkListsLabel",
+        "poppkObservedAria",
+        "poppkPredictedAria",
+        "poppkIwresAria",
+        "poppkComputeButton",
+        "poppkComputingLabel",
+        "poppkComputedLead",
+        "poppkEtaSuffixTemplate",
+        "poppkEpsilonSuffixTemplate",
+    ):
+        assert f"diagnosticsStrings.{key}" in region, (
+            f"the lane lookup left the Diagnostics stage region: {key}"
+        )
+
+    # the machine VALUE stays machine: the option tokens ride the
+    # backend's own unions verbatim (never localized)
+    for option in (
+        '<option value="inhibition">inhibition</option>',
+        '<option value="qualification">qualification</option>',
+        '<option value="sync">sync</option>',
+        '<option value="job">',
+        '<option value="demo">',
+        '<option value="records">',
+    ):
+        assert option in region, f"the option token left: {option}"
+    assert 'setDdiMode(' in src, "the ddi mode state left the page"
+    assert (
+        'setNlmeSource(event.target.value as "demo" | "records")' in src
+    ), "the nlme source union left the handler"
+    assert (
+        'setNlmeMode(event.target.value as "job" | "sync")' in src
+    ), "the nlme mode union left the handler"
+    assert (
+        'useState<"inhibition" | "qualification">("inhibition")' in src
+    ), "the ddi mode union left the state"
+
+    # the request vocabulary rides the backend's own route shapes
+    for request_pin in (
+        "pkpdApi.ddi({",
+        'mode: "qualification",',
+        "includeNetwork: ddiIncludeNetwork,",
+        'ki: scalar(ddiKi, "Ki"),',
+        'ic50: scalar(ddiIc50, "IC50"),',
+        'fm: scalar(ddiFm, "fm"),',
+        "pkpdNlmeApi.nlmeFit({",
+        "source: nlmeSource,",
+        "seed: nlmeSeed,",
+        "nSubjects: nlmeSubjects,",
+        "iterations: nlmeIterations,",
+        "lr: 0.08,",
+        "mode: nlmeMode,",
+        "pkpdNlmeApi.nlmeDiagnostics({",
+        "etas,",
+        "omegaVariances: omega,",
+        "covariance: null,",
+        "iwres,",
+    ):
+        assert request_pin in src, f"the request pin left: {request_pin}"
+
+    # the machine report lines stay machine verbatim (the backend's own
+    # metric keys and table cells, composed at render time — never
+    # localized, never re-frozen)
+    for machine_pin in (
+        "clast_pred {formatValue(ncaResult.terminal.clast_pred)}",
+        "Cmax_ss {formatValue(ssResult.metrics.Cmax_ss)}",
+        "ncaResult.terminal.span_low",
+        '{ddiResult.classification}',
+        '{ddiResult.observed.classification}',
+        'ddiResult.ki_source === "chen_prusoff"',
+        "{group.perpetrator}",
+        "{group.route}",
+        "{group.n}",
+        "formatValue(group.median_auc_ratio)",
+        "diagResult.computed.join(\", \")",
+        "`${k} ${formatValue(v)}%`",
+        "nlmeBody.fit.theta[key]",
+        'placeholder={"1.34',
+        'placeholder={"1.29',
+        'placeholder={"1\\t0.5\\t2.9\\t320\\t70',
+    ):
+        assert machine_pin in region, f"the machine pin left: {machine_pin}"
+
+    # the re-frozen-literal refusals — the pre-flight literals that
+    # moved into the dictionary (page-wide for the distinctive
+    # phrases, region-scoped where a neighboring stage or a source
+    # comment legitimately carries the same phrase)
+    for refusal in (
+        '"Model diagnostics"',
+        '"DDI risk assessment"',
+        '"NLME population estimation"',
+        '"Assess DDI"',
+        '"assess\u2026"',
+        '"Run estimation"',
+        '"estimating\u2026"',
+        '"Compute diagnostics"',
+        '"computing\u2026"',
+        '"Load the strong-inhibition sample"',
+        '"the fit body relay"',
+        '"Ki (direct)"',
+        '"[I] inhibitor conc"',
+        '"fm (fraction metabolized)"',
+        '"IC50 (Cheng-Prusoff)"',
+        '"substrate conc [S]"',
+        '"observed AUC ratio (optional)"',
+        "the Guest et al. window anchor",
+        "the DDI include-network toggle",
+        "include the digoxin P-gp network block",
+        "AUC-ratio list (one value per line)",
+        "the DDI observed ratio list",
+        "the DDI predicted ratio list",
+        "the FDA-2020 basic model over the engine's own R",
+        "the GMFE scorecard over the pasted ratio pairs",
+        "the predicted AUC ratio",
+        "CLint multiplier",
+        "derived through the engine's Cheng-Prusoff lane",
+        "the prediction lands INSIDE the Guest window",
+        "the prediction lands OUTSIDE the Guest window",
+        "no Guest-window verdict",
+        "the qualification scorecard",
+        "median AUC ratio",
+        "median Cmax ratio",
+        "The RNG seed behind the simulated population",
+        "pin the random effects tighter",
+        "refine the theta/eta estimates",
+        "records — one row per observation",
+        "cancellation lands between Adam steps",
+        "the backend's own verdicts rendered verbatim",
+        "tail points — the backend's own fit",
+        "not computable without dose/lambda_z",
+        "the real simulated spread at one point",
+        "the same seed reproduces the same population",
+        "the sample: ki 1",
+        "run the NCA (stage two)",
+        "nothing is invented here",
+        "poppk diagnostics over your parameter tables",
+        "etas (one row per subject)",
+        "omega variances (one per eta column)",
+        "IWRES (one list each)",
+        "the demo lane answers the ground truth",
+        "no fabricated truth",
+        "either/or Ki conflict",
+    ):
+        assert refusal not in src, f"the literal re-froze: {refusal}"
+    for refusal in (
+        "SPAN_LOW",
+        "span adequate",
+        "steady-state interval (\u03c4",
+        "population envelope (",
+        "half-lives",
+        "job mode",
+        "records paste",
+        "demo ground truth",
+        "a strong inhibitor inside the Guest cone",
+        "the grid midpoint",
+        "computed: ",
+        "\u03b5-shrinkage",
+        "\u03b7-shrinkage",
+    ):
+        assert refusal not in region, (
+            f"the literal re-froze into the Diagnostics stage region: {refusal}"
+        )
+
+
+def test_the_pkpd_diagnostics_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``pkpdDiagnostics`` branch with the
+    identical flat key inventory (103 keys); the English values are the
+    stage's pre-flight literals verbatim (the frozen anchors); the
+    Persian is a real translation with the machine tokens (POST
+    /api/v1/pkpd/ddi, POST /api/v1/pkpd/nlme/fit, FDA-2020, GMFE,
+    Cheng-Prusoff, Ki, [I], fm, IC50, [S], SPAN_LOW, span_half_lives,
+    span_low, digoxin P-gp, NCA, AUC, R = 1 + I/Ki, ofv, AIC, BIC,
+    eta_ka, eta_cl, eta_v, PRED/IPRED/CWRES, ID, TIME_H, CONC_MG_L,
+    DOSE_MG, WEIGHT_KG, theta) kept Latin inside the Persian prose."""
+    en_branch = _ts_branch(I18N / "en.ts", "pkpdDiagnostics")
+    fa_branch = _ts_branch(I18N / "fa.ts", "pkpdDiagnostics")
+
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 103
+
+    # the English frozen anchors (the LIVE en values, exact string
+    # equality — the pre-flight literals verbatim)
+    assert en_branch["title"] == "Model diagnostics"
+    assert en_branch["ddiTitle"] == "DDI risk assessment"
+    assert en_branch["ddiAssessButton"] == "Assess DDI"
+    assert en_branch["ddiAssessingLabel"] == "assessing\u2026"
+    assert en_branch["nlmeRunButton"] == "Run estimation"
+    assert en_branch["nlmeEstimatingLabel"] == "estimating\u2026"
+    assert en_branch["poppkComputeButton"] == "Compute diagnostics"
+    assert en_branch["poppkComputingLabel"] == "computing\u2026"
+    assert en_branch["terminalFitTemplate"] == (
+        "r\u00b2 {0} (adjusted {1}) over {2} tail points — the backend's"
+        " own fit, method {3}"
+    )
+    assert en_branch["spanLowNote"] == (
+        "— SPAN_LOW: the tail covers under one half-life (the backend's"
+        " own warning, rendered verbatim)"
+    )
+    assert en_branch["ddiAucLeadTemplate"] == "the predicted AUC ratio {0} — "
+    assert en_branch["ddiGmfeTemplate"] == (
+        "GMFE {0} · {1} within the 2-fold band · {2} within the Guest"
+        " window — the engine's own `qualification_metrics` scorecard"
+    )
+    assert en_branch["nlmeEtaShrinkageTemplate"] == (
+        "\u03b7-shrinkage: eta_ka {0}% · eta_cl {1}% · eta_v {2}% ·"
+        " \u03a9 condition number {3}"
+    )
+    assert en_branch["poppkComputedLead"] == "computed: "
+    assert en_branch["poppkEpsilonSuffixTemplate"] == " · \u03b5-shrinkage {0}%"
+    assert en_branch["emptyState"] == (
+        "run the NCA (stage two), the steady-state lane or the population"
+        " simulation — the diagnostics are their own honest outputs,"
+        " nothing is invented here."
+    )
+    assert en_branch["ddiDescription"] == (
+        "POST /api/v1/pkpd/ddi — the REAL DDI stack: the inhibition lane"
+        " answers the FDA-2020 basic-model AUC ratio 1/(fm/R + 1 - fm)"
+        " over the engine's own R = 1 + I/Ki (Ki direct, or derived"
+        " through the Cheng-Prusoff triple) with the FDA classification"
+        " and — against an optional observed ratio — the Guest et al."
+        " window verdict; the qualification lane answers the GMFE"
+        " scorecard over the pasted ratio pairs; include-network serves"
+        " the real 34-record digoxin P-gp group table. The either/or Ki"
+        " conflict and the missing scalars are the route's own honest"
+        " 422s."
+    )
+    assert en_branch["nlmeEmptyState"] == (
+        "run the estimation — the demo lane answers the ground truth +"
+        " the measured recovery (the pre-registered acceptance), the"
+        " paste lane fits your rows with no fabricated truth."
+    )
+
+    # the Latin machine tokens stay Latin inside the LIVE Persian prose
+    for token in (
+        "POST /api/v1/pkpd/ddi",
+        "FDA-2020",
+        "GMFE",
+        "Cheng-Prusoff",
+        "1/(fm/R + 1 - fm)",
+        "R = 1 + I/Ki",
+        "digoxin P-gp",
+        "422",
+    ):
+        assert token in fa_branch["ddiDescription"], (
+            f"the {token} token left the Persian DDI description"
+        )
+    assert "SPAN_LOW" in fa_branch["spanLowNote"]
+    assert "span_half_lives" in fa_branch["description"]
+    assert "span_low" in fa_branch["description"]
+    assert "NCA" in fa_branch["emptyState"]
+    assert "AUC" in fa_branch["ddiAucLeadTemplate"]
+    assert "R = 1 + I/Ki" in fa_branch["ddiRLineTemplate"]
+    assert "CLint" in fa_branch["ddiRLineTemplate"]
+    assert "fluctuation" in fa_branch["ssMetricsTemplate"]
+    assert "swing" in fa_branch["ssMetricsTemplate"]
+    assert "lambda_z" in fa_branch["rAccumNote"]
+    assert "p5" in fa_branch["gridMidpointTemplate"]
+    assert "p95" in fa_branch["gridMidpointTemplate"]
+    assert "seed" in fa_branch["popSeedTemplate"]
+    assert "POST /api/v1/pkpd/nlme/fit" in fa_branch["nlmeDescription"]
+    assert "ofv" in fa_branch["nlmeFitHeaderTemplate"]
+    assert "AIC" in fa_branch["nlmeFitHeaderTemplate"]
+    assert "BIC" in fa_branch["nlmeFitHeaderTemplate"]
+    assert "eta_ka" in fa_branch["nlmeEtaShrinkageTemplate"]
+    assert "eta_cl" in fa_branch["nlmeEtaShrinkageTemplate"]
+    assert "eta_v" in fa_branch["nlmeEtaShrinkageTemplate"]
+    assert "PRED/IPRED/CWRES" in fa_branch["nlmeCountsTemplate"]
+    assert "ID, TIME_H, CONC_MG_L, DOSE_MG, WEIGHT_KG" in (
+        fa_branch["nlmeRecordsLabel"]
+    )
+    assert "theta" in fa_branch["nlmeTableHeaderTheta"]
+    assert "n" in fa_branch["ddiNetworkHeaderN"]
+    assert "min" in fa_branch["ddiNetworkHeaderMin"]
+    assert "max" in fa_branch["ddiNetworkHeaderMax"]
+    assert "AUC" in fa_branch["ddiNetworkHeaderMedianAuc"]
+    assert "Cmax" in fa_branch["ddiNetworkHeaderMedianCmax"]
+    assert "etas" in fa_branch["poppkEtasLabel"]
+    assert "omega" in fa_branch["poppkOmegaLabel"]
+    assert "IWRES" in fa_branch["poppkListsLabel"]
+
+    # the Persian branch is real Persian (every value carries
+    # Arabic-script characters)
+    for key, value in fa_branch.items():
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+
+def test_the_pkpd_diagnostics_ride_is_pinned() -> None:
+    """The PK/PD Diagnostics stage lane's vitest twin carries the
+    frozen-anchor, idle-chrome, sample-click, request-payload, machine-
+    verdict, network-table, qualification-drive, busy-pair, error-path,
+    runtime-switch, Persian-from-start, and data-guard assertions so the
+    ride cannot silently regress to page-local literals."""
+    twin = _read(
+        FRONTEND
+        / "src"
+        / "features"
+        / "pkpd"
+        / "__tests__"
+        / "PkpDiagnostics.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on
+    # a missing file)
+
+    # the twin pins the lane both ways (the frozen anchors, the
+    # request payloads, the machine verdicts, the runtime switch, the
+    # Persian drive, the data guards)
+    for pin in (
+        "en.pkpdDiagnostics.title",
+        "en.pkpdDiagnostics.emptyState",
+        "en.pkpdDiagnostics.ddiModeAria",
+        "en.pkpdDiagnostics.ddiSampleButton",
+        "en.pkpdDiagnostics.ddiAssessButton",
+        "en.pkpdDiagnostics.ddiRLineTemplate",
+        "en.pkpdDiagnostics.ddiGuestWindowTemplate",
+        "en.pkpdDiagnostics.ddiNetworkLeadTemplate",
+        "en.pkpdDiagnostics.ddiScorecardTemplate",
+        "en.pkpdDiagnostics.ddiGmfeTemplate",
+        "en.pkpdDiagnostics.ddiAssessingLabel",
+        "en.pkpdDiagnostics.nlmeRunButton",
+        "en.pkpdDiagnostics.nlmeFitHeaderTemplate",
+        "en.pkpdDiagnostics.nlmeEtaShrinkageTemplate",
+        "en.pkpdDiagnostics.nlmeCountsTemplate",
+        "en.pkpdDiagnostics.poppkComputeButton",
+        "en.pkpdDiagnostics.poppkComputingLabel",
+        "en.pkpdDiagnostics.poppkComputedLead",
+        "en.pkpdDiagnostics.poppkEtaSuffixTemplate",
+        "en.pkpdDiagnostics.poppkEpsilonSuffixTemplate",
+        "fa.pkpdDiagnostics.title",
+        "fa.pkpdDiagnostics.ddiModeAria",
+        "fa.pkpdDiagnostics.ddiAssessButton",
+        "fa.pkpdDiagnostics.emptyState",
+        "fa.pkpdDiagnostics.ddiGuestWindowTemplate",
+        "Object.keys(fa.pkpdDiagnostics)",
+        "inhibition",
+        "qualification",
+        "sync",
+        "strong inhibitor",
+        "amiodarone",
+        "clarithromycin",
+        "eta_ka 22.5000%",
+        "tka",
+        "0.1400",
+        "observedRatio: 11,",
+        "omegaVariances: [0.01, 0.02],",
+        "lr: 0.08,",
+        "ddi verdict failed: engine offline",
+        "\u062f\u0631 \u062d\u0627\u0644\u0650 \u0627\u0631\u0632\u06cc\u0627\u0628\u06cc\u2026",
+        'getSettingsStore().update({ language: "fa" })',
+        "fa.stageVocabulary.pkpd.diagnostics.label",
+        "6 · Diagnostics",
+        "renderAndOpen",
+        "gotoDiagnostics",
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
+
+"""r556 — the Bacteriology & AMR Genomics stage lane guards (the
+``amrGenomics`` branch, the twin, and the ride). Staged by the
+batch-C wave-1 authoring agent for the main session to land; expects
+the main file's existing ``_read`` / ``_ts_branch`` / ``SRC`` /
+``I18N`` / ``FRONTEND`` helpers to be in scope — reused, never
+redefined."""
+
+AMR_PAGE = SRC / "features" / "bacteriology" / "BacteriologyPage.tsx"
+
+
+def _amr_genomics_stage_region(src: str) -> str:
+    """The Genomics stage's own slice of the Bacteriology page — from
+    the stage function's gate to the Epidemiology stage's gate (the
+    region carries the genome upload lane and the shared figure-lane
+    machinery inside it)."""
+    start = src.find("function GenomicsStage()")
+    assert start != -1, "the genomics stage gate left the page"
+    end = src.find("function EpidemiologyStage()", start)
+    assert end != -1, "the epidemiology stage gate left the page"
+    return src[start:end]
+
+
+def test_the_amr_genomics_lane_consumes_the_dictionary() -> None:
+    """The Bacteriology page renders its Genomics stage — the AMR
+    genomics import card (the title, the description, the format
+    label with the two tool option labels, the tool-output label,
+    the import pair with its busy label and isolate-carrying
+    template, the not-assessed lead, the gene-calls/discordance
+    tables), the genome assembly upload lane (the title/description,
+    the no-isolates note, the demo loader pair, the isolate/file
+    labels with the select's empty option, the upload pair, the
+    duplicate banner, the three provenance/summary/records tables),
+    and the two figure cards the stage carries (their call-site
+    titles/descriptions/seed labels plus the shared figure card's
+    family/format/title labels, render/seed/download pairs, seeded
+    note, artifact line, route note, and per-family display labels +
+    honesty captions) — through the ``amrGenomics`` branch while
+    every machine VALUE (the AMRFinderPlus/ResFinder format tokens,
+    the demo isolate id, the gene symbols and resistance classes, the
+    tool version, the not-assessed reason, the discordance rows, the
+    isolate ids + tax ids, the sha256/parser/uploaded-at values, the
+    counts and record details, the stats headline, the digest
+    statuses, and the POST /api/v1/amr/figures/{family} route
+    tokens) stays machine — a re-frozen English literal in the region
+    is a red test."""
+    src = _read(AMR_PAGE)
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.amrGenomics" in src
+    assert "genomicsStrings" in src, "the lane var left the region top"
+    region = _amr_genomics_stage_region(src)
+
+    # the lookup render sites — one pin per key of the branch (89)
+    for pin in (
+        "genomicsStrings.importTitle",
+        "genomicsStrings.importDescription",
+        "genomicsStrings.formatLabel",
+        "genomicsStrings.formatAmrfinderOption",
+        "genomicsStrings.formatResfinderOption",
+        "genomicsStrings.toolOutputLabel",
+        "genomicsStrings.importButtonTemplate",
+        "genomicsStrings.importingLabel",
+        "genomicsStrings.notAssessedTemplate",
+        "genomicsStrings.geneCallsCaption",
+        "genomicsStrings.geneHeader",
+        "genomicsStrings.classHeader",
+        "genomicsStrings.geneCallsEmpty",
+        "genomicsStrings.discordanceCaption",
+        "genomicsStrings.antimicrobialHeader",
+        "genomicsStrings.phenotypeHeader",
+        "genomicsStrings.genotypeHeader",
+        "genomicsStrings.discordanceHeader",
+        "genomicsStrings.discordanceEmpty",
+        "genomicsStrings.uploadTitle",
+        "genomicsStrings.uploadDescription",
+        "genomicsStrings.noIsolatesNote",
+        "genomicsStrings.loadingLabel",
+        "genomicsStrings.loadDemoButton",
+        "genomicsStrings.isolateLabel",
+        "genomicsStrings.selectIsolateOption",
+        "genomicsStrings.assemblyFileLabel",
+        "genomicsStrings.uploadingLabel",
+        "genomicsStrings.uploadButton",
+        "genomicsStrings.duplicateFlaggedTemplate",
+        "genomicsStrings.provenanceCaption",
+        "genomicsStrings.fieldHeader",
+        "genomicsStrings.valueHeader",
+        "genomicsStrings.uploadIdLabel",
+        "genomicsStrings.fileRowLabel",
+        "genomicsStrings.sizeRowLabel",
+        "genomicsStrings.shaRowLabel",
+        "genomicsStrings.parserRowLabel",
+        "genomicsStrings.uploadedAtLabel",
+        "genomicsStrings.originalRetainedLabel",
+        "genomicsStrings.retainedYes",
+        "genomicsStrings.retainedNo",
+        "genomicsStrings.bytesTemplate",
+        "genomicsStrings.summaryCaption",
+        "genomicsStrings.metricHeader",
+        "genomicsStrings.recordsLabel",
+        "genomicsStrings.totalLengthLabel",
+        "genomicsStrings.bpTemplate",
+        "genomicsStrings.n50Label",
+        "genomicsStrings.gcLabel",
+        "genomicsStrings.ambiguousFractionLabel",
+        "genomicsStrings.recordsTruncatedCaption",
+        "genomicsStrings.recordHeader",
+        "genomicsStrings.lengthBpHeader",
+        "genomicsStrings.gcPercentHeader",
+        "genomicsStrings.ambiguousHeader",
+        "genomicsStrings.accessionHeader",
+        "genomicsStrings.qcTitle",
+        "genomicsStrings.qcDescription",
+        "genomicsStrings.qcSeedLabel",
+        "genomicsStrings.concordanceTitle",
+        "genomicsStrings.concordanceDescription",
+        "genomicsStrings.concordanceSeedLabel",
+        "genomicsStrings.figureFamilyLabel",
+        "genomicsStrings.titleLabel",
+        "genomicsStrings.titlePlaceholder",
+        "genomicsStrings.renderButton",
+        "genomicsStrings.renderingLabel",
+        "genomicsStrings.seedingLabel",
+        "genomicsStrings.seededNote",
+        "genomicsStrings.downloadButton",
+        "genomicsStrings.artifactLineTemplate",
+        "genomicsStrings.routeNoteTemplate",
+        "genomicsStrings.familyLabelAstHeatmap",
+        "genomicsStrings.familyLabelMicDistribution",
+        "genomicsStrings.familyLabelAntibiogramStacked",
+        "genomicsStrings.familyLabelResistancePrevalence",
+        "genomicsStrings.familyLabelSurveillanceTrend",
+        "genomicsStrings.familyLabelGenomeQc",
+        "genomicsStrings.familyLabelAmrMlRoc",
+        "genomicsStrings.familyLabelGenePhenotypeConcordance",
+        "genomicsStrings.familyCaptionAstHeatmap",
+        "genomicsStrings.familyCaptionMicDistribution",
+        "genomicsStrings.familyCaptionAntibiogramStacked",
+        "genomicsStrings.familyCaptionResistancePrevalence",
+        "genomicsStrings.familyCaptionSurveillanceTrend",
+        "genomicsStrings.familyCaptionGenomeQc",
+        "genomicsStrings.familyCaptionAmrMlRoc",
+        "genomicsStrings.familyCaptionGenePhenotypeConcordance",
+    ):
+        assert pin in src, f"the lane lookup left the page: {pin}"
+
+    # the machine VALUE stays machine — the format tokens ride the
+    # backend's own genomics-import vocabulary verbatim
+    for token in (
+        'value="amrfinder_tsv"',
+        'value="resfinder_json"',
+    ):
+        assert token in region, f"the format token left: {token}"
+    # the genome-upload accept list + the figure formats ride the
+    # backend's own file vocabulary verbatim
+    assert 'const GENOME_UPLOAD_ACCEPT = ".fasta,.fa,.fna,.gbk,.gb,.gbff";' in region
+    assert 'const AMR_FIGURE_FORMATS = ["PNG", "SVG", "TIFF", "JPEG"] as const;' in region
+
+    # the request vocabulary rides the backend's own shapes — the
+    # import lane (the machine isolate id), the upload lane, the
+    # figure route (the family token + format + surveillance rows)
+    for request_pin in (
+        'isolate_id: "ISO-000002"',
+        "uploadGenome(isolateId, file)",
+        "uploadGenome(first.isolate_id, file)",
+        ".amrFigure(family, {",
+        "surveillanceRows: rows ?? undefined",
+    ):
+        assert request_pin in region, f"the request pin left: {request_pin}"
+
+    # the report echoes, the option compositions, the provenance and
+    # summary machine values stay machine (composed at render time
+    # from the payloads, never frozen)
+    for machine_pin in (
+        "{iso.isolate_id} (tax {iso.tax_id})",
+        "result.sha256.slice(0, 16) + \"…\"",
+        "result.uploaded_at",
+        "result.parser_version",
+        "result.summary.records.toLocaleString()",
+        "result.summary.total_bp.toLocaleString()",
+        "result.summary.n50_bp.toLocaleString()",
+        "result.summary.gc_percent.toFixed(2)",
+        "result.summary.ambiguous_fraction * 100",
+        "r.length_bp.toLocaleString()",
+        "r.accession || \"—\"",
+        "amrFigureHeadline(family, figure.meta)",
+    ):
+        assert machine_pin in region, f"the machine pin left: {machine_pin}"
+
+    # the stats-companion headline composer stays a machine
+    # page-local literal (the MEASURED report rule) and the
+    # handler-composed digest statuses stay machine
+    for chart_pin in (
+        "function amrFigureHeadline(",
+        "NO_BREAKPOINT",
+        "digest verified: ",
+        "DIGEST MISMATCH \u2014 the downloaded bytes differ from the route's promise",
+        "the route's X-Artifact-SHA256 was received",
+        "the demo cohort registered no isolates",
+        "the surveillance-trend family needs the imported surveillance records",
+    ):
+        assert chart_pin in region, f"the chart/composer pin left: {chart_pin}"
+
+    # the re-frozen-literal refusals — the pre-flight literals that
+    # moved into the dictionary (page-wide for the distinctive
+    # phrases, region-scoped where a neighboring stage could
+    # legitimately carry the same phrase)
+    for refusal in (
+        '"AMR genomics import"',
+        "Paste an AMRFinderPlus result table",
+        "Genotype calls are separate evidence",
+        "stays OPEN for expert review",
+        '"Tool output"',
+        "Import against ISO-000002",
+        '"Imported gene calls"',
+        '"No gene calls parsed."',
+        "Genotype\u2013phenotype discordance (open, never auto-resolved)",
+        '"No discordance in the current evidence set."',
+        '"Genome assembly upload (FASTA / GenBank)"',
+        "Upload a real genome-assembly file for a selected isolate",
+        "FASTQ is honestly refused",
+        "No isolates registered in this session yet",
+        '"Load the demo cohort (synthetic)"',
+        '"Upload genome assembly"',
+        "Duplicate flagged \u2014 identical to upload",
+        "Both records are retained, nothing",
+        '"Upload provenance"',
+        '"Parsed assembly summary (normalized representation)"',
+        '"Genome assembly QC figure"',
+        "No uploads yet answers with the honest 422",
+        '"Upload the demo synthetic assembly (first demo isolate)"',
+        '"Gene\u2013phenotype concordance figure"',
+        "the session concordance with its Wilson 95% CI",
+        "the honest 422 \u2014 no fabricated panel",
+        '"Import the demo AMRFinder panel (first demo isolate)"',
+        '"Figure family"',
+        '"Title (optional)"',
+        "the engine's default title",
+        '"Render figure"',
+        "Seeded into this session",
+        "appends its records again",
+        "sha256 {figure.sha256.slice(0, 16)}",
+        '"AST S/I/R heatmap"',
+        '"MIC distribution"',
+        '"Antibiogram (stacked)"',
+        '"Resistance prevalence"',
+        '"Surveillance trend"',
+        '"Genome QC"',
+        '"AMR ML ROC / PR"',
+        '"Gene\u2013phenotype concordance"',
+        "NO_BREAKPOINT drawn, never imputed",
+        "exact and censored reports kept apart",
+        "the stacked susceptible / increased-exposure / resistant antibiogram",
+        "proportions among tested cells only",
+        "no incidence derived",
+        "never a fabricated curve from the aggregate AUROC",
+        "expert-review candidates, never auto-resolved",
+        "single-sided isolates stated, never dropped",
+    ):
+        assert refusal not in src, f"the literal re-froze: {refusal}"
+    # the region-scoped refusals — phrases a neighboring stage could
+    # legitimately carry (the busy labels, the small header/row labels),
+    # plus the two code-shaped refusals the part26 R20/R22 comments
+    # dodge legitimately (the bare route path and the bare caption
+    # phrase live in those comments — the moved literals carry their
+    # code shapes: the em-dash suffix and the parentheses)
+    for refusal in (
+        '"Importing\u2026"',
+        '"Loading\u2026"',
+        '"Uploading\u2026"',
+        '"Rendering\u2026"',
+        '"Seeding\u2026"',
+        '"Format"',
+        '"Isolate"',
+        '"Select an isolate\u2026"',
+        '"Gene"',
+        '"Class"',
+        '"Antimicrobial"',
+        '"Phenotype"',
+        '"Genotype"',
+        '"Discordance"',
+        '"Field"',
+        '"Value"',
+        '"Metric"',
+        '"Records"',
+        '"First 50 records"',
+        '"N50"',
+        '"Total length"',
+        '"GC (unambiguous bases)"',
+        '"Ambiguous fraction"',
+        '"Record"',
+        '"Length (bp)"',
+        '"GC %"',
+        '"Ambiguous"',
+        '"Accession"',
+        '"Upload id"',
+        '"File"',
+        '"Size"',
+        '"sha256"',
+        '"Parser"',
+        '"Uploaded at"',
+        '"Original retained"',
+        "yes (immutable)",
+        "NOT ASSESSED \u2014",
+        "                Download\n",
+        "POST /api/v1/amr/figures/{family} \u2014",
+        "(every retained record drawn)",
+    ):
+        assert refusal not in region, f"the literal re-froze in the region: {refusal}"
+
+
+def test_the_amr_genomics_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``amrGenomics`` branch with the
+    identical flat key inventory; the English values are the
+    pre-flight literals verbatim (the frozen anchors); the Persian is
+    a real translation with the machine tokens (AMRFinderPlus,
+    ResFinder, AST, OPEN, FASTA/FA/FNA, GenBank/GBK/GBFF, FASTQ,
+    sha256, N50, GC, bp, 422, Wilson 95% CI, genome-qc,
+    gene-phenotype-concordance, POST /api/v1/amr/figures/,
+    viz/amr_plots.py) kept Latin inside the Persian prose — except
+    the ``notAssessedTemplate`` machine status lead, kept verbatim
+    Latin in BOTH locales (an honest exemption, not a translation
+    miss)."""
+    en_branch = _ts_branch(I18N / "en.ts", "amrGenomics")
+    fa_branch = _ts_branch(I18N / "fa.ts", "amrGenomics")
+
+    # the flat parser's letter-only key pattern drops the one
+    # digit-keyed value (n50Label) — 88 letter-keyed entries stand,
+    # identical in both locales
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 88
+
+    # the digit-keyed value the flat parser drops: the EN raw line
+    # pinned verbatim; the FA key present with the Latin N50 token
+    # inside the Persian prose
+    assert '    n50Label: "N50",' in _read(I18N / "en.ts")
+    assert '    n50Label: "شاخصِ N50",' in _read(I18N / "fa.ts")
+
+    # the English frozen anchors (the LIVE en values, exact string
+    # equality — the pre-flight literals verbatim)
+    assert en_branch["importTitle"] == "AMR genomics import"
+    assert en_branch["importButtonTemplate"] == "Import against {0} (demo cohort)"
+    assert en_branch["importingLabel"] == "Importing…"
+    assert en_branch["uploadTitle"] == "Genome assembly upload (FASTA / GenBank)"
+    assert en_branch["noIsolatesNote"] == (
+        "No isolates registered in this session yet — the upload lane "
+        "links every file to a selected isolate."
+    )
+    assert en_branch["duplicateFlaggedTemplate"] == (
+        "Duplicate flagged — identical to upload {0} for the same "
+        "isolate. Both records are retained, nothing was merged."
+    )
+    assert en_branch["bpTemplate"] == "{0} bp"
+    assert en_branch["bytesTemplate"] == "{0} bytes"
+    assert en_branch["artifactLineTemplate"] == (
+        "{0} · {1} B · sha256 {2}… · artifact {3}"
+    )
+    assert en_branch["routeNoteTemplate"] == (
+        "POST /api/v1/amr/figures/{0} — the REAL viz/amr_plots.py "
+        "engine, the shared four-format export stack; the artifact "
+        "download is digest-verified. {1}."
+    )
+    assert en_branch["concordanceDescription"] == (
+        "The gene-phenotype-concordance family joins this session's "
+        "imported gene-call sets (their resistance classes) to the "
+        "called AST interpretations through the import lane's coarse "
+        "class matching — concordant and discordant pairs per "
+        "isolate, the session concordance with its Wilson 95% CI, "
+        "and every single-sided isolate stated, never dropped. "
+        "Available only when at least one isolate carries BOTH an "
+        "imported gene-call set and a called interpretation; "
+        "anything else answers with the honest 422 — no fabricated "
+        "panel."
+    )
+
+    # the Latin machine tokens stay Latin inside the LIVE Persian prose
+    for token in ("AMRFinderPlus", "ResFinder", "AST", "OPEN"):
+        assert token in fa_branch["importDescription"], (
+            f"the {token} token left the Persian import description"
+        )
+    for token in ("FASTA/FA/FNA", "GenBank/GBK/GBFF", "sha256", "FASTQ"):
+        assert token in fa_branch["uploadDescription"], (
+            f"the {token} token left the Persian upload description"
+        )
+    for token in ("genome-qc", "N50", "GC", "422"):
+        assert token in fa_branch["qcDescription"], (
+            f"the {token} token left the Persian QC description"
+        )
+    assert "gene-phenotype-concordance" in fa_branch["concordanceDescription"]
+    assert "Wilson 95% CI" in fa_branch["concordanceDescription"]
+    assert "POST /api/v1/amr/figures/" in fa_branch["routeNoteTemplate"]
+    assert "viz/amr_plots.py" in fa_branch["routeNoteTemplate"]
+
+    # the Persian branch is real Persian (every OTHER value carries
+    # Arabic-script characters; the notAssessedTemplate machine lead
+    # is exempt — it is the status token itself, identical in both
+    # locales)
+    for key, value in fa_branch.items():
+        if key == "notAssessedTemplate":
+            continue
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+    assert en_branch["notAssessedTemplate"] == fa_branch["notAssessedTemplate"]
+    assert fa_branch["notAssessedTemplate"] == "NOT ASSESSED — {0}"
+
+
+def test_the_amr_genomics_ride_is_pinned() -> None:
+    """The Genomics stage lane's vitest twin carries the
+    frozen-anchor, idle-state, import-drive, busy-label,
+    upload-round-trip, duplicate-banner, error-path, figure
+    round-trip, seed-drive, runtime-switch, Persian-from-start, and
+    data-guard assertions so the ride cannot silently regress to
+    page-local literals."""
+    twin = _read(
+        FRONTEND
+        / "src"
+        / "features"
+        / "bacteriology"
+        / "__tests__"
+        / "AmrGenomics.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on
+    # a missing file)
+
+    # the twin pins the lane both ways (the frozen anchors, the
+    # machine request payloads, the machine reports, the route note,
+    # the runtime switch, the Persian drive, the data guards)
+    for pin in (
+        "en.amrGenomics.importTitle",
+        "en.amrGenomics.importButtonTemplate",
+        "en.amrGenomics.importingLabel",
+        "en.amrGenomics.notAssessedTemplate",
+        "en.amrGenomics.noIsolatesNote",
+        "en.amrGenomics.duplicateFlaggedTemplate",
+        "en.amrGenomics.bpTemplate",
+        "en.amrGenomics.bytesTemplate",
+        "en.amrGenomics.artifactLineTemplate",
+        "en.amrGenomics.routeNoteTemplate",
+        "en.amrGenomics.concordanceDescription",
+        "fa.amrGenomics.importTitle",
+        "fa.amrGenomics.importButtonTemplate",
+        "fa.amrGenomics.uploadButton",
+        "fa.amrGenomics.bpTemplate",
+        "fa.amrGenomics.noIsolatesNote",
+        "Object.keys(fa.amrGenomics)",
+        "stageVocabulary",
+        "amrfinder_tsv",
+        "resfinder_json",
+        "ISO-000002",
+        "ISO-000001",
+        "blaTEM-1",
+        "BETA-LACTAM",
+        "GU-000001",
+        "Escherichia coli (tax 562)",
+        "amr-genome-qc.png",
+        "genome-qc",
+        "2 uploads",
+        "digest verified: ab12cd34ef56ab12…",
+        "FASTQ is NOT accepted",
+        "در حالِ درون‌ریزی…",
+        'getSettingsStore().update({ language: "fa" })',
+        "renderAtStage",
+        "gotoStage",
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
+
+# ---------------------------------------------------------------------------
+# part27 Phase 6 (r559 — the Visualization page-body's Variables stage lane,
+# the thirty-rounds firing continuing): the configuration card, the stat
+# family's six §6.4 kind notes, the scalar labels with their schema-anchored
+# explanations, the interactive/express labels, the four title labels, the
+# template label, the x/y log toggles, the table filename label, the report
+# title/subtitle/theme templates with the section toggles and the mode pair,
+# and the registered-dataset column bridge card (the ``vizVariables`` branch)
+# — the machine VALUE (the chart kind vocabulary, the column names from the
+# backend, the request keys, the backend's own route paths, the
+# handler-composed bridge notes, the SuggestedValueInput's own tails) stays
+# machine page-local.
+#
+# Staged for tests/test_frontend_i18n.py — the module constants _read,
+# _ts_branch, SRC, I18N, FRONTEND already exist there (reused, never
+# redefined).
+
+VIZ_PAGE = SRC / "features" / "visualization" / "VisualizationPage.tsx"
+
+
+def _viz_variables_stage_region(src: str) -> str:
+    """The stage-gated region of the Variables lane: from the
+    ``stage === "variables"`` gate to the next stage gate
+    (``stage === "generate"``) — the slice the region-scoped
+    re-frozen-literal refusals police (phrases a neighboring stage
+    could legitimately carry — the family notes' own prose, the
+    stage-1 paste-lane counters — stay out of scope)."""
+    start = src.find('stage === "variables"')
+    assert start != -1, "the variables stage gate left the page"
+    end = src.find('stage === "generate"', start)
+    assert end != -1, "the following stage gate left the page"
+    return src[start:end]
+
+
+def test_the_viz_variables_lane_consumes_the_dictionary() -> None:
+    """The Visualization page renders its Variables stage — the
+    configuration card's title and description, the stat family's six
+    §6.4 kind notes, the bins/whis/n_boot/seed/color scalar labels with
+    their schema-anchored explanations, the interactive lane's source
+    pair with its traces field and the express dataset/kind/column
+    labels with the empty option, the four title labels, the template
+    label, the x/y log toggles, the table filename label, the report
+    title/subtitle/theme templates with the three section toggles and
+    the two mode labels, and the registered-dataset column bridge card
+    (title, description, the two aria labels, the two empty options,
+    the three-slot option template, the empty state, the pull pair with
+    its busy label, and the 500-row cap note) — through the
+    ``vizVariables`` branch while every machine VALUE (the chart kind
+    vocabulary, the column names from the backend, the request keys,
+    the backend's own route paths, the handler-composed bridge notes,
+    the SuggestedValueInput's own tails) stays machine — a re-frozen
+    English literal in the stage is a red test."""
+    src = _read(VIZ_PAGE)
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.vizVariables" in src
+    assert "variableStrings" in src, "the lane var left the page top"
+    region = _viz_variables_stage_region(src)
+
+    # the lookup render sites — one pin per key of the branch (53):
+    # the 47 render-site lookups sit inside the stage region, and the
+    # six §6.4 kind-note lookups sit in the component-top
+    # machine-keyed record the region renders through
+    for pin in (
+        "variableStrings.configTitle",
+        "variableStrings.configDescription",
+        "variableStrings.statBinsLabel",
+        "variableStrings.statBinsExplanation",
+        "variableStrings.statWhisLabel",
+        "variableStrings.statWhisExplanation",
+        "variableStrings.statBootLabel",
+        "variableStrings.statBootExplanation",
+        "variableStrings.statSeedLabel",
+        "variableStrings.statSeedExplanation",
+        "variableStrings.statColorLabel",
+        "variableStrings.statColorExplanation",
+        "variableStrings.interactiveTracesOption",
+        "variableStrings.interactiveExpressOption",
+        "variableStrings.interactiveTracesFieldLabel",
+        "variableStrings.expressDatasetLabel",
+        "variableStrings.expressDatasetEmptyOption",
+        "variableStrings.expressXColumnLabel",
+        "variableStrings.expressYColumnLabel",
+        "variableStrings.expressColorColumnLabel",
+        "variableStrings.interactiveHtmlTitleLabel",
+        "variableStrings.interactiveLayoutTitleLabel",
+        "variableStrings.interactiveXTitleLabel",
+        "variableStrings.interactiveYTitleLabel",
+        "variableStrings.interactiveTemplateLabel",
+        "variableStrings.interactiveXLogLabel",
+        "variableStrings.interactiveYLogLabel",
+        "variableStrings.tableFilenameLabel",
+        "variableStrings.reportTitleLabel",
+        "variableStrings.reportSubtitleLabel",
+        "variableStrings.reportThemeLabelTemplate",
+        "variableStrings.reportMetricsToggle",
+        "variableStrings.reportTablesToggle",
+        "variableStrings.reportStatToggle",
+        "variableStrings.reportModeJobLabel",
+        "variableStrings.reportModeSyncLabel",
+        "variableStrings.bridgeTitle",
+        "variableStrings.bridgeDescription",
+        "variableStrings.bridgeDatasetAriaLabel",
+        "variableStrings.bridgeDatasetEmptyOption",
+        "variableStrings.bridgeDatasetOptionTemplate",
+        "variableStrings.bridgeColumnAriaLabel",
+        "variableStrings.bridgeColumnEmptyOption",
+        "variableStrings.bridgeEmptyState",
+        "variableStrings.bridgePullButton",
+        "variableStrings.bridgePullingLabel",
+        "variableStrings.bridgeCapNote",
+    ):
+        assert pin in region, f"the lane lookup left the variables stage: {pin}"
+
+    # the six §6.4 notes ride a machine-keyed record at the component
+    # top (the kind vocabulary stays the StatRequest union, never a
+    # dictionary key by itself — the record's lookups sit at the
+    # component top, next to the binding); the module-level English
+    # notes map is gone for good
+    for pin in (
+        "variableStrings.statKindNoteBox",
+        "variableStrings.statKindNoteHistogram",
+        "variableStrings.statKindNoteEcdf",
+        "variableStrings.statKindNoteRegression",
+        "variableStrings.statKindNoteClustermap",
+        "variableStrings.statKindNotePairgrid",
+    ):
+        assert pin in src, f"the kind-note lookup left the page top: {pin}"
+    assert "const statKindNotes: Record<StatKind, string> = {" in src, (
+        "the machine-keyed notes record left the component top"
+    )
+    assert "statKindNotes[statKind]" in region, (
+        "the region render left the notes record"
+    )
+    assert "const STAT_KIND_NOTES" not in src, (
+        "the module-level English notes map re-froze"
+    )
+
+    # the machine VALUE stays machine — the chart kind vocabulary rides
+    # the backend's own StatRequest/express_figure unions verbatim
+    for vocab in (
+        '"box", "histogram", "ecdf", "regression",',
+        '"clustermap", "pairgrid",',
+        '(["scatter", "line", "bar", "histogram"] as const)',
+        '(["PNG", "SVG"] as const)',
+        '(["csv", "tsv", "xlsx", "md", "json", "html"] as const)',
+        '(["plotly", "plotly_white", "ggplot2", "seaborn"] as const)',
+        '(["job", "sync"] as const)',
+    ):
+        assert vocab in region, f"the machine vocabulary left the stage: {vocab}"
+    # the backend's own column names ride the bridge option verbatim
+    assert "{bridgeDataset.columns.map((column) => (" in region
+    assert "catalog?.report_themes.join(\" / \") ?? \"auto\"" in region
+
+    # the request vocabulary rides the backend's own StatRequest shape
+    # (the generate-stage handlers — the shared scalar state this lane
+    # edits) and the bridge's pull rides the bounded column() lane
+    for request_pin in (
+        'bins: statBins === "auto" ? "auto" : Number(statBins),',
+        "whis: statWhis,",
+        "seed: statSeed,",
+        'color: statColor.trim() === "" ? null : statColor,',
+        "format: statFormat,",
+        "await datasetsApi.column(",
+        "numericCell(value, index, bridgeColumn)",
+    ):
+        assert request_pin in src, f"the request pin left: {request_pin}"
+    # the handler-composed bridge note stays machine (the bounded view
+    # never masquerades as the whole column)
+    assert "the column bridge is bounded at 500 rows" in src
+
+    # the re-frozen-literal refusals — the distinctive pre-flight
+    # literals that moved into the dictionary (page-wide)
+    for refusal in (
+        "The configuration",
+        "The scalar fields carry the route",
+        "Tukey five-number summary",
+        "Counts the values into bins to expose",
+        "Plots the fraction of values below each point",
+        "Ordinary-least-squares line over the (x, y) pairs",
+        "Hierarchically clusters the matrix rows",
+        "All pairwise scatter panels across the descriptor columns",
+        "Histogram bin count",
+        "Box-kind Tukey fences",
+        "Resample count behind the regression kind",
+        "Fixes the bootstrap",
+        "A matplotlib color for the figure elements",
+        "pasted traces (scatter / bar / heatmap)",
+        "express over a registered dataset",
+        "the engine validates each",
+        "Registered dataset column bridge",
+        "A registered dataset's own numeric column",
+        "No datasets registered yet",
+        "import one in the Datasets workspace to plot its columns",
+        "Managed job (default)",
+        "the column rides the bounded bridge",
+        '"bins (auto or int)"',
+        '"whis (whisker span)"',
+        '"n_boot (bootstrap replicates)"',
+        '"the registered dataset"',
+        '"the dataset column"',
+        '"select a registered dataset…"',
+        '"select the column…"',
+        '"— pick a registered dataset —"',
+        '"html page title"',
+        '"layout title"',
+        '"x title"',
+        '"y title"',
+        '"template"',
+        '"dataset"',
+        '"x column"',
+        '"y column"',
+        '"color column (optional)"',
+        '"x log"',
+        '"y log"',
+        '"color (optional)"',
+        '"seed"',
+        '"filename"',
+        '"title"',
+        '"subtitle (optional)"',
+        '"stat figure"',
+        '"metrics (from the last stat run)"',
+        '"tables (the pasted series + values)"',
+        '"theme ({0})"',
+        '"Pull column"',
+        '"Pulling column…"',
+    ):
+        assert refusal not in src, f"the literal re-froze: {refusal}"
+
+    # the region-scoped refusals — phrases a neighboring stage could
+    # legitimately carry (the option template's rows/columns counts;
+    # the family notes' own prose carries "stat figure" unquoted)
+    for refusal in (
+        "{0} · {1} rows · {2} columns",
+        "stat figure",
+    ):
+        assert refusal not in region, (
+            f"the literal re-froze into the variables stage region: {refusal!r}"
+        )
+
+
+def test_the_viz_variables_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``vizVariables`` branch with the
+    identical flat key inventory (53 keys); the English values are the
+    stage's pre-flight literals verbatim (the JSX entities normalized
+    to the rendered characters — the frozen anchors); the Persian is
+    a real translation with the machine tokens (StatRequest, bins,
+    auto, numpy, Freedman–Diaconis, Sturges, whis·IQR, n_boot,
+    regression, heatmap, matplotlib, traces, JSON, hovertext, x, y,
+    color, html, seed, metrics, tables, stat, column(), VIZ-1, 422,
+    500, Datasets) kept Latin inside the Persian prose."""
+    en_branch = _ts_branch(I18N / "en.ts", "vizVariables")
+    fa_branch = _ts_branch(I18N / "fa.ts", "vizVariables")
+
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 53
+
+    # the English frozen anchors (the LIVE en values, exact string
+    # equality — the pre-flight literals verbatim)
+    assert en_branch["configTitle"] == "The configuration"
+    assert en_branch["statBinsLabel"] == "bins (auto or int)"
+    assert en_branch["statWhisLabel"] == "whis (whisker span)"
+    assert en_branch["statKindNoteBox"] == (
+        "Tukey five-number summary of one variable — median, hinges and"
+        " whisker fences at q1/q3 ± whis·IQR; points beyond the fences"
+        " are the outliers."
+    )
+    assert en_branch["interactiveTracesOption"] == (
+        "pasted traces (scatter / bar / heatmap)"
+    )
+    assert en_branch["reportThemeLabelTemplate"] == "theme ({0})"
+    assert en_branch["reportModeJobLabel"] == "Managed job (default)"
+    assert en_branch["reportModeSyncLabel"] == "Synchronous"
+    assert en_branch["bridgeTitle"] == "Registered dataset column bridge"
+    assert en_branch["bridgeDatasetOptionTemplate"] == (
+        "{0} · {1} rows · {2} columns"
+    )
+    assert en_branch["bridgePullButton"] == "Pull column"
+    assert en_branch["bridgePullingLabel"] == "Pulling column…"
+    assert en_branch["statBinsExplanation"] == (
+        'Histogram bin count — an integer fixes the width; "auto" uses'
+        " numpy's max(Freedman–Diaconis, Sturges) rule."
+    )
+    assert en_branch["bridgeEmptyState"] == (
+        "No datasets registered yet — import one in the Datasets"
+        " workspace to plot its columns."
+    )
+
+    # the Latin machine tokens stay Latin inside the LIVE Persian prose
+    for token in ("bins", "auto", "numpy", "Freedman–Diaconis", "Sturges"):
+        assert token in fa_branch["statBinsExplanation"], (
+            f"the {token} token left the Persian bins explanation"
+        )
+    assert "StatRequest" in fa_branch["configDescription"]
+    assert "whis" in fa_branch["statWhisExplanation"]
+    assert "whis·IQR" in fa_branch["statKindNoteBox"]
+    assert "q1/q3" in fa_branch["statKindNoteBox"]
+    assert "n_boot" in fa_branch["statBootExplanation"]
+    assert "regression" in fa_branch["statBootExplanation"]
+    assert "matplotlib" in fa_branch["statColorExplanation"]
+    assert "heatmap" in fa_branch["statKindNoteClustermap"]
+    assert "JSON" in fa_branch["interactiveTracesFieldLabel"]
+    assert "hovertext" in fa_branch["interactiveTracesFieldLabel"]
+    assert "column()" in fa_branch["bridgeDescription"]
+    assert "VIZ-1" in fa_branch["bridgeDescription"]
+    assert "422" in fa_branch["bridgeDescription"]
+    assert "500" in fa_branch["bridgeCapNote"]
+    assert "Datasets" in fa_branch["bridgeEmptyState"]
+
+    # the Persian branch is real Persian (every value carries
+    # Arabic-script characters)
+    for key, value in fa_branch.items():
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+
+def test_the_viz_variables_ride_is_pinned() -> None:
+    """The Visualization Variables stage lane's vitest twin carries the
+    frozen-anchor, kind-click-drive, family-branch, busy-label,
+    request-payload, machine-note, runtime-switch, Persian-from-start,
+    and data-guard assertions so the ride cannot silently regress to
+    page-local literals."""
+    twin = _read(
+        FRONTEND
+        / "src"
+        / "features"
+        / "visualization"
+        / "__tests__"
+        / "VizVariables.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on
+    # a missing file)
+
+    # the twin pins the lane both ways (the frozen anchors, the
+    # machine vocabularies, the busy pair, the request pin, the
+    # runtime switch, the Persian drive, the data guards)
+    for pin in (
+        "en.vizVariables.configTitle",
+        "en.vizVariables.configDescription",
+        "en.vizVariables.statKindNoteHistogram",
+        "en.vizVariables.statKindNoteEcdf",
+        "en.vizVariables.statWhisLabel",
+        "en.vizVariables.interactiveTracesOption",
+        "en.vizVariables.reportThemeLabelTemplate",
+        "en.vizVariables.bridgeDatasetOptionTemplate",
+        "en.vizVariables.bridgePullButton",
+        "en.vizVariables.bridgeEmptyState",
+        "fa.vizVariables.configTitle",
+        "fa.vizVariables.statKindNoteEcdf",
+        "fa.vizVariables.bridgePullingLabel",
+        "Object.keys(fa.vizVariables)",
+        "fmtN",
+        "clustermap",
+        "pairgrid",
+        "plotly_white",
+        "seaborn",
+        "ds-solubility",
+        "the column bridge is bounded at 500 rows",
+        "در حالِ کشیدنِ ستون…",
+        'getSettingsStore().update({ language: "fa" })',
+        "fa.stageVocabulary.visualization.variables.label",
+        "renderAtStage",
+        "gotoStage",
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
+
+# part27 Phase 6 (r544 — the thirty-rounds firing continuing, the
+# Docking page-body's Define Binding Site/Grid stage lane guards):
+# the ``dockingBindingSiteGrid`` branch, the twin, and the ride.
+# Staged for tests/test_frontend_i18n.py — the module constants
+# _read, _ts_branch, SRC, I18N, FRONTEND already exist there (reused,
+# never redefined). The lane's own constants are defined fresh here
+# (no other guard has claimed them yet).
+
+DOCKING_PAGE = SRC / "features" / "docking" / "DockingPage.tsx"
+DOCKING_CLIENT = SRC / "services" / "docking" / "client.ts"
+DOCKING_GRIDSITE = SRC / "services" / "docking" / "gridSite.ts"
+
+
+def _binding_site_region(src: str) -> str:
+    """The Define Binding Site/Grid stage region — from its stage gate
+    to the engine stage's gate (the biggest single region on the
+    page); region-scoped refusals fail exactly when a literal returns
+    to THIS stage's region (the neighboring stages' own copies are
+    untouched until their own lanes land)."""
+    start = src.index('{stage === "binding-site-grid"')
+    end = src.index('{stage === "engine"')
+    return src[start:end]
+
+
+def test_the_docking_binding_site_grid_lane_consumes_the_dictionary() -> None:
+    """The Docking page renders its Define Binding Site/Grid stage —
+    the manual grid box card's title + description, the six axis
+    fields' label/explanation templates, the grid provenance readout's
+    lead, the DOCKSTRING target box card (title, description, search
+    placeholder, table headers, the catalog's loading/failed/no-match
+    empty states, the fetching note, the filled-grid template), the
+    auto-grid card (title + description, the three source-input labels
+    with the ligand placeholder, the margin/scan-step/max-pockets
+    fields, the preview pair with its busy label, the needs-receptor
+    note, the ambiguity and no-candidates templates, the apply pair
+    with its aria template, the candidate dl terms, and the notes
+    summary) — through the ``dockingBindingSiteGrid`` branch while
+    every machine VALUE (the GRID_SITE_METHODS engine/grid vocabulary,
+    the six numbers + suggestions + units, the DOCKSTRING rows and
+    the six-key config text, the provenance state, the
+    coverage/confidence numbers, the honesty notes, the request keys,
+    the backend's own route paths) stays machine — a re-frozen
+    English literal in the binding-site stage region is a red test."""
+    src = _read(DOCKING_PAGE)
+    region = _binding_site_region(src)
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.dockingBindingSiteGrid" in src
+    assert "bindingSiteStrings" in src, "the lane var left the page top"
+
+    # the lookup render sites — one pin per key of the branch (48)
+    for pin in (
+        "bindingSiteStrings.manualBoxTitle",
+        "bindingSiteStrings.manualBoxDescription",
+        "bindingSiteStrings.centerAxisLabelTemplate",
+        "bindingSiteStrings.centerAxisExplanationTemplate",
+        "bindingSiteStrings.sizeAxisLabelTemplate",
+        "bindingSiteStrings.sizeAxisExplanationTemplate",
+        "bindingSiteStrings.provenanceLead",
+        "bindingSiteStrings.dockstringTitle",
+        "bindingSiteStrings.dockstringDescription",
+        "bindingSiteStrings.targetSearchPlaceholder",
+        "bindingSiteStrings.targetHeader",
+        "bindingSiteStrings.targetCenterHeader",
+        "bindingSiteStrings.targetSizeHeader",
+        "bindingSiteStrings.targetCatalogLoading",
+        "bindingSiteStrings.targetCatalogFailed",
+        "bindingSiteStrings.targetNoMatch",
+        "bindingSiteStrings.targetFetchingBox",
+        "bindingSiteStrings.targetFilledTemplate",
+        "bindingSiteStrings.autoGridTitle",
+        "bindingSiteStrings.autoGridDescription",
+        "bindingSiteStrings.referenceLigandLabel",
+        "bindingSiteStrings.referenceLigandPlaceholder",
+        "bindingSiteStrings.ligandCoordinatesLabel",
+        "bindingSiteStrings.siteResiduesLabel",
+        "bindingSiteStrings.marginLabel",
+        "bindingSiteStrings.marginExplanation",
+        "bindingSiteStrings.scanStepLabel",
+        "bindingSiteStrings.scanStepExplanation",
+        "bindingSiteStrings.maxPocketsLabel",
+        "bindingSiteStrings.maxPocketsExplanation",
+        "bindingSiteStrings.previewButton",
+        "bindingSiteStrings.detectingLabel",
+        "bindingSiteStrings.needsReceptorNote",
+        "bindingSiteStrings.ambiguityNoteTemplate",
+        "bindingSiteStrings.noCandidatesTemplate",
+        "bindingSiteStrings.applyButton",
+        "bindingSiteStrings.appliedButton",
+        "bindingSiteStrings.applyAriaTemplate",
+        "bindingSiteStrings.candidateCenterTerm",
+        "bindingSiteStrings.candidateSizeTerm",
+        "bindingSiteStrings.candidateMarginTerm",
+        "bindingSiteStrings.candidateChainTerm",
+        "bindingSiteStrings.candidateConfidenceTerm",
+        "bindingSiteStrings.candidateAtomsInBoxTerm",
+        "bindingSiteStrings.candidateLiningResiduesTerm",
+        "bindingSiteStrings.candidateBuriedCellsTerm",
+        "bindingSiteStrings.candidateCavityVolumeTerm",
+        "bindingSiteStrings.candidateNotesSummary",
+    ):
+        assert pin in region, f"the lane lookup left the binding-site stage: {pin}"
+
+    # the machine VALUE stays machine — the two sr-only aria-labels
+    # are pinned page-local by the part25 drift guard
+    # (test_frontend_docking_grid_site.py) and stay verbatim
+    for machine_pin in (
+        'aria-label="grid provenance"',
+        'aria-label="auto grid source"',
+        "GRID_SITE_METHODS.map((entry)",
+        'unit="Å"',
+        "{targetView.config}",
+        "formatValue(row.center_x)",
+        "candidate.confidence.toFixed(2)",
+        "candidate.atomCoverage.receptorAtomsInBox",
+        "autoPreview.honestyNotes[0]",
+        'placeholder="A:972, A:976, A:992"',
+        'placeholder={"1.5 2.0 3.5\\n2.5 2.0 4.0"}',
+    ):
+        assert machine_pin in region, f"the machine pin left: {machine_pin}"
+    # the six manual edits keep their provenance downgrades + the
+    # honest suggestion lists stay the route's own numbers
+    assert region.count("markManual();") == 6, (
+        "a manual grid input lost its provenance downgrade"
+    )
+    assert region.count("suggestions={[0]}") == 3
+    assert region.count("suggestions={[18, 22.5, 30]}") == 3
+    assert "suggestions={[4, 6, 8]}" in region
+    assert "suggestions={[0.375, 0.5, 1]}" in region
+    assert "suggestions={[3, 5, 8]}" in region
+
+    # the request vocabulary rides the backend's own GridSiteRequest /
+    # dockstring shapes (the page's handler lanes serialize the
+    # machine option names; the client serializes the wire keys)
+    for request_pin in (
+        "dockingApi.gridSitePreview({",
+        "receptorPdbqt: receptorText,",
+        "method: autoMethod,",
+        "padding: autoPadding,",
+        "scanStep: autoScanStep,",
+        "maxPockets: autoMaxPockets,",
+        "dockingApi.dockstringTarget(name)",
+    ):
+        assert request_pin in src, f"the request pin left: {request_pin}"
+    client = _read(DOCKING_CLIENT)
+    for wire_pin in (
+        "receptor_pdbqt: options.receptorPdbqt,",
+        "scan_step: options.scanStep,",
+        "max_pockets: options.maxPockets,",
+        '"/api/v1/docking/dockstring/targets"',
+        "`/api/v1/docking/dockstring/targets/${encodeURIComponent(name)}`",
+        '"/api/v1/docking/grid-site/preview"',
+    ):
+        assert wire_pin in client, f"the wire pin left: {wire_pin}"
+
+    # the four-source picker's own engine/grid vocabulary stays the
+    # gridSite service module's machine list (never localized)
+    grid_site = _read(DOCKING_GRIDSITE)
+    for label_pin in (
+        '"Co-crystal / reference ligand"',
+        '"Known ligand coordinates"',
+        '"Selected residues"',
+        '"Pocket scan (documented detector)"',
+        "never the centroid",
+    ):
+        assert label_pin in grid_site, f"the source vocabulary left: {label_pin}"
+
+    # the re-frozen-literal refusals — the pre-flight literals that
+    # moved into the dictionary (the distinctive forms page-wide)
+    for refusal in (
+        '"Manual grid box"',
+        "The search space the engine explores",
+        "too tight and poses clip the wall",
+        "its defaults, verbatim, are center",
+        '"DOCKSTRING target box"',
+        "The 58-target catalog",
+        '"search the target catalog\u2026"',
+        "the catalog failed to load",
+        '"no target matches the search"',
+        '"fetching the target box\u2026"',
+        "the box filled the manual grid inputs",
+        '"Auto grid \u2014 the four valid sources"',
+        "A previewable box with a real source and a scientific basis",
+        "the co-crystal ligand's experimental position",
+        "documented pocket detector",
+        "curated site residues",
+        "Grid provenance (rides the dock run)",
+        '"Center x"',
+        '"Center y"',
+        '"Center z"',
+        '"Size x"',
+        '"Size y"',
+        '"Size z"',
+        "search box's center along the receptor's",
+        "edge length: it must enclose the ligand",
+        "The symmetric margin added around",
+        "The pocket detector's lattice spacing",
+        "The candidate cap \u2014 pockets are ranked",
+        '"Preview the box"',
+        '"Detecting\u2026"',
+        "candidate pockets were found \u2014 pick one to apply",
+        '"Co-crystal ligand records"',
+        "the reference ligand's own ATOM/HETATM records",
+        "one \u201cx, y, z\u201d row per line",
+        "the candidate's own notes (method",
+    ):
+        assert refusal not in src, f"the literal re-froze: {refusal}"
+    # the shared-looking ones scoped to the stage region ("Apply" and
+    # "Applied" may ride other stages' lanes; the handler's own
+    # needs-receptor error and "the coverage census" phrase live in
+    # the page's handler section outside this region)
+    for refusal in (
+        '"Apply"',
+        '"Applied"',
+        '["Target", "Center (x, y, z)", "Size (x, y, z)"]',
+        "needs the receptor (stage 3)",
+        "the coverage census and the",
+        '"loading the target catalog\u2026"',
+        "Center (\u00c5)",
+        "Size x/y/z (\u00c5)",
+        "Lining residues",
+        "Buried cells",
+        "Cavity volume (\u00c5\xb3)",
+        "Atoms in box",
+        "the ambiguity is yours to resolve",
+    ):
+        assert refusal not in region, (
+            f"the literal re-froze into the binding-site region: {refusal}"
+        )
+
+
+def test_the_docking_binding_site_grid_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``dockingBindingSiteGrid`` branch
+    with the identical flat key inventory (48 keys); the English
+    values are the ride's pre-flight literals verbatim (the frozen
+    anchors, the JSX entities normalized to the rendered
+    characters); the Persian is a real translation with the machine
+    tokens (DOCKSTRING, PDB/PDBQT, HETATM, x, y, z,
+    <chain>:<number>, \u00c5, \u00c5\u00b3, 58, 422, apo, 22.5,
+    0.375-1) kept Latin inside the Persian prose."""
+    en_branch = _ts_branch(I18N / "en.ts", "dockingBindingSiteGrid")
+    fa_branch = _ts_branch(I18N / "fa.ts", "dockingBindingSiteGrid")
+
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 48
+
+    # the English frozen anchors (the LIVE en values, exact string
+    # equality — the pre-flight literals verbatim)
+    assert en_branch["manualBoxTitle"] == "Manual grid box"
+    assert en_branch["dockstringTitle"] == "DOCKSTRING target box"
+    assert en_branch["autoGridTitle"] == "Auto grid \u2014 the four valid sources"
+    assert en_branch["previewButton"] == "Preview the box"
+    assert en_branch["detectingLabel"] == "Detecting\u2026"
+    assert en_branch["applyButton"] == "Apply"
+    assert en_branch["appliedButton"] == "Applied"
+    assert en_branch["applyAriaTemplate"] == "apply {0}"
+    assert en_branch["centerAxisLabelTemplate"] == "Center {0}"
+    assert en_branch["sizeAxisLabelTemplate"] == "Size {0}"
+    assert en_branch["noCandidatesTemplate"] == "No candidates \u2014 {0}"
+    assert en_branch["needsReceptorNote"] == (
+        "needs the receptor (stage 3) \u2014 the coverage census and the "
+        "pocket scan read its atoms"
+    )
+    assert en_branch["targetFilledTemplate"] == (
+        "{0} \u2014 the box filled the manual grid inputs above; the "
+        "six-key config text below is the target's own:"
+    )
+    assert en_branch["siteResiduesLabel"] == (
+        "Site residues \u2014 <chain>:<number> ids, comma-separated"
+    )
+    assert en_branch["ligandCoordinatesLabel"] == (
+        "Known ligand coordinates \u2014 one \u201cx, y, z\u201d row per line "
+        "(\u00c5, the receptor's frame)"
+    )
+    assert en_branch["candidateCavityVolumeTerm"] == "Cavity volume (\u00c5\xb3)"
+    assert en_branch["autoGridDescription"] == (
+        "A previewable box with a real source and a scientific basis: "
+        "the co-crystal ligand's experimental position, known ligand "
+        "coordinates, curated site residues, or the documented pocket "
+        "detector. The protein centroid of an apo structure is never "
+        "offered \u2014 it is a geometric average, not a pocket."
+    )
+    assert en_branch["manualBoxDescription"] == (
+        "The search space the engine explores: center the box on the "
+        "pocket and size each edge to hold the ligand plus a few \u00c5 of "
+        "padding \u2014 too tight and poses clip the wall, too loose and the "
+        "search budget spreads over bulk solvent. The route declares no "
+        "numeric bounds on either (any finite \u00c5 value is accepted); its "
+        "defaults, verbatim, are center 0, 0, 0 and size 22.5, 22.5, 22.5."
+    )
+
+    # the Latin machine tokens stay Latin inside the LIVE Persian prose
+    assert "DOCKSTRING" in fa_branch["dockstringTitle"]
+    assert "58" in fa_branch["dockstringDescription"]
+    assert "422" in fa_branch["dockstringDescription"]
+    assert "22.5" in fa_branch["manualBoxDescription"]
+    assert "PDB/PDBQT" in fa_branch["referenceLigandLabel"]
+    assert "HETATM" in fa_branch["referenceLigandPlaceholder"]
+    assert "x, y, z" in fa_branch["ligandCoordinatesLabel"]
+    assert "\u00c5" in fa_branch["ligandCoordinatesLabel"]
+    assert "<chain>:<number>" in fa_branch["siteResiduesLabel"]
+    assert "x, y, z" in fa_branch["targetCenterHeader"]
+    # the live Persian transliterates the apo term (آپو) — the
+    # concurrent writer's translation choice, trued here
+    assert "آپو" in fa_branch["autoGridDescription"]
+    assert "0.375-1" in fa_branch["scanStepExplanation"]
+    assert "\u00c5\xb3" in fa_branch["candidateCavityVolumeTerm"]
+    assert "{0}" in fa_branch["centerAxisLabelTemplate"]
+    assert "{0}" in fa_branch["applyAriaTemplate"]
+    assert "{0}" in fa_branch["targetFilledTemplate"]
+
+    # the Persian branch is real Persian (every value carries
+    # Arabic-script characters)
+    for key, value in fa_branch.items():
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+    # one Persian anchor pinned literally (the busy label)
+    assert fa_branch["detectingLabel"] == "\u062f\u0631 \u062d\u0627\u0644\u0650 \u0622\u0634\u06a9\u0627\u0631\u0633\u0627\u0632\u06cc\u2026"
+
+
+def test_the_docking_binding_site_grid_ride_is_pinned() -> None:
+    """The Define Binding Site/Grid stage lane's vitest twin carries
+    the frozen-anchor, empty-catalog, dockstring-pick, request-
+    payload, machine-candidate, apply-lane, busy-label, error-path,
+    runtime-switch, Persian-from-start, and data-guard assertions so
+    the ride cannot silently regress to page-local literals."""
+    twin = _read(
+        FRONTEND
+        / "src"
+        / "features"
+        / "docking"
+        / "__tests__"
+        / "DockingBindingSiteGrid.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on
+    # a missing file)
+
+    # the twin pins the lane both ways (the frozen anchors, the
+    # machine request payload, the machine candidates, the runtime
+    # switch, the Persian drive, the data guards)
+    for pin in (
+        "en.dockingBindingSiteGrid.manualBoxTitle",
+        "en.dockingBindingSiteGrid.manualBoxDescription",
+        "en.dockingBindingSiteGrid.dockstringTitle",
+        "en.dockingBindingSiteGrid.autoGridDescription",
+        "en.dockingBindingSiteGrid.previewButton",
+        "en.dockingBindingSiteGrid.detectingLabel",
+        "en.dockingBindingSiteGrid.needsReceptorNote",
+        "en.dockingBindingSiteGrid.targetFilledTemplate",
+        "en.dockingBindingSiteGrid.ambiguityNoteTemplate",
+        "en.dockingBindingSiteGrid.applyAriaTemplate",
+        "fa.dockingBindingSiteGrid.manualBoxTitle",
+        "fa.dockingBindingSiteGrid.previewButton",
+        "fa.dockingBindingSiteGrid.autoGridDescription",
+        "Object.keys(fa.dockingBindingSiteGrid)",
+        "receptorPdbqt: RECEPTOR_PDBQT",
+        'method: "pocket_scan",',
+        "scanStep: 1,",
+        "maxPockets: 5,",
+        "42/128",
+        "pocket-1",
+        "dockstring_target",
+        "the DOCKSTRING target 1bra's own box",
+        "Pocket scan (documented detector)",
+        "never the centroid",
+        "auto grid source",
+        "grid provenance",
+        "the auto grid needs the receptor (stage 3)",
+        "\u062f\u0631 \u062d\u0627\u0644\u0650 \u0622\u0634\u06a9\u0627\u0631\u0633\u0627\u0632\u06cc\u2026",
+        'getSettingsStore().update({ language: "fa" })',
+        "fa.stageVocabulary[\"molecular-docking\"]",
+        "renderAtStage",
+        "gotoStage",
+        "1bra",
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
+
+# ---------------------------------------------------------------------------
+# part27 Phase 6 (r548 — the thirty-rounds firing continuing, the
+# Molecular Dynamics page-body's Select Analysis stage lane, the page's
+# second lane): the stage's configuration chrome — the analysis catalog
+# card (title, GET /api/v1/md/catalog description, loading state, the
+# eight analysis-selection buttons), the enm/pca/study configuration
+# bodies, the MD-1 H-bond / salt-bridge selections card, the MD-2 PLIF
+# card, the MD-3 CV declarations card, and the MD-4 structure-selections
+# card (93 keys) and the page ride (the stage region in MDPage.tsx,
+# ~lines 2879-3431) are staged by this wave-2 agent for the main
+# session's merge; the vitest twin ``MDSelectAnalysis.i18n.test.tsx`` is
+# the runtime half of the verification layer.
+#
+# Staged for tests/test_frontend_i18n.py — the module constants _read,
+# _ts_branch, SRC, I18N, FRONTEND already exist there, and the page
+# constant MD_PAGE (defined by the r547 Inspect lane below) is reused
+# as-is — no redefinition.
+
+
+def _md_select_analysis_region(src: str) -> str:
+    """The stage-gated region of the Select Analysis lane: from the
+    JSX gate ``{stage === "select-analysis" && (`` to the next stage
+    gate (``{stage === "execute" && (``) — the slice the
+    region-scoped re-frozen-literal refusals police (phrases a
+    neighboring stage, a page-level doc comment, a machine error
+    string, or an in-region JSX comment legitimately carries stay out
+    of scope; the full JSX gate form is the anchor so a flight comment
+    naming the stage id never widens the slice)."""
+    start = src.find('{stage === "select-analysis" && (')
+    assert start != -1, "the select-analysis stage gate left the page"
+    end = src.find('{stage === "execute" && (', start)
+    assert end != -1, "the following stage gate left the page"
+    return src[start:end]
+
+
+def test_the_pkpd_configure_lane_consumes_the_dictionary() -> None:
+    """The PK/PD page renders its Configure Parameters stage — the
+    model-parameter card's six model titles with its value-bounds
+    description, the shared grid trio with its unusable note and
+    grid-points template, the per-model scalar labels (c0, dose per
+    volume, tau, the PBPK route label with the physiology set, the PD
+    concentration grid with e0 and the Hill coefficient's label and
+    explanation, the population omega hint with its mode label and the
+    job-default note), and the parameter-sensitivity card's chrome
+    (title/description, the model/pk_parameter labels with their aria,
+    the optional-F pair, the run pair with its busy label, the
+    supported-parameters template, the verdict meta line, the
+    tornado's axis templates and aria, the ranking table's headers,
+    the cumulative-0.9 template, and the registry's show/hide pair
+    with its table headers) — through the ``pkpdConfigure`` branch
+    while every machine VALUE (the parameter names — the CL/V/ka-class
+    keys, the theta[0..2] keys, omega_diag, n_subjects/seed/
+    n_profiles, sigma_add/prop, n_doses, dose_mg, bw, CLint, emax/
+    ec50, the pk_parameter/dose labels, the model names iv-bolus/
+    bateman and the iv/oral route tokens, the job/sync mode tokens,
+    the request vocabulary, the backend's own route paths, and the
+    answer's own rows/registry) stays machine — a re-frozen English
+    literal in the stage region is a red test."""
+    src = _read(PKPD_PAGE)
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.pkpdConfigure" in src
+    assert "configureStrings" in src, "the lane var left the page top"
+    start = src.find('stage === "configure"')
+    assert start != -1, "the configure stage gate left the page"
+    end = src.find('stage === "fit"', start)
+    assert end != -1, "the following stage gate left the page"
+    region = src[start:end]
+
+    # the lookup render sites — one pin per key of the branch (55)
+    for key in (
+        "titleIvBolus",
+        "titleBateman",
+        "titleSuperposition",
+        "titlePbpk",
+        "titlePd",
+        "titlePopulation",
+        "description",
+        "gridStartLabel",
+        "gridStopLabel",
+        "gridStepLabel",
+        "gridUnusableNote",
+        "gridPointsTemplate",
+        "initialConcLabel",
+        "dosePerVolumeLabel",
+        "tauLabel",
+        "routeLabel",
+        "kaOralLabel",
+        "fBioavailabilityLabel",
+        "fuLabel",
+        "bpLabel",
+        "kpLungLabel",
+        "kpLiverLabel",
+        "kpKidneyLabel",
+        "kpRestLabel",
+        "pdGridLabel",
+        "baselineLabel",
+        "hillLabel",
+        "hillExplanation",
+        "omegaHint",
+        "modeLabel",
+        "popModeNote",
+        "sensTitle",
+        "sensDescription",
+        "sensModelLabel",
+        "sensModelAria",
+        "sensPkParameterAria",
+        "fOptionalLabel",
+        "fHint",
+        "sensRunButton",
+        "sensRunningLabel",
+        "sensSupportedTemplate",
+        "sensMetaTemplate",
+        "sensXAxisTemplate",
+        "sensYAxisLabel",
+        "sensTornadoAriaTemplate",
+        "sensTableHeaderParameter",
+        "sensTableHeaderPkParameter",
+        "sensTableHeaderValue",
+        "cumulativeTemplate",
+        "registryHideButton",
+        "registryShowTemplate",
+        "registryHeaderName",
+        "registryHeaderDisplayName",
+        "registryHeaderMode",
+        "registryHeaderDimension",
+    ):
+        assert f"configureStrings.{key}" in region, (
+            f"the lane lookup left the Configure Parameters stage region: {key}"
+        )
+
+    # the machine VALUE stays machine: the parameter-name labels the
+    # stage keeps page-local ride the route's own vocabulary verbatim
+    # (never localized)
+    for label in (
+        'label="ke (1/h)"',
+        'label="ka (1/h)"',
+        'label="theta[0] dose_per_volume"',
+        'label="theta[1] ka (1/h)"',
+        'label="theta[2] ke (1/h)"',
+        'label="n_doses"',
+        'label="dose_mg"',
+        'label="bw (kg)"',
+        'label="CLint (L/h)"',
+        'label="emax"',
+        'label="ec50"',
+        'label="omega_diag[0] (IIV var)"',
+        'label="n_subjects"',
+        'label="seed"',
+        'label="n_profiles"',
+        'label="sigma_add"',
+        'label="sigma_prop"',
+        'label="dose"',
+        'label="CL (L/h)"',
+        'label="V (L)"',
+        'label="ka (1/h, bateman)"',
+    ):
+        assert label in region, f"the machine parameter label left: {label}"
+    # the model/route option tokens ride the backend's own unions
+    # verbatim; the pk_parameter label text node is the request key's
+    # own name; the pop-mode radios render the job/sync tokens
+    for option in (
+        '<option value="iv-bolus">iv-bolus</option>',
+        '<option value="bateman">bateman</option>',
+        '<option value="iv">iv</option>',
+        '<option value="oral">oral</option>',
+    ):
+        assert option in region, f"the option token left: {option}"
+    assert "                pk_parameter\n" in region, (
+        "the pk_parameter label text node left the region"
+    )
+    assert '(["job", "sync"] as const)' in region, (
+        "the pop-mode token pair left the region"
+    )
+    assert 'setPbRoute(event.target.value === "oral" ? "oral" : "iv")' in region, (
+        "the pbpk route union left the handler"
+    )
+
+    # the request vocabulary rides the backend's own SensitivityRequest
+    # shape (the handler sits above the region, at the component top)
+    for request_pin in (
+        "pkpdApi.sensitivity({",
+        "model: sensModel,",
+        "const params: Record<string, number> = { CL: cl, V: v };",
+        "pkParameter: sensPkParameter,",
+        "variationRange: 0.1,",
+        "numberOfSteps: 2,",
+        'setSensPkParameter("AUC_inf")',
+        'useState<"iv-bolus" | "bateman">("iv-bolus")',
+        'useState<"job" | "sync">("job")',
+    ):
+        assert request_pin in src, f"the request pin left: {request_pin}"
+
+    # the machine report cells stay machine verbatim (the engine's own
+    # rows and registry, composed at render time — never localized,
+    # never re-frozen)
+    for machine_pin in (
+        "{row.Parameter}",
+        "{row.PKParameter}",
+        "formatValue(row.Value)",
+        "{row.name}",
+        "{row.displayName}",
+        "{row.mode}",
+        "{row.dimension}",
+        "SENSITIVITY_METRICS[sensModel].map((name) => (",
+        "SENSITIVITY_METRICS[sensModel].length",
+    ):
+        assert machine_pin in region, f"the machine pin left: {machine_pin}"
+
+    # the re-frozen-literal refusals — the pre-flight literals that
+    # moved into the dictionary (page-wide for the distinctive
+    # phrases; region-scoped where a neighboring lane, a stage-5
+    # handler, or the binding's own flight comment legitimately
+    # carries the same phrase)
+    for refusal in (
+        '"IV bolus parameters"',
+        '"Bateman parameters"',
+        '"Superposition parameters"',
+        '"Minimal PBPK parameters"',
+        '"Sigmoid Emax parameters"',
+        '"Population simulation parameters"',
+        "The value bounds are the backend's own honest 422s",
+        '"grid start (h)"',
+        '"grid stop (h)"',
+        '"grid step (h)"',
+        "(the shared simulation grid)",
+        '"c0 (initial conc)"',
+        '"dose per volume"',
+        '"tau (dosing interval)"',
+        '"ka (oral, 1/h)"',
+        '"f (bioavailability)"',
+        '"fu (unbound fraction)"',
+        '"bp (blood:plasma)"',
+        '"Kp lung"',
+        '"Kp liver"',
+        '"Kp kidney"',
+        '"Kp rest"',
+        "concentration grid (whitespace separated)",
+        '"e0 (baseline)"',
+        '"Hill coefficient"',
+        "The sigmoidicity exponent of the Emax curve",
+        "the route's own 422 otherwise",
+        "job is the default — the COMPLETED job's REST result",
+        '"Parameter sensitivity"',
+        "the REAL OSP-Suite sensitivity workflow",
+        '"the sensitivity model"',
+        '"the sensitivity PK parameter"',
+        '"F (optional)"',
+        "blank = the route's own 1.0 default",
+        '"Run sensitivity"',
+        "supported PK parameters",
+        "the registry rides the answer",
+        "d ln(p) — dimensionless",
+        'text: "parameter"',
+        "signed elasticity on X",
+        "zero baseline at 0",
+        "the cumulative-0.9 filter keeps",
+        '"Hide the PK-parameter registry"',
+        "Show the PK-parameter registry (",
+        ">Parameter</th>",
+        ">PKParameter</th>",
+        ">Value (elasticity)</th>",
+        ">name</th>",
+        ">displayName</th>",
+        ">mode</th>",
+        ">dimension</th>",
+        ">mode:</span>",
+    ):
+        assert refusal not in src, f"the literal re-froze: {refusal}"
+    # the region-scoped refusals — the population handler's own honest
+    # grid error (stage 5) carries the unusable-grid phrase; the
+    # Inspect/Fit stages' busy labels carry the quoted "running…";
+    # the binding's flight comment names the route path as a Latin
+    # machine token; the route/model label text nodes left the region
+    for refusal in (
+        "the time grid is not usable",
+        '"running\u2026"',
+        "POST /api/v1/pkpd/sensitivity",
+        "                  route\n",
+        "                model\n",
+    ):
+        assert refusal not in region, (
+            f"the literal re-froze into the Configure Parameters stage region: {refusal}"
+        )
+
+
+def test_the_pkpd_configure_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``pkpdConfigure`` branch with the
+    identical flat key inventory (55 keys); the English values are the
+    stage's pre-flight literals verbatim (the JSX `&apos;`/`&lt;`/
+    `&gt;` entities normalized to the rendered characters — the
+    frozen anchors); the Persian is a real translation with the
+    machine tokens (IV bolus, Bateman, Superposition, PBPK, Emax, c0,
+    tau, ka, f, fu, bp, Kp, e0, Hill, job, COMPLETED, REST, 422,
+    AUC_inf, OSP-Suite, sa.csv, cumulative-0.9, ±10%,
+    d ln(PK)/d ln(p), d ln({0}) / d ln(p), X, displayName and POST
+    /api/v1/pkpd/sensitivity) kept Latin inside the Persian prose."""
+    en_branch = _ts_branch(I18N / "en.ts", "pkpdConfigure")
+    fa_branch = _ts_branch(I18N / "fa.ts", "pkpdConfigure")
+
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 55
+
+    # the English frozen anchors (the LIVE en values, exact string
+    # equality — the pre-flight literals verbatim)
+    assert en_branch["titleIvBolus"] == "IV bolus parameters"
+    assert en_branch["titlePopulation"] == "Population simulation parameters"
+    assert en_branch["description"] == (
+        "The value bounds are the backend's own honest 422s — a"
+        " scientific verdict, surfaced verbatim, never a client-side"
+        " guess."
+    )
+    assert en_branch["gridUnusableNote"] == (
+        "the time grid is not usable — start < stop and step > 0"
+    )
+    assert en_branch["gridPointsTemplate"] == (
+        "{0} grid points (the shared simulation grid)"
+    )
+    assert en_branch["hillExplanation"] == (
+        "The sigmoidicity exponent of the Emax curve — 1 is the plain"
+        " hyperbola, higher values steepen the switch (the route"
+        " accepts up to 20)."
+    )
+    assert en_branch["popModeNote"] == (
+        "job is the default — the COMPLETED job's REST result is"
+        " authoritative"
+    )
+    assert en_branch["sensTitle"] == "Parameter sensitivity"
+    assert en_branch["sensRunButton"] == "Run sensitivity"
+    assert en_branch["sensRunningLabel"] == "running\u2026"
+    assert en_branch["sensSupportedTemplate"] == (
+        "{0} supported PK parameters for {1} · the registry rides the"
+        " answer"
+    )
+    assert en_branch["sensMetaTemplate"] == (
+        "{0} · {1} parameters · output {2} · POST"
+        " /api/v1/pkpd/sensitivity"
+    )
+    assert en_branch["sensXAxisTemplate"] == (
+        "elasticity d ln({0}) / d ln(p) — dimensionless"
+    )
+    assert en_branch["sensTornadoAriaTemplate"] == (
+        "the {0} sensitivity tornado over {1} parameters (signed"
+        " elasticity on X, zero baseline at 0)"
+    )
+    assert en_branch["cumulativeTemplate"] == (
+        "the cumulative-0.9 filter keeps {0} of {1} rows: {2}"
+    )
+    assert en_branch["registryShowTemplate"] == (
+        "Show the PK-parameter registry ({0} entries)"
+    )
+    assert en_branch["registryHideButton"] == "Hide the PK-parameter registry"
+
+    # the Latin machine tokens stay Latin inside the LIVE Persian prose
+    # (the model names ride the Persian titles verbatim)
+    assert "IV bolus" in fa_branch["titleIvBolus"]
+    assert "Bateman" in fa_branch["titleBateman"]
+    assert "Superposition" in fa_branch["titleSuperposition"]
+    assert "PBPK" in fa_branch["titlePbpk"]
+    assert "Emax" in fa_branch["titlePd"]
+    assert "422" in fa_branch["description"]
+    assert "c0" in fa_branch["initialConcLabel"]
+    assert "tau" in fa_branch["tauLabel"]
+    assert "ka" in fa_branch["kaOralLabel"]
+    assert "1/h" in fa_branch["kaOralLabel"]
+    assert "fu" in fa_branch["fuLabel"]
+    assert "bp" in fa_branch["bpLabel"]
+    assert "Kp" in fa_branch["kpLungLabel"]
+    assert "e0" in fa_branch["baselineLabel"]
+    assert "Hill" in fa_branch["hillLabel"]
+    assert "Emax" in fa_branch["hillExplanation"]
+    assert "422" in fa_branch["omegaHint"]
+    assert "job" in fa_branch["popModeNote"]
+    assert "COMPLETED" in fa_branch["popModeNote"]
+    assert "REST" in fa_branch["popModeNote"]
+    for token in (
+        "POST /api/v1/pkpd/sensitivity",
+        "OSP-Suite",
+        "sa.csv",
+        "cumulative-0.9",
+        "d ln(PK)/d ln(p)",
+        "422",
+    ):
+        assert token in fa_branch["sensDescription"], (
+            f"the {token} token left the Persian sensitivity description"
+        )
+    assert "d ln({0}) / d ln(p)" in fa_branch["sensXAxisTemplate"]
+    assert "X" in fa_branch["sensTornadoAriaTemplate"]
+    assert "cumulative-0.9" in fa_branch["cumulativeTemplate"]
+    assert "POST /api/v1/pkpd/sensitivity" in fa_branch["sensMetaTemplate"]
+    assert "displayName" in fa_branch["registryHeaderDisplayName"]
+
+    # the Persian branch is real Persian (every value carries
+    # Arabic-script characters)
+    for key, value in fa_branch.items():
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+
+def test_the_pkpd_configure_ride_is_pinned() -> None:
+    """The Configure Parameters stage lane's vitest twin carries the
+    frozen-anchor, idle-chrome, six-model drive, per-model parameter
+    labels, unusable-grid note, sensitivity run with its request
+    payload pins and the verdict templates, the optional-F pair, the
+    busy label, the error path, the registry round-trip, the
+    runtime-switch, Persian-from-start, and data-guard assertions so
+    the ride cannot silently regress to page-local literals."""
+    twin = _read(
+        FRONTEND
+        / "src"
+        / "features"
+        / "pkpd"
+        / "__tests__"
+        / "PkpConfigure.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on
+    # a missing file)
+
+    # the twin pins the lane both ways (the frozen anchors, the
+    # request payloads, the machine verdicts, the axis templates, the
+    # registry rows, the runtime switch, the Persian drive, the data
+    # guards)
+    for pin in (
+        "en.pkpdConfigure.titleBateman",
+        "en.pkpdConfigure.description",
+        "en.pkpdConfigure.gridStartLabel",
+        "en.pkpdConfigure.gridPointsTemplate",
+        "en.pkpdConfigure.gridUnusableNote",
+        "en.pkpdConfigure.initialConcLabel",
+        "en.pkpdConfigure.tauLabel",
+        "en.pkpdConfigure.routeLabel",
+        "en.pkpdConfigure.hillLabel",
+        "en.pkpdConfigure.sensTitle",
+        "en.pkpdConfigure.sensModelAria",
+        "en.pkpdConfigure.sensPkParameterAria",
+        "en.pkpdConfigure.sensRunButton",
+        "en.pkpdConfigure.sensRunningLabel",
+        "en.pkpdConfigure.sensSupportedTemplate",
+        "en.pkpdConfigure.sensMetaTemplate",
+        "en.pkpdConfigure.sensXAxisTemplate",
+        "en.pkpdConfigure.sensTornadoAriaTemplate",
+        "en.pkpdConfigure.cumulativeTemplate",
+        "en.pkpdConfigure.registryShowTemplate",
+        "en.pkpdConfigure.registryHideButton",
+        "en.pkpdConfigure.sensTableHeaderParameter",
+        "fa.pkpdConfigure.titleBateman",
+        "fa.pkpdConfigure.description",
+        "fa.pkpdConfigure.sensModelAria",
+        "fa.pkpdConfigure.sensRunButton",
+        "fa.pkpdConfigure.sensMetaTemplate",
+        "Object.keys(fa.pkpdConfigure)",
+        "iv-bolus",
+        "bateman",
+        "AUC_inf",
+        "CL",
+        "V",
+        "Organism|PeripheralVenousBlood|Drug",
+        'pkParameter: "AUC_inf",',
+        "variationRange: 0.1,",
+        "numberOfSteps: 2,",
+        "params: { CL: 5, V: 20 },",
+        "theta[0] dose_per_volume",
+        "omega_diag[0] (IIV var)",
+        "ka (1/h, bateman)",
+        "sensitivity verdict failed: engine offline",
+        "Volume per body weight",
+        "\u062f\u0631 \u062d\u0627\u0644\u0650 \u0627\u062c\u0631\u0627\u2026",
+        'getSettingsStore().update({ language: "fa" })',
+        "fa.stageVocabulary.pkpd.configure.label",
+        "4 · Configure Parameters",
+        "renderAndOpen",
+        "gotoConfigure",
+        "selectModel",
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
+
+"""r557 — the Bacteriology & AMR ML stage lane guards (the ``amrMl``
+branch, the twin, and the ride). Staged by the batch-C wave-2 authoring
+agent for the main session to land; expects the main file's existing
+``_read`` / ``_ts_branch`` / ``SRC`` / ``I18N`` / ``FRONTEND`` helpers
+to be in scope — reused, never redefined — and reuses the ``AMR_PAGE``
+constant the r556 guards already defined (never redefined here)."""
+
+
+def _amr_ml_stage_region(src: str) -> str:
+    """The ML stage's own slice of the Bacteriology page — from the
+    stage function's gate to the Reports stage's gate (the region
+    carries the amr-ml-roc figure card's call site at its tail)."""
+    start = src.find("function MlStage()")
+    assert start != -1, "the ML stage gate left the page"
+    end = src.find("function ReportsStage()", start)
+    assert end != -1, "the reports stage gate left the page"
+    return src[start:end]
+
+
+def test_the_md_select_analysis_lane_consumes_the_dictionary() -> None:
+    """The Molecular Dynamics page renders its Select Analysis stage
+    — the analysis catalog card with its eight selection buttons, the
+    enm/pca/study configuration bodies, the H-bond / salt-bridge
+    selections card with its cutoff fields, the PLIF typed-selection
+    card, the CV declarations card, and the MD-4 structure-selections
+    card — through the ``mdSelectAnalysis`` branch while every machine
+    VALUE (the analysis names, the catalog's own group/routes/backend
+    rows, the trajectory vocabulary, the request keys, the JSON spec
+    example, the backend error strings) stays machine — a re-frozen
+    English literal in the stage region is a red test."""
+    src = _read(MD_PAGE)
+    region = _md_select_analysis_region(src)
+
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.mdSelectAnalysis" in src
+    assert "analysisStrings" in src, "the lane var left the page top"
+
+    # the lookup render sites — one pin per key of the branch (93)
+    for pin in (
+        "analysisStrings.catalogTitle",
+        "analysisStrings.catalogDescription",
+        "analysisStrings.catalogLoading",
+        "analysisStrings.analysisTrajectoryMetricsLabel",
+        "analysisStrings.analysisXvgStatsLabel",
+        "analysisStrings.analysisEnmLabel",
+        "analysisStrings.analysisPcaLabel",
+        "analysisStrings.analysisHbondLabel",
+        "analysisStrings.analysisPlifLabel",
+        "analysisStrings.analysisCvLabel",
+        "analysisStrings.analysisStudyLabel",
+        "analysisStrings.enmCoordsPlaceholder",
+        "analysisStrings.enmCutoffLabel",
+        "analysisStrings.enmCutoffExplanation",
+        "analysisStrings.enmGammaLabel",
+        "analysisStrings.enmGammaExplanation",
+        "analysisStrings.pcaComponentsLabel",
+        "analysisStrings.pcaComponentsExplanation",
+        "analysisStrings.studyTitleLabel",
+        "analysisStrings.studyModeJobLabel",
+        "analysisStrings.studyModeSyncLabel",
+        "analysisStrings.hbondCardTitle",
+        "analysisStrings.hbondCardDescription",
+        "analysisStrings.hbondTimelineCheckLabel",
+        "analysisStrings.hbondTimelineCheckAria",
+        "analysisStrings.saltTimelineCheckLabel",
+        "analysisStrings.saltTimelineCheckAria",
+        "analysisStrings.hbondDonorsLabel",
+        "analysisStrings.hbondDonorsAria",
+        "analysisStrings.hbondDonorsPlaceholder",
+        "analysisStrings.hbondAcceptorsLabel",
+        "analysisStrings.hbondAcceptorsAria",
+        "analysisStrings.hbondAcceptorsPlaceholder",
+        "analysisStrings.saltPositiveLabel",
+        "analysisStrings.saltPositiveAria",
+        "analysisStrings.saltPositivePlaceholder",
+        "analysisStrings.saltNegativeLabel",
+        "analysisStrings.saltNegativeAria",
+        "analysisStrings.saltNegativePlaceholder",
+        "analysisStrings.hbondDistanceCutoffLabel",
+        "analysisStrings.hbondDistanceCutoffExplanation",
+        "analysisStrings.hbondAngleCutoffLabel",
+        "analysisStrings.hbondAngleCutoffExplanation",
+        "analysisStrings.saltCutoffLabel",
+        "analysisStrings.saltCutoffExplanation",
+        "analysisStrings.hbondDemoButton",
+        "analysisStrings.hbondDemoNote",
+        "analysisStrings.hbondUncheckedNote",
+        "analysisStrings.plifCardTitle",
+        "analysisStrings.plifCardDescription",
+        "analysisStrings.plifLigandLabel",
+        "analysisStrings.plifLigandAria",
+        "analysisStrings.plifLigandPlaceholder",
+        "analysisStrings.plifProteinLabel",
+        "analysisStrings.plifProteinAria",
+        "analysisStrings.plifProteinPlaceholder",
+        "analysisStrings.plifDemoButton",
+        "analysisStrings.plifDemoNote",
+        "analysisStrings.plifAnswerNote",
+        "analysisStrings.cvCardTitle",
+        "analysisStrings.cvDescriptionLead",
+        "analysisStrings.cvDescriptionMid",
+        "analysisStrings.cvDescriptionTail",
+        "analysisStrings.cvModePlumedLabel",
+        "analysisStrings.cvModeStructuredLabel",
+        "analysisStrings.cvDefinitionsAria",
+        "analysisStrings.cvDefinitionsPlaceholder",
+        "analysisStrings.cvSpecsAria",
+        "analysisStrings.cvDemoButton",
+        "analysisStrings.cvDemoNote",
+        "analysisStrings.structureCardTitle",
+        "analysisStrings.structureDescriptionLead",
+        "analysisStrings.structureDescriptionMid1",
+        "analysisStrings.structureDescriptionMid2",
+        "analysisStrings.structureDescriptionMid3",
+        "analysisStrings.structureDescriptionTail",
+        "analysisStrings.rdfIncludeCheckLabel",
+        "analysisStrings.rdfIncludeCheckAria",
+        "analysisStrings.dihedralsIncludeCheckLabel",
+        "analysisStrings.dihedralsIncludeCheckAria",
+        "analysisStrings.rdfGroupALabel",
+        "analysisStrings.rdfGroupAAria",
+        "analysisStrings.rdfGroupBLabel",
+        "analysisStrings.rdfGroupBAria",
+        "analysisStrings.rdfRMaxLabel",
+        "analysisStrings.rdfRMaxExplanation",
+        "analysisStrings.rdfBinsLabel",
+        "analysisStrings.rdfBinsExplanation",
+        "analysisStrings.dihedralBinsLabel",
+        "analysisStrings.dihedralBinsExplanation",
+        "analysisStrings.dihedralQuadruplesLabel",
+        "analysisStrings.dihedralQuadruplesAria",
+        "analysisStrings.rdfNormalizationNote",
+    ):
+        assert pin in region, f"the lane lookup left the select-analysis stage: {pin}"
+
+    # the machine VALUE stays machine — the catalog's own column names
+    # (the response's own JSON keys), the two code-interleaved
+    # descriptions' machine request tokens, and the pure-value
+    # placeholders ride verbatim
+    for machine_pin in (
+        '<th className="px-2 py-1 text-left font-medium">group</th>',
+        '<th className="px-2 py-1 text-left font-medium">routes</th>',
+        '<th className="px-2 py-1 text-left font-medium">backend</th>',
+        "<code>md/cv</code>",
+        "<code>plumed.dat</code>",
+        "<code>include</code>",
+        "<code>rdf</code>",
+        "<code>radial_distribution_function</code>",
+        "<code>dihedrals</code>",
+        "placeholder={'[{\"name\": \"d\", \"action\": \"DISTANCE\", \"atoms\": [0, 1]}]'}",
+        'placeholder={"0, 1, 2, 3"}',
+        'analysisKey === "trajectory-metrics" || analysisKey === "study"',
+    ):
+        assert machine_pin in region, f"the machine pin left: {machine_pin}"
+
+    # the stage's own machine selections feed the requests verbatim
+    # (the fixture loaders' own values, the engine's own cutoff
+    # constants) — page-level state, never localized
+    for state_pin in (
+        'setHbondDonorsText("0:1, 3:4")',
+        'setPlifLigandText("0:HBD, 1:PI, 4:POS, 6:HYD")',
+        "String(HBOND_DISTANCE_CUTOFF)",
+    ):
+        assert state_pin in src, f"the machine state pin left: {state_pin}"
+
+    # the re-frozen-literal refusals — the pre-flight literals that
+    # moved into the dictionary (the distinctive ones page-wide)
+    for refusal in (
+        '"Analysis catalog"',
+        "loading the catalog…",
+        "Trajectory metrics (RMSD/RMSF/Rg/Q/PCA)",
+        "`.xvg` series stats + moving average",
+        "Elastic-network ANM fluctuations",
+        "Standalone trajectory PCA",
+        "H-bond / salt-bridge timeline (interactions)",
+        "Protein–ligand interaction fingerprint (PLIF)",
+        "Collective variables (PLUMED-style)",
+        "Full study job (metrics + 2 figure artifacts)",
+        "one x y z triple per line (a single frame)",
+        "Cα pairs within this distance",
+        "Uniform network spring constant",
+        "kT/γ units",
+        "Components projected from the coordinate covariance",
+        "Managed job (default)",
+        "Synchronous",
+        "the REAL `gmx hbond`",
+        "charged-atom lists for the salt lane",
+        "Maximum donor–acceptor distance",
+        "donor–H···acceptor angle",
+        "4 Å is the classic criterion",
+        "Load the MD-1 demo fixture",
+        "Load the MD-2 demo fixture",
+        "Load the MD-3 demo fixture",
+        "fail-first fixture rides the inline source",
+        "expected timeline [2, 2, 2, 1, 1, 1]",
+        "sends an empty selection",
+        "ProLIF-style typed-geometry",
+        "frames-with-any totals",
+        "1-based PLUMED atom numbering",
+        "PLUMED definitions paste (1-based)",
+        "Structured specs JSON (0-based)",
+        "label: ACTION KEY=VALUE ... (one per line)",
+        "radius-of-gyration CV over the seeded demo stack",
+        "Structure selections (g(r) + dihedrals)",
+        "time-averaged g(r) curve over two atom groups",
+        "zero-distance self pairs honestly included",
+        "praxeolitic dihedral engine",
+        "regression clause",
+        "Outer radius of the g(r) shells",
+        "−180°…180° torsion range",
+        "dihedral quadruples — one per line (four indices each)",
+        "V_sphere/V_box",
+        "ideal-gas level",
+        "finite-system convention",
+        "group A (indices)",
+        "group B (indices)",
+        "e.g. 0:1, 3:4",
+        "e.g. 2, 5",
+        "e.g. 6",
+        "e.g. 7",
+        "the H-bond donor pairs",
+        "the H-bond acceptor indices",
+        "the salt-bridge positive charged-atom indices",
+        "the salt-bridge negative charged-atom indices",
+        "positive charged atoms (the salt lane)",
+        "negative charged atoms (the salt lane)",
+        "g(r) curve (rdf)",
+        "dihedral distributions",
+        "36 bins gives 10° per bin",
+    ):
+        assert refusal not in src, f"the literal re-froze: {refusal}"
+
+    # the region-scoped refusals — phrases a neighboring stage, a
+    # page-level doc comment, or a machine error string legitimately
+    # carries (the page-top catalog comment's "six groups", the donors
+    # parser's machine "donor:hydrogen"/"the donor pairs" errors, the
+    # validate stage's own 422 prose, the r_max bound error, the
+    # inspect stage's machine chart annotation, the parser comment's
+    # PCA scatter prose, the comma/space grammar comments) — so only
+    # this stage's re-freezes refuse
+    for region_refusal in (
+        "six groups, each row naming",
+        "comma/space separated",
+        "H-bond timeline",
+        "honest 422s",
+        "surfaced verbatim",
+        "g(r) r_max",
+        "donor:hydrogen",
+        "donor≠hydrogen rule",
+        "the PC1 × PC2 scatter needs at least two",
+    ):
+        assert region_refusal not in region, (
+            f"the literal re-froze in the select-analysis stage: {region_refusal}"
+        )
+
+
+def test_the_md_select_analysis_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``mdSelectAnalysis`` branch with the
+    identical flat key inventory (93 keys — 90 letter-keyed entries the
+    flat parser reads, plus the three digit-keyed structure-description
+    segments pinned as raw lines); the English values are the
+    pre-flight literals verbatim (the frozen anchors — the JSX
+    entities normalized to the rendered characters, the two
+    code-interleaved descriptions split around their machine ``<code>``
+    tokens with each segment's own leading/trailing spaces); the
+    Persian is a real translation with the machine tokens (the
+    analysis names, the route paths, gmx hbond, gmx rdf, donor:hydrogen,
+    index:TYPE, HBD/HBA/HYD/POS/NEG/PI, PLUMED, CV, g(r), r_max, Cα,
+    kT/γ, praxeolitic, MD-1/MD-2/MD-3/MD-4, V_sphere/V_box, CVTable,
+    COLVAR, PRINT) kept Latin inside the Persian prose."""
+    en_branch = _ts_branch(I18N / "en.ts", "mdSelectAnalysis")
+    fa_branch = _ts_branch(I18N / "fa.ts", "mdSelectAnalysis")
+
+    # the flat parser's letter-only key pattern drops the three
+    # digit-keyed structure-description segments (Mid1/Mid2/Mid3) —
+    # 90 letter-keyed entries stand, identical in both locales
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 90
+
+    # the English frozen anchors (the LIVE en values, exact string
+    # equality — the pre-flight literals verbatim)
+    assert en_branch["catalogTitle"] == "Analysis catalog"
+    assert en_branch["catalogDescription"] == (
+        "GET /api/v1/md/catalog — six groups, each row naming the backend "
+        "functions it wraps; the selection below only picks which of THOSE "
+        "routes the Execute stage calls."
+    )
+    assert en_branch["catalogLoading"] == "loading the catalog…"
+    assert en_branch["analysisTrajectoryMetricsLabel"] == (
+        "Trajectory metrics (RMSD/RMSF/Rg/Q/PCA)"
+    )
+    assert en_branch["analysisXvgStatsLabel"] == (
+        "`.xvg` series stats + moving average"
+    )
+    assert en_branch["hbondCardDescription"] == (
+        "POST /api/v1/md/hbond — the REAL `gmx hbond` criterion (the "
+        "donor–acceptor distance + the angle at the hydrogen) per frame over "
+        "the SAME trajectory source stage one loaded: the donor pairs as "
+        "`donor:hydrogen`, the acceptor indices, the charged-atom lists for "
+        "the salt lane (both or neither), and the three cutoffs at the "
+        "engine's own defaults. The index ranges and the donor≠hydrogen "
+        "rule stay the engine's own honest 422s — surfaced verbatim."
+    )
+    assert en_branch["hbondDemoNote"] == (
+        "the roadmap's fail-first fixture rides the inline source: six "
+        "frames of eight atoms — the persistent triple (0/1/2), the "
+        "decaying triple (3/4/5), the salt pair (6/7); expected timeline "
+        "[2, 2, 2, 1, 1, 1]"
+    )
+    assert en_branch["studyTitleLabel"] == "title"
+    assert en_branch["studyModeJobLabel"] == "Managed job (default)"
+    assert en_branch["studyModeSyncLabel"] == "Synchronous"
+    assert en_branch["cvDescriptionLead"] == "POST /api/v1/md/cv — the REAL "
+    assert en_branch["cvDescriptionMid"] == (
+        " engine over the SAME trajectory source stage one loaded: the CVs "
+        "come EITHER as a pasted "
+    )
+    assert en_branch["structureDescriptionLead"] == "MD-4 — the "
+    assert en_branch["structureDescriptionTail"] == (
+        " the per-dihedral series + histogram (the REAL praxeolitic "
+        "dihedral engine). Both unchecked keeps the answer byte-identical "
+        "to the pre-MD-4 bundle — the roadmap's own regression clause."
+    )
+    assert en_branch["rdfRMaxLabel"] == "g(r) r_max"
+    assert en_branch["dihedralBinsExplanation"] == (
+        "Histogram bins over the −180°…180° torsion range; 36 bins gives "
+        "10° per bin."
+    )
+
+    # the Latin machine tokens stay Latin inside the LIVE Persian prose
+    assert "GET /api/v1/md/catalog" in fa_branch["catalogDescription"]
+    assert "RMSD/RMSF/Rg/Q/PCA" in fa_branch["analysisTrajectoryMetricsLabel"]
+    assert "`.xvg`" in fa_branch["analysisXvgStatsLabel"]
+    assert "ANM" in fa_branch["analysisEnmLabel"]
+    assert "PCA" in fa_branch["analysisPcaLabel"]
+    assert "PLIF" in fa_branch["analysisPlifLabel"]
+    assert "PLUMED" in fa_branch["analysisCvLabel"]
+    for token in ("POST /api/v1/md/hbond", "gmx hbond", "donor:hydrogen"):
+        assert token in fa_branch["hbondCardDescription"], (
+            f"the {token} token left the Persian hbond description"
+        )
+    assert "H-bond" in fa_branch["hbondTimelineCheckLabel"]
+    assert "salt-bridge" in fa_branch["saltTimelineCheckLabel"]
+    assert "donor:hydrogen" in fa_branch["hbondDonorsLabel"]
+    assert "gmx hbond" in fa_branch["hbondDistanceCutoffExplanation"]
+    assert "HBD/HBA/HYD/POS/NEG/PI" in fa_branch["plifCardDescription"]
+    assert "index:TYPE" in fa_branch["plifLigandLabel"]
+    assert "0:HBD" in fa_branch["plifLigandPlaceholder"]
+    assert "PLUMED" in fa_branch["cvCardTitle"]
+    assert "POST /api/v1/md/cv" in fa_branch["cvDescriptionLead"]
+    assert "PLUMED" in fa_branch["cvModePlumedLabel"]
+    assert "JSON" in fa_branch["cvModeStructuredLabel"]
+    assert "label: ACTION KEY=VALUE" in fa_branch["cvDefinitionsPlaceholder"]
+    assert "CVTable" in fa_branch["cvDemoNote"]
+    assert "COLVAR" in fa_branch["cvDemoNote"]
+    assert "g(r)" in fa_branch["structureCardTitle"]
+    assert "dihedrals" in fa_branch["structureCardTitle"]
+    assert "MD-4" in fa_branch["structureDescriptionLead"]
+    assert "praxeolitic" in fa_branch["structureDescriptionTail"]
+    assert "MD-4" in fa_branch["structureDescriptionTail"]
+    assert "r_max" in fa_branch["rdfRMaxLabel"]
+    assert "r_max" in fa_branch["rdfBinsExplanation"]
+    for token in ("r_max", "V_sphere/V_box"):
+        assert token in fa_branch["rdfNormalizationNote"], (
+            f"the {token} token left the Persian normalization note"
+        )
+    assert "ProDy" in fa_branch["enmCutoffExplanation"]
+    assert "kT/γ" in fa_branch["enmGammaExplanation"]
+    assert "PC1 × PC2" in fa_branch["pcaComponentsExplanation"]
+    assert "[2, 2, 2, 1, 1, 1]" in fa_branch["hbondDemoNote"]
+    assert "H-bond" in fa_branch["hbondDonorsAria"]
+    assert "salt-bridge" in fa_branch["saltPositiveAria"]
+
+    # the Persian branch is real Persian (every value carries
+    # Arabic-script characters)
+    for key, value in fa_branch.items():
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+    # the three digit-keyed segments the flat parser drops: the EN raw
+    # lines pinned verbatim (the segments around the machine <code>
+    # tokens); the FA keys present with the route path Latin inside
+    for raw_pin in (
+        '    structureDescriptionMid1: " selections on POST /api/v1/md/analyze (and the study job): ",',
+        '    structureDescriptionMid2: " adds the time-averaged g(r) curve over two atom groups (the REAL",',
+        '    structureDescriptionMid3: " engine; the groups may overlap — a self g(r) is the gmx rdf default, its zero-distance self pairs honestly included),",',
+    ):
+        assert raw_pin in _read(I18N / "en.ts"), raw_pin
+    fa_raw = _read(I18N / "fa.ts")
+    assert '    structureDescriptionMid1: " رویِ POST /api/v1/md/analyze (و کارِ مطالعه): ",' in fa_raw
+    assert '    structureDescriptionMid2: " منحنیِ g(r)' in fa_raw
+    assert '    structureDescriptionMid3: "؛' in fa_raw
+
+
+def test_the_md_select_analysis_ride_is_pinned() -> None:
+    """The MD Select Analysis stage lane's vitest twin carries the
+    frozen-anchor, catalog-row, loading/error-state, machine-selection,
+    request-payload, runtime-switch, Persian-from-start, and
+    data-guard assertions so the ride cannot silently regress to
+    page-local literals."""
+    twin = _read(
+        FRONTEND
+        / "src"
+        / "features"
+        / "md"
+        / "__tests__"
+        / "MDSelectAnalysis.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on a
+    # missing file)
+
+    # the twin pins the lane both ways (the frozen anchors, the
+    # machine payloads, the runtime switch, the Persian drive, the
+    # data guards)
+    for pin in (
+        "en.mdSelectAnalysis.catalogTitle",
+        "en.mdSelectAnalysis.catalogDescription",
+        "en.mdSelectAnalysis.hbondCardDescription",
+        "en.mdSelectAnalysis.structureDescriptionLead",
+        "en.mdSelectAnalysis.hbondDemoNote",
+        "fa.mdSelectAnalysis.catalogTitle",
+        "fa.mdSelectAnalysis.hbondDonorsLabel",
+        "fa.mdSelectAnalysis.rdfBinsLabel",
+        "fa.mdSelectAnalysis.hbondUncheckedNote",
+        "Object.keys(fa.mdSelectAnalysis)",
+        "toHaveLength(93)",
+        "the catalog route refused the GET",
+        '[{"name": "d", "action": "DISTANCE", "atoms": [0, 1]}]',
+        "0:1, 3:4",
+        "12.045, 1.209, 1.542",
+        '["rdf", "dihedrals"]',
+        "trajectory",
+        "pharmaml.md.trajectory + pharmaml.md.metrics",
+        'getSettingsStore().update({ language: "fa" })',
+        'fa.stageVocabulary["molecular-dynamics"]["select-analysis"]',
+        "renderAtStage",
+        "gotoStage",
+        "mdMocks.hbond",
+        "mdMocks.enm",
+        "mdMocks.analyze",
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
+
+# ---------------------------------------------------------------------------
+# part27 Phase 6 (r551 — the Generative page-body's Configure
+# Constraints/Objectives stage lane, the thirty-rounds firing
+# continuing, the page-body's second lane): the stage's two method
+# bodies (the prior-sample architecture/registry pair and the optimize
+# objective/evolution pair) ride the live locale through the
+# ``generativeConstraints`` branch (58 keys) — the four card titles
+# with their descriptions, the shared representation label, the two
+# SELFIES hints, the prior-name explanation, the eighteen knob labels
+# with their schema-anchored explanations, the mutation/crossover mode
+# labels with their option glosses, the registry's empty option, and
+# the objective-param explanation template.
+#
+# Staged for tests/test_frontend_i18n.py — the module constants _read,
+# _ts_branch, SRC, I18N, FRONTEND already exist there; this page's own
+# constant is defined fresh here and the region-slice helper scopes the
+# refusals a neighboring stage could legitimately carry.
+
+GENERATIVE_PAGE = SRC / "features" / "generative" / "GenerativePage.tsx"
+
+
+def _generative_constraints_stage_region(src: str) -> str:
+    """The stage-gated region of the Configure Constraints/Objectives
+    lane: from the ``stage === "constraints-objectives"`` gate to the
+    next stage gate (``stage === "generate"``) — the slice the
+    region-scoped re-frozen-literal refusals police (phrases the
+    Generate stage's prose, the annex stages' own toggles, or the
+    page's own comments legitimately carry stay out of scope)."""
+    start = src.find('stage === "constraints-objectives"')
+    assert start != -1, "the constraints-objectives stage gate left the page"
+    end = src.find('stage === "generate"', start)
+    assert end != -1, "the following stage gate left the page"
+    return src[start:end]
+
+
+def test_the_generative_constraints_lane_consumes_the_dictionary() -> None:
+    """The Generative page renders its Configure Constraints/Objectives
+    stage — the prior-sample architecture/registry pair and the
+    optimize objective/evolution pair — through the
+    ``generativeConstraints`` branch (the four card titles with their
+    descriptions, the shared representation label, the two SELFIES
+    hints, the prior-name explanation, the eighteen knob labels with
+    their schema-anchored explanations, the operator-mode labels with
+    their option glosses, the registry's empty option, and the
+    objective-param explanation template) while every machine VALUE
+    (the objective-kind names, the catalog's own description strings,
+    the param field names, the prior registry's own rows and measured
+    report, the representation tokens, the operator-mode values, the
+    request schema names, and the spec echo) stays machine — a
+    re-frozen English literal in the stage is a red test."""
+    src = _read(GENERATIVE_PAGE)
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.generativeConstraints" in src
+    assert "constraintStrings" in src, "the lane var left the page top"
+    region = _generative_constraints_stage_region(src)
+
+    # the lookup render sites — one pin per key of the branch (58)
+    for pin in (
+        "constraintStrings.priorArchCardTitle",
+        "constraintStrings.priorArchCardDescription",
+        "constraintStrings.representationLabel",
+        "constraintStrings.selfiesPriorHint",
+        "constraintStrings.priorNameExplanation",
+        "constraintStrings.embeddingDimLabel",
+        "constraintStrings.embeddingDimExplanation",
+        "constraintStrings.hiddenDimLabel",
+        "constraintStrings.hiddenDimExplanation",
+        "constraintStrings.nLayersLabel",
+        "constraintStrings.nLayersExplanation",
+        "constraintStrings.epochsLabel",
+        "constraintStrings.epochsExplanation",
+        "constraintStrings.batchSizeLabel",
+        "constraintStrings.batchSizeExplanation",
+        "constraintStrings.lrLabel",
+        "constraintStrings.lrExplanation",
+        "constraintStrings.gradClipLabel",
+        "constraintStrings.gradClipExplanation",
+        "constraintStrings.priorSeedLabel",
+        "constraintStrings.priorSeedExplanation",
+        "constraintStrings.priorRegistryCardTitle",
+        "constraintStrings.priorRegistryCardDescription",
+        "constraintStrings.registryEmptyOption",
+        "constraintStrings.objectiveCardTitle",
+        "constraintStrings.objectiveCardDescription",
+        "constraintStrings.objectiveParamExplanationTemplate",
+        "constraintStrings.evolutionCardTitle",
+        "constraintStrings.evolutionCardDescription",
+        "constraintStrings.selfiesEvolutionHint",
+        "constraintStrings.populationSizeLabel",
+        "constraintStrings.populationSizeExplanation",
+        "constraintStrings.generationsLabel",
+        "constraintStrings.generationsExplanation",
+        "constraintStrings.mutationRateLabel",
+        "constraintStrings.mutationRateExplanation",
+        "constraintStrings.crossoverRateLabel",
+        "constraintStrings.crossoverRateExplanation",
+        "constraintStrings.elitismLabel",
+        "constraintStrings.elitismExplanation",
+        "constraintStrings.mutationModeLabel",
+        "constraintStrings.mutationModeUniformOption",
+        "constraintStrings.mutationModeScaffoldOption",
+        "constraintStrings.mutationModeTopologyOption",
+        "constraintStrings.mutationModeBioisostereOption",
+        "constraintStrings.crossoverModeLabel",
+        "constraintStrings.crossoverModeSpliceOption",
+        "constraintStrings.crossoverModeScaffoldHopOption",
+        "constraintStrings.minHeavyAtomsLabel",
+        "constraintStrings.minHeavyAtomsExplanation",
+        "constraintStrings.tournamentKLabel",
+        "constraintStrings.tournamentKExplanation",
+        "constraintStrings.maxSmilesLengthLabel",
+        "constraintStrings.maxSmilesLengthExplanation",
+        "constraintStrings.evolutionSeedLabel",
+        "constraintStrings.evolutionSeedExplanation",
+        "constraintStrings.topNLabel",
+        "constraintStrings.topNExplanation",
+    ):
+        assert pin in region, f"the lane lookup left the configure stage: {pin}"
+
+    # the template fill rides the runtime fmtN helper (the
+    # placeholder is positional; the example value stays machine)
+    assert "fmtN(" in region
+    assert "[formatValue(example)]" in region
+
+    # the machine VALUE stays machine — the representation tokens,
+    # the prior-name field, the registry's own rows and measured
+    # report, the catalog's own kinds/description, the param field
+    # names, the spec echo, the operator values, and the aria hooks
+    for machine_pin in (
+        '{mode === "smiles" ? "SMILES" : "SELFIES"}',
+        'label="name"',
+        "suggestions={[\"smiles-prior\", \"selfies-prior\", \"qed-prior\"]}",
+        "defaultValue=\"smiles-prior\"",
+        "{prior.name} · {prior.n_train_smiles} SMILES ·",
+        "{prior.n_epochs} epochs · final loss",
+        "{selectedPrior.prior_id} · kind {selectedPrior.kind} ·",
+        'corpus {formatValue(selectedPrior.corpus_source["source"])}',
+        "created {selectedPrior.created_at}",
+        'losses: {selectedPrior.losses.map((v) => formatValue(v)).join(", ")}',
+        "{OBJECTIVE_KINDS.map((kind) => (",
+        "{kind}",
+        "{objectiveEntry?.description ?? \"\"}",
+        "label={param}",
+        "spec: {JSON.stringify(objectiveSpec)}",
+        "aria-label=\"ga mutation mode\"",
+        "aria-label=\"ga crossover mode\"",
+        'aria-label="the objective kind"',
+        'aria-label="the session registry\'s prior"',
+    ):
+        assert machine_pin in region, f"the machine pin left: {machine_pin}"
+
+    # the request vocabulary rides the backend's own shapes (the two
+    # call sites + the field names the handlers pass verbatim)
+    for request_pin in (
+        "generativeApi.trainPrior({",
+        "generativeApi.optimize({",
+        "name: priorName,",
+        "embeddingDim,",
+        "hiddenDim,",
+        "nLayers,",
+        "epochs,",
+        "batchSize,",
+        "lr,",
+        "gradClip,",
+        "seed: priorSeed,",
+        "objective: objectiveSpec,",
+        "mutationMode: gaMutationMode,",
+        "crossoverMode: gaCrossoverMode,",
+        "minHeavyAtoms: gaMinHeavyAtoms,",
+        "topN,",
+    ):
+        assert request_pin in src, f"the request pin left: {request_pin}"
+
+    # the re-frozen-literal refusals — the pre-flight literals that
+    # moved into the dictionary (page-wide for the distinctive
+    # phrases; the JSX entity and rendered forms both refused)
+    for refusal in (
+        '"Prior architecture + training"',
+        "prior learned over the corpus",
+        "mirrored verbatim",
+        "grammatical genome",
+        "invalidity collapses toward zero",
+        "the corpus is encoded through the SELFIES codec",
+        "The label the trained prior registers under",
+        "in the session registry.",
+        '"The session prior registry"',
+        "the sample lane rides any prior the session registered",
+        "train a new prior below",
+        '"Objective spec"',
+        "The scoring oracle the engines optimize against",
+        "surfaced verbatim at Generate",
+        "freeform entry; the backend",
+        '"Evolution parameters"',
+        "The genetic optimizer&apos;s knobs",
+        "The genetic optimizer's knobs",
+        "variation budget over the corpus&apos;s genomes",
+        "variation budget over the corpus's genomes",
+        "the evolution runs over SELFIES genomes",
+        "the ranked working set comes back decoded",
+        "the vocabulary&apos;s learned representation",
+        "the vocabulary's learned representation",
+        "per SMILES position.",
+        "depth composes longer-range dependencies",
+        "the prior has learned enough",
+        "smooth the gradient estimates",
+        "its effect is multiplicative",
+        "5 is the standard guard",
+        "weight initialisation and shuffling",
+        "makes the trained prior reproducible",
+        "chemistry diversity before selection squeezes it",
+        "the best score plateaus",
+        "the engine&apos;s exploration dial",
+        "the engine's exploration dial",
+        "instead of passing through",
+        "protects the best chemistry found so far",
+        "rejected as degenerate",
+        "sharpen selection pressure toward the current best",
+        "rarely exceed ~100 characters",
+        "less drug-like molecules.",
+        "makes the evolution reproducible",
+        "survive to the verdict table and the export lanes",
+        '"uniform (character moves)"',
+        '"scaffold (decoration resampling)"',
+        '"topology (ring-size moves)"',
+        '"bioisostere (matched pairs)"',
+        '"splice (single-point)"',
+        '"scaffold_hop (BREED-style hop)"',
+        '"Embedding dim"',
+        '"Hidden dim"',
+        '"LSTM layers"',
+        '"Epochs"',
+        '"Batch size"',
+        '"Learning rate"',
+        '"Grad clip"',
+        '"Prior seed"',
+        '"Population size"',
+        '"Generations"',
+        '"Mutation rate"',
+        '"Crossover rate"',
+        '"Elitism"',
+        '"Min heavy atoms"',
+        '"Tournament k"',
+        '"Max SMILES length"',
+        '"Evolution seed"',
+        '"Top n"',
+        '"mutation mode"',
+        '"crossover mode"',
+    ):
+        assert refusal not in src, f"the literal re-froze: {refusal}"
+    # region-scoped where a neighbor stage, an annex stage's own
+    # representation toggle, or a page comment could legitimately carry
+    # the phrase (the word "representation" rides the state machine
+    # and the annex toggles; "symbol-level" rides the toggle's own
+    # code comment; "the structural operators need the SMILES grammar"
+    # rides the same comment verbatim)
+    for refusal in (
+        '"representation"',
+        "symbol-level\n                      mutation + token splice",
+        "the structural operators need",
+        "squeezes it",
+    ):
+        assert refusal not in region, (
+            f"the literal re-froze in the configure stage: {refusal}"
+        )
+
+
+def test_the_generative_constraints_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``generativeConstraints`` branch with
+    the identical flat key inventory (58 keys); the English values are
+    the pre-flight literals verbatim (the frozen anchors, the JSX
+    entities normalized to the rendered characters); the Persian is a
+    real translation with the machine tokens (the request schema names
+    (generative.py, PriorTrainRequest, OptimizeRequest), GEN-5,
+    SELFIES, SMILES, RNN, LSTM, RNG, QED, BREED-style, and the GA
+    operator-mode values) kept Latin inside the Persian prose."""
+    en_branch = _ts_branch(I18N / "en.ts", "generativeConstraints")
+    fa_branch = _ts_branch(I18N / "fa.ts", "generativeConstraints")
+
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 58
+
+    # the English frozen anchors (the LIVE en values, exact string
+    # equality — the pre-flight literals verbatim)
+    assert en_branch["priorArchCardTitle"] == "Prior architecture + training"
+    assert en_branch["representationLabel"] == "representation"
+    assert en_branch["registryEmptyOption"] == "train a new prior below…"
+    assert en_branch["objectiveCardTitle"] == "Objective spec"
+    assert en_branch["evolutionCardTitle"] == "Evolution parameters"
+    assert en_branch["objectiveParamExplanationTemplate"] == (
+        "e.g. {0} · freeform entry; the backend's honest 422 is the validation"
+    )
+    assert en_branch["crossoverModeScaffoldHopOption"] == (
+        "scaffold_hop (BREED-style hop)"
+    )
+    assert en_branch["evolutionCardDescription"] == (
+        "The genetic optimizer's knobs — population, selection, and variation "
+        "budget over the corpus's genomes. Every bound is the route's own "
+        "(generative.py `OptimizeRequest`), mirrored verbatim."
+    )
+    assert en_branch["minHeavyAtomsExplanation"] == (
+        "The scaffold-hop child gate — hops below this atom count are rejected "
+        "as degenerate (1 = off, the engine's own default)."
+    )
+    assert en_branch["priorArchCardDescription"] == (
+        "The character-level RNN prior learned over the corpus — its "
+        "embedding/LSTM capacity and the optimization knobs. Every bound below "
+        "is the route's own (generative.py `PriorTrainRequest`), mirrored "
+        "verbatim."
+    )
+
+    # the Latin machine tokens stay Latin inside the LIVE Persian prose
+    for token in ("generative.py", "PriorTrainRequest", "RNN", "LSTM"):
+        assert token in fa_branch["priorArchCardDescription"], (
+            f"the {token} token left the Persian prior card description"
+        )
+    assert "OptimizeRequest" in fa_branch["evolutionCardDescription"]
+    for token in ("GEN-5", "SELFIES"):
+        assert token in fa_branch["selfiesPriorHint"], (
+            f"the {token} token left the Persian prior hint"
+        )
+    for token in ("SELFIES", "SMILES"):
+        assert token in fa_branch["selfiesEvolutionHint"], (
+            f"the {token} token left the Persian evolution hint"
+        )
+    assert "LSTM" in fa_branch["hiddenDimExplanation"]
+    assert "SMILES" in fa_branch["hiddenDimExplanation"]
+    assert "SMILES" in fa_branch["maxSmilesLengthExplanation"]
+    assert "RNG" in fa_branch["priorSeedExplanation"]
+    assert "RNG" in fa_branch["evolutionSeedExplanation"]
+    assert "QED" in fa_branch["objectiveCardDescription"]
+    for token in ("{0}", "422"):
+        assert token in fa_branch["objectiveParamExplanationTemplate"], (
+            f"the {token} token left the Persian param template"
+        )
+    assert "[0, 1]" in fa_branch["mutationRateExplanation"]
+    assert "uniform" in fa_branch["mutationModeUniformOption"]
+    assert "scaffold" in fa_branch["mutationModeScaffoldOption"]
+    assert "topology" in fa_branch["mutationModeTopologyOption"]
+    assert "bioisostere" in fa_branch["mutationModeBioisostereOption"]
+    assert "splice" in fa_branch["crossoverModeSpliceOption"]
+    for token in ("scaffold_hop", "BREED-style"):
+        assert token in fa_branch["crossoverModeScaffoldHopOption"], (
+            f"the {token} token left the Persian scaffold-hop option"
+        )
+    assert "scaffold-hop" in fa_branch["minHeavyAtomsExplanation"]
+
+    # the Persian branch is real Persian (every value carries
+    # Arabic-script characters)
+    for key, value in fa_branch.items():
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+
+def test_the_generative_constraints_ride_is_pinned() -> None:
+    """The Configure Constraints/Objectives stage lane's vitest twin
+    carries the frozen-anchor, registry-report, representation-toggle,
+    operator-mode, objective-spec suggestion, empty-registry,
+    cross-stage request-payload (the SELFIES representation riding the
+    train request, the similarity spec riding the optimize request),
+    runtime-switch, and Persian-from-start (the GA configure lane
+    driven under the Persian chrome) assertions so the ride cannot
+    silently regress to page-local literals."""
+    twin = _read(
+        FRONTEND
+        / "src"
+        / "features"
+        / "generative"
+        / "__tests__"
+        / "GenerativeConstraints.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on
+    # a missing file)
+
+    # the twin pins the lane both ways (the frozen anchors, the
+    # machine payloads, the registry report, the request pins, the
+    # runtime switch, the Persian drive, the data guards)
+    for pin in (
+        "en.generativeConstraints.priorArchCardTitle",
+        "en.generativeConstraints.priorArchCardDescription",
+        "en.generativeConstraints.representationLabel",
+        "en.generativeConstraints.registryEmptyOption",
+        "en.generativeConstraints.selfiesPriorHint",
+        "en.generativeConstraints.selfiesEvolutionHint",
+        "en.generativeConstraints.objectiveCardDescription",
+        "en.generativeConstraints.evolutionCardDescription",
+        "en.generativeConstraints.objectiveParamExplanationTemplate",
+        "en.generativeConstraints.mutationModeBioisostereOption",
+        "en.generativeConstraints.crossoverModeScaffoldHopOption",
+        "en.generativeConstraints.minHeavyAtomsExplanation",
+        "fa.generativeConstraints.priorArchCardTitle",
+        "fa.generativeConstraints.representationLabel",
+        "fa.generativeConstraints.selfiesPriorHint",
+        "fa.generativeConstraints.mutationModeLabel",
+        "fa.stageVocabulary",
+        "Object.keys(fa.generativeConstraints)",
+        "fmtN(en.generativeConstraints.objectiveParamExplanationTemplate",
+        "en.generativeGenerate.trainPriorButton",
+        "en.generativeGenerate.runEvolutionButton",
+        "Configure Constraints/Objectives",
+        "the session registry's prior",
+        "the objective kind",
+        "ga mutation mode",
+        "ga crossover mode",
+        "seed_smiles",
+        "radius",
+        "smiles-prior · 10 SMILES · 8 epochs · final loss 0.7391",
+        "prior-000550 · kind SmilesRnn · corpus inline · created 2026-12-02T00:00:00Z",
+        "losses: 0.9000, 0.5000",
+        "Tanimoto similarity to a seed molecule",
+        "quantified drug-likeness (0..1, higher better)",
+        '"kind":"qed"',
+        '"kind":"similarity"',
+        '"seed_smiles":"CCO"',
+        'representation: "selfies"',
+        'kind: "similarity"',
+        'seed_smiles: "CCO"',
+        "INLINE_CORPUS",
+        "SMILES",
+        "SELFIES",
+        "scaffold_hop",
+        "bioisostere",
+        "Tanimoto",
+        "getSettingsStore().update({ language: \"fa\" })",
+        "renderAtStage",
+        "gotoStage",
+        "نمایندگی",
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
+
+"""r554 — the PK/PD Configure Parameters stage lane guards (the
+``pkpdConfigure`` branch, the twin, and the ride). Staged by the
+batch-C wave-2 authoring agent for the main session to land; expects
+the main file's existing ``_read`` / ``_ts_branch`` / ``SRC`` /
+``I18N`` / ``FRONTEND`` helpers to be in scope — reused, never
+redefined. The ``PKPD_PAGE`` constant re-asserts the r553 Diagnostics
+guard's own definition (the identical value, a safe re-binding)."""
+
+PKPD_PAGE = SRC / "features" / "pkpd" / "PKPDPage.tsx"
+
+
+def _amr_ml_stage_region(src: str) -> str:
+    """The ML stage's own slice of the Bacteriology page — from the
+    stage function's gate to the Reports stage's gate (the region
+    carries the amr-ml-roc figure card's call site at its tail)."""
+    start = src.find("function MlStage()")
+    assert start != -1, "the ML stage gate left the page"
+    end = src.find("function ReportsStage()", start)
+    assert end != -1, "the reports stage gate left the page"
+    return src[start:end]
+
+
+def test_the_amr_ml_lane_consumes_the_dictionary() -> None:
+    """The Bacteriology page renders its ML stage — the leakage-
+    controlled training card (the title, the description, the task
+    label, the features lead with its machine gene list, the
+    generate/train button pairs with their busy labels, the loaded-
+    cohort headline with its five subject-count labels, the per-split
+    metrics table's caption, seven headers and empty state, the seven-
+    slot leakage-report template with its six verdict wordings, and the
+    amr-ml-roc figure card's call-site title, description and seed
+    label) — through the ``amrMl`` branch while every machine VALUE
+    (the task registry's organism + antimicrobial names and feature
+    gene symbols, the split names, the measured metrics, the subject
+    counts and train-calibrated threshold, the backend's own note and
+    caveat strings, the ml/cohort/train request payloads, and the POST
+    /api/v1/amr/figures/{family} family token) stays machine — a
+    re-frozen English literal in the region is a red test."""
+    src = _read(AMR_PAGE)
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.amrMl" in src
+    assert "mlStrings" in src, "the lane var left the region top"
+    region = _amr_ml_stage_region(src)
+
+    # the lookup render sites — one pin per key of the branch (33)
+    for pin in (
+        "mlStrings.title",
+        "mlStrings.description",
+        "mlStrings.taskLabel",
+        "mlStrings.featuresTemplate",
+        "mlStrings.generatingLabel",
+        "mlStrings.generateCohortButton",
+        "mlStrings.trainingLabel",
+        "mlStrings.trainButton",
+        "mlStrings.cohortLoadedTemplate",
+        "mlStrings.isolatesLabel",
+        "mlStrings.subjectsLabel",
+        "mlStrings.internalLabel",
+        "mlStrings.externalLabel",
+        "mlStrings.discordantLabel",
+        "mlStrings.metricsCaption",
+        "mlStrings.splitHeader",
+        "mlStrings.isolatesHeader",
+        "mlStrings.accuracyHeader",
+        "mlStrings.balancedAccHeader",
+        "mlStrings.sensHeader",
+        "mlStrings.specHeader",
+        "mlStrings.aurocHeader",
+        "mlStrings.metricsEmpty",
+        "mlStrings.leakageReportTemplate",
+        "mlStrings.overlapNone",
+        "mlStrings.overlapLeaked",
+        "mlStrings.externalYesLeak",
+        "mlStrings.externalNoHeldOut",
+        "mlStrings.repeatYesVerified",
+        "mlStrings.repeatNo",
+        "mlStrings.rocTitle",
+        "mlStrings.rocDescription",
+        "mlStrings.rocSeedLabel",
+    ):
+        assert pin in src, f"the lane lookup left the page: {pin}"
+
+    # the machine VALUE stays machine — the task pair, the registry
+    # request, and the seed's own request payload ride the backend's
+    # shapes verbatim
+    for request_pin in (
+        ".mlTasks()",
+        "generateMlCohort({",
+        "tax_id: task.tax_id",
+        "antimicrobial: task.antimicrobial",
+        "trainMl({ organism: task.organism, antimicrobial: task.antimicrobial })",
+        'families={["amr-ml-roc"]}',
+        "tax_id: 562,",
+        'antimicrobial: "ceftriaxone",',
+        "n_subjects: 40,",
+        'organism: "Escherichia coli",',
+    ):
+        assert request_pin in region, f"the request pin left: {request_pin}"
+
+    # the report echoes and the measured machine values stay machine
+    # (composed at render time from the payloads, never frozen)
+    for machine_pin in (
+        "{t.organism} + {t.antimicrobial}",
+        'task.feature_genes.join(", ")',
+        "m.split",
+        "m.accuracy.toFixed(3)",
+        'm.auroc === null ? "\u2014" : m.auroc.toFixed(3)',
+        "cohort.note",
+        "run.caveat",
+        "run.decision_threshold.toFixed(3)",
+        "String(run.leakage_report.n_train_subjects)",
+        "String(run.leakage_report.n_holdout_subjects)",
+        "String(run.leakage_report.n_external_subjects)",
+        "subject_overlap_empty",
+        "external_in_train",
+        "repeat_isolates_grouped",
+        'setBusy("cohort")',
+        'setBusy("train")',
+    ):
+        assert machine_pin in region, f"the machine pin left: {machine_pin}"
+
+    # the re-frozen-literal refusals — the pre-flight literals that
+    # moved into the dictionary (page-wide for the distinctive
+    # phrases; the shared figure card's own chrome is the r556 lane's
+    # and never re-froze here)
+    for refusal in (
+        "AMR machine learning \u2014 leakage-controlled training",
+        "The organism-gated genotype",
+        "repeat isolates never span sides",
+        "Generate the synthetic cohort",
+        "Train the model</Button>",
+        "SYNTHETIC cohort loaded",
+        "Per-split model metrics (train / holdout / external site-B)",
+        "Leakage report \u2014 train/holdout subject overlap",
+        "decision threshold (train-calibrated)",
+        "AMR ML ROC / PR figure",
+        "The amr-ml-roc family over this session's latest training run",
+        "No trained run yet answers with the honest 422",
+        "Train the demo model (Escherichia coli + ceftriaxone, synthetic)",
+        "features: {task.feature_genes.join(",
+    ):
+        assert refusal not in src, f"the literal re-froze: {refusal}"
+    # the region-scoped refusals — phrases a neighboring stage could
+    # legitimately carry (the busy labels, the small header/row labels,
+    # the verdict wordings)
+    for refusal in (
+        '"Generating\u2026"',
+        '"Training\u2026"',
+        "            Task\n",
+        '"Isolates"',
+        '"Subjects"',
+        '"Internal"',
+        '"External"',
+        '"Discordant"',
+        '"Split"',
+        '"Accuracy"',
+        '"Balanced acc."',
+        '"Sens."',
+        '"Spec."',
+        '"AUROC"',
+        'empty="no metrics"',
+        '"none (verified)"',
+        '"LEAKED"',
+        '"yes (LEAK)"',
+        '"no (held out)"',
+        '"yes (verified)"',
+        '"no"',
+    ):
+        assert refusal not in region, f"the literal re-froze in the region: {refusal}"
+
+
+def test_the_amr_ml_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``amrMl`` branch with the identical
+    flat key inventory (33 letter-keyed entries — no digit-keyed
+    drops); the English values are the pre-flight literals verbatim
+    (the frozen anchors); the Persian is a real translation with the
+    machine tokens (SYNTHETIC, site-B, train, holdout, external site-B,
+    external, AUROC, ROC/PR, amr-ml-roc, 422, Escherichia coli,
+    ceftriaxone) kept Latin inside the Persian prose — every Persian
+    value carries Arabic-script characters (no exemptions: the verdict
+    wordings and the subject-count labels are this page's own chrome,
+    and the lone metric token rides Latin inside its Persian header,
+    the ``amrGenomics`` N50 pattern)."""
+    en_branch = _ts_branch(I18N / "en.ts", "amrMl")
+    fa_branch = _ts_branch(I18N / "fa.ts", "amrMl")
+
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 33
+
+    # the English frozen anchors (the LIVE en values, exact string
+    # equality — the pre-flight literals verbatim)
+    assert en_branch["title"] == "AMR machine learning \u2014 leakage-controlled training"
+    assert en_branch["description"] == (
+        "The organism-gated genotype\u2192phenotype prediction lane: the "
+        "split is grouped by subject (repeat isolates never span sides), "
+        "the external site-B cohort is held out of training, and the "
+        "decision threshold is calibrated on the training split only. "
+        "Cohorts are clearly-labelled SYNTHETIC demo data \u2014 no "
+        "clinical claim."
+    )
+    assert en_branch["featuresTemplate"] == "features: {0}"
+    assert en_branch["generatingLabel"] == "Generating\u2026"
+    assert en_branch["generateCohortButton"] == "Generate the synthetic cohort"
+    assert en_branch["trainingLabel"] == "Training\u2026"
+    assert en_branch["trainButton"] == "Train the model"
+    assert en_branch["cohortLoadedTemplate"] == "{0} \u2014 SYNTHETIC cohort loaded"
+    assert en_branch["metricsCaption"] == (
+        "Per-split model metrics (train / holdout / external site-B)"
+    )
+    assert en_branch["metricsEmpty"] == "no metrics"
+    assert en_branch["leakageReportTemplate"] == (
+        "Leakage report \u2014 train/holdout subject overlap: {0}; "
+        "external site in training: {1}; repeat isolates grouped: {2}; "
+        "subjects train/holdout/external: {3}/{4}/{5}; decision "
+        "threshold (train-calibrated): {6}."
+    )
+    assert en_branch["overlapNone"] == "none (verified)"
+    assert en_branch["overlapLeaked"] == "LEAKED"
+    assert en_branch["externalYesLeak"] == "yes (LEAK)"
+    assert en_branch["externalNoHeldOut"] == "no (held out)"
+    assert en_branch["repeatYesVerified"] == "yes (verified)"
+    assert en_branch["repeatNo"] == "no"
+    assert en_branch["rocTitle"] == "AMR ML ROC / PR figure"
+    assert en_branch["rocSeedLabel"] == (
+        "Train the demo model (Escherichia coli + ceftriaxone, synthetic)"
+    )
+    assert en_branch["rocDescription"] == (
+        "The amr-ml-roc family over this session's latest training run: "
+        "the ROC and precision-recall curves plus the calibration "
+        "context, drawn from the run's REAL per-row evaluation scores "
+        "(holdout + external site-B \u2014 train rows are deliberately "
+        "not an evaluation surface). No trained run yet answers with "
+        "the honest 422; the demo seed below generates the synthetic "
+        "cohort and trains the model."
+    )
+
+    # the Latin machine tokens stay Latin inside the LIVE Persian prose
+    for token in ("site-B", "SYNTHETIC"):
+        assert token in fa_branch["description"], (
+            f"the {token} token left the Persian description"
+        )
+    assert "SYNTHETIC" in fa_branch["cohortLoadedTemplate"]
+    assert "train / holdout / external site-B" in fa_branch["metricsCaption"]
+    assert "train/holdout" in fa_branch["leakageReportTemplate"]
+    assert "train/holdout/external" in fa_branch["leakageReportTemplate"]
+    assert "AUROC" in fa_branch["aurocHeader"]
+    for token in ("amr-ml-roc", "422", "holdout", "external site-B", "train"):
+        assert token in fa_branch["rocDescription"], (
+            f"the {token} token left the Persian ROC description"
+        )
+    for token in ("Escherichia coli", "ceftriaxone"):
+        assert token in fa_branch["rocSeedLabel"], (
+            f"the {token} token left the Persian seed label"
+        )
+
+    # the Persian branch is real Persian (every value carries
+    # Arabic-script characters — no exemptions in this branch)
+    for key, value in fa_branch.items():
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+
+def test_the_amr_ml_ride_is_pinned() -> None:
+    """The ML stage lane's vitest twin carries the frozen-anchor,
+    idle-state, cohort-drive, training-drive, empty-state, busy-label,
+    error-path-with-retry, figure round-trip, seed-drive, runtime-
+    switch, Persian-from-start, and data-guard assertions so the ride
+    cannot silently regress to page-local literals."""
+    twin = _read(
+        FRONTEND
+        / "src"
+        / "features"
+        / "bacteriology"
+        / "__tests__"
+        / "AmrMl.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on
+    # a missing file)
+
+    # the twin pins the lane both ways (the frozen anchors, the
+    # machine task registry, the machine request payloads, the machine
+    # reports, the runtime switch, the Persian drive, the data guards)
+    for pin in (
+        "en.amrMl.title",
+        "en.amrMl.description",
+        "en.amrMl.taskLabel",
+        "en.amrMl.featuresTemplate",
+        "en.amrMl.generatingLabel",
+        "en.amrMl.generateCohortButton",
+        "en.amrMl.trainingLabel",
+        "en.amrMl.trainButton",
+        "en.amrMl.cohortLoadedTemplate",
+        "en.amrMl.metricsEmpty",
+        "en.amrMl.leakageReportTemplate",
+        "en.amrMl.rocTitle",
+        "en.amrMl.rocDescription",
+        "en.amrMl.rocSeedLabel",
+        "fa.amrMl.title",
+        "fa.amrMl.generateCohortButton",
+        "fa.amrMl.cohortLoadedTemplate",
+        "fa.amrMl.featuresTemplate",
+        "fa.amrMl.leakageReportTemplate",
+        "Object.keys(fa.amrMl)",
+        "stageVocabulary",
+        "mlTasks",
+        "Escherichia coli + ceftriaxone",
+        "Enterococcus faecalis + vancomycin",
+        "blaCTX-M, blaSHV, blaTEM",
+        "vanA, vanB",
+        "external-site-B",
+        "0.900",
+        "0.500",
+        "amr-ml-roc",
+        "tax_id: 562",
+        "n_subjects: 40",
+        "SYNTHETIC ML cohort \u2014 deterministic",
+        "no supported ML task",
+        "holdout: n=14, AUROC=0.929",
+        "\u062f\u0631 \u062d\u0627\u0644\u0650 \u0622\u0645\u0648\u0632\u0634\u2026",
+        'getSettingsStore().update({ language: "fa" })',
+        "renderAtStage",
+        "gotoStage",
+        "digest verified: ab12cd34ef56ab12\u2026",
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
+
+# r545 (the thirty-rounds firing continuing — the docking completion
+# pass; the ``dockingLigands`` + ``dockingReceptor`` branch + page ride
+# landed by the concurrent authoring session, THIS is the verification
+# layer) — the Docking page-body's two opening lanes' guards: the
+# Select Ligands + Prepare Ligands stages lane (the ``dockingLigands``
+# branch, the DockingLigands twin, and the ride) and the Prepare
+# Receptor stage lane (the ``dockingReceptor`` branch, the
+# DockingReceptorGrid twin, and the ride). Staged for
+# tests/test_frontend_i18n.py — the module constants _read, _ts_branch,
+# SRC, I18N, FRONTEND, DOCKING_PAGE and DOCKING_CLIENT already exist
+# there (reused, never redefined). The lanes' own constants are defined
+# fresh here (no other guard has claimed them yet).
+
+DOCKING_LIGANDS_TWIN = (
+    FRONTEND
+    / "src"
+    / "features"
+    / "docking"
+    / "__tests__"
+    / "DockingLigands.i18n.test.tsx"
+)
+DOCKING_RECEPTOR_TWIN = (
+    FRONTEND
+    / "src"
+    / "features"
+    / "docking"
+    / "__tests__"
+    / "DockingReceptorGrid.i18n.test.tsx"
+)
+
+
+def _ligands_region(src: str) -> str:
+    """The Select Ligands + Prepare Ligands stages' region — the lane's
+    two opening stages, from the ligand stage's gate to the receptor
+    stage's gate; region-scoped refusals fail exactly when a literal
+    returns to THIS lane's stages (the neighboring stages' own copies
+    are theirs until their own lanes land)."""
+    start = src.index('{stage === "ligands"')
+    end = src.index('{stage === "receptor"')
+    return src[start:end]
+
+
+def _receptor_region(src: str) -> str:
+    """The Prepare Receptor stage's region — from its stage gate to the
+    binding-site-grid stage's gate; region-scoped refusals fail exactly
+    when a literal returns to THIS stage (the neighboring stages' own
+    copies are theirs until their own lanes land)."""
+    start = src.index('{stage === "receptor"')
+    end = src.index('{stage === "binding-site-grid"')
+    return src[start:end]
+
+
+def test_the_docking_ligands_lane_consumes_the_dictionary() -> None:
+    """The Docking page renders its two opening stages — the ligand
+    list card (title, description, the textarea's aria label, the three
+    count badges' templates, the request-cap note) and the ligand PDBQT
+    card (title with its route-bounds description, the ligand picker
+    with its empty option, the name/charge/seed labels, the prepare pair
+    with its busy label, the route note, and the artifact card's
+    empty-state pair with the download action) — through the
+    ``dockingLigands`` branch while every machine VALUE (the SMILES
+    lines and the parsed counts inside the badge slots, the artifact
+    identity line, the ethanol/0 example placeholders, the digest span,
+    the request keys) stays machine — a re-frozen English literal in
+    the ligands lane's stage region is a red test."""
+    src = _read(DOCKING_PAGE)
+    region = _ligands_region(src)
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.dockingLigands" in src
+    assert "ligandStrings" in src, "the lane var left the page top"
+
+    # the lookup render sites — one pin per key of the branch (20)
+    for pin in (
+        "ligandStrings.ligandListTitle",
+        "ligandStrings.ligandListDescription",
+        "ligandStrings.ligandListAria",
+        "ligandStrings.rowsBadgeTemplate",
+        "ligandStrings.uniqueBadgeTemplate",
+        "ligandStrings.duplicatesBadgeTemplate",
+        "ligandStrings.capNote",
+        "ligandStrings.ligandPdbqtTitle",
+        "ligandStrings.ligandPdbqtDescription",
+        "ligandStrings.ligandToPrepareLabel",
+        "ligandStrings.pasteFirstOption",
+        "ligandStrings.nameLabel",
+        "ligandStrings.chargeLabel",
+        "ligandStrings.seedLabel",
+        "ligandStrings.embeddingLabel",
+        "ligandStrings.prepareLigandButton",
+        "ligandStrings.ligandRouteNote",
+        "ligandStrings.downloadButton",
+        "ligandStrings.ligandArtifactTitle",
+        "ligandStrings.ligandArtifactDescription",
+    ):
+        assert pin in region, f"the lane lookup left the ligands stage: {pin}"
+
+    # the machine VALUE stays machine — the SMILES textarea, the
+    # picker's own SMILES options, the ethanol/0 example placeholders,
+    # the artifact identity line + digest span, and the prepare
+    # disarm all ride the machine state
+    for machine_pin in (
+        'placeholder="ethanol"',
+        'placeholder="0"',
+        "min={0}",
+        "value={ligandText}",
+        "value={smiles}",
+        'disabled={ligandBusy || selectedSmiles === ""}',
+        "ligandResult.artifact.filename",
+        "ligandResult.smiles} \u00b7 {ligandResult.size_bytes} B",
+        "sha256.slice(0, 16)",
+        "ligandResult.artifact.artifact_id",
+        "{ligandDigest}",
+    ):
+        assert machine_pin in region, f"the machine pin left: {machine_pin}"
+
+    # the request the service receives rides the backend's own
+    # LigandPdbqtRequest field names (the page's handler lane
+    # serializes the machine option names)
+    for request_pin in (
+        "dockingApi.ligandPdbqt({",
+        "smiles: selectedSmiles,",
+        'name: ligName.trim() === "" ? null : ligName.trim(),',
+        "charge: chargeValue,",
+        "seed: ligSeed,",
+    ):
+        assert request_pin in src, f"the request pin left: {request_pin}"
+    client = _read(DOCKING_CLIENT)
+    for wire_pin in (
+        "smiles: options.smiles,",
+        "name: options.name,",
+        "charge: options.charge,",
+        "seed: options.seed,",
+        '"/api/v1/docking/ligand/pdbqt",',
+    ):
+        assert wire_pin in client, f"the wire pin left: {wire_pin}"
+
+    # the re-frozen-literal refusals — the pre-flight literals that
+    # moved into the dictionary (the distinctive forms page-wide)
+    for refusal in (
+        '"Ligand list"',
+        "One SMILES per row. Duplicates collapse",
+        '"the ligand SMILES list"',
+        "the route caps the request at 2000 SMILES",
+        "The `LigandPdbqtRequest` bounds, verbatim from the route",
+        "paste ligands above first\u2026",
+        "name (blank = route default)",
+        "charge (blank = auto)",
+        '"Prepare ligand PDBQT"',
+        "an invalid SMILES is the route's own honest 422",
+        "The prepared ligand PDBQT registers here",
+        "The ligand artifact",
+        "the ligand to prepare",
+        '"embedding\u2026"',
+    ):
+        assert refusal not in src, f"the literal re-froze: {refusal}"
+    # the shared-looking ones scoped to the lane's stage region (the
+    # download action may ride the neighboring lanes' own branches;
+    # "seed"/"Download" as bare quoted literals only re-freeze inside
+    # this lane's stages)
+    for refusal in (
+        '"Download"',
+        '"seed"',
+    ):
+        assert refusal not in region, (
+            f"the literal re-froze into the ligands stage region: {refusal}"
+        )
+
+
+def test_the_docking_ligands_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``dockingLigands`` branch with the
+    identical flat key inventory (20 keys); the English values are the
+    ride's pre-flight literals verbatim (the frozen anchors); the
+    Persian is a real translation with the machine tokens (SMILES,
+    PDBQT, LigandPdbqtRequest, sha256, POST
+    /api/v1/docking/ligand/pdbqt, \u2264 80, \u221210\u202610,
+    0\u20262\u00b3\u00b9\u22121) kept Latin inside the Persian prose."""
+    en_branch = _ts_branch(I18N / "en.ts", "dockingLigands")
+    fa_branch = _ts_branch(I18N / "fa.ts", "dockingLigands")
+
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 20
+
+    # the English frozen anchors (the LIVE en values, exact string
+    # equality — the pre-flight literals verbatim)
+    assert en_branch["ligandListTitle"] == "Ligand list"
+    assert en_branch["ligandListAria"] == "the ligand SMILES list"
+    assert en_branch["rowsBadgeTemplate"] == "{0} rows"
+    assert en_branch["pasteFirstOption"] == "paste ligands above first\u2026"
+    assert en_branch["ligandArtifactTitle"] == "The ligand artifact"
+    assert en_branch["prepareLigandButton"] == "Prepare ligand PDBQT"
+    assert en_branch["capNote"] == (
+        "\u2014 the route caps the request at 2000 SMILES, its own bound."
+    )
+    assert en_branch["ligandPdbqtDescription"] == (
+        "The `LigandPdbqtRequest` bounds, verbatim from the route "
+        "(name \u2264 80 chars, charge \u221210\u202610, seed "
+        "0\u20262\u00b3\u00b9\u22121)."
+    )
+
+    # the Latin machine tokens stay Latin inside the LIVE Persian prose
+    assert "SMILES" in fa_branch["capNote"]
+    assert "POST /api/v1/docking/ligand/pdbqt" in fa_branch["ligandRouteNote"]
+    assert "LigandPdbqtRequest" in fa_branch["ligandPdbqtDescription"]
+    assert "\u2264 80" in fa_branch["ligandPdbqtDescription"]
+    assert "2\u00b3\u00b9\u22121" in fa_branch["ligandPdbqtDescription"]
+    assert "sha256" in fa_branch["ligandArtifactDescription"]
+    # identical slot sets both locales (the three badge templates)
+    for key in (
+        "rowsBadgeTemplate",
+        "uniqueBadgeTemplate",
+        "duplicatesBadgeTemplate",
+    ):
+        assert "{0}" in en_branch[key]
+        assert "{0}" in fa_branch[key]
+
+    # the Persian branch is real Persian (every value carries
+    # Arabic-script characters)
+    for key, value in fa_branch.items():
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+    # one Persian anchor pinned literally (the busy label)
+    assert fa_branch["embeddingLabel"] == (
+        "\u062f\u0631 \u062d\u0627\u0644\u0650 \u0647\u0645\u200c\u06af\u0630\u0627\u0631\u06cc\u2026"
+    )
+
+
+def test_the_docking_ligands_ride_is_pinned() -> None:
+    """The Select Ligands + Prepare Ligands stages lane's vitest twin
+    carries the frozen-anchor, badge-machine, prepare-click,
+    request-payload, machine-artifact, busy-label, error-path,
+    runtime-switch, Persian-from-start, and data-guard assertions so
+    the ride cannot silently regress to page-local literals."""
+    twin = _read(DOCKING_LIGANDS_TWIN)
+    # (the twin read above IS the existence proof — _read raises on
+    # a missing file)
+
+    # the twin pins the lane both ways (the frozen anchors, the machine
+    # badges, the machine request payload, the machine artifact, the
+    # runtime switch, the Persian drive, the data guards)
+    for pin in (
+        "en.dockingLigands.ligandListTitle",
+        "en.dockingLigands.ligandListDescription",
+        "en.dockingLigands.ligandListAria",
+        "en.dockingLigands.prepareLigandButton",
+        "en.dockingLigands.ligandArtifactTitle",
+        "en.dockingLigands.embeddingLabel",
+        "fa.dockingLigands.ligandRouteNote",
+        "fa.dockingLigands.ligandPdbqtTitle",
+        "fa.dockingLigands.prepareLigandButton",
+        "fa.dockingLigands.ligandListTitle",
+        "fa.dockingLigands.ligandArtifactDescription",
+        "Object.keys(fa.dockingLigands)",
+        '"Select Ligands"',
+        "5 rows",
+        "4 unique",
+        "1 duplicates",
+        "5 \u0631\u062f\u06cc\u0641",
+        'smiles: "CCO",',
+        "seed: 0,",
+        "ethanol.pdbqt",
+        "POST /api/v1/docking/ligand/pdbqt",
+        'getSettingsStore().update({ language: "fa" })',
+        'fa.stageVocabulary["molecular-docking"]',
+        "renderAtStage",
+        "gotoStage",
+        "\u062f\u0631 \u062d\u0627\u0644\u0650 \u0647\u0645\u200c\u06af\u0630\u0627\u0631\u06cc\u2026",
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
+
+
+def test_the_docking_receptor_lane_consumes_the_dictionary() -> None:
+    """The Docking page renders its Prepare Receptor stage — the Import
+    files card (title, description, the two drop-zone labels, the
+    import pair with its busy label, the route note, the two note aria
+    labels, the rejected-rows toggle's lead/noun/template composed
+    through countedNoun), the receptor paste card (title,
+    description, the textarea's aria label, the filename/format/chain
+    labels, the pdbqt/pdb format options, the three cleanup
+    checkboxes, the audited bad-residue checkbox with its two
+    conditional tooltips, the prepare pair with its busy label, the
+    route note), the near-site confirmation block (title, the {0}-slot
+    body, the confirm/cancel pair), and the report card's empty-state
+    pair — through the ``dockingReceptor`` branch while every machine
+    VALUE (the PDBQT/PDB example text, the chain example, the report
+    lines, the bad-residue records and their NEAR-the-site verdicts,
+    the staged-file line, the digest span, the request keys) stays
+    machine — a re-frozen English literal in the receptor stage region
+    is a red test."""
+    src = _read(DOCKING_PAGE)
+    region = _receptor_region(src)
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.dockingReceptor" in src
+    assert "receptorStrings" in src, "the lane var left the page top"
+
+    # the lookup render sites — one pin per key of the branch (38)
+    for pin in (
+        "receptorStrings.importFilesTitle",
+        "receptorStrings.importFilesDescription",
+        "receptorStrings.receptorStructureLabel",
+        "receptorStrings.ligandStructuresLabel",
+        "receptorStrings.importingLabel",
+        "receptorStrings.importStructuresButton",
+        "receptorStrings.importRouteNote",
+        "receptorStrings.receptorImportNoteAria",
+        "receptorStrings.ligandImportNoteAria",
+        "receptorStrings.rejectedShowLead",
+        "receptorStrings.rejectedHideLead",
+        "receptorStrings.rejectedRowNoun",
+        "receptorStrings.rejectedRowsTemplate",
+        "receptorStrings.receptorPdbqtTitle",
+        "receptorStrings.receptorPdbqtDescription",
+        "receptorStrings.receptorTextAria",
+        "receptorStrings.filenameLabel",
+        "receptorStrings.formatLabel",
+        "receptorStrings.receptorFormatAria",
+        "receptorStrings.formatOptionPdbqt",
+        "receptorStrings.formatOptionPdb",
+        "receptorStrings.chainLabel",
+        "receptorStrings.removeWatersCheck",
+        "receptorStrings.keepHetatmCheck",
+        "receptorStrings.stripHydrogensCheck",
+        "receptorStrings.badResiduesCheck",
+        "receptorStrings.badResiduesTooltipPdb",
+        "receptorStrings.badResiduesTooltipOther",
+        "receptorStrings.preparingLabel",
+        "receptorStrings.prepareReceptorButton",
+        "receptorStrings.receptorRouteNote",
+        "receptorStrings.badResConfirmTitle",
+        "receptorStrings.badResConfirmBodyTemplate",
+        "receptorStrings.badResConfirmButton",
+        "receptorStrings.cancelButton",
+        "receptorStrings.downloadButton",
+        "receptorStrings.receptorArtifactTitle",
+        "receptorStrings.receptorArtifactDescription",
+    ):
+        assert pin in region, f"the lane lookup left the receptor stage: {pin}"
+
+    # the machine VALUE stays machine — the import suffix whitelists,
+    # the PDBQT example text, the chain example, the reject rows, the
+    # report lines with their NEAR-the-site verdicts, the countedNoun
+    # composition, and the pdbqt/pdb option values
+    for machine_pin in (
+        'accept=".pdb,.pdbqt,.cif,.mmcif"',
+        'accept=".sdf,.mol,.smi,.smiles"',
+        'placeholder="REMARK  Name = receptor&#10;ATOM      1  CA  ALA A   1 ..."',
+        'placeholder="A"',
+        "value={receptorText}",
+        "row {row.row}",
+        "\u2014 {row.input}: {row.reason}",
+        'value="pdbqt"',
+        'value="pdb"',
+        "mode {receptorResult.report.mode}",
+        "input_atoms} input atoms",
+        "output_atoms} output atoms",
+        "waters removed",
+        "hydrogens_removed} hydrogens",
+        "\u2014 NEAR the binding site",
+        "bad_residue_atoms[rid]",
+        "bad_residues_near_site.includes(rid)",
+        "countedNoun(",
+        "bad_residues_removed} bad",
+        'chains.join(", ") || "\u2014"',
+    ):
+        assert machine_pin in region, f"the machine pin left: {machine_pin}"
+
+    # the requests the services receive ride the backend's own
+    # ReceptorPrepareRequest field names + the multipart import parts
+    # (the page's handler lanes serialize the machine option names; the
+    # near-site confirmation gate rides the route's own 422 shape)
+    for request_pin in (
+        "dockingApi.receptorPrepare({",
+        "pdbqtText: receptorText,",
+        "format: receptorFormat,",
+        'filename: receptorFilename.trim() === "" ? "receptor.pdbqt" : receptorFilename.trim(),',
+        "removeWaters,",
+        "keepHetatm,",
+        'chain: receptorChain.trim() === "" ? null : receptorChain.trim(),',
+        "stripHydrogens,",
+        'allowBadRes: receptorFormat === "pdb" && allowBadRes,',
+        "bindingSite: {",
+        "confirmBadRes,",
+        "badResConfirmation(error)",
+        "dockingApi.importStructures({",
+        "receptor: receptorImport !== null ? receptorImport.file : null,",
+        "ligand: ligandImport !== null ? ligandImport.file : null,",
+        "unsupported file type",
+        "imported from file:",
+        "the mmCIF lane the paste toggle does not carry",
+    ):
+        assert request_pin in src, f"the request pin left: {request_pin}"
+    client = _read(DOCKING_CLIENT)
+    for wire_pin in (
+        "pdbqt_text: options.pdbqtText,",
+        "remove_waters: options.removeWaters,",
+        "keep_hetatm: options.keepHetatm,",
+        "strip_hydrogens: options.stripHydrogens,",
+        "allow_bad_res: options.allowBadRes,",
+        "confirm_bad_res: options.confirmBadRes === true,",
+        '"/api/v1/docking/receptor/prepare",',
+        'form.append("receptor", options.receptor, options.receptor.name);',
+        'form.append("ligand", options.ligand, options.ligand.name);',
+        '"/api/v1/docking/import",',
+    ):
+        assert wire_pin in client, f"the wire pin left: {wire_pin}"
+
+    # the re-frozen-literal refusals — the pre-flight literals that
+    # moved into the dictionary (the distinctive forms page-wide)
+    for refusal in (
+        "and ligand (.sdf / .mol / .smi) files, uploaded and validated server-side",
+        '"receptor structure"',
+        '"ligand structures"',
+        '"importing\u2026"',
+        '"Import structures"',
+        "sync by design; a wrong suffix is the route's own 415",
+        "an unparseable molecule its 422",
+        '"Receptor PDBQT text"',
+        "Paste the receptor PDBQT; the preparation runs server-side",
+        '"the pasted receptor text"',
+        '"pdbqt \u2014 passthrough re-filter"',
+        '"pdb \u2014 the Meeko lane"',
+        "chain (blank = all)",
+        '"remove waters"',
+        '"keep HETATM"',
+        '"strip hydrogens"',
+        '"auto-remove bad residues (audited)"',
+        "residues Meeko's templates cannot match",
+        "every removal is named and atom-counted in the report",
+        "removals near the stage-4 grid center require an explicit confirmation",
+        '"Only the pdb (Meeko) lane can hit broken residue templates"',
+        '"preparing\u2026"',
+        '"Prepare receptor"',
+        "the request fields are the route's own `ReceptorPrepareRequest` fields",
+        '"Confirm removal near the binding site"',
+        "The bad-residue fallback would remove residues",
+        "Deleting structure inside the docking site changes the physics",
+        '"Confirm removal and prepare"',
+        '"The receptor report + artifact"',
+        "The preparation audit (input/output atoms, removed waters/hydrogens, chains)",
+        "the cleaned receptor artifact register here",
+    ):
+        assert refusal not in src, f"the literal re-froze: {refusal}"
+    # the shared-looking ones scoped to the stage region (the page's
+    # own top comment carries an "Import files" mention, and the
+    # download/cancel/toggle nouns may ride the neighboring lanes' own
+    # branches — a quoted literal only re-freezes inside this stage)
+    for refusal in (
+        '"Import files"',
+        '"Cancel"',
+        '"Download"',
+        '"Show"',
+        '"Hide"',
+        '"row"',
+        '"filename"',
+        '"format"',
+    ):
+        assert refusal not in region, (
+            f"the literal re-froze into the receptor stage region: {refusal}"
+        )
+
+
+def test_the_docking_receptor_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``dockingReceptor`` branch with the
+    identical flat key inventory (38 keys); the English values are the
+    ride's pre-flight literals verbatim (the frozen anchors, the JSX
+    entities normalized to the rendered characters); the Persian is a
+    real translation with the machine tokens (pdbqt, pdb, Meeko,
+    HETATM, AD4, Gasteiger, prepare_protein, RDKit, SMILES, POST
+    /api/v1/docking/import, POST /api/v1/docking/receptor/prepare,
+    part25, ReceptorPrepareRequest) kept Latin inside the Persian
+    prose."""
+    en_branch = _ts_branch(I18N / "en.ts", "dockingReceptor")
+    fa_branch = _ts_branch(I18N / "fa.ts", "dockingReceptor")
+
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 38
+
+    # the English frozen anchors (the LIVE en values, exact string
+    # equality — the pre-flight literals verbatim)
+    assert en_branch["importFilesTitle"] == "Import files"
+    assert en_branch["importStructuresButton"] == "Import structures"
+    assert en_branch["receptorTextAria"] == "the pasted receptor text"
+    assert en_branch["rejectedRowsTemplate"] == "the {0} rejected {1}"
+    assert en_branch["rejectedRowNoun"] == "row"
+    assert en_branch["formatOptionPdbqt"] == "pdbqt \u2014 passthrough re-filter"
+    assert en_branch["badResiduesCheck"] == "auto-remove bad residues (audited)"
+    assert en_branch["badResConfirmTitle"] == (
+        "Confirm removal near the binding site"
+    )
+    assert en_branch["badResConfirmButton"] == "Confirm removal and prepare"
+    assert en_branch["cancelButton"] == "Cancel"
+    assert en_branch["downloadButton"] == "Download"
+    assert en_branch["receptorArtifactTitle"] == "The receptor report + artifact"
+    assert en_branch["badResiduesTooltipOther"] == (
+        "Only the pdb (Meeko) lane can hit broken residue templates."
+    )
+    assert en_branch["badResConfirmBodyTemplate"] == (
+        "The bad-residue fallback would remove residues whose centroid "
+        "falls inside the stage-4 grid box ({0}). Deleting structure "
+        "inside the docking site changes the physics of every pose "
+        "scored there."
+    )
+
+    # the Latin machine tokens stay Latin inside the LIVE Persian prose
+    assert "POST /api/v1/docking/import" in fa_branch["importRouteNote"]
+    assert "prepare_protein" in fa_branch["importFilesDescription"]
+    assert "RDKit" in fa_branch["importFilesDescription"]
+    assert "Meeko" in fa_branch["formatOptionPdb"]
+    assert "Meeko" in fa_branch["badResiduesTooltipPdb"]
+    assert "part25" in fa_branch["badResiduesTooltipPdb"]
+    assert "HETATM" in fa_branch["keepHetatmCheck"]
+    assert "ReceptorPrepareRequest" in fa_branch["receptorRouteNote"]
+    assert "POST /api/v1/docking/receptor/prepare" in fa_branch["receptorRouteNote"]
+    assert "Gasteiger" in fa_branch["receptorRouteNote"]
+    # identical slot sets both locales (the toggle + confirmation
+    # templates — the counted noun fills the {1} slot)
+    assert "{0}" in en_branch["rejectedRowsTemplate"]
+    assert "{1}" in en_branch["rejectedRowsTemplate"]
+    assert "{0}" in fa_branch["rejectedRowsTemplate"]
+    assert "{1}" in fa_branch["rejectedRowsTemplate"]
+    assert "{0}" in en_branch["badResConfirmBodyTemplate"]
+    assert "{0}" in fa_branch["badResConfirmBodyTemplate"]
+
+    # the Persian branch is real Persian (every value carries
+    # Arabic-script characters)
+    for key, value in fa_branch.items():
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+    # one Persian anchor pinned literally (the busy label)
+    assert fa_branch["preparingLabel"] == (
+        "\u062f\u0631 \u062d\u0627\u0644\u0650 \u0622\u0645\u0627\u062f\u0647\u200c\u0633\u0627\u0632\u06cc\u2026"
+    )
+
+
+def test_the_docking_receptor_ride_is_pinned() -> None:
+    """The Prepare Receptor stage lane's vitest twin (named
+    DockingReceptorGrid — it also carries the absorbed binding-site
+    grid stage's dictionary-ride assertions) carries the
+    frozen-anchor, import-drive, rejected-rows-toggle, runtime-switch,
+    Persian-from-start, near-site-template, and data-guard assertions
+    so the ride cannot silently regress to page-local literals."""
+    twin = _read(DOCKING_RECEPTOR_TWIN)
+    # (the twin read above IS the existence proof — _read raises on
+    # a missing file)
+
+    # the twin pins the lane both ways (the frozen anchors, the
+    # machine import + reject rows, the countedNoun composition, the
+    # runtime switch, the Persian drive, the grid stage's absorbed
+    # assertions, the data guards)
+    for pin in (
+        "en.dockingReceptor.importFilesTitle",
+        "en.dockingReceptor.importFilesDescription",
+        "en.dockingReceptor.receptorStructureLabel",
+        "en.dockingReceptor.ligandStructuresLabel",
+        "en.dockingReceptor.importStructuresButton",
+        "en.dockingReceptor.importRouteNote",
+        "en.dockingReceptor.receptorPdbqtTitle",
+        "en.dockingReceptor.receptorTextAria",
+        "en.dockingReceptor.formatOptionPdbqt",
+        "en.dockingReceptor.badResiduesCheck",
+        "en.dockingReceptor.receptorArtifactTitle",
+        "en.dockingReceptor.badResConfirmBodyTemplate",
+        "fa.dockingReceptor.importFilesTitle",
+        "fa.dockingReceptor.receptorPdbqtTitle",
+        "fa.dockingReceptor.badResiduesCheck",
+        "fa.dockingReceptor.receptorRouteNote",
+        "fa.dockingReceptor.rejectedRowsTemplate",
+        "fa.dockingReceptor.rejectedRowNoun",
+        '"Prepare Receptor"',
+        '"Define Binding Site/Grid"',
+        "Show the 2 rejected rows",
+        "row 3",
+        "broken_record",
+        "ligand structures file",
+        "receptor.pdbqt",
+        "POST /api/v1/docking/import",
+        "countedNoun",
+        "grid provenance",
+        "auto grid source",
+        "en.dockingBindingSiteGrid.manualBoxTitle",
+        "Object.keys(fa[branch])",
+        'getSettingsStore().update({ language: "fa" })',
+        'fa.stageVocabulary["molecular-docking"]',
+        "renderAtStage",
+        "\u062f\u0631 \u062d\u0627\u0644\u0650 \u0622\u0645\u0627\u062f\u0647\u200c\u0633\u0627\u0632\u06cc\u2026",
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
+
+# ---------------------------------------------------------------------------
+# part27 Phase 6 (r546 — the thirty-rounds firing continuing, the docking
+# completion pass) — the two remaining Docking page-body lanes' six i18n
+# drift guards. The lanes' dictionary branches (``dockingEngineDock`` — 58
+# keys, the Configure Engine + Run Docking stages — and
+# ``dockingResultsExport`` — 83 keys, the four closing stages) and the page
+# rides (the stage regions in DockingPage.tsx) were landed by the concurrent
+# authoring session; this staging file is the verification layer. The vitest
+# twins ``DockingEngineDock.i18n.test.tsx`` and
+# ``DockingResultsExport.i18n.test.tsx`` are the runtime halves.
+#
+# Staged for tests/test_frontend_i18n.py — the module constants _read,
+# _ts_branch, SRC, I18N, FRONTEND, DOCKING_PAGE and DOCKING_CLIENT already
+# exist there (claimed by the r544 binding-site guards; reused, never
+# redefined). The lanes' two region helpers are defined fresh below (no
+# other guard has claimed them yet).
+
+
+def _engine_dock_region(src: str) -> str:
+    """The Configure Engine + Run Docking stages' region — from the engine
+    stage's gate to the Inspect Poses stage's gate (the two stages the
+    ``dockingEngineDock`` branch serves); region-scoped refusals fail
+    exactly when a pre-flight literal returns to THESE two stages' region
+    (the neighboring stages' own copies are untouched by this lane)."""
+    start = src.index('{stage === "engine" && (')
+    end = src.index('{stage === "poses" && (')
+    return src[start:end]
+
+
+def _results_export_region(src: str) -> str:
+    """The four closing stages' region — from the Inspect Poses stage's
+    gate to the shell's closing tag (the poses, interactions, visualize and
+    export stages the ``dockingResultsExport`` branch serves); the slice
+    the region-scoped re-frozen-literal refusals police."""
+    start = src.index('{stage === "poses" && (')
+    end = src.index("</WorkflowShell>")
+    return src[start:end]
+
+
+def test_the_docking_engine_dock_lane_consumes_the_dictionary() -> None:
+    """The Docking page renders its Configure Engine + Run Docking stages
+    — the engine catalog table with its five column headers and its
+    loading/empty states, the benchmark objective evaluator card (title,
+    description, the three field labels, the busy/button pair, the route
+    note), the no-engine boundary note (lead + body over the un-launchable
+    catalog), the docking-parameters card (title, description, the
+    engine/mode labels with their prose-bearing options, the spacing field
+    with its aria + suggested lead + classic title + set template + npts
+    note, the five SuggestedValueInput pairs, the dock pair with its busy
+    label, the spacing-blocked pointer, the job-mode honesty paragraph,
+    the relay label, the progress empty note, the needs-inputs pointer)
+    and the durable-campaign card (title, description, the id label +
+    aria, the ligand-blocks label split around the machine marker span,
+    the blocks' aria, the skip-existing checkbox, the submit/census pair
+    with its busy label, the heuristic note, the relay label) — through
+    the ``dockingEngineDock`` branch while every machine VALUE (the
+    engine names and boundary notes, the vina/autodock4 and job/sync
+    option tokens, the yes/no cells, the platform · DOCKSTRING ·
+    objectives line, the box/route report lines, the job.progress envelope
+    line, the census and result lines, the campaign table headers, the
+    sample campaign marker, and the request payloads) stays machine — a
+    re-frozen English literal in the two stages' region is a red test."""
+    src = _read(DOCKING_PAGE)
+    region = _engine_dock_region(src)
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.dockingEngineDock" in src
+    assert "engineDockStrings" in src, "the lane var left the page top"
+
+    # the lookup render sites — one pin per key of the branch (58)
+    for pin in (
+        "engineDockStrings.headerEngine",
+        "engineDockStrings.headerBundled",
+        "engineDockStrings.headerBinary",
+        "engineDockStrings.headerLaunchable",
+        "engineDockStrings.headerBoundaryNote",
+        "engineDockStrings.enginesCatalogLoading",
+        "engineDockStrings.enginesCatalogEmpty",
+        "engineDockStrings.objectiveTitle",
+        "engineDockStrings.objectiveDescription",
+        "engineDockStrings.objectiveLabel",
+        "engineDockStrings.objectiveScoresLabel",
+        "engineDockStrings.objectiveQedLabel",
+        "engineDockStrings.evaluatingLabel",
+        "engineDockStrings.objectiveButton",
+        "engineDockStrings.objectiveRouteNote",
+        "engineDockStrings.noEngineLead",
+        "engineDockStrings.noEngineBody",
+        "engineDockStrings.dockParamsTitle",
+        "engineDockStrings.dockParamsDescription",
+        "engineDockStrings.engineLabel",
+        "engineDockStrings.modeLabel",
+        "engineDockStrings.modeOptionJob",
+        "engineDockStrings.modeOptionSync",
+        "engineDockStrings.spacingLabel",
+        "engineDockStrings.spacingAria",
+        "engineDockStrings.suggestedLead",
+        "engineDockStrings.spacingClassicTitle",
+        "engineDockStrings.spacingSetTitleTemplate",
+        "engineDockStrings.nptsNote",
+        "engineDockStrings.exhaustivenessLabel",
+        "engineDockStrings.exhaustivenessExplanation",
+        "engineDockStrings.numModesLabel",
+        "engineDockStrings.numModesExplanation",
+        "engineDockStrings.workersLabel",
+        "engineDockStrings.workersExplanation",
+        "engineDockStrings.seedLabel",
+        "engineDockStrings.seedExplanation",
+        "engineDockStrings.timeoutLabel",
+        "engineDockStrings.timeoutExplanation",
+        "engineDockStrings.runningLabel",
+        "engineDockStrings.dockButton",
+        "engineDockStrings.spacingBlockedNote",
+        "engineDockStrings.jobModeNote",
+        "engineDockStrings.dockRelayLabel",
+        "engineDockStrings.progressEmptyNote",
+        "engineDockStrings.dockNeedsNote",
+        "engineDockStrings.campaignTitle",
+        "engineDockStrings.campaignDescription",
+        "engineDockStrings.campaignIdLabel",
+        "engineDockStrings.campaignIdAria",
+        "engineDockStrings.campaignLigandsLead",
+        "engineDockStrings.campaignLigandsTail",
+        "engineDockStrings.campaignLigandsAria",
+        "engineDockStrings.campaignSkipExistingCheck",
+        "engineDockStrings.campaignButton",
+        "engineDockStrings.campaignCensusButton",
+        "engineDockStrings.campaignNote",
+        "engineDockStrings.campaignRelayLabel",
+    ):
+        assert pin in region, f"the lane lookup left the stage region: {pin}"
+
+    # the machine VALUE stays machine — the engine option tokens, the
+    # yes/no verdict cells (two), the em-dash binary fallback, the
+    # platform · DOCKSTRING · objectives line, the dock route span, the
+    # job.progress envelope line, the machine row/campaign table headers,
+    # the census and result lines, the sample campaign marker, and the
+    # five suggestion lists (the route's own declarations mirrored
+    # verbatim)
+    for machine_pin in (
+        '<option value="vina">vina</option>',
+        '<option value="autodock4">autodock4</option>',
+        '{entry.binary ?? "\u2014"}',
+        "platform {enginesCatalog.platform} \u00b7 DOCKSTRING",
+        "POST /api/v1/docking/dock \u2014 {ligands.length} ligands",
+        "{dockProgress.length} job.progress envelopes",
+        "dockRowColumns.map((header)",
+        '["log", "ok", "skipped", "seconds", "error"]',
+        "the census: {campaignCensus.total} ligands",
+        "(the resume lane)",
+        'placeholder={"=== lig1 ===',
+        "SUGGESTED_SPACINGS.map((value)",
+        "suggestions={[8, 16, 32, 64]}",
+        "suggestions={[1, 9, 20]}",
+        "suggestions={[1, 2, 4]}",
+        "suggestions={[0, 42, 123]}",
+        "suggestions={[600, 1800, 3600]}",
+        'data-testid="campaign-submit"',
+        'data-testid="campaign-census-read"',
+        "formatValue(row[column])",
+        "{dockRowsView.n_ligands} ligands \u00b7 {dockRowsView.n_ok} ok \u00b7",
+    ):
+        assert machine_pin in region, f"the machine pin left: {machine_pin}"
+    assert region.count('? "yes" : "no"') == 2, (
+        "a yes/no verdict cell left the catalog"
+    )
+
+    # the request vocabulary rides the backend's own DockRequest /
+    # campaign shapes (the page's handler lanes serialize the machine
+    # option names; the client serializes the wire keys)
+    for request_pin in (
+        "dockingApi.dock({",
+        "smiles: ligands,",
+        "receptorPdbqt: receptorText,",
+        "engine: dockEngine,",
+        "mode: dockMode,",
+        "gridProvenance,",
+        "dockingApi.campaignSubmit({",
+        "skipExisting: campaignSkipExisting,",
+        "dockingApi.campaignCensus(",
+        "dockingApi.dockstringObjective({",
+    ):
+        assert request_pin in src, f"the request pin left: {request_pin}"
+    client = _read(DOCKING_CLIENT)
+    for wire_pin in (
+        "receptor_pdbqt: options.receptorPdbqt,",
+        "exhaustiveness: options.exhaustiveness,",
+        "num_modes: options.numModes,",
+        "skip_existing: options.skipExisting,",
+        '"/api/v1/docking/dock"',
+        '"/api/v1/docking/campaign"',
+    ):
+        assert wire_pin in client, f"the wire pin left: {wire_pin}"
+
+    # the re-frozen-literal refusals — the pre-flight literals that moved
+    # into the dictionary (the distinctive forms, scoped to the two
+    # stages' region: the objective card, the boundary note, the
+    # parameters card, the five explanations, the mode options' prose,
+    # the spacing lane, the honesty notes, and the campaign card)
+    for refusal in (
+        "Benchmark objective evaluator",
+        "The DOCKSTRING original objectives over precomputed docking scores",
+        "the objective's own required score keys",
+        "scores \u2014 one KEY value per line",
+        "stays fully usable whatever the engine boundary says",
+        "No docking engine launches on this host.",
+        "The catalog's own boundary notes, verbatim from the engines endpoint",
+        "A docking result is never faked",
+        "Docking parameters",
+        "The engine, search depth, and run limits for one dock request",
+        "job (tracked)",
+        "sync (direct answer)",
+        "spacing (\u00c5) \u2014 AutoDock4 grids",
+        "the AutoGrid classic default",
+        "set spacing to {0} \u00c5",
+        "npts = round(size / spacing) + 1 per axis",
+        "How many independent docking searches run per ligand",
+        "Docking poses to keep per ligand",
+        "Parallel dock processes",
+        "The docking RNG seed",
+        "Wall-clock ceiling per dock run",
+        "the dock request is blocked until the grid spacing is valid",
+        "Job mode is the default",
+        ("the backend's own progress callback drives one job.progress "
+         "envelope per finished ligand"),
+        "The dock lane needs the ligand list (stage 1)",
+        "The durable, resumable campaign (DOCK-2)",
+        "the REAL run_vina_batch with skip-existing resume",
+        "skip existing (the resume lane)",
+        "Run the campaign",
+        "read the census",
+        "campaign id (blank = mint a new durable campaign)",
+        "the campaign ligands (one",
+        "marked PDBQT block per ligand)",
+        "The campaign rides the same box + spacing the dock lane carries",
+        "its stated caveat",
+        "loading the engine catalog\u2026",
+        "the engine catalog carried no entries",
+        "the campaign result relay",
+        "the dock rows relay",
+        "evaluating\u2026",
+        "running\u2026",
+        "Dock ligands",
+    ):
+        assert refusal not in region, (
+            f"the literal re-froze into the engine/dock region: {refusal}"
+        )
+
+
+def test_the_docking_engine_dock_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``dockingEngineDock`` branch with the
+    identical flat key inventory (58 keys); the English values are the
+    ride's pre-flight literals verbatim (the frozen anchors, the JSX
+    &apos; entity normalized to the rendered apostrophe); the Persian is
+    a real translation with the machine tokens (DOCKSTRING, Vina,
+    AutoDock4, AutoGrid, kcal/mol, npts, Å, 422, DOCK-2, job.progress,
+    COMPLETED, CANCELLED, run_vina_batch, campaign_id, DockRequest, POST
+    /api/v1/docking/...) kept Latin inside the Persian prose."""
+    en_branch = _ts_branch(I18N / "en.ts", "dockingEngineDock")
+    fa_branch = _ts_branch(I18N / "fa.ts", "dockingEngineDock")
+
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 58
+
+    # the English frozen anchors (the LIVE en values, exact string
+    # equality — the pre-flight literals verbatim)
+    assert en_branch["dockParamsTitle"] == "Docking parameters"
+    assert en_branch["objectiveTitle"] == "Benchmark objective evaluator"
+    assert en_branch["objectiveButton"] == "Evaluate objective"
+    assert en_branch["objectiveScoresLabel"] == (
+        "scores \u2014 one KEY value per line (e.g. F2 -9.5)"
+    )
+    assert en_branch["evaluatingLabel"] == "evaluating\u2026"
+    assert en_branch["runningLabel"] == "running\u2026"
+    assert en_branch["noEngineLead"] == "No docking engine launches on this host."
+    assert en_branch["modeOptionJob"] == "job (tracked)"
+    assert en_branch["modeOptionSync"] == "sync (direct answer)"
+    assert en_branch["spacingLabel"] == "spacing (\u00c5) \u2014 AutoDock4 grids"
+    assert en_branch["spacingClassicTitle"] == "the AutoGrid classic default"
+    assert en_branch["spacingSetTitleTemplate"] == "set spacing to {0} \u00c5"
+    assert en_branch["nptsNote"] == (
+        "npts = round(size / spacing) + 1 per axis \u2014 vina ignores "
+        "this (its box is sized in \u00c5 directly)"
+    )
+    assert en_branch["dockButton"] == "Dock ligands"
+    assert en_branch["campaignTitle"] == "The durable, resumable campaign (DOCK-2)"
+    assert en_branch["campaignButton"] == "Run the campaign"
+    assert en_branch["campaignCensusButton"] == "read the census"
+    assert en_branch["campaignSkipExistingCheck"] == "skip existing (the resume lane)"
+    assert en_branch["dockRelayLabel"] == "the dock rows relay"
+    assert en_branch["campaignRelayLabel"] == "the campaign result relay"
+    assert en_branch["dockNeedsNote"] == (
+        "The dock lane needs the ligand list (stage 1) and the receptor "
+        "PDBQT text (stage 3) \u2014 the box comes from stage 4 and the "
+        "engine from stage 5."
+    )
+
+    # the Latin machine tokens stay Latin inside the LIVE Persian prose
+    assert "DOCKSTRING" in fa_branch["objectiveDescription"]
+    assert "422" in fa_branch["objectiveDescription"]
+    assert "POST /api/v1/docking/dockstring/objective" in fa_branch["objectiveRouteNote"]
+    assert "422" in fa_branch["noEngineBody"]
+    assert "kcal/mol" in fa_branch["dockParamsDescription"]
+    assert "AutoDock4" in fa_branch["dockParamsDescription"]
+    assert "Vina" in fa_branch["dockParamsDescription"]
+    assert "DockRequest" in fa_branch["dockParamsDescription"]
+    assert "job.progress" in fa_branch["jobModeNote"]
+    assert "COMPLETED" in fa_branch["jobModeNote"]
+    assert "CANCELLED" in fa_branch["jobModeNote"]
+    assert "DOCK-2" in fa_branch["campaignTitle"]
+    assert "POST /api/v1/docking/campaign" in fa_branch["campaignDescription"]
+    assert "run_vina_batch" in fa_branch["campaignDescription"]
+    assert "campaign_id" in fa_branch["campaignDescription"]
+    assert "Vina" in fa_branch["campaignNote"]
+    assert "\u00c5" in fa_branch["spacingLabel"]
+    assert "AutoGrid" in fa_branch["spacingClassicTitle"]
+    assert "npts" in fa_branch["nptsNote"]
+    assert "{0}" in fa_branch["spacingSetTitleTemplate"]
+    assert "{0}" in en_branch["spacingSetTitleTemplate"]
+    assert fa_branch["modeOptionJob"] == "job (\u0631\u062f\u06cc\u0627\u0628\u06cc\u200c\u0634\u062f\u0647)"
+    assert fa_branch["modeOptionSync"] == "sync (\u067e\u0627\u0633\u062e\u0650 \u0645\u0633\u062a\u0642\u06cc\u0645)"
+
+    # the Persian branch is real Persian (every value carries
+    # Arabic-script characters)
+    for key, value in fa_branch.items():
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+    # one Persian anchor pinned literally (the dock button)
+    assert fa_branch["dockButton"] == "\u0627\u062a\u0635\u0627\u0644\u0650 \u0644\u06cc\u06af\u0627\u0646\u062f\u0647\u0627"
+
+
+def test_the_docking_engine_dock_ride_is_pinned() -> None:
+    """The Configure Engine + Run Docking stages lane's vitest twin
+    carries the frozen-anchor, catalog-cells, sync-submit-payload,
+    machine-rows, campaign-marker, runtime-switch, Persian-from-start,
+    error-path and data-guard assertions so the ride cannot silently
+    regress to page-local literals."""
+    twin = _read(
+        FRONTEND
+        / "src"
+        / "features"
+        / "docking"
+        / "__tests__"
+        / "DockingEngineDock.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on
+    # a missing file)
+
+    # the twin pins the lane both ways (the frozen anchors, the machine
+    # request payload, the machine report line and cells, the runtime
+    # switch, the Persian drive, the data guards)
+    for pin in (
+        "en.dockingEngineDock.headerEngine",
+        "en.dockingEngineDock.objectiveTitle",
+        "en.dockingEngineDock.objectiveScoresLabel",
+        "en.dockingEngineDock.objectiveButton",
+        "en.dockingEngineDock.objectiveRouteNote",
+        "en.dockingEngineDock.dockParamsTitle",
+        "en.dockingEngineDock.dockParamsDescription",
+        "en.dockingEngineDock.modeOptionJob",
+        "en.dockingEngineDock.spacingLabel",
+        "en.dockingEngineDock.spacingAria",
+        "en.dockingEngineDock.nptsNote",
+        "en.dockingEngineDock.exhaustivenessLabel",
+        "en.dockingEngineDock.dockButton",
+        "en.dockingEngineDock.campaignTitle",
+        "en.dockingEngineDock.campaignDescription",
+        "en.dockingEngineDock.campaignButton",
+        "en.dockingEngineDock.campaignCensusButton",
+        "fa.dockingEngineDock.dockParamsTitle",
+        "fa.dockingEngineDock.dockButton",
+        "fa.dockingEngineDock.jobModeNote",
+        "fa.dockingEngineDock.noEngineLead",
+        "fa.dockingEngineDock.noEngineBody",
+        "fa.dockingEngineDock.dockNeedsNote",
+        "fa.dockingEngineDock.modeOptionJob",
+        "fa.dockingEngineDock.campaignButton",
+        "Object.keys(fa.dockingEngineDock)",
+        'smiles: ["CCO"],',
+        'receptorPdbqt: "ATOM      1  CA  ALA A   1      1.000  2.000  3.000",',
+        'engine: "vina",',
+        'mode: "sync",',
+        "dockingMocks.dock.mock.calls[0]?.[0]",
+        "/1 ligands \u00b7 1 ok \u00b7 0 failed/",
+        '"-6.3000"',
+        '"=== name ==="',
+        "autodock4",
+        "not bundled on this host",
+        "no docking engine is launchable on this host",
+        "dockstringTargets",
+        'getSettingsStore().update({ language: "fa" })',
+        'fa.stageVocabulary["molecular-docking"]["engine"].label',
+        'fa.stageVocabulary["molecular-docking"]["dock"].label',
+        "renderAtStage",
+        "gotoStage",
+        "spacingSetTitleTemplate",
+        "COMPLETED",
+        "job.progress",
+        "\u0627\u062a\u0635\u0627\u0644\u0650 \u0644\u06cc\u06af\u0627\u0646\u062f\u0647\u0627",
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
+
+
+def test_the_docking_results_export_lane_consumes_the_dictionary() -> None:
+    """The Docking page renders its four closing stages — the Inspect
+    Poses stage (the Vina-log card with its title, description, the parse
+    pair with its busy label, the sample loader, the pose-scores caption,
+    the energy-figure pair, the figure-format label + aria, the route
+    note, and the poses-vs-control lane with its three labels + aria
+    names + placeholders, the plot pair, the route note; the AutoDock4
+    DLG card with its title, description, the parse pair, the sample
+    loader), the Analyze Interactions stage (the contact-atoms card
+    with its title, description, the two CSV labels with their parse
+    pairs and sample loaders, the two editor labels, the cutoff label,
+    the compute pair, the route note, the PLIF caption, the two figure
+    buttons, the figures route note; the RMSD card with its title,
+    description, the two labels, the compute pair; the ligand-efficiency
+    card with its title, description, the affinity/heavy-atoms labels,
+    the use-best/compute pair; the consensus card with its title,
+    description, the three table headers, the direction options, the
+    weights label, the score pair, the route note), the Visualize stage
+    (the format label, the register pair, the route note, the empty
+    note, the 3D lane's load pair, notes, empty notes and titles), and
+    the Export stage (the rows/format labels with their option prose,
+    the export pair, the route template, the empty note, the workflow
+    artifacts card title) — through the ``dockingResultsExport`` branch
+    while every machine VALUE (the engine-log examples, the mode/
+    affinity/rmsd_ub/rmsd_lb and rank/lowest_energy/mean_energy/
+    num_in_cluster headers, the serial/residue/atom contact columns, the
+    PLIF matrix headers, the SMILES label, the e.g. 1, 1 example, the
+    artifact identity lines, the digest spans, the bare-route spans, and
+    the csv/tsv/xlsx format tokens) stays machine — a re-frozen English
+    literal in the four stages' region is a red test."""
+    src = _read(DOCKING_PAGE)
+    region = _results_export_region(src)
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.dockingResultsExport" in src
+    assert "resultsExportStrings" in src, "the lane var left the page top"
+
+    # the lookup render sites — one pin per key of the branch (83)
+    for pin in (
+        "resultsExportStrings.vinaLogTitle",
+        "resultsExportStrings.vinaLogDescription",
+        "resultsExportStrings.parsingLabel",
+        "resultsExportStrings.parseVinaButton",
+        "resultsExportStrings.loadSampleButton",
+        "resultsExportStrings.poseScoresCaption",
+        "resultsExportStrings.energyButton",
+        "resultsExportStrings.renderingLabel",
+        "resultsExportStrings.figureFormatLabel",
+        "resultsExportStrings.figuresFormatAria",
+        "resultsExportStrings.energyRouteNote",
+        "resultsExportStrings.posesLigandLabel",
+        "resultsExportStrings.posesLigandAria",
+        "resultsExportStrings.controlScoreLabel",
+        "resultsExportStrings.controlScoreAria",
+        "resultsExportStrings.controlScorePlaceholder",
+        "resultsExportStrings.controlSourceLabel",
+        "resultsExportStrings.controlSourceAria",
+        "resultsExportStrings.controlSourcePlaceholder",
+        "resultsExportStrings.posesControlButton",
+        "resultsExportStrings.posesControlRouteNote",
+        "resultsExportStrings.dlgLogTitle",
+        "resultsExportStrings.dlgLogDescription",
+        "resultsExportStrings.parseDlgButton",
+        "resultsExportStrings.contactsTitle",
+        "resultsExportStrings.contactsDescription",
+        "resultsExportStrings.ligandAtomsLabel",
+        "resultsExportStrings.parseLigandRowsButton",
+        "resultsExportStrings.ligandEditorLabel",
+        "resultsExportStrings.receptorAtomsLabel",
+        "resultsExportStrings.parseReceptorRowsButton",
+        "resultsExportStrings.receptorEditorLabel",
+        "resultsExportStrings.cutoffLabel",
+        "resultsExportStrings.computingLabel",
+        "resultsExportStrings.contactsButton",
+        "resultsExportStrings.contactsRouteNote",
+        "resultsExportStrings.plifCaption",
+        "resultsExportStrings.contactMapButton",
+        "resultsExportStrings.plifHeatmapButton",
+        "resultsExportStrings.contactsFigureRouteNote",
+        "resultsExportStrings.rmsdTitle",
+        "resultsExportStrings.rmsdDescription",
+        "resultsExportStrings.rmsdRefLabel",
+        "resultsExportStrings.rmsdPosesLabel",
+        "resultsExportStrings.rmsdButton",
+        "resultsExportStrings.leTitle",
+        "resultsExportStrings.leDescription",
+        "resultsExportStrings.leAffinityLabel",
+        "resultsExportStrings.leHeavyAtomsLabel",
+        "resultsExportStrings.useBestButton",
+        "resultsExportStrings.leButton",
+        "resultsExportStrings.consensusTitle",
+        "resultsExportStrings.consensusDescription",
+        "resultsExportStrings.consensusHeaderColumn",
+        "resultsExportStrings.consensusHeaderInclude",
+        "resultsExportStrings.consensusHeaderDirection",
+        "resultsExportStrings.consensusLowerOption",
+        "resultsExportStrings.consensusHigherOption",
+        "resultsExportStrings.consensusWeightsLabel",
+        "resultsExportStrings.scoringLabel",
+        "resultsExportStrings.consensusButton",
+        "resultsExportStrings.consensusRouteNote",
+        "resultsExportStrings.visualizeFormatLabel",
+        "resultsExportStrings.poseFigureButton",
+        "resultsExportStrings.figureRouteNote",
+        "resultsExportStrings.poseFigureEmptyNote",
+        "resultsExportStrings.downloadButton",
+        "resultsExportStrings.ligand3dLoadButton",
+        "resultsExportStrings.loadingLabel",
+        "resultsExportStrings.ligand3dNote",
+        "resultsExportStrings.ligand3dEmptyNote",
+        "resultsExportStrings.ligand3dTitle",
+        "resultsExportStrings.receptor3dEmptyNote",
+        "resultsExportStrings.receptor3dTitle",
+        "resultsExportStrings.exportRowsLabel",
+        "resultsExportStrings.exportOptionPoses",
+        "resultsExportStrings.exportOptionDockRows",
+        "resultsExportStrings.exportFormatLabel",
+        "resultsExportStrings.exportingLabel",
+        "resultsExportStrings.exportButton",
+        "resultsExportStrings.exportRouteTemplate",
+        "resultsExportStrings.exportEmptyNote",
+        "resultsExportStrings.artifactsCardTitle",
+    ):
+        assert pin in region, f"the lane lookup left the stage region: {pin}"
+
+    # the machine VALUE stays machine — the two log placeholders, the
+    # parser's own pose/cluster table headers, the contact and PLIF
+    # columns, the consensus columns, the four sample payloads, the
+    # figure/export format tokens, the weights example, the bare-route
+    # spans, the report lines, and the digest-verified artifact lanes
+    for machine_pin in (
+        'placeholder="mode | affinity | dist from best mode"',
+        'placeholder="CLUSTERING HISTOGRAM"',
+        '["mode", "affinity", "rmsd_ub", "rmsd_lb"]',
+        '"rank",',
+        '"lowest_energy",',
+        '"mean_energy",',
+        '"num_in_cluster",',
+        '"ligand_serial",',
+        '"receptor_residue",',
+        '"total",',
+        "POSE_COLUMNS.map((column)",
+        "SAMPLE_VINA_LOG",
+        "SAMPLE_DLG_LOG",
+        "SAMPLE_LIGAND_ATOMS_CSV",
+        "SAMPLE_RECEPTOR_ATOMS_CSV",
+        '(["PNG", "SVG", "TIFF", "JPEG"] as const)',
+        '(["csv", "tsv", "xlsx"] as const)',
+        'placeholder="e.g. 1, 1"',
+        "SMILES",
+        "POST /api/v1/docking/pose-rmsd",
+        "POST /api/v1/docking/scoring/ligand-efficiency",
+        "sha256 {posesFigure.sha256.slice(0, 16)}",
+        "exportArtifact.sha256.slice(0, 16)",
+        "{vinaResult.n_poses} poses parsed",
+        "{dlgResult.summary.n_clusters} clusters",
+        "{contactsResult.n_contacts} contacts within",
+        "RMSD (\u00c5):",
+        "kcal/mol per heavy atom",
+        "{consensusResult.n_rows} rows",
+        "dockingFigureFormat",
+        'handleContactsFigure("contact-map")',
+        'handleContactsFigure("plif-heatmap")',
+        'value="vina-poses"',
+        'value="dock-rows"',
+        'workflow="docking"',
+        "PoseScoresFigure",
+        "PlifHeatmapFigure",
+        "Molecule3D",
+        "DOCKING_3D_BOND_NOTE",
+        "handleParseLigandCsv",
+        "handleParseReceptorCsv",
+    ):
+        assert machine_pin in region, f"the machine pin left: {machine_pin}"
+
+    # the request vocabulary rides the backend's own parse/scoring/
+    # contacts/figures/export shapes (the page's handler lanes serialize
+    # the machine option names; the client serializes the wire keys —
+    # and the export carries the route's own 5000-row cap mirrored
+    # client-side)
+    for request_pin in (
+        "dockingApi.parseVina(vinaText)",
+        "dockingApi.parseDlg(dlgText)",
+        "dockingApi.contacts({",
+        'dockingApi.dockingFigure("energy-distribution",',
+        'dockingApi.dockingFigure("poses-vs-control",',
+        "dockingApi.poseRmsd({",
+        "dockingApi.ligandEfficiency(affinity, heavyAtoms)",
+        "dockingApi.consensus({",
+        "dockingApi.exportTable({",
+        "TABLE_EXPORT_MAX_ROWS = 5000",
+    ):
+        assert request_pin in src, f"the request pin left: {request_pin}"
+    client = _read(DOCKING_CLIENT)
+    for wire_pin in (
+        '"/api/v1/docking/parse/vina"',
+        '"/api/v1/docking/parse/dlg"',
+        '"/api/v1/docking/scoring/consensus"',
+        "higher_is_better: options.higherIsBetter,",
+        "affinity_kcal_mol: affinityKcalMol,",
+        "num_heavy_atoms: numHeavyAtoms,",
+        '"/api/v1/docking/scoring/ligand-efficiency"',
+        "cutoff: options.cutoff,",
+        '"/api/v1/docking/contacts"',
+        "coords_ref: options.coordsRef.map(",
+        '"/api/v1/docking/pose-rmsd"',
+        "`/api/v1/docking/figures/${family}`",
+        '"/api/v1/visualization/table"',
+        "format: options.format,",
+        "filename: options.filename,",
+        'throw new Error("the export carries no rows");',
+    ):
+        assert wire_pin in client, f"the wire pin left: {wire_pin}"
+
+    # the re-frozen-literal refusals — the pre-flight literals that moved
+    # into the dictionary (the distinctive forms, scoped to the four
+    # closing stages' region: the two log cards, the poses-vs-control
+    # lane, the contacts card, the RMSD/efficiency/consensus cards, the
+    # Visualize + Export stages' prose and the 3D lane)
+    for refusal in (
+        "Vina log",
+        "Paste a Vina output log (or output PDBQT REMARKs)",
+        "a log with no pose table is the route's honest 422",
+        "Parse Vina log",
+        '"Load sample"',
+        "pose scores \u2014 affinity per mode (kcal/mol)",
+        "Plot energy distribution",
+        "the poses-vs-control ligand label",
+        "control score (kcal/mol)",
+        "control ligand / run id",
+        "Plot poses vs control",
+        ("a ligand is \u201cbetter\u201d only when its best score is "
+         "strictly lower"),
+        "AutoDock4 DLG log",
+        "a run that stopped before clustering 422s honestly",
+        "Parse DLG log",
+        "Contact atoms (CSV)",
+        "the parsed rows stay editable below",
+        "Compute contacts + PLIF",
+        ("the interaction classes legend and the PLIF matrix are the "
+         "backend's own"),
+        "Plot contact map",
+        "Plot PLIF heatmap",
+        "Compute pose RMSD",
+        "every pose must carry the reference's atom count",
+        "Ligand efficiency",
+        "affinity \u00f7 heavy atoms",
+        "Use best parsed affinity",
+        "Compute ligand efficiency",
+        "Consensus scoring",
+        "lower is better",
+        "higher is better",
+        "weights (blank = none; must align with the columns)",
+        "Score consensus",
+        "Register pose figure",
+        "one bar per parsed mode",
+        "Export rows",
+        "the backend's own 5000-row cap mirrored client-side",
+        "the artifact downloads through the token-header lane",
+        "Docking workflow artifacts",
+        "Load the prepared ligand in 3D",
+        "ball-and-stick, click an atom to inspect it",
+        "never from a guessed structure",
+        "paste ATOM/HETATM records",
+        '"Ligand structure (3D)"',
+        '"Receptor structure (3D)"',
+        "the format is the page-level choice for every docking figure",
+        "rendering\u2026",
+        "parsing\u2026",
+        "computing\u2026",
+        "scoring\u2026",
+        "exporting\u2026",
+        "loading\u2026",
+    ):
+        assert refusal not in region, (
+            f"the literal re-froze into the closing-stages region: {refusal}"
+        )
+
+
+def test_the_docking_results_export_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``dockingResultsExport`` branch with
+    the identical flat key inventory (83 keys — 77 through the shared
+    flat-line extractor plus the six digit-carrying 3D keys pinned
+    directly against the source lines); the English values are the
+    ride's pre-flight literals verbatim (the frozen anchors, the JSX
+    entities normalized to the rendered characters); the Persian is a
+    real translation with the machine tokens (Vina, AutoDock4, DLG,
+    PDBQT, PLIF, RMSD, kcal/mol, CSV, CLUSTERING, REMARK, ATOM/HETATM,
+    ContactAtomSpec, ligand_efficiency, consensus_breakdown, digest,
+    422, §17, DOCK-4, POST /api/v1/...) kept Latin inside the Persian
+    prose."""
+    en_branch = _ts_branch(I18N / "en.ts", "dockingResultsExport")
+    fa_branch = _ts_branch(I18N / "fa.ts", "dockingResultsExport")
+
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 77
+
+    # the six 3D keys carry digits in their names — the shared
+    # flat-line extractor stops at ASCII letters, so they ride direct
+    # source-line pins (both locales, the exact LIVE values)
+    en_src = _read(I18N / "en.ts")
+    fa_src = _read(I18N / "fa.ts")
+    for line_pin in (
+        'ligand3dTitle: "Ligand structure (3D)",',
+        'receptor3dTitle: "Receptor structure (3D)",',
+        'ligand3dLoadButton: "Load the prepared ligand in 3D",',
+        'ligand3dNote: "the stage-2 ligand PDBQT artifact',
+        'ligand3dEmptyNote: "The ligand 3D view draws only after',
+        'receptor3dEmptyNote: "The receptor 3D view renders the pasted',
+    ):
+        assert line_pin in en_src, f"the English 3D line left: {line_pin}"
+    for digit_key in (
+        "ligand3dLoadButton",
+        "ligand3dNote",
+        "ligand3dEmptyNote",
+        "ligand3dTitle",
+        "receptor3dEmptyNote",
+        "receptor3dTitle",
+    ):
+        fa_line = ""
+        for candidate in fa_src.splitlines():
+            if candidate.strip().startswith(f"{digit_key}: "):
+                fa_line = candidate
+                break
+        assert fa_line != "", f"the Persian 3D key left: {digit_key}"
+        assert any("\u0600" <= ch <= "\u06FF" for ch in fa_line), digit_key
+    assert 'ligand3dTitle: "ساختارِ لیگاند (سه‌بعدی)",' in fa_src
+
+    # the English frozen anchors (the LIVE en values, exact string
+    # equality — the pre-flight literals verbatim)
+    assert en_branch["vinaLogTitle"] == "Vina log"
+    assert en_branch["parseVinaButton"] == "Parse Vina log"
+    assert en_branch["parseDlgButton"] == "Parse DLG log"
+    assert en_branch["loadSampleButton"] == "Load sample"
+    assert en_branch["poseScoresCaption"] == (
+        "pose scores \u2014 affinity per mode (kcal/mol)"
+    )
+    assert en_branch["contactsButton"] == "Compute contacts + PLIF"
+    assert en_branch["contactMapButton"] == "Plot contact map"
+    assert en_branch["plifHeatmapButton"] == "Plot PLIF heatmap"
+    assert en_branch["rmsdButton"] == "Compute pose RMSD"
+    assert en_branch["useBestButton"] == "Use best parsed affinity"
+    assert en_branch["leButton"] == "Compute ligand efficiency"
+    assert en_branch["posesControlButton"] == "Plot poses vs control"
+    assert en_branch["dlgLogTitle"] == "AutoDock4 DLG log"
+    assert en_branch["contactsTitle"] == "Contact atoms (CSV)"
+    assert en_branch["cutoffLabel"] == "cutoff \u00c5 (0\u201320)"
+    assert en_branch["consensusLowerOption"] == "lower is better"
+    assert en_branch["consensusHigherOption"] == "higher is better"
+    assert en_branch["consensusWeightsLabel"] == (
+        "weights (blank = none; must align with the columns)"
+    )
+    assert en_branch["exportButton"] == "Export rows"
+    assert en_branch["exportRouteTemplate"] == (
+        "POST /api/v1/visualization/table \u2014 {0} rows \u00b7 the "
+        "backend's own 5000-row cap mirrored client-side"
+    )
+    assert en_branch["artifactsCardTitle"] == "Docking workflow artifacts"
+
+    # the Latin machine tokens stay Latin inside the LIVE Persian prose
+    assert "Vina" in fa_branch["parseVinaButton"]
+    assert "PDBQT" in fa_branch["vinaLogDescription"]
+    assert "422" in fa_branch["vinaLogDescription"]
+    assert "AutoDock4" in fa_branch["dlgLogTitle"]
+    assert "CLUSTERING" in fa_branch["dlgLogDescription"]
+    assert "422" in fa_branch["dlgLogDescription"]
+    assert "CSV" in fa_branch["contactsTitle"]
+    assert "ContactAtomSpec" in fa_branch["contactsDescription"]
+    assert "kcal/mol" in fa_branch["poseScoresCaption"]
+    assert "POST /api/v1/docking/figures/energy-distribution" in fa_branch["energyRouteNote"]
+    assert "viz/docking_plots.py" in fa_branch["energyRouteNote"]
+    assert "DOCK-4" in fa_branch["energyRouteNote"]
+    assert "POST /api/v1/docking/figures/poses-vs-control" in fa_branch["posesControlRouteNote"]
+    assert "R17" in fa_branch["posesControlRouteNote"]
+    assert "POST /api/v1/docking/contacts" in fa_branch["contactsRouteNote"]
+    assert "PLIF" in fa_branch["contactsRouteNote"]
+    assert "PLIF" in fa_branch["plifCaption"]
+    assert "POST /api/v1/docking/figures/contact-map" in fa_branch["contactsFigureRouteNote"]
+    assert "plif-heatmap" in fa_branch["contactsFigureRouteNote"]
+    assert "RMSD" in fa_branch["rmsdTitle"]
+    assert "ligand_efficiency" in fa_branch["leDescription"]
+    assert "kcal/mol" in fa_branch["leAffinityLabel"]
+    assert "1\u2013500" in fa_branch["leHeavyAtomsLabel"]
+    assert "consensus_breakdown" in fa_branch["consensusDescription"]
+    assert "Vina" in fa_branch["consensusDescription"]
+    assert "422" in fa_branch["consensusDescription"]
+    assert "POST /api/v1/docking/scoring/consensus" in fa_branch["consensusRouteNote"]
+    assert "POST /api/v1/artifacts/figure" in fa_branch["figureRouteNote"]
+    assert "\u00a717" in fa_branch["figureRouteNote"]
+    assert "Vina" in fa_branch["exportOptionPoses"]
+    assert "POST /api/v1/visualization/table" in fa_branch["exportRouteTemplate"]
+    assert "5000" in fa_branch["exportRouteTemplate"]
+    assert "digest" in fa_branch["exportEmptyNote"]
+    assert "\u00c5" in fa_branch["cutoffLabel"]
+    assert "0\u201320" in fa_branch["cutoffLabel"]
+    assert "{0}" in en_branch["exportRouteTemplate"]
+    assert "{0}" in fa_branch["exportRouteTemplate"]
+
+    # the Persian branch is real Persian (every value carries
+    # Arabic-script characters)
+    for key, value in fa_branch.items():
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+    # one Persian anchor pinned literally (the parse button)
+    assert fa_branch["parseVinaButton"] == "تجزیهٔ گزارشِ Vina"
+
+
+def test_the_docking_results_export_ride_is_pinned() -> None:
+    """The four closing stages lane's vitest twin carries the
+    frozen-anchor, parse-drive, machine-payload, machine-headers,
+    runtime-switch, Persian-from-start, error-path and data-guard
+    assertions so the ride cannot silently regress to page-local
+    literals."""
+    twin = _read(
+        FRONTEND
+        / "src"
+        / "features"
+        / "docking"
+        / "__tests__"
+        / "DockingResultsExport.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on
+    # a missing file)
+
+    # the twin pins the lane both ways (the frozen anchors, the machine
+    # request payload, the machine headers and cells, the runtime
+    # switch, the Persian drive, the data guards)
+    for pin in (
+        "en.dockingResultsExport.vinaLogTitle",
+        "en.dockingResultsExport.vinaLogDescription",
+        "en.dockingResultsExport.dlgLogTitle",
+        "en.dockingResultsExport.parseVinaButton",
+        "en.dockingResultsExport.parseDlgButton",
+        "en.dockingResultsExport.loadSampleButton",
+        "en.dockingResultsExport.figureFormatLabel",
+        "en.dockingResultsExport.figuresFormatAria",
+        "en.dockingResultsExport.energyButton",
+        "en.dockingResultsExport.energyRouteNote",
+        "en.dockingResultsExport.poseScoresCaption",
+        "en.dockingResultsExport.contactsTitle",
+        "en.dockingResultsExport.contactsDescription",
+        "en.dockingResultsExport.contactsButton",
+        "en.dockingResultsExport.rmsdTitle",
+        "en.dockingResultsExport.useBestButton",
+        "en.dockingResultsExport.consensusHeaderColumn",
+        "en.dockingResultsExport.consensusLowerOption",
+        "en.dockingResultsExport.consensusHigherOption",
+        "en.dockingResultsExport.exportButton",
+        "en.dockingResultsExport.exportRouteTemplate",
+        "fa.dockingResultsExport.vinaLogTitle",
+        "fa.dockingResultsExport.parseVinaButton",
+        "fa.dockingResultsExport.contactsTitle",
+        "fa.dockingResultsExport.consensusDescription",
+        "fa.dockingResultsExport.posesControlRouteNote",
+        "fa.dockingResultsExport.poseFigureButton",
+        "fa.dockingResultsExport.ligand3dLoadButton",
+        "fa.dockingResultsExport.exportButton",
+        "fa.dockingResultsExport.artifactsCardTitle",
+        "Object.keys(fa.dockingResultsExport)",
+        '"mode | affinity | dist from best mode"',
+        '"CLUSTERING HISTOGRAM"',
+        '"rmsd_ub"',
+        '"rmsd_lb"',
+        "n_poses: 2,",
+        "/2 poses parsed/",
+        '"-6.3000"',
+        '"1.8000"',
+        '"SMILES"',
+        '"POST /api/v1/docking/pose-rmsd"',
+        '"POST /api/v1/docking/scoring/ligand-efficiency"',
+        '"e.g. 1, 1"',
+        '"the pasted log carries no pose table"',
+        "VINA_PARSE",
+        "dockingMocks.parseVina",
+        "plotly-stub",
+        'getSettingsStore().update({ language: "fa" })',
+        'fa.stageVocabulary["molecular-docking"]["poses"].label',
+        'fa.stageVocabulary["molecular-docking"]["visualize"].label',
+        'fa.stageVocabulary["molecular-docking"]["export"].label',
+        "renderAtStage",
+        "gotoStage",
+        "تجزیهٔ گزارشِ Vina",
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
+
+# ---------------------------------------------------------------------------
+# part27 Phase 6 (r549 — the Molecular Dynamics page-body's Load
+# Topology/Trajectory stage lane, the thirty-rounds firing continuing):
+# the stage's three source bodies — the seeded-demo generator lane
+# (its five SuggestedValueInput/explanation fields, the seed paste,
+# the flexible-residues selection), the inline coordinate stack (the
+# textarea paste + the masses row), and the MD-5 real-file lane (the
+# honest-degrade note, the topology/trajectory multipart pair, the
+# session-trajectory line) — plus the `.xvg` series lane, the Load &
+# validate / Load samples buttons, and the loaded-template prefix ride
+# the live locale through the ``mdLoadTopology`` branch (32 keys) and
+# the page ride (the stage region in MDPage.tsx, ~lines 2587-2811) are
+# staged by this wave-3 agent for the main session's merge; the vitest
+# twin ``MDLoadTopology.i18n.test.tsx`` is the runtime half of the
+# verification layer.
+#
+# Staged for tests/test_frontend_i18n.py — the module constants _read,
+# _ts_branch, SRC, I18N, FRONTEND already exist there, and the page
+# constant MD_PAGE (defined by the r547 Inspect lane above) is reused
+# as-is — no redefinition.
+
+
+def _md_load_topology_region(src: str) -> str:
+    """The stage-gated region of the Load Topology lane: from the JSX
+    gate ``{stage === "load-topology-trajectory" && (`` to the next
+    stage gate (``{stage === "validate" && (``) — the slice the
+    region-scoped re-frozen-literal refusals police (phrases a
+    page-level comment, the upload handler's own machine verdict, or
+    a neighboring stage's prose legitimately carries stay out of
+    scope; the full JSX gate form is the anchor so a flight comment
+    naming the stage id never widens the slice)."""
+    start = src.find('{stage === "load-topology-trajectory" && (')
+    assert start != -1, "the load-topology-trajectory stage gate left the page"
+    end = src.find('{stage === "validate" && (', start)
+    assert end != -1, "the following stage gate left the page"
+    return src[start:end]
+
+
+def test_the_md_load_topology_lane_consumes_the_dictionary() -> None:
+    """The Molecular Dynamics page renders its Load Topology/Trajectory
+    stage — the trajectory-source card with its three-route
+    description, the three source chips, the synthetic lane's five
+    generator fields, the MD-5 file lane with its honest-degrade note
+    and multipart pair, the inline coordinate stack with its masses
+    paste, the `.xvg` series lane with its moving-average window, the
+    stage-level buttons, and the loaded-template prefix — through the
+    ``mdLoadTopology`` branch while every machine VALUE (the
+    topology/trajectory formats, the QC vocabulary, the engine's own
+    suggestion numbers and defaults, the sample pastes, the accept
+    whitelists, the session id and counts) stays machine — a re-frozen
+    English literal in the stage region is a red test."""
+    src = _read(MD_PAGE)
+    region = _md_load_topology_region(src)
+
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.mdLoadTopology" in src
+    assert "loadStrings" in src, "the lane var left the page top"
+
+    # the lookup render sites — one pin per key of the branch (32)
+    for pin in (
+        "loadStrings.title",
+        "loadStrings.description",
+        "loadStrings.sourceSyntheticLabel",
+        "loadStrings.sourceInlineLabel",
+        "loadStrings.sourceFileLabel",
+        "loadStrings.framesLabel",
+        "loadStrings.framesExplanation",
+        "loadStrings.seedLabel",
+        "loadStrings.residuesLabel",
+        "loadStrings.residuesExplanation",
+        "loadStrings.noiseLabel",
+        "loadStrings.noiseExplanation",
+        "loadStrings.driftLabel",
+        "loadStrings.driftExplanation",
+        "loadStrings.flexibleLabel",
+        "loadStrings.flexiblePlaceholder",
+        "loadStrings.fileNote",
+        "loadStrings.topologyFileLabel",
+        "loadStrings.topologyFileAria",
+        "loadStrings.trajectoryFileLabel",
+        "loadStrings.trajectoryFileAria",
+        "loadStrings.uploadButton",
+        "loadStrings.uploadBusyLabel",
+        "loadStrings.uploadResultTemplate",
+        "loadStrings.coordsPlaceholder",
+        "loadStrings.massesLabel",
+        "loadStrings.xvgLaneTitle",
+        "loadStrings.windowLabel",
+        "loadStrings.windowExplanation",
+        "loadStrings.loadValidateButton",
+        "loadStrings.loadSamplesButton",
+        "loadStrings.loadedTemplate",
+    ):
+        assert pin in region, f"the lane lookup left the load stage: {pin}"
+
+    # the machine VALUE stays machine — the accept whitelists, the
+    # sample pastes, the suggestion arrays, the unit spans, and the
+    # bound numeric-field plumbing
+    for machine_pin in (
+        'accept=".pdb,.gro,.psf,.tpr"',
+        'accept=".xtc,.dcd,.trr,.pdb"',
+        'placeholder="12.0 12.0 14.0 14.0 …"',
+        'placeholder={"# GROMACS\\n@ s0 legend \\"RMSD\\"\\n0.0 0.05\\n…"}',
+        "suggestions={[80, 200, 1000]}",
+        "suggestions={[10, 12, 20]}",
+        "suggestions={[0, 0.25, 1]}",
+        "suggestions={[0, 0.05, 0.5]}",
+        "suggestions={[1, 3, 5, 11, 21]}",
+        'unit="Å"',
+        'unit="rad"',
+        "numericFieldValue(synFrames)",
+        "numericFieldValue(synResidues)",
+        "numericFieldValue(synNoise)",
+        "numericFieldValue(synDrift)",
+        "numericFieldValue(xvgWindow)",
+        "value={synSeed}",
+        "value={synFlexible}",
+        "loadResult.trajectory_id",
+        "loadResult.meta.n_frames",
+        "loadResult.meta.n_atoms",
+        "SAMPLE_COORDS",
+        "SAMPLE_XVG",
+        "SAMPLE_ENM_COORDS",
+    ):
+        assert machine_pin in region, f"the machine pin left: {machine_pin}"
+
+    # the upload handler's own multipart call stays the request
+    # vocabulary (it lives above the region in the component body)
+    assert "mdApi.loadTrajectory({" in src, "the route call pin left"
+
+    # the re-frozen-literal refusals — the pre-flight literals that
+    # moved into the dictionary (the distinctive ones page-wide)
+    for refusal in (
+        '"Trajectory source"',
+        "One trajectory source feeds every analysis lane",
+        "pick the seeded demo to explore",
+        "reads the seeded demo trajectory",
+        "a blank line between frames",
+        "own parsers stay the authority",
+        '"Seeded demo trajectory"',
+        '"Inline coordinate stack"',
+        '"Trajectory file (MD-5)"',
+        "Conformers the seeded generator emits",
+        "alpha-helix with a flexible loop",
+        "seed (0…2³¹−1)",
+        "Chain length of the synthetic helix",
+        "three backbone atoms per residue",
+        "Per-atom Gaussian positional noise",
+        "amplified on the flexible-loop residues",
+        "Rigid-body rotation about z",
+        "0 keeps the helix stationary",
+        "flexible residues (optional",
+        '"e.g. 4, 5, 6"',
+        "decoded server-side by the OPTIONAL",
+        "the honest 422 with the pip hint",
+        "never a silent failure",
+        "the probe rides /api/v1/system/diagnostics",
+        '"loading…"',
+        '"Load and analyze"',
+        "session trajectory {loadResult",
+        "re-analyze it via the file source",
+        "blank line = next frame",
+        "masses (optional",
+        "The `.xvg` series lane",
+        "stages four and six",
+        "Centered moving average over the pasted series",
+        "window 1 keeps the raw values",
+        "Load & validate",
+        "Load &amp; validate",
+        "Load samples",
+        "loaded: {loadedShape}",
+    ):
+        assert refusal not in region, f"the literal re-froze: {refusal}"
+
+    # the region-scoped refusals — phrases the page-level MD-5 comment
+    # (the upload handler's own prose above the region) or the
+    # handler's machine verdict legitimately carry outside this slice,
+    # so only this stage's re-freezes refuse
+    for region_refusal in (
+        "topology file",
+        "trajectory file",
+        "a multi-model .pdb",
+        "topology + trajectory pair",
+    ):
+        assert region_refusal not in region, (
+            f"the literal re-froze in the load stage: {region_refusal}"
+        )
+
+
+def test_the_md_load_topology_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``mdLoadTopology`` branch with the
+    identical flat key inventory (32 keys); the English values are
+    the pre-flight literals verbatim (the frozen anchors — the JSX
+    entities normalized to the rendered characters); the Persian is
+    a real translation with the machine tokens (POST
+    /api/v1/md/synthetic, /analyze, /xvg, /load, the topology/
+    trajectory formats .pdb / .gro / .psf / .tpr / .xtc / .dcd /
+    .trr, MDAnalysis, 64 MiB, 415, 422, pip,
+    /api/v1/system/diagnostics, MD-5, hbond / PLIF / CV, x y z,
+    x/y/z, N, CA, C, Å, 0…2³¹−1) kept Latin inside the Persian prose,
+    and every multi-slot template carries every positional placeholder
+    in both locales."""
+    en_branch = _ts_branch(I18N / "en.ts", "mdLoadTopology")
+    fa_branch = _ts_branch(I18N / "fa.ts", "mdLoadTopology")
+
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 32
+
+    # the English frozen anchors (the LIVE en values, exact string
+    # equality — the pre-flight literals verbatim)
+    assert en_branch["title"] == "Trajectory source"
+    assert en_branch["description"] == (
+        "One trajectory source feeds every analysis lane below — pick the "
+        "seeded demo to explore, an inline stack or `.xvg` paste for exact "
+        "control, or a real trajectory file (MD-5). POST "
+        "/api/v1/md/synthetic reads the seeded demo trajectory; POST "
+        "/api/v1/md/analyze reads the inline `frames x atoms x 3` stack "
+        "(one x/y/z triple per line, a blank line between frames); POST "
+        "/api/v1/md/xvg reads the pasted `.xvg` text — the backend's own "
+        "parsers stay the authority."
+    )
+    assert en_branch["sourceSyntheticLabel"] == "Seeded demo trajectory"
+    assert en_branch["sourceInlineLabel"] == "Inline coordinate stack"
+    assert en_branch["sourceFileLabel"] == "Trajectory file (MD-5)"
+    assert en_branch["seedLabel"] == "seed (0…2³¹−1)"
+    assert en_branch["flexibleLabel"] == (
+        "flexible residues (optional, comma/space separated)"
+    )
+    assert en_branch["flexiblePlaceholder"] == "e.g. 4, 5, 6"
+    assert en_branch["fileNote"] == (
+        "POST /api/v1/md/load (MD-5): a multi-model .pdb alone, or an "
+        ".xtc / .dcd / .trr WITH its topology file (.pdb / .gro / .psf / "
+        ".tpr) — decoded server-side by the OPTIONAL MDAnalysis wheel (the "
+        "datasets lane's own 64 MiB cap and the 415 whitelist rule). "
+        "Without the wheel the lane answers the honest 422 with the pip "
+        "hint — never a silent failure; the probe rides "
+        "/api/v1/system/diagnostics."
+    )
+    assert en_branch["topologyFileAria"] == "the trajectory topology file"
+    assert en_branch["trajectoryFileLabel"] == (
+        "trajectory file (optional for a multi-model .pdb)"
+    )
+    assert en_branch["trajectoryFileAria"] == "the trajectory coordinate file"
+    assert en_branch["uploadButton"] == "Load and analyze"
+    assert en_branch["uploadBusyLabel"] == "loading…"
+    assert en_branch["uploadResultTemplate"] == (
+        "session trajectory {0} · {1} frame(s) · {2} atoms — the hbond / "
+        "PLIF / CV lanes re-analyze it via the file source (stage four)"
+    )
+    assert en_branch["coordsPlaceholder"] == (
+        "x y z\nx y z\n\n(blank line = next frame)"
+    )
+    assert en_branch["xvgLaneTitle"] == (
+        "The `.xvg` series lane (stages four and six both read it)"
+    )
+    assert en_branch["loadValidateButton"] == "Load & validate"
+    assert en_branch["loadSamplesButton"] == "Load samples"
+    assert en_branch["loadedTemplate"] == "loaded: {0}"
+
+    # the Latin machine tokens stay Latin inside the LIVE Persian prose
+    for token in (
+        "POST /api/v1/md/synthetic",
+        "POST /api/v1/md/analyze",
+        "POST /api/v1/md/xvg",
+        "`frames x atoms x 3`",
+        "x/y/z",
+        "`.xvg`",
+        "MD-5",
+    ):
+        assert token in fa_branch["description"], (
+            f"the {token} token left the Persian description"
+        )
+    for token in (
+        "POST /api/v1/md/load",
+        "MD-5",
+        ".pdb",
+        ".xtc / .dcd / .trr",
+        ".pdb / .gro / .psf / .tpr",
+        "MDAnalysis",
+        "64 MiB",
+        "415",
+        "422",
+        "pip",
+        "/api/v1/system/diagnostics",
+    ):
+        assert token in fa_branch["fileNote"], (
+            f"the {token} token left the Persian file note"
+        )
+    assert "0…2³¹−1" in fa_branch["seedLabel"]
+    assert "MD-5" in fa_branch["sourceFileLabel"]
+    assert "N, CA, C" in fa_branch["residuesExplanation"]
+    assert "Å" in fa_branch["noiseExplanation"]
+    assert "z" in fa_branch["driftExplanation"]
+    assert "4, 5, 6" in fa_branch["flexiblePlaceholder"]
+    assert "hbond / PLIF / CV" in fa_branch["uploadResultTemplate"]
+    assert "`.xvg`" in fa_branch["xvgLaneTitle"]
+    assert "x y z" in fa_branch["coordsPlaceholder"]
+
+    # every multi-slot template carries every positional placeholder in
+    # BOTH locales (the Persian reorders freely around them)
+    for key, slots in (
+        ("uploadResultTemplate", 3),
+        ("loadedTemplate", 1),
+    ):
+        for index in range(slots):
+            slot = "{" + str(index) + "}"
+            assert slot in en_branch[key], f"the {slot} slot left the en {key}"
+            assert slot in fa_branch[key], (
+                f"the {slot} slot left the Persian {key}"
+            )
+
+    # the Persian branch is real Persian (every value carries
+    # Arabic-script characters)
+    for key, value in fa_branch.items():
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+    # one Persian anchor pinned literally (the busy label)
+    assert fa_branch["uploadBusyLabel"] == "در حالِ بارگیری…"
+
+
+def test_the_md_load_topology_ride_is_pinned() -> None:
+    """The MD Load Topology stage lane's vitest twin carries the
+    frozen-anchor, source-chip, machine-default, shape-composition,
+    Load-samples, multipart-payload, session-template, busy-label,
+    runtime-switch, Persian-from-start, and data-guard assertions so
+    the ride cannot silently regress to page-local literals."""
+    twin = _read(
+        FRONTEND
+        / "src"
+        / "features"
+        / "md"
+        / "__tests__"
+        / "MDLoadTopology.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on a
+    # missing file)
+
+    # the twin pins the lane both ways (the frozen anchors, the
+    # machine payloads, the runtime switch, the Persian drive, the
+    # data guards)
+    for pin in (
+        "en.mdLoadTopology.title",
+        "en.mdLoadTopology.description",
+        "en.mdLoadTopology.fileNote",
+        "en.mdLoadTopology.sourceSyntheticLabel",
+        "en.mdLoadTopology.sourceInlineLabel",
+        "en.mdLoadTopology.sourceFileLabel",
+        "en.mdLoadTopology.seedLabel",
+        "en.mdLoadTopology.uploadResultTemplate",
+        "en.mdLoadTopology.loadedTemplate",
+        "fa.mdLoadTopology.title",
+        "fa.mdLoadTopology.description",
+        "fa.mdLoadTopology.fileNote",
+        "fa.mdLoadTopology.seedLabel",
+        "fa.mdLoadTopology.uploadBusyLabel",
+        "Object.keys(fa.mdLoadTopology)",
+        '".pdb,.gro,.psf,.tpr"',
+        '".xtc,.dcd,.trr,.pdb"',
+        '"12.0 12.0 14.0 14.0 …"',
+        "'# GROMACS\\n@ s0 legend \"RMSD\"\\n0.0 0.05\\n…'",
+        '"3 frames × 4 atoms × 3 coordinates"',
+        ('"the seeded demo trajectory — 80 frames over 12 residues '
+         '(flexible: none)"'),
+        "mdtraj-1a2b3c4d5e6f",
+        "options.topology",
+        "options.trajectory",
+        "choose a trajectory file first",
+        "mdMocks.loadTrajectory",
+        'getSettingsStore().update({ language: "fa" })',
+        "renderAtStage",
+        "gotoStage",
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
+
+# ---------------------------------------------------------------------------
+# part27 Phase 6 (r552 — the thirty-rounds firing continuing, batch C wave
+# 3) — the Generative page-body's Validate stage lane guards (the
+# ``generativeValidate`` branch, the ride, and the twin): the blank-SMILES
+# accounting note, the validate pair with its busy label and the
+# descriptor route note, the job relay's result label, the valid/invalid
+# verdict cards with their count templates and descriptions, the verdict
+# empty state, the MOSES generation metrics card with its description and
+# the reference-corpus select, the compute pair, the working-set count
+# note, the novelty not-measured note, the IntDiv truncation note, the
+# property-shifts title with the four table headers, the reference lead
+# with its none-supplied note, and the metrics empty state (29 keys).
+#
+# Staged for tests/test_frontend_i18n.py — the module constants _read,
+# _ts_branch, SRC, I18N, FRONTEND already exist there, and the page
+# constant GENERATIVE_PAGE (defined by the r550 generate-lane guards
+# above) is reused as-is — no redefinition.
+
+
+def _generative_validate_stage_region(src: str) -> str:
+    """The stage-gated region of the Validate lane: from the JSX gate
+    ``{stage === "validate" && (`` to the next stage gate
+    (``{stage === "properties" && (``) — the slice the region-scoped
+    re-frozen-literal refusals police (phrases the page-top doc
+    comments, the shared PropertyShiftFigure helper's own chart
+    instrumentation, or the Calculate Properties stage's prose
+    legitimately carry stay out of scope)."""
+    start = src.find('{stage === "validate" && (')
+    assert start != -1, "the validate stage gate left the page"
+    end = src.find('{stage === "properties" && (', start)
+    assert end != -1, "the following stage gate left the page"
+    return src[start:end]
+
+
+def test_the_generative_validate_lane_consumes_the_dictionary() -> None:
+    """The Generative page renders its Validate stage — the blank-SMILES
+    accounting note, the validate pair with its busy label and the
+    descriptor route note, the job relay's result label, the valid/invalid
+    verdict cards with their count templates and descriptions, the verdict
+    empty state, the MOSES generation metrics card with its description,
+    the reference-corpus label with its three options, the compute pair
+    with its busy label, the working-set count note, the novelty
+    not-measured note, the IntDiv truncation note, the property-shifts
+    title with the property-shift table's four headers, the reference
+    lead with its none-supplied note, and the metrics empty state —
+    through the ``generativeValidate`` branch while every machine VALUE
+    (the MOSES validity/uniqueness/novelty/IntDiv1/scaffold-diversity
+    headline labels, the QED/SA-class property rows, the SMILES tokens,
+    the computed percentages and counts, the reference select's
+    machine values, the aria labels, the descriptor.progress telemetry,
+    and the backend's own route paths) stays machine — a re-frozen
+    English literal in the stage region is a red test."""
+    src = _read(GENERATIVE_PAGE)
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.generativeValidate" in src
+    assert "validateStrings" in src, "the lane var left the page top"
+    region = _generative_validate_stage_region(src)
+
+    # the lookup render sites — one pin per key of the branch (29)
+    for pin in (
+        "validateStrings.blankCountNoteTemplate",
+        "validateStrings.validatingBusyLabel",
+        "validateStrings.validateButton",
+        "validateStrings.descriptorRouteNote",
+        "validateStrings.descriptorResultLabel",
+        "validateStrings.validCardTitleTemplate",
+        "validateStrings.validCardDescription",
+        "validateStrings.invalidCardTitleTemplate",
+        "validateStrings.invalidCardDescription",
+        "validateStrings.verdictEmptyState",
+        "validateStrings.metricsCardTitle",
+        "validateStrings.metricsCardDescription",
+        "validateStrings.referenceCorpusLabel",
+        "validateStrings.referenceNoneOption",
+        "validateStrings.referenceInlineOptionTemplate",
+        "validateStrings.referenceDatasetOption",
+        "validateStrings.auditingBusyLabel",
+        "validateStrings.computeMetricsButton",
+        "validateStrings.workingSetCountNote",
+        "validateStrings.noveltyNotMeasuredNote",
+        "validateStrings.pairwiseTruncatedNote",
+        "validateStrings.propertyShiftsTitle",
+        "validateStrings.propertyHeader",
+        "validateStrings.generatedMeanHeader",
+        "validateStrings.referenceMeanHeader",
+        "validateStrings.shiftHeader",
+        "validateStrings.referenceLead",
+        "validateStrings.referenceNoneNote",
+        "validateStrings.metricsEmptyState",
+    ):
+        assert pin in region, f"the lane lookup left the validate stage: {pin}"
+
+    # the machine VALUE stays machine — the MOSES headline labels (the
+    # validity/QED/SA-class vocabulary), the descriptor.progress
+    # telemetry line, and the select's machine values + arias
+    for machine_pin in (
+        'label: "validity"',
+        'label: "uniqueness"',
+        'label: "novelty"',
+        'label: "IntDiv1"',
+        'label: "scaffold diversity"',
+        "descriptor.progress: {descriptorProgress}",
+        'aria-label="metrics reference source"',
+        'aria-label="moses headline metrics"',
+        'aria-label="moses property shifts"',
+        'event.target.value as "none" | "inline" | "dataset"',
+    ):
+        assert machine_pin in region, f"the machine pin left: {machine_pin}"
+
+    # the measured report values stay machine (composed at render time
+    # from the backend's own numbers, never frozen into the dictionary)
+    for report_pin in (
+        "`${(metricsResult.valid_fraction * 100).toFixed(1)}% (${metricsResult.n_valid}/${metricsResult.n_generated})`",
+        "`${(metricsResult.unique_fraction * 100).toFixed(1)}% (${metricsResult.n_unique}/${metricsResult.n_valid})`",
+        "`${(metricsResult.novel_fraction * 100).toFixed(1)}% (${metricsResult.n_novel}/${metricsResult.n_unique})`",
+        "metricsResult.internal_diversity_1.toFixed(3)",
+        "`${metricsResult.scaffold_diversity.toFixed(3)} (${metricsResult.n_scaffolds} scaffolds)`",
+        "`${metricsResult.reference.source} (${metricsResult.reference.n} SMILES)`",
+        '{row.generated_mean === null ? "—" : row.generated_mean.toFixed(3)}',
+        '{row.reference_mean === null ? "—" : row.reference_mean.toFixed(3)}',
+        '{row.shift === null ? "—" : row.shift.toFixed(3)}',
+        '` (${workingSetLabel})`',
+    ):
+        assert report_pin in region, f"the report pin left: {report_pin}"
+
+    # the request vocabulary rides the backend's own shapes (the
+    # descriptor + metrics call sites and the blank-dropping request
+    # list, with the chemistry engine's own cap mirrored client-side)
+    for request_pin in (
+        "chemistryApi.descriptors(",
+        "descriptorRequest.map((entry) => entry.row.smiles),",
+        '{ descriptorSet: "rdkit_all" }',
+        "generativeApi.metrics({",
+        "generated: workingSet.map((row) => row.smiles),",
+        "inlineCorpus.slice(0, 200)",
+        'metricsReference === "dataset" ? selectedDatasetId : null',
+        "const blankCount = workingSet.length - descriptorRequest.length;",
+    ):
+        assert request_pin in src, f"the request pin left: {request_pin}"
+
+    # the template fills ride the runtime fmt helper (the slots are
+    # positional; the values stay machine)
+    for fill_pin in (
+        "fmt(validateStrings.blankCountNoteTemplate, String(blankCount))",
+        "fmt(validateStrings.validCardTitleTemplate, String(validity.valid.length))",
+        "fmt(validateStrings.invalidCardTitleTemplate, String(validity.invalid.length))",
+        "String(inlineCorpus.length),",
+        "String(workingSet.length),",
+    ):
+        assert fill_pin in region, f"the fill pin left: {fill_pin}"
+
+    # the re-frozen-literal refusals — the pre-flight literals that
+    # moved into the dictionary (page-wide for the distinctive
+    # phrases; the JSX entity and rendered forms both refused)
+    for refusal in (
+        '"validating…"',
+        '"Validate generated molecules"',
+        '"auditing…"',
+        '"Compute MOSES metrics"',
+        "the descriptor frame relay",
+        "the molecules the descriptor engine actually parsed",
+        "stated, never hidden",
+        "The verdict arrives with the descriptor frame",
+        "MOSES generation metrics",
+        "How good the generated set is",
+        "none (novelty not measured)",
+        "the inline starting molecules",
+        "the selected dataset column",
+        "molecules in the working set",
+        "not measured (no reference)",
+        "the IntDiv loops ran on the first 2000",
+        "property shifts — generated vs reference means",
+        "none supplied — novelty and the reference means are honestly not measured",
+        "The metrics card rides the working set from Generate",
+        "blank sampled SMILES",
+        "blank-as-invalid",
+        "non-empty-string validator",
+        "novelty vs your reference corpus",
+        "needs a working set from Generate",
+        "the engine's own null",
+        "never a fake 1.0",
+        "Valid — {validity.valid.length}",
+        "Invalid — {validity.invalid.length}",
+        "the reference:",
+    ):
+        assert refusal not in src, f"the literal re-froze: {refusal}"
+
+    # region-scoped where a page comment, the shared chart helper, or
+    # the neighbor stage could legitimately carry the phrase (the
+    # page-top doc comment carries the route note's own verdict prose
+    # and "client-side guess"; the handler comments carry "never
+    # hidden" and "reference corpus"; the GEN-2 in-region comment
+    # carries "reference corpus" and the honest "not measured" prose;
+    # the shared PropertyShiftFigure carries the chart's own
+    # "generated mean"/"reference mean" trace names)
+    for region_refusal in (
+        "client-side guess",
+        "never hidden",
+        "never a client-side",
+        '{["property", "generated mean", "reference mean", "shift"].map((header) => (',
+        "reference corpus\n                <select",
+    ):
+        assert region_refusal not in region, (
+            f"the literal re-froze in the validate stage: {region_refusal}"
+        )
+
+
+def test_the_generative_validate_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``generativeValidate`` branch with the
+    identical flat key inventory (29 keys); the English values are the
+    pre-flight literals verbatim (the frozen anchors, the JSX entities
+    normalized to the rendered characters, the blank note's typographic
+    apostrophes kept as typed); the Persian is a real translation with
+    the machine tokens (the backend's own route paths POST
+    /api/v1/chemistry/descriptors, rdkit_all, chemistry.py, MOSES,
+    IntDiv1, SMILES, none, null, and the {0} slot markers) kept Latin
+    inside the Persian prose."""
+    en_branch = _ts_branch(I18N / "en.ts", "generativeValidate")
+    fa_branch = _ts_branch(I18N / "fa.ts", "generativeValidate")
+
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 29
+
+    # the English frozen anchors (the LIVE en values, exact string
+    # equality — the pre-flight literals verbatim)
+    assert en_branch["validateButton"] == "Validate generated molecules"
+    assert en_branch["validatingBusyLabel"] == "validating…"
+    assert en_branch["auditingBusyLabel"] == "auditing…"
+    assert en_branch["descriptorResultLabel"] == "the descriptor frame relay"
+    assert en_branch["validCardTitleTemplate"] == "Valid — {0}"
+    assert en_branch["invalidCardTitleTemplate"] == "Invalid — {0}"
+    assert en_branch["referenceCorpusLabel"] == "reference corpus"
+    assert en_branch["referenceNoneOption"] == "none (novelty not measured)"
+    assert en_branch["referenceInlineOptionTemplate"] == (
+        "the inline starting molecules ({0})"
+    )
+    assert en_branch["noveltyNotMeasuredNote"] == "not measured (no reference)"
+    assert en_branch["propertyShiftsTitle"] == (
+        "property shifts — generated vs reference means"
+    )
+    assert en_branch["propertyHeader"] == "property"
+    assert en_branch["generatedMeanHeader"] == "generated mean"
+    assert en_branch["referenceMeanHeader"] == "reference mean"
+    assert en_branch["shiftHeader"] == "shift"
+    assert en_branch["referenceLead"] == "the reference:"
+    assert en_branch["descriptorRouteNote"] == (
+        "POST /api/v1/chemistry/descriptors (rdkit_all) over the working "
+        "set — the backend drops every SMILES it cannot parse, so the "
+        "frame's own index is the validity verdict, never a client-side "
+        "guess"
+    )
+    assert en_branch["validCardDescription"] == (
+        "the molecules the descriptor engine actually parsed"
+    )
+    assert en_branch["invalidCardDescription"] == (
+        "dropped by the backend's own parse — stated, never hidden"
+    )
+    assert en_branch["verdictEmptyState"] == (
+        "The verdict arrives with the descriptor frame — run the lane "
+        "above (needs a working set from Generate)."
+    )
+    assert en_branch["metricsCardTitle"] == "MOSES generation metrics"
+    assert en_branch["metricsCardDescription"] == (
+        "How good the generated set is, the MOSES way — validity, "
+        "uniqueness, internal diversity, and property shifts against a "
+        "chosen reference corpus. Novelty needs that reference; without "
+        'one it renders the honest "not measured", never a fake 1.0.'
+    )
+    assert en_branch["workingSetCountNote"] == "{0} molecules in the working set"
+    assert en_branch["pairwiseTruncatedNote"] == (
+        "the IntDiv loops ran on the first 2000 canonical-sorted unique "
+        "molecules (the engine's own deterministic head, flagged honestly)"
+    )
+    assert en_branch["referenceNoneNote"] == (
+        "none supplied — novelty and the reference means are honestly not "
+        "measured (the engine's own null, never a fake 1.0)"
+    )
+    assert en_branch["metricsEmptyState"] == (
+        "The metrics card rides the working set from Generate — validity "
+        "confirmed against the parse verdict, uniqueness, novelty vs your "
+        "reference corpus, the internal diversity and the property-shift "
+        "table."
+    )
+    assert en_branch["blankCountNoteTemplate"] == (
+        "{0} blank sampled SMILES — the descriptor request\u2019s own "
+        "contract (chemistry.py\u2019s non-empty-string validator) drops "
+        "them before the request fires; they count in the invalid lane "
+        "below, the backend\u2019s own blank-as-invalid verdict, never "
+        "hidden."
+    )
+
+    # the Latin machine tokens stay Latin inside the LIVE Persian prose
+    for token in (
+        "POST /api/v1/chemistry/descriptors",
+        "rdkit_all",
+        "SMILES",
+    ):
+        assert token in fa_branch["descriptorRouteNote"], (
+            f"the {token} token left the Persian route note"
+        )
+    for token in ("chemistry.py", "SMILES", "{0}"):
+        assert token in fa_branch["blankCountNoteTemplate"], (
+            f"the {token} token left the Persian blank note"
+        )
+    assert "MOSES" in fa_branch["metricsCardTitle"]
+    assert "MOSES" in fa_branch["computeMetricsButton"]
+    assert "MOSES" in fa_branch["metricsCardDescription"]
+    assert "IntDiv" in fa_branch["pairwiseTruncatedNote"]
+    assert "2000" in fa_branch["pairwiseTruncatedNote"]
+    assert "none" in fa_branch["referenceNoneOption"]
+    assert "null" in fa_branch["referenceNoneNote"]
+    assert "1.0" in fa_branch["referenceNoneNote"]
+    assert "1.0" in fa_branch["metricsCardDescription"]
+    assert "{0}" in fa_branch["validCardTitleTemplate"]
+    assert "{0}" in fa_branch["invalidCardTitleTemplate"]
+    assert "{0}" in fa_branch["workingSetCountNote"]
+    assert "{0}" in fa_branch["referenceInlineOptionTemplate"]
+    assert " — " in fa_branch["validCardTitleTemplate"]
+    assert fa_branch["referenceLead"].endswith(":")
+
+    # the Persian branch is real Persian (every value carries
+    # Arabic-script characters)
+    for key, value in fa_branch.items():
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+
+def test_the_generative_validate_ride_is_pinned() -> None:
+    """The Validate stage lane's vitest twin carries the frozen-anchor,
+    pre-run-disarm, payload-pin, verdict-card, blank-accounting,
+    metrics-cell, property-shift-table, busy-label, error-path,
+    job-relay, runtime-switch, Persian-from-start (the validate lane
+    driven end-to-end under the Persian chrome), and data-guard
+    assertions so the ride cannot silently regress to page-local
+    literals."""
+    twin = _read(
+        FRONTEND
+        / "src"
+        / "features"
+        / "generative"
+        / "__tests__"
+        / "GenerativeValidate.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on
+    # a missing file)
+
+    # the twin pins the lane both ways (the frozen anchors, the
+    # machine payloads, the busy labels, the runtime switch, the
+    # Persian drive, the data guards)
+    for pin in (
+        "en.generativeValidate.validateButton",
+        "en.generativeValidate.descriptorRouteNote",
+        "en.generativeValidate.verdictEmptyState",
+        "en.generativeValidate.metricsEmptyState",
+        "en.generativeValidate.blankCountNoteTemplate",
+        "en.generativeValidate.metricsCardDescription",
+        "en.generativeValidate.referenceNoneOption",
+        "en.generativeValidate.referenceInlineOptionTemplate",
+        "en.generativeValidate.noveltyNotMeasuredNote",
+        "en.generativeValidate.pairwiseTruncatedNote",
+        "en.generativeValidate.propertyShiftsTitle",
+        "en.generativeValidate.referenceNoneNote",
+        "fa.generativeValidate.validateButton",
+        "fa.generativeValidate.validCardTitleTemplate",
+        "fa.generativeValidate.metricsCardTitle",
+        "fa.generativeValidate.propertyHeader",
+        "fa.stageVocabulary",
+        "Object.keys(fa.generativeValidate)",
+        "toHaveLength(29)",
+        "POST /api/v1/chemistry/descriptors",
+        "rdkit_all",
+        "chemistry.py",
+        "در حالِ اعتبارسنجی…",
+        "Request failed:",
+        "descriptors failed: engine offline",
+        "no dataset selected — pick one in the Define Starting Molecules stage",
+        "60.0% (3/5)",
+        "100.0% (3/3)",
+        "0.812",
+        "0.667 (2 scaffolds)",
+        "66.7% (2/3)",
+        '"CCO", "CCN"',
+        '"CCO", "CCN", "CC(=O)O", "c1ccccc1C", "CC(C)Cc1ccc(O)cc1"',
+        "inline (5 SMILES)",
+        "20 sampled SMILES off smiles-prior (sync lane)",
+        "chemistry.descriptors",
+        "job-r552-desc",
+        "COMPLETED",
+        "the MOSES property shifts as generated-versus-reference mean bars",
+        "metrics reference source",
+        'getSettingsStore().update({ language: "fa" })',
+        "renderAtStage",
+        "gotoStage",
+        "armWorkingSet",
+        "chemistryMocks.descriptors",
+        "generativeMocks.metrics",
+        "plotly-stub",
+        "descriptor.progress",
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
+
+"""r555 — the PK/PD Fit/Simulate stage lane guards (the ``pkpdFit``
+branch, the twin, and the ride). Staged by the batch-C wave-3 authoring
+agent for the main session to land; expects the main file's existing
+``_read`` / ``_ts_branch`` / ``SRC`` / ``I18N`` / ``FRONTEND`` helpers
+and the r553 Diagnostics guard's own ``PKPD_PAGE`` constant to be in
+scope — all reused, never redefined."""
+
+
+def _pkpd_fit_stage_region(src: str) -> str:
+    """The Fit/Simulate stage's own render region — from its stage gate
+    to the Diagnostics stage's gate, so refusals for phrases that
+    legitimately live in a neighbor stage's region (the Inspect
+    stage's own busy labels, the Visualization stage's own axis
+    labels, the binding's own flight comment naming the Latin route
+    paths and machine tokens) stay region-scoped."""
+    start = src.index('{stage === "fit"')
+    end = src.index('{stage === "diagnostics"')
+    return src[start:end]
+
+
+def test_the_pkpd_fit_lane_consumes_the_dictionary() -> None:
+    """The PK/PD page renders its Fit/Simulate stage — the run-model
+    card's title with its three model-branch descriptions (the
+    population lane, the PD effect_table, the analytic template), the
+    simulate pair with its busy label, the population mode/grid-point
+    meta templates, the population job relay's label with its progress
+    template and idle note, the five analytic lanes' report templates
+    (IV bolus, bateman, superposition, PBPK, PD) with the population
+    report template and its p5/p95-envelope + subject-profile headers,
+    the seven CurveFigure call-sites' axis labels, the PBPK frame
+    table's headers with the population summary table's, and the PK-2
+    custom compartmental card's chrome (its title and description, the
+    model-source and event-list labels with their arias, the NCA-column
+    label with its aria, the run pair with its busy label, the grid
+    note, the states/outputs/points report leads, and the NCA
+    readout's lead) — through the ``pkpdFit`` branch while every
+    machine VALUE (the parameter names — the c0/ka/ke/dose/V/τ class,
+    e0/emax/ec50/hill, the measured report values; the model names
+    iv-bolus/bateman/superposition/pbpk/pd/population and the iv/oral
+    route tokens; the response's own column names — the PBPK
+    compartments, C_plasma, the ODE states/outputs and the NCA
+    summary's metric keys, the population summary's mean/p5/p95 series
+    names; the request vocabulary and the backend's own route paths
+    POST /api/v1/pkpd/…) stays machine — a re-frozen English literal in
+    the stage region is a red test."""
+    src = _read(PKPD_PAGE)
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.pkpdFit" in src
+    assert "fitStrings" in src, "the lane var left the page top"
+    region = _pkpd_fit_stage_region(src)
+
+    # the lookup render sites — one pin per key of the branch (45)
+    for key in (
+        "title",
+        "descriptionPopulation",
+        "descriptionPd",
+        "descriptionAnalyticTemplate",
+        "simulateButton",
+        "runningLabel",
+        "popMetaTemplate",
+        "gridPointsTemplate",
+        "popRelayLabel",
+        "popProgressTemplate",
+        "popProgressIdleNote",
+        "ivReportTemplate",
+        "batReportTemplate",
+        "supReportTemplate",
+        "pbReportTemplate",
+        "pdReportTemplate",
+        "popReportTemplate",
+        "xTimeLabel",
+        "concLabel",
+        "yCplasmaLabel",
+        "yEffectLabel",
+        "ySubjectOneConcLabel",
+        "yModelUnitsTemplate",
+        "tableHeaderTime",
+        "tableHeaderCPlasma",
+        "popEnvelopeHeader",
+        "tableHeaderP5",
+        "tableHeaderMean",
+        "tableHeaderP95",
+        "subjectProfilesTemplate",
+        "odeTitle",
+        "odeDescription",
+        "odeModelLabel",
+        "odeModelAria",
+        "odeEventsLabel",
+        "odeEventsAria",
+        "odeNcaLabel",
+        "odeNcaAria",
+        "odeRunButton",
+        "odeSimulatingLabel",
+        "odeGridTemplate",
+        "odeStatesLeadTemplate",
+        "odeOutputsSuffixTemplate",
+        "odePointsSuffixTemplate",
+        "ncaLeadTemplate",
+    ):
+        assert f"fitStrings.{key}" in region, (
+            f"the lane lookup left the Fit/Simulate stage region: {key}"
+        )
+
+    # the machine VALUE stays machine: the population envelope's series
+    # names ride the response's own summary keys verbatim, the PBPK
+    # frame's compartment columns and the ODE engine's own sample/
+    # column tokens stay page-local (never localized)
+    for machine_pin in (
+        'name: "mean",',
+        'name: "p5",',
+        'name: "p95",',
+        '{c}</th>',
+        'placeholder="C2"',
+        'row["C_plasma"]',
+        "pbResult.compartments.join(\" \")",
+        "odeResult.states.join(\" · \")",
+        "Object.keys(odeResult.outputs).join(\" · \")",
+        "`${k} ${typeof v === \"number\" ? formatValue(v) : v}`",
+    ):
+        assert machine_pin in region, f"the machine pin left: {machine_pin}"
+
+    # the request vocabulary rides the backend's own request shapes
+    # (the handlers sit above the region, at the component top)
+    for request_pin in (
+        "setIvResult(await pkpdApi.ivBolus({ c0, ke, times: grid }));",
+        "await pkpdApi.bateman({ dosePerVolume: dose, ka, ke, times: grid }),",
+        "await pkpdApi.superposition({",
+        "nDoses: doses,",
+        "await pkpdApi.pbpk({",
+        "route: pbRoute,",
+        "await pkpdApi.pd({",
+        "hill: pdHill,",
+        "await pkpdApi.population({",
+        "omegaDiag: [omega],",
+        "nSubjects: subjects,",
+        "mode: popMode,",
+        "await pkpdApi.ode({",
+        'ncaColumn: odeNcaColumn.trim() === "" ? null : odeNcaColumn.trim(),',
+    ):
+        assert request_pin in src, f"the request pin left: {request_pin}"
+
+    # the re-frozen-literal refusals — the pre-flight literals that
+    # moved into the dictionary (page-wide for the distinctive
+    # phrases, region-scoped where a neighboring stage, a stage-5
+    # handler, or the binding's own flight comment legitimately
+    # carries the same phrase)
+    for refusal in (
+        '"Run the model"',
+        "the seeded simulate_population with IIV on ka",
+        ("the sigmoid Emax effect_table (the response curve is the"
+         " engine's own verdict)."),
+        "the analytical model curve over the configured grid",
+        '"Simulate"',
+        '"the population body relay"',
+        "job.progress envelopes · last:",
+        "the backend's own progress callback drives one",
+        "the backend&apos;s own progress callback drives one",
+        "one-compartment IV bolus",
+        "one-compartment oral (bateman)",
+        "oral superposition · τ",
+        "minimal PBPK (",
+        "sigmoid Emax · e0",
+        "population simulation · ",
+        "subject profiles (",
+        "the p5/p95 envelope (the first/last third of the grid)",
+        '"Custom compartmental model"',
+        "the REAL `ODEModel`",
+        "`solve_ode` engines",
+        "the model source (the engine's own grammar)",
+        "the model source (the engine&apos;s own grammar)",
+        "the dosing event list (one record per line: time amt",
+        '"NCA column (blank = none)"',
+        '"the ODE model source"',
+        '"the ODE dosing event list"',
+        '"the ODE NCA column"',
+        '"Simulate ODE"',
+        "the grid rides the stage-4 time grid",
+        "NCA over {odeResult.nca.column}",
+        '` · outputs ${Object.keys(odeResult.outputs)',
+        '>C_plasma</th>',
+        ">p5</th>",
+        ">mean</th>",
+        ">p95</th>",
+    ):
+        assert refusal not in src, f"the literal re-froze: {refusal}"
+    # the region-scoped refusals — the Inspect stage's own busy labels
+    # carry the quoted "running…"; the Visualization stage's own figure
+    # call-sites carry the same axis-label attributes; the binding's
+    # own flight comment names the Latin route paths and the machine
+    # tokens as Latin-in-Persian rules
+    for refusal in (
+        '"running\u2026"',
+        '"simulating\u2026"',
+        'xLabel="time (h)"',
+        'yLabel="concentration (mg/L)"',
+        'yLabel="C_plasma (mg/L)"',
+        'xLabel="concentration (mg/L)"',
+        'yLabel="effect (model units)"',
+        'yLabel="subject 1 concentration (mg/L)"',
+        "time (h) \u2192 concentration (mg/L)",
+        "time (h) \u2192 C_plasma (mg/L)",
+        "concentration (mg/L) \u2192 effect (model units)",
+        ">time</th>",
+        "POST /api/v1/pkpd/",
+        "RK4",
+        "· outputs",
+    ):
+        assert refusal not in region, (
+            f"the literal re-froze into the Fit/Simulate stage region: {refusal}"
+        )
+
+
+def test_the_pkpd_fit_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``pkpdFit`` branch with the
+    identical flat key inventory (45 keys); the English values are the
+    stage's pre-flight literals verbatim (the JSX `&apos;` entity and
+    the multi-line prose normalized to the rendered characters — the
+    frozen anchors); the Persian is a real translation with the
+    machine tokens (IV bolus, bateman, superposition, PBPK, Emax, c0,
+    ka, ke, e0, emax, ec50, hill, τ, dose/V, C_plasma, job.progress,
+    simulate_population, IIV, CANCELLED, FAILED, effect_table, mean,
+    p5, p95, seed, RK4, NCA, ODE, ODEModel, solve_ode, d/dt(...), ii,
+    addl, amt, rate, cmt, mg/L, 1/h, (h), (model units) and the POST
+    /api/v1/pkpd/* route paths) kept Latin inside the Persian prose."""
+    en_branch = _ts_branch(I18N / "en.ts", "pkpdFit")
+    fa_branch = _ts_branch(I18N / "fa.ts", "pkpdFit")
+
+    # 43 = the letter-only flat parser's count (the branch's two
+    # digit-keyed entries ride outside _ts_branch's key class — the
+    # descriptor-generation precedent)
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 43
+
+    # the English frozen anchors (the LIVE en values, exact string
+    # equality — the pre-flight literals verbatim)
+    assert en_branch["title"] == "Run the model"
+    assert en_branch["simulateButton"] == "Simulate"
+    assert en_branch["runningLabel"] == "running\u2026"
+    assert en_branch["descriptionPopulation"] == (
+        "POST /api/v1/pkpd/population \u2014 the seeded"
+        " simulate_population with IIV on ka; job mode batches 50"
+        " subjects per progress envelope, cancelling is native"
+        " (CANCELLED, never FAILED)."
+    )
+    assert en_branch["descriptionPd"] == (
+        "POST /api/v1/pkpd/pd \u2014 the sigmoid Emax effect_table (the"
+        " response curve is the engine's own verdict)."
+    )
+    assert en_branch["descriptionAnalyticTemplate"] == (
+        "POST /api/v1/pkpd/{0} \u2014 the analytical model curve over"
+        " the configured grid."
+    )
+    assert en_branch["popMetaTemplate"] == "{0} subjects · {1} mode"
+    assert en_branch["gridPointsTemplate"] == "{0} grid points"
+    assert en_branch["popRelayLabel"] == "the population body relay"
+    assert en_branch["popProgressTemplate"] == (
+        "{0} job.progress envelopes · last: {1}% · {2}"
+    )
+    assert en_branch["popProgressIdleNote"] == (
+        "the backend's own progress callback drives one job.progress"
+        " envelope per 50-subject batch"
+    )
+    assert en_branch["ivReportTemplate"] == (
+        "one-compartment IV bolus · c0 {0} mg/L · ke {1} 1/h · {2}"
+        " points · time (h) \u2192 concentration (mg/L) · POST"
+        " /api/v1/pkpd/iv-bolus"
+    )
+    assert en_branch["batReportTemplate"] == (
+        "one-compartment oral (bateman) · dose/V {0} mg/L · ka {1} 1/h"
+        " · ke {2} 1/h · {3} points · time (h) \u2192 concentration"
+        " (mg/L) · POST /api/v1/pkpd/bateman"
+    )
+    assert en_branch["supReportTemplate"] == (
+        "oral superposition · τ {0} h · {1} doses · {2} points · time"
+        " (h) \u2192 concentration (mg/L) · POST /api/v1/pkpd/superposition"
+    )
+    assert en_branch["pbReportTemplate"] == (
+        "minimal PBPK ({0}) · {1} mg · {2} + C_plasma · {3} rows ·"
+        " time (h) \u2192 C_plasma (mg/L) · POST /api/v1/pkpd/pbpk"
+    )
+    assert en_branch["pdReportTemplate"] == (
+        "sigmoid Emax · e0 {0} · emax {1} · ec50 {2} · hill {3} · {4}"
+        " points · concentration (mg/L) \u2192 effect (model units) ·"
+        " POST /api/v1/pkpd/pd"
+    )
+    assert en_branch["popReportTemplate"] == (
+        "population simulation · {0} subjects · {1} grid points ·"
+        " seed {2} · mean/p5/p95 + {3} subject profiles · time (h)"
+        " \u2192 concentration (mg/L)"
+    )
+    assert en_branch["xTimeLabel"] == "time (h)"
+    assert en_branch["concLabel"] == "concentration (mg/L)"
+    assert en_branch["yCplasmaLabel"] == "C_plasma (mg/L)"
+    assert en_branch["yEffectLabel"] == "effect (model units)"
+    assert en_branch["ySubjectOneConcLabel"] == (
+        "subject 1 concentration (mg/L)"
+    )
+    assert en_branch["yModelUnitsTemplate"] == "{0} (model units)"
+    assert en_branch["tableHeaderTime"] == "time"
+    assert en_branch["tableHeaderCPlasma"] == "C_plasma"
+    assert en_branch["popEnvelopeHeader"] == (
+        "the p5/p95 envelope (the first/last third of the grid)"
+    )
+    # (the two digit-bearing table headers ride outside the flat
+    # parser's key class — pinned raw against the en/fa sources, the
+    # descriptor-generation precedent)
+    _en_raw = (I18N / "en.ts").read_text(encoding="utf-8")
+    _fa_raw = (I18N / "fa.ts").read_text(encoding="utf-8")
+    assert 'tableHeaderP5: "p5",' in _en_raw
+    assert 'tableHeaderP95: "p95",' in _en_raw
+    assert "tableHeaderP5" in _fa_raw and "صدکِ p5" in _fa_raw
+    assert "tableHeaderP95" in _fa_raw and "صدکِ p95" in _fa_raw
+    assert en_branch["tableHeaderMean"] == "mean"
+    assert en_branch["subjectProfilesTemplate"] == "subject profiles ({0} shown)"
+    assert en_branch["odeTitle"] == "Custom compartmental model"
+    assert en_branch["odeDescription"] == (
+        "POST /api/v1/pkpd/ode \u2014 the REAL `ODEModel` + `solve_ode`"
+        " engines over the engine's own model grammar (`d/dt(...)`"
+        " lines, parameter assignments, declared outputs) and its event"
+        " table (bolus, infusion, `ii`/`addl` regimens, missed doses as"
+        " zero-`amt` rows); the NCA-on-top rides the column you name."
+    )
+    assert en_branch["odeModelLabel"] == (
+        "the model source (the engine's own grammar)"
+    )
+    assert en_branch["odeModelAria"] == "the ODE model source"
+    assert en_branch["odeEventsLabel"] == (
+        "the dosing event list (one record per line: time amt [rate="
+        " cmt= ii= addl=])"
+    )
+    assert en_branch["odeEventsAria"] == "the ODE dosing event list"
+    assert en_branch["odeNcaLabel"] == "NCA column (blank = none)"
+    assert en_branch["odeNcaAria"] == "the ODE NCA column"
+    assert en_branch["odeRunButton"] == "Simulate ODE"
+    assert en_branch["odeSimulatingLabel"] == "simulating\u2026"
+    assert en_branch["odeGridTemplate"] == (
+        "the grid rides the stage-4 time grid ({0} points) · RK4"
+    )
+    assert en_branch["odeStatesLeadTemplate"] == "states {0}"
+    assert en_branch["odeOutputsSuffixTemplate"] == " · outputs {0}"
+    assert en_branch["odePointsSuffixTemplate"] == (
+        "· {0} points · POST /api/v1/pkpd/ode"
+    )
+    assert en_branch["ncaLeadTemplate"] == "NCA over {0} \u2014 "
+
+    # the Latin machine tokens stay Latin inside the LIVE Persian prose
+    for token in (
+        "POST /api/v1/pkpd/population",
+        "simulate_population",
+        "IIV",
+        "ka",
+        "job",
+        "CANCELLED",
+        "FAILED",
+    ):
+        assert token in fa_branch["descriptionPopulation"], (
+            f"the {token} token left the Persian population description"
+        )
+    for token in ("POST /api/v1/pkpd/pd", "effect_table", "Emax"):
+        assert token in fa_branch["descriptionPd"], (
+            f"the {token} token left the Persian PD description"
+        )
+    assert "POST /api/v1/pkpd/{0}" in fa_branch["descriptionAnalyticTemplate"]
+    assert "job.progress" in fa_branch["popProgressTemplate"]
+    assert "job.progress" in fa_branch["popProgressIdleNote"]
+    for token in ("c0", "ke", "mg/L", "1/h", "POST /api/v1/pkpd/iv-bolus"):
+        assert token in fa_branch["ivReportTemplate"], (
+            f"the {token} token left the Persian IV report"
+        )
+    for token in ("dose/V", "ka", "ke", "bateman", "POST /api/v1/pkpd/bateman"):
+        assert token in fa_branch["batReportTemplate"], (
+            f"the {token} token left the Persian bateman report"
+        )
+    for token in ("τ", "POST /api/v1/pkpd/superposition"):
+        assert token in fa_branch["supReportTemplate"], (
+            f"the {token} token left the Persian superposition report"
+        )
+    for token in ("PBPK", "C_plasma", "mg", "POST /api/v1/pkpd/pbpk"):
+        assert token in fa_branch["pbReportTemplate"], (
+            f"the {token} token left the Persian PBPK report"
+        )
+    for token in ("Emax", "e0", "emax", "ec50", "hill", "mg/L", "POST /api/v1/pkpd/pd"):
+        assert token in fa_branch["pdReportTemplate"], (
+            f"the {token} token left the Persian PD report"
+        )
+    for token in ("mean/p5/p95", "seed"):
+        assert token in fa_branch["popReportTemplate"], (
+            f"the {token} token left the Persian population report"
+        )
+    assert "mg/L" in fa_branch["concLabel"]
+    assert "C_plasma" in fa_branch["yCplasmaLabel"]
+    assert "mg/L" in fa_branch["yCplasmaLabel"]
+    assert "p5/p95" in fa_branch["popEnvelopeHeader"]
+    # (the digit-bearing headers ride the raw-source pins above — the
+    # Persian values صدکِ p5 / صدکِ p95 carry the Latin tokens)
+    assert "mean" in fa_branch["tableHeaderMean"]
+    assert "C_plasma" in fa_branch["tableHeaderCPlasma"]
+    for token in (
+        "POST /api/v1/pkpd/ode",
+        "ODEModel",
+        "solve_ode",
+        "d/dt(...)",
+        "ii",
+        "addl",
+        "amt",
+        "NCA",
+    ):
+        assert token in fa_branch["odeDescription"], (
+            f"the {token} token left the Persian ODE description"
+        )
+    assert "ODE" in fa_branch["odeModelAria"]
+    assert "ODE" in fa_branch["odeEventsAria"]
+    assert "time amt [rate= cmt= ii= addl=]" in fa_branch["odeEventsLabel"]
+    assert "NCA" in fa_branch["odeNcaAria"]
+    # (the en/fa labels are the NCA column line — the ODE context lives
+    # in the neighboring keys, so the honest Latin token pin is NCA)
+    assert "NCA" in fa_branch["odeNcaLabel"]
+    assert "ODE" in fa_branch["odeRunButton"]
+    assert "RK4" in fa_branch["odeGridTemplate"]
+    assert "POST /api/v1/pkpd/ode" in fa_branch["odePointsSuffixTemplate"]
+    assert "NCA" in fa_branch["ncaLeadTemplate"]
+    assert "1" in fa_branch["ySubjectOneConcLabel"]
+
+    # the Persian branch is real Persian (every value carries
+    # Arabic-script characters)
+    for key, value in fa_branch.items():
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+
+def test_the_pkpd_fit_ride_is_pinned() -> None:
+    """The Fit/Simulate stage lane's vitest twin carries the
+    frozen-anchor, idle-chrome, model-branch-description, analytic-run
+    with its request-payload pin and report templates, the axis-label
+    probes, the population job lane (request pin, relay, idle note,
+    progress template), the PBPK frame table, the ODE run with its
+    request pins and NCA readout, the busy-pair, error-path,
+    runtime-switch, Persian-from-start, and data-guard assertions so
+    the ride cannot silently regress to page-local literals."""
+    twin = _read(
+        FRONTEND
+        / "src"
+        / "features"
+        / "pkpd"
+        / "__tests__"
+        / "PkpFit.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on
+    # a missing file)
+
+    # the twin pins the lane both ways (the frozen anchors, the
+    # request payloads, the machine reports, the axis labels, the
+    # population job relay, the runtime switch, the Persian drive, the
+    # data guards)
+    for pin in (
+        "en.pkpdFit.title",
+        "en.pkpdFit.descriptionPopulation",
+        "en.pkpdFit.descriptionAnalyticTemplate",
+        "en.pkpdFit.simulateButton",
+        "en.pkpdFit.runningLabel",
+        "en.pkpdFit.gridPointsTemplate",
+        "en.pkpdFit.popMetaTemplate",
+        "en.pkpdFit.popRelayLabel",
+        "en.pkpdFit.popProgressIdleNote",
+        "en.pkpdFit.popProgressTemplate",
+        "en.pkpdFit.ivReportTemplate",
+        "en.pkpdFit.batReportTemplate",
+        "en.pkpdFit.supReportTemplate",
+        "en.pkpdFit.pbReportTemplate",
+        "en.pkpdFit.pdReportTemplate",
+        "en.pkpdFit.popReportTemplate",
+        "en.pkpdFit.xTimeLabel",
+        "en.pkpdFit.concLabel",
+        "en.pkpdFit.yCplasmaLabel",
+        "en.pkpdFit.yEffectLabel",
+        "en.pkpdFit.ySubjectOneConcLabel",
+        "en.pkpdFit.yModelUnitsTemplate",
+        "en.pkpdFit.tableHeaderTime",
+        "en.pkpdFit.tableHeaderCPlasma",
+        "en.pkpdFit.popEnvelopeHeader",
+        "en.pkpdFit.tableHeaderP5",
+        "en.pkpdFit.tableHeaderMean",
+        "en.pkpdFit.tableHeaderP95",
+        "en.pkpdFit.subjectProfilesTemplate",
+        "en.pkpdFit.odeTitle",
+        "en.pkpdFit.odeDescription",
+        "en.pkpdFit.odeModelAria",
+        "en.pkpdFit.odeEventsAria",
+        "en.pkpdFit.odeNcaLabel",
+        "en.pkpdFit.odeRunButton",
+        "en.pkpdFit.odeSimulatingLabel",
+        "en.pkpdFit.odeGridTemplate",
+        "en.pkpdFit.odeStatesLeadTemplate",
+        "en.pkpdFit.odeOutputsSuffixTemplate",
+        "en.pkpdFit.odePointsSuffixTemplate",
+        "en.pkpdFit.ncaLeadTemplate",
+        "fa.pkpdFit.title",
+        "fa.pkpdFit.simulateButton",
+        "fa.pkpdFit.batReportTemplate",
+        "fa.pkpdFit.odeModelAria",
+        "Object.keys(fa.pkpdFit)",
+        "bateman",
+        "iv-bolus",
+        "superposition",
+        "pbpk",
+        "d/dt(depot) = -KA * depot",
+        "gut lung liver kidney rest",
+        "C_plasma",
+        "mean/p5/p95",
+        "theta: [5, 1.5, 0.25],",
+        "nSubjects: 120,",
+        'mode: "job",',
+        'expect(options.ncaColumn).toBe("C2")',
+        "AUC",
+        "t_half_terminal",
+        "job-r555-pop",
+        "bateman curve failed: engine offline",
+        "\u062f\u0631 \u062d\u0627\u0644\u0650 \u0627\u062c\u0631\u0627\u2026",
+        'getSettingsStore().update({ language: "fa" })',
+        "fa.stageVocabulary.pkpd.fit.label",
+        "5 · Fit/Simulate",
+        "renderAndOpen",
+        "gotoFit",
+        "selectModel",
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
+
+"""r558 — the Bacteriology & AMR Organisms stage lane guards (the
+``amrOrganisms`` branch, the twin, and the ride). Staged by the batch-C
+wave-3 authoring agent for the main session to land; expects the main
+file's existing ``_read`` / ``_ts_branch`` / ``SRC`` / ``I18N`` /
+``FRONTEND`` helpers to be in scope — reused, never redefined — and
+reuses the ``AMR_PAGE`` constant the r556 guards already defined
+(never redefined here)."""
+
+
+def _amr_organisms_stage_region(src: str) -> str:
+    """The Organisms stage's own slice of the Bacteriology page — from
+    the stage function's gate to the Isolates stage's gate (the slice
+    the region-scoped re-frozen-literal refusals police; the taxonomy
+    import/history cards the stage renders are defined outside it — a
+    neighboring lane, not this one's to ride)."""
+    start = src.find("function OrganismsStage()")
+    assert start != -1, "the organisms stage gate left the page"
+    end = src.find("function IsolatesStage()", start)
+    assert end != -1, "the isolates stage gate left the page"
+    return src[start:end]
+
+
+def test_the_amr_organisms_lane_consumes_the_dictionary() -> None:
+    """The Bacteriology page renders its Organisms stage — the catalog
+    card (the title, the description), the search lane (the sr-only
+    search label, the placeholder with its Latin species examples, the
+    search button, the busy loading label, the result-count caption
+    template, the six column headers, and the empty state), the
+    seed-catalog note, and the r426 detail drill-down (the title, the
+    GET /api/v1/amr/organisms/{tax_id} route note, the TaxID label and
+    placeholder, the read pair with its busy label, the numeric-TaxID
+    guard wording, the detail record's eight field labels, and the two
+    provenance tails) — through the ``amrOrganisms`` branch while every
+    machine VALUE (the organism/species vocabulary — the scientific
+    names, the synonyms, the lineage and morphology metadata, the
+    gram/oxygen/group values, the WHO BPPL tier with its context — the
+    tax_id tokens, the provenance block values, the honest dashes, and
+    the backend's own route paths) stays machine — a re-frozen English
+    literal in the region is a red test."""
+    src = _read(AMR_PAGE)
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.amrOrganisms" in src
+    assert "organismsStrings" in src, "the lane var left the region top"
+    region = _amr_organisms_stage_region(src)
+
+    # the lookup render sites — one pin per key of the branch (32)
+    for pin in (
+        "organismsStrings.title",
+        "organismsStrings.description",
+        "organismsStrings.searchLabel",
+        "organismsStrings.searchPlaceholder",
+        "organismsStrings.searchButton",
+        "organismsStrings.loadingLabel",
+        "organismsStrings.catalogCaptionTemplate",
+        "organismsStrings.scientificNameHeader",
+        "organismsStrings.taxIdHeader",
+        "organismsStrings.gramHeader",
+        "organismsStrings.oxygenHeader",
+        "organismsStrings.groupHeader",
+        "organismsStrings.bpplHeader",
+        "organismsStrings.catalogEmpty",
+        "organismsStrings.seedNote",
+        "organismsStrings.detailTitle",
+        "organismsStrings.detailRouteNote",
+        "organismsStrings.detailTaxIdLabel",
+        "organismsStrings.detailTaxIdPlaceholder",
+        "organismsStrings.detailButton",
+        "organismsStrings.detailBusyLabel",
+        "organismsStrings.numericTaxIdFirst",
+        "organismsStrings.detailScientificNameLabel",
+        "organismsStrings.detailTaxIdField",
+        "organismsStrings.detailLineageLabel",
+        "organismsStrings.detailMorphologyLabel",
+        "organismsStrings.detailBpplLabel",
+        "organismsStrings.detailSynonymsLabel",
+        "organismsStrings.detailSourceLabel",
+        "organismsStrings.detailProvenanceLabel",
+        "organismsStrings.detailDemoTail",
+        "organismsStrings.detailLicensedTail",
+    ):
+        assert pin in src, f"the lane lookup left the page: {pin}"
+
+    # the request vocabulary rides the backend's own shapes — the
+    # catalog search (the typed query string), the detail lane (the
+    # numeric TaxID coerced from the trimmed input)
+    for request_pin in (
+        ".organisms(q)",
+        ".organismDetail(taxId)",
+        "Number(detailTaxId.trim())",
+    ):
+        assert request_pin in region, f"the request pin left: {request_pin}"
+
+    # the machine VALUE stays machine — the catalog cells, the honest
+    # dashes, the detail record's compositions (never frozen)
+    for machine_pin in (
+        "String(o.tax_id)",
+        'o.organism_group || "\u2014"',
+        'o.bppl_tier === "not_listed"',
+        'o.synonyms.join(", ")',
+        "{detail.family} / {detail.genus} / {detail.species}",
+        "{detail.gram_stain} \u00b7 {detail.oxygen_requirement}",
+        "{detail.morphology}",
+        'detail.synonyms.join(", ")',
+        "detail.taxonomy_source",
+        "detail.provenance.provider",
+        "detail.provenance.synthetic_demo",
+    ):
+        assert machine_pin in region, f"the machine pin left: {machine_pin}"
+
+    # the re-frozen-literal refusals — the pre-flight literals that
+    # moved into the dictionary (page-wide for the distinctive
+    # phrases, region-scoped where a neighboring stage could
+    # legitimately carry the same phrase — the taxonomy import/history
+    # cards below the stage's body still carry their own part25
+    # chrome, a neighboring lane's to ride, never re-frozen here)
+    for refusal in (
+        "Organism &amp; taxonomy catalog",
+        "Searchable seed catalog (part24",
+        "never an isolate susceptibility result",
+        "e.g. aureus, Enterobacterales, gonorrhoeae",
+        "Loading the organism catalog\u2026",
+        "Organism catalog \u2014 ${rows.length} result(s)",
+        "No organisms matched",
+        "Seed summary catalog",
+        "re-verifies against NCBI",
+        "Not an exhaustive taxonomy",
+        "Read one organism&rsquo;s record",
+        "GET /api/v1/amr/organisms/&#123;tax_id&#125;",
+        "the authoritative single-organism read",
+        "name a numeric NCBI TaxID first",
+        "e.g. 1280 (Staphylococcus aureus)",
+        '"Read the detail lane"',
+        "\u00b7 synthetic demo row",
+        "\u00b7 licensed import",
+    ):
+        assert refusal not in src, f"the literal re-froze: {refusal}"
+    # the region-scoped refusals — phrases a neighboring stage could
+    # legitimately carry (the small header/row labels, the busy label
+    # the sibling cards share, the machine-field label)
+    for refusal in (
+        '"Search"',
+        '"Search organisms"',
+        '"Scientific name"',
+        '"TaxID"',
+        '"Gram"',
+        '"Oxygen"',
+        '"Group"',
+        '"BPPL tier"',
+        '"Reading\u2026"',
+        '"scientific name"',
+        '"tax_id"',
+        '"family / genus / species"',
+        '"gram \u00b7 oxygen \u00b7 morphology"',
+        '"WHO BPPL tier"',
+        '"synonyms"',
+        '"taxonomy source"',
+        '"provenance"',
+        '"The NCBI TaxID to read"',
+    ):
+        assert refusal not in region, f"the literal re-froze in the region: {refusal}"
+
+
+def test_the_amr_organisms_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``amrOrganisms`` branch with the
+    identical flat key inventory (32 letter-keyed entries — no
+    digit-keyed drops); the English values are the pre-flight
+    literals verbatim (the frozen anchors); the Persian is a real
+    translation with the machine tokens (NCBI, TaxID, WHO BPPL,
+    part24 §2.2, NCBI Taxonomy, BacDive, aureus, Enterobacterales,
+    gonorrhoeae, 1280, Staphylococcus aureus, tax_id, and the GET
+    /api/v1/amr/organisms/{tax_id} route) kept Latin inside the
+    Persian prose — every Persian value carries Arabic-script
+    characters (no exemptions in this branch)."""
+    en_branch = _ts_branch(I18N / "en.ts", "amrOrganisms")
+    fa_branch = _ts_branch(I18N / "fa.ts", "amrOrganisms")
+
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 32
+
+    # the English frozen anchors (the LIVE en values, exact string
+    # equality — the pre-flight literals verbatim)
+    assert en_branch["title"] == "Organism & taxonomy catalog"
+    assert en_branch["description"] == (
+        "Searchable seed catalog (part24 \u00a72.2 families) \u2014 every row "
+        "carries NCBI TaxID, lineage, gram/morphology metadata and "
+        "provenance. The WHO BPPL tier is a public-health priority "
+        "label, never an isolate susceptibility result."
+    )
+    assert en_branch["searchPlaceholder"] == (
+        "e.g. aureus, Enterobacterales, gonorrhoeae"
+    )
+    assert en_branch["catalogCaptionTemplate"] == (
+        "Organism catalog \u2014 {0} result(s)"
+    )
+    assert en_branch["catalogEmpty"] == (
+        "No organisms matched \u2014 try a shorter query."
+    )
+    assert en_branch["seedNote"] == (
+        "Seed summary catalog \u2014 every row is provenance-tagged; the "
+        "data-driven import lane below re-verifies against NCBI "
+        "Taxonomy / BacDive extracts. Not an exhaustive taxonomy."
+    )
+    assert en_branch["detailTitle"] == (
+        "Read one organism\u2019s record (the detail lane)"
+    )
+    assert en_branch["detailRouteNote"] == (
+        "GET /api/v1/amr/organisms/{tax_id} \u2014 the authoritative "
+        "single-organism read: the full lineage (family / genus / "
+        "species), the morphology and oxygen metadata, the synonyms, "
+        "the WHO BPPL tier with its context, and the provenance block "
+        "(provider, license, attribution, checksum)."
+    )
+    assert en_branch["detailTaxIdPlaceholder"] == (
+        "e.g. 1280 (Staphylococcus aureus)"
+    )
+    assert en_branch["numericTaxIdFirst"] == (
+        "name a numeric NCBI TaxID first (the rows above carry them)"
+    )
+    assert en_branch["detailDemoTail"] == "\u00b7 synthetic demo row"
+    assert en_branch["detailLicensedTail"] == "\u00b7 licensed import"
+
+    # the Latin machine tokens stay Latin inside the LIVE Persian prose
+    for token in ("NCBI", "TaxID", "WHO BPPL", "part24 \u00a72.2"):
+        assert token in fa_branch["description"], (
+            f"the {token} token left the Persian description"
+        )
+    for token in ("NCBI Taxonomy", "BacDive"):
+        assert token in fa_branch["seedNote"], (
+            f"the {token} token left the Persian seed note"
+        )
+    for token in ("aureus", "Enterobacterales", "gonorrhoeae"):
+        assert token in fa_branch["searchPlaceholder"], (
+            f"the {token} token left the Persian search placeholder"
+        )
+    assert "GET /api/v1/amr/organisms/{tax_id}" in fa_branch["detailRouteNote"]
+    for token in ("1280", "Staphylococcus aureus"):
+        assert token in fa_branch["detailTaxIdPlaceholder"], (
+            f"the {token} token left the Persian TaxID placeholder"
+        )
+    assert "tax_id" in fa_branch["detailTaxIdField"]
+    # (the Persian word order splits the token pair — the machine
+    # tokens stay Latin, each pinned on its own)
+    assert "NCBI" in fa_branch["numericTaxIdFirst"]
+    assert "TaxID" in fa_branch["numericTaxIdFirst"]
+
+    # the Persian branch is real Persian (every value carries
+    # Arabic-script characters — no exemptions in this branch)
+    for key, value in fa_branch.items():
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+
+def test_the_amr_organisms_ride_is_pinned() -> None:
+    """The Organisms stage lane's vitest twin carries the
+    frozen-anchor, idle-state, loading-label, search-drive,
+    empty-state, detail round-trip, busy-label, numeric-guard,
+    error-path, runtime-switch, Persian-from-start, and data-guard
+    assertions so the ride cannot silently regress to page-local
+    literals."""
+    twin = _read(
+        FRONTEND
+        / "src"
+        / "features"
+        / "bacteriology"
+        / "__tests__"
+        / "AmrOrganisms.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on
+    # a missing file)
+
+    # the twin pins the lane both ways (the frozen anchors, the
+    # machine request payloads, the machine catalog rows and detail
+    # records, the runtime switch, the Persian drive, the data guards)
+    for pin in (
+        "en.amrOrganisms.title",
+        "en.amrOrganisms.description",
+        "en.amrOrganisms.searchLabel",
+        "en.amrOrganisms.searchPlaceholder",
+        "en.amrOrganisms.searchButton",
+        "en.amrOrganisms.loadingLabel",
+        "en.amrOrganisms.catalogCaptionTemplate",
+        "en.amrOrganisms.catalogEmpty",
+        "en.amrOrganisms.seedNote",
+        "en.amrOrganisms.detailTitle",
+        "en.amrOrganisms.detailRouteNote",
+        "en.amrOrganisms.detailTaxIdLabel",
+        "en.amrOrganisms.detailTaxIdPlaceholder",
+        "en.amrOrganisms.detailButton",
+        "en.amrOrganisms.detailBusyLabel",
+        "en.amrOrganisms.numericTaxIdFirst",
+        "en.amrOrganisms.detailDemoTail",
+        "en.amrOrganisms.detailLicensedTail",
+        "fa.amrOrganisms.title",
+        "fa.amrOrganisms.searchButton",
+        "fa.amrOrganisms.catalogCaptionTemplate",
+        "fa.amrOrganisms.catalogEmpty",
+        "fa.amrOrganisms.detailRouteNote",
+        "fa.amrOrganisms.detailTaxIdField",
+        "Object.keys(fa.amrOrganisms)",
+        "stageVocabulary",
+        "aureus",
+        "Enterobacterales",
+        "gonorrhoeae",
+        "Escherichia coli",
+        "Staphylococcus aureus",
+        "Neisseria gonorrhoeae",
+        "Staphylococcaceae / Staphylococcus / aureus",
+        "Neisseriaceae / Neisseria / gonorrhoeae",
+        "1280",
+        "562",
+        "485",
+        "facultative_anaerobe",
+        "obligate_aerobe",
+        "pharmaml-seed 1 (internal seed)",
+        "ncbi-taxonomy 2 (public domain)",
+        "tax_id 9999 is not in the catalog",
+        "organismsMock",
+        "detailMock",
+        "در حالِ خواندن…",
+        'getSettingsStore().update({ language: "fa" })',
+        "renderAtStage",
+        "gotoStage",
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
+
+# ---------------------------------------------------------------------------
+# part27 Phase 6 (r560 — the Visualization page-body's Compare stage lane,
+# the thirty-rounds firing continuing): the Filter/compare card, the
+# cross-workflow rollup with its comparison-only gate, the per-workflow
+# pickers and the comparison view (the ``vizCompare`` branch) — the machine
+# VALUE (the registry's own artifact kinds, the producing workflow ids and
+# their owned row values, the ownership token, the request keys (unowned,
+# workflow, limit), the handler-composed refusal and verdict prose, and the
+# backend's own route paths) stays machine page-local.
+#
+# Staged for tests/test_frontend_i18n.py — the module constants _read,
+# _ts_branch, SRC, I18N, FRONTEND already exist there (reused, never
+# redefined), and the page constant VIZ_PAGE is the r559 guards' own —
+# reused here, never redefined.
+
+
+def _viz_compare_stage_region(src: str) -> str:
+    """The stage-gated region of the Compare lane: from the
+    ``stage === "compare"`` gate to the next stage gate
+    (``stage === "export"``) — the slice the region-scoped
+    re-frozen-literal refusals police (phrases the neighboring stages
+    legitimately carry — the select stage's own view-record row labels,
+    the choose stage's own catalog table headers, the stage registry's
+    own ``Compare`` label, the ArtifactRow's own Select button — stay
+    out of scope)."""
+    start = src.find('stage === "compare"')
+    assert start != -1, "the compare stage gate left the page"
+    end = src.find('stage === "export"', start)
+    assert end != -1, "the following stage gate left the page"
+    return src[start:end]
+
+
+def test_the_viz_compare_lane_consumes_the_dictionary() -> None:
+    """The Visualization page renders its folded Compare stage — the
+    Filter/compare card's title and description, the kind-filter chips
+    (the "all" chip with its count, the per-kind chip template, the
+    refresh button), the compare pair's latest/previous header template
+    with the four record-field row labels and the digest-verified
+    download button, the two honest empty states, and the Cross-workflow
+    card (title and description, the empty state, the sr-only caption,
+    the six table headers, the unowned row template over the machine
+    ownership token, the select/deselect pair with the aria template and
+    the two button labels, the comparison-set heading with the two-slot
+    gate note, the per-workflow picker with its busy and no-rows notes,
+    its label and aria template, the empty option and the filename/kind
+    option template, the compare button, the build-a-set empty state,
+    and the comparison view's two-slot heading and record-caption
+    templates with the nine field row labels and the not-stated
+    fallback) — through the ``vizCompare`` branch while every machine
+    VALUE (the registry's own artifact kinds, the producing workflow
+    ids and their owned row values, the ownership token, the request
+    keys, the handler-composed refusal and verdict prose, and the
+    backend's own route paths) stays machine — a re-frozen English
+    literal in the stage is a red test."""
+    src = _read(VIZ_PAGE)
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.vizCompare" in src
+    assert "compareStrings" in src, "the lane var left the page top"
+    region = _viz_compare_stage_region(src)
+
+    # the lookup render sites — one pin per key of the branch (50)
+    for pin in (
+        "compareStrings.filterCompareTitle",
+        "compareStrings.filterCompareDescription",
+        "compareStrings.allKindsChipTemplate",
+        "compareStrings.kindChipTemplate",
+        "compareStrings.refreshButton",
+        "compareStrings.latestLabel",
+        "compareStrings.previousLabel",
+        "compareStrings.pairRoleKindTemplate",
+        "compareStrings.filenameLabel",
+        "compareStrings.sizeLabel",
+        "compareStrings.shaRowLabel",
+        "compareStrings.createdLabel",
+        "compareStrings.downloadVerifiedButton",
+        "compareStrings.needOneMoreEmptyState",
+        "compareStrings.needTwoEmptyState",
+        "compareStrings.crossWorkflowTitle",
+        "compareStrings.crossWorkflowDescription",
+        "compareStrings.noWorkflowArtifactsEmptyState",
+        "compareStrings.rollupCaption",
+        "compareStrings.headerWorkflow",
+        "compareStrings.headerArtifacts",
+        "compareStrings.headerKinds",
+        "compareStrings.headerBytes",
+        "compareStrings.headerNewest",
+        "compareStrings.headerCompare",
+        "compareStrings.unownedRowTemplate",
+        "compareStrings.selectWord",
+        "compareStrings.deselectWord",
+        "compareStrings.selectWorkflowAriaTemplate",
+        "compareStrings.selectButton",
+        "compareStrings.selectedButton",
+        "compareStrings.comparisonSetHeading",
+        "compareStrings.gateNoteTemplate",
+        "compareStrings.loadingWorkflowArtifactsLabel",
+        "compareStrings.noRowsLoadedNote",
+        "compareStrings.workflowOwnsNothingNote",
+        "compareStrings.artifactToCompareLabel",
+        "compareStrings.artifactToCompareAriaTemplate",
+        "compareStrings.pickOneOption",
+        "compareStrings.artifactOptionTemplate",
+        "compareStrings.compareAcrossWorkflowsButton",
+        "compareStrings.buildSetEmptyState",
+        "compareStrings.comparisonHeadingTemplate",
+        "compareStrings.comparisonRecordCaptionTemplate",
+        "compareStrings.sourceIdLabel",
+        "compareStrings.runIdLabel",
+        "compareStrings.kindLabel",
+        "compareStrings.familyLabel",
+        "compareStrings.unitsLabel",
+        "compareStrings.notStatedLabel",
+    ):
+        assert pin in region, f"the lane lookup left the compare stage: {pin}"
+
+    # the machine VALUE stays machine — the ownership token rides the
+    # unowned row template and the two unowned fallbacks verbatim, the
+    # kinds ×n cell stays the machine composition, and the honest dash
+    # stays the machine placeholder
+    for machine_pin in (
+        'fmt(compareStrings.unownedRowTemplate, "unowned")',
+        'artifactWorkflow(row) ?? "unowned"',
+        "`${kind} ×${n}`",
+        '"—"',
+    ):
+        assert machine_pin in region, (
+            f"the machine value left the stage: {machine_pin}"
+        )
+
+    # the request vocabulary rides the backend's own filter lanes (the
+    # mount's unowned pull, the picker's bounded workflow pull, and the
+    # rollup's own workflow-summary lane)
+    for request_pin in (
+        "list({ unowned: true })",
+        "list({ workflow, limit: 20 })",
+        "workflowSummary()",
+    ):
+        assert request_pin in src, f"the request pin left: {request_pin}"
+    # the handler-composed refusal and compatibility verdict stay machine
+    # (the comparison-only gate's own prose, never a dictionary lookup)
+    for handler_pin in (
+        "Comparison refused — the generic Visualization surface compares only ACROSS workflows",
+        "different artifact kinds (",
+        "format-compatible side by side",
+    ):
+        assert handler_pin in src, f"the handler pin left: {handler_pin}"
+
+    # the re-frozen-literal refusals — the distinctive pre-flight
+    # literals that moved into the dictionary (page-wide)
+    for refusal in (
+        "Filter &amp; compare",
+        "Filter & compare",
+        "This pane compares THIS page",
+        "the registry filter narrows the",
+        "all ({registry",
+        "{kind} (",
+        "generate one more artifact to compare (two are needed)",
+        "generate artifacts first — the compare pane needs two",
+        "Cross-workflow comparison",
+        "this rollup compares them across",
+        "no workflow-owned artifacts yet",
+        "The cross-workflow artifact rollup",
+        "unowned (this page)",
+        "The comparison set — one artifact per selected workflow",
+        "the gate: ",
+        "loading this workflow's artifacts",
+        "no rows loaded (deselect and reselect to retry)",
+        "this workflow owns no registered artifacts yet",
+        "the artifact to compare",
+        "— pick one —",
+        "Compare across workflows",
+        "select one or more workflows in the table above",
+        "The comparison — {compareView.length} artifacts across",
+        "comparison record",
+        '"not stated"',
+        "the cross-workflow comparison",
+    ):
+        assert refusal not in src, f"the literal re-froze: {refusal}"
+
+    # the region-scoped refusals — phrases the neighboring stages
+    # legitimately carry (the select stage's own view-record row labels
+    # and the choose stage's catalog header, the stage registry's own
+    # Compare label, the ArtifactRow's own Select button)
+    for refusal in (
+        "Refresh",
+        ">filename</td>",
+        ">size</td>",
+        ">sha256</td>",
+        ">created</td>",
+        ">source id</td>",
+        ">run id</td>",
+        ">kind</td>",
+        ">family</td>",
+        ">units</td>",
+        ">Workflow</th>",
+        ">Artifacts</th>",
+        ">Kinds</th>",
+        ">Bytes</th>",
+        ">Newest</th>",
+        ">Compare</th>",
+        '"latest"',
+        '"previous"',
+        '"deselect"',
+        '"select"',
+        '"Selected"',
+        '"Select"',
+    ):
+        assert refusal not in region, (
+            f"the literal re-froze into the compare stage region: {refusal!r}"
+        )
+
+
+def test_the_viz_compare_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``vizCompare`` branch with the
+    identical flat key inventory (50 keys); the English values are the
+    stage's pre-flight literals verbatim (the JSX entities normalized
+    to the rendered characters — the frozen anchors); the Persian is a
+    real translation with the machine tokens (unowned, sha256, ML,
+    deep-learning, docking, MD, dock, trajectory, digest, and the
+    {0}/{1} slots riding the machine kinds, workflow ids and counts)
+    kept Latin inside the Persian prose."""
+    en_branch = _ts_branch(I18N / "en.ts", "vizCompare")
+    fa_branch = _ts_branch(I18N / "fa.ts", "vizCompare")
+
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 50
+
+    # the English frozen anchors (the LIVE en values, exact string
+    # equality — the pre-flight literals verbatim)
+    assert en_branch["filterCompareTitle"] == "Filter & compare"
+    assert en_branch["crossWorkflowTitle"] == "Cross-workflow comparison"
+    assert en_branch["selectWorkflowAriaTemplate"] == (
+        "{0} the {1} workflow for comparison"
+    )
+    assert en_branch["gateNoteTemplate"] == (
+        "the gate: {0} artifact(s) picked across {1} workflow(s) — the"
+        " comparison requires artifacts from at least TWO distinct"
+        " workflow IDs"
+    )
+    assert en_branch["comparisonHeadingTemplate"] == (
+        "The comparison — {0} artifacts across {1} workflows"
+    )
+    assert en_branch["comparisonRecordCaptionTemplate"] == (
+        "The {0} comparison record"
+    )
+    assert en_branch["unownedRowTemplate"] == "{0} (this page)"
+    assert en_branch["pickOneOption"] == "— pick one —"
+    assert en_branch["downloadVerifiedButton"] == "Download (digest-verified)"
+    assert en_branch["compareAcrossWorkflowsButton"] == (
+        "Compare across workflows"
+    )
+    assert en_branch["loadingWorkflowArtifactsLabel"] == (
+        "loading this workflow's artifacts…"
+    )
+    assert en_branch["needTwoEmptyState"] == (
+        "generate artifacts first — the compare pane needs two"
+    )
+    assert en_branch["notStatedLabel"] == "not stated"
+    assert en_branch["crossWorkflowDescription"] == (
+        "Workflow-owned artifacts live under their producing workflows'"
+        " result cards (the ML, deep-learning, docking and MD pages);"
+        " this rollup compares them across families. Unowned artifacts"
+        " (this page's own outputs) roll up under \"unowned\" and are"
+        " never classified as cross-workflow. The comparison requires"
+        " artifacts from at least TWO distinct workflow IDs — select"
+        " workflows in the table, pick one artifact each, and compare."
+    )
+
+    # the Latin machine tokens stay Latin inside the LIVE Persian prose
+    for token in ("unowned", "sha256"):
+        assert token in fa_branch["filterCompareDescription"], (
+            f"the {token} token left the Persian filter description"
+        )
+    for token in ("unowned", "ML", "deep-learning", "docking", "MD"):
+        assert token in fa_branch["crossWorkflowDescription"], (
+            f"the {token} token left the Persian cross-workflow description"
+        )
+    for token in ("dock", "trajectory"):
+        assert token in fa_branch["noWorkflowArtifactsEmptyState"], (
+            f"the {token} token left the Persian empty state"
+        )
+    assert "digest" in fa_branch["downloadVerifiedButton"]
+    assert "sha256" in fa_branch["shaRowLabel"]
+
+    # the Persian branch is real Persian (every value carries
+    # Arabic-script characters)
+    for key, value in fa_branch.items():
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+
+def test_the_viz_compare_ride_is_pinned() -> None:
+    """The Visualization Compare stage lane's vitest twin carries the
+    frozen-anchor, filter-chip, pair-card-generate-drive,
+    cross-workflow-compare-drive, refusal, busy-label, request-payload,
+    machine-verdict, runtime-switch, Persian-from-start, and data-guard
+    assertions so the ride cannot silently regress to page-local
+    literals."""
+    twin = _read(
+        FRONTEND
+        / "src"
+        / "features"
+        / "visualization"
+        / "__tests__"
+        / "VizCompare.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on
+    # a missing file)
+
+    # the twin pins the lane both ways (the frozen anchors, the machine
+    # values, the busy label, the request pins, the runtime switch, the
+    # Persian drive, the data guards)
+    for pin in (
+        "en.vizCompare.filterCompareTitle",
+        "en.vizCompare.crossWorkflowTitle",
+        "en.vizCompare.selectWorkflowAriaTemplate",
+        "en.vizCompare.gateNoteTemplate",
+        "en.vizCompare.comparisonHeadingTemplate",
+        "en.vizCompare.unownedRowTemplate",
+        "en.vizCompare.downloadVerifiedButton",
+        "en.vizCompare.loadingWorkflowArtifactsLabel",
+        "en.vizCompare.needTwoEmptyState",
+        "en.vizCompare.notStatedLabel",
+        "en.vizCompare.compareAcrossWorkflowsButton",
+        "fa.vizCompare.crossWorkflowTitle",
+        "fa.vizCompare.loadingWorkflowArtifactsLabel",
+        "fa.vizCompare.pairRoleKindTemplate",
+        "Object.keys(fa.vizCompare)",
+        "fmtN",
+        "figure",
+        "table",
+        "art-ml-1",
+        "art-dock-1",
+        "run-ml-1",
+        "job-dock-9",
+        "figure ×1, table ×1",
+        "Comparison refused",
+        "same artifact kind \\(figure\\) — format-compatible",
+        "در حالِ بارگیریِ مصنوع‌هایِ این گردش‌کار…",
+        'getSettingsStore().update({ language: "fa" })',
+        "fa.stageVocabulary.visualization.compare.label",
+        'workflow: "ml"',
+        "limit: 20",
+        "{ unowned: true }",
+        "renderAtStage",
+        "gotoStage",
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
+
+# part27 Phase 6 (r561 — the thirty-rounds firing continuing, the
+# firing's final lane) — the Visualization page-body's Inspect stage
+# lane guards (the ``vizInspect`` branch, the twin, and the ride).
+# Staged for tests/test_frontend_i18n.py — the module constants
+# _read, _ts_branch, SRC, I18N, FRONTEND already exist there (reused,
+# never redefined), and the VIZ_PAGE constant the r559 guards already
+# defined is reused as-is (never redefined here).
+
+
+def _viz_inspect_stage_region(src: str) -> str:
+    """The stage-gated region of the Inspect lane: from the
+    ``stage === "inspect"`` gate to the compare stage's gate — the
+    slice the lane-lookup pins and the region-scoped re-frozen-literal
+    refusals police (phrases a neighboring stage could legitimately
+    carry — the count-word tails a sibling summary line could own —
+    stay out of the page-wide set)."""
+    start = src.find('{stage === "inspect"')
+    assert start != -1, "the inspect stage gate left the page"
+    end = src.find('{stage === "compare"', start)
+    assert end != -1, "the following stage gate left the page"
+    return src[start:end]
+
+
+def test_the_viz_inspect_lane_consumes_the_dictionary() -> None:
+    """The Visualization page renders its Inspect stage — the verdict
+    card's title and description, the stat verdict's two-slot summary
+    template, the VIZ-4 echo's one-slot aria template, the interactive
+    branch's three-slot summary template with the sha256 digest
+    template, the express row-cap note and the exported-figure aria,
+    the table branch's one-slot summary template, the report branch's
+    title/figures summary template with the stages template, and the
+    honest empty state — through the ``vizInspect`` branch while every
+    machine VALUE (the figure/trace vocabulary — the stat kind, the
+    trace_types, the traces/express source; the stats dict's own keys
+    and numbers — the column names from the backend; the sha256
+    fingerprint and byte count; the 5000-row cap number; the report's
+    own title, stages and figure count; the request keys and the
+    backend's own route paths) stays machine — a re-frozen English
+    literal in the inspect stage region is a red test."""
+    src = _read(VIZ_PAGE)
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.vizInspect" in src
+    assert "inspectStrings" in src, "the lane var left the page top"
+    region = _viz_inspect_stage_region(src)
+
+    # the lookup render sites — one pin per key of the branch (12)
+    for pin in (
+        "inspectStrings.resultTitle",
+        "inspectStrings.resultDescription",
+        "inspectStrings.statSummaryTemplate",
+        "inspectStrings.statEchoAriaTemplate",
+        "inspectStrings.interactiveSummaryTemplate",
+        "inspectStrings.interactiveDigestTemplate",
+        "inspectStrings.rowCapNote",
+        "inspectStrings.interactiveExportAria",
+        "inspectStrings.tableSummaryTemplate",
+        "inspectStrings.reportSummaryTemplate",
+        "inspectStrings.reportStagesTemplate",
+        "inspectStrings.emptyState",
+    ):
+        assert pin in region, f"the lane lookup left the inspect stage: {pin}"
+
+    # the machine VALUE stays machine — the figure/trace vocabulary,
+    # the stats dict's own keys and numbers, the fingerprint and the
+    # counts ride the backend's own shapes verbatim, composed into the
+    # templates' slots (never frozen back into the prose)
+    for machine_pin in (
+        "fmtN(inspectStrings.statSummaryTemplate, [",
+        "statResult.kind,",
+        "String(statResult.n_points),",
+        "statsEntries(statResult.stats)",
+        "formatValue(value)",
+        "statEchoTraces(statResult)",
+        'layout={{ hovermode: "closest" }}',
+        "ariaLabel={fmt(",
+        "String(interactiveResult.n_traces),",
+        'interactiveResult.trace_types.join(", "),',
+        "interactiveResult.source,",
+        "interactiveResult.html_sha256.slice(0, 16),",
+        "String(interactiveResult.html_bytes),",
+        "interactiveResult.row_cap_applied",
+        "interactiveTraces(interactiveResult)",
+        "interactivePlotLayout(",
+        "interactiveResult.figure.layout,",
+        "String(tableResult.rows),",
+        "reportBody.title,",
+        "String(reportBody.figures),",
+        'reportBody.stages.join(" · "),',
+        "onDownload={handleDownload}",
+        "statResult === null && interactiveResult === null &&",
+    ):
+        assert machine_pin in region, f"the machine pin left: {machine_pin}"
+
+    # the digest-verified download lane the stage's result rows ride
+    # (the §15 token-header raw lane) stays the typed client's own
+    # shape — the request pin
+    for request_pin in (
+        "const download = await artifactsApi.download(artifact.artifact_id);",
+        "verifiedDownload(artifact)",
+    ):
+        assert request_pin in src, f"the request pin left: {request_pin}"
+
+    # the re-frozen-literal refusals — the distinctive pre-flight
+    # literals that moved into the dictionary (page-wide)
+    for refusal in (
+        "The result",
+        "Every number below",
+        "statplots stats dict (type-aware, bounded)",
+        "Nothing is client-side imputed",
+        "own stages and figure count",
+        "{statResult.kind} stats — {statResult.n_points} points",
+        "figure's own arrays, inline",
+        "interactive figure — {interactiveResult.n_traces} trace(s)",
+        "{interactiveResult.source} lane",
+        "byte-identical across identical requests",
+        "the engine's determinism pin",
+        "the express lane capped the frame at 5000 rows",
+        "the exported interactive figure's own traces, inline",
+        "table — {tableResult.rows} rows",
+        "report “{reportBody.title}” · {reportBody.figures} figures",
+        'stages: {reportBody.stages.join(" · ")}',
+        "generate a figure first (stage four)",
+    ):
+        assert refusal not in src, f"the literal re-froze: {refusal}"
+
+    # the region-scoped refusals — count-word tails and summary
+    # fragments a neighboring stage's own prose could legitimately
+    # carry (the export stage's last-table-export line, the compare
+    # stage's registry cells, the inter-gate fold comment's own
+    # "lane" wording), refused only inside THIS stage's region
+    for refusal in (
+        " stats — ",
+        " points",
+        " rows",
+        " figures",
+        "stages: ",
+        "trace(s)",
+        " · the express lane capped",
+    ):
+        assert refusal not in region, (
+            f"the literal re-froze into the inspect stage region: {refusal!r}"
+        )
+
+
+def test_the_viz_inspect_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``vizInspect`` branch with the
+    identical flat key inventory (12 keys); the English values are the
+    stage's pre-flight literals verbatim (the JSX `&apos;` entities
+    and the multi-line prose normalized to the rendered characters —
+    the frozen anchors); the Persian is a real translation with the
+    machine tokens (statplots, sha256, B, express, 5000, trace(s),
+    trace) kept Latin inside the Persian prose — every Persian value
+    carries Arabic-script characters."""
+    en_branch = _ts_branch(I18N / "en.ts", "vizInspect")
+    fa_branch = _ts_branch(I18N / "fa.ts", "vizInspect")
+
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 12
+
+    # the English frozen anchors (the LIVE en values, exact string
+    # equality — the pre-flight literals verbatim)
+    assert en_branch["resultTitle"] == "The result"
+    assert en_branch["resultDescription"] == (
+        "Every number below is the backend's own verdict — the statplots"
+        " stats dict (type-aware, bounded), the report's own stages and"
+        " figure count. Nothing is client-side imputed."
+    )
+    assert en_branch["statSummaryTemplate"] == "{0} stats — {1} points"
+    assert en_branch["statEchoAriaTemplate"] == (
+        "the {0} figure's own arrays, inline"
+    )
+    assert en_branch["interactiveSummaryTemplate"] == (
+        "interactive figure — {0} trace(s) · {1} · {2} lane"
+    )
+    assert en_branch["interactiveDigestTemplate"] == (
+        "sha256 {0}… · {1} B — byte-identical across identical requests"
+        " (the engine's determinism pin)"
+    )
+    assert en_branch["rowCapNote"] == (
+        " · the express lane capped the frame at 5000 rows"
+    )
+    assert en_branch["interactiveExportAria"] == (
+        "the exported interactive figure's own traces, inline"
+    )
+    assert en_branch["tableSummaryTemplate"] == "table — {0} rows"
+    assert en_branch["reportSummaryTemplate"] == (
+        "report “{0}” · {1} figures"
+    )
+    assert en_branch["reportStagesTemplate"] == "stages: {0}"
+    assert en_branch["emptyState"] == "generate a figure first (stage four)"
+
+    # the Latin machine tokens stay Latin inside the LIVE Persian prose
+    assert "statplots" in fa_branch["resultDescription"]
+    assert "sha256" in fa_branch["interactiveDigestTemplate"]
+    assert "B" in fa_branch["interactiveDigestTemplate"]
+    assert "express" in fa_branch["rowCapNote"]
+    assert "5000" in fa_branch["rowCapNote"]
+    assert "trace(s)" in fa_branch["interactiveSummaryTemplate"]
+    assert "trace" in fa_branch["interactiveExportAria"]
+
+    # the Persian branch is real Persian (every value carries
+    # Arabic-script characters)
+    for key, value in fa_branch.items():
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+
+def test_the_viz_inspect_ride_is_pinned() -> None:
+    """The Visualization Inspect stage lane's vitest twin carries the
+    frozen-anchor, stat-drive, interactive-drive, table/report-drive,
+    download-click, request-payload, machine-values, runtime-switch,
+    Persian-from-start, and data-guard assertions so the ride cannot
+    silently regress to page-local literals."""
+    twin = _read(
+        FRONTEND
+        / "src"
+        / "features"
+        / "visualization"
+        / "__tests__"
+        / "VizInspect.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on
+    # a missing file)
+
+    # the twin pins the lane both ways (the frozen anchors, the
+    # composed templates, the machine vocabularies, the request pins,
+    # the runtime switch, the Persian drive, the data guards)
+    for pin in (
+        "en.vizInspect.resultTitle",
+        "en.vizInspect.resultDescription",
+        "en.vizInspect.statSummaryTemplate",
+        "en.vizInspect.statEchoAriaTemplate",
+        "en.vizInspect.interactiveSummaryTemplate",
+        "en.vizInspect.interactiveDigestTemplate",
+        "en.vizInspect.rowCapNote",
+        "en.vizInspect.interactiveExportAria",
+        "en.vizInspect.tableSummaryTemplate",
+        "en.vizInspect.reportSummaryTemplate",
+        "en.vizInspect.reportStagesTemplate",
+        "en.vizInspect.emptyState",
+        "fa.vizInspect.resultTitle",
+        "fa.vizInspect.resultDescription",
+        "fa.vizInspect.statSummaryTemplate",
+        "fa.vizInspect.emptyState",
+        "Object.keys(fa.vizInspect)",
+        "fmtN",
+        "fmt(",
+        "histogram",
+        "bar, scatter",
+        "780eaf507ffadc3b",
+        "4244 B",
+        "5000 rows",
+        "12.5000",
+        "mean",
+        "interactive-figure.html",
+        "visualization-table.csv",
+        "report.html",
+        "digest verified: aaaaaaaaaaaaaaaa…",
+        'getSettingsStore().update({ language: "fa" })',
+        "fa.stageVocabulary.visualization.inspect.label",
         "renderAtStage",
         "gotoStage",
     ):

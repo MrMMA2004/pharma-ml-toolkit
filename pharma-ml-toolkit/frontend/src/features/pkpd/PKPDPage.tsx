@@ -56,6 +56,7 @@ import {
   type SteadyStateResponse,
   type SuperpositionResponse,
 } from "@/services/pkpd/client";
+import { fmt, fmtN, useTranslation } from "@/services/i18n";
 
 /**
  * The PK/PD workspace — part11 §11.6's complete sequential workflow:
@@ -807,6 +808,93 @@ export function PKPDPage({
 }: PKPDPageProps) {
   // part26 R02 — the shell's active stage (Overview is the default)
   const [stage, setStage] = useState<PkpdStageId>("overview");
+
+  // part27 Phase 6 (r553 — the thirty-rounds firing continuing) — the
+  // PK/PD page-body's Diagnostics stage lane rides the live locale
+  // through the ``pkpdDiagnostics`` branch: the model-diagnostics
+  // card's verdict templates (the terminal-phase regression pair, the
+  // SPAN_LOW span verdict pair, the steady-state interval, the
+  // population envelope + seed), the DDI risk-assessment card's chrome
+  // (the mode label, the sample pair, the eight scalar labels with
+  // their hints, the observed/predicted paste lanes, the assess pair
+  // with its busy label, the verdict leads with their Guest-window
+  // conditionals, and the network table's headers), and the NLME
+  // estimation card's chrome (the source/mode selects, the three demo
+  // knobs with their explanations, the records paste lane, the run
+  // pair, the fit verdict's templates + theta-table headers, the
+  // poppk diagnostics sub-card and its computed line) — while every
+  // machine VALUE stays machine (the model names, the AIC/BIC-class
+  // metric keys, the backend's own route paths and plot vocabulary,
+  // the classification strings, the mode/source option tokens, the
+  // network's own perpetrator rows) — so only the chrome localizes.
+  const { t } = useTranslation();
+  const diagnosticsStrings = t.pkpdDiagnostics;
+
+  // part27 Phase 6 (r554 — the thirty-rounds firing continuing) — the
+  // PK/PD page-body's Configure Parameters stage lane rides the live
+  // locale through the ``pkpdConfigure`` branch: the model-parameter
+  // card's six model titles with its value-bounds description, the
+  // shared grid trio with its unusable note and grid-points template,
+  // the per-model scalar labels whose prose is English (c0, dose per
+  // volume, tau, route, the PBPK physiology set, the PD concentration
+  // grid with e0 and the Hill coefficient's label/explanation, the
+  // population omega hint with its mode label and job-default note),
+  // and the parameter-sensitivity card's chrome (its title and
+  // description, the model/pk_parameter labels with their aria, the
+  // optional-F pair, the run pair with its busy label, the supported-
+  // parameters template, the verdict meta line, the tornado's axis
+  // templates and aria, the ranking table's headers, the cumulative-
+  // 0.9 template, and the registry's show/hide pair with its table
+  // headers) — while every VALUE stays machine (the parameter names
+  // — the CL/V/ka-class keys, the theta[0..2] keys, omega_diag,
+  // n_subjects/seed/n_profiles, sigma_add/prop, n_doses, dose_mg, bw,
+  // CLint, emax/ec50, the pk_parameter/dose labels, the model names
+  // iv-bolus/bateman and the iv/oral route tokens, the job/sync mode
+  // tokens, the request vocabulary, and the backend's own route
+  // paths) — so only the chrome localizes; the Persian is a real
+  // translation under the flight-1 rules (IV bolus, Bateman,
+  // Superposition, PBPK, Emax, c0, tau, ka, f, fu, bp, Kp, e0, Hill,
+  // theta, CL, V, iv, oral, job, sync, AUC_inf, OSP-Suite, sa.csv,
+  // cumulative-0.9, ±10%, d ln(PK)/d ln(p), COMPLETED, REST, 422 and
+  // POST /api/v1/pkpd/sensitivity stay Latin inside the Persian
+  // prose).
+  const configureStrings = t.pkpdConfigure;
+
+  // part27 Phase 6 (r555 — the thirty-rounds firing continuing) — the
+  // PK/PD page-body's Fit/Simulate stage lane rides the live locale
+  // through the ``pkpdFit`` branch: the run-model card's title with
+  // its three model-branch descriptions (the population lane, the PD
+  // effect_table, the analytic template), the simulate pair with its
+  // busy label, the population mode/grid-point meta templates, the
+  // population job relay's label with its progress template and idle
+  // note, the five analytic lanes' report templates (IV bolus,
+  // bateman, superposition, PBPK, PD) with the population report
+  // template and its p5/p95-envelope + subject-profile headers, the
+  // seven CurveFigure call-sites' axis labels (time, concentration,
+  // C_plasma, effect, the subject-1 profile, the ODE column
+  // template), the PBPK frame table's headers with the population
+  // summary table's, and the PK-2 custom compartmental card's chrome
+  // (its title and description, the model-source and event-list
+  // labels with their arias, the NCA-column label with its aria, the
+  // run pair with its busy label, the grid note, the states/outputs/
+  // points report leads, and the NCA readout's lead) — while every
+  // VALUE stays machine (the parameter names — the c0/ka/ke/dose/V/τ
+  // class, e0/emax/ec50/hill, the measured report values; the model
+  // names iv-bolus/bateman/superposition/pbpk/pd/population and the
+  // iv/oral route tokens; the response's own column names — the
+  // PBPK compartments, C_plasma, the ODE states/outputs and the NCA
+  // summary's metric keys, the population summary's mean/p5/p95
+  // series names; the request vocabulary and the backend's own
+  // route paths POST /api/v1/pkpd/…) — so only the chrome
+  // localizes; the Persian is a real translation under the flight-1
+  // rules (IV bolus, bateman, superposition, PBPK, Emax, c0, ka, ke,
+  // e0, emax, ec50, hill, τ, dose/V, C_plasma, job.progress, RK4,
+  // NCA, ODE, ODEModel, solve_ode, d/dt(...), ii, addl, amt, rate,
+  // cmt, simulate_population, IIV, CANCELLED, FAILED, effect_table,
+  // mean, p5, p95, seed, mg/L, 1/h, (h) and the POST
+  // /api/v1/pkpd/* route paths stay Latin inside the Persian
+  // prose).
+  const fitStrings = t.pkpdFit;
 
   // part27 Phase 5 (r443) — the global subsection search's exact-section
   // routing: consume the pending request once (the nonce lets repeated
@@ -2507,41 +2595,39 @@ export function PKPDPage({
           <CardHeader>
             <CardTitle className="text-base">
               {modelKey === "iv-bolus"
-                ? "IV bolus parameters"
+                ? configureStrings.titleIvBolus
                 : modelKey === "bateman"
-                  ? "Bateman parameters"
+                  ? configureStrings.titleBateman
                   : modelKey === "superposition"
-                    ? "Superposition parameters"
+                    ? configureStrings.titleSuperposition
                     : modelKey === "pbpk"
-                      ? "Minimal PBPK parameters"
+                      ? configureStrings.titlePbpk
                       : modelKey === "pd"
-                        ? "Sigmoid Emax parameters"
-                        : "Population simulation parameters"}
+                        ? configureStrings.titlePd
+                        : configureStrings.titlePopulation}
             </CardTitle>
             <CardDescription>
-              The value bounds are the backend&apos;s own honest 422s — a
-              scientific verdict, surfaced verbatim, never a client-side
-              guess.
+              {configureStrings.description}
             </CardDescription>
           </CardHeader>
           <CardContent>
             <div className="grid gap-3 sm:grid-cols-3">
-              <ParamInput label="grid start (h)" value={gridStart} onChange={setGridStart} />
-              <ParamInput label="grid stop (h)" value={gridStop} onChange={setGridStop} />
-              <ParamInput label="grid step (h)" value={gridStep} onChange={setGridStep} />
+              <ParamInput label={configureStrings.gridStartLabel} value={gridStart} onChange={setGridStart} />
+              <ParamInput label={configureStrings.gridStopLabel} value={gridStop} onChange={setGridStop} />
+              <ParamInput label={configureStrings.gridStepLabel} value={gridStep} onChange={setGridStep} />
             </div>
             {grid === null ? (
               <p className="mt-2 text-xs text-[var(--color-destructive)]">
-                the time grid is not usable — start &lt; stop and step &gt; 0
+                {configureStrings.gridUnusableNote}
               </p>
             ) : (
               <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                {grid.length} grid points (the shared simulation grid)
+                {fmt(configureStrings.gridPointsTemplate, String(grid.length))}
               </p>
             )}
             {modelKey === "iv-bolus" ? (
               <div className="mt-3 grid gap-3 sm:grid-cols-3">
-                <ParamInput label="c0 (initial conc)" value={ivC0} onChange={setIvC0} min={0} />
+                <ParamInput label={configureStrings.initialConcLabel} value={ivC0} onChange={setIvC0} min={0} />
                 <ParamInput label="ke (1/h)" value={ivKe} onChange={setIvKe} min={0.001} max={10} />
               </div>
             ) : null}
@@ -2550,7 +2636,7 @@ export function PKPDPage({
                 {modelKey === "population" ? (
                   <ParamInput label="theta[0] dose_per_volume" value={popThetaDose} onChange={setPopThetaDose} min={0} />
                 ) : (
-                  <ParamInput label="dose per volume" value={batDose} onChange={setBatDose} min={0} />
+                  <ParamInput label={configureStrings.dosePerVolumeLabel} value={batDose} onChange={setBatDose} min={0} />
                 )}
                 {modelKey === "population" ? (
                   <ParamInput label="theta[1] ka (1/h)" value={popThetaKa} onChange={setPopThetaKa} min={0.001} max={100} />
@@ -2566,7 +2652,7 @@ export function PKPDPage({
             ) : null}
             {modelKey === "superposition" ? (
               <div className="mt-3 grid gap-3 sm:grid-cols-3">
-                <ParamInput label="tau (dosing interval)" value={supTau} onChange={setSupTau} min={0.01} />
+                <ParamInput label={configureStrings.tauLabel} value={supTau} onChange={setSupTau} min={0.01} />
                 <ParamInput label="n_doses" value={supDoses} onChange={setSupDoses} min={1} max={1000} step="1" />
               </div>
             ) : null}
@@ -2574,7 +2660,7 @@ export function PKPDPage({
               <div className="mt-3 grid gap-3 sm:grid-cols-3">
                 <ParamInput label="dose_mg" value={pbDose} onChange={setPbDose} min={0.01} />
                 <label className="flex flex-col gap-1">
-                  route
+                  {configureStrings.routeLabel}
                   <select
                     value={pbRoute}
                     onChange={(event) =>
@@ -2586,22 +2672,22 @@ export function PKPDPage({
                     <option value="oral">oral</option>
                   </select>
                 </label>
-                <ParamInput label="ka (oral, 1/h)" value={pbKa} onChange={setPbKa} min={0.001} />
-                <ParamInput label="f (bioavailability)" value={pbF} onChange={setPbF} min={0.01} max={1} />
+                <ParamInput label={configureStrings.kaOralLabel} value={pbKa} onChange={setPbKa} min={0.001} />
+                <ParamInput label={configureStrings.fBioavailabilityLabel} value={pbF} onChange={setPbF} min={0.01} max={1} />
                 <ParamInput label="bw (kg)" value={pbBw} onChange={setPbBw} min={0.1} />
                 <ParamInput label="CLint (L/h)" value={pbClink} onChange={setPbClink} min={0.01} />
-                <ParamInput label="fu (unbound fraction)" value={pbFu} onChange={setPbFu} min={0.01} max={1} />
-                <ParamInput label="bp (blood:plasma)" value={pbBp} onChange={setPbBp} min={0.01} />
-                <ParamInput label="Kp lung" value={pbKpLung} onChange={setPbKpLung} min={0.01} />
-                <ParamInput label="Kp liver" value={pbKpLiver} onChange={setPbKpLiver} min={0.01} />
-                <ParamInput label="Kp kidney" value={pbKpKidney} onChange={setPbKpKidney} min={0.01} />
-                <ParamInput label="Kp rest" value={pbKpRest} onChange={setPbKpRest} min={0.01} />
+                <ParamInput label={configureStrings.fuLabel} value={pbFu} onChange={setPbFu} min={0.01} max={1} />
+                <ParamInput label={configureStrings.bpLabel} value={pbBp} onChange={setPbBp} min={0.01} />
+                <ParamInput label={configureStrings.kpLungLabel} value={pbKpLung} onChange={setPbKpLung} min={0.01} />
+                <ParamInput label={configureStrings.kpLiverLabel} value={pbKpLiver} onChange={setPbKpLiver} min={0.01} />
+                <ParamInput label={configureStrings.kpKidneyLabel} value={pbKpKidney} onChange={setPbKpKidney} min={0.01} />
+                <ParamInput label={configureStrings.kpRestLabel} value={pbKpRest} onChange={setPbKpRest} min={0.01} />
               </div>
             ) : null}
             {modelKey === "pd" ? (
               <div className="mt-3">
                 <label className="flex flex-col gap-1">
-                  concentration grid (whitespace separated)
+                  {configureStrings.pdGridLabel}
                   <input
                     value={pdGrid}
                     onChange={(event) => setPdGrid(event.target.value)}
@@ -2609,14 +2695,14 @@ export function PKPDPage({
                   />
                 </label>
                 <div className="mt-3 grid gap-3 sm:grid-cols-4">
-                  <ParamInput label="e0 (baseline)" value={pdE0} onChange={setPdE0} />
+                  <ParamInput label={configureStrings.baselineLabel} value={pdE0} onChange={setPdE0} />
                   <ParamInput label="emax" value={pdEmax} onChange={setPdEmax} />
                   <ParamInput label="ec50" value={pdEc50} onChange={setPdEc50} min={0.01} />
                   {/* part23 Stage D §6.3 — the sigmoidicity exponent:
                       the route's own bounds (open lower, closed 20). */}
                   <SuggestedValueInput
-                    label="Hill coefficient"
-                    explanation="The sigmoidicity exponent of the Emax curve — 1 is the plain hyperbola, higher values steepen the switch (the route accepts up to 20)."
+                    label={configureStrings.hillLabel}
+                    explanation={configureStrings.hillExplanation}
                     value={pdHill}
                     onChange={(value) => {
                       if (value !== null) {
@@ -2634,7 +2720,7 @@ export function PKPDPage({
             {modelKey === "population" ? (
               <div className="mt-3">
                 <div className="grid gap-3 sm:grid-cols-4">
-                  <ParamInput label="omega_diag[0] (IIV var)" value={popOmega} onChange={setPopOmega} hint=">= 0 — the route's own 422 otherwise" />
+                  <ParamInput label="omega_diag[0] (IIV var)" value={popOmega} onChange={setPopOmega} hint={configureStrings.omegaHint} />
                   <ParamInput label="n_subjects" value={popSubjects} onChange={setPopSubjects} min={10} max={20000} step="1" />
                   <ParamInput label="seed" value={popSeed} onChange={setPopSeed} min={0} step="1" />
                   <ParamInput label="n_profiles" value={popProfiles} onChange={setPopProfiles} min={0} max={10} step="1" />
@@ -2642,7 +2728,7 @@ export function PKPDPage({
                   <ParamInput label="sigma_prop" value={popSigmaProp} onChange={setPopSigmaProp} min={0} />
                 </div>
                 <div className="mt-3 flex items-center gap-2">
-                  <span className="text-xs text-[var(--color-muted-foreground)]">mode:</span>
+                  <span className="text-xs text-[var(--color-muted-foreground)]">{configureStrings.modeLabel}</span>
                   {(["job", "sync"] as const).map((mode) => (
                     <label key={mode} className="flex cursor-pointer items-center gap-1 text-xs">
                       <input
@@ -2655,8 +2741,7 @@ export function PKPDPage({
                     </label>
                   ))}
                   <span className="text-xs text-[var(--color-muted-foreground)]">
-                    job is the default — the COMPLETED job&apos;s REST result
-                    is authoritative
+                    {configureStrings.popModeNote}
                   </span>
                 </div>
               </div>
@@ -2671,24 +2756,18 @@ export function PKPDPage({
             elasticities. */}
         <Card className="mt-4">
           <CardHeader>
-            <CardTitle className="text-base">Parameter sensitivity</CardTitle>
+            <CardTitle className="text-base">{configureStrings.sensTitle}</CardTitle>
             <CardDescription>
-              POST /api/v1/pkpd/sensitivity — the REAL OSP-Suite
-              sensitivity workflow: every parameter varies symmetrically
-              at ±10% (2 steps, the OSP defaults) and the engine answers
-              the elasticity d ln(PK)/d ln(p) per parameter in its own
-              sa.csv schema, the cumulative-0.9 tornado ranking, and
-              the 31-entry standard-PK-parameter registry. The value
-              bounds stay the backend&apos;s own honest 422s.
+              {configureStrings.sensDescription}
             </CardDescription>
           </CardHeader>
           <CardContent>
             <div className="grid gap-3 sm:grid-cols-3">
               <label className="flex flex-col gap-1">
-                model
+                {configureStrings.sensModelLabel}
                 <select
                   value={sensModel}
-                  aria-label="the sensitivity model"
+                  aria-label={configureStrings.sensModelAria}
                   onChange={(event) => {
                     const next =
                       event.target.value === "bateman" ? "bateman" : "iv-bolus";
@@ -2709,7 +2788,7 @@ export function PKPDPage({
                 pk_parameter
                 <select
                   value={sensPkParameter}
-                  aria-label="the sensitivity PK parameter"
+                  aria-label={configureStrings.sensPkParameterAria}
                   onChange={(event) => {
                     setSensPkParameter(event.target.value);
                     setSensResult(null);
@@ -2731,23 +2810,25 @@ export function PKPDPage({
                 <>
                   <ParamInput label="ka (1/h, bateman)" value={sensKa} onChange={setSensKa} min={0.001} />
                   <ParamInput
-                    label="F (optional)"
+                    label={configureStrings.fOptionalLabel}
                     value={sensF}
                     onChange={setSensF}
                     min={0.01}
                     max={1}
-                    hint="blank = the route's own 1.0 default"
+                    hint={configureStrings.fHint}
                   />
                 </>
               ) : null}
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <Button onClick={() => void handleSensitivity()} disabled={sensBusy}>
-                {sensBusy ? "running…" : "Run sensitivity"}
+                {sensBusy ? configureStrings.sensRunningLabel : configureStrings.sensRunButton}
               </Button>
               <span className="text-xs text-[var(--color-muted-foreground)]">
-                {SENSITIVITY_METRICS[sensModel].length} supported PK parameters
-                for {sensModel} · the registry rides the answer
+                {fmtN(configureStrings.sensSupportedTemplate, [
+                  String(SENSITIVITY_METRICS[sensModel].length),
+                  sensModel,
+                ])}
               </span>
             </div>
             {sensError !== null ? (
@@ -2756,15 +2837,21 @@ export function PKPDPage({
             {sensResult !== null ? (
               <div className="mt-3">
                 <p className="text-xs text-[var(--color-muted-foreground)]">
-                  {sensResult.model} · {sensResult.rows.length} parameters ·
-                  output {sensResult.output_path} · POST /api/v1/pkpd/sensitivity
+                  {fmtN(configureStrings.sensMetaTemplate, [
+                    sensResult.model,
+                    String(sensResult.rows.length),
+                    sensResult.output_path,
+                  ])}
                 </p>
                 <PlotlyFigure
                   data={sensTornadoTraces}
                   layout={{
                     xaxis: {
                       title: {
-                        text: `elasticity d ln(${sensResult.pk_parameter}) / d ln(p) — dimensionless`,
+                        text: fmt(
+                          configureStrings.sensXAxisTemplate,
+                          sensResult.pk_parameter,
+                        ),
                       },
                       // part25 Phase 7 — the signed-effect contract's
                       // zero baseline: elasticity 0 is the no-effect
@@ -2772,7 +2859,7 @@ export function PKPDPage({
                       zeroline: true,
                       zerolinewidth: 1,
                     },
-                    yaxis: { title: { text: "parameter" } },
+                    yaxis: { title: { text: configureStrings.sensYAxisLabel } },
                     margin: { l: 56, r: 12, t: 8, b: 40 },
                     // part25 Phase 7 — the explicit zero baseline the
                     // tornado schema requires (a full-height line at
@@ -2791,15 +2878,18 @@ export function PKPDPage({
                     ],
                   }}
                   height={240}
-                  ariaLabel={`the ${sensResult.pk_parameter} sensitivity tornado over ${sensResult.rows.length} parameters (signed elasticity on X, zero baseline at 0)`}
+                  ariaLabel={fmtN(
+                    configureStrings.sensTornadoAriaTemplate,
+                    [sensResult.pk_parameter, String(sensResult.rows.length)],
+                  )}
                 />
                 <div className="mt-2 max-h-64 overflow-auto rounded-md border border-[var(--color-border)]">
                   <table className="w-full border-collapse text-[11px]">
                     <thead className="sticky top-0 bg-[var(--color-muted)]">
                       <tr>
-                        <th className="px-2 py-1 text-left font-medium">Parameter</th>
-                        <th className="px-2 py-1 text-left font-medium">PKParameter</th>
-                        <th className="px-2 py-1 text-right font-medium">Value (elasticity)</th>
+                        <th className="px-2 py-1 text-left font-medium">{configureStrings.sensTableHeaderParameter}</th>
+                        <th className="px-2 py-1 text-left font-medium">{configureStrings.sensTableHeaderPkParameter}</th>
+                        <th className="px-2 py-1 text-right font-medium">{configureStrings.sensTableHeaderValue}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -2814,12 +2904,13 @@ export function PKPDPage({
                   </table>
                 </div>
                 <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                  the cumulative-0.9 filter keeps{" "}
-                  {sensResult.thresholded_rows.length} of{" "}
-                  {sensResult.rows.length} rows:{" "}
-                  {sensResult.thresholded_rows
-                    .map((row) => row.Parameter)
-                    .join(" · ")}
+                  {fmtN(configureStrings.cumulativeTemplate, [
+                    String(sensResult.thresholded_rows.length),
+                    String(sensResult.rows.length),
+                    sensResult.thresholded_rows
+                      .map((row) => row.Parameter)
+                      .join(" · "),
+                  ])}
                 </p>
                 <div className="mt-2">
                   <Button
@@ -2828,18 +2919,21 @@ export function PKPDPage({
                     onClick={() => setSensRegistryOpen(!sensRegistryOpen)}
                   >
                     {sensRegistryOpen
-                      ? "Hide the PK-parameter registry"
-                      : `Show the PK-parameter registry (${sensResult.registry.length} entries)`}
+                      ? configureStrings.registryHideButton
+                      : fmt(
+                          configureStrings.registryShowTemplate,
+                          String(sensResult.registry.length),
+                        )}
                   </Button>
                   {sensRegistryOpen ? (
                     <div className="mt-2 max-h-96 overflow-y-auto rounded-md border border-[var(--color-border)]">
                       <table className="w-full border-collapse text-[11px]">
                         <thead className="sticky top-0 bg-[var(--color-muted)]">
                           <tr>
-                            <th className="px-2 py-1 text-left font-medium">name</th>
-                            <th className="px-2 py-1 text-left font-medium">displayName</th>
-                            <th className="px-2 py-1 text-left font-medium">mode</th>
-                            <th className="px-2 py-1 text-left font-medium">dimension</th>
+                            <th className="px-2 py-1 text-left font-medium">{configureStrings.registryHeaderName}</th>
+                            <th className="px-2 py-1 text-left font-medium">{configureStrings.registryHeaderDisplayName}</th>
+                            <th className="px-2 py-1 text-left font-medium">{configureStrings.registryHeaderMode}</th>
+                            <th className="px-2 py-1 text-left font-medium">{configureStrings.registryHeaderDimension}</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -2868,24 +2962,24 @@ export function PKPDPage({
         <>
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Run the model</CardTitle>
+            <CardTitle className="text-base">{fitStrings.title}</CardTitle>
             <CardDescription>
               {modelKey === "population"
-                ? "POST /api/v1/pkpd/population — the seeded simulate_population with IIV on ka; job mode batches 50 subjects per progress envelope, cancelling is native (CANCELLED, never FAILED)."
+                ? fitStrings.descriptionPopulation
                 : modelKey === "pd"
-                  ? "POST /api/v1/pkpd/pd — the sigmoid Emax effect_table (the response curve is the engine's own verdict)."
-                  : `POST /api/v1/pkpd/${modelKey} — the analytical model curve over the configured grid.`}
+                  ? fitStrings.descriptionPd
+                  : fmt(fitStrings.descriptionAnalyticTemplate, modelKey)}
             </CardDescription>
           </CardHeader>
           <CardContent>
             <div className="flex flex-wrap items-center gap-2">
               <Button onClick={() => void handleSimulate()} disabled={simBusy}>
-                {simBusy ? "running…" : "Simulate"}
+                {simBusy ? fitStrings.runningLabel : fitStrings.simulateButton}
               </Button>
               <span className="text-xs text-[var(--color-muted-foreground)]">
                 {modelKey === "population"
-                  ? `${popSubjects} subjects · ${popMode} mode`
-                  : `${grid?.length ?? 0} grid points`}
+                  ? fmtN(fitStrings.popMetaTemplate, [popSubjects, popMode])
+                  : fmt(fitStrings.gridPointsTemplate, String(grid?.length ?? 0))}
               </span>
             </div>
             {simError ? <div className="mt-3"><ErrorBanner message={simError} /></div> : null}
@@ -2895,19 +2989,20 @@ export function PKPDPage({
               <div className="mt-3">
                 <JobRunCard
                   jobId={popJobId}
-                  resultLabel="the population body relay"
+                  resultLabel={fitStrings.popRelayLabel}
                   onResult={handlePopulationResult}
                 />
                 {popProgress.length > 0 ? (
                   <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                    {popProgress.length} job.progress envelopes · last:{" "}
-                    {popProgress[popProgress.length - 1]?.progress}% ·{" "}
-                    {popProgress[popProgress.length - 1]?.stage}
+                    {fmtN(fitStrings.popProgressTemplate, [
+                      String(popProgress.length),
+                      String(popProgress[popProgress.length - 1]?.progress),
+                      String(popProgress[popProgress.length - 1]?.stage),
+                    ])}
                   </p>
                 ) : (
                   <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                    the backend&apos;s own progress callback drives one
-                    job.progress envelope per 50-subject batch
+                    {fitStrings.popProgressIdleNote}
                   </p>
                 )}
               </div>
@@ -2916,71 +3011,79 @@ export function PKPDPage({
             {ivResult !== null ? (
               <div className="mt-3">
                 <p className="text-xs text-[var(--color-muted-foreground)]">
-                  one-compartment IV bolus · c0 {formatValue(ivResult.c0)} mg/L · ke{" "}
-                  {formatValue(ivResult.ke)} 1/h · {ivResult.n_points} points · time (h)
-                  → concentration (mg/L) · POST /api/v1/pkpd/iv-bolus
+                  {fmtN(fitStrings.ivReportTemplate, [
+                    formatValue(ivResult.c0),
+                    formatValue(ivResult.ke),
+                    String(ivResult.n_points),
+                  ])}
                 </p>
                 <CurveFigure
                   points={pairsFromSeries(ivResult.times, ivResult.concentration)}
-                  xLabel="time (h)"
-                  yLabel="concentration (mg/L)"
+                  xLabel={fitStrings.xTimeLabel}
+                  yLabel={fitStrings.concLabel}
                 />
               </div>
             ) : null}
             {batResult !== null ? (
               <div className="mt-3">
                 <p className="text-xs text-[var(--color-muted-foreground)]">
-                  one-compartment oral (bateman) · dose/V {formatValue(batResult.dose_per_volume)} mg/L ·
-                  ka {formatValue(batResult.ka)} 1/h · ke {formatValue(batResult.ke)} 1/h ·{" "}
-                  {batResult.n_points} points · time (h) → concentration (mg/L) ·
-                  POST /api/v1/pkpd/bateman
+                  {fmtN(fitStrings.batReportTemplate, [
+                    formatValue(batResult.dose_per_volume),
+                    formatValue(batResult.ka),
+                    formatValue(batResult.ke),
+                    String(batResult.n_points),
+                  ])}
                 </p>
                 <CurveFigure
                   points={pairsFromSeries(batResult.times, batResult.concentration)}
-                  xLabel="time (h)"
-                  yLabel="concentration (mg/L)"
+                  xLabel={fitStrings.xTimeLabel}
+                  yLabel={fitStrings.concLabel}
                 />
               </div>
             ) : null}
             {supResult !== null ? (
               <div className="mt-3">
                 <p className="text-xs text-[var(--color-muted-foreground)]">
-                  oral superposition · τ {formatValue(supResult.tau)} h · {supResult.n_doses} doses ·{" "}
-                  {supResult.n_points} points · time (h) → concentration (mg/L) ·
-                  POST /api/v1/pkpd/superposition
+                  {fmtN(fitStrings.supReportTemplate, [
+                    formatValue(supResult.tau),
+                    String(supResult.n_doses),
+                    String(supResult.n_points),
+                  ])}
                 </p>
                 <CurveFigure
                   points={pairsFromSeries(supResult.times, supResult.concentration)}
-                  xLabel="time (h)"
-                  yLabel="concentration (mg/L)"
+                  xLabel={fitStrings.xTimeLabel}
+                  yLabel={fitStrings.concLabel}
                 />
               </div>
             ) : null}
             {pbResult !== null ? (
               <div className="mt-3">
                 <p className="text-xs text-[var(--color-muted-foreground)]">
-                  minimal PBPK ({pbResult.route}) · {formatValue(pbResult.dose_mg)} mg ·{" "}
-                  {pbResult.compartments.join(" ")} + C_plasma ·{" "}
-                  {pbResult.n_points} rows · time (h) → C_plasma (mg/L) ·
-                  POST /api/v1/pkpd/pbpk
+                  {fmtN(fitStrings.pbReportTemplate, [
+                    pbResult.route,
+                    formatValue(pbResult.dose_mg),
+                    pbResult.compartments.join(" "),
+                    String(pbResult.n_points),
+                  ])}
                 </p>
                 <CurveFigure
                   points={pairsFromSeries(
                     pbResult.rows.map((row) => row.time),
                     pbResult.rows.map((row) => row["C_plasma"]),
                   )}
-                  xLabel="time (h)"
-                  yLabel="C_plasma (mg/L)"
+                  xLabel={fitStrings.xTimeLabel}
+                  yLabel={fitStrings.yCplasmaLabel}
                 />
                 <div className="mt-2 max-h-64 overflow-auto rounded-md border border-[var(--color-border)]">
                   <table className="w-full border-collapse text-[11px]">
                     <thead className="sticky top-0 bg-[var(--color-muted)]">
                       <tr>
-                        <th className="px-2 py-1 text-left font-medium">time</th>
+                        <th className="px-2 py-1 text-left font-medium">{fitStrings.tableHeaderTime}</th>
                         {pbResult.compartments.map((c) => (
                           <th key={c} className="px-2 py-1 text-left font-medium">{c}</th>
                         ))}
-                        <th className="px-2 py-1 text-left font-medium">C_plasma</th>
+                        <th className="px-2 py-1 text-left font-medium">{fitStrings.tableHeaderCPlasma}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -3001,25 +3104,30 @@ export function PKPDPage({
             {pdResult !== null ? (
               <div className="mt-3">
                 <p className="text-xs text-[var(--color-muted-foreground)]">
-                  sigmoid Emax · e0 {formatValue(pdResult.e0)} · emax {formatValue(pdResult.emax)} ·
-                  ec50 {formatValue(pdResult.ec50)} · hill {formatValue(pdResult.hill)} ·{" "}
-                  {pdResult.n_points} points · concentration (mg/L) → effect (model units) ·
-                  POST /api/v1/pkpd/pd
+                  {fmtN(fitStrings.pdReportTemplate, [
+                    formatValue(pdResult.e0),
+                    formatValue(pdResult.emax),
+                    formatValue(pdResult.ec50),
+                    formatValue(pdResult.hill),
+                    String(pdResult.n_points),
+                  ])}
                 </p>
                 <CurveFigure
                   points={pairsFromSeries(pdResult.concentration, pdResult.effect)}
-                  xLabel="concentration (mg/L)"
-                  yLabel="effect (model units)"
+                  xLabel={fitStrings.concLabel}
+                  yLabel={fitStrings.yEffectLabel}
                 />
               </div>
             ) : null}
             {popBody !== null ? (
               <div className="mt-3">
                 <p className="text-xs text-[var(--color-muted-foreground)]">
-                  population simulation · {popBody.n_subjects} subjects · {popBody.n_times} grid points ·
-                  seed {popBody.seed} · mean/p5/p95 +{" "}
-                  {popBody.subject_profiles.length} subject profiles · time (h) →
-                  concentration (mg/L)
+                  {fmtN(fitStrings.popReportTemplate, [
+                    String(popBody.n_subjects),
+                    String(popBody.n_times),
+                    String(popBody.seed),
+                    String(popBody.subject_profiles.length),
+                  ])}
                 </p>
                 {/* part25 Phase 7 — the response's OWN three series over
                     the response's OWN grid (mean solid, the percentile
@@ -3042,21 +3150,21 @@ export function PKPDPage({
                       points: pairsFromSeries(popBody.times, popBody.summary.p95),
                     },
                   ]}
-                  xLabel="time (h)"
-                  yLabel="concentration (mg/L)"
+                  xLabel={fitStrings.xTimeLabel}
+                  yLabel={fitStrings.concLabel}
                 />
                 <div className="mt-2 grid gap-2 md:grid-cols-2">
                   <div className="rounded-md border border-[var(--color-border)] p-3">
                     <p className="text-xs font-semibold text-[var(--color-foreground)]">
-                      the p5/p95 envelope (the first/last third of the grid)
+                      {fitStrings.popEnvelopeHeader}
                     </p>
                     <table className="mt-2 w-full text-[11px]">
                       <thead>
                         <tr>
-                          <th className="text-left">time</th>
-                          <th className="text-right">p5</th>
-                          <th className="text-right">mean</th>
-                          <th className="text-right">p95</th>
+                          <th className="text-left">{fitStrings.tableHeaderTime}</th>
+                          <th className="text-right">{fitStrings.tableHeaderP5}</th>
+                          <th className="text-right">{fitStrings.tableHeaderMean}</th>
+                          <th className="text-right">{fitStrings.tableHeaderP95}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -3079,7 +3187,10 @@ export function PKPDPage({
                   </div>
                   <div className="rounded-md border border-[var(--color-border)] p-3">
                     <p className="text-xs font-semibold text-[var(--color-foreground)]">
-                      subject profiles ({popBody.subject_profiles.length} shown)
+                      {fmt(
+                        fitStrings.subjectProfilesTemplate,
+                        String(popBody.subject_profiles.length),
+                      )}
                     </p>
                     <CurveFigure
                       points={
@@ -3090,8 +3201,8 @@ export function PKPDPage({
                             )
                           : []
                       }
-                      xLabel="time (h)"
-                      yLabel="subject 1 concentration (mg/L)"
+                      xLabel={fitStrings.xTimeLabel}
+                      yLabel={fitStrings.ySubjectOneConcLabel}
                       height={160}
                     />
                   </div>
@@ -3108,49 +3219,43 @@ export function PKPDPage({
         <Card className="mt-4">
           <CardHeader>
             <CardTitle className="text-base">
-              Custom compartmental model
+              {fitStrings.odeTitle}
             </CardTitle>
             <CardDescription>
-              POST /api/v1/pkpd/ode — the REAL `ODEModel` +
-              `solve_ode` engines over the engine&apos;s own model
-              grammar (`d/dt(...)` lines, parameter assignments,
-              declared outputs) and its event table (bolus, infusion,
-              `ii`/`addl` regimens, missed doses as zero-`amt` rows);
-              the NCA-on-top rides the column you name.
+              {fitStrings.odeDescription}
             </CardDescription>
           </CardHeader>
           <CardContent>
             <label className="flex flex-col gap-1 text-xs">
-              the model source (the engine&apos;s own grammar)
+              {fitStrings.odeModelLabel}
               <textarea
                 value={odeModelText}
                 onChange={(event) => setOdeModelText(event.target.value)}
                 rows={5}
                 spellCheck={false}
-                aria-label="the ODE model source"
+                aria-label={fitStrings.odeModelAria}
                 className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 font-mono text-xs"
               />
             </label>
             <label className="mt-2 flex flex-col gap-1 text-xs">
-              the dosing event list (one record per line: time amt
-              [rate= cmt= ii= addl=])
+              {fitStrings.odeEventsLabel}
               <textarea
                 value={odeEventsText}
                 onChange={(event) => setOdeEventsText(event.target.value)}
                 rows={4}
                 spellCheck={false}
-                aria-label="the ODE dosing event list"
+                aria-label={fitStrings.odeEventsAria}
                 className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 font-mono text-xs"
               />
             </label>
             <div className="mt-2 flex flex-wrap items-end gap-3">
               <label className="flex flex-col gap-1 text-xs">
-                NCA column (blank = none)
+                {fitStrings.odeNcaLabel}
                 <input
                   value={odeNcaColumn}
                   onChange={(event) => setOdeNcaColumn(event.target.value)}
                   placeholder="C2"
-                  aria-label="the ODE NCA column"
+                  aria-label={fitStrings.odeNcaAria}
                   className="w-32 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
                 />
               </label>
@@ -3158,11 +3263,10 @@ export function PKPDPage({
                 onClick={() => void handleOdeSimulate()}
                 disabled={odeBusy}
               >
-                {odeBusy ? "simulating…" : "Simulate ODE"}
+                {odeBusy ? fitStrings.odeSimulatingLabel : fitStrings.odeRunButton}
               </Button>
               <span className="text-xs text-[var(--color-muted-foreground)]">
-                the grid rides the stage-4 time grid ({grid?.length ?? 0}{" "}
-                points) · RK4
+                {fmt(fitStrings.odeGridTemplate, String(grid?.length ?? 0))}
               </span>
             </div>
             {odeError !== null ? (
@@ -3173,11 +3277,20 @@ export function PKPDPage({
             {odeResult !== null ? (
               <div className="mt-3">
                 <p className="text-xs text-[var(--color-muted-foreground)]">
-                  states {odeResult.states.join(" · ")}
+                  {fmt(
+                    fitStrings.odeStatesLeadTemplate,
+                    odeResult.states.join(" · "),
+                  )}
                   {odeResult.outputs
-                    ? ` · outputs ${Object.keys(odeResult.outputs).join(" · ")}`
+                    ? fmt(
+                        fitStrings.odeOutputsSuffixTemplate,
+                        Object.keys(odeResult.outputs).join(" · "),
+                      )
                     : ""}{" "}
-                  · {odeResult.n_points} points · POST /api/v1/pkpd/ode
+                  {fmt(
+                    fitStrings.odePointsSuffixTemplate,
+                    String(odeResult.n_points),
+                  )}
                 </p>
                 <CurveFigure
                   points={pairsFromSeries(
@@ -3186,16 +3299,19 @@ export function PKPDPage({
                       odeResult.profiles[odeResult.states[0] ?? ""] ??
                       []).map((v) => (Number.isFinite(v) ? v : Number.NaN)),
                   )}
-                  xLabel="time (h)"
+                  xLabel={fitStrings.xTimeLabel}
                   yLabel={
                     odeResult.nca !== null
-                      ? `${odeResult.nca.column} (model units)`
-                      : `${odeResult.states[0] ?? "state"} (model units)`
+                      ? fmt(fitStrings.yModelUnitsTemplate, odeResult.nca.column)
+                      : fmt(
+                          fitStrings.yModelUnitsTemplate,
+                          odeResult.states[0] ?? "state",
+                        )
                   }
                 />
                 {odeResult.nca !== null ? (
                   <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                    NCA over {odeResult.nca.column} —{" "}
+                    {fmt(fitStrings.ncaLeadTemplate, odeResult.nca.column)}
                     {Object.entries(odeResult.nca.summary)
                       .filter(([, v]) => Number.isFinite(v))
                       .map(
@@ -3217,42 +3333,39 @@ export function PKPDPage({
         <>
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Model diagnostics</CardTitle>
+            <CardTitle className="text-base">{diagnosticsStrings.title}</CardTitle>
             <CardDescription>
-              The backend&apos;s own verdicts rendered verbatim: the
-              terminal-phase r² and the span_half_lives warning
-              (span_low means the terminal slope covers under one
-              half-life — a sampling-design limitation, not an error we
-              hide), the steady-state fluctuation/swing, and the
-              population envelope width.
+              {diagnosticsStrings.description}
             </CardDescription>
           </CardHeader>
           <CardContent>
             {ncaResult === null && ssResult === null && popBody === null ? (
               <p className="text-sm text-[var(--color-muted-foreground)]">
-                run the NCA (stage two), the steady-state lane or the
-                population simulation — the diagnostics are their own
-                honest outputs, nothing is invented here.
+                {diagnosticsStrings.emptyState}
               </p>
             ) : null}
             {ncaResult !== null ? (
               <div className="rounded-md border border-[var(--color-border)] p-3">
                 <p className="text-xs font-semibold text-[var(--color-foreground)]">
-                  terminal-phase regression (nca lane)
+                  {diagnosticsStrings.terminalHeader}
                 </p>
                 <ul className="mt-2 list-disc space-y-1 pl-4 text-xs text-[var(--color-muted-foreground)]">
                   <li>
-                    r² {formatValue(ncaResult.terminal.r2)} (adjusted{" "}
-                    {formatValue(ncaResult.terminal.r2_adj)}) over{" "}
-                    {ncaResult.terminal.n_points} tail points — the
-                    backend&apos;s own fit, method {ncaResult.terminal.method}
+                    {fmtN(diagnosticsStrings.terminalFitTemplate, [
+                      formatValue(ncaResult.terminal.r2),
+                      formatValue(ncaResult.terminal.r2_adj),
+                      String(ncaResult.terminal.n_points),
+                      String(ncaResult.terminal.method),
+                    ])}
                   </li>
                   <li>
-                    span {formatValue(ncaResult.terminal.span_half_lives)}{" "}
-                    half-lives{" "}
+                    {fmt(
+                      diagnosticsStrings.spanLeadTemplate,
+                      formatValue(ncaResult.terminal.span_half_lives),
+                    )}{" "}
                     {ncaResult.terminal.span_low
-                      ? "— SPAN_LOW: the tail covers under one half-life (the backend's own warning, rendered verbatim)"
-                      : "(span adequate)"}
+                      ? diagnosticsStrings.spanLowNote
+                      : diagnosticsStrings.spanAdequateNote}
                   </li>
                   <li>
                     clast_pred {formatValue(ncaResult.terminal.clast_pred)} ·
@@ -3265,13 +3378,17 @@ export function PKPDPage({
             {ssResult !== null ? (
               <div className="mt-3 rounded-md border border-[var(--color-border)] p-3">
                 <p className="text-xs font-semibold text-[var(--color-foreground)]">
-                  steady-state interval (τ = {formatValue(ssResult.tau)})
+                  {fmt(
+                    diagnosticsStrings.ssIntervalHeaderTemplate,
+                    formatValue(ssResult.tau),
+                  )}
                 </p>
                 <ul className="mt-2 list-disc space-y-1 pl-4 text-xs text-[var(--color-muted-foreground)]">
                   <li>
-                    fluctuation {formatValue(ssResult.metrics.fluctuation)} ·
-                    swing {formatValue(ssResult.metrics.swing)} — the
-                    backend&apos;s own interval verdicts
+                    {fmtN(diagnosticsStrings.ssMetricsTemplate, [
+                      formatValue(ssResult.metrics.fluctuation),
+                      formatValue(ssResult.metrics.swing),
+                    ])}
                   </li>
                   <li>
                     Cmax_ss {formatValue(ssResult.metrics.Cmax_ss)} · Cmin_ss{" "}
@@ -3280,9 +3397,8 @@ export function PKPDPage({
                   </li>
                   <li>
                     CL_ss {formatValue(ssResult.metrics.CL_ss)} · R_accum{" "}
-                    {formatValue(ssResult.metrics.R_accum)} (null — not
-                    computable without dose/lambda_z — when the inputs
-                    were not supplied)
+                    {formatValue(ssResult.metrics.R_accum)}{" "}
+                    {diagnosticsStrings.rAccumNote}
                   </li>
                 </ul>
               </div>
@@ -3290,24 +3406,29 @@ export function PKPDPage({
             {popBody !== null ? (
               <div className="mt-3 rounded-md border border-[var(--color-border)] p-3">
                 <p className="text-xs font-semibold text-[var(--color-foreground)]">
-                  population envelope ({popBody.n_subjects} subjects)
+                  {fmt(
+                    diagnosticsStrings.popEnvelopeTemplate,
+                    String(popBody.n_subjects),
+                  )}
                 </p>
                 <ul className="mt-2 list-disc space-y-1 pl-4 text-xs text-[var(--color-muted-foreground)]">
                   {popBody.summary.mean.map((mean, i) =>
                     i === Math.floor(popBody.n_times / 2) ? (
                       <li key={i}>
-                        the grid midpoint (t = {formatValue(popBody.times[i] ?? Number.NaN)}):
-                        p5 {formatValue(popBody.summary.p5[i])} · mean{" "}
-                        {formatValue(mean)} · p95{" "}
-                        {formatValue(popBody.summary.p95[i])} — the real
-                        simulated spread at one point, stated
+                        {fmtN(diagnosticsStrings.gridMidpointTemplate, [
+                          formatValue(popBody.times[i] ?? Number.NaN),
+                          formatValue(popBody.summary.p5[i]),
+                          formatValue(mean),
+                          formatValue(popBody.summary.p95[i]),
+                        ])}
                       </li>
                     ) : null,
                   )}
                   <li>
-                    seed {popBody.seed} — the same seed reproduces the
-                    same population (the backend&apos;s own seeded
-                    simulation, never re-randomized client-side)
+                    {fmt(
+                      diagnosticsStrings.popSeedTemplate,
+                      String(popBody.seed),
+                    )}
                   </li>
                 </ul>
               </div>
@@ -3321,28 +3442,18 @@ export function PKPDPage({
             DDI risk call a pharmacist makes. */}
         <Card className="mt-4">
           <CardHeader>
-            <CardTitle className="text-base">DDI risk assessment</CardTitle>
+            <CardTitle className="text-base">{diagnosticsStrings.ddiTitle}</CardTitle>
             <CardDescription>
-              POST /api/v1/pkpd/ddi — the REAL DDI stack: the inhibition
-              lane answers the FDA-2020 basic-model AUC ratio
-              1/(fm/R + 1 - fm) over the engine&apos;s own R = 1 + I/Ki
-              (Ki direct, or derived through the Cheng-Prusoff triple)
-              with the FDA classification and — against an optional
-              observed ratio — the Guest et al. window verdict; the
-              qualification lane answers the GMFE scorecard over the
-              pasted ratio pairs; include-network serves the real
-              34-record digoxin P-gp group table. The either/or Ki
-              conflict and the missing scalars are the route&apos;s own
-              honest 422s.
+              {diagnosticsStrings.ddiDescription}
             </CardDescription>
           </CardHeader>
           <CardContent>
             <div className="flex flex-wrap items-center gap-2">
               <label className="flex flex-col gap-1">
-                mode
+                {diagnosticsStrings.ddiModeLabel}
                 <select
                   value={ddiMode}
-                  aria-label="the DDI mode"
+                  aria-label={diagnosticsStrings.ddiModeAria}
                   onChange={(event) => {
                     setDdiMode(
                       event.target.value === "qualification"
@@ -3359,61 +3470,65 @@ export function PKPDPage({
                 </select>
               </label>
               <Button variant="outline" onClick={loadDdiSample}>
-                Load the strong-inhibition sample
+                {diagnosticsStrings.ddiSampleButton}
               </Button>
               <span className="text-xs text-[var(--color-muted-foreground)]">
-                the sample: ki 1 · [I] 10 · the observed anchor 11 — a
-                strong inhibitor inside the Guest cone
+                {diagnosticsStrings.ddiSampleNote}
               </span>
             </div>
             {ddiMode === "inhibition" ? (
               <div className="mt-3">
                 <div className="grid gap-3 sm:grid-cols-3">
                   <ParamInput
-                    label="Ki (direct)"
+                    label={diagnosticsStrings.ddiKiLabel}
                     value={ddiKi}
                     onChange={setDdiKi}
                     min={0.001}
-                    hint="either Ki or the Cheng-Prusoff triple below, never both"
+                    hint={diagnosticsStrings.ddiKiHint}
                   />
                   <ParamInput
-                    label="[I] inhibitor conc"
+                    label={diagnosticsStrings.ddiInhibitorConcLabel}
                     value={ddiInhibitorConc}
                     onChange={setDdiInhibitorConc}
                     min={0.001}
                   />
                   <ParamInput
-                    label="fm (fraction metabolized)"
+                    label={diagnosticsStrings.ddiFmLabel}
                     value={ddiFm}
                     onChange={setDdiFm}
                     min={0.01}
                     max={1}
-                    hint="blank = the engine's own 1.0 default"
+                    hint={diagnosticsStrings.ddiFmHint}
                   />
                 </div>
                 <div className="mt-3 grid gap-3 sm:grid-cols-3">
                   <ParamInput
-                    label="IC50 (Cheng-Prusoff)"
+                    label={diagnosticsStrings.ddiIcLabel}
                     value={ddiIc50}
                     onChange={setDdiIc50}
                     min={0.001}
-                    hint="the engine derives Ki when Ki is blank"
+                    hint={diagnosticsStrings.ddiIcHint}
                   />
                   <ParamInput
-                    label="substrate conc [S]"
+                    label={diagnosticsStrings.ddiSubstrateLabel}
                     value={ddiSubstrateConc}
                     onChange={setDdiSubstrateConc}
                     min={0.001}
                   />
-                  <ParamInput label="Km" value={ddiKm} onChange={setDdiKm} min={0.001} />
+                  <ParamInput
+                    label={diagnosticsStrings.ddiKmLabel}
+                    value={ddiKm}
+                    onChange={setDdiKm}
+                    min={0.001}
+                  />
                 </div>
                 <div className="mt-3 grid gap-3 sm:grid-cols-3">
                   <ParamInput
-                    label="observed AUC ratio (optional)"
+                    label={diagnosticsStrings.ddiObservedRatioLabel}
                     value={ddiObservedRatio}
                     onChange={setDdiObservedRatio}
                     min={0.01}
-                    hint="the Guest et al. window anchor"
+                    hint={diagnosticsStrings.ddiObservedRatioHint}
                   />
                   <label className="mt-1 flex cursor-pointer items-center gap-2 text-xs">
                     <input
@@ -3422,34 +3537,34 @@ export function PKPDPage({
                       onChange={(event) =>
                         setDdiIncludeNetwork(event.target.checked)
                       }
-                      aria-label="the DDI include-network toggle"
+                      aria-label={diagnosticsStrings.ddiIncludeNetworkAria}
                     />
-                    include the digoxin P-gp network block
+                    {diagnosticsStrings.ddiIncludeNetworkLabel}
                   </label>
                 </div>
               </div>
             ) : (
               <div className="mt-3">
                 <label className="flex flex-col gap-1 text-xs">
-                  the observed AUC-ratio list (one value per line)
+                  {diagnosticsStrings.ddiObservedListLabel}
                   <textarea
                     value={ddiObservedText}
                     onChange={(event) => setDdiObservedText(event.target.value)}
                     rows={4}
                     spellCheck={false}
-                    aria-label="the DDI observed ratio list"
+                    aria-label={diagnosticsStrings.ddiObservedListAria}
                     placeholder={"1.34\n1.12\n1.05"}
                     className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 font-mono text-xs"
                   />
                 </label>
                 <label className="mt-2 flex flex-col gap-1 text-xs">
-                  the predicted AUC-ratio list (one value per line)
+                  {diagnosticsStrings.ddiPredictedListLabel}
                   <textarea
                     value={ddiPredictedText}
                     onChange={(event) => setDdiPredictedText(event.target.value)}
                     rows={4}
                     spellCheck={false}
-                    aria-label="the DDI predicted ratio list"
+                    aria-label={diagnosticsStrings.ddiPredictedListAria}
                     placeholder={"1.29\n1.40\n0.98"}
                     className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 font-mono text-xs"
                   />
@@ -3461,20 +3576,22 @@ export function PKPDPage({
                     onChange={(event) =>
                       setDdiIncludeNetwork(event.target.checked)
                     }
-                    aria-label="the DDI include-network toggle"
+                    aria-label={diagnosticsStrings.ddiIncludeNetworkAria}
                   />
-                  include the digoxin P-gp network block
+                  {diagnosticsStrings.ddiIncludeNetworkLabel}
                 </label>
               </div>
             )}
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <Button onClick={() => void handleDdi()} disabled={ddiBusy}>
-                {ddiBusy ? "assessing…" : "Assess DDI"}
+                {ddiBusy
+                  ? diagnosticsStrings.ddiAssessingLabel
+                  : diagnosticsStrings.ddiAssessButton}
               </Button>
               <span className="text-xs text-[var(--color-muted-foreground)]">
                 {ddiMode === "inhibition"
-                  ? "the FDA-2020 basic model over the engine's own R"
-                  : "the GMFE scorecard over the pasted ratio pairs"}
+                  ? diagnosticsStrings.ddiInhibitionModeNote
+                  : diagnosticsStrings.ddiQualificationModeNote}
               </span>
             </div>
             {ddiError !== null ? (
@@ -3484,39 +3601,44 @@ export function PKPDPage({
               ddiResult.mode === "inhibition" ? (
                 <div className="mt-3 rounded-md border border-[var(--color-border)] p-3">
                   <p className="text-xs font-semibold text-[var(--color-foreground)]">
-                    the predicted AUC ratio {formatValue(ddiResult.auc_ratio)} —{" "}
+                    {fmt(
+                      diagnosticsStrings.ddiAucLeadTemplate,
+                      formatValue(ddiResult.auc_ratio),
+                    )}
                     <span className={ddiVerdictClass(ddiResult.classification)}>
                       {ddiResult.classification}
                     </span>
                   </p>
                   <ul className="mt-2 list-disc space-y-1 pl-4 text-xs text-[var(--color-muted-foreground)]">
                     <li>
-                      R = 1 + I/Ki {formatValue(ddiResult.r_inhibition)} · CLint
-                      multiplier {formatValue(ddiResult.clint_multiplier)} · Ki{" "}
-                      {formatValue(ddiResult.ki)} (
-                      {ddiResult.ki_source === "chen_prusoff"
-                        ? "derived through the engine's Cheng-Prusoff lane"
-                        : "direct"}
-                      ) · [I] {formatValue(ddiResult.inhibitor_conc)} · fm{" "}
-                      {formatValue(ddiResult.fm)}
+                      {fmtN(diagnosticsStrings.ddiRLineTemplate, [
+                        formatValue(ddiResult.r_inhibition),
+                        formatValue(ddiResult.clint_multiplier),
+                        formatValue(ddiResult.ki),
+                        ddiResult.ki_source === "chen_prusoff"
+                          ? diagnosticsStrings.ddiKiDerivedNote
+                          : diagnosticsStrings.ddiKiDirectNote,
+                        formatValue(ddiResult.inhibitor_conc),
+                        formatValue(ddiResult.fm),
+                      ])}
                     </li>
                     {ddiResult.observed !== null ? (
                       <>
                         <li>
-                          the Guest et al. window for the observed{" "}
-                          {formatValue(ddiResult.observed.ratio)}:{" "}
-                          {formatValue(ddiResult.observed.guest_limits.lower)}–
-                          {formatValue(ddiResult.observed.guest_limits.upper)} —{" "}
-                          {ddiResult.observed.within_guest
-                            ? "the prediction lands INSIDE the Guest window"
-                            : "the prediction lands OUTSIDE the Guest window"}{" "}
-                          ·{" "}
-                          {ddiResult.observed.within_twofold
-                            ? "within the 2-fold band"
-                            : "outside the 2-fold band"}
+                          {fmtN(diagnosticsStrings.ddiGuestWindowTemplate, [
+                            formatValue(ddiResult.observed.ratio),
+                            formatValue(ddiResult.observed.guest_limits.lower),
+                            formatValue(ddiResult.observed.guest_limits.upper),
+                            ddiResult.observed.within_guest
+                              ? diagnosticsStrings.ddiGuestInsideNote
+                              : diagnosticsStrings.ddiGuestOutsideNote,
+                            ddiResult.observed.within_twofold
+                              ? diagnosticsStrings.ddiTwofoldWithinNote
+                              : diagnosticsStrings.ddiTwofoldOutsideNote,
+                          ])}
                         </li>
                         <li>
-                          the observed anchor&apos;s own category:{" "}
+                          {diagnosticsStrings.ddiObservedCategoryLead}
                           <span
                             className={ddiVerdictClass(
                               ddiResult.observed.classification,
@@ -3528,8 +3650,7 @@ export function PKPDPage({
                       </>
                     ) : (
                       <li>
-                        no observed ratio given — no Guest-window verdict
-                        (the observed input is optional)
+                        {diagnosticsStrings.ddiNoObservedNote}
                       </li>
                     )}
                   </ul>
@@ -3537,16 +3658,18 @@ export function PKPDPage({
               ) : (
                 <div className="mt-3 rounded-md border border-[var(--color-border)] p-3">
                   <p className="text-xs font-semibold text-[var(--color-foreground)]">
-                    the qualification scorecard ({ddiResult.n_pairs} pairs)
+                    {fmt(
+                      diagnosticsStrings.ddiScorecardTemplate,
+                      String(ddiResult.n_pairs),
+                    )}
                   </p>
                   <ul className="mt-2 list-disc space-y-1 pl-4 text-xs text-[var(--color-muted-foreground)]">
                     <li>
-                      GMFE {formatValue(ddiResult.metrics.gmfe)} ·{" "}
-                      {formatValue(ddiResult.metrics.fraction_within_twofold)}{" "}
-                      within the 2-fold band ·{" "}
-                      {formatValue(ddiResult.metrics.fraction_within_guest)}{" "}
-                      within the Guest window — the engine&apos;s own
-                      `qualification_metrics` scorecard
+                      {fmtN(diagnosticsStrings.ddiGmfeTemplate, [
+                        formatValue(ddiResult.metrics.gmfe),
+                        formatValue(ddiResult.metrics.fraction_within_twofold),
+                        formatValue(ddiResult.metrics.fraction_within_guest),
+                      ])}
                     </li>
                   </ul>
                 </div>
@@ -3555,22 +3678,23 @@ export function PKPDPage({
             {ddiResult !== null && ddiResult.network !== null ? (
               <div className="mt-3">
                 <p className="text-xs text-[var(--color-muted-foreground)]">
-                  the real {ddiResult.network.n_records}-record digoxin P-gp
-                  network (victim {ddiResult.network.victim},{" "}
-                  {ddiResult.network.groups.length} perpetrator groups —
-                  the engine&apos;s own `ddi_network_summary` aggregation)
+                  {fmtN(diagnosticsStrings.ddiNetworkLeadTemplate, [
+                    String(ddiResult.network.n_records),
+                    ddiResult.network.victim,
+                    String(ddiResult.network.groups.length),
+                  ])}
                 </p>
                 <div className="mt-2 max-h-64 overflow-auto rounded-md border border-[var(--color-border)]">
                   <table className="w-full border-collapse text-[11px]">
                     <thead className="sticky top-0 bg-[var(--color-muted)]">
                       <tr>
-                        <th className="px-2 py-1 text-left font-medium">perpetrator</th>
-                        <th className="px-2 py-1 text-left font-medium">route</th>
-                        <th className="px-2 py-1 text-right font-medium">n</th>
-                        <th className="px-2 py-1 text-right font-medium">median AUC ratio</th>
-                        <th className="px-2 py-1 text-right font-medium">min</th>
-                        <th className="px-2 py-1 text-right font-medium">max</th>
-                        <th className="px-2 py-1 text-right font-medium">median Cmax ratio</th>
+                        <th className="px-2 py-1 text-left font-medium">{diagnosticsStrings.ddiNetworkHeaderPerpetrator}</th>
+                        <th className="px-2 py-1 text-left font-medium">{diagnosticsStrings.ddiNetworkHeaderRoute}</th>
+                        <th className="px-2 py-1 text-right font-medium">{diagnosticsStrings.ddiNetworkHeaderN}</th>
+                        <th className="px-2 py-1 text-right font-medium">{diagnosticsStrings.ddiNetworkHeaderMedianAuc}</th>
+                        <th className="px-2 py-1 text-right font-medium">{diagnosticsStrings.ddiNetworkHeaderMin}</th>
+                        <th className="px-2 py-1 text-right font-medium">{diagnosticsStrings.ddiNetworkHeaderMax}</th>
+                        <th className="px-2 py-1 text-right font-medium">{diagnosticsStrings.ddiNetworkHeaderMedianCmax}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -3611,12 +3735,9 @@ export function PKPDPage({
             ride every fit, and the poppk parameter-table lane. */}
         <Card className="mt-4">
           <CardHeader>
-            <CardTitle className="text-base">NLME population estimation</CardTitle>
+            <CardTitle className="text-base">{diagnosticsStrings.nlmeTitle}</CardTitle>
             <CardDescription>
-              POST /api/v1/pkpd/nlme/fit — the joint-likelihood fit over
-              the demo ground-truth population (the recovery verdict
-              measured, never asserted) or your own observation rows;
-              eta-shrinkage + the Omega condition number ride every fit.
+              {diagnosticsStrings.nlmeDescription}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -3624,25 +3745,25 @@ export function PKPDPage({
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <select
-                    aria-label="nlme data source"
+                    aria-label={diagnosticsStrings.nlmeSourceAria}
                     value={nlmeSource}
                     onChange={(event) =>
                       setNlmeSource(event.target.value as "demo" | "records")
                     }
                     className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
                   >
-                    <option value="demo">demo ground truth</option>
-                    <option value="records">records paste</option>
+                    <option value="demo">{diagnosticsStrings.nlmeSourceDemoOption}</option>
+                    <option value="records">{diagnosticsStrings.nlmeSourceRecordsOption}</option>
                   </select>
                   <select
-                    aria-label="nlme mode"
+                    aria-label={diagnosticsStrings.nlmeModeAria}
                     value={nlmeMode}
                     onChange={(event) =>
                       setNlmeMode(event.target.value as "job" | "sync")
                     }
                     className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
                   >
-                    <option value="job">job mode</option>
+                    <option value="job">{diagnosticsStrings.nlmeModeJobOption}</option>
                     <option value="sync">sync</option>
                   </select>
                 </div>
@@ -3654,8 +3775,8 @@ export function PKPDPage({
                         iterations ge=20 le=2000) + the schema's own
                         defaults. */}
                     <SuggestedValueInput
-                      label="Seed"
-                      explanation="The RNG seed behind the simulated population — fixing it makes the recovery experiment reproducible."
+                      label={diagnosticsStrings.nlmeSeedLabel}
+                      explanation={diagnosticsStrings.nlmeSeedExplanation}
                       value={nlmeSeed}
                       onChange={(value) => {
                         if (value !== null) {
@@ -3669,8 +3790,8 @@ export function PKPDPage({
                       defaultValue={42}
                     />
                     <SuggestedValueInput
-                      label="Subjects"
-                      explanation="Simulated subjects in the demo population — more subjects pin the random effects tighter."
+                      label={diagnosticsStrings.nlmeSubjectsLabel}
+                      explanation={diagnosticsStrings.nlmeSubjectsExplanation}
                       value={nlmeSubjects}
                       onChange={(value) => {
                         if (value !== null) {
@@ -3684,8 +3805,8 @@ export function PKPDPage({
                       defaultValue={8}
                     />
                     <SuggestedValueInput
-                      label="Iterations"
-                      explanation="Adam steps over the joint likelihood — more iterations refine the theta/eta estimates at a linear cost."
+                      label={diagnosticsStrings.nlmeIterationsLabel}
+                      explanation={diagnosticsStrings.nlmeIterationsExplanation}
                       value={nlmeIterations}
                       onChange={(value) => {
                         if (value !== null) {
@@ -3702,10 +3823,9 @@ export function PKPDPage({
                   </div>
                 ) : (
                   <label className="flex flex-col gap-1 text-xs">
-                    records — one row per observation (ID, TIME_H, CONC_MG_L,
-                    DOSE_MG, WEIGHT_KG; ≥ 6 rows)
+                    {diagnosticsStrings.nlmeRecordsLabel}
                     <textarea
-                      aria-label="nlme records paste"
+                      aria-label={diagnosticsStrings.nlmeRecordsAria}
                       rows={6}
                       value={nlmeRecordsText}
                       onChange={(event) => setNlmeRecordsText(event.target.value)}
@@ -3719,11 +3839,12 @@ export function PKPDPage({
                     onClick={() => void handleNlmeFit()}
                     disabled={nlmeBusy}
                   >
-                    {nlmeBusy ? "estimating…" : "Run estimation"}
+                    {nlmeBusy
+                      ? diagnosticsStrings.nlmeEstimatingLabel
+                      : diagnosticsStrings.nlmeRunButton}
                   </Button>
                   <span className="text-xs text-[var(--color-muted-foreground)]">
-                    cancellation lands between Adam steps (CANCELLED, never
-                    FAILED)
+                    {diagnosticsStrings.nlmeCancelNote}
                   </span>
                 </div>
                 {nlmeError !== null ? (
@@ -3735,7 +3856,7 @@ export function PKPDPage({
                   <div className="mt-3">
                     <JobRunCard
                       jobId={nlmeJobId}
-                      resultLabel="the fit body relay"
+                      resultLabel={diagnosticsStrings.nlmeFitRelayLabel}
                       onResult={handleNlmeResult}
                     />
                   </div>
@@ -3745,18 +3866,20 @@ export function PKPDPage({
                 {nlmeBody !== null ? (
                   <div className="rounded-md border border-[var(--color-border)] p-3">
                     <p className="text-xs font-semibold text-[var(--color-foreground)]">
-                      the fit (ofv {formatValue(nlmeBody.fit.ofv)} · AIC{" "}
-                      {formatValue(nlmeBody.fit.aic)} · BIC{" "}
-                      {formatValue(nlmeBody.fit.bic)} ·{" "}
-                      {nlmeBody.fit.n_iterations} iterations)
+                      {fmtN(diagnosticsStrings.nlmeFitHeaderTemplate, [
+                        formatValue(nlmeBody.fit.ofv),
+                        formatValue(nlmeBody.fit.aic),
+                        formatValue(nlmeBody.fit.bic),
+                        String(nlmeBody.fit.n_iterations),
+                      ])}
                     </p>
                     <table className="mt-2 w-full border-collapse text-[11px]">
                       <thead>
                         <tr>
-                          <th className="px-2 py-1 text-left font-medium">theta</th>
-                          <th className="px-2 py-1 text-right font-medium">fit</th>
-                          <th className="px-2 py-1 text-right font-medium">truth</th>
-                          <th className="px-2 py-1 text-right font-medium">|Δ|</th>
+                          <th className="px-2 py-1 text-left font-medium">{diagnosticsStrings.nlmeTableHeaderTheta}</th>
+                          <th className="px-2 py-1 text-right font-medium">{diagnosticsStrings.nlmeTableHeaderFit}</th>
+                          <th className="px-2 py-1 text-right font-medium">{diagnosticsStrings.nlmeTableHeaderTruth}</th>
+                          <th className="px-2 py-1 text-right font-medium">{diagnosticsStrings.nlmeTableHeaderDelta}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -3781,28 +3904,30 @@ export function PKPDPage({
                       </tbody>
                     </table>
                     <p className="mt-2 text-[11px] text-[var(--color-muted-foreground)]">
-                      η-shrinkage: eta_ka{" "}
-                      {formatValue(nlmeBody.diagnostics.eta_shrinkage_pct["eta_ka"])}%
-                      · eta_cl{" "}
-                      {formatValue(nlmeBody.diagnostics.eta_shrinkage_pct["eta_cl"])}%
-                      · eta_v{" "}
-                      {formatValue(nlmeBody.diagnostics.eta_shrinkage_pct["eta_v"])}%
-                      · Ω condition number{" "}
-                      {formatValue(nlmeBody.diagnostics.omega_condition_number)}
+                      {fmtN(diagnosticsStrings.nlmeEtaShrinkageTemplate, [
+                        formatValue(
+                          nlmeBody.diagnostics.eta_shrinkage_pct["eta_ka"],
+                        ),
+                        formatValue(
+                          nlmeBody.diagnostics.eta_shrinkage_pct["eta_cl"],
+                        ),
+                        formatValue(
+                          nlmeBody.diagnostics.eta_shrinkage_pct["eta_v"],
+                        ),
+                        formatValue(nlmeBody.diagnostics.omega_condition_number),
+                      ])}
                     </p>
                     <p className="mt-1 text-[11px] text-[var(--color-muted-foreground)]">
-                      {nlmeBody.fit.n_subjects} subjects ·{" "}
-                      {nlmeBody.fit.n_observations} observations · the first{" "}
-                      {nlmeBody.predictions.length} PRED/IPRED/CWRES rows in
-                      the answer
+                      {fmtN(diagnosticsStrings.nlmeCountsTemplate, [
+                        String(nlmeBody.fit.n_subjects),
+                        String(nlmeBody.fit.n_observations),
+                        String(nlmeBody.predictions.length),
+                      ])}
                     </p>
                   </div>
                 ) : (
                   <p className="text-sm text-[var(--color-muted-foreground)]">
-                    run the estimation — the demo lane answers the ground
-                    truth + the measured recovery (the pre-registered
-                    acceptance), the paste lane fits your rows with no
-                    fabricated truth.
+                    {diagnosticsStrings.nlmeEmptyState}
                   </p>
                 )}
               </div>
@@ -3810,13 +3935,13 @@ export function PKPDPage({
 
             <div className="mt-4 border-t border-[var(--color-border)] pt-3">
               <p className="text-xs font-semibold text-[var(--color-foreground)]">
-                poppk diagnostics over your parameter tables
+                {diagnosticsStrings.poppkTitle}
               </p>
               <div className="mt-2 grid gap-2 lg:grid-cols-3">
                 <label className="flex flex-col gap-1 text-xs">
-                  etas (one row per subject)
+                  {diagnosticsStrings.poppkEtasLabel}
                   <textarea
-                    aria-label="poppk etas"
+                    aria-label={diagnosticsStrings.poppkEtasAria}
                     rows={3}
                     value={diagEtasText}
                     onChange={(event) => setDiagEtasText(event.target.value)}
@@ -3824,9 +3949,9 @@ export function PKPDPage({
                   />
                 </label>
                 <label className="flex flex-col gap-1 text-xs">
-                  omega variances (one per eta column)
+                  {diagnosticsStrings.poppkOmegaLabel}
                   <textarea
-                    aria-label="poppk omega"
+                    aria-label={diagnosticsStrings.poppkOmegaAria}
                     rows={3}
                     value={diagOmegaText}
                     onChange={(event) => setDiagOmegaText(event.target.value)}
@@ -3834,24 +3959,24 @@ export function PKPDPage({
                   />
                 </label>
                 <label className="flex flex-col gap-1 text-xs">
-                  observed / predicted / IWRES (one list each)
+                  {diagnosticsStrings.poppkListsLabel}
                   <div className="grid grid-cols-3 gap-1">
                     <textarea
-                      aria-label="poppk observed"
+                      aria-label={diagnosticsStrings.poppkObservedAria}
                       rows={3}
                       value={diagObservedText}
                       onChange={(event) => setDiagObservedText(event.target.value)}
                       className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-1 py-1.5 font-mono text-xs"
                     />
                     <textarea
-                      aria-label="poppk predicted"
+                      aria-label={diagnosticsStrings.poppkPredictedAria}
                       rows={3}
                       value={diagPredictedText}
                       onChange={(event) => setDiagPredictedText(event.target.value)}
                       className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-1 py-1.5 font-mono text-xs"
                     />
                     <textarea
-                      aria-label="poppk iwres"
+                      aria-label={diagnosticsStrings.poppkIwresAria}
                       rows={3}
                       value={diagIwresText}
                       onChange={(event) => setDiagIwresText(event.target.value)}
@@ -3865,20 +3990,27 @@ export function PKPDPage({
                   onClick={() => void handleNlmeDiagnostics()}
                   disabled={diagBusy}
                 >
-                  {diagBusy ? "computing…" : "Compute diagnostics"}
+                  {diagBusy
+                    ? diagnosticsStrings.poppkComputingLabel
+                    : diagnosticsStrings.poppkComputeButton}
                 </Button>
                 {diagResult !== null ? (
                   <span className="text-xs text-[var(--color-muted-foreground)]">
-                    computed: {diagResult.computed.join(", ")}
+                    {diagnosticsStrings.poppkComputedLead}
+                    {diagResult.computed.join(", ")}
                     {diagResult.eta_shrinkage_pct !== null
-                      ? ` · η-shrinkage ${Object.entries(
-                          diagResult.eta_shrinkage_pct,
+                      ? fmt(
+                          diagnosticsStrings.poppkEtaSuffixTemplate,
+                          Object.entries(diagResult.eta_shrinkage_pct)
+                            .map(([k, v]) => `${k} ${formatValue(v)}%`)
+                            .join(" · "),
                         )
-                          .map(([k, v]) => `${k} ${formatValue(v)}%`)
-                          .join(" · ")}`
                       : ""}
                     {diagResult.epsilon_shrinkage_pct !== null
-                      ? ` · ε-shrinkage ${formatValue(diagResult.epsilon_shrinkage_pct)}%`
+                      ? fmt(
+                          diagnosticsStrings.poppkEpsilonSuffixTemplate,
+                          formatValue(diagResult.epsilon_shrinkage_pct),
+                        )
                       : ""}
                   </span>
                 ) : null}

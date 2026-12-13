@@ -46,6 +46,7 @@ import {
   type VizCatalogResponse,
   type VizTableResponse,
 } from "@/services/visualization/client";
+import { fmt, fmtN, useTranslation } from "@/services/i18n";
 
 /**
  * The Visualization workspace — part11 §11.8's sequential workflow,
@@ -116,25 +117,6 @@ type StatKind =
 function isMatrixStatKind(kind: StatKind): kind is "clustermap" | "pairgrid" {
   return kind === "clustermap" || kind === "pairgrid";
 }
-
-/**
- * part23 Stage D §6.4 — the statplots kinds' one-line scientific
- * explanations: what each figure computes, why it is used, what the
- * output means (one sentence each — no tutorials). The wording
- * follows the engine's own docstrings (statplots.py).
- */
-const STAT_KIND_NOTES: Record<StatKind, string> = {
-  box: "Tukey five-number summary of one variable — median, hinges and whisker fences at q1/q3 ± whis·IQR; points beyond the fences are the outliers.",
-  histogram:
-    "Counts the values into bins to expose distribution shape (modality, skew, gaps); the bin rule sets the resolution.",
-  ecdf: "Plots the fraction of values below each point — the whole empirical distribution with no binning parameter.",
-  regression:
-    "Ordinary-least-squares line over the (x, y) pairs with a seeded percentile-bootstrap confidence band — the trend and its uncertainty at a glance.",
-  clustermap:
-    "Hierarchically clusters the matrix rows and columns by similarity, drawn as a reordered heatmap with dendrograms.",
-  pairgrid:
-    "All pairwise scatter panels across the descriptor columns (with regression margins) — the correlation structure of the whole matrix in one figure.",
-};
 
 /**
  * part23 Stage D §6.4 — the four general-purpose families'
@@ -829,6 +811,88 @@ export function VisualizationPage({
   stageRequest = null,
   onStageRequestConsumed,
 }: VisualizationPageProps) {
+  // part27 Phase 6 (r559 — the thirty-rounds firing continuing) — the
+  // Visualization page-body's Variables stage lane rides the live
+  // locale through the ``vizVariables`` branch: the configuration
+  // card's title/description, the stat family's six §6.4 kind notes
+  // (the former module-level STAT_KIND_NOTES map — flattened into
+  // keyed dictionary lookups here; the KIND tokens themselves stay the
+  // machine StatRequest vocabulary), the bins/whis/n_boot/seed/color
+  // scalar labels with their schema-anchored explanations, the
+  // interactive lane's source pair, traces field, express
+  // dataset/column labels with the empty option, the four title
+  // labels, the template label, the x/y log toggles, the table
+  // filename label, the report title/subtitle/theme templates with
+  // the three section toggles and the two mode labels, and the
+  // registered-dataset column bridge card (title, description, the
+  // two aria labels, the two empty options, the three-slot option
+  // template, the empty state, the pull pair with its busy label,
+  // and the 500-row cap note). Every VALUE stays machine — the chart
+  // kind vocabulary (box/histogram/ecdf/regression/clustermap/
+  // pairgrid; scatter/line/bar/histogram), the column names from the
+  // backend, the request keys (bins, whis, n_boot, seed, color,
+  // PNG/SVG, csv/tsv/xlsx/md/json/html, job/sync, the plotly
+  // template tokens), and the backend's own route paths — so only
+  // the chrome localizes; the Persian is a real translation under
+  // the flight-1 rules (the machine tokens stay Latin inside the
+  // Persian prose).
+  const { t } = useTranslation();
+  const variableStrings = t.vizVariables;
+  // part27 Phase 6 (r561 — the thirty-rounds firing continuing, the
+  // firing's final lane) — the Visualization page-body's Inspect stage
+  // lane rides the live locale through the ``vizInspect`` branch: the
+  // verdict card's title and description, the stat verdict's two-slot
+  // summary template, the VIZ-4 echo's one-slot aria template, the
+  // interactive branch's three-slot summary template with the sha256
+  // digest template, the express row-cap note and the exported-figure
+  // aria, the table branch's one-slot summary template, the report
+  // branch's title/figures summary template with the stages template,
+  // and the honest empty state. Every VALUE stays machine — the
+  // figure/trace vocabulary (the kind, the trace_types, the
+  // traces/express source), the stats dict's own keys and numbers,
+  // the column names from the backend, the sha256 fingerprint and the
+  // byte count, the 5000-row cap number, the report's own title,
+  // stages and figure count, the request keys, and the backend's own
+  // route paths — so only the chrome localizes; the Persian is a real
+  // translation under the flight-1 rules (the machine tokens stay
+  // Latin inside the Persian prose).
+  const inspectStrings = t.vizInspect;
+  // part27 Phase 6 (r560 — the thirty-rounds firing continuing) — the
+  // Visualization page-body's Compare stage lane rides the live locale
+  // through the ``vizCompare`` branch: the Filter/compare card's
+  // title and description, the kind-filter chips (the "all" chip with
+  // its count, the per-kind chip template, the refresh button), the
+  // compare pair's latest/previous header template with the four
+  // record-field row labels and the digest-verified download button,
+  // the two honest empty states, and the Cross-workflow card (title and
+  // description, the empty state, the sr-only caption, the six table
+  // headers, the unowned row template over the machine ownership token,
+  // the select/deselect pair with the aria template and the two button
+  // labels, the comparison-set heading with the two-slot gate note, the
+  // per-workflow picker with its busy and no-rows notes, its label and
+  // aria template, the empty option and the filename/kind option
+  // template, the compare button, the build-a-set empty state, and the
+  // comparison view's two-slot heading and record-caption templates with
+  // the nine field row labels and the not-stated fallback). Every VALUE
+  // stays machine — the chart kind vocabulary (the registry's own
+  // artifact kinds), the column names from the backend, the request keys
+  // (unowned, workflow, limit), and the backend's own route paths — so
+  // only the chrome localizes; the Persian is a real translation under
+  // the flight-1 rules (the machine tokens stay Latin inside the Persian
+  // prose).
+  const compareStrings = t.vizCompare;
+  /** part23 Stage D §6.4 — the selected kind's one-line scientific
+   * note, keyed by the machine StatKind vocabulary (the six
+   * flattened dictionary lookups the branch carries). */
+  const statKindNotes: Record<StatKind, string> = {
+    box: variableStrings.statKindNoteBox,
+    histogram: variableStrings.statKindNoteHistogram,
+    ecdf: variableStrings.statKindNoteEcdf,
+    regression: variableStrings.statKindNoteRegression,
+    clustermap: variableStrings.statKindNoteClustermap,
+    pairgrid: variableStrings.statKindNotePairgrid,
+  };
+
   // part27 Phase 5 (r458) — the shell stage state: "overview" is the
   // shell's own first stage; the seven lanes follow in rail order.
   const [stage, setStage] = useState<VizStageId>("overview");
@@ -2060,13 +2124,9 @@ export function VisualizationPage({
         <>
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">The configuration</CardTitle>
+            <CardTitle className="text-base">{variableStrings.configTitle}</CardTitle>
             <CardDescription>
-              The scalar fields carry the route&apos;s own ranges (the
-              StatRequest contract) with suggested starting points; an
-              out-of-range entry is an honest error, never a silent
-              discard, and the pre-flight mirrors the list bounds the
-              page can see coming.
+              {variableStrings.configDescription}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -2088,7 +2148,7 @@ export function VisualizationPage({
                 {/* part23 Stage D §6.4 — the selected kind's one-line
                     scientific explanation */}
                 <p className="w-full text-xs leading-relaxed text-[var(--color-muted-foreground)]">
-                  {STAT_KIND_NOTES[statKind]}
+                  {statKindNotes[statKind]}
                 </p>
                 <div className="mt-3 grid w-full gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {/* part23 Stage D §6.3/§6.4 — bins is int | "auto" (a
@@ -2099,22 +2159,27 @@ export function VisualizationPage({
                       bounds (StatRequest: whis (0, 10] default 1.5,
                       n_boot [0, 2000] default 200, seed [0, 2^31-1]
                       default 0) */}
-                  <label className="text-xs">
-                    <span className="text-[var(--color-muted-foreground)]">bins (auto or int)</span>
+                  <div className="text-xs">
+                    {/* the htmlFor/id association keeps the input's
+                        accessible name exactly the label (the wrapping
+                        form would concatenate the §6.4 explanation into
+                        the name — the twin's getByLabelText contract) */}
+                    <label htmlFor="stat-bins-input" className="block text-[var(--color-muted-foreground)]">
+                      {variableStrings.statBinsLabel}
+                    </label>
                     <span className="mt-0.5 block text-[11px] leading-snug text-[var(--color-muted-foreground)]">
-                      Histogram bin count — an integer fixes the width;
-                      &quot;auto&quot; uses numpy&apos;s max(Freedman&#8211;Diaconis,
-                      Sturges) rule.
+                      {variableStrings.statBinsExplanation}
                     </span>
                     <input
+                      id="stat-bins-input"
                       value={statBins}
                       onChange={(event) => setStatBins(event.target.value)}
                       className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1 font-mono text-xs"
                     />
-                  </label>
+                  </div>
                   <SuggestedValueInput
-                    label="whis (whisker span)"
-                    explanation="Box-kind Tukey fences at q1/q3 ± whis·IQR — 1.5 is the classic convention; must stay positive."
+                    label={variableStrings.statWhisLabel}
+                    explanation={variableStrings.statWhisExplanation}
                     value={statWhis}
                     onChange={(value) => {
                       if (value !== null) {
@@ -2127,8 +2192,8 @@ export function VisualizationPage({
                     defaultValue={1.5}
                   />
                   <SuggestedValueInput
-                    label="n_boot (bootstrap replicates)"
-                    explanation="Resample count behind the regression kind's percentile-bootstrap confidence band — 0 disables the band."
+                    label={variableStrings.statBootLabel}
+                    explanation={variableStrings.statBootExplanation}
                     value={statBoot}
                     onChange={(value) => {
                       if (value !== null) {
@@ -2143,8 +2208,8 @@ export function VisualizationPage({
                     defaultValue={200}
                   />
                   <SuggestedValueInput
-                    label="seed"
-                    explanation="Fixes the bootstrap's resampling so a figure and its stats dict reproduce exactly across runs."
+                    label={variableStrings.statSeedLabel}
+                    explanation={variableStrings.statSeedExplanation}
                     value={statSeed}
                     onChange={(value) => {
                       if (value !== null) {
@@ -2158,10 +2223,9 @@ export function VisualizationPage({
                     defaultValue={0}
                   />
                   <label className="text-xs">
-                    <span className="text-[var(--color-muted-foreground)]">color (optional)</span>
+                    <span className="text-[var(--color-muted-foreground)]">{variableStrings.statColorLabel}</span>
                     <span className="mt-0.5 block text-[11px] leading-snug text-[var(--color-muted-foreground)]">
-                      A matplotlib color for the figure elements — cosmetic,
-                      never a data transform.
+                      {variableStrings.statColorExplanation}
                     </span>
                     <input
                       value={statColor}
@@ -2187,8 +2251,8 @@ export function VisualizationPage({
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center gap-2">
                   {([
-                    ["traces", "pasted traces (scatter / bar / heatmap)"],
-                    ["express", "express over a registered dataset"],
+                    ["traces", variableStrings.interactiveTracesOption],
+                    ["express", variableStrings.interactiveExpressOption],
                   ] as const).map(([key, label]) => (
                     <Button
                       key={key}
@@ -2205,8 +2269,7 @@ export function VisualizationPage({
                 {interactiveSource === "traces" ? (
                   <label className="text-xs">
                     <span className="text-[var(--color-muted-foreground)]">
-                      traces (a JSON array — the engine validates each
-                      through its own constructors; hovertext per point)
+                      {variableStrings.interactiveTracesFieldLabel}
                     </span>
                     <textarea
                       value={tracesJsonText}
@@ -2219,7 +2282,7 @@ export function VisualizationPage({
                 ) : (
                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     <label className="text-xs">
-                      <span className="text-[var(--color-muted-foreground)]">dataset</span>
+                      <span className="text-[var(--color-muted-foreground)]">{variableStrings.expressDatasetLabel}</span>
                       <select
                         value={expressDatasetId}
                         onChange={(event) =>
@@ -2227,7 +2290,7 @@ export function VisualizationPage({
                         }
                         className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1 font-mono text-xs"
                       >
-                        <option value="">— pick a registered dataset —</option>
+                        <option value="">{variableStrings.expressDatasetEmptyOption}</option>
                         {bridgeDatasets.map((d) => (
                           <option key={d.dataset_id} value={d.dataset_id}>
                             {d.name || d.dataset_id}
@@ -2250,7 +2313,7 @@ export function VisualizationPage({
                       )}
                     </div>
                     <label className="text-xs">
-                      <span className="text-[var(--color-muted-foreground)]">x column</span>
+                      <span className="text-[var(--color-muted-foreground)]">{variableStrings.expressXColumnLabel}</span>
                       <input
                         value={expressX}
                         onChange={(event) => setExpressX(event.target.value)}
@@ -2259,7 +2322,7 @@ export function VisualizationPage({
                     </label>
                     {expressKind !== "histogram" ? (
                       <label className="text-xs">
-                        <span className="text-[var(--color-muted-foreground)]">y column</span>
+                        <span className="text-[var(--color-muted-foreground)]">{variableStrings.expressYColumnLabel}</span>
                         <input
                           value={expressY}
                           onChange={(event) => setExpressY(event.target.value)}
@@ -2268,7 +2331,7 @@ export function VisualizationPage({
                       </label>
                     ) : null}
                     <label className="text-xs">
-                      <span className="text-[var(--color-muted-foreground)]">color column (optional)</span>
+                      <span className="text-[var(--color-muted-foreground)]">{variableStrings.expressColorColumnLabel}</span>
                       <input
                         value={expressColor}
                         onChange={(event) => setExpressColor(event.target.value)}
@@ -2279,10 +2342,10 @@ export function VisualizationPage({
                 )}
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {[
-                    ["html page title", interactiveTitle, setInteractiveTitle],
-                    ["layout title", interactiveLayoutTitle, setInteractiveLayoutTitle],
-                    ["x title", interactiveXTitle, setInteractiveXTitle],
-                    ["y title", interactiveYTitle, setInteractiveYTitle],
+                    [variableStrings.interactiveHtmlTitleLabel, interactiveTitle, setInteractiveTitle],
+                    [variableStrings.interactiveLayoutTitleLabel, interactiveLayoutTitle, setInteractiveLayoutTitle],
+                    [variableStrings.interactiveXTitleLabel, interactiveXTitle, setInteractiveXTitle],
+                    [variableStrings.interactiveYTitleLabel, interactiveYTitle, setInteractiveYTitle],
                   ].map(([label, value, setter]) => (
                     <label key={String(label)} className="text-xs">
                       <span className="text-[var(--color-muted-foreground)]">{String(label)}</span>
@@ -2296,7 +2359,7 @@ export function VisualizationPage({
                     </label>
                   ))}
                   <label className="text-xs">
-                    <span className="text-[var(--color-muted-foreground)]">template</span>
+                    <span className="text-[var(--color-muted-foreground)]">{variableStrings.interactiveTemplateLabel}</span>
                     <select
                       value={interactiveTemplate}
                       onChange={(event) =>
@@ -2326,7 +2389,7 @@ export function VisualizationPage({
                         checked={interactiveXLog}
                         onChange={(event) => setInteractiveXLog(event.target.checked)}
                       />
-                      <span className="text-[var(--color-muted-foreground)]">x log</span>
+                      <span className="text-[var(--color-muted-foreground)]">{variableStrings.interactiveXLogLabel}</span>
                     </label>
                     <label className="flex items-center gap-1.5">
                       <input
@@ -2334,7 +2397,7 @@ export function VisualizationPage({
                         checked={interactiveYLog}
                         onChange={(event) => setInteractiveYLog(event.target.checked)}
                       />
-                      <span className="text-[var(--color-muted-foreground)]">y log</span>
+                      <span className="text-[var(--color-muted-foreground)]">{variableStrings.interactiveYLogLabel}</span>
                     </label>
                   </div>
                 </div>
@@ -2342,7 +2405,7 @@ export function VisualizationPage({
             ) : family === "table" ? (
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="text-xs">
-                  <span className="text-[var(--color-muted-foreground)]">filename</span>
+                  <span className="text-[var(--color-muted-foreground)]">{variableStrings.tableFilenameLabel}</span>
                   <input
                     value={tableFilename}
                     onChange={(event) => setTableFilename(event.target.value)}
@@ -2368,8 +2431,8 @@ export function VisualizationPage({
               <div className="space-y-3">
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {[
-                    ["title", rpTitle, setRpTitle],
-                    ["subtitle (optional)", rpSubtitle, setRpSubtitle],
+                    [variableStrings.reportTitleLabel, rpTitle, setRpTitle],
+                    [variableStrings.reportSubtitleLabel, rpSubtitle, setRpSubtitle],
                   ].map(([label, value, setter]) => (
                     <label key={String(label)} className="text-xs">
                       <span className="text-[var(--color-muted-foreground)]">{String(label)}</span>
@@ -2384,7 +2447,10 @@ export function VisualizationPage({
                   ))}
                   <label className="text-xs">
                     <span className="text-[var(--color-muted-foreground)]">
-                      theme ({catalog?.report_themes.join(" / ") ?? "auto"})
+                      {fmt(
+                        variableStrings.reportThemeLabelTemplate,
+                        catalog?.report_themes.join(" / ") ?? "auto",
+                      )}
                     </span>
                     <input
                       value={rpTheme}
@@ -2396,9 +2462,9 @@ export function VisualizationPage({
                 <div className="flex flex-wrap gap-2">
                   {(
                     [
-                      ["metrics (from the last stat run)", rpMetrics, setRpMetrics],
-                      ["tables (the pasted series + values)", rpTables, setRpTables],
-                      ["stat figure", rpStat, setRpStat],
+                      [variableStrings.reportMetricsToggle, rpMetrics, setRpMetrics],
+                      [variableStrings.reportTablesToggle, rpTables, setRpTables],
+                      [variableStrings.reportStatToggle, rpStat, setRpStat],
                     ] as const
                   ).map(([label, value, setter]) => (
                     <Button
@@ -2419,7 +2485,9 @@ export function VisualizationPage({
                       variant={rpMode === mode ? "default" : "outline"}
                       onClick={() => setRpMode(mode)}
                     >
-                      {mode === "job" ? "Managed job (default)" : "Synchronous"}
+                      {mode === "job"
+                        ? variableStrings.reportModeJobLabel
+                        : variableStrings.reportModeSyncLabel}
                     </Button>
                   ))}
                 </div>
@@ -2430,41 +2498,38 @@ export function VisualizationPage({
         {family === "stat" ? (
           <Card className="mt-4">
             <CardHeader>
-              <CardTitle className="text-base">Registered dataset column bridge</CardTitle>
+              <CardTitle className="text-base">{variableStrings.bridgeTitle}</CardTitle>
               <CardDescription>
-                A registered dataset&apos;s own numeric column — the same
-                bounded column() bridge every other workspace rides
-                (VIZ-1); the pull fills the values textarea verbatim so
-                the stat request rides the paste lane&apos;s own
-                parser (one code path, two entry points). A non-numeric
-                column is the backend&apos;s own 422, surfaced
-                verbatim; a null cell is a row-labeled error, never a
-                silent zero.
+                {variableStrings.bridgeDescription}
               </CardDescription>
             </CardHeader>
             <CardContent>
               <div className="grid gap-3 sm:grid-cols-2">
                 <select
-                  aria-label="the registered dataset"
+                  aria-label={variableStrings.bridgeDatasetAriaLabel}
                   value={bridgeDataset?.dataset_id ?? ""}
                   onChange={(event) => void selectBridgeDataset(event.target.value)}
                   className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 text-sm"
                 >
-                  <option value="">select a registered dataset…</option>
+                  <option value="">{variableStrings.bridgeDatasetEmptyOption}</option>
                   {bridgeDatasets.map((entry) => (
                     <option key={entry.dataset_id} value={entry.dataset_id}>
-                      {entry.name} · {entry.shape[0]} rows · {entry.columns.length} columns
+                      {fmtN(variableStrings.bridgeDatasetOptionTemplate, [
+                        entry.name,
+                        String(entry.shape[0]),
+                        String(entry.columns.length),
+                      ])}
                     </option>
                   ))}
                 </select>
                 {bridgeDataset !== null ? (
                   <select
-                    aria-label="the dataset column"
+                    aria-label={variableStrings.bridgeColumnAriaLabel}
                     value={bridgeColumn}
                     onChange={(event) => setBridgeColumn(event.target.value)}
                     className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 text-sm text-[var(--color-foreground)]"
                   >
-                    <option value="">select the column…</option>
+                    <option value="">{variableStrings.bridgeColumnEmptyOption}</option>
                     {bridgeDataset.columns.map((column) => (
                       <option key={column} value={column}>
                         {column}
@@ -2477,8 +2542,7 @@ export function VisualizationPage({
               </div>
               {bridgeDatasets.length === 0 && bridgeRegistryError === null ? (
                 <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                  No datasets registered yet — import one in the Datasets
-                  workspace to plot its columns.
+                  {variableStrings.bridgeEmptyState}
                 </p>
               ) : null}
               {bridgeRegistryError !== null ? (
@@ -2495,11 +2559,12 @@ export function VisualizationPage({
                   }
                   onClick={() => void handleBridgeColumn()}
                 >
-                  {bridgeBusy ? "Pulling column…" : "Pull column"}
+                  {bridgeBusy
+                    ? variableStrings.bridgePullingLabel
+                    : variableStrings.bridgePullButton}
                 </Button>
                 <span className="text-xs text-[var(--color-muted-foreground)]">
-                  the column rides the bounded bridge (the 500-row cap);
-                  the pulled values fill the values textarea below stage 1
+                  {variableStrings.bridgeCapNote}
                 </span>
               </div>
               {bridgeNote !== null ? (
@@ -2576,19 +2641,19 @@ export function VisualizationPage({
         <>
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">The result</CardTitle>
+            <CardTitle className="text-base">{inspectStrings.resultTitle}</CardTitle>
             <CardDescription>
-              Every number below is the backend&apos;s own verdict — the
-              statplots stats dict (type-aware, bounded), the
-              report&apos;s own stages and figure count.
-              Nothing is client-side imputed.
+              {inspectStrings.resultDescription}
             </CardDescription>
           </CardHeader>
           <CardContent>
             {statResult !== null ? (
               <div className="rounded-md border border-[var(--color-border)] p-3">
                 <p className="text-xs font-semibold text-[var(--color-foreground)]">
-                  {statResult.kind} stats — {statResult.n_points} points
+                  {fmtN(inspectStrings.statSummaryTemplate, [
+                    statResult.kind,
+                    String(statResult.n_points),
+                  ])}
                 </p>
                 <div className="mt-2 max-h-64 overflow-auto">
                   <table className="w-full text-[11px]">
@@ -2610,7 +2675,10 @@ export function VisualizationPage({
                       data={statEchoTraces(statResult)}
                       layout={{ hovermode: "closest" }}
                       height={260}
-                      ariaLabel={`the ${statResult.kind} figure's own arrays, inline`}
+                      ariaLabel={fmt(
+                        inspectStrings.statEchoAriaTemplate,
+                        statResult.kind,
+                      )}
                     />
                   </div>
                 ) : null}
@@ -2619,16 +2687,19 @@ export function VisualizationPage({
             {interactiveResult !== null ? (
               <div className="mt-3 rounded-md border border-[var(--color-border)] p-3">
                 <p className="text-xs font-semibold text-[var(--color-foreground)]">
-                  interactive figure — {interactiveResult.n_traces} trace(s) ·{" "}
-                  {interactiveResult.trace_types.join(", ")} ·{" "}
-                  {interactiveResult.source} lane
+                  {fmtN(inspectStrings.interactiveSummaryTemplate, [
+                    String(interactiveResult.n_traces),
+                    interactiveResult.trace_types.join(", "),
+                    interactiveResult.source,
+                  ])}
                 </p>
                 <p className="mt-1 font-mono text-[11px] text-[var(--color-muted-foreground)]">
-                  sha256 {interactiveResult.html_sha256.slice(0, 16)}… ·{" "}
-                  {interactiveResult.html_bytes} B — byte-identical across
-                  identical requests (the engine&apos;s determinism pin)
+                  {fmtN(inspectStrings.interactiveDigestTemplate, [
+                    interactiveResult.html_sha256.slice(0, 16),
+                    String(interactiveResult.html_bytes),
+                  ])}
                   {interactiveResult.row_cap_applied
-                    ? " · the express lane capped the frame at 5000 rows"
+                    ? inspectStrings.rowCapNote
                     : ""}
                 </p>
                 <div className="mt-3">
@@ -2638,7 +2709,7 @@ export function VisualizationPage({
                       interactiveResult.figure.layout,
                     )}
                     height={280}
-                    ariaLabel="the exported interactive figure's own traces, inline"
+                    ariaLabel={inspectStrings.interactiveExportAria}
                   />
                 </div>
                 <div className="mt-2">
@@ -2655,7 +2726,9 @@ export function VisualizationPage({
             {tableResult !== null ? (
               <div className="mt-3 rounded-md border border-[var(--color-border)] p-3">
                 <p className="text-xs font-semibold text-[var(--color-foreground)]">
-                  table — {tableResult.rows} rows
+                  {fmtN(inspectStrings.tableSummaryTemplate, [
+                    String(tableResult.rows),
+                  ])}
                 </p>
                 <ArtifactRow
                   artifact={tableResult.artifact}
@@ -2667,10 +2740,15 @@ export function VisualizationPage({
             {reportBody !== null ? (
               <div className="mt-3 rounded-md border border-[var(--color-border)] p-3">
                 <p className="text-xs font-semibold text-[var(--color-foreground)]">
-                  report “{reportBody.title}” · {reportBody.figures} figures
+                  {fmtN(inspectStrings.reportSummaryTemplate, [
+                    reportBody.title,
+                    String(reportBody.figures),
+                  ])}
                 </p>
                 <p className="mt-1 text-[11px] text-[var(--color-muted-foreground)]">
-                  stages: {reportBody.stages.join(" · ")}
+                  {fmtN(inspectStrings.reportStagesTemplate, [
+                    reportBody.stages.join(" · "),
+                  ])}
                 </p>
                 <div className="mt-2">
                   <ArtifactRow
@@ -2684,7 +2762,7 @@ export function VisualizationPage({
             {statResult === null && interactiveResult === null &&
             tableResult === null && reportBody === null ? (
               <p className="text-xs text-[var(--color-muted-foreground)]">
-                generate a figure first (stage four)
+                {inspectStrings.emptyState}
               </p>
             ) : null}
           </CardContent>
@@ -2703,22 +2781,17 @@ export function VisualizationPage({
         <>
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Filter &amp; compare</CardTitle>
+            <CardTitle className="text-base">
+              {compareStrings.filterCompareTitle}
+            </CardTitle>
             <CardDescription>
-              This pane compares THIS page&apos;s own generated
-              (unowned) artifacts — the registry filter narrows the
-              session&apos;s unowned set by kind and the compare pane
-              is honest: only the artifacts that actually arrived,
-              side by side, with the backend&apos;s own sha256
-              promises. It is not the cross-workflow comparison —
-              stage 7 owns that lane (and its two-distinct-workflows
-              gate).
+              {compareStrings.filterCompareDescription}
             </CardDescription>
           </CardHeader>
           <CardContent>
             <div className="flex flex-wrap items-center gap-2">
               <Button size="sm" variant={kindFilter === "" ? "default" : "outline"} onClick={() => setKindFilter("")}>
-                all ({registry?.length ?? 0})
+                {fmt(compareStrings.allKindsChipTemplate, String(registry?.length ?? 0))}
               </Button>
               {registryKinds.map((kind) => (
                 <Button
@@ -2727,13 +2800,14 @@ export function VisualizationPage({
                   variant={kindFilter === kind ? "default" : "outline"}
                   onClick={() => setKindFilter(kind)}
                 >
-                  {kind} (
-                  {registry?.filter((artifact) => artifact.kind === kind).length ?? 0}
-                  )
+                  {fmtN(compareStrings.kindChipTemplate, [
+                    kind,
+                    String(registry?.filter((artifact) => artifact.kind === kind).length ?? 0),
+                  ])}
                 </Button>
               ))}
               <Button size="sm" variant="outline" onClick={refreshRegistry}>
-                Refresh
+                {compareStrings.refreshButton}
               </Button>
             </div>
             {comparePair.length === 2 ? (
@@ -2744,28 +2818,39 @@ export function VisualizationPage({
                     className="rounded-md border border-[var(--color-border)] p-3"
                   >
                     <p className="text-xs font-semibold text-[var(--color-foreground)]">
-                      {i === 0 ? "latest" : "previous"} — {artifact.kind}
+                      {fmtN(compareStrings.pairRoleKindTemplate, [
+                        i === 0 ? compareStrings.latestLabel : compareStrings.previousLabel,
+                        artifact.kind,
+                      ])}
                     </p>
                     <table className="mt-2 w-full text-[11px]">
                       <tbody>
                         <tr>
-                          <td className="py-0.5 pr-2 text-[var(--color-muted-foreground)]">filename</td>
+                          <td className="py-0.5 pr-2 text-[var(--color-muted-foreground)]">
+                            {compareStrings.filenameLabel}
+                          </td>
                           <td className="py-0.5 text-right">{artifact.filename}</td>
                         </tr>
                         <tr>
-                          <td className="py-0.5 pr-2 text-[var(--color-muted-foreground)]">size</td>
+                          <td className="py-0.5 pr-2 text-[var(--color-muted-foreground)]">
+                            {compareStrings.sizeLabel}
+                          </td>
                           <td className="py-0.5 text-right">
                             {(artifact.size_bytes / 1024).toFixed(1)} KiB
                           </td>
                         </tr>
                         <tr>
-                          <td className="py-0.5 pr-2 text-[var(--color-muted-foreground)]">sha256</td>
+                          <td className="py-0.5 pr-2 text-[var(--color-muted-foreground)]">
+                            {compareStrings.shaRowLabel}
+                          </td>
                           <td className="py-0.5 text-right">
                             {artifact.sha256.slice(0, 16)}…
                           </td>
                         </tr>
                         <tr>
-                          <td className="py-0.5 pr-2 text-[var(--color-muted-foreground)]">created</td>
+                          <td className="py-0.5 pr-2 text-[var(--color-muted-foreground)]">
+                            {compareStrings.createdLabel}
+                          </td>
                           <td className="py-0.5 text-right">
                             {artifact.created_at.slice(0, 19).replace("T", " ")}
                           </td>
@@ -2774,7 +2859,7 @@ export function VisualizationPage({
                     </table>
                     <div className="mt-2">
                       <Button size="sm" variant="outline" onClick={() => void handleDownload(artifact)}>
-                        Download (digest-verified)
+                        {compareStrings.downloadVerifiedButton}
                       </Button>
                     </div>
                   </div>
@@ -2783,8 +2868,8 @@ export function VisualizationPage({
             ) : (
               <p className="mt-3 text-xs text-[var(--color-muted-foreground)]">
                 {comparePair.length === 1
-                  ? "generate one more artifact to compare (two are needed)"
-                  : "generate artifacts first — the compare pane needs two"}
+                  ? compareStrings.needOneMoreEmptyState
+                  : compareStrings.needTwoEmptyState}
               </p>
             )}
           </CardContent>
@@ -2799,40 +2884,32 @@ export function VisualizationPage({
           as single-source cards). */}
       <Card>
           <CardHeader>
-            <CardTitle className="text-base">Cross-workflow comparison</CardTitle>
+            <CardTitle className="text-base">
+              {compareStrings.crossWorkflowTitle}
+            </CardTitle>
             <CardDescription>
-              Workflow-owned artifacts live under their producing
-              workflows&apos; result cards (the ML, deep-learning,
-              docking and MD pages); this rollup compares them across
-              families. Unowned artifacts (this page&apos;s own
-              outputs) roll up under &quot;unowned&quot; and are never
-              classified as cross-workflow. The comparison requires
-              artifacts from at least TWO distinct workflow IDs —
-              select workflows in the table, pick one artifact each,
-              and compare.
+              {compareStrings.crossWorkflowDescription}
             </CardDescription>
           </CardHeader>
           <CardContent>
             {workflowSummary.length === 0 ? (
               <p className="text-xs text-[var(--color-muted-foreground)]">
-                no workflow-owned artifacts yet — train a model, run a
-                dock or load a trajectory, and its outputs appear in
-                that workflow&apos;s card and in this rollup.
+                {compareStrings.noWorkflowArtifactsEmptyState}
               </p>
             ) : (
               <div className="max-h-72 overflow-y-auto">
                 <table className="w-full text-xs">
                   <caption className="sr-only">
-                    The cross-workflow artifact rollup
+                    {compareStrings.rollupCaption}
                   </caption>
                   <thead>
                     <tr className="border-b text-left text-[var(--color-muted-foreground)]">
-                      <th scope="col" className="py-2 pr-2 font-medium">Workflow</th>
-                      <th scope="col" className="py-2 pr-2 font-medium">Artifacts</th>
-                      <th scope="col" className="py-2 pr-2 font-medium">Kinds</th>
-                      <th scope="col" className="py-2 pr-2 font-medium">Bytes</th>
-                      <th scope="col" className="py-2 pr-2 font-medium">Newest</th>
-                      <th scope="col" className="py-2 pr-2 font-medium">Compare</th>
+                      <th scope="col" className="py-2 pr-2 font-medium">{compareStrings.headerWorkflow}</th>
+                      <th scope="col" className="py-2 pr-2 font-medium">{compareStrings.headerArtifacts}</th>
+                      <th scope="col" className="py-2 pr-2 font-medium">{compareStrings.headerKinds}</th>
+                      <th scope="col" className="py-2 pr-2 font-medium">{compareStrings.headerBytes}</th>
+                      <th scope="col" className="py-2 pr-2 font-medium">{compareStrings.headerNewest}</th>
+                      <th scope="col" className="py-2 pr-2 font-medium">{compareStrings.headerCompare}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -2844,7 +2921,7 @@ export function VisualizationPage({
                       return (
                         <tr key={row.workflow ?? "unowned"} className="border-b">
                           <td className="py-2 pr-2 font-mono">
-                            {row.workflow ?? "unowned (this page)"}
+                            {row.workflow ?? fmt(compareStrings.unownedRowTemplate, "unowned")}
                           </td>
                           <td className="py-2 pr-2">{row.count}</td>
                           <td className="py-2 pr-2">
@@ -2866,12 +2943,20 @@ export function VisualizationPage({
                                 size="sm"
                                 variant={selected ? "default" : "outline"}
                                 aria-pressed={selected}
-                                aria-label={`${selected ? "deselect" : "select"} the ${row.workflow} workflow for comparison`}
+                                aria-label={fmtN(
+                                  compareStrings.selectWorkflowAriaTemplate,
+                                  [
+                                    selected
+                                      ? compareStrings.deselectWord
+                                      : compareStrings.selectWord,
+                                    row.workflow as string,
+                                  ],
+                                )}
                                 onClick={() =>
                                   toggleCompareWorkflow(row.workflow as string)
                                 }
                               >
-                                {selected ? "Selected" : "Select"}
+                                {selected ? compareStrings.selectedButton : compareStrings.selectButton}
                               </Button>
                             ) : (
                               <span className="text-[var(--color-muted-foreground)]">
@@ -2894,13 +2979,13 @@ export function VisualizationPage({
             {compareWorkflows.length > 0 ? (
               <div className="mt-3">
                 <p className="text-xs font-semibold text-[var(--color-foreground)]">
-                  The comparison set — one artifact per selected workflow
+                  {compareStrings.comparisonSetHeading}
                 </p>
                 <p className="mt-1 text-[11px] text-[var(--color-muted-foreground)]">
-                  the gate: {Object.keys(comparePicks).length} artifact(s)
-                  picked across {compareWorkflows.length} workflow(s) — the
-                  comparison requires artifacts from at least TWO distinct
-                  workflow IDs
+                  {fmtN(compareStrings.gateNoteTemplate, [
+                    String(Object.keys(comparePicks).length),
+                    String(compareWorkflows.length),
+                  ])}
                 </p>
                 <div className="mt-2 grid gap-3 md:grid-cols-2">
                   {compareWorkflows.map((workflow) => {
@@ -2917,22 +3002,24 @@ export function VisualizationPage({
                         {rows === undefined ? (
                           <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
                             {compareBusy
-                              ? "loading this workflow's artifacts…"
-                              : "no rows loaded (deselect and reselect to retry)"}
+                              ? compareStrings.loadingWorkflowArtifactsLabel
+                              : compareStrings.noRowsLoadedNote}
                           </p>
                         ) : rows.length === 0 ? (
                           <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                            this workflow owns no registered artifacts yet —
-                            run a computation there and refresh
+                            {compareStrings.workflowOwnsNothingNote}
                           </p>
                         ) : (
                           <label className="mt-2 block text-xs">
                             <span className="text-[var(--color-muted-foreground)]">
-                              the artifact to compare
+                              {compareStrings.artifactToCompareLabel}
                             </span>
                             <select
                               value={pick}
-                              aria-label={`the ${workflow} artifact to compare`}
+                              aria-label={fmt(
+                                compareStrings.artifactToCompareAriaTemplate,
+                                workflow,
+                              )}
                               onChange={(event) =>
                                 pickCompareArtifact(
                                   workflow,
@@ -2941,13 +3028,16 @@ export function VisualizationPage({
                               }
                               className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-2 text-xs"
                             >
-                              <option value="">— pick one —</option>
+                              <option value="">{compareStrings.pickOneOption}</option>
                               {rows.map((row) => (
                                 <option
                                   key={row.artifact_id}
                                   value={row.artifact_id}
                                 >
-                                  {row.filename} ({row.kind})
+                                  {fmtN(compareStrings.artifactOptionTemplate, [
+                                    row.filename,
+                                    row.kind,
+                                  ])}
                                 </option>
                               ))}
                             </select>
@@ -2959,15 +3049,13 @@ export function VisualizationPage({
                 </div>
                 <div className="mt-3">
                   <Button onClick={handleCrossWorkflowCompare}>
-                    Compare across workflows
+                    {compareStrings.compareAcrossWorkflowsButton}
                   </Button>
                 </div>
               </div>
             ) : (
               <p className="mt-3 text-xs text-[var(--color-muted-foreground)]">
-                select one or more workflows in the table above to build a
-                comparison set — the comparison itself needs at least two
-                distinct workflow IDs
+                {compareStrings.buildSetEmptyState}
               </p>
             )}
             {compareRefusal !== null ? (
@@ -2981,15 +3069,16 @@ export function VisualizationPage({
             {compareView !== null ? (
               <div className="mt-3">
                 <p className="text-xs font-semibold text-[var(--color-foreground)]">
-                  The comparison — {compareView.length} artifacts across{" "}
-                  {
-                    new Set(
-                      compareView.map(
-                        (row) => artifactWorkflow(row) ?? "unowned",
-                      ),
-                    ).size
-                  }{" "}
-                  workflows
+                  {fmtN(compareStrings.comparisonHeadingTemplate, [
+                    String(compareView.length),
+                    String(
+                      new Set(
+                        compareView.map(
+                          (row) => artifactWorkflow(row) ?? "unowned",
+                        ),
+                      ).size,
+                    ),
+                  ])}
                 </p>
                 <p className="mt-1 text-[11px] text-[var(--color-muted-foreground)]">
                   {comparisonVerdict(compareView).verdict}
@@ -3005,57 +3094,75 @@ export function VisualizationPage({
                       </p>
                       <table className="mt-2 w-full text-[11px]">
                         <caption className="sr-only">
-                          The {row.filename} comparison record
+                          {fmt(compareStrings.comparisonRecordCaptionTemplate, row.filename)}
                         </caption>
                         <tbody>
                           <tr>
-                            <td className="py-0.5 pr-2 text-[var(--color-muted-foreground)]">source id</td>
+                            <td className="py-0.5 pr-2 text-[var(--color-muted-foreground)]">
+                              {compareStrings.sourceIdLabel}
+                            </td>
                             <td className="py-0.5 text-right font-mono">
                               {row.artifact_id}
                             </td>
                           </tr>
                           <tr>
-                            <td className="py-0.5 pr-2 text-[var(--color-muted-foreground)]">run id</td>
+                            <td className="py-0.5 pr-2 text-[var(--color-muted-foreground)]">
+                              {compareStrings.runIdLabel}
+                            </td>
                             <td className="py-0.5 text-right font-mono">
-                              {artifactRunId(row) ?? "not stated"}
+                              {artifactRunId(row) ?? compareStrings.notStatedLabel}
                             </td>
                           </tr>
                           <tr>
-                            <td className="py-0.5 pr-2 text-[var(--color-muted-foreground)]">kind</td>
+                            <td className="py-0.5 pr-2 text-[var(--color-muted-foreground)]">
+                              {compareStrings.kindLabel}
+                            </td>
                             <td className="py-0.5 text-right">{row.kind}</td>
                           </tr>
                           <tr>
-                            <td className="py-0.5 pr-2 text-[var(--color-muted-foreground)]">filename</td>
+                            <td className="py-0.5 pr-2 text-[var(--color-muted-foreground)]">
+                              {compareStrings.filenameLabel}
+                            </td>
                             <td className="py-0.5 text-right break-all">
                               {row.filename}
                             </td>
                           </tr>
                           <tr>
-                            <td className="py-0.5 pr-2 text-[var(--color-muted-foreground)]">size</td>
+                            <td className="py-0.5 pr-2 text-[var(--color-muted-foreground)]">
+                              {compareStrings.sizeLabel}
+                            </td>
                             <td className="py-0.5 text-right">
                               {(row.size_bytes / 1024).toFixed(1)} KiB
                             </td>
                           </tr>
                           <tr>
-                            <td className="py-0.5 pr-2 text-[var(--color-muted-foreground)]">sha256</td>
+                            <td className="py-0.5 pr-2 text-[var(--color-muted-foreground)]">
+                              {compareStrings.shaRowLabel}
+                            </td>
                             <td className="py-0.5 text-right font-mono">
                               {row.sha256.slice(0, 16)}…
                             </td>
                           </tr>
                           <tr>
-                            <td className="py-0.5 pr-2 text-[var(--color-muted-foreground)]">family</td>
+                            <td className="py-0.5 pr-2 text-[var(--color-muted-foreground)]">
+                              {compareStrings.familyLabel}
+                            </td>
                             <td className="py-0.5 text-right">
-                              {artifactFamily(row) ?? "not stated"}
+                              {artifactFamily(row) ?? compareStrings.notStatedLabel}
                             </td>
                           </tr>
                           <tr>
-                            <td className="py-0.5 pr-2 text-[var(--color-muted-foreground)]">units</td>
+                            <td className="py-0.5 pr-2 text-[var(--color-muted-foreground)]">
+                              {compareStrings.unitsLabel}
+                            </td>
                             <td className="py-0.5 text-right">
-                              {artifactUnits(row) ?? "not stated"}
+                              {artifactUnits(row) ?? compareStrings.notStatedLabel}
                             </td>
                           </tr>
                           <tr>
-                            <td className="py-0.5 pr-2 text-[var(--color-muted-foreground)]">created</td>
+                            <td className="py-0.5 pr-2 text-[var(--color-muted-foreground)]">
+                              {compareStrings.createdLabel}
+                            </td>
                             <td className="py-0.5 text-right">
                               {row.created_at.slice(0, 19).replace("T", " ")}
                             </td>
@@ -3064,7 +3171,7 @@ export function VisualizationPage({
                       </table>
                       <div className="mt-2">
                         <Button size="sm" variant="outline" onClick={() => void handleDownload(row)}>
-                          Download (digest-verified)
+                          {compareStrings.downloadVerifiedButton}
                         </Button>
                       </div>
                     </div>

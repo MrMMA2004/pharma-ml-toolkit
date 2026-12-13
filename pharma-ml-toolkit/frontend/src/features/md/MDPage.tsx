@@ -65,6 +65,7 @@ import {
 import { SuggestedValueInput } from "@/components/inputs/SuggestedValueInput";
 
 import { WorkflowArtifactsCard } from "@/components/artifacts/WorkflowArtifactsCard";
+import { fmt, fmtN, useTranslation } from "@/services/i18n";
 /**
  * part23 Stage D §6.3 — the numeric analysis options keep their string
  * state (the execute handlers parse with `Number()` exactly as before);
@@ -1409,6 +1410,47 @@ export interface MDPageProps {
 export function MDPage({  stageRequest = null,
   onStageRequestConsumed,
 }: MDPageProps) {
+  // part27 Phase 6 (r547 — the thirty-rounds firing continuing) — the
+  // Inspect stage's own chrome rides the live locale through the
+  // ``mdInspect`` branch (the stage is read-only: every title, note,
+  // table header and empty state in the inspect stage's region): the
+  // card pair, the metric-bundle summary and its first/last row
+  // templates, the contact-map & PCA block, the rmsf curve card, the
+  // g(r) card, the dihedral card, the `.xvg` stats card, the ANM card,
+  // the standalone-PCA card, the H-bond card's timeline with its
+  // honest zero verdicts, the PLIF census, the CV card with its
+  // COLVAR reveal, the study block, and the pre-run pointer. Every
+  // VALUE stays machine — the metric keys, the counts, the cutoff
+  // numbers, the analysis names and the chart axis labels.
+  const { t } = useTranslation();
+  const inspectStrings = t.mdInspect;
+  // part27 Phase 6 (r548 — the thirty-rounds firing continuing) — the
+  // Select Analysis stage's own chrome rides the live locale through
+  // the ``mdSelectAnalysis`` branch (the stage is the configuration
+  // body: every title, description, label, aria-label, placeholder,
+  // button, cutoff field and note in the select-analysis stage's
+  // region): the analysis catalog card with its eight selection
+  // buttons and the enm/pca/study configuration bodies, the MD-1
+  // H-bond / salt-bridge selections card, the MD-2 PLIF card, the
+  // MD-3 CV declarations card, and the MD-4 structure-selections
+  // card. Every VALUE stays machine — the analysis names, the
+  // trajectory vocabulary, the backend's own route paths and request
+  // keys.
+  const analysisStrings = t.mdSelectAnalysis;
+  // part27 Phase 6 (r549 — the thirty-rounds firing continuing) — the
+  // Load Topology/Trajectory stage's own chrome rides the live locale
+  // through the ``mdLoadTopology`` branch (the stage is the source
+  // body: every title, description, label, aria-label, placeholder,
+  // button and busy label in the load-topology-trajectory stage's
+  // region): the trajectory-source card, the three source chips with
+  // the synthetic lane's five generator fields, the MD-5 file lane
+  // with its honest-degrade note and multipart pair, the inline
+  // coordinate stack with its masses paste, and the `.xvg` series
+  // lane with its moving-average window. Every VALUE stays machine —
+  // the topology/trajectory formats (.pdb / .gro / .psf / .tpr /
+  // .xtc / .dcd / .trr), the QC vocabulary, the backend's own route
+  // paths and request keys.
+  const loadStrings = t.mdLoadTopology;
   // part27 Phase 5 (r455) — the shell stage state: "overview" is the
   // shell's own first stage; the seven §11.7 lanes follow in rail order.
   const [stage, setStage] = useState<MdStageId>("overview");
@@ -2546,18 +2588,8 @@ export function MDPage({  stageRequest = null,
         <>
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Trajectory source</CardTitle>
-            <CardDescription>
-              One trajectory source feeds every analysis lane below —
-              pick the seeded demo to explore, an inline stack or
-              `.xvg` paste for exact control, or a real trajectory
-              file (MD-5). POST /api/v1/md/synthetic reads the seeded
-              demo trajectory; POST /api/v1/md/analyze reads the inline
-              `frames x atoms x 3` stack (one x/y/z triple per line, a
-              blank line between frames); POST /api/v1/md/xvg reads
-              the pasted `.xvg` text — the backend&apos;s own parsers
-              stay the authority.
-            </CardDescription>
+            <CardTitle className="text-base">{loadStrings.title}</CardTitle>
+            <CardDescription>{loadStrings.description}</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="flex flex-wrap gap-2">
@@ -2569,10 +2601,10 @@ export function MDPage({  stageRequest = null,
                   onClick={() => setSourceKey(key)}
                 >
                   {key === "synthetic"
-                    ? "Seeded demo trajectory"
+                    ? loadStrings.sourceSyntheticLabel
                     : key === "inline"
-                      ? "Inline coordinate stack"
-                      : "Trajectory file (MD-5)"}
+                      ? loadStrings.sourceInlineLabel
+                      : loadStrings.sourceFileLabel}
                 </Button>
               ))}
             </div>
@@ -2586,8 +2618,8 @@ export function MDPage({  stageRequest = null,
                     no scientific starting point exists to suggest) and the
                     flexible-loop selection stays an index list. */}
                 <SuggestedValueInput
-                  label="Frames"
-                  explanation="Conformers the seeded generator emits — an alpha-helix with a flexible loop, per-frame drift, thermal noise."
+                  label={loadStrings.framesLabel}
+                  explanation={loadStrings.framesExplanation}
                   value={numericFieldValue(synFrames)}
                   onChange={numericFieldChange(setSynFrames)}
                   suggestions={[80, 200, 1000]}
@@ -2598,7 +2630,7 @@ export function MDPage({  stageRequest = null,
                 />
                 <label className="text-xs">
                   <span className="text-[var(--color-muted-foreground)]">
-                    seed (0…2³¹−1)
+                    {loadStrings.seedLabel}
                   </span>
                   <input
                     value={synSeed}
@@ -2607,8 +2639,8 @@ export function MDPage({  stageRequest = null,
                   />
                 </label>
                 <SuggestedValueInput
-                  label="Residues"
-                  explanation="Chain length of the synthetic helix + loop model (three backbone atoms per residue: N, CA, C)."
+                  label={loadStrings.residuesLabel}
+                  explanation={loadStrings.residuesExplanation}
                   value={numericFieldValue(synResidues)}
                   onChange={numericFieldChange(setSynResidues)}
                   suggestions={[10, 12, 20]}
@@ -2618,8 +2650,8 @@ export function MDPage({  stageRequest = null,
                   defaultValue={12}
                 />
                 <SuggestedValueInput
-                  label="Thermal noise"
-                  explanation="Per-atom Gaussian positional noise (Å), amplified on the flexible-loop residues; 0 keeps the helix rigid."
+                  label={loadStrings.noiseLabel}
+                  explanation={loadStrings.noiseExplanation}
                   value={numericFieldValue(synNoise)}
                   onChange={numericFieldChange(setSynNoise)}
                   suggestions={[0, 0.25, 1]}
@@ -2629,8 +2661,8 @@ export function MDPage({  stageRequest = null,
                   defaultValue={0.25}
                 />
                 <SuggestedValueInput
-                  label="Rotational drift"
-                  explanation="Rigid-body rotation about z accumulated per frame (radians); 0 keeps the helix stationary."
+                  label={loadStrings.driftLabel}
+                  explanation={loadStrings.driftExplanation}
                   value={numericFieldValue(synDrift)}
                   onChange={numericFieldChange(setSynDrift)}
                   suggestions={[0, 0.05, 0.5]}
@@ -2641,12 +2673,12 @@ export function MDPage({  stageRequest = null,
                 />
                 <label className="text-xs">
                   <span className="text-[var(--color-muted-foreground)]">
-                    flexible residues (optional, comma/space separated)
+                    {loadStrings.flexibleLabel}
                   </span>
                   <input
                     value={synFlexible}
                     onChange={(event) => setSynFlexible(event.target.value)}
-                    placeholder="e.g. 4, 5, 6"
+                    placeholder={loadStrings.flexiblePlaceholder}
                     className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1 font-mono text-xs"
                   />
                 </label>
@@ -2654,23 +2686,17 @@ export function MDPage({  stageRequest = null,
             ) : sourceKey === "file" ? (
               <div className="mt-3">
                 <p className="text-xs leading-relaxed text-[var(--color-muted-foreground)]">
-                  POST /api/v1/md/load (MD-5): a multi-model .pdb alone, or an
-                  .xtc / .dcd / .trr WITH its topology file (.pdb / .gro /
-                  .psf / .tpr) — decoded server-side by the OPTIONAL
-                  MDAnalysis wheel (the datasets lane&apos;s own 64 MiB cap and
-                  the 415 whitelist rule). Without the wheel the lane answers
-                  the honest 422 with the pip hint — never a silent failure;
-                  the probe rides /api/v1/system/diagnostics.
+                  {loadStrings.fileNote}
                 </p>
                 <div className="mt-2 flex flex-wrap items-center gap-3">
                   <label className="text-xs">
                     <span className="text-[var(--color-muted-foreground)]">
-                      topology file
+                      {loadStrings.topologyFileLabel}
                     </span>
                     <input
                       type="file"
                       accept=".pdb,.gro,.psf,.tpr"
-                      aria-label="the trajectory topology file"
+                      aria-label={loadStrings.topologyFileAria}
                       onChange={(event) =>
                         setTopologyFile(event.target.files?.[0] ?? null)
                       }
@@ -2679,12 +2705,12 @@ export function MDPage({  stageRequest = null,
                   </label>
                   <label className="text-xs">
                     <span className="text-[var(--color-muted-foreground)]">
-                      trajectory file (optional for a multi-model .pdb)
+                      {loadStrings.trajectoryFileLabel}
                     </span>
                     <input
                       type="file"
                       accept=".xtc,.dcd,.trr,.pdb"
-                      aria-label="the trajectory coordinate file"
+                      aria-label={loadStrings.trajectoryFileAria}
                       onChange={(event) =>
                         setTrajectoryFile(event.target.files?.[0] ?? null)
                       }
@@ -2695,15 +2721,16 @@ export function MDPage({  stageRequest = null,
                     onClick={() => void handleUploadTrajectory()}
                     disabled={uploadBusy}
                   >
-                    {uploadBusy ? "loading…" : "Load and analyze"}
+                    {uploadBusy ? loadStrings.uploadBusyLabel : loadStrings.uploadButton}
                   </Button>
                 </div>
                 {loadResult !== null ? (
                   <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                    session trajectory {loadResult.trajectory_id} ·{" "}
-                    {loadResult.meta.n_frames} frame(s) ·{" "}
-                    {loadResult.meta.n_atoms} atoms — the hbond / PLIF / CV
-                    lanes re-analyze it via the file source (stage four)
+                    {fmtN(loadStrings.uploadResultTemplate, [
+                      loadResult.trajectory_id,
+                      String(loadResult.meta.n_frames),
+                      String(loadResult.meta.n_atoms),
+                    ])}
                   </p>
                 ) : null}
               </div>
@@ -2714,12 +2741,12 @@ export function MDPage({  stageRequest = null,
                   onChange={(event) => setCoordsText(event.target.value)}
                   rows={7}
                   spellCheck={false}
-                  placeholder={"x y z\nx y z\n\n(blank line = next frame)"}
+                  placeholder={loadStrings.coordsPlaceholder}
                   className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-2 font-mono text-xs"
                 />
                 <label className="mt-2 block text-xs">
                   <span className="text-[var(--color-muted-foreground)]">
-                    masses (optional, one per atom, space/comma separated)
+                    {loadStrings.massesLabel}
                   </span>
                   <input
                     value={coordsMasses}
@@ -2732,7 +2759,7 @@ export function MDPage({  stageRequest = null,
             )}
             <div className="mt-3">
               <p className="text-xs font-semibold text-[var(--color-foreground)]">
-                The `.xvg` series lane (stages four and six both read it)
+                {loadStrings.xvgLaneTitle}
               </p>
               <textarea
                 value={xvgText}
@@ -2747,8 +2774,8 @@ export function MDPage({  stageRequest = null,
                     moving_average_window field (default 3, ge=1, le=101);
                     the centered smoother is the engine's own. */}
                 <SuggestedValueInput
-                  label="Moving-average window"
-                  explanation="Centered moving average over the pasted series (the engine's own smoother); window 1 keeps the raw values."
+                  label={loadStrings.windowLabel}
+                  explanation={loadStrings.windowExplanation}
                   value={numericFieldValue(xvgWindow)}
                   onChange={numericFieldChange(setXvgWindow)}
                   suggestions={[1, 3, 5, 11, 21]}
@@ -2760,7 +2787,7 @@ export function MDPage({  stageRequest = null,
               </div>
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              <Button onClick={handleLoad}>Load &amp; validate</Button>
+              <Button onClick={handleLoad}>{loadStrings.loadValidateButton}</Button>
               <Button
                 variant="outline"
                 onClick={() => {
@@ -2769,13 +2796,13 @@ export function MDPage({  stageRequest = null,
                   setEnmCoordsText(SAMPLE_ENM_COORDS);
                 }}
               >
-                Load samples
+                {loadStrings.loadSamplesButton}
               </Button>
             </div>
             {loadError ? <div className="mt-3"><ErrorBanner message={loadError} /></div> : null}
             {loadedShape !== null ? (
               <p className="mt-3 text-xs text-[var(--color-muted-foreground)]">
-                loaded: {loadedShape}
+                {fmt(loadStrings.loadedTemplate, loadedShape)}
               </p>
             ) : null}
           </CardContent>
@@ -2852,11 +2879,11 @@ export function MDPage({  stageRequest = null,
         <>
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Analysis catalog</CardTitle>
+            <CardTitle className="text-base">
+              {analysisStrings.catalogTitle}
+            </CardTitle>
             <CardDescription>
-              GET /api/v1/md/catalog — six groups, each row naming the
-              backend functions it wraps; the selection below only picks
-              which of THOSE routes the Execute stage calls.
+              {analysisStrings.catalogDescription}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -2886,20 +2913,20 @@ export function MDPage({  stageRequest = null,
               </div>
             ) : (
               <p className="text-xs text-[var(--color-muted-foreground)]">
-                loading the catalog…
+                {analysisStrings.catalogLoading}
               </p>
             )}
             <div className="mt-3 flex flex-wrap gap-2">
               {(
                 [
-                  ["trajectory-metrics", "Trajectory metrics (RMSD/RMSF/Rg/Q/PCA)"],
-                  ["xvg-stats", "`.xvg` series stats + moving average"],
-                  ["enm", "Elastic-network ANM fluctuations"],
-                  ["pca", "Standalone trajectory PCA"],
-                  ["hbond", "H-bond / salt-bridge timeline (interactions)"],
-                  ["plif", "Protein–ligand interaction fingerprint (PLIF)"],
-                  ["cv", "Collective variables (PLUMED-style)"],
-                  ["study", "Full study job (metrics + 2 figure artifacts)"],
+                  ["trajectory-metrics", analysisStrings.analysisTrajectoryMetricsLabel],
+                  ["xvg-stats", analysisStrings.analysisXvgStatsLabel],
+                  ["enm", analysisStrings.analysisEnmLabel],
+                  ["pca", analysisStrings.analysisPcaLabel],
+                  ["hbond", analysisStrings.analysisHbondLabel],
+                  ["plif", analysisStrings.analysisPlifLabel],
+                  ["cv", analysisStrings.analysisCvLabel],
+                  ["study", analysisStrings.analysisStudyLabel],
                 ] as const
               ).map(([key, label]) => (
                 <Button
@@ -2919,7 +2946,7 @@ export function MDPage({  stageRequest = null,
                   onChange={(event) => setEnmCoordsText(event.target.value)}
                   rows={6}
                   spellCheck={false}
-                  placeholder={"one x y z triple per line (a single frame)"}
+                  placeholder={analysisStrings.enmCoordsPlaceholder}
                   className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-2 font-mono text-xs"
                 />
                 <div className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -2929,8 +2956,8 @@ export function MDPage({  stageRequest = null,
                       10 Å suggestion is the engine's own ProDy-default
                       constant, 13 Å the route default. */}
                   <SuggestedValueInput
-                    label="Cutoff distance"
-                    explanation="Cα pairs within this distance join the elastic network; 10 Å is the engine's ProDy-default constant, 13 Å the route default."
+                    label={analysisStrings.enmCutoffLabel}
+                    explanation={analysisStrings.enmCutoffExplanation}
                     value={numericFieldValue(enmCutoff)}
                     onChange={numericFieldChange(setEnmCutoff)}
                     suggestions={[10, 13, 15]}
@@ -2939,8 +2966,8 @@ export function MDPage({  stageRequest = null,
                     defaultValue={13}
                   />
                   <SuggestedValueInput
-                    label="Spring constant (gamma)"
-                    explanation="Uniform network spring constant; fluctuations are reported in kT/γ units, so γ rescales the amplitudes, not the mode shapes."
+                    label={analysisStrings.enmGammaLabel}
+                    explanation={analysisStrings.enmGammaExplanation}
                     value={numericFieldValue(enmGamma)}
                     onChange={numericFieldChange(setEnmGamma)}
                     suggestions={[1]}
@@ -2955,8 +2982,8 @@ export function MDPage({  stageRequest = null,
                 {/* part23 Stage D §6.3 — the PcaRequest's n_components
                     field (default 2, ge=1, le=10); the scatter needs two. */}
                 <SuggestedValueInput
-                  label="Principal components"
-                  explanation="Components projected from the coordinate covariance; the PC1 × PC2 scatter needs at least two."
+                  label={analysisStrings.pcaComponentsLabel}
+                  explanation={analysisStrings.pcaComponentsExplanation}
                   value={numericFieldValue(pcaComponents)}
                   onChange={numericFieldChange(setPcaComponents)}
                   suggestions={[2, 3, 5]}
@@ -2970,7 +2997,9 @@ export function MDPage({  stageRequest = null,
             {analysisKey === "study" ? (
               <div className="mt-3 flex flex-wrap items-end gap-3">
                 <label className="text-xs">
-                  <span className="text-[var(--color-muted-foreground)]">title</span>
+                  <span className="text-[var(--color-muted-foreground)]">
+                    {analysisStrings.studyTitleLabel}
+                  </span>
                   <input
                     value={studyTitle}
                     onChange={(event) => setStudyTitle(event.target.value)}
@@ -2986,8 +3015,8 @@ export function MDPage({  stageRequest = null,
                       onClick={() => setStudyMode(mode)}
                     >
                       {mode === "job"
-                        ? "Managed job (default)"
-                        : "Synchronous"}
+                        ? analysisStrings.studyModeJobLabel
+                        : analysisStrings.studyModeSyncLabel}
                     </Button>
                   ))}
                 </div>
@@ -3003,17 +3032,10 @@ export function MDPage({  stageRequest = null,
         <Card className="mt-4">
           <CardHeader>
             <CardTitle className="text-base">
-              H-bond / salt-bridge timeline
+              {analysisStrings.hbondCardTitle}
             </CardTitle>
             <CardDescription>
-              POST /api/v1/md/hbond — the REAL `gmx hbond` criterion
-              (the donor–acceptor distance + the angle at the hydrogen)
-              per frame over the SAME trajectory source stage one
-              loaded: the donor pairs as `donor:hydrogen`, the acceptor
-              indices, the charged-atom lists for the salt lane (both
-              or neither), and the three cutoffs at the engine&apos;s own
-              defaults. The index ranges and the donor≠hydrogen rule
-              stay the engine&apos;s own honest 422s — surfaced verbatim.
+              {analysisStrings.hbondCardDescription}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -3023,10 +3045,10 @@ export function MDPage({  stageRequest = null,
                   type="checkbox"
                   checked={hbondChecked}
                   onChange={(event) => setHbondChecked(event.target.checked)}
-                  aria-label="the H-bond timeline checkbox"
+                  aria-label={analysisStrings.hbondTimelineCheckAria}
                 />
                 <span className="text-[var(--color-foreground)]">
-                  H-bond timeline
+                  {analysisStrings.hbondTimelineCheckLabel}
                 </span>
               </label>
               <label className="flex items-center gap-2 text-xs">
@@ -3034,63 +3056,63 @@ export function MDPage({  stageRequest = null,
                   type="checkbox"
                   checked={saltChecked}
                   onChange={(event) => setSaltChecked(event.target.checked)}
-                  aria-label="the salt-bridge timeline checkbox"
+                  aria-label={analysisStrings.saltTimelineCheckAria}
                 />
                 <span className="text-[var(--color-foreground)]">
-                  Salt-bridge timeline
+                  {analysisStrings.saltTimelineCheckLabel}
                 </span>
               </label>
             </div>
             <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <label className="text-xs">
                 <span className="text-[var(--color-muted-foreground)]">
-                  donor pairs (donor:hydrogen, comma/space separated)
+                  {analysisStrings.hbondDonorsLabel}
                 </span>
                 <input
                   value={hbondDonorsText}
                   onChange={(event) => setHbondDonorsText(event.target.value)}
                   disabled={!hbondChecked}
-                  aria-label="the H-bond donor pairs"
-                  placeholder="e.g. 0:1, 3:4"
+                  aria-label={analysisStrings.hbondDonorsAria}
+                  placeholder={analysisStrings.hbondDonorsPlaceholder}
                   className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1 font-mono text-xs"
                 />
               </label>
               <label className="text-xs">
                 <span className="text-[var(--color-muted-foreground)]">
-                  acceptors (indices, comma/space separated)
+                  {analysisStrings.hbondAcceptorsLabel}
                 </span>
                 <input
                   value={hbondAcceptorsText}
                   onChange={(event) => setHbondAcceptorsText(event.target.value)}
                   disabled={!hbondChecked}
-                  aria-label="the H-bond acceptor indices"
-                  placeholder="e.g. 2, 5"
+                  aria-label={analysisStrings.hbondAcceptorsAria}
+                  placeholder={analysisStrings.hbondAcceptorsPlaceholder}
                   className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1 font-mono text-xs"
                 />
               </label>
               <label className="text-xs">
                 <span className="text-[var(--color-muted-foreground)]">
-                  positive charged atoms (the salt lane)
+                  {analysisStrings.saltPositiveLabel}
                 </span>
                 <input
                   value={saltPositiveText}
                   onChange={(event) => setSaltPositiveText(event.target.value)}
                   disabled={!saltChecked}
-                  aria-label="the salt-bridge positive charged-atom indices"
-                  placeholder="e.g. 6"
+                  aria-label={analysisStrings.saltPositiveAria}
+                  placeholder={analysisStrings.saltPositivePlaceholder}
                   className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1 font-mono text-xs"
                 />
               </label>
               <label className="text-xs">
                 <span className="text-[var(--color-muted-foreground)]">
-                  negative charged atoms (the salt lane)
+                  {analysisStrings.saltNegativeLabel}
                 </span>
                 <input
                   value={saltNegativeText}
                   onChange={(event) => setSaltNegativeText(event.target.value)}
                   disabled={!saltChecked}
-                  aria-label="the salt-bridge negative charged-atom indices"
-                  placeholder="e.g. 7"
+                  aria-label={analysisStrings.saltNegativeAria}
+                  placeholder={analysisStrings.saltNegativePlaceholder}
                   className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1 font-mono text-xs"
                 />
               </label>
@@ -3099,8 +3121,8 @@ export function MDPage({  stageRequest = null,
                   are exclusive in the route (gt=0), so only the maximum
                   is mirrored for them; the angle bound is inclusive. */}
               <SuggestedValueInput
-                label="H-bond distance cutoff"
-                explanation="Maximum donor–acceptor distance (the gmx hbond criterion); a frame counts only when the distance and angle criteria both hold."
+                label={analysisStrings.hbondDistanceCutoffLabel}
+                explanation={analysisStrings.hbondDistanceCutoffExplanation}
                 value={numericFieldValue(hbondDistanceText)}
                 onChange={numericFieldChange(setHbondDistanceText)}
                 suggestions={[3, 3.5, 4]}
@@ -3109,8 +3131,8 @@ export function MDPage({  stageRequest = null,
                 defaultValue={3.5}
               />
               <SuggestedValueInput
-                label="H-bond angle cutoff"
-                explanation="Minimum donor–H···acceptor angle measured at the hydrogen; larger values demand more linear H-bonds."
+                label={analysisStrings.hbondAngleCutoffLabel}
+                explanation={analysisStrings.hbondAngleCutoffExplanation}
                 value={numericFieldValue(hbondAngleText)}
                 onChange={numericFieldChange(setHbondAngleText)}
                 suggestions={[130]}
@@ -3120,8 +3142,8 @@ export function MDPage({  stageRequest = null,
                 defaultValue={130}
               />
               <SuggestedValueInput
-                label="Salt-bridge distance cutoff"
-                explanation="Maximum distance between oppositely charged atoms for the salt-bridge timeline; 4 Å is the classic criterion."
+                label={analysisStrings.saltCutoffLabel}
+                explanation={analysisStrings.saltCutoffExplanation}
                 value={numericFieldValue(saltCutoffText)}
                 onChange={numericFieldChange(setSaltCutoffText)}
                 suggestions={[4]}
@@ -3136,19 +3158,14 @@ export function MDPage({  stageRequest = null,
                 variant="outline"
                 onClick={loadHbondDemoFixture}
               >
-                Load the MD-1 demo fixture
+                {analysisStrings.hbondDemoButton}
               </Button>
               <span className="text-xs text-[var(--color-muted-foreground)]">
-                the roadmap&apos;s fail-first fixture rides the inline source:
-                six frames of eight atoms — the persistent triple (0/1/2),
-                the decaying triple (3/4/5), the salt pair (6/7);
-                expected timeline [2, 2, 2, 1, 1, 1]
+                {analysisStrings.hbondDemoNote}
               </span>
             </div>
             <p className="mt-2 text-[11px] text-[var(--color-muted-foreground)]">
-              an unchecked H-bond timeline sends an empty selection (the
-              engine&apos;s own honest zero verdict); the salt lists ride the
-              request only when the salt-bridge checkbox is on.
+              {analysisStrings.hbondUncheckedNote}
             </p>
           </CardContent>
         </Card>
@@ -3160,42 +3177,35 @@ export function MDPage({  stageRequest = null,
         <Card className="mt-4">
           <CardHeader>
             <CardTitle className="text-base">
-              Protein–ligand interaction fingerprint
+              {analysisStrings.plifCardTitle}
             </CardTitle>
             <CardDescription>
-              POST /api/v1/md/plif — the REAL ProLIF-style typed-geometry
-              engine per frame over the SAME trajectory source stage one
-              loaded: one selection row per interaction-capable atom (the
-              index + its ProLIF type — HBD/HBA/HYD/POS/NEG/PI), the
-              engine&apos;s own cutoffs (hydrophobic 4.5 Å, H-bond 3.5 Å,
-              ionic 4.0 Å, π 5.5 Å). The selections must be non-empty,
-              duplicate-free, in-range and disjoint — the route&apos;s own
-              honest 422s, surfaced verbatim.
+              {analysisStrings.plifCardDescription}
             </CardDescription>
           </CardHeader>
           <CardContent>
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="text-xs">
                 <span className="text-[var(--color-muted-foreground)]">
-                  ligand selection (index:TYPE, comma/space separated)
+                  {analysisStrings.plifLigandLabel}
                 </span>
                 <input
                   value={plifLigandText}
                   onChange={(event) => setPlifLigandText(event.target.value)}
-                  aria-label="the PLIF ligand typed selection"
-                  placeholder="e.g. 0:HBD, 1:PI, 2:POS"
+                  aria-label={analysisStrings.plifLigandAria}
+                  placeholder={analysisStrings.plifLigandPlaceholder}
                   className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1 font-mono text-xs"
                 />
               </label>
               <label className="text-xs">
                 <span className="text-[var(--color-muted-foreground)]">
-                  protein selection (index:TYPE, comma/space separated)
+                  {analysisStrings.plifProteinLabel}
                 </span>
                 <input
                   value={plifProteinText}
                   onChange={(event) => setPlifProteinText(event.target.value)}
-                  aria-label="the PLIF protein typed selection"
-                  placeholder="e.g. 2:HBA, 3:PI, 5:NEG"
+                  aria-label={analysisStrings.plifProteinAria}
+                  placeholder={analysisStrings.plifProteinPlaceholder}
                   className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1 font-mono text-xs"
                 />
               </label>
@@ -3206,21 +3216,14 @@ export function MDPage({  stageRequest = null,
                 variant="outline"
                 onClick={loadPlifDemoFixture}
               >
-                Load the MD-2 demo fixture
+                {analysisStrings.plifDemoButton}
               </Button>
               <span className="text-xs text-[var(--color-muted-foreground)]">
-                the roadmap&apos;s fail-first fixture rides the inline source:
-                six frames of eight atoms — the persistent H-bond (0/2), the
-                π stack (1/3), the ionic pair (4/5), the far control (6/7);
-                expected codes [0,1,0,1,1] then [0,0,0,1,0]
+                {analysisStrings.plifDemoNote}
               </span>
             </div>
             <p className="mt-2 text-[11px] text-[var(--color-muted-foreground)]">
-              the answer carries the per-frame fingerprint matrix (bits +
-              counts in the engine&apos;s own order), the per-residue census
-              (which selection row interacted with which, how long) and the
-              frames-with-any totals; a zero row is the engine&apos;s own
-              verdict, never an error.
+              {analysisStrings.plifAnswerNote}
             </p>
           </CardContent>
         </Card>
@@ -3231,17 +3234,14 @@ export function MDPage({  stageRequest = null,
         <Card className="mt-4">
           <CardHeader>
             <CardTitle className="text-base">
-              Collective variables (PLUMED-style)
+              {analysisStrings.cvCardTitle}
             </CardTitle>
             <CardDescription>
-              POST /api/v1/md/cv — the REAL <code>md/cv</code> engine over
-              the SAME trajectory source stage one loaded: the CVs come
-              EITHER as a pasted <code>plumed.dat</code>-style definitions
-              text (1-based PLUMED atom numbering — the engine&apos;s own
-              parser, its malformed-definition errors surfaced verbatim) OR
-              as structured JSON spec rows (the toolkit&apos;s 0-based
-              indices — an honest, documented difference). Both at once and
-              neither are the route&apos;s own honest 422s.
+              {analysisStrings.cvDescriptionLead}
+              <code>md/cv</code>
+              {analysisStrings.cvDescriptionMid}
+              <code>plumed.dat</code>
+              {analysisStrings.cvDescriptionTail}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -3254,8 +3254,8 @@ export function MDPage({  stageRequest = null,
                   onClick={() => setCvMode(mode)}
                 >
                   {mode === "plumed"
-                    ? "PLUMED definitions paste (1-based)"
-                    : "Structured specs JSON (0-based)"}
+                    ? analysisStrings.cvModePlumedLabel
+                    : analysisStrings.cvModeStructuredLabel}
                 </Button>
               ))}
             </div>
@@ -3265,8 +3265,8 @@ export function MDPage({  stageRequest = null,
                 onChange={(event) => setCvDefinitionsText(event.target.value)}
                 rows={4}
                 spellCheck={false}
-                aria-label="the PLUMED CV definitions text"
-                placeholder={"label: ACTION KEY=VALUE ... (one per line)"}
+                aria-label={analysisStrings.cvDefinitionsAria}
+                placeholder={analysisStrings.cvDefinitionsPlaceholder}
                 className="mt-3 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-2 font-mono text-xs"
               />
             ) : (
@@ -3275,20 +3275,17 @@ export function MDPage({  stageRequest = null,
                 onChange={(event) => setCvSpecsText(event.target.value)}
                 rows={6}
                 spellCheck={false}
-                aria-label="the structured CV spec rows as JSON"
+                aria-label={analysisStrings.cvSpecsAria}
                 placeholder={'[{"name": "d", "action": "DISTANCE", "atoms": [0, 1]}]'}
                 className="mt-3 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-2 font-mono text-xs"
               />
             )}
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <Button size="sm" variant="outline" onClick={loadCvDemoFixture}>
-                Load the MD-3 demo fixture
+                {analysisStrings.cvDemoButton}
               </Button>
               <span className="text-xs text-[var(--color-muted-foreground)]">
-                a distance + a radius-of-gyration CV over the seeded demo
-                stack; the answer carries the engine&apos;s own CVTable (time
-                + names + series), the per-CV stats, and the COLVAR text
-                PLUMED&apos;s PRINT would have written
+                {analysisStrings.cvDemoNote}
               </span>
             </div>
           </CardContent>
@@ -3302,19 +3299,18 @@ export function MDPage({  stageRequest = null,
           <Card className="mt-4">
             <CardHeader>
               <CardTitle className="text-base">
-                Structure selections (g(r) + dihedrals)
+                {analysisStrings.structureCardTitle}
               </CardTitle>
               <CardDescription>
-                MD-4 — the <code>include</code> selections on POST
-                /api/v1/md/analyze (and the study job): <code>rdf</code> adds
-                the time-averaged g(r) curve over two atom groups (the REAL
-                <code>radial_distribution_function</code> engine; the groups
-                may overlap — a self g(r) is the gmx rdf default, its
-                zero-distance self pairs honestly included),
-                <code>dihedrals</code> the per-dihedral series + histogram
-                (the REAL praxeolitic dihedral engine). Both unchecked keeps
-                the answer byte-identical to the pre-MD-4 bundle — the
-                roadmap&apos;s own regression clause.
+                {analysisStrings.structureDescriptionLead}
+                <code>include</code>
+                {analysisStrings.structureDescriptionMid1}
+                <code>rdf</code>
+                {analysisStrings.structureDescriptionMid2}
+                <code>radial_distribution_function</code>
+                {analysisStrings.structureDescriptionMid3}
+                <code>dihedrals</code>
+                {analysisStrings.structureDescriptionTail}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -3324,10 +3320,10 @@ export function MDPage({  stageRequest = null,
                     type="checkbox"
                     checked={rdfChecked}
                     onChange={(event) => setRdfChecked(event.target.checked)}
-                    aria-label="the g(r) include checkbox"
+                    aria-label={analysisStrings.rdfIncludeCheckAria}
                   />
                   <span className="text-[var(--color-foreground)]">
-                    g(r) curve (rdf)
+                    {analysisStrings.rdfIncludeCheckLabel}
                   </span>
                 </label>
                 <label className="flex items-center gap-2 text-xs">
@@ -3337,35 +3333,35 @@ export function MDPage({  stageRequest = null,
                     onChange={(event) =>
                       setDihedralsChecked(event.target.checked)
                     }
-                    aria-label="the dihedral-distributions include checkbox"
+                    aria-label={analysisStrings.dihedralsIncludeCheckAria}
                   />
                   <span className="text-[var(--color-foreground)]">
-                    dihedral distributions
+                    {analysisStrings.dihedralsIncludeCheckLabel}
                   </span>
                 </label>
               </div>
               <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 <label className="text-xs">
                   <span className="text-[var(--color-muted-foreground)]">
-                    g(r) group A (indices)
+                    {analysisStrings.rdfGroupALabel}
                   </span>
                   <input
                     value={rdfAText}
                     onChange={(event) => setRdfAText(event.target.value)}
                     disabled={!rdfChecked}
-                    aria-label="the g(r) group A indices"
+                    aria-label={analysisStrings.rdfGroupAAria}
                     className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1 font-mono text-xs"
                   />
                 </label>
                 <label className="text-xs">
                   <span className="text-[var(--color-muted-foreground)]">
-                    g(r) group B (indices)
+                    {analysisStrings.rdfGroupBLabel}
                   </span>
                   <input
                     value={rdfBText}
                     onChange={(event) => setRdfBText(event.target.value)}
                     disabled={!rdfChecked}
-                    aria-label="the g(r) group B indices"
+                    aria-label={analysisStrings.rdfGroupBAria}
                     className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1 font-mono text-xs"
                   />
                 </label>
@@ -3374,8 +3370,8 @@ export function MDPage({  stageRequest = null,
                     r_max's lower bound is exclusive (gt=0), so only the
                     maximum is mirrored for it. */}
                 <SuggestedValueInput
-                  label="g(r) r_max"
-                  explanation="Outer radius of the g(r) shells; keep it inside the system's linear extent so the pair counts stay meaningful."
+                  label={analysisStrings.rdfRMaxLabel}
+                  explanation={analysisStrings.rdfRMaxExplanation}
                   value={numericFieldValue(rdfRMaxText)}
                   onChange={numericFieldChange(setRdfRMaxText)}
                   suggestions={[5, 10, 20]}
@@ -3385,8 +3381,8 @@ export function MDPage({  stageRequest = null,
                   defaultValue={10}
                 />
                 <SuggestedValueInput
-                  label="g(r) bins"
-                  explanation="Histogram bins over 0…r_max; more bins sharpen the curve but thin each bin's pair count."
+                  label={analysisStrings.rdfBinsLabel}
+                  explanation={analysisStrings.rdfBinsExplanation}
                   value={numericFieldValue(rdfBinsText)}
                   onChange={numericFieldChange(setRdfBinsText)}
                   suggestions={[25, 50, 100]}
@@ -3397,8 +3393,8 @@ export function MDPage({  stageRequest = null,
                   defaultValue={50}
                 />
                 <SuggestedValueInput
-                  label="Dihedral bins"
-                  explanation="Histogram bins over the −180°…180° torsion range; 36 bins gives 10° per bin."
+                  label={analysisStrings.dihedralBinsLabel}
+                  explanation={analysisStrings.dihedralBinsExplanation}
                   value={numericFieldValue(dihedralBinsText)}
                   onChange={numericFieldChange(setDihedralBinsText)}
                   suggestions={[12, 36, 72]}
@@ -3412,24 +3408,21 @@ export function MDPage({  stageRequest = null,
               {dihedralsChecked ? (
                 <label className="mt-3 block text-xs">
                   <span className="text-[var(--color-muted-foreground)]">
-                    dihedral quadruples — one per line (four indices each)
+                    {analysisStrings.dihedralQuadruplesLabel}
                   </span>
                   <textarea
                     value={dihedralsText}
                     onChange={(event) => setDihedralsText(event.target.value)}
                     rows={3}
                     spellCheck={false}
-                    aria-label="the dihedral quadruples"
+                    aria-label={analysisStrings.dihedralQuadruplesAria}
                     placeholder={"0, 1, 2, 3"}
                     className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-2 font-mono text-xs"
                   />
                 </label>
               ) : null}
               <p className="mt-2 text-[11px] text-[var(--color-muted-foreground)]">
-                the g(r) normalization is the engine&apos;s own finite-system
-                convention (the r_max reference sphere, no periodic box) —
-                a flat ideal-gas level rides V_sphere/V_box with the
-                honest boundary decay at larger r.
+                {analysisStrings.rdfNormalizationNote}
               </p>
             </CardContent>
           </Card>
@@ -3502,12 +3495,9 @@ export function MDPage({  stageRequest = null,
         <>
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Analysis results</CardTitle>
+            <CardTitle className="text-base">{inspectStrings.title}</CardTitle>
             <CardDescription>
-              Every number below is the backend&apos;s own verdict — RMSD /
-              RMSF / Rg / native-contact series, the contact-map occupancy
-              summary, the PCA explained variance; the study lane adds its
-              own summary block. Nothing is client-side imputed.
+              {inspectStrings.description}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -3515,7 +3505,7 @@ export function MDPage({  stageRequest = null,
               <div className="grid gap-3 md:grid-cols-2">
                 <div className="rounded-md border border-[var(--color-border)] p-3">
                   <p className="text-xs font-semibold text-[var(--color-foreground)]">
-                    metric bundle summary ({bundle.source} lane)
+                    {fmt(inspectStrings.bundleSummaryTemplate, bundle.source)}
                   </p>
                   <table className="mt-2 w-full text-[11px]">
                     <tbody>
@@ -3536,7 +3526,7 @@ export function MDPage({  stageRequest = null,
                       })}
                       <tr>
                         <td className="py-0.5 pr-2 text-[var(--color-muted-foreground)]">
-                          rmsd first / last
+                          {fmt(inspectStrings.firstLastRowTemplate, "rmsd")}
                         </td>
                         <td className="py-0.5 text-right">
                           {formatValue(bundle.rmsd[0])} /{" "}
@@ -3545,7 +3535,10 @@ export function MDPage({  stageRequest = null,
                       </tr>
                       <tr>
                         <td className="py-0.5 pr-2 text-[var(--color-muted-foreground)]">
-                          radius_of_gyration first / last
+                          {fmt(
+                            inspectStrings.firstLastRowTemplate,
+                            "radius_of_gyration",
+                          )}
                         </td>
                         <td className="py-0.5 text-right">
                           {formatValue(bundle.radius_of_gyration[0])} /{" "}
@@ -3558,7 +3551,10 @@ export function MDPage({  stageRequest = null,
                       </tr>
                       <tr>
                         <td className="py-0.5 pr-2 text-[var(--color-muted-foreground)]">
-                          native_contact_fraction last
+                          {fmt(
+                            inspectStrings.lastRowTemplate,
+                            "native_contact_fraction",
+                          )}
                         </td>
                         <td className="py-0.5 text-right">
                           {formatValue(
@@ -3573,7 +3569,7 @@ export function MDPage({  stageRequest = null,
                 </div>
                 <div className="rounded-md border border-[var(--color-border)] p-3">
                   <p className="text-xs font-semibold text-[var(--color-foreground)]">
-                    contact map &amp; PCA
+                    {inspectStrings.contactPcaTitle}
                   </p>
                   <table className="mt-2 w-full text-[11px]">
                     <tbody>
@@ -3617,7 +3613,7 @@ export function MDPage({  stageRequest = null,
                           </td>
                           <td className="py-0.5 text-right text-[var(--color-muted-foreground)]">
                             {bundle.pca.note ??
-                              "unavailable for this trajectory"}
+                              inspectStrings.pcaUnavailableFallback}
                           </td>
                         </tr>
                       )}
@@ -3641,7 +3637,10 @@ export function MDPage({  stageRequest = null,
             {bundle !== null && rmsfCurve !== null ? (
               <div className="mt-3 rounded-md border border-[var(--color-border)] p-3">
                 <p className="text-xs font-semibold text-[var(--color-foreground)]">
-                  RMSF per atom (Å) — {bundle.rmsf.length} atoms
+                  {fmt(
+                    inspectStrings.rmsfCurveTitleTemplate,
+                    String(bundle.rmsf.length),
+                  )}
                 </p>
                 <div className="mt-2">
                   <CurveFigure
@@ -3653,20 +3652,20 @@ export function MDPage({  stageRequest = null,
                   />
                 </div>
                 <p className="mt-1 text-[11px] text-[var(--color-muted-foreground)]">
-                  the engine&apos;s rmsf is per-atom (the synthetic lane
-                  carries N/CA/C per residue) — the x axis is the atom
-                  index, the flexible-loop amplification the trajectory
-                  was built with is the curve&apos;s own verdict
+                  {inspectStrings.rmsfCurveNote}
                 </p>
               </div>
             ) : null}
             {bundle !== null && bundle.rdf !== null ? (
               <div className="mt-3 rounded-md border border-[var(--color-border)] p-3">
                 <p className="text-xs font-semibold text-[var(--color-foreground)]">
-                  g(r) — time-averaged over {bundle.rdf.n_frames_averaged} frames
-                  · groups {bundle.rdf.n_a}/{bundle.rdf.n_b} atoms ·{" "}
-                  {bundle.rdf.bins} bins · r_max{" "}
-                  {formatValue(bundle.rdf.r_max)} Å
+                  {fmtN(inspectStrings.rdfTitleTemplate, [
+                    String(bundle.rdf.n_frames_averaged),
+                    String(bundle.rdf.n_a),
+                    String(bundle.rdf.n_b),
+                    String(bundle.rdf.bins),
+                    formatValue(bundle.rdf.r_max),
+                  ])}
                 </p>
                 <div className="mt-2">
                   <CurveFigure
@@ -3679,17 +3678,17 @@ export function MDPage({  stageRequest = null,
                   />
                 </div>
                 <p className="mt-1 text-[11px] text-[var(--color-muted-foreground)]">
-                  the engine&apos;s own finite-system normalization (the r_max
-                  reference sphere, no periodic box); the groups may overlap —
-                  a self g(r) honestly includes its zero-distance pairs.
+                  {inspectStrings.rdfNote}
                 </p>
               </div>
             ) : null}
             {bundle !== null && bundle.dihedrals !== null ? (
               <div className="mt-3 rounded-md border border-[var(--color-border)] p-3">
                 <p className="text-xs font-semibold text-[var(--color-foreground)]">
-                  dihedral distributions — {bundle.dihedrals.length} selected
-                  torsion(s), per-frame series + histograms
+                  {fmt(
+                    inspectStrings.dihedralTitleTemplate,
+                    String(bundle.dihedrals.length),
+                  )}
                 </p>
                 <div className="mt-2">
                   <DihedralHistogramFigure rows={bundle.dihedrals} />
@@ -3698,9 +3697,9 @@ export function MDPage({  stageRequest = null,
                   <table className="w-full border-collapse text-[11px]">
                     <thead className="sticky top-0 bg-[var(--color-muted)]">
                       <tr>
-                        <th className="px-2 py-1 text-left font-medium">atoms</th>
-                        <th className="px-2 py-1 text-left font-medium">first / last (deg)</th>
-                        <th className="px-2 py-1 text-left font-medium">min / max</th>
+                        <th className="px-2 py-1 text-left font-medium">{inspectStrings.dihedralAtomsHeader}</th>
+                        <th className="px-2 py-1 text-left font-medium">{inspectStrings.dihedralFirstLastHeader}</th>
+                        <th className="px-2 py-1 text-left font-medium">{inspectStrings.dihedralMinMaxHeader}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -3725,8 +3724,10 @@ export function MDPage({  stageRequest = null,
             {xvgResult !== null ? (
               <div className="rounded-md border border-[var(--color-border)] p-3">
                 <p className="text-xs font-semibold text-[var(--color-foreground)]">
-                  `.xvg` series — {xvgResult.label || xvgResult.source} ·{" "}
-                  {xvgResult.n_points} points
+                  {fmtN(inspectStrings.xvgTitleTemplate, [
+                    xvgResult.label || xvgResult.source,
+                    String(xvgResult.n_points),
+                  ])}
                 </p>
                 <table className="mt-2 w-full text-[11px]">
                   <tbody>
@@ -3749,9 +3750,11 @@ export function MDPage({  stageRequest = null,
             {enmResult !== null ? (
               <div className="mt-3 rounded-md border border-[var(--color-border)] p-3">
                 <p className="text-xs font-semibold text-[var(--color-foreground)]">
-                  ANM fluctuations — {enmResult.n_atoms} atoms · cutoff{" "}
-                  {formatValue(enmResult.cutoff)} Å · gamma{" "}
-                  {formatValue(enmResult.gamma)}
+                  {fmtN(inspectStrings.anmTitleTemplate, [
+                    String(enmResult.n_atoms),
+                    formatValue(enmResult.cutoff),
+                    formatValue(enmResult.gamma),
+                  ])}
                 </p>
                 {/* part23 §5.2 — the fluctuation profile as a real
                     inline curve (the table stays alongside; the chart
@@ -3771,8 +3774,8 @@ export function MDPage({  stageRequest = null,
                   <table className="w-full border-collapse text-[11px]">
                     <thead className="sticky top-0 bg-[var(--color-muted)]">
                       <tr>
-                        <th className="px-2 py-1 text-left font-medium">atom</th>
-                        <th className="px-2 py-1 text-left font-medium">fluctuation</th>
+                        <th className="px-2 py-1 text-left font-medium">{inspectStrings.anmAtomHeader}</th>
+                        <th className="px-2 py-1 text-left font-medium">{inspectStrings.anmFluctuationHeader}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -3790,14 +3793,17 @@ export function MDPage({  stageRequest = null,
             {pcaResult !== null ? (
               <div className="mt-3 rounded-md border border-[var(--color-border)] p-3">
                 <p className="text-xs font-semibold text-[var(--color-foreground)]">
-                  trajectory PCA — {pcaResult.method} · {pcaResult.n_frames}{" "}
-                  frames × {pcaResult.n_components} components
+                  {fmtN(inspectStrings.pcaTitleTemplate, [
+                    pcaResult.method,
+                    String(pcaResult.n_frames),
+                    String(pcaResult.n_components),
+                  ])}
                 </p>
                 <div className="mt-2 max-h-48 overflow-auto rounded-md border border-[var(--color-border)]">
                   <table className="w-full border-collapse text-[11px]">
                     <thead className="sticky top-0 bg-[var(--color-muted)]">
                       <tr>
-                        <th className="px-2 py-1 text-left font-medium">frame</th>
+                        <th className="px-2 py-1 text-left font-medium">{inspectStrings.pcaFrameHeader}</th>
                         {pcaResult.explained_variance_ratio.map((_, c) => (
                           <th key={c} className="px-2 py-1 text-left font-medium">
                             pc{c + 1}
@@ -3818,8 +3824,10 @@ export function MDPage({  stageRequest = null,
                   </table>
                 </div>
                 <p className="mt-1 text-[11px] text-[var(--color-muted-foreground)]">
-                  {pcaResult.projections.length} rows total · the first{" "}
-                  {PREVIEW_ROWS} shown (the export carries every row)
+                  {fmtN(inspectStrings.pcaPreviewNoteTemplate, [
+                    String(pcaResult.projections.length),
+                    String(PREVIEW_ROWS),
+                  ])}
                 </p>
                 {/* part23 §5.2 — the projections and the variance
                     profile as REAL inline charts (the table stays
@@ -3829,7 +3837,7 @@ export function MDPage({  stageRequest = null,
                 <div className="mt-3 grid gap-3 md:grid-cols-2">
                   <div>
                     <p className="text-xs font-semibold text-[var(--color-foreground)]">
-                      PC1 × PC2 projection — one marker per frame
+                      {inspectStrings.pcaProjectionTitle}
                     </p>
                     <div className="mt-1">
                       <PcaProjectionFigure result={pcaResult} />
@@ -3837,7 +3845,7 @@ export function MDPage({  stageRequest = null,
                   </div>
                   <div>
                     <p className="text-xs font-semibold text-[var(--color-foreground)]">
-                      explained variance ratio per component
+                      {inspectStrings.pcaVarianceTitle}
                     </p>
                     <div className="mt-1">
                       <ExplainedVarianceFigure
@@ -3851,17 +3859,20 @@ export function MDPage({  stageRequest = null,
             {hbondResult !== null ? (
               <div className="mt-3 rounded-md border border-[var(--color-border)] p-3">
                 <p className="text-xs font-semibold text-[var(--color-foreground)]">
-                  H-bond / salt-bridge timeline — {hbondResult.source} lane ·{" "}
-                  {hbondResult.n_frames} frames × {hbondResult.n_atoms}{" "}
-                  atoms · cutoffs {formatValue(hbondResult.distance_cutoff)}{" "}
-                  Å / {formatValue(hbondResult.angle_cutoff)} deg /{" "}
-                  {formatValue(hbondResult.salt_bridge_cutoff)} Å
+                  {fmtN(inspectStrings.hbondTitleTemplate, [
+                    hbondResult.source,
+                    String(hbondResult.n_frames),
+                    String(hbondResult.n_atoms),
+                    formatValue(hbondResult.distance_cutoff),
+                    formatValue(hbondResult.angle_cutoff),
+                    formatValue(hbondResult.salt_bridge_cutoff),
+                  ])}
                 </p>
                 <table className="mt-2 w-full text-[11px]">
                   <tbody>
                     <tr>
                       <td className="py-0.5 pr-2 text-[var(--color-muted-foreground)]">
-                        hbond mean / min / max
+                        {inspectStrings.hbondMeanMinMaxLabel}
                       </td>
                       <td className="py-0.5 text-right">
                         {formatValue(hbondResult.hbond.mean)} /{" "}
@@ -3872,7 +3883,7 @@ export function MDPage({  stageRequest = null,
                     {hbondResult.salt_bridges !== null ? (
                       <tr>
                         <td className="py-0.5 pr-2 text-[var(--color-muted-foreground)]">
-                          salt-bridge mean
+                          {inspectStrings.saltBridgeMeanLabel}
                         </td>
                         <td className="py-0.5 text-right">
                           {formatValue(hbondResult.salt_bridges.mean)}
@@ -3893,12 +3904,10 @@ export function MDPage({  stageRequest = null,
                 </div>
                 {hbondResult.hbond.max === 0 ? (
                   <p className="mt-1 text-[11px] text-[var(--color-muted-foreground)]">
-                    the engine honestly answers a zero timeline — no
-                    donor-acceptor pair satisfies the{" "}
-                    {formatValue(hbondResult.distance_cutoff)} Å /{" "}
-                    {formatValue(hbondResult.angle_cutoff)} deg criterion in
-                    any frame (the flat zero line is the verdict, never an
-                    error)
+                    {fmtN(inspectStrings.hbondZeroNoteTemplate, [
+                      formatValue(hbondResult.distance_cutoff),
+                      formatValue(hbondResult.angle_cutoff),
+                    ])}
                   </p>
                 ) : null}
                 {hbondResult.pairs.length > 0 ? (
@@ -3906,10 +3915,10 @@ export function MDPage({  stageRequest = null,
                     <table className="w-full border-collapse text-[11px]">
                       <thead className="sticky top-0 bg-[var(--color-muted)]">
                         <tr>
-                          <th className="px-2 py-1 text-left font-medium">donor</th>
-                          <th className="px-2 py-1 text-left font-medium">acceptor</th>
-                          <th className="px-2 py-1 text-left font-medium">frames</th>
-                          <th className="px-2 py-1 text-left font-medium">occupancy</th>
+                          <th className="px-2 py-1 text-left font-medium">{inspectStrings.donorHeader}</th>
+                          <th className="px-2 py-1 text-left font-medium">{inspectStrings.acceptorHeader}</th>
+                          <th className="px-2 py-1 text-left font-medium">{inspectStrings.framesHeader}</th>
+                          <th className="px-2 py-1 text-left font-medium">{inspectStrings.occupancyHeader}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -3928,8 +3937,7 @@ export function MDPage({  stageRequest = null,
                   </div>
                 ) : (
                   <p className="mt-2 text-[11px] text-[var(--color-muted-foreground)]">
-                    no donor-acceptor pair held a bond under the cutoffs —
-                    the engine&apos;s own verdict
+                    {inspectStrings.hbondEmptyState}
                   </p>
                 )}
               </div>
@@ -3937,10 +3945,12 @@ export function MDPage({  stageRequest = null,
             {plifResult !== null ? (
               <div className="mt-3 rounded-md border border-[var(--color-border)] p-3">
                 <p className="text-xs font-semibold text-[var(--color-foreground)]">
-                  interaction fingerprint — {plifResult.n_frames} frames ·{" "}
-                  {plifResult.n_ligand} ligand rows ×{" "}
-                  {plifResult.n_protein} protein rows ({plifResult.source}{" "}
-                  lane, the engine&apos;s own order)
+                  {fmtN(inspectStrings.plifTitleTemplate, [
+                    String(plifResult.n_frames),
+                    String(plifResult.n_ligand),
+                    String(plifResult.n_protein),
+                    plifResult.source,
+                  ])}
                 </p>
                 <div className="mt-2">
                   <PlifOccupancyFigure
@@ -3964,11 +3974,11 @@ export function MDPage({  stageRequest = null,
                     <table className="w-full border-collapse text-[11px]">
                       <thead className="sticky top-0 bg-[var(--color-muted)]">
                         <tr>
-                          <th className="px-2 py-1 text-left font-medium">ligand row</th>
-                          <th className="px-2 py-1 text-left font-medium">protein row</th>
-                          <th className="px-2 py-1 text-left font-medium">interaction</th>
-                          <th className="px-2 py-1 text-left font-medium">frames</th>
-                          <th className="px-2 py-1 text-left font-medium">occupancy</th>
+                          <th className="px-2 py-1 text-left font-medium">{inspectStrings.plifLigandHeader}</th>
+                          <th className="px-2 py-1 text-left font-medium">{inspectStrings.plifProteinHeader}</th>
+                          <th className="px-2 py-1 text-left font-medium">{inspectStrings.plifInteractionHeader}</th>
+                          <th className="px-2 py-1 text-left font-medium">{inspectStrings.framesHeader}</th>
+                          <th className="px-2 py-1 text-left font-medium">{inspectStrings.occupancyHeader}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -3988,8 +3998,7 @@ export function MDPage({  stageRequest = null,
                   </div>
                 ) : (
                   <p className="mt-2 text-[11px] text-[var(--color-muted-foreground)]">
-                    no interaction family registered in any frame — the
-                    engine&apos;s own honest zero verdict
+                    {inspectStrings.plifEmptyState}
                   </p>
                 )}
               </div>
@@ -3997,9 +4006,12 @@ export function MDPage({  stageRequest = null,
             {cvResult !== null ? (
               <div className="mt-3 rounded-md border border-[var(--color-border)] p-3">
                 <p className="text-xs font-semibold text-[var(--color-foreground)]">
-                  collective variables — {cvResult.n_cvs} CVs over{" "}
-                  {cvResult.n_frames} frames ({cvResult.definitions_mode}{" "}
-                  declarations, {cvResult.source} lane)
+                  {fmtN(inspectStrings.cvTitleTemplate, [
+                    String(cvResult.n_cvs),
+                    String(cvResult.n_frames),
+                    cvResult.definitions_mode,
+                    cvResult.source,
+                  ])}
                 </p>
                 <div className="mt-2">
                   <CvSeriesFigure
@@ -4037,7 +4049,7 @@ export function MDPage({  stageRequest = null,
                 </div>
                 <details className="mt-2">
                   <summary className="cursor-pointer text-[11px] text-[var(--color-muted-foreground)]">
-                    the COLVAR text (PLUMED&apos;s own PRINT output)
+                    {inspectStrings.cvColvarSummary}
                   </summary>
                   <pre className="mt-1 max-h-40 overflow-auto rounded-md border border-[var(--color-border)] bg-[var(--color-muted)]/40 p-2 font-mono text-[10px]">
                     {cvResult.colvar}
@@ -4048,7 +4060,10 @@ export function MDPage({  stageRequest = null,
             {studyBody !== null ? (
               <div className="mt-3 rounded-md border border-[var(--color-border)] p-3">
                 <p className="text-xs font-semibold text-[var(--color-foreground)]">
-                  study “{studyBody.title}” · seed {studyBody.seed}
+                  {fmtN(inspectStrings.studyTitleTemplate, [
+                    studyBody.title,
+                    String(studyBody.seed),
+                  ])}
                 </p>
                 <table className="mt-2 w-full text-[11px]">
                   <tbody>
@@ -4061,7 +4076,7 @@ export function MDPage({  stageRequest = null,
                       <td className="py-0.5 text-right">{formatValue(studyBody.metrics.n_atoms)}</td>
                     </tr>
                     <tr>
-                      <td className="py-0.5 pr-2 text-[var(--color-muted-foreground)]">rmsd first / last</td>
+                      <td className="py-0.5 pr-2 text-[var(--color-muted-foreground)]">{fmt(inspectStrings.firstLastRowTemplate, "rmsd")}</td>
                       <td className="py-0.5 text-right">
                         {formatValue(studyBody.metrics.rmsd_first)} /{" "}
                         {formatValue(studyBody.metrics.rmsd_last)}
@@ -4072,7 +4087,7 @@ export function MDPage({  stageRequest = null,
                       <td className="py-0.5 text-right">{formatValue(studyBody.metrics.rmsf_max)}</td>
                     </tr>
                     <tr>
-                      <td className="py-0.5 pr-2 text-[var(--color-muted-foreground)]">rg first / last</td>
+                      <td className="py-0.5 pr-2 text-[var(--color-muted-foreground)]">{fmt(inspectStrings.firstLastRowTemplate, "rg")}</td>
                       <td className="py-0.5 text-right">
                         {formatValue(studyBody.metrics.rg_first)} /{" "}
                         {formatValue(studyBody.metrics.rg_last)}
@@ -4099,8 +4114,10 @@ export function MDPage({  stageRequest = null,
                 {studyBody.rdf !== null ? (
                   <div className="mt-2">
                     <p className="text-[11px] font-semibold text-[var(--color-foreground)]">
-                      the study&apos;s g(r) (MD-4 include, {" "}
-                      {studyBody.rdf.n_frames_averaged} frames averaged)
+                      {fmt(
+                        inspectStrings.studyRdfTitleTemplate,
+                        String(studyBody.rdf.n_frames_averaged),
+                      )}
                     </p>
                     <div className="mt-1">
                       <CurveFigure
@@ -4117,7 +4134,7 @@ export function MDPage({  stageRequest = null,
                 {studyBody.dihedrals !== null ? (
                   <div className="mt-2">
                     <p className="text-[11px] font-semibold text-[var(--color-foreground)]">
-                      the study&apos;s dihedral histograms (MD-4 include)
+                      {inspectStrings.studyDihedralTitle}
                     </p>
                     <div className="mt-1">
                       <DihedralHistogramFigure rows={studyBody.dihedrals} />
@@ -4131,7 +4148,7 @@ export function MDPage({  stageRequest = null,
             plifResult === null && cvResult === null &&
             studyBody === null ? (
               <p className="text-xs text-[var(--color-muted-foreground)]">
-                run an analysis first (stage four)
+                {inspectStrings.emptyState}
               </p>
             ) : null}
           </CardContent>
