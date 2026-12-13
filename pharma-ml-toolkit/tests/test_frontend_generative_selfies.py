@@ -174,10 +174,24 @@ def test_the_page_renders_the_switch_on_both_cards() -> None:
     assert src.count('setGaMutationMode("uniform");') >= 2
     assert src.count('setGaCrossoverMode("splice");') >= 2
     # the honest hints ride both cards
-    assert "encoded through the SELFIES codec" in src
-    assert "the evolution runs over SELFIES genomes" in src
+    # (the r550-552 lane moved the two cards' SELFIES hints into the
+    # generativeConstraints branch — the page consumes the
+    # constraintStrings lookups and the frozen anchors live in en.ts;
+    # the r498 truing class, the intent unchanged)
+    assert "constraintStrings.selfiesPriorHint" in src
+    assert "constraintStrings.selfiesEvolutionHint" in src
+    _en = (REPO / "frontend" / "src" / "services" / "i18n" / "en.ts").read_text(
+        encoding="utf-8"
+    )
+    assert "encoded through the SELFIES codec" in _en
+    assert "the evolution runs over SELFIES genomes" in _en
     # the sample card's round-trip line
-    assert "round-trip: {sampleResult.roundtrip.n_decoded}/" in src
+    # (the r550-552 lane moved the round-trip accounting into the
+    # generativeGenerate branch's roundtripTemplate — the page consumes
+    # the lookup and the frozen anchor lives in en.ts; the r498 truing
+    # class, the intent unchanged)
+    assert "generateStrings.roundtripTemplate" in src
+    assert 'roundtripTemplate: "round-trip: {0}/{1} genomes decoded' in _en
     assert "never silently dropped" in src
     # the wire passthrough on both calls
     assert src.count("        representation,\n") >= 2

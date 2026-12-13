@@ -328,7 +328,10 @@ def test_the_section_rides_the_existing_ml_workspace() -> None:
     # content, verbatim, behind the shell's nav)
     assert '{stage === "experimental-design" && (' in page
     # the mandate's own vocabulary rides the section prose
-    assert "part17 §6 (R1) lane" in page or "part17 §6, the R1 lane" in page
+    assert "doeStrings.introNote" in page
+    # (r501-530 lanes, the r498 truing class: the introNote's literal moved
+    # to the ``mlExperimentalDesign`` branch -- the lookup pin, intent
+    # unchanged)
 
 
 def test_the_visualisations_stay_in_the_ml_workspace() -> None:
@@ -372,11 +375,14 @@ def test_the_honest_renders_are_pinned() -> None:
     assert "rsmDesignResult.assumptions.map" in page
     # the zone vocabulary + the extrapolation flag
     assert "row.zone" in page
-    assert "extrapolation flagged on" in page
+    assert "doeStrings.extrapolationTemplate" in page
     # the fixed factors display (both units)
-    assert "other factors held fixed" in page
+    assert "doeStrings.fixedFactorsTemplate" in page
     # the SYNTHETIC demo labelling
-    assert "KNOWN surfaces" in page
+    assert "doeStrings.demoExperimentOption" in page
+    # (r501-530 lanes, the r498 truing class: the three prose literals
+    # moved to the ``mlExperimentalDesign`` branch -- the lookup pins,
+    # intent unchanged)
     # the Pareto / region / bounds notes ride the optimisation answer
     assert "rsmOptimizeResult.pareto_note" in page
     assert "rsmOptimizeResult.region_note" in page

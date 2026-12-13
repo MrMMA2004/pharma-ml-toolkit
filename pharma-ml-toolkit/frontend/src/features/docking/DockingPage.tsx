@@ -89,6 +89,7 @@ import {
   type PlotPoint,
   type PlotTrace,
 } from "@/components/charts/PlotlyFigure";
+import { fmt, fmt2, countedNoun, useTranslation } from "@/services/i18n";
 
 /**
  * The Molecular Docking workspace — part11 §11.5's complete sequential
@@ -1060,6 +1061,50 @@ export interface DockingPageProps {
 export function DockingPage({  stageRequest = null,
   onStageRequestConsumed,
 }: DockingPageProps) {
+  // part27 Phase 6 (r544 — the thirty-rounds firing continuing) — the
+  // Docking page-body's Define Binding Site/Grid stage lane rides the
+  // live locale through the ``dockingBindingSiteGrid`` branch (the
+  // bindingSiteStrings lane var): the manual grid box card's title +
+  // description, its six axis fields' labels and scientific
+  // explanations (the axis letter the machine {0} slot), the grid
+  // provenance readout's lead, the DOCKSTRING target box card (title,
+  // description, the search placeholder, the three table headers, the
+  // catalog's loading/failed/no-match empty states, the fetching note,
+  // the filled-grid template), the auto-grid card (title +
+  // description, the three source-input labels + the ligand
+  // placeholder, the margin/scan-step/max-pockets fields, the preview
+  // pair with its busy label, the needs-receptor note, the ambiguity
+  // and no-candidates templates, the apply pair with its aria
+  // template, the candidate dl terms, and the notes summary) — while
+  // every VALUE stays machine: the GRID_SITE_METHODS engine/grid
+  // vocabulary, the six numbers + suggestions + units, the target
+  // rows and the six-key config text, the provenance state, the
+  // coverage/confidence numbers, and the honesty notes. The two
+  // sr-only aria-labels ("grid provenance", "auto grid source") stay
+  // page-local machine literals — the part25 drift guard pins them
+  // in the page source.
+  //
+  // part27 Phase 6 (r544/r545/r546/r547 — the Docking workspace
+  // opening's remaining four lanes): the Select Ligands + Prepare
+  // Ligands stages ride ``dockingLigands`` (ligandStrings), the
+  // Prepare Receptor stage rides ``dockingReceptor``
+  // (receptorStrings — its rejected-rows toggle composes through
+  // countedNoun so the English row/rows morphology stays locale-aware),
+  // the Configure Engine + Run Docking stages ride ``dockingEngineDock``
+  // (engineDockStrings), and the four closing stages ride
+  // ``dockingResultsExport`` (resultsExportStrings). Every VALUE stays
+  // machine in all four lanes — the SMILES lines and their counts, the
+  // artifact identity lines and digest spans, the report/census/result
+  // lines, the engine names + boundary notes, the engine-log examples,
+  // the backend's own table headers, the SMILES label, the sample logs,
+  // and the request payloads — only the chrome localizes.
+  const { locale, t } = useTranslation();
+  const ligandStrings = t.dockingLigands;
+  const receptorStrings = t.dockingReceptor;
+  const bindingSiteStrings = t.dockingBindingSiteGrid;
+  const engineDockStrings = t.dockingEngineDock;
+  const resultsExportStrings = t.dockingResultsExport;
+
   // part27 Phase 5 (r450) — the shell stage state: "overview" is the
   // shell's own first stage; the ten §11.5 lanes follow in rail order.
   const [stage, setStage] = useState<DockStageId>("overview");
@@ -2625,11 +2670,11 @@ export function DockingPage({  stageRequest = null,
         <>
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Ligand list</CardTitle>
+            <CardTitle className="text-base">
+              {ligandStrings.ligandListTitle}
+            </CardTitle>
             <CardDescription>
-              One SMILES per row. Duplicates collapse into the
-              deduplicated list — the count badges state both numbers,
-              never a silent edit.
+              {ligandStrings.ligandListDescription}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -2638,20 +2683,23 @@ export function DockingPage({  stageRequest = null,
               onChange={(event) => setLigandText(event.target.value)}
               rows={6}
               spellCheck={false}
-              aria-label="the ligand SMILES list"
+              aria-label={ligandStrings.ligandListAria}
               className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 font-mono text-xs"
             />
             <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
               <span className="rounded-full bg-[var(--color-muted)] px-2 py-0.5 font-semibold text-[var(--color-foreground)]">
-                {parsedSmilesCount} rows
+                {fmt(ligandStrings.rowsBadgeTemplate, String(parsedSmilesCount))}
               </span>{" "}
               <span className="rounded-full bg-[var(--color-muted)] px-2 py-0.5 font-semibold text-[var(--color-foreground)]">
-                {ligands.length} unique
+                {fmt(ligandStrings.uniqueBadgeTemplate, String(ligands.length))}
               </span>{" "}
               <span className="rounded-full bg-[var(--color-muted)] px-2 py-0.5 font-semibold text-[var(--color-foreground)]">
-                {parsedSmilesCount - ligands.length} duplicates
+                {fmt(
+                  ligandStrings.duplicatesBadgeTemplate,
+                  String(parsedSmilesCount - ligands.length),
+                )}
               </span>{" "}
-              — the route caps the request at 2000 SMILES, its own bound.
+              {ligandStrings.capNote}
             </p>
           </CardContent>
         </Card>
@@ -2664,22 +2712,23 @@ export function DockingPage({  stageRequest = null,
         <div className="grid gap-4 lg:grid-cols-2">
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Ligand PDBQT</CardTitle>
+              <CardTitle className="text-base">
+                {ligandStrings.ligandPdbqtTitle}
+              </CardTitle>
               <CardDescription>
-                The `LigandPdbqtRequest` bounds, verbatim from the route
-                (name ≤ 80 chars, charge −10…10, seed 0…2³¹−1).
+                {ligandStrings.ligandPdbqtDescription}
               </CardDescription>
             </CardHeader>
             <CardContent>
               <label className="flex flex-col gap-1 text-xs">
-                the ligand to prepare
+                {ligandStrings.ligandToPrepareLabel}
                 <select
                   value={selectedSmiles}
                   onChange={(event) => setSelectedLigand(event.target.value)}
                   className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 text-sm"
                 >
                   {ligands.length === 0 ? (
-                    <option value="">paste ligands above first…</option>
+                    <option value="">{ligandStrings.pasteFirstOption}</option>
                   ) : null}
                   {ligands.map((smiles) => (
                     <option key={smiles} value={smiles}>
@@ -2690,7 +2739,7 @@ export function DockingPage({  stageRequest = null,
               </label>
               <div className="mt-3 grid grid-cols-3 gap-3 text-xs">
                 <label className="flex flex-col gap-1">
-                  name (blank = route default)
+                  {ligandStrings.nameLabel}
                   <input
                     value={ligName}
                     onChange={(event) => setLigName(event.target.value)}
@@ -2699,7 +2748,7 @@ export function DockingPage({  stageRequest = null,
                   />
                 </label>
                 <label className="flex flex-col gap-1">
-                  charge (blank = auto)
+                  {ligandStrings.chargeLabel}
                   <input
                     value={ligCharge}
                     onChange={(event) => setLigCharge(event.target.value)}
@@ -2708,7 +2757,7 @@ export function DockingPage({  stageRequest = null,
                   />
                 </label>
                 <label className="flex flex-col gap-1">
-                  seed
+                  {ligandStrings.seedLabel}
                   <input
                     type="number"
                     min={0}
@@ -2723,11 +2772,12 @@ export function DockingPage({  stageRequest = null,
                   onClick={() => void handleLigandPdbqt()}
                   disabled={ligandBusy || selectedSmiles === ""}
                 >
-                  {ligandBusy ? "embedding…" : "Prepare ligand PDBQT"}
+                  {ligandBusy
+                    ? ligandStrings.embeddingLabel
+                    : ligandStrings.prepareLigandButton}
                 </Button>
                 <span className="text-xs text-[var(--color-muted-foreground)]">
-                  POST /api/v1/docking/ligand/pdbqt — an invalid SMILES is
-                  the route&apos;s own honest 422, surfaced verbatim
+                  {ligandStrings.ligandRouteNote}
                 </span>
               </div>
             </CardContent>
@@ -2752,7 +2802,7 @@ export function DockingPage({  stageRequest = null,
                     onClick={() => void handleLigandDownload()}
                   >
                     <ArrowDownToLine aria-hidden className="mr-1 h-3 w-3" />
-                    Download
+                    {ligandStrings.downloadButton}
                   </Button>
                   {ligandDigest !== null ? (
                     <span className="text-[11px] text-[var(--color-muted-foreground)]">
@@ -2765,10 +2815,11 @@ export function DockingPage({  stageRequest = null,
           ) : (
             <Card>
               <CardHeader>
-                <CardTitle className="text-base">The ligand artifact</CardTitle>
+                <CardTitle className="text-base">
+                  {ligandStrings.ligandArtifactTitle}
+                </CardTitle>
                 <CardDescription>
-                  The prepared ligand PDBQT registers here — size in bytes,
-                  sha256, and the digest-verified download lane.
+                  {ligandStrings.ligandArtifactDescription}
                 </CardDescription>
               </CardHeader>
             </Card>
@@ -2785,21 +2836,18 @@ export function DockingPage({  stageRequest = null,
             loading both stay fully working), never a replacement */}
         <Card className="mb-4">
           <CardHeader>
-            <CardTitle className="text-base">Import files</CardTitle>
+            <CardTitle className="text-base">
+              {receptorStrings.importFilesTitle}
+            </CardTitle>
             <CardDescription>
-              Real receptor (.pdb / .pdbqt / .cif / .mmcif) and ligand
-              (.sdf / .mol / .smi) files, uploaded and validated
-              server-side — the receptor through the SAME prepare_protein
-              this stage serves, the ligand parsed by RDKit into
-              canonical SMILES; the originals register as digest-verified
-              structure artifacts.
+              {receptorStrings.importFilesDescription}
             </CardDescription>
           </CardHeader>
           <CardContent>
             {importError !== null ? <ErrorBanner message={importError} /> : null}
             <div className="mt-1 grid gap-4 lg:grid-cols-2">
               <ImportDropZone
-                label="receptor structure"
+                label={receptorStrings.receptorStructureLabel}
                 accept=".pdb,.pdbqt,.cif,.mmcif"
                 staged={receptorImport}
                 dragOver={receptorDragOver}
@@ -2808,7 +2856,7 @@ export function DockingPage({  stageRequest = null,
                 onDragStateChange={setReceptorDragOver}
               />
               <ImportDropZone
-                label="ligand structures"
+                label={receptorStrings.ligandStructuresLabel}
                 accept=".sdf,.mol,.smi,.smiles"
                 staged={ligandImport}
                 dragOver={ligandDragOver}
@@ -2825,18 +2873,18 @@ export function DockingPage({  stageRequest = null,
                   (receptorImport === null && ligandImport === null)
                 }
               >
-                {importBusy ? "importing…" : "Import structures"}
+                {importBusy
+                  ? receptorStrings.importingLabel
+                  : receptorStrings.importStructuresButton}
               </Button>
               <span className="text-xs text-[var(--color-muted-foreground)]">
-                POST /api/v1/docking/import (multipart) — sync by design;
-                a wrong suffix is the route&apos;s own 415, an
-                unparseable molecule its 422, both surfaced verbatim
+                {receptorStrings.importRouteNote}
               </span>
             </div>
             {receptorImportNote !== null ? (
               <p
                 className="mt-2 text-xs text-[var(--color-muted-foreground)]"
-                aria-label="receptor import note"
+                aria-label={receptorStrings.receptorImportNoteAria}
               >
                 {receptorImportNote}
               </p>
@@ -2844,7 +2892,7 @@ export function DockingPage({  stageRequest = null,
             {ligandImportNote !== null ? (
               <p
                 className="mt-2 text-xs text-[var(--color-muted-foreground)]"
-                aria-label="ligand import note"
+                aria-label={receptorStrings.ligandImportNoteAria}
               >
                 {ligandImportNote}
               </p>
@@ -2857,9 +2905,18 @@ export function DockingPage({  stageRequest = null,
                   aria-expanded={rejectedExpanded}
                   onClick={() => setRejectedExpanded((open) => !open)}
                 >
-                  {rejectedExpanded ? "Hide" : "Show"} the{" "}
-                  {ligandImportRejected.length} rejected row
-                  {ligandImportRejected.length === 1 ? "" : "s"}
+                  {rejectedExpanded
+                    ? receptorStrings.rejectedHideLead
+                    : receptorStrings.rejectedShowLead}{" "}
+                  {fmt2(
+                    receptorStrings.rejectedRowsTemplate,
+                    String(ligandImportRejected.length),
+                    countedNoun(
+                      locale,
+                      receptorStrings.rejectedRowNoun,
+                      ligandImportRejected.length,
+                    ),
+                  )}
                 </Button>
                 {rejectedExpanded ? (
                   <ul className="mt-2 max-h-48 overflow-y-auto rounded-md border border-[var(--color-border)] p-2 text-xs text-[var(--color-muted-foreground)]">
@@ -2880,11 +2937,11 @@ export function DockingPage({  stageRequest = null,
         <div className="grid gap-4 lg:grid-cols-2">
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Receptor PDBQT text</CardTitle>
+              <CardTitle className="text-base">
+                {receptorStrings.receptorPdbqtTitle}
+              </CardTitle>
               <CardDescription>
-                Paste the receptor PDBQT; the preparation runs
-                server-side and registers the cleaned receptor as a
-                downloadable artifact.
+                {receptorStrings.receptorPdbqtDescription}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -2893,13 +2950,13 @@ export function DockingPage({  stageRequest = null,
                 onChange={(event) => setReceptorText(event.target.value)}
                 rows={8}
                 spellCheck={false}
-                aria-label="the pasted receptor text"
+                aria-label={receptorStrings.receptorTextAria}
                 placeholder="REMARK  Name = receptor&#10;ATOM      1  CA  ALA A   1 ..."
                 className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 font-mono text-xs"
               />
               <div className="mt-3 grid grid-cols-2 gap-3 text-xs">
                 <label className="flex flex-col gap-1">
-                  filename
+                  {receptorStrings.filenameLabel}
                   <input
                     value={receptorFilename}
                     onChange={(event) => setReceptorFilename(event.target.value)}
@@ -2907,21 +2964,23 @@ export function DockingPage({  stageRequest = null,
                   />
                 </label>
                 <label className="flex flex-col gap-1">
-                  format
+                  {receptorStrings.formatLabel}
                   <select
-                    aria-label="receptor format"
+                    aria-label={receptorStrings.receptorFormatAria}
                     value={receptorFormat}
                     onChange={(event) =>
                       setReceptorFormat(event.target.value as "pdbqt" | "pdb")
                     }
                     className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
                   >
-                    <option value="pdbqt">pdbqt — passthrough re-filter</option>
-                    <option value="pdb">pdb — the Meeko lane</option>
+                    <option value="pdbqt">
+                      {receptorStrings.formatOptionPdbqt}
+                    </option>
+                    <option value="pdb">{receptorStrings.formatOptionPdb}</option>
                   </select>
                 </label>
                 <label className="flex flex-col gap-1">
-                  chain (blank = all)
+                  {receptorStrings.chainLabel}
                   <input
                     value={receptorChain}
                     onChange={(event) => setReceptorChain(event.target.value)}
@@ -2935,7 +2994,7 @@ export function DockingPage({  stageRequest = null,
                     checked={removeWaters}
                     onChange={(event) => setRemoveWaters(event.target.checked)}
                   />
-                  remove waters
+                  {receptorStrings.removeWatersCheck}
                 </label>
                 <label className="flex items-center gap-2">
                   <input
@@ -2943,7 +3002,7 @@ export function DockingPage({  stageRequest = null,
                     checked={keepHetatm}
                     onChange={(event) => setKeepHetatm(event.target.checked)}
                   />
-                  keep HETATM
+                  {receptorStrings.keepHetatmCheck}
                 </label>
                 <label className="flex items-center gap-2">
                   <input
@@ -2951,14 +3010,14 @@ export function DockingPage({  stageRequest = null,
                     checked={stripHydrogens}
                     onChange={(event) => setStripHydrogens(event.target.checked)}
                   />
-                  strip hydrogens
+                  {receptorStrings.stripHydrogensCheck}
                 </label>
                 <label
                   className="flex items-center gap-2"
                   title={
                     receptorFormat === "pdb"
-                      ? "Opt-in (part25 Phase 5): residues Meeko's templates cannot match are deleted and the retry continues. OFF by default -- every removal is named and atom-counted in the report; removals near the stage-4 grid center require an explicit confirmation."
-                      : "Only the pdb (Meeko) lane can hit broken residue templates."
+                      ? receptorStrings.badResiduesTooltipPdb
+                      : receptorStrings.badResiduesTooltipOther
                   }
                 >
                   <input
@@ -2967,7 +3026,7 @@ export function DockingPage({  stageRequest = null,
                     disabled={receptorFormat !== "pdb"}
                     onChange={(event) => setAllowBadRes(event.target.checked)}
                   />
-                  auto-remove bad residues (audited)
+                  {receptorStrings.badResiduesCheck}
                 </label>
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-3">
@@ -2975,14 +3034,12 @@ export function DockingPage({  stageRequest = null,
                   onClick={() => void handleReceptorPrepare()}
                   disabled={receptorBusy || receptorText.trim() === ""}
                 >
-                  {receptorBusy ? "preparing…" : "Prepare receptor"}
+                  {receptorBusy
+                    ? receptorStrings.preparingLabel
+                    : receptorStrings.prepareReceptorButton}
                 </Button>
                 <span className="text-xs text-[var(--color-muted-foreground)]">
-                  POST /api/v1/docking/receptor/prepare — the request
-                  fields are the route&apos;s own `ReceptorPrepareRequest`
-                  fields, verbatim; `format: pdb` writes the text as
-                  &lt;stem&gt;.pdb so the engine&apos;s Meeko pipeline runs (AD4
-                  typing, Gasteiger charges)
+                  {receptorStrings.receptorRouteNote}
                 </span>
               </div>
               {badResConfirm !== null ? (
@@ -2991,14 +3048,18 @@ export function DockingPage({  stageRequest = null,
                   className="mt-3 rounded-md border border-[var(--color-border)] bg-[var(--color-muted)] p-3 text-xs"
                 >
                   <p className="font-medium">
-                    Confirm removal near the binding site
+                    {receptorStrings.badResConfirmTitle}
                   </p>
                   <p className="mt-1 text-[var(--color-muted-foreground)]">
-                    The bad-residue fallback would remove residues whose
-                    centroid falls inside the stage-4 grid box (
-                    {badResConfirm.near.map((rid) => `${rid} (${badResConfirm.counts[rid] ?? "?"} atoms)`).join(", ")}
-                    ). Deleting structure inside the docking site changes the
-                    physics of every pose scored there.
+                    {fmt(
+                      receptorStrings.badResConfirmBodyTemplate,
+                      badResConfirm.near
+                        .map(
+                          (rid) =>
+                            `${rid} (${badResConfirm.counts[rid] ?? "?"} atoms)`,
+                        )
+                        .join(", "),
+                    )}
                   </p>
                   <div className="mt-2 flex flex-wrap gap-2">
                     <Button
@@ -3006,7 +3067,7 @@ export function DockingPage({  stageRequest = null,
                       onClick={() => void runReceptorPrepare(true)}
                       disabled={receptorBusy}
                     >
-                      Confirm removal and prepare
+                      {receptorStrings.badResConfirmButton}
                     </Button>
                     <Button
                       size="sm"
@@ -3014,7 +3075,7 @@ export function DockingPage({  stageRequest = null,
                       onClick={() => setBadResConfirm(null)}
                       disabled={receptorBusy}
                     >
-                      Cancel
+                      {receptorStrings.cancelButton}
                     </Button>
                   </div>
                 </div>
@@ -3070,7 +3131,7 @@ export function DockingPage({  stageRequest = null,
                     onClick={() => void handleReceptorDownload()}
                   >
                     <ArrowDownToLine aria-hidden className="mr-1 h-3 w-3" />
-                    Download
+                    {receptorStrings.downloadButton}
                   </Button>
                   {receptorDigest !== null ? (
                     <span className="text-[11px] text-[var(--color-muted-foreground)]">
@@ -3084,12 +3145,10 @@ export function DockingPage({  stageRequest = null,
             <Card>
               <CardHeader>
                 <CardTitle className="text-base">
-                  The receptor report + artifact
+                  {receptorStrings.receptorArtifactTitle}
                 </CardTitle>
                 <CardDescription>
-                  The preparation audit (input/output atoms, removed
-                  waters/hydrogens, chains) and the cleaned receptor
-                  artifact register here.
+                  {receptorStrings.receptorArtifactDescription}
                 </CardDescription>
               </CardHeader>
             </Card>
@@ -3104,15 +3163,11 @@ export function DockingPage({  stageRequest = null,
         <div className="grid gap-4 lg:grid-cols-2">
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Manual grid box</CardTitle>
+              <CardTitle className="text-base">
+                {bindingSiteStrings.manualBoxTitle}
+              </CardTitle>
               <CardDescription>
-                The search space the engine explores: center the box on
-                the pocket and size each edge to hold the ligand plus a
-                few Å of padding — too tight and poses clip the wall,
-                too loose and the search budget spreads over bulk
-                solvent. The route declares no numeric bounds on
-                either (any finite Å value is accepted); its defaults,
-                verbatim, are center 0, 0, 0 and size 22.5, 22.5, 22.5.
+                {bindingSiteStrings.manualBoxDescription}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -3133,8 +3188,11 @@ export function DockingPage({  stageRequest = null,
                   three finite floats per array. */}
               <div className="grid gap-3 text-xs sm:grid-cols-2 xl:grid-cols-3">
                 <SuggestedValueInput
-                  label="Center x"
-                  explanation="The search box's center along the receptor's x axis — set it to the pocket centroid; a DOCKSTRING pick or the 3D view below locates it."
+                  label={fmt(bindingSiteStrings.centerAxisLabelTemplate, "x")}
+                  explanation={fmt(
+                    bindingSiteStrings.centerAxisExplanationTemplate,
+                    "x",
+                  )}
                   value={centerX}
                   onChange={(next) => {
                     if (next !== null) {
@@ -3148,8 +3206,11 @@ export function DockingPage({  stageRequest = null,
                   defaultValue={0}
                 />
                 <SuggestedValueInput
-                  label="Center y"
-                  explanation="The search box's center along the receptor's y axis — set it to the pocket centroid; a DOCKSTRING pick or the 3D view below locates it."
+                  label={fmt(bindingSiteStrings.centerAxisLabelTemplate, "y")}
+                  explanation={fmt(
+                    bindingSiteStrings.centerAxisExplanationTemplate,
+                    "y",
+                  )}
                   value={centerY}
                   onChange={(next) => {
                     if (next !== null) {
@@ -3163,8 +3224,11 @@ export function DockingPage({  stageRequest = null,
                   defaultValue={0}
                 />
                 <SuggestedValueInput
-                  label="Center z"
-                  explanation="The search box's center along the receptor's z axis — set it to the pocket centroid; a DOCKSTRING pick or the 3D view below locates it."
+                  label={fmt(bindingSiteStrings.centerAxisLabelTemplate, "z")}
+                  explanation={fmt(
+                    bindingSiteStrings.centerAxisExplanationTemplate,
+                    "z",
+                  )}
                   value={centerZ}
                   onChange={(next) => {
                     if (next !== null) {
@@ -3178,8 +3242,11 @@ export function DockingPage({  stageRequest = null,
                   defaultValue={0}
                 />
                 <SuggestedValueInput
-                  label="Size x"
-                  explanation="The search box's x edge length: it must enclose the ligand plus a few Å of padding — 18 Å focuses a small pocket, 30 Å is the DOCKSTRING standard."
+                  label={fmt(bindingSiteStrings.sizeAxisLabelTemplate, "x")}
+                  explanation={fmt(
+                    bindingSiteStrings.sizeAxisExplanationTemplate,
+                    "x",
+                  )}
                   value={sizeX}
                   onChange={(next) => {
                     if (next !== null) {
@@ -3193,8 +3260,11 @@ export function DockingPage({  stageRequest = null,
                   defaultValue={22.5}
                 />
                 <SuggestedValueInput
-                  label="Size y"
-                  explanation="The search box's y edge length: it must enclose the ligand plus a few Å of padding — 18 Å focuses a small pocket, 30 Å is the DOCKSTRING standard."
+                  label={fmt(bindingSiteStrings.sizeAxisLabelTemplate, "y")}
+                  explanation={fmt(
+                    bindingSiteStrings.sizeAxisExplanationTemplate,
+                    "y",
+                  )}
                   value={sizeY}
                   onChange={(next) => {
                     if (next !== null) {
@@ -3208,8 +3278,11 @@ export function DockingPage({  stageRequest = null,
                   defaultValue={22.5}
                 />
                 <SuggestedValueInput
-                  label="Size z"
-                  explanation="The search box's z edge length: it must enclose the ligand plus a few Å of padding — 18 Å focuses a small pocket, 30 Å is the DOCKSTRING standard."
+                  label={fmt(bindingSiteStrings.sizeAxisLabelTemplate, "z")}
+                  explanation={fmt(
+                    bindingSiteStrings.sizeAxisExplanationTemplate,
+                    "z",
+                  )}
                   value={sizeZ}
                   onChange={(next) => {
                     if (next !== null) {
@@ -3233,7 +3306,7 @@ export function DockingPage({  stageRequest = null,
                 aria-label="grid provenance"
               >
                 <span className="font-semibold text-[var(--color-foreground)]">
-                  Grid provenance (rides the dock run):
+                  {bindingSiteStrings.provenanceLead}
                 </span>{" "}
                 {gridProvenance.method}
                 {gridProvenance.pocketId !== null &&
@@ -3250,35 +3323,37 @@ export function DockingPage({  stageRequest = null,
           </Card>
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">DOCKSTRING target box</CardTitle>
+              <CardTitle className="text-base">
+                {bindingSiteStrings.dockstringTitle}
+              </CardTitle>
               <CardDescription>
-                The 58-target catalog — picking a row loads its box +
-                config text (a GET per target; the route&apos;s own 422
-                for unknown names).
+                {bindingSiteStrings.dockstringDescription}
               </CardDescription>
             </CardHeader>
             <CardContent>
               <input
                 value={targetQuery}
                 onChange={(event) => setTargetQuery(event.target.value)}
-                placeholder="search the target catalog…"
+                placeholder={bindingSiteStrings.targetSearchPlaceholder}
                 className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 text-sm"
               />
               <div className="mt-2 max-h-56 overflow-auto rounded-lg border border-[var(--color-border)]">
                 <table className="w-full border-collapse text-xs">
                   <thead className="sticky top-0 bg-[var(--color-muted)]">
                     <tr>
-                      {["Target", "Center (x, y, z)", "Size (x, y, z)"].map(
-                        (header) => (
-                          <th
-                            key={header}
-                            scope="col"
-                            className="whitespace-nowrap px-3 py-2 text-left font-semibold text-[var(--color-foreground)]"
-                          >
-                            {header}
-                          </th>
-                        ),
-                      )}
+                      {[
+                        bindingSiteStrings.targetHeader,
+                        bindingSiteStrings.targetCenterHeader,
+                        bindingSiteStrings.targetSizeHeader,
+                      ].map((header) => (
+                        <th
+                          key={header}
+                          scope="col"
+                          className="whitespace-nowrap px-3 py-2 text-left font-semibold text-[var(--color-foreground)]"
+                        >
+                          {header}
+                        </th>
+                      ))}
                     </tr>
                   </thead>
                   <tbody>
@@ -3312,10 +3387,10 @@ export function DockingPage({  stageRequest = null,
                           className="px-3 py-4 text-center text-[var(--color-muted-foreground)]"
                         >
                           {targetsBusy
-                            ? "loading the target catalog…"
+                            ? bindingSiteStrings.targetCatalogLoading
                             : targetsError !== null
-                              ? "the catalog failed to load — its error is surfaced above"
-                              : "no target matches the search"}
+                              ? bindingSiteStrings.targetCatalogFailed
+                              : bindingSiteStrings.targetNoMatch}
                         </td>
                       </tr>
                     ) : null}
@@ -3324,15 +3399,16 @@ export function DockingPage({  stageRequest = null,
               </div>
               {targetBusy ? (
                 <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                  fetching the target box…
+                  {bindingSiteStrings.targetFetchingBox}
                 </p>
               ) : null}
               {targetView !== null ? (
                 <div className="mt-3">
                   <p className="text-xs text-[var(--color-muted-foreground)]">
-                    {targetView.name} — the box filled the manual grid
-                    inputs above; the six-key config text below is the
-                    target&apos;s own:
+                    {fmt(
+                      bindingSiteStrings.targetFilledTemplate,
+                      targetView.name,
+                    )}
                   </p>
                   <pre className="mt-2 overflow-auto rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 font-mono text-[11px] text-[var(--color-foreground)]">
                     {targetView.config}
@@ -3346,7 +3422,10 @@ export function DockingPage({  stageRequest = null,
             (a co-crystal ligand, known ligand coordinates, curated
             residues, or the documented LIGSITE-style pocket scan).  The
             whole-protein centroid is not among them and never becomes
-            one (the refusal note rides every preview answer verbatim).
+            one (the refusal note rides every preview answer verbatim)
+            — the card description's own refusal wording rides the
+            dictionary now: the protein centroid of an apo structure is
+            never offered — it is a geometric average, not a pocket.
             Applying a candidate only fills the six manual inputs above
             — the GridBoxViewer below consumes the same state, so the
             3D view syncs itself, and the manual override stays
@@ -3355,15 +3434,10 @@ export function DockingPage({  stageRequest = null,
         <Card>
           <CardHeader>
             <CardTitle className="text-base">
-              Auto grid — the four valid sources
+              {bindingSiteStrings.autoGridTitle}
             </CardTitle>
             <CardDescription>
-              A previewable box with a real source and a scientific
-              basis: the co-crystal ligand&apos;s experimental position,
-              known ligand coordinates, curated site residues, or the
-              documented pocket detector.  The protein centroid of an
-              apo structure is never offered — it is a geometric
-              average, not a pocket.
+              {bindingSiteStrings.autoGridDescription}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -3401,13 +3475,13 @@ export function DockingPage({  stageRequest = null,
               {autoMethod === "reference_ligand" ? (
                 <label className="block text-xs lg:col-span-2">
                   <span className="mb-1 block font-medium text-[var(--color-foreground)]">
-                    Co-crystal ligand records (PDB/PDBQT text)
+                    {bindingSiteStrings.referenceLigandLabel}
                   </span>
                   <textarea
                     value={autoLigandText}
                     onChange={(event) => setAutoLigandText(event.target.value)}
                     rows={4}
-                    placeholder="HETATM ... the reference ligand's own ATOM/HETATM records"
+                    placeholder={bindingSiteStrings.referenceLigandPlaceholder}
                     className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 font-mono text-xs"
                   />
                 </label>
@@ -3415,7 +3489,7 @@ export function DockingPage({  stageRequest = null,
               {autoMethod === "ligand_coordinates" ? (
                 <label className="block text-xs lg:col-span-2">
                   <span className="mb-1 block font-medium text-[var(--color-foreground)]">
-                    Known ligand coordinates — one &ldquo;x, y, z&rdquo; row per line (Å, the receptor&apos;s frame)
+                    {bindingSiteStrings.ligandCoordinatesLabel}
                   </span>
                   <textarea
                     value={autoCoordsText}
@@ -3429,7 +3503,7 @@ export function DockingPage({  stageRequest = null,
               {autoMethod === "selected_residues" ? (
                 <label className="block text-xs lg:col-span-2">
                   <span className="mb-1 block font-medium text-[var(--color-foreground)]">
-                    Site residues — &lt;chain&gt;:&lt;number&gt; ids, comma-separated
+                    {bindingSiteStrings.siteResiduesLabel}
                   </span>
                   <input
                     value={autoResiduesText}
@@ -3440,8 +3514,8 @@ export function DockingPage({  stageRequest = null,
                 </label>
               ) : null}
               <SuggestedValueInput
-                label="Margin (padding)"
-                explanation="The symmetric margin added around the source's bounding box on every axis (Å)."
+                label={bindingSiteStrings.marginLabel}
+                explanation={bindingSiteStrings.marginExplanation}
                 value={autoPadding}
                 onChange={(next) => {
                   if (next !== null) {
@@ -3456,8 +3530,8 @@ export function DockingPage({  stageRequest = null,
               {autoMethod === "pocket_scan" ? (
                 <>
                   <SuggestedValueInput
-                    label="Scan step"
-                    explanation="The pocket detector's lattice spacing (Å) — coarser is faster and blinder; 0.375-1 Å covers the useful range."
+                    label={bindingSiteStrings.scanStepLabel}
+                    explanation={bindingSiteStrings.scanStepExplanation}
                     value={autoScanStep}
                     onChange={(next) => {
                       if (next !== null) {
@@ -3470,8 +3544,8 @@ export function DockingPage({  stageRequest = null,
                     defaultValue={1}
                   />
                   <SuggestedValueInput
-                    label="Max pockets"
-                    explanation="The candidate cap — pockets are ranked by buried-cell volume, largest first."
+                    label={bindingSiteStrings.maxPocketsLabel}
+                    explanation={bindingSiteStrings.maxPocketsExplanation}
                     value={autoMaxPockets}
                     onChange={(next) => {
                       if (next !== null) {
@@ -3493,12 +3567,13 @@ export function DockingPage({  stageRequest = null,
                 disabled={autoBusy}
               >
                 <Crosshair aria-hidden className="mr-1 h-3 w-3" />
-                {autoBusy ? "Detecting…" : "Preview the box"}
+                {autoBusy
+                  ? bindingSiteStrings.detectingLabel
+                  : bindingSiteStrings.previewButton}
               </Button>
               {receptorText.trim() === "" ? (
                 <span className="text-[11px] text-[var(--color-muted-foreground)]">
-                  needs the receptor (stage 3) — the coverage census and the
-                  pocket scan read its atoms
+                  {bindingSiteStrings.needsReceptorNote}
                 </span>
               ) : null}
             </div>
@@ -3506,14 +3581,20 @@ export function DockingPage({  stageRequest = null,
               <div className="mt-3 space-y-3">
                 {autoPreview.ambiguity ? (
                   <p className="rounded-md border border-[var(--color-border)] bg-[var(--color-muted)] px-3 py-2 text-xs text-[var(--color-foreground)]">
-                    {autoPreview.candidates.length} candidate pockets were
-                    found — pick one to apply (the ambiguity is yours to
-                    resolve; the manual inputs stay editable either way).
+                    {fmt(
+                      bindingSiteStrings.ambiguityNoteTemplate,
+                      String(autoPreview.candidates.length),
+                    )}
                   </p>
                 ) : null}
                 {autoPreview.candidates.length === 0 ? (
                   <p className="rounded-md border border-[var(--color-border)] bg-[var(--color-muted)] px-3 py-2 text-xs text-[var(--color-muted-foreground)]">
-                    No candidates — {autoPreview.honestyNotes[autoPreview.honestyNotes.length - 1]}
+                    {fmt(
+                      bindingSiteStrings.noCandidatesTemplate,
+                      autoPreview.honestyNotes[
+                        autoPreview.honestyNotes.length - 1
+                      ] ?? "",
+                    )}
                   </p>
                 ) : null}
                 <div className="grid gap-3 xl:grid-cols-2">
@@ -3550,17 +3631,20 @@ export function DockingPage({  stageRequest = null,
                                 : "outline"
                             }
                             onClick={() => applyAutoCandidate(candidate)}
-                            aria-label={`apply ${candidate.pocketId ?? candidate.method}`}
+                            aria-label={fmt(
+                              bindingSiteStrings.applyAriaTemplate,
+                              candidate.pocketId ?? candidate.method,
+                            )}
                           >
                             {appliedCandidateKey === candidateKey
-                              ? "Applied"
-                              : "Apply"}
+                              ? bindingSiteStrings.appliedButton
+                              : bindingSiteStrings.applyButton}
                           </Button>
                         </div>
                         <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] sm:grid-cols-3">
                           <div>
                             <dt className="text-[var(--color-muted-foreground)]">
-                              Center (Å)
+                              {bindingSiteStrings.candidateCenterTerm}
                             </dt>
                             <dd className="font-mono text-[var(--color-foreground)]">
                               {candidate.center
@@ -3570,7 +3654,7 @@ export function DockingPage({  stageRequest = null,
                           </div>
                           <div>
                             <dt className="text-[var(--color-muted-foreground)]">
-                              Size x/y/z (Å)
+                              {bindingSiteStrings.candidateSizeTerm}
                             </dt>
                             <dd className="font-mono text-[var(--color-foreground)]">
                               {candidate.size
@@ -3580,7 +3664,7 @@ export function DockingPage({  stageRequest = null,
                           </div>
                           <div>
                             <dt className="text-[var(--color-muted-foreground)]">
-                              Margin
+                              {bindingSiteStrings.candidateMarginTerm}
                             </dt>
                             <dd className="font-mono text-[var(--color-foreground)]">
                               {formatValue(candidate.margin)} Å
@@ -3588,7 +3672,7 @@ export function DockingPage({  stageRequest = null,
                           </div>
                           <div>
                             <dt className="text-[var(--color-muted-foreground)]">
-                              Chain
+                              {bindingSiteStrings.candidateChainTerm}
                             </dt>
                             <dd className="text-[var(--color-foreground)]">
                               {candidate.chain ?? "—"}
@@ -3596,7 +3680,7 @@ export function DockingPage({  stageRequest = null,
                           </div>
                           <div>
                             <dt className="text-[var(--color-muted-foreground)]">
-                              Confidence
+                              {bindingSiteStrings.candidateConfidenceTerm}
                             </dt>
                             <dd className="text-[var(--color-foreground)]">
                               {candidate.confidence.toFixed(2)}
@@ -3604,7 +3688,7 @@ export function DockingPage({  stageRequest = null,
                           </div>
                           <div>
                             <dt className="text-[var(--color-muted-foreground)]">
-                              Atoms in box
+                              {bindingSiteStrings.candidateAtomsInBoxTerm}
                             </dt>
                             <dd className="font-mono text-[var(--color-foreground)]">
                               {candidate.atomCoverage.receptorAtomsInBox}/
@@ -3613,7 +3697,7 @@ export function DockingPage({  stageRequest = null,
                           </div>
                           <div>
                             <dt className="text-[var(--color-muted-foreground)]">
-                              Lining residues
+                              {bindingSiteStrings.candidateLiningResiduesTerm}
                             </dt>
                             <dd className="text-[var(--color-foreground)]">
                               {candidate.atomCoverage.liningResidues}
@@ -3622,7 +3706,7 @@ export function DockingPage({  stageRequest = null,
                           {candidate.buriedPoints !== undefined ? (
                             <div>
                               <dt className="text-[var(--color-muted-foreground)]">
-                                Buried cells
+                                {bindingSiteStrings.candidateBuriedCellsTerm}
                               </dt>
                               <dd className="font-mono text-[var(--color-foreground)]">
                                 {candidate.buriedPoints}
@@ -3632,7 +3716,7 @@ export function DockingPage({  stageRequest = null,
                           {candidate.volumeA3 !== undefined ? (
                             <div>
                               <dt className="text-[var(--color-muted-foreground)]">
-                                Cavity volume (Å³)
+                                {bindingSiteStrings.candidateCavityVolumeTerm}
                               </dt>
                               <dd className="font-mono text-[var(--color-foreground)]">
                                 {candidate.volumeA3.toFixed(0)}
@@ -3642,8 +3726,7 @@ export function DockingPage({  stageRequest = null,
                         </dl>
                         <details className="mt-2">
                           <summary className="cursor-pointer text-[11px] text-[var(--color-muted-foreground)]">
-                            the candidate&apos;s own notes (method,
-                            confidence derivation, limits)
+                            {bindingSiteStrings.candidateNotesSummary}
                           </summary>
                           <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[11px] text-[var(--color-muted-foreground)]">
                             {candidate.notes.map((note, noteIndex) => (
@@ -3714,7 +3797,14 @@ export function DockingPage({  stageRequest = null,
             <table className="w-full border-collapse text-xs">
               <thead className="sticky top-0 bg-[var(--color-muted)]">
                 <tr>
-                  {["Engine", "Bundled", "Binary", "Launchable", "Boundary note"].map(
+                  {
+                    [
+                      engineDockStrings.headerEngine,
+                      engineDockStrings.headerBundled,
+                      engineDockStrings.headerBinary,
+                      engineDockStrings.headerLaunchable,
+                      engineDockStrings.headerBoundaryNote,
+                    ].map(
                     (header) => (
                       <th
                         key={header}
@@ -3761,8 +3851,8 @@ export function DockingPage({  stageRequest = null,
                       className="px-3 py-4 text-center text-[var(--color-muted-foreground)]"
                     >
                       {enginesBusy
-                        ? "loading the engine catalog…"
-                        : "the engine catalog carried no entries"}
+                        ? engineDockStrings.enginesCatalogLoading
+                        : engineDockStrings.enginesCatalogEmpty}
                     </td>
                   </tr>
                 ) : null}
@@ -3794,18 +3884,15 @@ export function DockingPage({  stageRequest = null,
           <Card>
             <CardHeader>
               <CardTitle className="text-base">
-                Benchmark objective evaluator
+                {engineDockStrings.objectiveTitle}
               </CardTitle>
               <CardDescription>
-                The DOCKSTRING original objectives over precomputed
-                docking scores — the objective&apos;s own required score
-                keys are the route&apos;s honest 422 to state (never
-                guessed here).
+                {engineDockStrings.objectiveDescription}
               </CardDescription>
             </CardHeader>
             <CardContent>
               <label className="flex flex-col gap-1 text-xs">
-                objective
+                {engineDockStrings.objectiveLabel}
                 <select
                   value={objectiveName}
                   onChange={(event) => setObjectiveName(event.target.value)}
@@ -3821,7 +3908,7 @@ export function DockingPage({  stageRequest = null,
                 </select>
               </label>
               <label className="mt-3 flex flex-col gap-1 text-xs">
-                scores — one KEY value per line (e.g. F2 -9.5)
+                {engineDockStrings.objectiveScoresLabel}
                 <textarea
                   value={objectiveScoresText}
                   onChange={(event) =>
@@ -3833,7 +3920,7 @@ export function DockingPage({  stageRequest = null,
                 />
               </label>
               <label className="mt-3 flex w-40 flex-col gap-1 text-xs">
-                QED (0–1)
+                {engineDockStrings.objectiveQedLabel}
                 <input
                   type="number"
                   min={0}
@@ -3851,11 +3938,12 @@ export function DockingPage({  stageRequest = null,
                   onClick={() => void handleObjective()}
                   disabled={objectiveBusy || objectiveName === ""}
                 >
-                  {objectiveBusy ? "evaluating…" : "Evaluate objective"}
+                  {objectiveBusy
+                    ? engineDockStrings.evaluatingLabel
+                    : engineDockStrings.objectiveButton}
                 </Button>
                 <span className="text-xs text-[var(--color-muted-foreground)]">
-                  POST /api/v1/docking/dockstring/objective — stays fully
-                  usable whatever the engine boundary says
+                  {engineDockStrings.objectiveRouteNote}
                 </span>
               </div>
               {objectiveResult !== null ? (
@@ -3889,15 +3977,10 @@ export function DockingPage({  stageRequest = null,
             className="mb-3 rounded-md border border-[var(--color-destructive)] bg-[var(--color-destructive)]/10 px-3 py-2 text-sm text-[var(--color-foreground)]"
           >
             <span className="font-medium">
-              No docking engine launches on this host.
+              {engineDockStrings.noEngineLead}
             </span>{" "}
             <span className="text-[var(--color-muted-foreground)]">
-              The catalog&apos;s own boundary notes, verbatim from the
-              engines endpoint — never a hardcoded client guess. The
-              dock button below still submits: the route pre-validates
-              the launch and answers its honest 422, whose detail this
-              stage surfaces as its error state. A docking result is
-              never faked.
+              {engineDockStrings.noEngineBody}
             </span>
             <ul className="mt-2 list-disc pl-5 text-xs text-[var(--color-muted-foreground)]">
               {(enginesCatalog?.engines ?? [])
@@ -3913,20 +3996,17 @@ export function DockingPage({  stageRequest = null,
         <div className="grid gap-4 lg:grid-cols-2">
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Docking parameters</CardTitle>
+              <CardTitle className="text-base">
+                {engineDockStrings.dockParamsTitle}
+              </CardTitle>
               <CardDescription>
-                The engine, search depth, and run limits for one dock
-                request — every pose&apos;s affinity comes from the chosen
-                engine&apos;s own scoring function (Vina reports kcal/mol;
-                AutoDock4 scores through its grid maps). The numeric
-                bounds are the `DockRequest` route&apos;s, mirrored
-                verbatim.
+                {engineDockStrings.dockParamsDescription}
               </CardDescription>
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-2 gap-3 text-xs">
                 <label className="flex flex-col gap-1">
-                  engine
+                  {engineDockStrings.engineLabel}
                   <select
                     value={dockEngine}
                     onChange={(event) =>
@@ -3943,7 +4023,7 @@ export function DockingPage({  stageRequest = null,
                   </select>
                 </label>
                 <label className="flex flex-col gap-1">
-                  mode
+                  {engineDockStrings.modeLabel}
                   <select
                     value={dockMode}
                     onChange={(event) =>
@@ -3951,19 +4031,19 @@ export function DockingPage({  stageRequest = null,
                     }
                     className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
                   >
-                    <option value="job">job (tracked)</option>
-                    <option value="sync">sync (direct answer)</option>
+                    <option value="job">{engineDockStrings.modeOptionJob}</option>
+                    <option value="sync">{engineDockStrings.modeOptionSync}</option>
                   </select>
                 </label>
                 <label className="flex flex-col gap-1">
-                  spacing (Å) — AutoDock4 grids
+                  {engineDockStrings.spacingLabel}
                   <input
                     type="number"
                     min={0.1}
                     max={2}
                     step={0.125}
                     value={Number.isFinite(gridSpacing) ? gridSpacing : ""}
-                    aria-label="grid spacing"
+                    aria-label={engineDockStrings.spacingAria}
                     aria-invalid={spacingProblem !== null}
                     onChange={(event) =>
                       setGridSpacing(
@@ -3973,7 +4053,7 @@ export function DockingPage({  stageRequest = null,
                     className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
                   />
                   <span className="flex flex-wrap items-center gap-1 text-[10px] text-[var(--color-muted-foreground)]">
-                    suggested:
+                    {engineDockStrings.suggestedLead}
                     {SUGGESTED_SPACINGS.map((value) => (
                       <button
                         key={value}
@@ -3981,8 +4061,8 @@ export function DockingPage({  stageRequest = null,
                         onClick={() => setGridSpacing(value)}
                         title={
                           value === 0.375
-                            ? "the AutoGrid classic default"
-                            : `set spacing to ${value} Å`
+                            ? engineDockStrings.spacingClassicTitle
+                            : fmt(engineDockStrings.spacingSetTitleTemplate, String(value))
                         }
                         className="rounded border border-[var(--color-border)] px-1.5 py-0.5 hover:bg-[var(--color-muted)]"
                       >
@@ -3991,8 +4071,7 @@ export function DockingPage({  stageRequest = null,
                     ))}
                   </span>
                   <span className="text-[10px] text-[var(--color-muted-foreground)]">
-                    npts = round(size / spacing) + 1 per axis — vina ignores
-                    this (its box is sized in Å directly)
+                    {engineDockStrings.nptsNote}
                   </span>
                   {spacingProblem !== null ? (
                     <span
@@ -4012,8 +4091,8 @@ export function DockingPage({  stageRequest = null,
                     null (the field emptied) keeps the previous value — the
                     dock and campaign payloads are unchanged. */}
                 <SuggestedValueInput
-                  label="Exhaustiveness"
-                  explanation="How many independent docking searches run per ligand; higher values explore more poses at proportional runtime."
+                  label={engineDockStrings.exhaustivenessLabel}
+                  explanation={engineDockStrings.exhaustivenessExplanation}
                   value={exhaustiveness}
                   onChange={(value) => {
                     if (value !== null) {
@@ -4032,8 +4111,8 @@ export function DockingPage({  stageRequest = null,
                     verbatim; a null (emptied) keeps the previous value —
                     the payloads are unchanged. */}
                 <SuggestedValueInput
-                  label="Num modes"
-                  explanation="Docking poses to keep per ligand; the ranked list feeds the score table and the PLIF analysis."
+                  label={engineDockStrings.numModesLabel}
+                  explanation={engineDockStrings.numModesExplanation}
                   value={numModes}
                   onChange={(value) => {
                     if (value !== null) setNumModes(value);
@@ -4045,8 +4124,8 @@ export function DockingPage({  stageRequest = null,
                   defaultValue={9}
                 />
                 <SuggestedValueInput
-                  label="Workers"
-                  explanation="Parallel dock processes; the backend's own parallelism policy clamps the effective count to the machine."
+                  label={engineDockStrings.workersLabel}
+                  explanation={engineDockStrings.workersExplanation}
                   value={workers}
                   onChange={(value) => {
                     if (value !== null) setWorkers(value);
@@ -4058,8 +4137,8 @@ export function DockingPage({  stageRequest = null,
                   defaultValue={1}
                 />
                 <SuggestedValueInput
-                  label="Seed"
-                  explanation="The docking RNG seed; fixing it makes pose ranking reproducible across runs."
+                  label={engineDockStrings.seedLabel}
+                  explanation={engineDockStrings.seedExplanation}
                   value={dockSeed}
                   onChange={(value) => {
                     if (value !== null) setDockSeed(value);
@@ -4070,8 +4149,8 @@ export function DockingPage({  stageRequest = null,
                   defaultValue={0}
                 />
                 <SuggestedValueInput
-                  label="Timeout s"
-                  explanation="Wall-clock ceiling per dock run; the run aborts honestly instead of hanging the job queue."
+                  label={engineDockStrings.timeoutLabel}
+                  explanation={engineDockStrings.timeoutExplanation}
                   value={timeoutS}
                   onChange={(value) => {
                     if (value !== null) setTimeoutS(value);
@@ -4096,15 +4175,16 @@ export function DockingPage({  stageRequest = null,
                     spacingProblem !== null
                   }
                 >
-                  {dockBusy || dockRunActive ? "running…" : "Dock ligands"}
+                  {dockBusy || dockRunActive
+                    ? engineDockStrings.runningLabel
+                    : engineDockStrings.dockButton}
                 </Button>
                 {spacingProblem !== null ? (
                   <span
                     role="alert"
                     className="text-xs text-[var(--color-destructive)]"
                   >
-                    the dock request is blocked until the grid spacing is valid
-                    — the value is never silently discarded
+                    {engineDockStrings.spacingBlockedNote}
                   </span>
                 ) : null}
                 <span className="text-xs text-[var(--color-muted-foreground)]">
@@ -4115,13 +4195,7 @@ export function DockingPage({  stageRequest = null,
                 </span>
               </div>
               <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                Job mode is the default — the COMPLETED job&apos;s REST
-                result is authoritative; the WS job.progress envelopes
-                drive the progress bar per ligand only. The route also
-                declares a sync mode: it answers the same rows directly,
-                no pretend job tracking. Cancelling is native — the job
-                lands CANCELLED, never FAILED, partial results
-                preserved.
+                {engineDockStrings.jobModeNote}
               </p>
             </CardContent>
           </Card>
@@ -4129,7 +4203,7 @@ export function DockingPage({  stageRequest = null,
             <div>
               <JobRunCard
                 jobId={dockJobId}
-                resultLabel="the dock rows relay"
+                resultLabel={engineDockStrings.dockRelayLabel}
                 onResult={handleDockResult}
               />
               {lastProgress !== null ? (
@@ -4139,8 +4213,7 @@ export function DockingPage({  stageRequest = null,
                 </p>
               ) : (
                 <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                  the backend&apos;s own progress callback drives one
-                  job.progress envelope per finished ligand
+                  {engineDockStrings.progressEmptyNote}
                 </p>
               )}
             </div>
@@ -4190,23 +4263,17 @@ export function DockingPage({  stageRequest = null,
           </div>
         ) : (
           <p className="mt-3 text-sm text-[var(--color-muted-foreground)]">
-            The dock lane needs the ligand list (stage 1) and the
-            receptor PDBQT text (stage 3) — the box comes from stage 4
-            and the engine from stage 5.
+            {engineDockStrings.dockNeedsNote}
           </p>
         )}
 
         <Card className="mt-4" data-testid="campaign-card">
           <CardHeader>
             <CardTitle className="text-base">
-              The durable, resumable campaign (DOCK-2)
+              {engineDockStrings.campaignTitle}
             </CardTitle>
             <CardDescription>
-              POST /api/v1/docking/campaign — the REAL run_vina_batch
-              with skip-existing resume over a durable per-campaign
-              folder: cancel at ligand N and every completed pose
-              survives on disk; re-submit with the same campaign_id to
-              skip the completed ligands.
+              {engineDockStrings.campaignDescription}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -4214,25 +4281,25 @@ export function DockingPage({  stageRequest = null,
               <ErrorBanner message={campaignError} />
             ) : null}
             <label className="flex flex-col gap-1 text-xs">
-              campaign id (blank = mint a new durable campaign)
+              {engineDockStrings.campaignIdLabel}
               <input
                 value={campaignIdInput}
                 onChange={(event) => setCampaignIdInput(event.target.value)}
                 placeholder={campaignLastId ?? "campaign-…"}
-                aria-label="the campaign id"
+                aria-label={engineDockStrings.campaignIdAria}
                 className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 font-mono text-xs"
               />
             </label>
             <label className="mt-3 flex flex-col gap-1 text-xs">
-              the campaign ligands (one{" "}
-              <span className="font-mono">=== name ===</span>-marked PDBQT
-              block per ligand)
+              {engineDockStrings.campaignLigandsLead}{" "}
+              <span className="font-mono">=== name ===</span>
+              {engineDockStrings.campaignLigandsTail}
               <textarea
                 value={campaignLigandsText}
                 onChange={(event) =>
                   setCampaignLigandsText(event.target.value)
                 }
-                aria-label="the campaign ligand PDBQT blocks"
+                aria-label={engineDockStrings.campaignLigandsAria}
                 rows={6}
                 placeholder={"=== lig1 ===\nROOT\nENDROOT\nTER\nEND\n=== lig2 ===\nROOT\nENDROOT\nTER\nEND"}
                 className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 font-mono text-xs"
@@ -4247,7 +4314,7 @@ export function DockingPage({  stageRequest = null,
                     setCampaignSkipExisting(event.target.checked)
                   }
                 />
-                skip existing (the resume lane)
+                {engineDockStrings.campaignSkipExistingCheck}
               </label>
               <Button
                 onClick={() => void handleCampaignSubmit()}
@@ -4255,8 +4322,8 @@ export function DockingPage({  stageRequest = null,
                 data-testid="campaign-submit"
               >
                 {campaignBusy || campaignRunActive
-                  ? "running…"
-                  : "Run the campaign"}
+                  ? engineDockStrings.runningLabel
+                  : engineDockStrings.campaignButton}
               </Button>
               <Button
                 variant="outline"
@@ -4264,16 +4331,11 @@ export function DockingPage({  stageRequest = null,
                 disabled={campaignBusy}
                 data-testid="campaign-census-read"
               >
-                read the census
+                {engineDockStrings.campaignCensusButton}
               </Button>
             </div>
             <p className="mt-2 text-xs leading-relaxed text-[var(--color-muted-foreground)]">
-              The campaign rides the same box + spacing the dock lane
-              carries (the conf is Vina&apos;s own vocabulary — the box
-              sized in Å directly). The engine&apos;s own file-presence
-              heuristic decides the skip: it does not match ligand
-              content, configuration, engine, or seed — its stated
-              caveat.
+              {engineDockStrings.campaignNote}
             </p>
             {campaignCensus !== null ? (
               <p
@@ -4290,7 +4352,7 @@ export function DockingPage({  stageRequest = null,
               <div className="mt-3">
                 <JobRunCard
                   jobId={campaignJobId}
-                  resultLabel="the campaign result relay"
+                  resultLabel={engineDockStrings.campaignRelayLabel}
                   onResult={handleCampaignResult}
                 />
               </div>
@@ -4366,11 +4428,11 @@ export function DockingPage({  stageRequest = null,
         <div className="grid gap-4 lg:grid-cols-2">
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Vina log</CardTitle>
+              <CardTitle className="text-base">
+                {resultsExportStrings.vinaLogTitle}
+              </CardTitle>
               <CardDescription>
-                Paste a Vina output log (or output PDBQT REMARKs); the
-                mode table is parsed server-side — a log with no pose
-                table is the route&apos;s honest 422.
+                {resultsExportStrings.vinaLogDescription}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -4387,14 +4449,16 @@ export function DockingPage({  stageRequest = null,
                   onClick={() => void handleParseVina()}
                   disabled={vinaBusy || vinaText.trim() === ""}
                 >
-                  {vinaBusy ? "parsing…" : "Parse Vina log"}
+                  {vinaBusy
+                    ? resultsExportStrings.parsingLabel
+                    : resultsExportStrings.parseVinaButton}
                 </Button>
                 <Button
                   size="sm"
                   variant="outline"
                   onClick={() => setVinaText(SAMPLE_VINA_LOG)}
                 >
-                  Load sample
+                  {resultsExportStrings.loadSampleButton}
                 </Button>
               </div>
               {vinaError !== null ? (
@@ -4455,7 +4519,7 @@ export function DockingPage({  stageRequest = null,
                       downloadable-artifact-only figure) */}
                   <div className="mt-3">
                     <p className="text-xs font-semibold text-[var(--color-foreground)]">
-                      pose scores — affinity per mode (kcal/mol)
+                      {resultsExportStrings.poseScoresCaption}
                     </p>
                     <PoseScoresFigure poses={vinaResult.poses} />
                   </div>
@@ -4468,12 +4532,14 @@ export function DockingPage({  stageRequest = null,
                   onClick={() => void handlePosesEnergyFigure()}
                   disabled={posesFigureBusy || vinaResult === null}
                 >
-                  {posesFigureBusy ? "rendering…" : "Plot energy distribution"}
+                  {posesFigureBusy
+                    ? resultsExportStrings.renderingLabel
+                    : resultsExportStrings.energyButton}
                 </Button>
                 <label className="flex flex-col gap-1 text-xs">
-                  figure format
+                  {resultsExportStrings.figureFormatLabel}
                   <select
-                    aria-label="docking figures format"
+                    aria-label={resultsExportStrings.figuresFormatAria}
                     value={dockingFigureFormat}
                     onChange={(event) =>
                       setDockingFigureFormat(
@@ -4490,9 +4556,7 @@ export function DockingPage({  stageRequest = null,
                   </select>
                 </label>
                 <span className="text-xs text-[var(--color-muted-foreground)]">
-                  POST /api/v1/docking/figures/energy-distribution — the
-                  REAL viz/docking_plots.py engine (DOCK-4); the format is
-                  the page-level choice for every docking figure
+                  {resultsExportStrings.energyRouteNote}
                 </span>
               </div>
               {posesFigureError !== null ? (
@@ -4513,7 +4577,7 @@ export function DockingPage({  stageRequest = null,
                     onClick={() => void handlePosesFigureDownload()}
                   >
                     <ArrowDownToLine aria-hidden className="mr-1 h-3 w-3" />
-                    Download
+                    {resultsExportStrings.downloadButton}
                   </Button>
                   {posesFigureDigest !== null ? (
                     <span className="text-[11px] text-[var(--color-muted-foreground)]">
@@ -4530,22 +4594,22 @@ export function DockingPage({  stageRequest = null,
                   never measured affinities */}
               <div className="mt-3 flex flex-wrap items-end gap-3 border-t border-[var(--color-border)] pt-3">
                 <label className="flex flex-col gap-1 text-xs">
-                  ligand label
+                  {resultsExportStrings.posesLigandLabel}
                   <input
-                    aria-label="the poses-vs-control ligand label"
+                    aria-label={resultsExportStrings.posesLigandAria}
                     value={posesLigandLabel}
                     onChange={(event) => setPosesLigandLabel(event.target.value)}
                     className="w-32 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
                   />
                 </label>
                 <label className="flex flex-col gap-1 text-xs">
-                  control score (kcal/mol)
+                  {resultsExportStrings.controlScoreLabel}
                   <input
-                    aria-label="the poses-vs-control reference score"
+                    aria-label={resultsExportStrings.controlScoreAria}
                     type="number"
                     step="0.1"
                     value={posesControlScoreText}
-                    placeholder="required"
+                    placeholder={resultsExportStrings.controlScorePlaceholder}
                     onChange={(event) =>
                       setPosesControlScoreText(event.target.value)
                     }
@@ -4553,11 +4617,11 @@ export function DockingPage({  stageRequest = null,
                   />
                 </label>
                 <label className="flex flex-col gap-1 text-xs">
-                  control source
+                  {resultsExportStrings.controlSourceLabel}
                   <input
-                    aria-label="the poses-vs-control control source"
+                    aria-label={resultsExportStrings.controlSourceAria}
                     value={posesControlSource}
-                    placeholder="control ligand / run id"
+                    placeholder={resultsExportStrings.controlSourcePlaceholder}
                     onChange={(event) =>
                       setPosesControlSource(event.target.value)
                     }
@@ -4571,14 +4635,11 @@ export function DockingPage({  stageRequest = null,
                   disabled={posesControlFigureBusy || vinaResult === null}
                 >
                   {posesControlFigureBusy
-                    ? "rendering…"
-                    : "Plot poses vs control"}
+                    ? resultsExportStrings.renderingLabel
+                    : resultsExportStrings.posesControlButton}
                 </Button>
                 <span className="text-xs text-[var(--color-muted-foreground)]">
-                  POST /api/v1/docking/figures/poses-vs-control — the
-                  part26 R17 two-panel engine; a ligand is “better” only
-                  when its best score is strictly lower than the control
-                  (lower = more favorable, never proof of binding)
+                  {resultsExportStrings.posesControlRouteNote}
                 </span>
               </div>
               {posesControlFigureError !== null ? (
@@ -4600,7 +4661,7 @@ export function DockingPage({  stageRequest = null,
                     onClick={() => void handlePosesControlFigureDownload()}
                   >
                     <ArrowDownToLine aria-hidden className="mr-1 h-3 w-3" />
-                    Download
+                    {resultsExportStrings.downloadButton}
                   </Button>
                   {posesControlFigureDigest !== null ? (
                     <span className="text-[11px] text-[var(--color-muted-foreground)]">
@@ -4613,12 +4674,11 @@ export function DockingPage({  stageRequest = null,
           </Card>
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">AutoDock4 DLG log</CardTitle>
+              <CardTitle className="text-base">
+                {resultsExportStrings.dlgLogTitle}
+              </CardTitle>
               <CardDescription>
-                Paste a DLG; the CLUSTERING histogram table + the
-                summary (top / most-populated cluster) are parsed
-                server-side — a run that stopped before clustering 422s
-                honestly.
+                {resultsExportStrings.dlgLogDescription}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -4635,14 +4695,16 @@ export function DockingPage({  stageRequest = null,
                   onClick={() => void handleParseDlg()}
                   disabled={dlgBusy || dlgText.trim() === ""}
                 >
-                  {dlgBusy ? "parsing…" : "Parse DLG log"}
+                  {dlgBusy
+                    ? resultsExportStrings.parsingLabel
+                    : resultsExportStrings.parseDlgButton}
                 </Button>
                 <Button
                   size="sm"
                   variant="outline"
                   onClick={() => setDlgText(SAMPLE_DLG_LOG)}
                 >
-                  Load sample
+                  {resultsExportStrings.loadSampleButton}
                 </Button>
               </div>
               {dlgError !== null ? (
@@ -4715,17 +4777,16 @@ export function DockingPage({  stageRequest = null,
         <div className="grid gap-4 lg:grid-cols-2">
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Contact atoms (CSV)</CardTitle>
+              <CardTitle className="text-base">
+                {resultsExportStrings.contactsTitle}
+              </CardTitle>
               <CardDescription>
-                Paste the two atom lists — columnar text in the route&apos;s
-                `ContactAtomSpec` order (serial name element resname
-                chain resseq x y z [type]); the parsed rows stay editable
-                below.
+                {resultsExportStrings.contactsDescription}
               </CardDescription>
             </CardHeader>
             <CardContent>
               <label className="flex flex-col gap-1 text-xs">
-                ligand atoms
+                {resultsExportStrings.ligandAtomsLabel}
                 <textarea
                   value={ligandCsvText}
                   onChange={(event) => setLigandCsvText(event.target.value)}
@@ -4736,23 +4797,23 @@ export function DockingPage({  stageRequest = null,
               </label>
               <div className="mt-1 flex flex-wrap items-center gap-2">
                 <Button size="sm" variant="outline" onClick={handleParseLigandCsv}>
-                  Parse ligand rows
+                  {resultsExportStrings.parseLigandRowsButton}
                 </Button>
                 <Button
                   size="sm"
                   variant="outline"
                   onClick={() => setLigandCsvText(SAMPLE_LIGAND_ATOMS_CSV)}
                 >
-                  Load sample
+                  {resultsExportStrings.loadSampleButton}
                 </Button>
               </div>
               <AtomRowsEditor
-                label="ligand"
+                label={resultsExportStrings.ligandEditorLabel}
                 rows={ligandAtoms}
                 onChange={setLigandAtoms}
               />
               <label className="mt-4 flex flex-col gap-1 text-xs">
-                receptor atoms
+                {resultsExportStrings.receptorAtomsLabel}
                 <textarea
                   value={receptorCsvText}
                   onChange={(event) => setReceptorCsvText(event.target.value)}
@@ -4767,23 +4828,23 @@ export function DockingPage({  stageRequest = null,
                   variant="outline"
                   onClick={handleParseReceptorCsv}
                 >
-                  Parse receptor rows
+                  {resultsExportStrings.parseReceptorRowsButton}
                 </Button>
                 <Button
                   size="sm"
                   variant="outline"
                   onClick={() => setReceptorCsvText(SAMPLE_RECEPTOR_ATOMS_CSV)}
                 >
-                  Load sample
+                  {resultsExportStrings.loadSampleButton}
                 </Button>
               </div>
               <AtomRowsEditor
-                label="receptor"
+                label={resultsExportStrings.receptorEditorLabel}
                 rows={receptorAtoms}
                 onChange={setReceptorAtoms}
               />
               <label className="mt-3 flex w-40 flex-col gap-1 text-xs">
-                cutoff Å (0–20)
+                {resultsExportStrings.cutoffLabel}
                 <input
                   type="number"
                   min={0.5}
@@ -4805,11 +4866,12 @@ export function DockingPage({  stageRequest = null,
                     receptorAtoms.length === 0
                   }
                 >
-                  {contactsBusy ? "computing…" : "Compute contacts + PLIF"}
+                  {contactsBusy
+                    ? resultsExportStrings.computingLabel
+                    : resultsExportStrings.contactsButton}
                 </Button>
                 <span className="text-xs text-[var(--color-muted-foreground)]">
-                  POST /api/v1/docking/contacts — the interaction classes
-                  legend and the PLIF matrix are the backend&apos;s own
+                  {resultsExportStrings.contactsRouteNote}
                 </span>
               </div>
               {contactsError !== null ? (
@@ -4884,8 +4946,7 @@ export function DockingPage({  stageRequest = null,
                       server-side artifact lane */}
                   <div className="mt-3">
                     <p className="text-xs text-[var(--color-muted-foreground)]">
-                      PLIF matrix — per-residue interaction counts (the
-                      backend&apos;s own classes + total)
+                      {resultsExportStrings.plifCaption}
                     </p>
                     <div className="mt-2">
                       <PlifHeatmapFigure
@@ -4951,7 +5012,9 @@ export function DockingPage({  stageRequest = null,
                   onClick={() => void handleContactsFigure("contact-map")}
                   disabled={contactsFigureBusy || ligandAtoms.length === 0 || receptorAtoms.length === 0}
                 >
-                  {contactsFigureBusy ? "rendering…" : "Plot contact map"}
+                  {contactsFigureBusy
+                    ? resultsExportStrings.renderingLabel
+                    : resultsExportStrings.contactMapButton}
                 </Button>
                 <Button
                   size="sm"
@@ -4959,13 +5022,12 @@ export function DockingPage({  stageRequest = null,
                   onClick={() => void handleContactsFigure("plif-heatmap")}
                   disabled={contactsFigureBusy || ligandAtoms.length === 0 || receptorAtoms.length === 0}
                 >
-                  {contactsFigureBusy ? "rendering…" : "Plot PLIF heatmap"}
+                  {contactsFigureBusy
+                    ? resultsExportStrings.renderingLabel
+                    : resultsExportStrings.plifHeatmapButton}
                 </Button>
                 <span className="text-xs text-[var(--color-muted-foreground)]">
-                  POST /api/v1/docking/figures/contact-map + /plif-heatmap —
-                  the contacts recomputed server-side over the same atom
-                  rows (an empty contact set is the engine&apos;s own honest
-                  422); the format rides the Inspect Poses figure select
+                  {resultsExportStrings.contactsFigureRouteNote}
                 </span>
               </div>
               {contactsFigureError !== null ? (
@@ -4986,7 +5048,7 @@ export function DockingPage({  stageRequest = null,
                     onClick={() => void handleContactsFigureDownload()}
                   >
                     <ArrowDownToLine aria-hidden className="mr-1 h-3 w-3" />
-                    Download
+                    {resultsExportStrings.downloadButton}
                   </Button>
                   {contactsFigureDigest !== null ? (
                     <span className="text-[11px] text-[var(--color-muted-foreground)]">
@@ -4999,12 +5061,11 @@ export function DockingPage({  stageRequest = null,
           </Card>
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Pose RMSD (symmetry-aware)</CardTitle>
+              <CardTitle className="text-base">
+                {resultsExportStrings.rmsdTitle}
+              </CardTitle>
               <CardDescription>
-                The reference coords (one x y z row per atom) and the
-                poses (blocks separated by a blank line) — every pose
-                must carry the reference&apos;s atom count, the route&apos;s
-                own rule.
+                {resultsExportStrings.rmsdDescription}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -5017,7 +5078,7 @@ export function DockingPage({  stageRequest = null,
                 />
               </label>
               <label className="mt-2 flex flex-col gap-1 text-xs">
-                reference coords
+                {resultsExportStrings.rmsdRefLabel}
                 <textarea
                   value={rmsdRefText}
                   onChange={(event) => setRmsdRefText(event.target.value)}
@@ -5027,7 +5088,7 @@ export function DockingPage({  stageRequest = null,
                 />
               </label>
               <label className="mt-2 flex flex-col gap-1 text-xs">
-                poses (blank line between poses)
+                {resultsExportStrings.rmsdPosesLabel}
                 <textarea
                   value={rmsdPosesText}
                   onChange={(event) => setRmsdPosesText(event.target.value)}
@@ -5038,7 +5099,9 @@ export function DockingPage({  stageRequest = null,
               </label>
               <div className="mt-3 flex flex-wrap items-center gap-3">
                 <Button onClick={() => void handlePoseRmsd()} disabled={rmsdBusy}>
-                  {rmsdBusy ? "computing…" : "Compute pose RMSD"}
+                  {rmsdBusy
+                    ? resultsExportStrings.computingLabel
+                    : resultsExportStrings.rmsdButton}
                 </Button>
                 <span className="text-xs text-[var(--color-muted-foreground)]">
                   POST /api/v1/docking/pose-rmsd
@@ -5062,15 +5125,17 @@ export function DockingPage({  stageRequest = null,
         <div className="mt-4 grid gap-4 lg:grid-cols-2">
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Ligand efficiency</CardTitle>
+              <CardTitle className="text-base">
+                {resultsExportStrings.leTitle}
+              </CardTitle>
               <CardDescription>
-                The REAL `ligand_efficiency` — affinity ÷ heavy atoms.
+                {resultsExportStrings.leDescription}
               </CardDescription>
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-2 gap-3 text-xs">
                 <label className="flex flex-col gap-1">
-                  affinity (kcal/mol)
+                  {resultsExportStrings.leAffinityLabel}
                   <input
                     value={leAffinity}
                     onChange={(event) => setLeAffinity(event.target.value)}
@@ -5078,7 +5143,7 @@ export function DockingPage({  stageRequest = null,
                   />
                 </label>
                 <label className="flex flex-col gap-1">
-                  heavy atoms (1–500)
+                  {resultsExportStrings.leHeavyAtomsLabel}
                   <input
                     value={leHeavyAtoms}
                     onChange={(event) => setLeHeavyAtoms(event.target.value)}
@@ -5095,10 +5160,12 @@ export function DockingPage({  stageRequest = null,
                     setLeAffinity(bestAffinity === null ? "" : String(bestAffinity))
                   }
                 >
-                  Use best parsed affinity
+                  {resultsExportStrings.useBestButton}
                 </Button>
                 <Button onClick={() => void handleLigandEfficiency()} disabled={leBusy}>
-                  {leBusy ? "computing…" : "Compute ligand efficiency"}
+                  {leBusy
+                    ? resultsExportStrings.computingLabel
+                    : resultsExportStrings.leButton}
                 </Button>
                 <span className="text-xs text-[var(--color-muted-foreground)]">
                   POST /api/v1/docking/scoring/ligand-efficiency
@@ -5123,12 +5190,11 @@ export function DockingPage({  stageRequest = null,
           </Card>
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Consensus scoring</CardTitle>
+              <CardTitle className="text-base">
+                {resultsExportStrings.consensusTitle}
+              </CardTitle>
               <CardDescription>
-                The REAL `consensus_breakdown` over the parsed Vina poses
-                — columns default to affinity (lower is better, the
-                honest default), weights optional and must align (the
-                route&apos;s own 422).
+                {resultsExportStrings.consensusDescription}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -5136,7 +5202,11 @@ export function DockingPage({  stageRequest = null,
                 <table className="w-full border-collapse text-xs">
                   <thead className="bg-[var(--color-muted)]">
                     <tr>
-                      {["column", "include", "direction"].map((header) => (
+                      {[
+                        resultsExportStrings.consensusHeaderColumn,
+                        resultsExportStrings.consensusHeaderInclude,
+                        resultsExportStrings.consensusHeaderDirection,
+                      ].map((header) => (
                         <th
                           key={header}
                           scope="col"
@@ -5183,8 +5253,12 @@ export function DockingPage({  stageRequest = null,
                             }
                             className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1 text-xs"
                           >
-                            <option value="lower">lower is better</option>
-                            <option value="higher">higher is better</option>
+                            <option value="lower">
+                              {resultsExportStrings.consensusLowerOption}
+                            </option>
+                            <option value="higher">
+                              {resultsExportStrings.consensusHigherOption}
+                            </option>
                           </select>
                         </td>
                       </tr>
@@ -5193,7 +5267,7 @@ export function DockingPage({  stageRequest = null,
                 </table>
               </div>
               <label className="mt-3 flex flex-col gap-1 text-xs">
-                weights (blank = none; must align with the columns)
+                {resultsExportStrings.consensusWeightsLabel}
                 <input
                   value={consensusWeightsText}
                   onChange={(event) =>
@@ -5208,11 +5282,12 @@ export function DockingPage({  stageRequest = null,
                   onClick={() => void handleConsensus()}
                   disabled={consensusBusy || vinaResult === null}
                 >
-                  {consensusBusy ? "scoring…" : "Score consensus"}
+                  {consensusBusy
+                    ? resultsExportStrings.scoringLabel
+                    : resultsExportStrings.consensusButton}
                 </Button>
                 <span className="text-xs text-[var(--color-muted-foreground)]">
-                  POST /api/v1/docking/scoring/consensus over the stage-7
-                  pose table
+                  {resultsExportStrings.consensusRouteNote}
                 </span>
               </div>
               {consensusError !== null ? (
@@ -5275,7 +5350,7 @@ export function DockingPage({  stageRequest = null,
         {figureError !== null ? <ErrorBanner message={figureError} /> : null}
         <div className="flex flex-wrap items-end gap-3">
           <label className="flex flex-col gap-1 text-xs">
-            format
+            {resultsExportStrings.visualizeFormatLabel}
             <select
               value={figureFormat}
               onChange={(event) =>
@@ -5296,11 +5371,12 @@ export function DockingPage({  stageRequest = null,
             onClick={() => void handleVisualize()}
             disabled={figureBusy || vinaResult === null}
           >
-            {figureBusy ? "rendering…" : "Register pose figure"}
+            {figureBusy
+              ? resultsExportStrings.renderingLabel
+              : resultsExportStrings.poseFigureButton}
           </Button>
           <span className="text-xs text-[var(--color-muted-foreground)]">
-            POST /api/v1/artifacts/figure — the §17 four-format export
-            stack; the lane needs at least one parsed Vina pose
+            {resultsExportStrings.figureRouteNote}
           </span>
         </div>
         {poseFigure !== null ? (
@@ -5320,7 +5396,7 @@ export function DockingPage({  stageRequest = null,
                   onClick={() => void handleFigureDownload()}
                 >
                   <ArrowDownToLine aria-hidden className="mr-1 h-3 w-3" />
-                  Download
+                  {resultsExportStrings.downloadButton}
                 </Button>
                 {figureDigest !== null ? (
                   <span className="text-[11px] text-[var(--color-muted-foreground)]">
@@ -5332,9 +5408,7 @@ export function DockingPage({  stageRequest = null,
           </Card>
         ) : (
           <p className="mt-2 text-sm text-[var(--color-muted-foreground)]">
-            The figure artifact registers from the stage-7 pose table —
-            one bar per parsed mode, the affinity the parser actually
-            read out of the log.
+            {resultsExportStrings.poseFigureEmptyNote}
           </p>
         )}
 
@@ -5353,11 +5427,12 @@ export function DockingPage({  stageRequest = null,
                 disabled={ligandResult === null || ligand3dBusy}
                 onClick={() => void handleLigand3dLoad()}
               >
-                {ligand3dBusy ? "loading…" : "Load the prepared ligand in 3D"}
+                {ligand3dBusy
+                  ? resultsExportStrings.loadingLabel
+                  : resultsExportStrings.ligand3dLoadButton}
               </Button>
               <span className="text-xs text-[var(--color-muted-foreground)]">
-                the stage-2 ligand PDBQT artifact — ball-and-stick, click an
-                atom to inspect it
+                {resultsExportStrings.ligand3dNote}
               </span>
             </div>
             {ligand3dError !== null ? (
@@ -5365,15 +5440,13 @@ export function DockingPage({  stageRequest = null,
             ) : null}
             {ligand3dScene === null ? (
               <p className="text-sm text-[var(--color-muted-foreground)]">
-                The ligand 3D view draws only after the stage-2 preparation
-                registers its PDBQT artifact and the text is loaded here —
-                never before, and never from a guessed structure.
+                {resultsExportStrings.ligand3dEmptyNote}
               </p>
             ) : "error" in ligand3dScene ? (
               <ErrorBanner message={ligand3dScene.error} />
             ) : (
               <Molecule3D
-                title="Ligand structure (3D)"
+                title={resultsExportStrings.ligand3dTitle}
                 atoms={ligand3dScene.atoms}
                 bonds={ligand3dScene.bonds}
                 bondNote={`${DOCKING_3D_BOND_NOTE}${ligand3dScene.diagnostics !== "" ? ` — ${ligand3dScene.diagnostics}` : ""}`}
@@ -5384,15 +5457,13 @@ export function DockingPage({  stageRequest = null,
           <div className="flex flex-col gap-2">
             {receptor3dScene === null ? (
               <p className="text-sm text-[var(--color-muted-foreground)]">
-                The receptor 3D view renders the pasted stage-3 PDBQT text —
-                paste ATOM/HETATM records and the ball-and-stick scene draws
-                from exactly those records.
+                {resultsExportStrings.receptor3dEmptyNote}
               </p>
             ) : "error" in receptor3dScene ? (
               <ErrorBanner message={receptor3dScene.error} />
             ) : (
               <Molecule3D
-                title="Receptor structure (3D)"
+                title={resultsExportStrings.receptor3dTitle}
                 atoms={receptor3dScene.atoms}
                 bonds={receptor3dScene.bonds}
                 bondNote={`${DOCKING_3D_BOND_NOTE}${receptor3dScene.diagnostics !== "" ? ` — ${receptor3dScene.diagnostics}` : ""}`}
@@ -5409,7 +5480,7 @@ export function DockingPage({  stageRequest = null,
         {exportError !== null ? <ErrorBanner message={exportError} /> : null}
         <div className="flex flex-wrap items-end gap-3">
           <label className="flex flex-col gap-1 text-xs">
-            rows
+            {resultsExportStrings.exportRowsLabel}
             <select
               value={exportSource}
               onChange={(event) =>
@@ -5421,14 +5492,16 @@ export function DockingPage({  stageRequest = null,
               }
               className="w-40 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 text-sm"
             >
-              <option value="vina-poses">parsed Vina poses</option>
+              <option value="vina-poses">
+                {resultsExportStrings.exportOptionPoses}
+              </option>
               <option value="dock-rows" disabled={dockRowsView === null}>
-                dock rows
+                {resultsExportStrings.exportOptionDockRows}
               </option>
             </select>
           </label>
           <label className="flex flex-col gap-1 text-xs">
-            format
+            {resultsExportStrings.exportFormatLabel}
             <select
               value={exportFormat}
               onChange={(event) =>
@@ -5446,11 +5519,12 @@ export function DockingPage({  stageRequest = null,
             </select>
           </label>
           <Button onClick={() => void handleExport()} disabled={exportBusy}>
-            {exportBusy ? "exporting…" : "Export rows"}
+            {exportBusy
+              ? resultsExportStrings.exportingLabel
+              : resultsExportStrings.exportButton}
           </Button>
           <span className="text-xs text-[var(--color-muted-foreground)]">
-            POST /api/v1/visualization/table — {exportRows.length} rows ·
-            the backend&apos;s own 5000-row cap mirrored client-side
+            {fmt(resultsExportStrings.exportRouteTemplate, String(exportRows.length))}
           </span>
         </div>
         {exportArtifact !== null ? (
@@ -5473,7 +5547,7 @@ export function DockingPage({  stageRequest = null,
                   onClick={() => void handleExportDownload()}
                 >
                   <ArrowDownToLine aria-hidden className="mr-1 h-3 w-3" />
-                  Download
+                  {resultsExportStrings.downloadButton}
                 </Button>
                 {exportDigest !== null ? (
                   <span className="text-[11px] text-[var(--color-muted-foreground)]">
@@ -5485,15 +5559,16 @@ export function DockingPage({  stageRequest = null,
           </Card>
         ) : (
           <p className="mt-2 text-sm text-[var(--color-muted-foreground)]">
-            The export rides the stage-7 pose table (or the stage-6 dock
-            rows) — the artifact downloads through the token-header lane
-            with digest verification.
+            {resultsExportStrings.exportEmptyNote}
           </p>
         )}
       {/* part25 Phase 8 — the workflow's own artifacts under the
           workflow (the ownership rule: this card, not the generic
           Visualization, owns the docking-tagged outputs) */}
-      <WorkflowArtifactsCard workflow="docking" title="Docking workflow artifacts" />
+      <WorkflowArtifactsCard
+        workflow="docking"
+        title={resultsExportStrings.artifactsCardTitle}
+      />
         </>
       )}
     </WorkflowShell>

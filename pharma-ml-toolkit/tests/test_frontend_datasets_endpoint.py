@@ -81,17 +81,20 @@ def test_the_page_carries_the_stage4_endpoint_card() -> None:
     """The stage-4 area gains the lane (the roadmap's own wording)."""
     src = PAGE.read_text(encoding="utf-8")
     assert "handleEndpoint" in src
-    assert "Prepare endpoint — the pIC50/pKi target lane" in src
+    # r538 trued (the r498 lookup class): the lane's literals moved into
+    # the ``datasetsClean`` branch — the guard pins the consumption form
+    assert "cleanStrings.endpointTitle" in src
     assert "datasetsApi.endpoint(" in src
     # the honest note: the target IS the converted column
-    assert "QSAR model expects" in src
+    assert "cleanStrings.endpointNote" in src
     # the derived-dataset select action (the standardize precedent)
-    assert "Select the derived dataset" in src
+    assert "cleanStrings.selectDerivedButton" in src
 
 
 def test_the_page_pair_clause_exists() -> None:
     """The DS-5 page-pair clauses stay in the tree."""
     test = VITEST_PAGE.read_text(encoding="utf-8")
     assert "DS-5's endpoint-preparation lane" in test
-    assert "Prepare → derived dataset" in test
+    # r538 trued (the r498 lookup class): the twin rides the dictionary
+    assert "en.datasetsClean.prepareButton" in test
     assert "datasetsMocks.endpoint" in test

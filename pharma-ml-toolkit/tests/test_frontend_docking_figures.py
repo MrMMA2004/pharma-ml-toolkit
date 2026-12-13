@@ -103,15 +103,29 @@ def test_the_client_carries_the_figure_lane() -> None:
 def test_the_page_carries_the_plot_buttons_and_the_download_lane() -> None:
     """The two stages' plot buttons + the artifact-row cards stay."""
     page = PAGE.read_text(encoding="utf-8")
-    assert "Plot energy distribution" in page, (
+    # (the r544-547 lane moved the plot-button labels and the format
+    # select's aria label into the dockingResultsExport branch — the
+    # page consumes the lookups and the frozen anchors live in en.ts;
+    # the r498 truing class, the intent unchanged)
+    assert "resultsExportStrings.energyButton" in page, (
         "the Inspect Poses stage lost its energy-distribution plot button"
     )
-    assert "Plot contact map" in page and "Plot PLIF heatmap" in page, (
-        "the Analyze Interactions stage lost its plot buttons"
+    assert "resultsExportStrings.contactMapButton" in page, (
+        "the Analyze Interactions stage lost its contact-map plot button"
     )
-    assert 'aria-label="docking figures format"' in page, (
+    assert "resultsExportStrings.plifHeatmapButton" in page, (
+        "the Analyze Interactions stage lost its PLIF-heatmap plot button"
+    )
+    assert "aria-label={resultsExportStrings.figuresFormatAria}" in page, (
         "the page-level docking-figures format select was removed"
     )
+    _en = (REPO / "frontend" / "src" / "services" / "i18n" / "en.ts").read_text(
+        encoding="utf-8"
+    )
+    assert 'energyButton: "Plot energy distribution",' in _en
+    assert 'contactMapButton: "Plot contact map",' in _en
+    assert 'plifHeatmapButton: "Plot PLIF heatmap",' in _en
+    assert 'figuresFormatAria: "docking figures format",' in _en
     assert 'await dockingApi.dockingFigure("energy-distribution"' in page
     assert 'await dockingApi.dockingFigure(family' in page
     # the scan-vocabulary adapter (one row per pose, the finite affinities)

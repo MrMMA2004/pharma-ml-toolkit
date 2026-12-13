@@ -24,6 +24,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { useTranslation } from "@/services/i18n";
 import { mlApi, type AdCatalogView } from "@/services/ml/client";
 
 function describeError(error: unknown): string {
@@ -42,6 +43,19 @@ export function AdCatalogLane() {
   const [catalog, setCatalog] = useState<AdCatalogView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  // (part27 Phase 6, r536 — the thirty-rounds firing continuing) the ML
+  // page's AD-method catalog annex lane rides the live locale through
+  // the ``mlAdMethodCatalog`` branch (the FeatureChips precedent — the
+  // component itself binds the dictionary, so the MLPage mount at the
+  // ``ad-method-catalog`` stage needs no change): the card's title and
+  // description, the read button with its busy label, the table's
+  // aria-label and three column headers, the two column-list captions,
+  // and the busy/empty states localize; every registry VALUE stays
+  // machine verbatim — the method entry point names, the engine names,
+  // the default parameter keys, the route — never localized.
+  const { t } = useTranslation();
+  const adMethodCatalogStrings = t.mlAdMethodCatalog;
 
   const refresh = useCallback(async () => {
     setBusy(true);
@@ -62,14 +76,10 @@ export function AdCatalogLane() {
           <div>
             <CardTitle className="flex flex-wrap items-center gap-2 text-base">
               <Boxes aria-hidden className="h-5 w-5 text-[var(--color-primary)]" />
-              The applicability-domain method catalog
+              {adMethodCatalogStrings.title}
             </CardTitle>
             <CardDescription className="mt-1">
-              The registry&rsquo;s own answer — the four AD entry points
-              with their backend engines and default parameters, the
-              shared result columns and the Williams plot&rsquo;s own
-              columns. The AD cards&rsquo; method pickers above are
-              checked against this, never the other way round.
+              {adMethodCatalogStrings.description}
             </CardDescription>
           </div>
           <Button
@@ -78,7 +88,9 @@ export function AdCatalogLane() {
             onClick={() => void refresh()}
             disabled={busy}
           >
-            {busy ? "Reading…" : "Read the catalog"}
+            {busy
+              ? adMethodCatalogStrings.readingLabel
+              : adMethodCatalogStrings.readButton}
           </Button>
         </div>
       </CardHeader>
@@ -96,18 +108,18 @@ export function AdCatalogLane() {
             <div className="overflow-hidden rounded-lg border border-[var(--color-border)]">
               <table
                 className="w-full text-left text-xs"
-                aria-label="The AD entry points"
+                aria-label={adMethodCatalogStrings.tableLabel}
               >
                 <thead className="bg-[var(--color-muted)] text-[var(--color-muted-foreground)]">
                   <tr>
                     <th scope="col" className="px-3 py-2 font-medium">
-                      Entry point
+                      {adMethodCatalogStrings.headerEntryPoint}
                     </th>
                     <th scope="col" className="px-3 py-2 font-medium">
-                      Backend engine
+                      {adMethodCatalogStrings.headerBackendEngine}
                     </th>
                     <th scope="col" className="px-3 py-2 font-medium">
-                      Defaults
+                      {adMethodCatalogStrings.headerDefaults}
                     </th>
                   </tr>
                 </thead>
@@ -131,7 +143,7 @@ export function AdCatalogLane() {
             <div className="grid gap-2 sm:grid-cols-2">
               <div className="rounded-lg border border-[var(--color-border)] p-3">
                 <p className="text-xs font-semibold text-[var(--color-foreground)]">
-                  Shared result columns
+                  {adMethodCatalogStrings.resultColumnsLabel}
                 </p>
                 <p className="mt-1 break-all font-mono text-[11px] text-[var(--color-muted-foreground)]">
                   {catalog.resultColumns.join(" · ")}
@@ -139,7 +151,7 @@ export function AdCatalogLane() {
               </div>
               <div className="rounded-lg border border-[var(--color-border)] p-3">
                 <p className="text-xs font-semibold text-[var(--color-foreground)]">
-                  Williams plot columns
+                  {adMethodCatalogStrings.williamsColumnsLabel}
                 </p>
                 <p className="mt-1 break-all font-mono text-[11px] text-[var(--color-muted-foreground)]">
                   {catalog.williamsColumns.join(" · ")}
@@ -149,12 +161,11 @@ export function AdCatalogLane() {
           </div>
         ) : busy ? (
           <p className="text-sm text-[var(--color-muted-foreground)]">
-            Reading the AD catalog…
+            {adMethodCatalogStrings.busyState}
           </p>
         ) : (
           <p className="text-sm text-[var(--color-muted-foreground)]">
-            Read the catalog to see the four analyze lanes&rsquo; live
-            registry answer (routes, engines, defaults, result columns).
+            {adMethodCatalogStrings.emptyState}
           </p>
         )}
       </CardContent>

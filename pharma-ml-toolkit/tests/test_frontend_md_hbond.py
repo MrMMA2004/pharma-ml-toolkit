@@ -79,19 +79,33 @@ def test_the_client_carries_the_lane() -> None:
 def test_the_page_carries_the_timeline_card() -> None:
     """The Select Analysis stage's H-bond card + the Inspect timeline stay."""
     page = PAGE.read_text(encoding="utf-8")
-    assert "H-bond / salt-bridge timeline" in page, (
+    # (the r548-549 lane moved the H-bond card's title, the two
+    # checkboxes' and the two selection inputs' aria labels into the
+    # mdSelectAnalysis branch — the page consumes the analysisStrings
+    # lookups and the frozen anchors live in en.ts; the r498 truing
+    # class, the intent unchanged)
+    assert "analysisStrings.hbondCardTitle" in page, (
         "the stage lost its MD-1 card title"
     )
     # the two timeline checkboxes + the interaction-selection inputs
-    assert 'aria-label="the H-bond timeline checkbox"' in page
-    assert 'aria-label="the salt-bridge timeline checkbox"' in page
-    assert 'aria-label="the H-bond donor pairs"' in page
-    assert 'aria-label="the H-bond acceptor indices"' in page
+    assert "aria-label={analysisStrings.hbondTimelineCheckAria}" in page
+    assert "aria-label={analysisStrings.saltTimelineCheckAria}" in page
+    assert "aria-label={analysisStrings.hbondDonorsAria}" in page
+    assert "aria-label={analysisStrings.hbondAcceptorsAria}" in page
+    _en = (REPO / "frontend" / "src" / "services" / "i18n" / "en.ts").read_text(
+        encoding="utf-8"
+    )
+    assert 'hbondCardTitle: "H-bond / salt-bridge timeline",' in _en
+    assert 'hbondTimelineCheckAria: "the H-bond timeline checkbox",' in _en
+    assert 'saltTimelineCheckAria: "the salt-bridge timeline checkbox",' in _en
+    assert 'hbondDonorsAria: "the H-bond donor pairs",' in _en
+    assert 'hbondAcceptorsAria: "the H-bond acceptor indices",' in _en
     # the card's own donor-pair paste-lane parser (the pre-flight)
     assert "function parseDonorPairs(" in page
     # the roadmap's fail-first demo fixture button
     assert "loadHbondDemoFixture" in page
-    # the Inspect stage renders the timeline through PlotlyFigure
+    # the Inspect stage renders the timeline through PlotlyFigure (the
+    # trace names stayed page-local)
     assert "HbondTimelineFigure" in page
     assert "H-bonds per frame" in page
     assert "Salt bridges per frame" in page

@@ -1,0 +1,31 @@
+  /**
+   * part27 Phase 6 (r536 — the thirty-rounds firing continuing) — the ML
+   * page's AD-method catalog annex lane rides the live locale through
+   * this branch: the card's title and description, the read button with
+   * its busy label, the table's aria-label with its three column
+   * headers, the two column-list captions, and the busy/empty states.
+   * Frozen anchors: the English values are byte-identical to the lane's
+   * pre-flight literals (the JSX &rsquo; entities normalized to the
+   * rendered ’). Real translation: the Persian twin carries real
+   * Persian prose (ZWNJ where the orthography requires it) with the
+   * machine tokens — the method entry point names, the engine names,
+   * the default parameter keys, the route, Williams — kept Latin
+   * inside the Persian prose; every registry VALUE the card renders
+   * (the entry-point routes, the backend engines, the defaults map,
+   * the result/williams column names) stays machine in the component,
+   * page-local, never localized.
+   */
+  mlAdMethodCatalog: {
+    title: "The applicability-domain method catalog",
+    description: "The registry’s own answer — the four AD entry points with their backend engines and default parameters, the shared result columns and the Williams plot’s own columns. The AD cards’ method pickers above are checked against this, never the other way round.",
+    readButton: "Read the catalog",
+    readingLabel: "Reading…",
+    tableLabel: "The AD entry points",
+    headerEntryPoint: "Entry point",
+    headerBackendEngine: "Backend engine",
+    headerDefaults: "Defaults",
+    resultColumnsLabel: "Shared result columns",
+    williamsColumnsLabel: "Williams plot columns",
+    busyState: "Reading the AD catalog…",
+    emptyState: "Read the catalog to see the four analyze lanes’ live registry answer (routes, engines, defaults, result columns).",
+  },

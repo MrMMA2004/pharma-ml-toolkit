@@ -131,7 +131,7 @@ numba = [
     # startup).  Already in the release SBOM as a shap runtime
     # dependency (numba + llvmlite); this extra covers DIRECT toolkit
     # use.  Build size note: numba + llvmlite add ~80 MB installed.
-    "numba>=0.59,<0.63",
+    "numba>=0.59,<0.69",
 ]
 statsmodels = [
     # item 72: inferential statistics, diagnostics, GLM, time series --
@@ -156,7 +156,7 @@ cvxpy = [
 # optional chemistry or docking packages.
 gui-test = [
     "PySide6>=6.8,<7",
-    "pyqtgraph>=0.13.7,<0.14",
+    "pyqtgraph>=0.13.7,<0.15",
     "qt-material>=2.17,<3",
     "qdarkstyle>=3.2,<4",
     "pytest>=7.4",
@@ -167,7 +167,7 @@ gui-test = [
 # is not intended for new Studio users.
 studio = [
     "PySide6>=6.8,<7",
-    "pyqtgraph>=0.13.7,<0.14",
+    "pyqtgraph>=0.13.7,<0.15",
     "qt-material>=2.17,<3",
     "qdarkstyle>=3.2,<4",
     "matplotlib>=3.7",
@@ -191,7 +191,7 @@ dev = [
     # A range let a developer resolve a newer 0.17 patch whose new
     # default rules flag code CI accepts (SIM102 was the first case), so
     # local lint disagreed with CI. An exact pin keeps the two equal.
-    "ruff==0.17.1",
+    "ruff==0.17.6",
 ]
 
 [project.scripts]

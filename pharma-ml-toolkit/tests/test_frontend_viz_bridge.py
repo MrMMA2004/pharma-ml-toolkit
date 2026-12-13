@@ -60,17 +60,30 @@ def _page() -> str:
 def test_page_carries_the_bridge_card_and_the_select_pair() -> None:
     """Stage 3 offers the dataset select + the column select."""
     src = _page()
-    assert "Registered dataset column bridge" in src, (
+    # (the r559 lane moved the bridge card's title, the two selects'
+    # aria labels and the pull button's label into the vizVariables
+    # branch — the page consumes the variableStrings lookups and the
+    # frozen anchors live in en.ts; the r498 truing class, the intent
+    # unchanged)
+    assert "variableStrings.bridgeTitle" in src, (
         "the Visualization stage-3 bridge card title was lost"
     )
-    for label in (
-        '"the registered dataset"',
-        '"the dataset column"',
-    ):
-        assert f'aria-label={label}' in src, (
-            f"the bridge lost its aria-labelled select {label}"
-        )
-    assert "Pull column" in src, "the bridge lost its pull button"
+    assert "aria-label={variableStrings.bridgeDatasetAriaLabel}" in src, (
+        "the bridge lost its aria-labelled dataset select"
+    )
+    assert "aria-label={variableStrings.bridgeColumnAriaLabel}" in src, (
+        "the bridge lost its aria-labelled column select"
+    )
+    assert "variableStrings.bridgePullButton" in src, (
+        "the bridge lost its pull button"
+    )
+    _en = (REPO / "frontend" / "src" / "services" / "i18n" / "en.ts").read_text(
+        encoding="utf-8"
+    )
+    assert 'bridgeTitle: "Registered dataset column bridge",' in _en
+    assert 'bridgeDatasetAriaLabel: "the registered dataset",' in _en
+    assert 'bridgeColumnAriaLabel: "the dataset column",' in _en
+    assert 'bridgePullButton: "Pull column",' in _en
     # the button stays disarmed until the pair is complete — the
     # gating clause every honest action button carries
     m = re.search(r"disabled=\{[^}]*bridgeBusy", src, re.DOTALL)
@@ -176,12 +189,20 @@ def test_paste_lane_is_unchanged() -> None:
 def test_registry_lane_renders_the_honest_empty_state() -> None:
     """An empty registry is stated, not hidden."""
     src = _page()
-    m = re.search(
-        r"No datasets registered yet — import one in the Datasets\s+"
-        r"workspace to plot its columns\.",
-        src,
+    # (the r559 lane moved the registry's honest empty-state line into
+    # the vizVariables branch's bridgeEmptyState — the page consumes
+    # the lookup and the frozen anchor lives in en.ts; the r498 truing
+    # class, the intent unchanged)
+    assert "variableStrings.bridgeEmptyState" in src, (
+        "the honest empty-state line was lost"
     )
-    assert m, "the honest empty-state line was lost"
+    assert (
+        'bridgeEmptyState: "No datasets registered yet — import one in '
+        'the Datasets workspace to plot its columns.",'
+    ) in (
+        (REPO / "frontend" / "src" / "services" / "i18n" / "en.ts")
+        .read_text(encoding="utf-8")
+    )
 
 
 def test_stage_one_hint_names_the_bridge() -> None:

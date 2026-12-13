@@ -692,15 +692,34 @@ def test_honesty_blocks_present() -> None:
     assert re.search(r"never the WS event payload alone", client) is not None, (
         "the client lost the WS-payload-only relay honesty note"
     )
-    assert re.search(r"is authoritative", page) is not None, (
+    # (the r553-555 lane moved the job-lane REST-authoritative note into
+    # the pkpdConfigure branch's popModeNote — the page consumes the
+    # lookup and the frozen anchor lives in en.ts; the r498 truing
+    # class, the intent unchanged)
+    assert "configureStrings.popModeNote" in page, (
         "the job lane lost its REST-authoritative note"
     )
+    assert (
+        "popModeNote: \"job is the default — the COMPLETED job's REST "
+        "result is authoritative\","
+    ) in (
+        (ROOT / "frontend" / "src" / "services" / "i18n" / "en.ts")
+        .read_text(encoding="utf-8")
+    ), "en.ts lost the job lane's REST-authoritative note"
     assert "parsePopulationBody" in page and "parsePopulationBody" in client, (
         "the population REST result stopped being narrowed at runtime"
     )
     # the diagnostics are the backend's own outputs, nothing invented
-    assert re.search(r"nothing is invented here", page) is not None, (
+    # (the r553-555 lane moved the empty-state note into the
+    # pkpdDiagnostics branch's emptyState — the page consumes the
+    # lookup and the frozen anchor lives in en.ts; the r498 truing
+    # class, the intent unchanged)
+    assert "diagnosticsStrings.emptyState" in page, (
         "the diagnostics stage lost its nothing-invented note"
+    )
+    assert "nothing is invented here" in (
+        (ROOT / "frontend" / "src" / "services" / "i18n" / "en.ts")
+        .read_text(encoding="utf-8")
     )
     assert re.search(r"span_low", page) is not None, (
         "the terminal-phase diagnostics stopped rendering the backend's "

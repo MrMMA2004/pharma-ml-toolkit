@@ -38,6 +38,7 @@ import {
   type SamplingCatalogView,
   type SamplingDrawView,
 } from "@/services/ml/dataCleaning";
+import { fmtN, useTranslation } from "@/services/i18n";
 
 const SELECT_CLASS =
   "w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 text-sm";
@@ -79,6 +80,19 @@ const DEFAULT_CHAIN: CleaningOpPayload[] = [
 // ---------------------------------------------------------------------------
 
 function CleaningWorkbench() {
+  // (part27 Phase 6, r533 — the thirty-rounds firing continuing) the ML
+  // page's Cleaning/Sampling annex lane rides the live locale through the
+  // ``mlCleaningSampling`` branch (the FeatureChips precedent — the
+  // component itself binds the dictionary, so the MLPage mount at the
+  // ``cleaning-sampling`` stage needs no change): the card title, the
+  // catalog line's chrome, the chain label with its malformed-JSON error,
+  // the three buttons with their busy labels, the audit lines' chrome
+  // templates, and the derived-registry lines localize; the op kind
+  // tokens, the request vocabulary, the backend's own rules, the per-row
+  // reasons, and every measured VALUE stay machine verbatim.
+  const { t } = useTranslation();
+  const cleaningSamplingStrings = t.mlCleaningSampling;
+
   const [catalog, setCatalog] = useState<CleaningCatalogView | null>(null);
   const [catalogError, setCatalogError] = useState<string | null>(null);
   const [chain, setChain] = useState<CleaningOpPayload[]>(DEFAULT_CHAIN);
@@ -146,14 +160,15 @@ function CleaningWorkbench() {
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
           <Brush aria-hidden className="size-4" />
-          Data cleaning (auditable, dry-run first)
+          {cleaningSamplingStrings.cleaningTitle}
         </CardTitle>
         <CardDescription>
           {catalog
-            ? `${catalog.kinds.length} operation kinds · ${
-                learningOps.length
-              } learn from data (fit on the training table, frozen everywhere else)`
-            : "loading the catalog…"}
+            ? fmtN(cleaningSamplingStrings.cleaningCatalogTemplate, [
+                String(catalog.kinds.length),
+                String(learningOps.length),
+              ])
+            : cleaningSamplingStrings.loadingCatalog}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -162,7 +177,9 @@ function CleaningWorkbench() {
             role="alert"
             className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950 dark:text-red-300"
           >
-            catalog failed: {catalogError}
+            {fmtN(cleaningSamplingStrings.catalogFailedTemplate, [
+              catalogError,
+            ])}
           </p>
         ) : null}
 
@@ -172,7 +189,7 @@ function CleaningWorkbench() {
             htmlFor="cleaning-chain"
             className="text-xs font-semibold text-[var(--color-foreground)]"
           >
-            Operation chain (kind + params, applied top to bottom)
+            {cleaningSamplingStrings.chainLabel}
           </label>
           <textarea
             id="cleaning-chain"
@@ -188,7 +205,7 @@ function CleaningWorkbench() {
                   setError(null);
                 }
               } catch {
-                setError("the chain JSON is malformed — not applied");
+                setError(cleaningSamplingStrings.chainMalformed);
               }
             }}
           />
@@ -204,14 +221,18 @@ function CleaningWorkbench() {
             disabled={busy !== null}
             onClick={() => runChain("preview")}
           >
-            {busy === "preview" ? "previewing…" : "Preview (dry run)"}
+            {busy === "preview"
+              ? cleaningSamplingStrings.previewingLabel
+              : cleaningSamplingStrings.previewButton}
           </Button>
           <Button
             size="sm"
             disabled={busy !== null}
             onClick={() => runChain("apply")}
           >
-            {busy === "apply" ? "applying…" : "Apply + register derived"}
+            {busy === "apply"
+              ? cleaningSamplingStrings.applyingLabel
+              : cleaningSamplingStrings.applyButton}
           </Button>
           <Button
             size="sm"
@@ -219,7 +240,9 @@ function CleaningWorkbench() {
             disabled={busy !== null}
             onClick={() => runChain("undo")}
           >
-            {busy === "undo" ? "undoing…" : "Undo last step"}
+            {busy === "undo"
+              ? cleaningSamplingStrings.undoingLabel
+              : cleaningSamplingStrings.undoButton}
           </Button>
         </div>
 
@@ -235,10 +258,18 @@ function CleaningWorkbench() {
         {run ? (
           <div className="space-y-3">
             <p className="text-xs font-medium">
-              {run.dryRun ? "dry run" : "applied"} · fit scope:{" "}
+              {run.dryRun
+                ? cleaningSamplingStrings.dryRunWord
+                : cleaningSamplingStrings.appliedWord}{" "}
+              · {cleaningSamplingStrings.fitScopeLead}{" "}
               <span className="font-mono">{run.fitScope}</span> ·{" "}
-              {run.nChanged} changed · {run.nDropped} dropped
-              {run.nRows !== null ? ` · ${run.nRows} rows out` : ""}
+              {run.nChanged} {cleaningSamplingStrings.changedWord} ·{" "}
+              {run.nDropped} {cleaningSamplingStrings.droppedWord}
+              {run.nRows !== null
+                ? fmtN(cleaningSamplingStrings.rowsOutSuffixTemplate, [
+                    String(run.nRows),
+                  ])
+                : ""}
             </p>
             <div className="max-h-96 space-y-2 overflow-y-auto">
               {run.reports.map((report, index) => (
@@ -247,10 +278,11 @@ function CleaningWorkbench() {
                   className="rounded-md border border-[var(--color-border)] p-3 text-xs"
                 >
                   <p className="font-semibold">
-                    {index + 1}. {report.kind} — {report.nChanged} changed,{" "}
-                    {report.nDropped} dropped
+                    {index + 1}. {report.kind} — {report.nChanged}{" "}
+                    {cleaningSamplingStrings.changedWord},{" "}
+                    {report.nDropped} {cleaningSamplingStrings.droppedWord}
                     {report.fitParams
-                      ? " · learned from the fit table"
+                      ? cleaningSamplingStrings.learnedSuffix
                       : ""}
                   </p>
                   {report.notes.length > 0 ? (
@@ -266,14 +298,19 @@ function CleaningWorkbench() {
                         .slice(0, 12)
                         .map(([row, reason]) => (
                           <li key={row}>
-                            row {row}: {reason}
+                            {fmtN(cleaningSamplingStrings.rowReasonTemplate, [
+                              row,
+                              reason,
+                            ])}
                           </li>
                         ))}
                     </ul>
                   ) : null}
                   {report.fitParams ? (
                     <p className="mt-1 font-mono text-[var(--color-muted-foreground)]">
-                      frozen: {JSON.stringify(report.fitParams)}
+                      {fmtN(cleaningSamplingStrings.frozenParamsTemplate, [
+                        JSON.stringify(report.fitParams),
+                      ])}
                     </p>
                   ) : null}
                 </div>
@@ -281,12 +318,14 @@ function CleaningWorkbench() {
             </div>
             {run.registration ? (
               <p className="text-xs">
-                registered derived dataset{" "}
+                {cleaningSamplingStrings.registeredDerivedLead}{" "}
                 <span className="font-mono">
                   {run.registration.name}
                 </span>{" "}
-                ({run.registration.operations.join(" -> ")},{" "}
-                {run.registration.nRows} rows)
+                {fmtN(cleaningSamplingStrings.registeredTailTemplate, [
+                  run.registration.operations.join(" -> "),
+                  String(run.registration.nRows),
+                ])}
               </p>
             ) : null}
           </div>
@@ -295,13 +334,19 @@ function CleaningWorkbench() {
         {derived.length > 0 ? (
           <div>
             <p className="text-xs font-semibold">
-              Derived-dataset registry ({derived.length})
+              {fmtN(cleaningSamplingStrings.derivedRegistryTitleTemplate, [
+                String(derived.length),
+              ])}
             </p>
             <ul className="mt-1 max-h-40 space-y-1 overflow-y-auto text-xs">
               {derived.slice(-5).map((record) => (
                 <li key={record.name} className="font-mono">
-                  {record.name} — {record.operations.join(" -> ")} ·{" "}
-                  {record.nRows} rows · from {record.sourceName}
+                  {fmtN(cleaningSamplingStrings.derivedRecordTemplate, [
+                    record.name,
+                    record.operations.join(" -> "),
+                    String(record.nRows),
+                    record.sourceName,
+                  ])}
                 </li>
               ))}
             </ul>
@@ -316,19 +361,30 @@ function CleaningWorkbench() {
 // the sampling half
 // ---------------------------------------------------------------------------
 
-const DESIGN_LABELS: Record<string, string> = {
-  simple_random: "Simple random (n of N)",
-  systematic: "Systematic (every k-th)",
-  stratified: "Stratified (proportional)",
-  cluster: "Cluster (whole wards)",
-  multistage: "Multistage (two-stage)",
-  convenience: "Convenience (non-probability)",
-  snowball: "Snowball (non-probability)",
-  quota: "Quota (non-probability)",
-  purposive: "Purposive (non-probability)",
-};
-
 function SamplingDesigner() {
+  // (r533 continued) the sampling half rides the same branch: the card
+  // title, the designs' catalog line, the design select's display names,
+  // the n/seed labels with the seed suffixes, the Draw button with its
+  // busy label, and the draw lines' chrome templates localize; the design
+  // ids, the stratum key, the backend's own splits note, and the draw's
+  // own statement stay machine verbatim.
+  const { t } = useTranslation();
+  const cleaningSamplingStrings = t.mlCleaningSampling;
+
+  // the nine design display names ride the branch (the ids — the request
+  // vocabulary — stay the machine keys of this record)
+  const designLabels: Record<string, string> = {
+    simple_random: cleaningSamplingStrings.designSimpleRandom,
+    systematic: cleaningSamplingStrings.designSystematic,
+    stratified: cleaningSamplingStrings.designStratified,
+    cluster: cleaningSamplingStrings.designCluster,
+    multistage: cleaningSamplingStrings.designMultistage,
+    convenience: cleaningSamplingStrings.designConvenience,
+    snowball: cleaningSamplingStrings.designSnowball,
+    quota: cleaningSamplingStrings.designQuota,
+    purposive: cleaningSamplingStrings.designPurposive,
+  };
+
   const [catalog, setCatalog] = useState<SamplingCatalogView | null>(null);
   const [catalogError, setCatalogError] = useState<string | null>(null);
   const [design, setDesign] = useState("stratified");
@@ -374,12 +430,15 @@ function SamplingDesigner() {
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
           <Shuffle aria-hidden className="size-4" />
-          Sampling designs (probability vs non-probability)
+          {cleaningSamplingStrings.samplingTitle}
         </CardTitle>
         <CardDescription>
           {catalog
-            ? `${catalog.probability.length} probability designs (inclusion probabilities + weights) · ${catalog.nonProbability.length} non-probability designs (honestly not representative)`
-            : "loading the designs…"}
+            ? fmtN(cleaningSamplingStrings.samplingCatalogTemplate, [
+                String(catalog.probability.length),
+                String(catalog.nonProbability.length),
+              ])
+            : cleaningSamplingStrings.loadingDesigns}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -388,7 +447,9 @@ function SamplingDesigner() {
             role="alert"
             className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950 dark:text-red-300"
           >
-            catalog failed: {catalogError}
+            {fmtN(cleaningSamplingStrings.catalogFailedTemplate, [
+              catalogError,
+            ])}
           </p>
         ) : null}
 
@@ -398,7 +459,7 @@ function SamplingDesigner() {
               htmlFor="sampling-design"
               className="text-xs font-semibold text-[var(--color-foreground)]"
             >
-              Design
+              {cleaningSamplingStrings.designLabel}
             </label>
             <select
               id="sampling-design"
@@ -408,10 +469,10 @@ function SamplingDesigner() {
             >
               {(catalog
                 ? [...catalog.probability, ...catalog.nonProbability]
-                : Object.keys(DESIGN_LABELS)
+                : Object.keys(designLabels)
               ).map((name) => (
                 <option key={name} value={name}>
-                  {DESIGN_LABELS[name] ?? name}
+                  {designLabels[name] ?? name}
                 </option>
               ))}
             </select>
@@ -421,7 +482,7 @@ function SamplingDesigner() {
               htmlFor="sampling-n"
               className="text-xs font-semibold text-[var(--color-foreground)]"
             >
-              n (target size)
+              {cleaningSamplingStrings.nLabel}
             </label>
             <input
               id="sampling-n"
@@ -438,7 +499,10 @@ function SamplingDesigner() {
               htmlFor="sampling-seed"
               className="text-xs font-semibold text-[var(--color-foreground)]"
             >
-              Seed {isProbability ? "(required, reproducible)" : "(unused)"}
+              {cleaningSamplingStrings.seedLabel}{" "}
+              {isProbability
+                ? cleaningSamplingStrings.seedRequiredSuffix
+                : cleaningSamplingStrings.seedUnusedSuffix}
             </label>
             <input
               id="sampling-seed"
@@ -452,7 +516,9 @@ function SamplingDesigner() {
         </div>
 
         <Button size="sm" disabled={busy} onClick={runDraw}>
-          {busy ? "drawing…" : "Draw sample"}
+          {busy
+            ? cleaningSamplingStrings.drawingLabel
+            : cleaningSamplingStrings.drawButton}
         </Button>
 
         {error ? (
@@ -473,16 +539,22 @@ function SamplingDesigner() {
         {draw ? (
           <div className="space-y-2">
             <p className="text-xs font-medium">
-              {draw.nSample} of {draw.nPopulation} rows drawn ·{" "}
-              {draw.probability ? "probability design" : "non-probability design"}
+              {fmtN(cleaningSamplingStrings.drawnLineTemplate, [
+                String(draw.nSample),
+                String(draw.nPopulation),
+              ])}{" "}
+              ·{" "}
+              {draw.probability
+                ? cleaningSamplingStrings.probabilityDesignWord
+                : cleaningSamplingStrings.nonProbabilityDesignWord}
             </p>
             {draw.probability ? (
               <p className="font-mono text-xs">
-                inclusion probabilities:{" "}
+                {cleaningSamplingStrings.inclusionLead}{" "}
                 {draw.inclusionProb
                   ?.map((p) => p.toFixed(3))
                   .join(", ")}{" "}
-                · weights:{" "}
+                · {cleaningSamplingStrings.weightsLead}{" "}
                 {draw.weight?.map((w) => w.toFixed(2)).join(", ")}
               </p>
             ) : (

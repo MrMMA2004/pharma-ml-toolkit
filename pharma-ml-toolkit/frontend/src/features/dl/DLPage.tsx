@@ -1090,6 +1090,41 @@ export function DLPage({
   // — so only the chrome localizes (the GPU header and the GPU cell
   // template keep the canonical Latin token form in both locales).
   const archStrings = t.dlArchitecture;
+  // (part27 Phase 6, flights 24-36 — the thirty-rounds firing
+  // continuing on the Deep Learning workspace's page body) the seven
+  // remaining DL body stages ride the live locale through their own
+  // branches: the Configure Model lane (``dlConfigureModel``), the
+  // Configure Training lane (``dlConfigureTraining``), the Train lane
+  // (``dlTrain``), the Monitor lane (``dlMonitor``), the Evaluate lane
+  // (``dlEvaluate``), the Visualize lane (``dlVisualize``), and the
+  // Save Checkpoint/Export lane (``dlSaveCheckpoint`` — its three
+  // sub-cards). Every VALUE stays machine — only the chrome localizes
+  // (the established lane rule; the architecture-key labels and the
+  // device/tune vocabularies stay page-local machine).
+  const cfgModelStrings = t.dlConfigureModel;
+  const cfgTrainStrings = t.dlConfigureTraining;
+  const trainStrings = t.dlTrain;
+  const monitorStrings = t.dlMonitor;
+  const evaluateStrings = t.dlEvaluate;
+  const visualizeStrings = t.dlVisualize;
+  const saveStrings = t.dlSaveCheckpoint;
+  // (part27 Phase 6, flights 38/40/42/44 — the thirty-rounds firing
+  // continuing) the four representation-annex card lanes ride the live
+  // locale through their own branches (``dlGnn``/``dlMpnn``/
+  // ``dlSequence``/``dlAutoencoder``): the graph annex's three cards
+  // (train/predict/edge-attribution), the molecular annex's two cards
+  // (train/predict), the convolutional annex's two cards (train/
+  // predict), and the representation annex's card — their headers,
+  // descriptions, knobs, notes, buttons, status lines and table
+  // chrome. Every VALUE stays machine — the route-vocabulary labels
+  // (seed/conv/pool/hidden/layers/epochs/lr, method/top_k/iters, the
+  // option token ids), the aria-labels, the JSON placeholders, the job
+  // result labels, and the result-card report lines stay page-local
+  // machine (the established lane rule).
+  const gnnStrings = t.dlGnn;
+  const mpnnStrings = t.dlMpnn;
+  const seqStrings = t.dlSequence;
+  const aeStrings = t.dlAutoencoder;
   const [stage, setStage] = useState<DLStageId>("overview");
 
   // part27 Phase 5 (r447) — the global subsection search's
@@ -2737,12 +2772,12 @@ export function DLPage({
               ) : (
                 <>
                   <label className="text-xs text-[var(--color-muted-foreground)]">
-                    hidden layers (JSON list)
+                    {cfgModelStrings.hiddenLayersLabel}
                     <input
                       type="text"
                       value={hiddenLayersText}
                       onChange={(event) => setHiddenLayersText(event.target.value)}
-                      placeholder="[64, 32] — empty = the signature default"
+                      placeholder={cfgModelStrings.hiddenLayersPlaceholder}
                       className="mt-1 w-64 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
                     />
                   </label>
@@ -2765,7 +2800,7 @@ export function DLPage({
                       onChange={(event) => setBatchnorm(event.target.checked)}
                       className="h-4 w-4"
                     />
-                    batch normalisation
+                    {cfgModelStrings.batchnormLabel}
                   </label>
                 </>
               )}
@@ -2787,8 +2822,8 @@ export function DLPage({
             ) : null}
             <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
               {isTransformerNetwork
-                ? "The tabular Transformer (part18 §5.4) rides the same tabular train lane with its OWN architecture keys — d_model/heads/n_blocks/dim_feedforward compose the request; the MLP-only keys never ride it (the backend validates per-network and 422s an unknown key honestly). From scratch, every time: no pretrained molecular transformer is claimed anywhere."
-                : "The overrides validate BEFORE any request fires — an invalid body never leaves the page. The activation tokens are the backend's own accepted vocabulary (`relu`, `tanh`, `gelu`, `sigmoid`); the estimator validates `dropout` in [0, 1) with its own actionable error — surfaced verbatim, never pre-faked."}
+                ? cfgModelStrings.transformerNote
+                : cfgModelStrings.mlpNote}
             </p>
           </CardContent>
         </Card>
@@ -2817,8 +2852,8 @@ export function DLPage({
                   so a null (the field emptied) keeps the previous value —
                   the payload contract is unchanged. */}
               <SuggestedValueInput
-                label="Epochs"
-                explanation="Full training passes over the dataset; more epochs fit longer but risk overfitting — early stopping halts when the loss stops improving."
+                label={cfgTrainStrings.epochsLabel}
+                explanation={cfgTrainStrings.epochsExplanation}
                 value={epochs}
                 onChange={(value) => {
                   if (value !== null) {
@@ -2832,8 +2867,8 @@ export function DLPage({
                 defaultValue={40}
               />
               <SuggestedValueInput
-                label="Batch size"
-                explanation="Samples per optimization step; larger batches smooth the gradient estimates but need more memory."
+                label={cfgTrainStrings.batchSizeLabel}
+                explanation={cfgTrainStrings.batchSizeExplanation}
                 value={batchSize}
                 onChange={(value) => {
                   if (value !== null) {
@@ -2847,8 +2882,8 @@ export function DLPage({
                 defaultValue={32}
               />
               <SuggestedValueInput
-                label="Learning rate"
-                explanation="The optimizer's step size; too high diverges, too low stalls — the tune space sweeps it on a log scale."
+                label={cfgTrainStrings.learningRateLabel}
+                explanation={cfgTrainStrings.learningRateExplanation}
                 value={learningRate}
                 onChange={(value) => {
                   if (value !== null) {
@@ -2860,7 +2895,7 @@ export function DLPage({
                 defaultValue={0.001}
               />
               <label className="text-xs text-[var(--color-muted-foreground)]">
-                weight decay
+                {cfgTrainStrings.weightDecayLabel}
                 <input
                   type="number"
                   min={0}
@@ -2872,7 +2907,7 @@ export function DLPage({
                 />
               </label>
               <label className="text-xs text-[var(--color-muted-foreground)]">
-                patience (early stopping)
+                {cfgTrainStrings.patienceLabel}
                 <input
                   type="number"
                   min={1}
@@ -2883,7 +2918,7 @@ export function DLPage({
                 />
               </label>
               <label className="text-xs text-[var(--color-muted-foreground)]">
-                validation split
+                {cfgTrainStrings.valSplitLabel}
                 <input
                   type="number"
                   min={0.05}
@@ -2895,7 +2930,7 @@ export function DLPage({
                 />
               </label>
               <label className="text-xs text-[var(--color-muted-foreground)]">
-                random seed
+                {cfgTrainStrings.seedLabel}
                 <input
                   type="number"
                   min={0}
@@ -2913,27 +2948,20 @@ export function DLPage({
                   hyperparams.device verbatim */}
               <DeviceSelector
                 label="device"
-                explanation="The torch device the train request asks for (the hyperparams `device` key); auto resolves to cuda only when torch reports one."
+                explanation={cfgTrainStrings.deviceExplanation}
                 value={device}
                 onChange={setDevice}
                 options={deviceOptions}
                 note={deviceNote}
                 pendingNote={
                   computeReport === null && computeError === null
-                    ? "measuring the host's compute capability…"
+                    ? cfgTrainStrings.devicePendingNote
                     : null
                 }
               />
             </div>
             <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-              The minibatch Adam loop&apos;s own controls — the early stop
-              watches the held-out validation split (the `patience`
-              stale-epoch counter the Monitor&apos;s `stale` column
-              carries); the seed fixes both torch and NumPy RNGs so the
-              same config reproduces (CPU). The device control is
-              capability-aware: the train answer reports the device
-              ACTUALLY used (`device_used` in the Training summary), not
-              merely the requested token.
+              {cfgTrainStrings.trainingNote}
             </p>
           </CardContent>
         </Card>
@@ -2958,19 +2986,17 @@ export function DLPage({
                     onChange={(event) => setTuneEnabled(event.target.checked)}
                     className="h-4 w-4"
                   />
-                  search the hyperparameters instead of one fixed configuration
+                  {trainStrings.tuneToggleLabel}
                 </label>
                 <span className="rounded-md bg-[var(--color-muted)] px-2 py-0.5 text-[11px] text-[var(--color-muted-foreground)]">
-                  DL-1 · the in-house TPE/Random engine
+                  {trainStrings.tuneBadge}
                 </span>
               </div>
               {tuneEnabled ? (
                 <>
                   <div className="mt-3 grid gap-3 md:grid-cols-2">
                     <label className="text-xs text-[var(--color-muted-foreground)]">
-                      the search block (one JSON object; each key over the
-                      route&apos;s own constructor vocabulary — choices, or
-                      low/high with optional log)
+                      {trainStrings.searchBlockLabel}
                       <textarea
                         aria-label="the tune search block"
                         value={tuneSearchText}
@@ -3017,13 +3043,7 @@ export function DLPage({
                     </div>
                   </div>
                   <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                    `POST /api/v1/dl/train` with `tune: true` — each candidate
-                    is built and fit on a seeded train side and scored on the
-                    held-out val side (accuracy / R²); cancellation lands
-                    between trials; the winner refits on the full data and
-                    registers like any trained model. The controls above stay
-                    the base every candidate rides on top of (keep epochs low
-                    for a fast search).
+                    {trainStrings.tuneNote}
                   </p>
                 </>
               ) : null}
@@ -3044,9 +3064,9 @@ export function DLPage({
                       <thead>
                         <tr className="bg-[var(--color-muted)] text-left text-[var(--color-muted-foreground)]">
                           <th className="px-2 py-1.5 font-medium">#</th>
-                          <th className="px-2 py-1.5 font-medium">params</th>
-                          <th className="px-2 py-1.5 font-medium">score</th>
-                          <th className="px-2 py-1.5 font-medium">objective</th>
+                          <th className="px-2 py-1.5 font-medium">{trainStrings.headerParams}</th>
+                          <th className="px-2 py-1.5 font-medium">{trainStrings.headerScore}</th>
+                          <th className="px-2 py-1.5 font-medium">{trainStrings.headerObjective}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -3086,10 +3106,7 @@ export function DLPage({
                     </table>
                   </div>
                   <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                    the objective column rides the study&apos;s own
-                    smaller-is-better convention (the negated score); the
-                    score column is the honest bigger-is-better verdict
-                    (accuracy / R² on the held-out carve).
+                    {trainStrings.objectiveNote}
                   </p>
                 </div>
               ) : null}
@@ -3105,12 +3122,11 @@ export function DLPage({
                 }
                 onClick={() => void handleTrain()}
               >
-                {trainBusy ? "Submitting…" : "Train the network"}
+                {trainBusy ? trainStrings.submittingLabel : trainStrings.trainButton}
               </Button>
               {selectedEntry !== null ? (
                 <span className="text-xs text-[var(--color-muted-foreground)]">
-                  {selectedEntry.network} on {selected?.name ?? "—"} · job
-                  mode
+                  {fmtN(trainStrings.selectionTemplate, [selectedEntry.network, selected?.name ?? "—"])}
                 </span>
               ) : null}
             </div>
@@ -3136,11 +3152,7 @@ export function DLPage({
               <ResultExplainabilityLane model={trainedModel} />
             ) : null}
             <p className="mt-3 text-xs text-[var(--color-muted-foreground)]">
-              The train lane rides `POST /api/v1/dl/train` in job mode —
-              the torch network&apos;s own `fit(X, y, on_epoch=…)` with the
-              per-epoch telemetry hook; the COMPLETED result (the
-              registered model view) is relayed by the authoritative
-              REST lane above, never the WS event payload alone.
+              {trainStrings.trainNote}
             </p>
           </CardContent>
         </Card>
@@ -3153,29 +3165,28 @@ export function DLPage({
           <CardContent>
             {trainJobId === null ? (
               <p className="text-sm text-[var(--color-muted-foreground)]">
-                Train above first — the Monitor accumulates the
-                `training.metrics` envelopes the running job actually
-                publishes (one per epoch, with the train/val losses, the
-                best-so-far and the stale counter).
+                {monitorStrings.emptyState}
               </p>
             ) : (
               <div>
                 <LossCurveChart points={metricsPoints} />
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   <span className="flex items-center gap-1 text-[11px] text-[var(--color-muted-foreground)]">
-                    <span className="inline-block h-0.5 w-5 bg-[var(--color-primary)]" aria-hidden /> train loss
+                    <span className="inline-block h-0.5 w-5 bg-[var(--color-primary)]" aria-hidden /> {monitorStrings.legendTrainLoss}
                   </span>
                   <span className="flex items-center gap-1 text-[11px] text-[var(--color-muted-foreground)]">
-                    <span className="inline-block h-0.5 w-5 border-t-2 border-dashed border-[var(--color-destructive)]" aria-hidden /> validation loss
+                    <span className="inline-block h-0.5 w-5 border-t-2 border-dashed border-[var(--color-destructive)]" aria-hidden /> {monitorStrings.legendValLoss}
                   </span>
                 </div>
                 {monitorStats !== null ? (
                   <p className="mt-3 text-xs text-[var(--color-muted-foreground)]">
-                    {monitorStats.epochsSeen} epochs seen ·{" "}
-                    epoch {monitorStats.lastEpoch}/{monitorStats.totalEpochs} ·
-                    best validation loss{" "}
-                    {formatLoss(monitorStats.bestVal)} ·{" "}
-                    {monitorStats.stale} stale (the early-stop counter)
+                    {fmtN(monitorStrings.statsTemplate, [
+                      String(monitorStats.epochsSeen),
+                      String(monitorStats.lastEpoch),
+                      String(monitorStats.totalEpochs),
+                      formatLoss(monitorStats.bestVal),
+                      String(monitorStats.stale),
+                    ])}
                   </p>
                 ) : null}
                 {metricsPoints.length > 0 ? (
@@ -3184,7 +3195,7 @@ export function DLPage({
                       <table className="w-full border-collapse text-[11px]">
                         <thead className="sticky top-0 bg-[var(--color-muted)]">
                           <tr>
-                            {["epoch", "train loss", "validation loss", "best val", "stale"].map((header) => (
+                            {[monitorStrings.headerEpoch, monitorStrings.headerTrainLoss, monitorStrings.headerValLoss, monitorStrings.headerBestVal, monitorStrings.headerStale].map((header) => (
                               <th key={header} scope="col" className="whitespace-nowrap px-3 py-1.5 text-left font-semibold text-[var(--color-foreground)]">
                                 {header}
                               </th>
@@ -3210,21 +3221,14 @@ export function DLPage({
                   </div>
                 ) : (
                   <p className="mt-3 text-xs text-[var(--color-muted-foreground)]">
-                    No telemetry envelopes yet — the per-epoch metrics
-                    arrive on the WS bus as the epochs complete.
+                    {monitorStrings.noTelemetryNote}
                   </p>
                 )}
                 {monitorError !== null ? <div className="mt-3"><ErrorBanner message={monitorError} /></div> : null}
               </div>
             )}
             <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-              Falling train loss with a flattening validation loss marks
-              convergence; a re-rising validation loss marks overfitting —
-              the early-stop patience watches exactly that gap. The curve
-              and the table are the SAME points — the
-              `training.metrics` envelopes the backend&apos;s per-epoch
-              hook published for this job, parsed at runtime; nothing is
-              interpolated or invented (a missing loss renders as —).
+              {monitorStrings.monitorNote}
             </p>
           </CardContent>
         </Card>
@@ -3243,30 +3247,29 @@ export function DLPage({
                   onChange={(event) => setPredictProba(event.target.checked)}
                   className="h-4 w-4"
                 />
-                probabilities (classifiers only)
+                {evaluateStrings.probabilitiesLabel}
               </label>
               <Button
                 size="sm"
                 disabled={trainedModel === null || predictBusy}
                 onClick={() => void handlePredict()}
               >
-                {predictBusy ? "Predicting…" : "Predict on the dataset"}
+                {predictBusy ? evaluateStrings.predictingLabel : evaluateStrings.predictButton}
               </Button>
             </div>
             {predictError !== null ? <div className="mt-3"><ErrorBanner message={predictError} /></div> : null}
             {predictResult !== null ? (
               <div className="mt-3">
                 <p className="text-xs text-[var(--color-muted-foreground)]">
-                  model {predictResult.model_id} · {predictResult.n_rows}{" "}
-                  rows · the model&apos;s own training dataset
+                  {fmtN(evaluateStrings.resultLineTemplate, [predictResult.model_id, String(predictResult.n_rows)])}
                 </p>
                 <div className="mt-2 overflow-hidden rounded-lg border border-[var(--color-border)]">
                   <div className="max-h-64 overflow-auto">
                     <table className="w-full border-collapse text-[11px]">
                       <thead className="sticky top-0 bg-[var(--color-muted)]">
                         <tr>
-                          <th scope="col" className="whitespace-nowrap px-3 py-1.5 text-left font-semibold text-[var(--color-foreground)]">row</th>
-                          <th scope="col" className="whitespace-nowrap px-3 py-1.5 text-left font-semibold text-[var(--color-foreground)]">prediction</th>
+                          <th scope="col" className="whitespace-nowrap px-3 py-1.5 text-left font-semibold text-[var(--color-foreground)]">{evaluateStrings.headerRow}</th>
+                          <th scope="col" className="whitespace-nowrap px-3 py-1.5 text-left font-semibold text-[var(--color-foreground)]">{evaluateStrings.headerPrediction}</th>
                           {predictResult.probabilities !== null
                             ? predictResult.probabilities.classes.map((cls, i) => (
                                 <th key={`${String(cls)}-${i}`} scope="col" className="whitespace-nowrap px-3 py-1.5 text-left font-semibold text-[var(--color-foreground)]">
@@ -3297,11 +3300,7 @@ export function DLPage({
               </div>
             ) : (
               <p className="mt-3 text-sm text-[var(--color-muted-foreground)]">
-                Train above first — predictions run through `POST
-                /api/v1/ml/predict` (the single session prediction path
-                every trainer shares), dataset mode, sync; a model
-                without `predict_proba` answers the backend&apos;s own
-                422 — surfaced verbatim, no invented probabilities.
+                {evaluateStrings.emptyState}
               </p>
             )}
             {predictResult !== null ? (
@@ -3322,7 +3321,7 @@ export function DLPage({
           <CardContent>
             <div className="flex flex-wrap items-end gap-3">
               <label className="text-xs text-[var(--color-muted-foreground)]">
-                format
+                {visualizeStrings.formatLabel}
                 <select
                   value={figureFormat}
                   onChange={(event) =>
@@ -3341,32 +3340,26 @@ export function DLPage({
                 disabled={metricsPoints.length < 2 || figureBusy}
                 onClick={() => void handleFigure()}
               >
-                {figureBusy ? "Registering…" : "Register the loss-curve figure"}
+                {figureBusy ? visualizeStrings.registeringLabel : visualizeStrings.registerButton}
               </Button>
               {figureArtifact !== null ? (
                 <Button size="sm" variant="outline" onClick={() => void handleFigureDownload()}>
                   <ArrowDownToLine aria-hidden className="h-4 w-4" />
-                  Download {figureArtifact.filename}
+                  {fmtN(visualizeStrings.downloadTemplate, [figureArtifact.filename])}
                 </Button>
               ) : null}
             </div>
             <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-              The artifact preserves the fit&apos;s own diagnosis — the
-              train versus validation loss curves — as a publication
-              figure. It registers the Monitor stage&apos;s actual series
-              as a REAL figure artifact — `POST
-              /api/v1/artifacts/figure` with the per-epoch points,
-              built through the §17 four-format export stack
-              (lossless TIFF codecs included), then downloaded through
-              the token-header lane with the served digest verified.
+              {visualizeStrings.figureNote}
             </p>
             {figureError !== null ? <div className="mt-3"><ErrorBanner message={figureError} /></div> : null}
             {figureArtifact !== null ? (
               <p className="mt-3 text-xs text-[var(--color-muted-foreground)]">
-                artifact {figureArtifact.artifact_id} ·{" "}
-                {figureArtifact.size_bytes} bytes · sha256{" "}
-                {figureArtifact.sha256.slice(0, 16)}… — the download rides
-                the token-header lane and verifies the served digest.
+                {fmtN(visualizeStrings.artifactLineTemplate, [
+                  figureArtifact.artifact_id,
+                  String(figureArtifact.size_bytes),
+                  figureArtifact.sha256.slice(0, 16),
+                ])}
               </p>
             ) : null}
             {figureDigestStatus !== null ? (
@@ -3384,7 +3377,7 @@ export function DLPage({
             <div className="grid gap-4 md:grid-cols-2">
               <div>
                 <p className="text-xs font-semibold text-[var(--color-foreground)]">
-                  Checkpoint (model persistence)
+                  {saveStrings.checkpointHeader}
                 </p>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   <Button
@@ -3392,31 +3385,27 @@ export function DLPage({
                     disabled={trainedModel === null || checkpointBusy}
                     onClick={() => void handleSaveCheckpoint()}
                   >
-                    {checkpointBusy ? "Saving…" : "Save the checkpoint"}
+                    {checkpointBusy ? saveStrings.savingLabel : saveStrings.saveButton}
                   </Button>
                   {checkpointArtifact !== null ? (
                     <Button size="sm" variant="outline" onClick={() => void handleCheckpointDownload()}>
                       <ArrowDownToLine aria-hidden className="h-4 w-4" />
-                      Download {checkpointArtifact.filename}
+                      {fmtN(saveStrings.downloadTemplate, [checkpointArtifact.filename])}
                     </Button>
                   ) : null}
                 </div>
                 <p className="mt-2 text-xs leading-relaxed text-[var(--color-muted-foreground)]">
-                  `POST /api/v1/artifacts/model` — the fitted estimator
-                  saved by the backend&apos;s own persistence engine as the
-                  standard joblib bundle with the full provenance
-                  metadata sidecar (the network, the hyperparameters,
-                  the feature order, the versions, the best validation
-                  loss the Monitor actually saw): a model loaded two
-                  years later still knows what it is.
+                  {saveStrings.checkpointNote}
                 </p>
                 {checkpointError !== null ? <div className="mt-2"><ErrorBanner message={checkpointError} /></div> : null}
                 {checkpointArtifact !== null ? (
                   <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                    artifact {checkpointArtifact.artifact_id} ·{" "}
-                    {checkpointArtifact.size_bytes} bytes · kind{" "}
-                    {checkpointArtifact.kind} · sha256{" "}
-                    {checkpointArtifact.sha256.slice(0, 16)}…
+                    {fmtN(saveStrings.checkpointArtifactTemplate, [
+                      checkpointArtifact.artifact_id,
+                      String(checkpointArtifact.size_bytes),
+                      checkpointArtifact.kind,
+                      checkpointArtifact.sha256.slice(0, 16),
+                    ])}
                   </p>
                 ) : null}
                 {checkpointDigestStatus !== null ? (
@@ -3425,11 +3414,11 @@ export function DLPage({
               </div>
               <div>
                 <p className="text-xs font-semibold text-[var(--color-foreground)]">
-                  Export (the predictions table)
+                  {saveStrings.exportHeader}
                 </p>
                 <div className="mt-2 flex flex-wrap items-end gap-2">
                   <label className="text-xs text-[var(--color-muted-foreground)]">
-                    source
+                    {saveStrings.sourceLabel}
                     <select
                       aria-label="export source"
                       value={exportSource}
@@ -3438,12 +3427,12 @@ export function DLPage({
                       }
                       className="mt-1 w-44 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
                     >
-                      <option value="predictions">predictions table</option>
-                      <option value="evaluation">evaluation sample</option>
+                      <option value="predictions">{saveStrings.sourceOptionPredictions}</option>
+                      <option value="evaluation">{saveStrings.sourceOptionEvaluation}</option>
                     </select>
                   </label>
                   <label className="text-xs text-[var(--color-muted-foreground)]">
-                    format
+                    {saveStrings.exportFormatLabel}
                     <select
                       value={exportFormat}
                       onChange={(event) =>
@@ -3461,30 +3450,26 @@ export function DLPage({
                     disabled={predictResult === null || exportBusy}
                     onClick={() => void handleExport()}
                   >
-                    {exportBusy ? "Exporting…" : "Export the predictions"}
+                    {exportBusy ? saveStrings.exportingLabel : saveStrings.exportButton}
                   </Button>
                   {exportArtifact !== null ? (
                     <Button size="sm" variant="outline" onClick={() => void handleDownload()}>
                       <ArrowDownToLine aria-hidden className="h-4 w-4" />
-                      Download {exportArtifact.filename}
+                      {fmtN(saveStrings.downloadTemplate, [exportArtifact.filename])}
                     </Button>
                   ) : null}
                 </div>
                 <p className="mt-2 text-xs leading-relaxed text-[var(--color-muted-foreground)]">
-                  Exports the LAST predictions block from Evaluate — the
-                  prediction column plus one probability column per
-                  class — as a real registered table artifact (POST
-                  /api/v1/visualization/table with the backend&apos;s own{" "}
-                  {TABLE_EXPORT_MAX_ROWS}-row cap mirrored client-side),
-                  then downloads it through the token-header lane with
-                  the served digest verified.
+                  {fmtN(saveStrings.exportNote, [String(TABLE_EXPORT_MAX_ROWS)])}
                 </p>
                 {exportError !== null ? <div className="mt-2"><ErrorBanner message={exportError} /></div> : null}
                 {exportArtifact !== null ? (
                   <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                    artifact {exportArtifact.artifact_id} ·{" "}
-                    {exportArtifact.size_bytes} bytes · sha256{" "}
-                    {exportArtifact.sha256.slice(0, 16)}…
+                    {fmtN(saveStrings.exportArtifactTemplate, [
+                      exportArtifact.artifact_id,
+                      String(exportArtifact.size_bytes),
+                      exportArtifact.sha256.slice(0, 16),
+                    ])}
                   </p>
                 ) : null}
                 {digestStatus !== null ? (
@@ -3493,11 +3478,11 @@ export function DLPage({
               </div>
               <div className="md:col-span-2">
                 <p className="text-xs font-semibold text-[var(--color-foreground)]">
-                  Efficiency lab (DL-3 — quantization / pruning reports)
+                  {saveStrings.efficiencyHeader}
                 </p>
                 <div className="mt-2 flex flex-wrap items-end gap-2">
                   <label className="text-xs text-[var(--color-muted-foreground)]">
-                    mode
+                    {saveStrings.modeLabel}
                     <select
                       aria-label="the efficiency mode"
                       value={efficiencyMode}
@@ -3519,7 +3504,7 @@ export function DLPage({
                   {efficiencyMode === "prune" ? (
                     <>
                       <label className="text-xs text-[var(--color-muted-foreground)]">
-                        level (sparsity)
+                        {saveStrings.levelLabel}
                         <input
                           type="number"
                           min={0}
@@ -3533,7 +3518,7 @@ export function DLPage({
                         />
                       </label>
                       <label className="text-xs text-[var(--color-muted-foreground)]">
-                        scope
+                        {saveStrings.scopeLabel}
                         <select
                           aria-label="the pruning scope"
                           value={efficiencyScope}
@@ -3555,7 +3540,7 @@ export function DLPage({
                     disabled={trainedModel === null || efficiencyBusy}
                     onClick={() => void handleEfficiency()}
                   >
-                    {efficiencyBusy ? "Measuring…" : "Run the efficiency pass"}
+                    {efficiencyBusy ? saveStrings.measuringLabel : saveStrings.efficiencyButton}
                   </Button>
                   {efficiencyResult?.artifact != null ? (
                     <Button
@@ -3564,24 +3549,16 @@ export function DLPage({
                       onClick={() => void handleEfficiencyDownload()}
                     >
                       <ArrowDownToLine aria-hidden className="h-4 w-4" />
-                      Download {efficiencyResult.artifact.filename}
+                      {fmtN(saveStrings.downloadTemplate, [efficiencyResult.artifact.filename])}
                     </Button>
                   ) : null}
                 </div>
                 <p className="mt-2 text-xs leading-relaxed text-[var(--color-muted-foreground)]">
-                  `POST /api/v1/dl/efficiency` — the trained network&apos;s
-                  own weight matrices through the REAL engines: int8 absmax
-                  or the NF4 block pack (the engine&apos;s own report:
-                  bits/weight, RMSE, relative error, the honest memory line)
-                  or magnitude pruning (local/global masks, the metric delta
-                  scored on the model&apos;s own training rows through a
-                  pruned COPY — the persisted estimator is never mutated).
-                  The report registers as a downloadable table artifact.
+                  {saveStrings.efficiencyNote}
                 </p>
                 {trainedModel === null ? (
                   <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                    Train a network in stage 6 first — the efficiency lab
-                    reads the trained model&apos;s own weight matrices.
+                    {saveStrings.efficiencyEmptyState}
                   </p>
                 ) : null}
                 {efficiencyError !== null ? (
@@ -3627,20 +3604,20 @@ export function DLPage({
                       <table className="w-full text-xs">
                         <thead className="sticky top-0 bg-[var(--color-muted)]">
                           <tr className="text-left text-[var(--color-muted-foreground)]">
-                            <th scope="col" className="px-3 py-2">layer</th>
-                            <th scope="col" className="px-3 py-2">shape</th>
-                            <th scope="col" className="px-3 py-2">weights</th>
+                            <th scope="col" className="px-3 py-2">{saveStrings.headerLayer}</th>
+                            <th scope="col" className="px-3 py-2">{saveStrings.headerShape}</th>
+                            <th scope="col" className="px-3 py-2">{saveStrings.headerWeights}</th>
                             {efficiencyResult.efficiencyMode === "prune" ? (
                               <>
-                                <th scope="col" className="px-3 py-2">zeroed</th>
-                                <th scope="col" className="px-3 py-2">kept</th>
-                                <th scope="col" className="px-3 py-2">sparsity</th>
+                                <th scope="col" className="px-3 py-2">{saveStrings.headerZeroed}</th>
+                                <th scope="col" className="px-3 py-2">{saveStrings.headerKept}</th>
+                                <th scope="col" className="px-3 py-2">{saveStrings.headerSparsity}</th>
                               </>
                             ) : (
                               <>
-                                <th scope="col" className="px-3 py-2">bits/w</th>
-                                <th scope="col" className="px-3 py-2">rmse</th>
-                                <th scope="col" className="px-3 py-2">rel err</th>
+                                <th scope="col" className="px-3 py-2">{saveStrings.headerBitsPerWeight}</th>
+                                <th scope="col" className="px-3 py-2">{saveStrings.headerRmse}</th>
+                                <th scope="col" className="px-3 py-2">{saveStrings.headerRelErr}</th>
                               </>
                             )}
                           </tr>
@@ -3706,23 +3683,20 @@ export function DLPage({
         <section className="mt-12">
           <div className="flex flex-wrap items-baseline gap-2 border-t border-[var(--color-border)] pt-6">
             <span className="text-xs text-[var(--color-muted-foreground)]">
-              part13 Phase 5 · the REAL GraphClassifier (conv stack → pool →
-              linear head) over inline graphs or the synthetic motif fixture
+              {gnnStrings.lineageNote}
             </span>
           </div>
           <Card className="mt-3">
             <CardHeader>
-              <CardTitle className="text-base">Train a graph model</CardTitle>
+              <CardTitle className="text-base">{gnnStrings.trainHeader}</CardTitle>
               <CardDescription>
-                the source (synthetic motifs or inline graphs) + the
-                architecture (conv · pool, the live vocabulary below) + the
-                trainer’s own controls — job mode, stage-level telemetry
+                {gnnStrings.trainDescription}
               </CardDescription>
             </CardHeader>
             <CardContent>
               <div className="flex flex-wrap items-end gap-3">
                 <label className="text-xs text-[var(--color-muted-foreground)]">
-                  source
+                  {gnnStrings.sourceLabel}
                   <select
                     value={gnnSource}
                     onChange={(event) =>
@@ -3731,13 +3705,13 @@ export function DLPage({
                     className="mt-1 w-32 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
                     aria-label="gnn source"
                   >
-                    <option value="synthetic">synthetic motifs</option>
-                    <option value="inline">inline graphs</option>
+                    <option value="synthetic">{gnnStrings.sourceOptionSynthetic}</option>
+                    <option value="inline">{gnnStrings.sourceOptionInline}</option>
                   </select>
                 </label>
                 {gnnSource === "synthetic" ? (
                   <label className="text-xs text-[var(--color-muted-foreground)]">
-                    motif count (10–500)
+                    {gnnStrings.motifCountLabel}
                     <input
                       type="number"
                       min={10}
@@ -3835,7 +3809,7 @@ export function DLPage({
                   />
                 </label>
                 <label className="text-xs text-[var(--color-muted-foreground)]">
-                  weight decay
+                  {gnnStrings.weightDecayLabel}
                   <input
                     type="number"
                     min={0}
@@ -3873,7 +3847,7 @@ export function DLPage({
               {gnnSource === "inline" ? (
                 <div className="mt-3">
                   <label className="text-xs text-[var(--color-muted-foreground)]">
-                    inline graphs + labels (JSON)
+                    {gnnStrings.inlineBlockLabel}
                     <textarea
                       value={gnnGraphsText}
                       onChange={(event) => setGnnGraphsText(event.target.value)}
@@ -3886,10 +3860,7 @@ export function DLPage({
                     <p className="mt-1 text-xs text-[var(--color-destructive)]">{gnnGraphsError}</p>
                   ) : null}
                   <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
-                    Every row validates BEFORE any request fires — node
-                    features as number arrays, one width per graph, 2×E
-                    endpoints within the graph’s node count, one integer label
-                    per graph; a malformed block never leaves the page.
+                    {gnnStrings.inlineValidationNote}
                   </p>
                 </div>
               ) : null}
@@ -3899,12 +3870,15 @@ export function DLPage({
                   disabled={gnnTrainBusy || (gnnSource === "inline" && gnnGraphsText.trim() === "")}
                   onClick={() => void handleGnnTrain()}
                 >
-                  {gnnTrainBusy ? "Submitting…" : "Train the graph model"}
+                  {gnnTrainBusy ? gnnStrings.submittingLabel : gnnStrings.trainButton}
                 </Button>
                 <span className="text-xs text-[var(--color-muted-foreground)]">
                   {gnnSource === "synthetic"
-                    ? `synthetic motif fixture · ${gnnSyntheticN} graphs · seed ${gnnSeed}`
-                    : "inline graphs · job mode"}
+                    ? fmtN(gnnStrings.syntheticFixtureTemplate, [
+                        String(gnnSyntheticN),
+                        String(gnnSeed),
+                      ])
+                    : gnnStrings.inlineFixtureNote}
                 </span>
               </div>
               {gnnTrainError !== null ? (
@@ -3921,26 +3895,16 @@ export function DLPage({
               ) : null}
               {gnnTrainResult !== null ? <GnnModelCard result={gnnTrainResult} /> : null}
               <p className="mt-3 text-xs leading-relaxed text-[var(--color-muted-foreground)]">
-                The lane rides `POST /api/v1/dl/gnn-train` in job mode — the
-                REAL `GraphClassifier` fit with HONEST stage-level telemetry
-                (assembling → training): the torch GNN trainer exposes its
-                `loss_history_` only AFTER the fit, so this card never
-                fabricates a per-epoch stream (unlike the tabular lane’s
-                real `on_epoch` callback, there is none to subscribe to).
-                The conv/pool vocabularies above arrive live from the same
-                catalog call (`gnn.convs` / `gnn.pools` — the backend’s own
-                CONV_NAMES / POOL_NAMES, never re-declared here).
+                {gnnStrings.trainNote}
               </p>
             </CardContent>
           </Card>
 
           <Card className="mt-4">
             <CardHeader>
-              <CardTitle className="text-base">Predict on graphs</CardTitle>
+              <CardTitle className="text-base">{gnnStrings.predictHeader}</CardTitle>
               <CardDescription>
-                the graph models’ OWN prediction path — `/api/v1/dl/gnn-predict`,
-                never the tabular `/api/v1/ml/predict` (which refuses graph
-                models up front)
+                {gnnStrings.predictDescription}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -3952,18 +3916,18 @@ export function DLPage({
                     onChange={(event) => setGnnPredictProba(event.target.checked)}
                     className="h-4 w-4"
                   />
-                  class probabilities
+                  {gnnStrings.predictProbaLabel}
                 </label>
                 <Button
                   size="sm"
                   disabled={gnnTrainResult === null || gnnPredictBusy || gnnPredictText.trim() === ""}
                   onClick={() => void handleGnnPredict()}
                 >
-                  {gnnPredictBusy ? "Predicting…" : "Predict on the graphs"}
+                  {gnnPredictBusy ? gnnStrings.predictingLabel : gnnStrings.predictButton}
                 </Button>
               </div>
               <label className="mt-3 block text-xs text-[var(--color-muted-foreground)]">
-                graphs to predict (JSON — same shape as the train block, no labels)
+                {gnnStrings.predictBlockLabel}
                 <textarea
                   value={gnnPredictText}
                   onChange={(event) => setGnnPredictText(event.target.value)}
@@ -3978,16 +3942,19 @@ export function DLPage({
               {gnnPredictResult !== null ? (
                 <div className="mt-3">
                   <p className="text-xs text-[var(--color-muted-foreground)]">
-                    model {gnnPredictResult.model_id} · {gnnPredictResult.n_graphs} graphs ·
-                    classes {gnnPredictResult.classes.map((c) => formatValue(c)).join(" / ")}
+                    {fmtN(gnnStrings.predictResultTemplate, [
+                      gnnPredictResult.model_id,
+                      String(gnnPredictResult.n_graphs),
+                      gnnPredictResult.classes.map((c) => formatValue(c)).join(" / "),
+                    ])}
                   </p>
                   <div className="mt-2 overflow-hidden rounded-lg border border-[var(--color-border)]">
                     <div className="max-h-64 overflow-auto">
                       <table className="w-full border-collapse text-[11px]">
                         <thead className="sticky top-0 bg-[var(--color-muted)]">
                           <tr>
-                            <th scope="col" className="whitespace-nowrap px-3 py-1.5 text-left font-semibold text-[var(--color-foreground)]">graph</th>
-                            <th scope="col" className="whitespace-nowrap px-3 py-1.5 text-left font-semibold text-[var(--color-foreground)]">prediction</th>
+                            <th scope="col" className="whitespace-nowrap px-3 py-1.5 text-left font-semibold text-[var(--color-foreground)]">{gnnStrings.headerGraph}</th>
+                            <th scope="col" className="whitespace-nowrap px-3 py-1.5 text-left font-semibold text-[var(--color-foreground)]">{gnnStrings.headerPrediction}</th>
                             {gnnPredictResult.probabilities !== null
                               ? gnnPredictResult.classes.map((cls, i) => (
                                   <th key={`${String(cls)}-${i}`} scope="col" className="whitespace-nowrap px-3 py-1.5 text-left font-semibold text-[var(--color-foreground)]">
@@ -4018,9 +3985,7 @@ export function DLPage({
                 </div>
               ) : (
                 <p className="mt-3 text-sm text-[var(--color-muted-foreground)]">
-                  Train above first — a mismatched node-feature width surfaces
-                  the backend’s own 422 verbatim (“the GNN was trained on W-wide
-                  node features; graph i has V”), never a silent failure.
+                  {gnnStrings.predictEmptyState}
                 </p>
               )}
             </CardContent>
@@ -4031,18 +3996,15 @@ export function DLPage({
               backend's own circular layout */}
           <Card className="mt-4">
             <CardHeader>
-              <CardTitle className="text-base">Edge attribution (GNN explainability)</CardTitle>
+              <CardTitle className="text-base">{gnnStrings.explainHeader}</CardTitle>
               <CardDescription>
-                DL-2 — `/api/v1/dl/gnn-explain`, the REAL gnnxai engine: the
-                per-edge importance + the fidelity verdicts over the trained
-                graph model (the role SHAP plays for the tabular models)
+                {gnnStrings.explainDescription}
               </CardDescription>
             </CardHeader>
             <CardContent>
               {gnnTrainResult === null ? (
                 <p className="text-sm text-[var(--color-muted-foreground)]">
-                  Train a graph model above first — the explainability lane
-                  runs over the session-trained GNN.
+                  {gnnStrings.explainEmptyState}
                 </p>
               ) : (
                 <>
@@ -4098,12 +4060,12 @@ export function DLPage({
                         max={2000}
                         value={gnnExplainItersText}
                         onChange={(event) => setGnnExplainItersText(event.target.value)}
-                        placeholder="engine default"
+                        placeholder={gnnStrings.itersPlaceholder}
                         className="mt-1 w-28 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
                       />
                     </label>
                     <label className="text-xs text-[var(--color-muted-foreground)]">
-                      target class
+                      {gnnStrings.targetClassLabel}
                       <input
                         type="number"
                         min={0}
@@ -4125,7 +4087,7 @@ export function DLPage({
                     </label>
                   </div>
                   <label className="mt-3 block text-xs text-[var(--color-muted-foreground)]">
-                    graphs to explain (JSON — the same shape as the predict block)
+                    {gnnStrings.explainBlockLabel}
                     <textarea
                       aria-label="the graphs to explain"
                       value={gnnExplainText}
@@ -4141,11 +4103,13 @@ export function DLPage({
                       disabled={gnnExplainBusy || gnnExplainText.trim() === ""}
                       onClick={() => void handleGnnExplain()}
                     >
-                      {gnnExplainBusy ? "Explaining…" : "Explain the edges"}
+                      {gnnExplainBusy ? gnnStrings.explainingLabel : gnnStrings.explainButton}
                     </Button>
                     <span className="text-xs text-[var(--color-muted-foreground)]">
-                      model {gnnTrainResult.model.model_id} · sync · method{" "}
-                      {gnnExplainMethod} · masked forward passes
+                      {fmtN(gnnStrings.explainSelectionTemplate, [
+                        gnnTrainResult.model.model_id,
+                        gnnExplainMethod,
+                      ])}
                     </span>
                   </div>
                   {gnnExplainError !== null ? (
@@ -4154,9 +4118,11 @@ export function DLPage({
                   {gnnExplainResult !== null ? (
                     <div className="mt-3">
                       <p className="text-xs text-[var(--color-muted-foreground)]">
-                        {gnnExplainResult.graphs.length} graph(s) explained ·
-                        top_k {gnnExplainResult.top_k} · seed{" "}
-                        {gnnExplainResult.seed}
+                        {fmtN(gnnStrings.explainResultTemplate, [
+                          String(gnnExplainResult.graphs.length),
+                          String(gnnExplainResult.top_k),
+                          String(gnnExplainResult.seed),
+                        ])}
                       </p>
                       {gnnExplainResult.graphs.map((row) => (
                         <GnnExplainRow key={row.index} row={row} />
@@ -4164,14 +4130,7 @@ export function DLPage({
                     </div>
                   ) : null}
                   <p className="mt-3 text-xs leading-relaxed text-[var(--color-muted-foreground)]">
-                    The lane rides `POST /api/v1/dl/gnn-explain` — the
-                    gnnxai engine’s per-edge scores aligned with each graph’s
-                    own edge_index columns, the fidelity_plus/minus drops, and
-                    the deterministic circular layout (the sized-edge
-                    scatter’s canvas). The `pgexplainer` lane trains its
-                    parametric scorer over the request’s own labeled graphs
-                    (one label per graph); the `attention` lane needs a GAT
-                    model (the engine’s own honest refusal otherwise).
+                    {gnnStrings.explainNote}
                   </p>
                 </>
               )}
@@ -4191,25 +4150,21 @@ export function DLPage({
         <section className="mt-12">
           <div className="flex flex-wrap items-baseline gap-2 border-t border-[var(--color-border)] pt-6">
             <span className="text-xs text-[var(--color-muted-foreground)]">
-              DL-4 · the REAL numpy chemprop-style directed message passing —
-              SMILES in, property out
+              {mpnnStrings.lineageNote}
             </span>
           </div>
 
           <Card className="mt-4">
             <CardHeader>
-              <CardTitle className="text-base">Train over a SMILES column</CardTitle>
+              <CardTitle className="text-base">{mpnnStrings.trainHeader}</CardTitle>
               <CardDescription>
-                `/api/v1/dl/mpnn-train` — the registered dataset&apos;s own
-                SMILES column re-read server-side, the honest rejected-rows
-                accounting, the seeded held-out carve, the shipped model as the
-                full-corpus refit
+                {mpnnStrings.trainDescription}
               </CardDescription>
             </CardHeader>
             <CardContent>
               <div className="flex flex-wrap items-end gap-3">
                 <label className="text-xs text-[var(--color-muted-foreground)]">
-                  dataset
+                  {mpnnStrings.datasetLabel}
                   <select
                     aria-label="the molecular lane's dataset"
                     value={mpnnDatasetId ?? ""}
@@ -4225,7 +4180,7 @@ export function DLPage({
                     }}
                     className="mt-1 block w-48 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
                   >
-                    <option value="">— pick a dataset —</option>
+                    <option value="">{mpnnStrings.datasetOptionPlaceholder}</option>
                     {datasets.map((row) => (
                       <option key={row.dataset_id} value={row.dataset_id}>
                         {row.name} · {row.shape[0]} rows
@@ -4234,14 +4189,14 @@ export function DLPage({
                   </select>
                 </label>
                 <label className="text-xs text-[var(--color-muted-foreground)]">
-                  SMILES column
+                  {mpnnStrings.smilesColumnLabel}
                   <select
                     aria-label="the SMILES column"
                     value={mpnnSmilesColumn}
                     onChange={(event) => setMpnnSmilesColumn(event.target.value)}
                     className="mt-1 block w-36 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
                   >
-                    <option value="">— pick —</option>
+                    <option value="">{mpnnStrings.smilesOptionPlaceholder}</option>
                     {(mpnnView?.columns ?? [])
                       .filter((column) => column !== mpnnView?.target)
                       .map((column) => (
@@ -4316,14 +4271,12 @@ export function DLPage({
                   }
                   onClick={() => void handleMpnnTrain()}
                 >
-                  {mpnnTrainBusy ? "Submitting…" : "Train the molecular model"}
+                  {mpnnTrainBusy ? mpnnStrings.submittingLabel : mpnnStrings.trainButton}
                 </Button>
               </div>
               {mpnnView !== null && mpnnView.task !== "regression" ? (
                 <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                  this dataset&apos;s task is {mpnnView.task} — the D-MPNN is a
-                  regressor; the lane needs a regression target (the route&apos;s
-                  own refusal)
+                  {fmtN(mpnnStrings.taskGateTemplate, [String(mpnnView.task)])}
                 </p>
               ) : null}
               {mpnnViewError !== null ? (
@@ -4347,30 +4300,21 @@ export function DLPage({
               ) : null}
               {mpnnTrainResult !== null ? <MpnnModelCard result={mpnnTrainResult} /> : null}
               <p className="mt-3 text-xs leading-relaxed text-[var(--color-muted-foreground)]">
-                The lane rides `POST /api/v1/dl/mpnn-train` in job mode — the
-                REAL `DMPNN` fit (chemprop&apos;s directed message passing over
-                the house graphs) with stage-level progress only (assembling
-                → the carve → the refit) — the per-iteration history lands
-                AFTER the run, never a fabricated epoch stream: the held-out
-                carve&apos;s RMSE and correlation ride the result, the shipped
-                model is the FULL-corpus refit, and every unparseable row
-                rides its own rejection accounting (never dropped silently).
+                {mpnnStrings.trainNote}
               </p>
             </CardContent>
           </Card>
 
           <Card className="mt-4">
             <CardHeader>
-              <CardTitle className="text-base">Predict on molecules</CardTitle>
+              <CardTitle className="text-base">{mpnnStrings.predictHeader}</CardTitle>
               <CardDescription>
-                the molecular models&apos; OWN prediction path —
-                `/api/v1/dl/mpnn-predict` over raw SMILES (never the tabular
-                `/api/v1/ml/predict`)
+                {mpnnStrings.predictDescription}
               </CardDescription>
             </CardHeader>
             <CardContent>
               <label className="block text-xs text-[var(--color-muted-foreground)]">
-                SMILES (one per line)
+                {mpnnStrings.smilesInputLabel}
                 <textarea
                   aria-label="the SMILES to predict"
                   rows={4}
@@ -4386,11 +4330,11 @@ export function DLPage({
                   disabled={mpnnTrainResult === null || mpnnPredictBusy}
                   onClick={() => void handleMpnnPredict()}
                 >
-                  {mpnnPredictBusy ? "Predicting…" : "Predict the properties"}
+                  {mpnnPredictBusy ? mpnnStrings.predictingLabel : mpnnStrings.predictButton}
                 </Button>
                 {mpnnTrainResult === null ? (
                   <span className="text-xs text-[var(--color-muted-foreground)]">
-                    train a molecular model above first
+                    {mpnnStrings.predictEmptyNote}
                   </span>
                 ) : null}
               </div>
@@ -4402,16 +4346,18 @@ export function DLPage({
               {mpnnPredictResult !== null ? (
                 <div className="mt-3">
                   <p className="text-xs font-medium text-[var(--color-foreground)]">
-                    {mpnnPredictResult.n_valid} prediction(s) ·{" "}
-                    {mpnnPredictResult.n_rejected} rejected
+                    {fmtN(mpnnStrings.predictResultTemplate, [
+                      String(mpnnPredictResult.n_valid),
+                      String(mpnnPredictResult.n_rejected),
+                    ])}
                   </p>
                   <div className="mt-2 max-h-64 overflow-y-auto rounded-md border border-[var(--color-border)]">
                     <table className="w-full text-xs">
                       <thead className="sticky top-0 bg-[var(--color-muted)]">
                         <tr className="text-left text-[var(--color-muted-foreground)]">
-                          <th scope="col" className="px-3 py-2">row</th>
-                          <th scope="col" className="px-3 py-2">SMILES</th>
-                          <th scope="col" className="px-3 py-2">prediction</th>
+                          <th scope="col" className="px-3 py-2">{mpnnStrings.headerRow}</th>
+                          <th scope="col" className="px-3 py-2">{mpnnStrings.headerSmiles}</th>
+                          <th scope="col" className="px-3 py-2">{mpnnStrings.headerPrediction}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -4434,7 +4380,9 @@ export function DLPage({
                             <td className="px-3 py-1.5 font-mono">
                               {row.smiles ?? "—"}
                             </td>
-                            <td className="px-3 py-1.5">rejected: {row.error}</td>
+                            <td className="px-3 py-1.5">
+                              {fmtN(mpnnStrings.rejectedCellTemplate, [row.error])}
+                            </td>
                           </tr>
                         ))}
                       </tbody>
@@ -4458,24 +4406,20 @@ export function DLPage({
         <section className="mt-12">
           <div className="flex flex-wrap items-baseline gap-2 border-t border-[var(--color-border)] pt-6">
             <span className="text-xs text-[var(--color-muted-foreground)]">
-              part18 §5.2 · the REAL 1-D temporal conv (kernel → batch-norm →
-              ReLU, avg+max pool) over 3-D sequences or the motif fixture
+              {seqStrings.lineageNote}
             </span>
           </div>
           <Card className="mt-3">
             <CardHeader>
-              <CardTitle className="text-base">Train a sequence model</CardTitle>
+              <CardTitle className="text-base">{seqStrings.trainHeader}</CardTitle>
               <CardDescription>
-                the source (the motif fixture or inline sequences) + the
-                architecture (channels · kernel · layers) + the trainer’s
-                own controls — job mode, the estimator’s real per-epoch
-                telemetry
+                {seqStrings.trainDescription}
               </CardDescription>
             </CardHeader>
             <CardContent>
               <div className="flex flex-wrap items-end gap-3">
                 <label className="text-xs text-[var(--color-muted-foreground)]">
-                  source
+                  {seqStrings.sourceLabel}
                   <select
                     value={cnnSource}
                     onChange={(event) =>
@@ -4484,13 +4428,13 @@ export function DLPage({
                     className="mt-1 w-32 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
                     aria-label="cnn source"
                   >
-                    <option value="synthetic">synthetic motifs</option>
-                    <option value="inline">inline sequences</option>
+                    <option value="synthetic">{seqStrings.sourceOptionSynthetic}</option>
+                    <option value="inline">{seqStrings.sourceOptionInline}</option>
                   </select>
                 </label>
                 {cnnSource === "synthetic" ? (
                   <label className="text-xs text-[var(--color-muted-foreground)]">
-                    motif count (10–500)
+                    {seqStrings.motifCountLabel}
                     <input
                       type="number"
                       min={10}
@@ -4587,7 +4531,7 @@ export function DLPage({
               {cnnSource === "inline" ? (
                 <div className="mt-3">
                   <label className="text-xs text-[var(--color-muted-foreground)]">
-                    inline sequences + labels (JSON)
+                    {seqStrings.inlineBlockLabel}
                     <textarea
                       value={cnnInlineText}
                       onChange={(event) => setCnnInlineText(event.target.value)}
@@ -4600,12 +4544,7 @@ export function DLPage({
                     <p className="mt-1 text-xs text-[var(--color-destructive)]">{cnnInlineError}</p>
                   ) : null}
                   <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
-                    Every row validates BEFORE any request fires — rectangular
-                    step lists (one width per sequence), one numeric label
-                    per sequence; a malformed block never leaves the page.
-                    A plain tabular matrix is refused by the backend&apos;s
-                    own 422 with the pointer to the DeepMLP / Tabular
-                    Transformer families — never a fake image reshape.
+                    {seqStrings.inlineValidationNote}
                   </p>
                 </div>
               ) : null}
@@ -4615,12 +4554,15 @@ export function DLPage({
                   disabled={cnnTrainBusy || (cnnSource === "inline" && cnnInlineText.trim() === "")}
                   onClick={() => void handleCnnTrain()}
                 >
-                  {cnnTrainBusy ? "Submitting…" : "Train the sequence model"}
+                  {cnnTrainBusy ? seqStrings.submittingLabel : seqStrings.trainButton}
                 </Button>
                 <span className="text-xs text-[var(--color-muted-foreground)]">
                   {cnnSource === "synthetic"
-                    ? `synthetic motif fixture · ${cnnSyntheticN} sequences · seed ${cnnSeed}`
-                    : "inline sequences · job mode"}
+                    ? fmtN(seqStrings.syntheticFixtureTemplate, [
+                        String(cnnSyntheticN),
+                        String(cnnSeed),
+                      ])
+                    : seqStrings.inlineFixtureNote}
                 </span>
               </div>
               {cnnTrainError !== null ? (
@@ -4637,24 +4579,16 @@ export function DLPage({
               ) : null}
               {cnnTrainResult !== null ? <CnnModelCard result={cnnTrainResult} /> : null}
               <p className="mt-3 text-xs leading-relaxed text-[var(--color-muted-foreground)]">
-                The lane rides `POST /api/v1/dl/cnn-train` in job mode — the
-                REAL `SequenceCNN` fit with the estimator&apos;s own
-                per-epoch `training.metrics` telemetry (the same
-                `on_epoch` contract as the tabular lane). The convolution
-                is scientifically meaningful ONLY over real sequence
-                representations: a tabular matrix is refused up front
-                (part18 §5.2&apos;s no-fake-images rule, on the wire).
+                {seqStrings.trainNote}
               </p>
             </CardContent>
           </Card>
 
           <Card className="mt-4">
             <CardHeader>
-              <CardTitle className="text-base">Predict on sequences</CardTitle>
+              <CardTitle className="text-base">{seqStrings.predictHeader}</CardTitle>
               <CardDescription>
-                the sequence models&apos; OWN prediction path —
-                `/api/v1/dl/cnn-predict`, never the tabular
-                `/api/v1/ml/predict` (which refuses sequence models up front)
+                {seqStrings.predictDescription}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -4666,18 +4600,18 @@ export function DLPage({
                     onChange={(event) => setCnnPredictProba(event.target.checked)}
                     className="h-4 w-4"
                   />
-                  class probabilities
+                  {seqStrings.predictProbaLabel}
                 </label>
                 <Button
                   size="sm"
                   disabled={cnnTrainResult === null || cnnPredictBusy || cnnPredictText.trim() === ""}
                   onClick={() => void handleCnnPredict()}
                 >
-                  {cnnPredictBusy ? "Predicting…" : "Predict on the sequences"}
+                  {cnnPredictBusy ? seqStrings.predictingLabel : seqStrings.predictButton}
                 </Button>
               </div>
               <label className="mt-3 block text-xs text-[var(--color-muted-foreground)]">
-                sequences to predict (JSON — same shape as the train block, no labels)
+                {seqStrings.predictBlockLabel}
                 <textarea
                   value={cnnPredictText}
                   onChange={(event) => setCnnPredictText(event.target.value)}
@@ -4692,9 +4626,14 @@ export function DLPage({
               {cnnPredictResult !== null ? (
                 <div className="mt-3">
                   <p className="text-xs text-[var(--color-muted-foreground)]">
-                    model {cnnPredictResult.modelId} · {cnnPredictResult.nSequences} sequences
+                    {fmtN(seqStrings.predictResultTemplate, [
+                      cnnPredictResult.modelId,
+                      String(cnnPredictResult.nSequences),
+                    ])}
                     {cnnPredictResult.classes !== null
-                      ? ` · classes ${cnnPredictResult.classes.map((c) => formatValue(c)).join(" / ")}`
+                      ? fmtN(seqStrings.predictClassesTemplate, [
+                          cnnPredictResult.classes.map((c) => formatValue(c)).join(" / "),
+                        ])
                       : ""}
                   </p>
                   <div className="mt-2 overflow-hidden rounded-lg border border-[var(--color-border)]">
@@ -4702,8 +4641,8 @@ export function DLPage({
                       <table className="w-full border-collapse text-[11px]">
                         <thead className="sticky top-0 bg-[var(--color-muted)]">
                           <tr>
-                            <th scope="col" className="whitespace-nowrap px-3 py-1.5 text-left font-semibold text-[var(--color-foreground)]">sequence</th>
-                            <th scope="col" className="whitespace-nowrap px-3 py-1.5 text-left font-semibold text-[var(--color-foreground)]">prediction</th>
+                            <th scope="col" className="whitespace-nowrap px-3 py-1.5 text-left font-semibold text-[var(--color-foreground)]">{seqStrings.headerSequence}</th>
+                            <th scope="col" className="whitespace-nowrap px-3 py-1.5 text-left font-semibold text-[var(--color-foreground)]">{seqStrings.headerPrediction}</th>
                             {cnnPredictResult.probabilities !== null && cnnPredictResult.classes !== null
                               ? cnnPredictResult.classes.map((cls, i) => (
                                   <th key={`${String(cls)}-${i}`} scope="col" className="whitespace-nowrap px-3 py-1.5 text-left font-semibold text-[var(--color-foreground)]">
@@ -4734,8 +4673,7 @@ export function DLPage({
                 </div>
               ) : (
                 <p className="mt-3 text-sm text-[var(--color-muted-foreground)]">
-                  Train above first — a mismatched channel width surfaces the
-                  backend&apos;s own 422 verbatim, never a silent failure.
+                  {seqStrings.predictEmptyState}
                 </p>
               )}
             </CardContent>
@@ -4753,24 +4691,20 @@ export function DLPage({
         <section className="mt-12">
           <div className="flex flex-wrap items-baseline gap-2 border-t border-[var(--color-border)] pt-6">
             <span className="text-xs text-[var(--color-muted-foreground)]">
-              part18 §5.5 · the REAL encoder/decoder pair — latent
-              representation, reconstruction, dimensionality reduction,
-              anomaly ranking by reconstruction error
+              {aeStrings.lineageNote}
             </span>
           </div>
           <Card className="mt-3">
             <CardHeader>
-              <CardTitle className="text-base">Train an autoencoder</CardTitle>
+              <CardTitle className="text-base">{aeStrings.trainHeader}</CardTitle>
               <CardDescription>
-                the SELECTED dataset&apos;s feature matrix · the bottleneck
-                width (2–3 gives the scatter-plotable projection) · job
-                mode with the real per-epoch reconstruction telemetry
+                {aeStrings.trainDescription}
               </CardDescription>
             </CardHeader>
             <CardContent>
               <div className="flex flex-wrap items-end gap-3">
                 <label className="text-xs text-[var(--color-muted-foreground)]">
-                  latent dim
+                  {aeStrings.latentDimLabel}
                   <input
                     type="number"
                     min={1}
@@ -4782,12 +4716,12 @@ export function DLPage({
                   />
                 </label>
                 <label className="text-xs text-[var(--color-muted-foreground)]">
-                  hidden (JSON list)
+                  {aeStrings.hiddenLabel}
                   <input
                     type="text"
                     value={aeHiddenText}
                     onChange={(event) => setAeHiddenText(event.target.value)}
-                    placeholder="[16] — the encoder stack, the decoder mirrors"
+                    placeholder={aeStrings.hiddenPlaceholder}
                     className="mt-1 w-48 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
                   />
                 </label>
@@ -4810,12 +4744,15 @@ export function DLPage({
                   disabled={aeTrainBusy || selectedId === null}
                   onClick={() => void handleAeTrain()}
                 >
-                  {aeTrainBusy ? "Submitting…" : "Train the autoencoder"}
+                  {aeTrainBusy ? aeStrings.submittingLabel : aeStrings.trainButton}
                 </Button>
                 <span className="text-xs text-[var(--color-muted-foreground)]">
                   {selectedId !== null
-                    ? `dataset ${selectedId} · ${selected?.n_features ?? "?"} features`
-                    : "select a dataset above"}
+                    ? fmtN(aeStrings.selectionTemplate, [
+                        selectedId,
+                        String(selected?.n_features ?? "?"),
+                      ])
+                    : aeStrings.selectDatasetNote}
                 </span>
               </div>
               {aeTrainError !== null ? (
@@ -4851,11 +4788,10 @@ export function DLPage({
                     disabled={aeEncodeBusy || selectedId === null}
                     onClick={() => void handleAeEncode()}
                   >
-                    {aeEncodeBusy ? "Encoding…" : "Encode the dataset"}
+                    {aeEncodeBusy ? aeStrings.encodingLabel : aeStrings.encodeButton}
                   </Button>
                   <span className="ml-2 text-xs text-[var(--color-muted-foreground)]">
-                    latent coordinates + per-row reconstruction errors + the
-                    honest outlier ranking
+                    {aeStrings.encodeCompanionNote}
                   </span>
                 </div>
               ) : null}
@@ -4880,18 +4816,12 @@ export function DLPage({
                       .join(", ")}
                   </p>
                   <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
-                    {aeEncodeResult.note} — the reconstruction error is a
-                    heuristic ranking, never ground truth (the dedicated
-                    anomaly lane owns Isolation Forest).
+                    {fmtN(aeStrings.heuristicNoteTemplate, [aeEncodeResult.note])}
                   </p>
                 </div>
               ) : null}
               <p className="mt-3 text-xs leading-relaxed text-[var(--color-muted-foreground)]">
-                The lane rides `POST /api/v1/dl/autoencoder-train` +
-                `POST /api/v1/dl/autoencoder-encode` — unsupervised, the
-                model registers with task `unsupervised` and its own encode
-                URL; the supervised `/api/v1/ml/predict` refuses it up
-                front (one path per model class, never two).
+                {aeStrings.trainNote}
               </p>
             </CardContent>
           </Card>

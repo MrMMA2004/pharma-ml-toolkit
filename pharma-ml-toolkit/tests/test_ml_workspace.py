@@ -442,9 +442,13 @@ def test_workflow_client_mirrors_the_route_bounds() -> None:
     # the page states the honest bound labels + the leakage note
     page = _read(FEATURES / "ml" / "MLPage.tsx")
     assert "Workflow Builder" in page, "the Workflow Builder stage vanished"
-    assert re.search(r"the honest leakage reorder", page) is not None, (
+    assert "builderStrings.leakageSuffix" in page, (
         "the builder lost the template's honest leakage-reorder note"
     )
-    assert re.search(
-        r"SYNTHETIC stand-in", page
-    ) is not None, "the builder lost its synthetic-dataset honesty line"
+    # (r523 lane, the r498 truing class: the note's literal moved to the
+    # ``mlWorkflowBuilder`` branch — the lookup pin, the intent unchanged)
+    assert "builderStrings.syntheticNote" in page, (
+        "the builder lost its synthetic-dataset honesty line"
+    )
+    # (r523 lane, the r498 truing class: the SYNTHETIC-stand-in honesty
+    # prose moved to the ``mlWorkflowBuilder`` branch — the lookup pin)

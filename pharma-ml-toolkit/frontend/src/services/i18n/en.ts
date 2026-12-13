@@ -1278,6 +1278,3247 @@ export const en = {
     catalogEmptyRow: "The registry catalog returned no entries for this task.",
     tableNote: "One source of truth: the backend's own list_models projection (name, task, available, requires, notes). Unavailable entries stay visible, disabled — their optional dependency is not built into this offline bundle, and no request fires for them.",
   },
+  /**
+   * part27 Phase 6 (flight 24 — the DL page-body's Configure Model
+   * lane, the Deep Learning workspace continuing, the thirty-rounds
+   * firing opening) — the stage's own prose rides the live locale
+   * through this branch: the hidden-layers label with its
+   * placeholder, the batchnorm label, and the two architecture policy
+   * notes (the transformer note and the MLP note). The architecture
+   * KEY labels — d_model, heads, blocks, feedforward, dropout,
+   * activation — are the backend's own request vocabulary and stay
+   * machine (page-local, never dictionary chrome). The English
+   * values are byte-identical to the page's pre-flight literals (the
+   * JSX &apos; entity normalized to the rendered apostrophe — the
+   * frozen anchors in the twin); the Persian is a real translation
+   * under the flight-1 rules (the machine tokens — d_model/heads/
+   * n_blocks/dim_feedforward, POST /api/v1/dl/train, relu, tanh,
+   * gelu, sigmoid, dropout — stay Latin inside the Persian prose).
+   */
+  dlConfigureModel: {
+    hiddenLayersLabel: "hidden layers (JSON list)",
+    hiddenLayersPlaceholder: "[64, 32] — empty = the signature default",
+    batchnormLabel: "batch normalisation",
+    transformerNote: "The tabular Transformer (part18 §5.4) rides the same tabular train lane with its OWN architecture keys — d_model/heads/n_blocks/dim_feedforward compose the request; the MLP-only keys never ride it (the backend validates per-network and 422s an unknown key honestly). From scratch, every time: no pretrained molecular transformer is claimed anywhere.",
+    mlpNote: "The overrides validate BEFORE any request fires — an invalid body never leaves the page. The activation tokens are the backend's own accepted vocabulary (`relu`, `tanh`, `gelu`, `sigmoid`); the estimator validates `dropout` in [0, 1) with its own actionable error — surfaced verbatim, never pre-faked.",
+  },
+  /**
+   * part27 Phase 6 (flight 26 — the DL page-body's Configure Training
+   * lane, the Deep Learning workspace continuing) — the three
+   * SuggestedValueInput label/explanation pairs (Epochs, Batch size,
+   * Learning rate), the four knob labels (weight decay, patience, the
+   * validation split, the random seed), the device selector's
+   * explanation with its measuring note, and the closing training
+   * note. The `device` label itself is the request's own token
+   * vocabulary and stays machine. The English values are the
+   * pre-flight literals verbatim; the Persian is a real translation
+   * (the machine tokens — patience, device_used, torch, NumPy — stay
+   * Latin inside the Persian prose).
+   */
+  dlConfigureTraining: {
+    epochsLabel: "Epochs",
+    epochsExplanation: "Full training passes over the dataset; more epochs fit longer but risk overfitting — early stopping halts when the loss stops improving.",
+    batchSizeLabel: "Batch size",
+    batchSizeExplanation: "Samples per optimization step; larger batches smooth the gradient estimates but need more memory.",
+    learningRateLabel: "Learning rate",
+    learningRateExplanation: "The optimizer's step size; too high diverges, too low stalls — the tune space sweeps it on a log scale.",
+    weightDecayLabel: "weight decay",
+    patienceLabel: "patience (early stopping)",
+    valSplitLabel: "validation split",
+    seedLabel: "random seed",
+    deviceExplanation: "The torch device the train request asks for (the hyperparams `device` key); auto resolves to cuda only when torch reports one.",
+    devicePendingNote: "measuring the host's compute capability…",
+    trainingNote: "The minibatch Adam loop's own controls — the early stop watches the held-out validation split (the `patience` stale-epoch counter the Monitor's `stale` column carries); the seed fixes both torch and NumPy RNGs so the same config reproduces (CPU). The device control is capability-aware: the train answer reports the device ACTUALLY used (`device_used` in the Training summary), not merely the requested token.",
+  },
+  /**
+   * part27 Phase 6 (flight 28 — the DL page-body's Train lane, the
+   * Deep Learning workspace continuing) — the tune toggle's label and
+   * its DL-1 badge, the search block's label, the tune policy note,
+   * the trials table's three chrome headers, the objective note, the
+   * Train button with its busy label, the selection line's template,
+   * and the closing job-mode note. Every VALUE stays machine — the
+   * tune summary verdict line (best-of/score/refit/sampler/seed/
+   * best_params) is the study's own machine report rendered verbatim,
+   * never localized; the n_trials/sampler/seed labels and the option
+   * tokens tpe/random stay machine. The English values are the
+   * pre-flight literals verbatim; the Persian is a real translation
+   * (the machine tokens — POST /api/v1/dl/train, tune: true, fit,
+   * accuracy / R² — stay Latin inside the Persian prose).
+   */
+  dlTrain: {
+    tuneToggleLabel: "search the hyperparameters instead of one fixed configuration",
+    tuneBadge: "DL-1 · the in-house TPE/Random engine",
+    searchBlockLabel: "the search block (one JSON object; each key over the route's own constructor vocabulary — choices, or low/high with optional log)",
+    tuneNote: "`POST /api/v1/dl/train` with `tune: true` — each candidate is built and fit on a seeded train side and scored on the held-out val side (accuracy / R²); cancellation lands between trials; the winner refits on the full data and registers like any trained model. The controls above stay the base every candidate rides on top of (keep epochs low for a fast search).",
+    headerParams: "params",
+    headerScore: "score",
+    headerObjective: "objective",
+    objectiveNote: "the objective column rides the study's own smaller-is-better convention (the negated score); the score column is the honest bigger-is-better verdict (accuracy / R² on the held-out carve).",
+    trainButton: "Train the network",
+    submittingLabel: "Submitting…",
+    selectionTemplate: "{0} on {1} · job mode",
+    trainNote: "The train lane rides `POST /api/v1/dl/train` in job mode — the torch network's own `fit(X, y, on_epoch=…)` with the per-epoch telemetry hook; the COMPLETED result (the registered model view) is relayed by the authoritative REST lane above, never the WS event payload alone.",
+  },
+  /**
+   * part27 Phase 6 (flight 30 — the DL page-body's Monitor lane, the
+   * Deep Learning workspace continuing) — the empty-state pointer
+   * (train first), the two legend entries, the live stats line as a
+   * four-slot template (the machine epoch/loss/stale values ride the
+   * slots), the telemetry table's five chrome headers, the
+   * no-telemetry note, and the closing reading note. Every VALUE —
+   * the epoch counters, the losses, the stale counts — stays machine.
+   * The English values are the pre-flight literals verbatim; the
+   * Persian is a real translation (the machine token
+   * training.metrics stays Latin inside the Persian prose).
+   */
+  dlMonitor: {
+    emptyState: "Train above first — the Monitor accumulates the `training.metrics` envelopes the running job actually publishes (one per epoch, with the train/val losses, the best-so-far and the stale counter).",
+    legendTrainLoss: "train loss",
+    legendValLoss: "validation loss",
+    statsTemplate: "{0} epochs seen · epoch {1}/{2} · best validation loss {3} · {4} stale (the early-stop counter)",
+    headerEpoch: "epoch",
+    headerTrainLoss: "train loss",
+    headerValLoss: "validation loss",
+    headerBestVal: "best val",
+    headerStale: "stale",
+    noTelemetryNote: "No telemetry envelopes yet — the per-epoch metrics arrive on the WS bus as the epochs complete.",
+    monitorNote: "Falling train loss with a flattening validation loss marks convergence; a re-rising validation loss marks overfitting — the early-stop patience watches exactly that gap. The curve and the table are the SAME points — the `training.metrics` envelopes the backend's per-epoch hook published for this job, parsed at runtime; nothing is interpolated or invented (a missing loss renders as —).",
+  },
+  /**
+   * part27 Phase 6 (flight 32 — the DL page-body's Evaluate lane, the
+   * Deep Learning workspace continuing) — the probabilities toggle
+   * label, the Predict button with its busy label, the result
+   * summary line as a template (the machine model id and row count
+   * ride the slots), the two chrome headers, and the empty-state
+   * pointer. Every VALUE — the predictions, the class probabilities,
+   * the p(cls) column heads — stays machine. The English values are
+   * the pre-flight literals verbatim; the Persian is a real
+   * translation (the machine token POST /api/v1/ml/predict stays
+   * Latin inside the Persian prose).
+   */
+  dlEvaluate: {
+    probabilitiesLabel: "probabilities (classifiers only)",
+    predictButton: "Predict on the dataset",
+    predictingLabel: "Predicting…",
+    resultLineTemplate: "model {0} · {1} rows · the model's own training dataset",
+    headerRow: "row",
+    headerPrediction: "prediction",
+    emptyState: "Train above first — predictions run through `POST /api/v1/ml/predict` (the single session prediction path every trainer shares), dataset mode, sync; a model without `predict_proba` answers the backend's own 422 — surfaced verbatim, no invented probabilities.",
+  },
+  /**
+   * part27 Phase 6 (flight 34 — the DL page-body's Visualize lane,
+   * the Deep Learning workspace continuing) — the format label, the
+   * Register button with its busy label, the download button's
+   * template (the machine filename rides the slot), the publication
+   * figure note, and the artifact line as a template (the machine
+   * artifact id/size/digest ride the slots). The format OPTION
+   * names — PNG/SVG/TIFF/JPEG — stay machine. The English values are
+   * the pre-flight literals verbatim; the Persian is a real
+   * translation (the machine tokens — POST /api/v1/artifacts/figure,
+   * §17, sha256 — stay Latin inside the Persian prose).
+   */
+  dlVisualize: {
+    formatLabel: "format",
+    registerButton: "Register the loss-curve figure",
+    registeringLabel: "Registering…",
+    downloadTemplate: "Download {0}",
+    figureNote: "The artifact preserves the fit's own diagnosis — the train versus validation loss curves — as a publication figure. It registers the Monitor stage's actual series as a REAL figure artifact — `POST /api/v1/artifacts/figure` with the per-epoch points, built through the §17 four-format export stack (lossless TIFF codecs included), then downloaded through the token-header lane with the served digest verified.",
+    artifactLineTemplate: "artifact {0} · {1} bytes · sha256 {2}… — the download rides the token-header lane and verifies the served digest.",
+  },
+  /**
+   * part27 Phase 6 (flight 36 — the DL page-body's Save Checkpoint /
+   * Export lane, the Deep Learning workspace continuing) — the three
+   * sub-card headers (Checkpoint, Export, the Efficiency lab), the
+   * three action buttons with their busy labels, the source/format/
+   * mode/level/scope labels with the two export-source option
+   * displays, the three policy notes, the efficiency empty state,
+   * the download template, the two artifact-line templates, and the
+   * efficiency table's nine chrome headers. Every VALUE — the
+   * artifact ids/sizes/kinds/digests, the layer names/shapes/counts/
+   * precisions, the option tokens (predictions/evaluation,
+   * csv/tsv/xlsx, quantize_int8/quantize_nf4/prune, local/global),
+   * the engine's own efficiency report and its note — stays machine.
+   * The English values are the pre-flight literals verbatim; the
+   * Persian is a real translation (the machine tokens — POST
+   * /api/v1/artifacts/model, joblib, POST /api/v1/visualization/
+   * table, POST /api/v1/dl/efficiency, int8, NF4, RMSE — stay Latin
+   * inside the Persian prose).
+   */
+  dlSaveCheckpoint: {
+    checkpointHeader: "Checkpoint (model persistence)",
+    saveButton: "Save the checkpoint",
+    savingLabel: "Saving…",
+    checkpointNote: "`POST /api/v1/artifacts/model` — the fitted estimator saved by the backend's own persistence engine as the standard joblib bundle with the full provenance metadata sidecar (the network, the hyperparameters, the feature order, the versions, the best validation loss the Monitor actually saw): a model loaded two years later still knows what it is.",
+    exportHeader: "Export (the predictions table)",
+    exportButton: "Export the predictions",
+    exportingLabel: "Exporting…",
+    sourceLabel: "source",
+    sourceOptionPredictions: "predictions table",
+    sourceOptionEvaluation: "evaluation sample",
+    exportFormatLabel: "format",
+    exportNote: "Exports the LAST predictions block from Evaluate — the prediction column plus one probability column per class — as a real registered table artifact (POST /api/v1/visualization/table with the backend's own {0}-row cap mirrored client-side), then downloads it through the token-header lane with the served digest verified.",
+    efficiencyHeader: "Efficiency lab (DL-3 — quantization / pruning reports)",
+    modeLabel: "mode",
+    levelLabel: "level (sparsity)",
+    scopeLabel: "scope",
+    efficiencyButton: "Run the efficiency pass",
+    measuringLabel: "Measuring…",
+    efficiencyNote: "`POST /api/v1/dl/efficiency` — the trained network's own weight matrices through the REAL engines: int8 absmax or the NF4 block pack (the engine's own report: bits/weight, RMSE, relative error, the honest memory line) or magnitude pruning (local/global masks, the metric delta scored on the model's own training rows through a pruned COPY — the persisted estimator is never mutated). The report registers as a downloadable table artifact.",
+    efficiencyEmptyState: "Train a network in stage 6 first — the efficiency lab reads the trained model's own weight matrices.",
+    downloadTemplate: "Download {0}",
+    checkpointArtifactTemplate: "artifact {0} · {1} bytes · kind {2} · sha256 {3}…",
+    exportArtifactTemplate: "artifact {0} · {1} bytes · sha256 {2}…",
+    headerLayer: "layer",
+    headerShape: "shape",
+    headerWeights: "weights",
+    headerZeroed: "zeroed",
+    headerKept: "kept",
+    headerSparsity: "sparsity",
+    headerBitsPerWeight: "bits/w",
+    headerRmse: "rmse",
+    headerRelErr: "rel err",
+  },
+  dlGnn: {
+    lineageNote: "part13 Phase 5 · the REAL GraphClassifier (conv stack → pool → linear head) over inline graphs or the synthetic motif fixture",
+    trainHeader: "Train a graph model",
+    trainDescription: "the source (synthetic motifs or inline graphs) + the architecture (conv · pool, the live vocabulary below) + the trainer’s own controls — job mode, stage-level telemetry",
+    sourceLabel: "source",
+    sourceOptionSynthetic: "synthetic motifs",
+    sourceOptionInline: "inline graphs",
+    motifCountLabel: "motif count (10–500)",
+    weightDecayLabel: "weight decay",
+    inlineBlockLabel: "inline graphs + labels (JSON)",
+    inlineValidationNote: "Every row validates BEFORE any request fires — node features as number arrays, one width per graph, 2×E endpoints within the graph’s node count, one integer label per graph; a malformed block never leaves the page.",
+    trainButton: "Train the graph model",
+    submittingLabel: "Submitting…",
+    syntheticFixtureTemplate: "synthetic motif fixture · {0} graphs · seed {1}",
+    inlineFixtureNote: "inline graphs · job mode",
+    trainNote: "The lane rides `POST /api/v1/dl/gnn-train` in job mode — the REAL `GraphClassifier` fit with HONEST stage-level telemetry (assembling → training): the torch GNN trainer exposes its `loss_history_` only AFTER the fit, so this card never fabricates a per-epoch stream (unlike the tabular lane’s real `on_epoch` callback, there is none to subscribe to). The conv/pool vocabularies above arrive live from the same catalog call (`gnn.convs` / `gnn.pools` — the backend’s own CONV_NAMES / POOL_NAMES, never re-declared here).",
+    predictHeader: "Predict on graphs",
+    predictDescription: "the graph models’ OWN prediction path — `/api/v1/dl/gnn-predict`, never the tabular `/api/v1/ml/predict` (which refuses graph models up front)",
+    predictProbaLabel: "class probabilities",
+    predictButton: "Predict on the graphs",
+    predictingLabel: "Predicting…",
+    predictBlockLabel: "graphs to predict (JSON — same shape as the train block, no labels)",
+    predictResultTemplate: "model {0} · {1} graphs · classes {2}",
+    headerGraph: "graph",
+    headerPrediction: "prediction",
+    predictEmptyState: "Train above first — a mismatched node-feature width surfaces the backend’s own 422 verbatim (“the GNN was trained on W-wide node features; graph i has V”), never a silent failure.",
+    explainHeader: "Edge attribution (GNN explainability)",
+    explainDescription: "DL-2 — `/api/v1/dl/gnn-explain`, the REAL gnnxai engine: the per-edge importance + the fidelity verdicts over the trained graph model (the role SHAP plays for the tabular models)",
+    explainEmptyState: "Train a graph model above first — the explainability lane runs over the session-trained GNN.",
+    targetClassLabel: "target class",
+    itersPlaceholder: "engine default",
+    explainBlockLabel: "graphs to explain (JSON — the same shape as the predict block)",
+    explainButton: "Explain the edges",
+    explainingLabel: "Explaining…",
+    explainSelectionTemplate: "model {0} · sync · method {1} · masked forward passes",
+    explainResultTemplate: "{0} graph(s) explained · top_k {1} · seed {2}",
+    explainNote: "The lane rides `POST /api/v1/dl/gnn-explain` — the gnnxai engine’s per-edge scores aligned with each graph’s own edge_index columns, the fidelity_plus/minus drops, and the deterministic circular layout (the sized-edge scatter’s canvas). The `pgexplainer` lane trains its parametric scorer over the request’s own labeled graphs (one label per graph); the `attention` lane needs a GAT model (the engine’s own honest refusal otherwise).",
+  },
+  dlMpnn: {
+    lineageNote: "DL-4 · the REAL numpy chemprop-style directed message passing — SMILES in, property out",
+    trainHeader: "Train over a SMILES column",
+    trainDescription: "`/api/v1/dl/mpnn-train` — the registered dataset's own SMILES column re-read server-side, the honest rejected-rows accounting, the seeded held-out carve, the shipped model as the full-corpus refit",
+    datasetLabel: "dataset",
+    datasetOptionPlaceholder: "— pick a dataset —",
+    smilesColumnLabel: "SMILES column",
+    smilesOptionPlaceholder: "— pick —",
+    trainButton: "Train the molecular model",
+    submittingLabel: "Submitting…",
+    taskGateTemplate: "this dataset's task is {0} — the D-MPNN is a regressor; the lane needs a regression target (the route's own refusal)",
+    trainNote: "The lane rides `POST /api/v1/dl/mpnn-train` in job mode — the REAL `DMPNN` fit (chemprop's directed message passing over the house graphs) with stage-level progress only (assembling → the carve → the refit) — the per-iteration history lands AFTER the run, never a fabricated epoch stream: the held-out carve's RMSE and correlation ride the result, the shipped model is the FULL-corpus refit, and every unparseable row rides its own rejection accounting (never dropped silently).",
+    predictHeader: "Predict on molecules",
+    predictDescription: "the molecular models' OWN prediction path — `/api/v1/dl/mpnn-predict` over raw SMILES (never the tabular `/api/v1/ml/predict`)",
+    smilesInputLabel: "SMILES (one per line)",
+    predictButton: "Predict the properties",
+    predictingLabel: "Predicting…",
+    predictEmptyNote: "train a molecular model above first",
+    predictResultTemplate: "{0} prediction(s) · {1} rejected",
+    headerRow: "row",
+    headerSmiles: "SMILES",
+    headerPrediction: "prediction",
+    rejectedCellTemplate: "rejected: {0}",
+  },
+  dlSequence: {
+    lineageNote: "part18 §5.2 · the REAL 1-D temporal conv (kernel → batch-norm → ReLU, avg+max pool) over 3-D sequences or the motif fixture",
+    trainHeader: "Train a sequence model",
+    trainDescription: "the source (the motif fixture or inline sequences) + the architecture (channels · kernel · layers) + the trainer’s own controls — job mode, the estimator’s real per-epoch telemetry",
+    sourceLabel: "source",
+    sourceOptionSynthetic: "synthetic motifs",
+    sourceOptionInline: "inline sequences",
+    motifCountLabel: "motif count (10–500)",
+    inlineBlockLabel: "inline sequences + labels (JSON)",
+    inlineValidationNote: "Every row validates BEFORE any request fires — rectangular step lists (one width per sequence), one numeric label per sequence; a malformed block never leaves the page. A plain tabular matrix is refused by the backend's own 422 with the pointer to the DeepMLP / Tabular Transformer families — never a fake image reshape.",
+    trainButton: "Train the sequence model",
+    submittingLabel: "Submitting…",
+    syntheticFixtureTemplate: "synthetic motif fixture · {0} sequences · seed {1}",
+    inlineFixtureNote: "inline sequences · job mode",
+    trainNote: "The lane rides `POST /api/v1/dl/cnn-train` in job mode — the REAL `SequenceCNN` fit with the estimator's own per-epoch `training.metrics` telemetry (the same `on_epoch` contract as the tabular lane). The convolution is scientifically meaningful ONLY over real sequence representations: a tabular matrix is refused up front (part18 §5.2's no-fake-images rule, on the wire).",
+    predictHeader: "Predict on sequences",
+    predictDescription: "the sequence models' OWN prediction path — `/api/v1/dl/cnn-predict`, never the tabular `/api/v1/ml/predict` (which refuses sequence models up front)",
+    predictProbaLabel: "class probabilities",
+    predictButton: "Predict on the sequences",
+    predictingLabel: "Predicting…",
+    predictBlockLabel: "sequences to predict (JSON — same shape as the train block, no labels)",
+    predictResultTemplate: "model {0} · {1} sequences",
+    predictClassesTemplate: " · classes {0}",
+    headerSequence: "sequence",
+    headerPrediction: "prediction",
+    predictEmptyState: "Train above first — a mismatched channel width surfaces the backend's own 422 verbatim, never a silent failure.",
+  },
+  dlAutoencoder: {
+    lineageNote: "part18 §5.5 · the REAL encoder/decoder pair — latent representation, reconstruction, dimensionality reduction, anomaly ranking by reconstruction error",
+    trainHeader: "Train an autoencoder",
+    trainDescription: "the SELECTED dataset's feature matrix · the bottleneck width (2–3 gives the scatter-plotable projection) · job mode with the real per-epoch reconstruction telemetry",
+    latentDimLabel: "latent dim",
+    hiddenLabel: "hidden (JSON list)",
+    hiddenPlaceholder: "[16] — the encoder stack, the decoder mirrors",
+    trainButton: "Train the autoencoder",
+    submittingLabel: "Submitting…",
+    selectionTemplate: "dataset {0} · {1} features",
+    selectDatasetNote: "select a dataset above",
+    encodeButton: "Encode the dataset",
+    encodingLabel: "Encoding…",
+    encodeCompanionNote: "latent coordinates + per-row reconstruction errors + the honest outlier ranking",
+    heuristicNoteTemplate: "{0} — the reconstruction error is a heuristic ranking, never ground truth (the dedicated anomaly lane owns Isolation Forest).",
+    trainNote: "The lane rides `POST /api/v1/dl/autoencoder-train` + `POST /api/v1/dl/autoencoder-encode` — unsupervised, the model registers with task `unsupervised` and its own encode URL; the supervised `/api/v1/ml/predict` refuses it up front (one path per model class, never two).",
+  },
+  mlUnsupervised: {
+    title: "Unsupervised Learning (part18 §4.3 + §4.5)",
+    headerNote: "density / mode-seeking / graph clustering and anomaly detection over the REAL backend — no target column, no train/test split, degenerate outcomes reported honestly (never fabricated scores)",
+    clusteringTitle: "Clustering",
+    clusteringNote: "DBSCAN (epsilon + min-samples, first-class noise reporting) · Mean Shift (bandwidth-driven modes, no k) · Spectral (affinity + explicit cluster count — the clustering, not the embedding) · k-means (elbow AND silhouette, blank k scans the engine's own range) · GMM (AIC/BIC sweep, soft responsibilities) · hierarchical (agglomerative k-cut, four linkage rules)",
+    methodLabel: "Method",
+    epsLabel: "eps (blank = k-distance estimate)",
+    bandwidthLabel: "bandwidth (blank = estimate)",
+    kLabel: "k (blank = the silhouette scan)",
+    hierarchicalKLabel: "k (blank = the engine's own 3)",
+    componentsLabel: "components (blank = the BIC/AIC sweep)",
+    fitButton: "Fit clustering",
+    fittingLabel: "fitting…",
+    needDatasetCluster: "select a dataset first (the unsupervised fit runs on its full numeric matrix)",
+    needExplicitNClusters: "spectral clustering needs an explicit n_clusters >= 2",
+    jobSubmittedTemplate: "submitted as job {0} — watch the Job Center; sync mode re-runs inline",
+    labelsLineTemplate: "labels: n={0}, distinct clusters {1}",
+    noisePresentSuffix: ", noise present",
+    modesSuffixTemplate: ", {0} modes",
+    diagnosticsTemplate: "diagnostics — silhouette {0} · Davies–Bouldin {1} · Calinski–Harabasz {2} · noise {3} ({4})",
+    emConverged: "EM converged",
+    emNotConverged: "EM did not converge",
+    mixingWeightsTemplate: "mixing weights: {0}",
+    mergeHeightsTemplate: "merge heights [{0}]",
+    pcaTitle: "PCA (dimensionality reduction)",
+    pcaNote: "the first plot every chemist asks for on a descriptor matrix — the real pca_reduce engine: the explained-variance ladder, the cumulative share, and the loadings preview (the what-does-PC1-mean table); components are axes of retained variance, not causal directions",
+    nComponentsLabel: "n_components (blank = min(10, rows, features))",
+    standardiseLabel: "standardise columns first",
+    pcaButton: "Reduce (PCA)",
+    reducingLabel: "reducing…",
+    needDatasetPca: "select a dataset first (PCA runs on the full numeric matrix)",
+    headerComponent: "component",
+    headerExplainedVariance: "explained variance",
+    headerCumulative: "cumulative",
+    headerFeature: "feature",
+    anomalyTitle: "Anomaly Detection (Isolation Forest)",
+    anomalyNote: "unsupervised outlier detection — contamination is an analyst prior (a share, not a measured rate); scores follow sklearn's decision_function convention (lower = more anomalous)",
+    contaminationLabel: "contamination (auto or 0.0–0.5)",
+    detectButton: "Detect anomalies",
+    needDatasetAnomaly: "select a dataset first",
+    flaggedRowsTemplate: "flagged rows (most anomalous first): {0}",
+    headerInlierMean: "inlier mean",
+    headerOutlierMean: "outlier mean",
+    headerShift: "shift (σ)",
+  },
+  mlReinforcement: {
+    title: "Reinforcement Learning — experimental",
+    headerNote: "part18 §6 lane over the REAL engine: Q-learning · SARSA · a compact DQN (NumPy MLP + replay + frozen target) · REINFORCE · actor-critic on the deterministic grid world — NOT supervised registry entries and NOT pharmaceutical models (the scientific honesty the lane carries)",
+    agentLabel: "Agent",
+    agentOptionQLearning: "Q-Learning (off-policy TD)",
+    agentOptionSarsa: "SARSA (on-policy TD)",
+    agentOptionDqn: "DQN (compact, NumPy)",
+    agentOptionReinforce: "REINFORCE (policy gradient)",
+    agentOptionActorCritic: "Actor-Critic (tabular)",
+    episodesLabel: "Episodes",
+    seedLabel: "Seed",
+    trainButton: "Train agent",
+    trainingLabel: "training…",
+    jobSubmittedTemplate: "submitted as job {0} — watch the Job Center; sync mode re-runs inline",
+    experimentalResultTemplate: "experimental result — {0} over {1}",
+    successRateTemplate: "success rate {0} · convergence episode {1}",
+    neverSettled: "never settled (reported honestly)",
+    rewardCurveTemplate: "reward curve: {0} episodes · first-20 mean {1} → last-20 mean {2} · max {3}",
+    policyTemplate: "greedy policy over {0} states; actions {1}",
+  },
+  mlHyperparameters: {
+    fieldLabel: "model_params (JSON object of estimator parameter overrides)",
+    placeholderExample: "{\"max_depth\": 6} or empty for the registry defaults",
+    policyNote: "Hyperparameter overrides pin the estimator's own capacity knobs — tree depth, regularisation strength, iteration counts — before the fit; empty leaves the registry's defaults in force. Validated on submit: the text must parse as a JSON object of parameter overrides, or stay empty — invalid JSON never leaves the page. With tune on, the registry's own hyperparameter search runs over its default grid; these overrides pin the estimator's fixed parameters either way.",
+  },
+
+  mlTrain: {
+    taskInferred: "inferred",
+    tuneOn: "on",
+    tuneOff: "off",
+    splitCarvedSuffixTemplate: " · split {0} (held-out {1})",
+    splitFullFrameSuffix: " · split full frame",
+    trainButton: "Train the model",
+    submittingLabel: "Submitting…",
+    resultRelayNote: "The train job registers the fitted model in the session's model store and relays its view — name, cv scores, best_params, fit_seconds — through the authoritative REST result.",
+    splitSummaryTemplate: "strategy={0} · held-out size {1} · seed {2} · train {3} of {4} rows · held-out {5}",
+    groupCensusSuffixTemplate: " · {0} train groups · {1} held-out groups",
+    carveZeroSharedLead: "0 shared groups across the sides — the honest carve",
+    carveScaffoldSuffixTemplate: " (Bemis–Murcko families kept whole over “{0}”)",
+    carveGroupSuffixTemplate: " (cohorts kept whole over “{0}”)",
+    carveCvNoteTail: ". The cv scores below are computed over the carved train side only.",
+    sharedGroupsLeakageTemplate: "{0} shared groups across the sides — a leakage verdict, not a warning.",
+    carveSizesTitle: "carve sizes — train versus held-out rows",
+  },
+
+  mlEvaluate: {
+    modelSelectLabel: "Trained model",
+    modelSelectPlaceholder: "select…",
+    predictButton: "Inspect predictions",
+    predictingLabel: "Predicting…",
+    resultLineTemplate: "model {0} over dataset {1} · {2} rows predicted",
+    headerRow: "row",
+    headerPrediction: "prediction",
+    rowsShownNoteTemplate: "20 of {0} rows shown — the backend keeps the authoritative prediction set; the Export stage registers the full rows as the table artifact.",
+    probabilitiesTitle: "Probabilities (predict_proba over the classes)",
+    classChipTemplate: "class {0}",
+    probabilitiesRowsNoteTemplate: "20 of {0} probability rows × first {1} of {2} classes shown — the authoritative matrices stay in the prediction payload; Export carries them.",
+    noProbabilitiesNote: "No probabilities block in this answer — either the toggle was off, or the estimator does not expose predict_proba (the backend refuses that combination with its own 422 detail).",
+    emptyState: "The predict lane runs sync in dataset mode over the selected dataset's feature matrix; a model without predict_proba answers the backend's honest refusal verbatim in the error banner above.",
+  },
+
+  mlCompare: {
+    refreshButton: "Refresh the trained registry",
+    sessionCountTemplate: "{0} models trained this session",
+    headerName: "Name",
+    headerTask: "Task",
+    headerCreated: "Created",
+    emptyRow: "No trained models in this session yet — train one in stage 7.",
+    sortNote: "Sorted by CV mean over the session registry's own CV columns — models without CV (tune off, or the semi-supervised registry entries) show — and sort last. Selecting a row arms the Evaluate and Applicability Domain stages with that model's view.",
+  },
+
+  mlApplicabilityDomain: {
+    emptyState: "Select a trained model in Evaluate or Compare — the AD analysis runs over that model's own training dataset and its feature list.",
+    assembleButton: "Assemble x_test",
+    modelLineTemplate: "model {0} · {1} features · dataset {2}",
+    assemblyLineTemplate: "{0} of {1} rows assembled from the first ≤500 rows per feature column through the bounded column bridge",
+    assemblyTruncatedNote: " (the bridge clipped the dataset's full height)",
+    assemblySkippedSuffixTemplate: " · {0} rows skipped for non-numeric values",
+    uncertaintyToggleLabel: "bootstrap uncertainty",
+    figureToggleLabel: "figure artifact",
+    analyzeButton: "Run the AD analysis",
+    submittingLabel: "Submitting…",
+    analyzeNoteTemplate: "The analyze lane runs as a managed job: the kNN distance domain over standardized features, and — with bootstrap uncertainty on — the n_models ensemble whose per-member fits drive the live progress. The figure toggle registers the real plot_applicability_domain artifact. The engine's own feature cap is {0}; larger models are refused here honestly instead of failing server-side.",
+    williamsHeader: "Leverage / Williams lane",
+    williamsBadge: "regression models only",
+    williamsNotRegressionNote: "The backend refuses this lane honestly for a classification model — a classifier's labels have no residual scale to standardize (the route 422s). Train or select a regression model to arm it.",
+    residualLimitLabel: "residual_limit (± band)",
+    williamsButton: "Run the Williams analysis",
+    williamsNoteTemplate: "The hat-matrix leverage of every training row against the warning cut-off h* = 3(p+1)/n, with the standardized-residual ±{0} band — over {1}. The figure toggle registers the real plot_williams artifact.",
+    williamsOverXTest: "the SAME assembled x_test (the query rows' leverage-only extrapolation verdicts)",
+    williamsOverTrainOnly: "the training set only (assemble x_test above to add the query extrapolation view)",
+    knnHeader: "Distance-only AD (kNN)",
+    knnBadge: "no trained model required",
+    knnTrainLabel: "x_train (≥10 rows, one per line)",
+    knnTestLabel: "x_test (the query rows)",
+    knnButton: "Run the distance-only AD",
+    knnRunningLabel: "Running…",
+    knnNote: "POST /api/v1/applicability-domain/knn — StandardScaler + the kNN mean neighbour distance (each training point's own self-match excluded), the threshold cut at the percentile of the training rows' own distances; the same lane serves the analyze stage's distance half without a trained model.",
+    knnResultLineTemplate: "k {0} · percentile {1} · threshold {2} · train mean {3} · inside {4}/{5} of {6}+{7} rows",
+    insideVerdict: "inside",
+    outsideVerdict: "outside",
+    boxHeader: "Domain-box check",
+    boxBadge: "the persisted feature ranges",
+    boxMetadataLabel: "the persisted bundle's metadata JSON (the sidecar save_model writes)",
+    boxRowsLabel: "the rows to check (one JSON object per line)",
+    boxBridgeLabel: "bridge the rows from a registered dataset",
+    boxBridgeNoneOption: "no dataset (paste the rows)",
+    datasetOptionTemplate: "{0} · {1} rows",
+    boxBridgeButton: "Assemble rows from dataset",
+    boxAssemblingLabel: "Assembling…",
+    boxButton: "Check the domain box",
+    boxCheckingLabel: "Checking…",
+    boxNote: "POST /api/v1/applicability-domain/domain-box — the bundle's own per-feature min/max box (the metadata block every save_model writes, `feature_ranges` inside) checked against the rows: a row is out when any recorded feature falls below its training minimum or above its maximum. A metadata block without a box answers `checked: false` with its own reason — never an implied verdict.",
+    boxNotCheckedTemplate: "not checked — {0} ({1} rows submitted)",
+    boxOutsideTemplate: "{0} of {1} rows outside the box ({2}%)",
+    boxBelowLead: "below the training minimum: ",
+    boxAboveLead: "above the training maximum: ",
+    driftHeader: "Data-drift check (PSI + KS)",
+    driftBadge: "score drift before you trust the metrics",
+    driftReferenceLabel: "the reference",
+    driftRefModelOption: "a trained model's training dataset",
+    driftRefDatasetOption: "a registered dataset",
+    driftModelLabel: "the model",
+    driftNoModelOption: "no model selected",
+    driftDatasetLabel: "the dataset",
+    driftNoDatasetOption: "no dataset selected",
+    driftCurrentLabel: "the current batch (new dataset)",
+    driftButton: "Score the drift",
+    driftScoringLabel: "Scoring…",
+    driftNoteTemplate: "POST /api/v1/ml/drift — the batch-level companion the applicability box cannot answer (a thousand rows can each sit inside the box while the distribution moves): per-feature PSI over the reference's own decile bins + the two-sample KS, the credit-risk verdicts ({0}), the drifted list worst-first.",
+    driftThresholdsDefault: "PSI < 0.1 stable · 0.1–0.2 moderate · ≥ 0.2 shifted",
+    driftThresholdsTemplate: "PSI < {0} stable · {1}–{2} moderate · ≥ {3} shifted",
+    driftShiftedTemplate: "{0} of {1} feature(s) shifted",
+    driftShareSuffixTemplate: " (share {0}%) — ",
+    driftNoSharedLead: "no shared numeric features — ",
+    driftNoShiftLead: "no feature shifted — ",
+    driftPsiChartTitle: "PSI by feature (worst first) — the shape view; the table below stays the precise one",
+    driftEmptyNote: "the current frame shares no numeric feature with the reference — the honest empty answer, never a verdict",
+    driftRefModelPhraseTemplate: "model {0} ({1} training rows)",
+    driftRefDatasetPhraseTemplate: "dataset {0} ({1} rows)",
+    driftReferenceLineTemplate: "reference: {0} · current: {1} ({2} rows)",
+  },
+
+  // (part27 Phase 6, flights 27/31/35/41/43 — the thirty-rounds firing
+  // continuing) the ML page-body's six specialist lanes: the ADMET
+  // scorecard, the drug–target interaction lane, the drug repurposing
+  // lane, the cancer cell-line drug-response lane, the pharmacogenomics
+  // lane, and the multi-objective optimization lane.
+  mlAdmet: {
+    introNote: "The part13 §11.1 lane over the REAL vendored backend (ml/admet.py — swansonk14/admet_ai's own registry): the 11-property physicochemical panel with the three structural-alert counters, the five-axis radial summary on the DrugBank percentile grid, and the low-confidence warnings. Predicted values are model estimates, never experimental facts; the 41 learned ensembles are not shipped — the radial axes use the honest offline stand-ins.",
+    registryLineTemplate: "Registry: {0} endpoints across {1} categories ({2}); {3} endpoints below the vendor's 0.6 quality threshold.",
+    smilesLabelTemplate: "SMILES (one per line, up to {0})",
+    scoreButton: "Score ADMET",
+    scoringLabel: "Scoring…",
+    resultLineTemplate: "{0} valid · {1} invalid (invalid rows report themselves) · provenance {2} — {3} shipped ensembles (the honest absence, stated)",
+  },
+
+  mlDta: {
+    introNote: "The part13 Phase-5 lane over the REAL in-tree backend (ml/dta.py — DeepDTA's own alphabets and rm2 metric, the toolkit's 2048-bit ECFP pairing): the per-pair protein composition cards, the kept/dropped row accounting, and the ordinary feature matrix any in-tree regressor can train on. The DeepDTA CNN and the DeepPurpose/DGL-LifeSci/ TorchDrug checkpoints are NOT shipped — this route never invents affinity predictions.",
+    registryLineTemplate: "Alphabets: {0} protein symbols · {1} isomeric / {2} canonical SMILES symbols; the {3}-bit ECFP + {4} AAC columns → {5} features (with the dipeptide lane: {6}).",
+    pairsLabelTemplate: "Pairs — SMILES,PROTEIN[,AFFINITY] (one per line, up to {0})",
+    dipeptideToggleLabel: "dipeptide panel (+401 columns)",
+    featurizeButton: "Featurize pairs",
+    featurizingLabel: "Featurizing…",
+    resultLineTemplate: "{0} pairs → {1} kept · {2} dropped (invalid rows report themselves) · the matrix: {3} features = {4} ECFP + {5} protein columns",
+    affinitySuffixTemplate: " · affinity {0} kept values, {1}–{2} (mean {3})",
+    noAffinitySuffix: " · no affinity column supplied",
+    droppedRowTemplate: "row {0} ({1}): {2}",
+    provenanceLineTemplate: "provenance {0} — {1} shipped checkpoints (the honest absence, stated) · {2}",
+  },
+
+  mlRepurposing: {
+    introNote: "The part13 Phase-5 lane over the REAL in-tree backend (ml/response_model.py — CaDRReS's matrix-factorisation recommender with the paper's update order and stop-before-diverging guard, DeepResponse's metric contract and RepurposingInferenceEngine ranking): the seeded screen, the fit, the predicted IC50 matrix, and the ranked candidates per profile. The SELFormer/CNN/FiLM hybrid is NOT shipped; the screen is SYNTHETIC — never real pharmacology, never a clinical recommendation.",
+    registryLineTemplate: "Strategies: {0}; the metric contract: {1} keys at threshold {2}; the candidate schema {3} — {4}.",
+    nCellsLabel: "Cell lines",
+    nCellsExplanation: "Rows of the synthetic screen — each cell line contributes one genomic profile and one IC50 entry per drug.",
+    nDrugsLabel: "Drugs",
+    nDrugsExplanation: "Columns of the synthetic cell × drug IC50 matrix the recommender factorises.",
+    nFeaturesLabel: "Genomic features",
+    nFeaturesExplanation: "Baseline feature columns per cell line that drive the recommender's feature side.",
+    nFactorsLabel: "Latent factors",
+    nFactorsExplanation: "Dimension of the shared cell–drug latent space the factorisation learns (the CaDRReS paper's f=10 runs sit at the cap).",
+    learningRateLabel: "Learning rate",
+    learningRateExplanation: "Step size of the matrix-factorisation gradient updates; the paper's runs used 0.01.",
+    maxEpochsLabel: "Max epochs",
+    maxEpochsExplanation: "Pass ceiling of the fit — training stops early once the observed RMSE stops improving.",
+    noiseScaleLabel: "Noise scale",
+    noiseScaleExplanation: "Standard deviation of the Gaussian noise mixed into the synthetic IC50 values — higher noise makes the recovery harder.",
+    observedShareLabel: "Observed share",
+    observedShareExplanation: "Fraction of cell–drug entries the fit sees; the rest are held out and predicted.",
+    seedLabel: "Seed",
+    seedExplanation: "Fixes the screen's RNG so the same geometry and the same fit reproduce.",
+    topKPerProfileLabel: "Top-k per profile",
+    topKPerProfileExplanation: "Ranked candidates returned per cell profile, most sensitive (lowest predicted IC50) first.",
+    profilesLabel: "Profiles",
+    profilesExplanation: "How many cell-line profiles get a ranked candidate table in the answer.",
+    runScreenButton: "Run the screen",
+    fittingLabel: "Fitting…",
+    resultLineTemplate: "{0}×{1} screen (SYNTHETIC) · {2}/{3} observed entries ({4}%) · the fit: {5}/{6} epochs (observed RMSE {7}{8}) · rmse {9} · accuracy {10}",
+    stoppedEarlySuffix: ", stopped before diverging",
+    profileHeaderTemplate: "{0} — top {1} of {2} (lowest predicted IC50 = rank 1)",
+    headerRank: "rank",
+    headerDrug: "drug",
+    headerPredicted: "predicted IC50 (model estimate)",
+    provenanceLineTemplate: "provenance {0} — {1} shipped checkpoints (the honest absence, stated) · the served screen: {2} · {3}",
+  },
+
+  mlDrugResponse: {
+    introNote: "The part13 Phase-5 lane over the REAL in-tree backend (ml/drugresponse.py — the CaDRReS-style bilinear factorisation with its sigmoid link, the per-cell sensitivity ranking, the composed W w_d biomarker readout, and the cross-cell-line validation folds): the seeded screen, the fit, the predicted response-score matrix, the metric contract on the observed entries, and the ranked drugs per cell profile. No pretrained checkpoints ship; the screen is SYNTHETIC — one response scale only, never real pharmacology, never a clinical recommendation.",
+    registryLineTemplate: "The metric contract: {0} keys; the ranking schema {1} — {2}; {3}.",
+    nCellsLabel: "Cell lines",
+    nCellsExplanation: "Rows of the synthetic screen — the bilinear model pools them through shared cell factors.",
+    nDrugsLabel: "Drugs",
+    nDrugsExplanation: "Columns of the synthetic cell × drug response-score matrix.",
+    nFeaturesLabel: "Genomic features",
+    nFeaturesExplanation: "Feature columns composing the biomarker readout (the composed W w_d weights).",
+    nFactorsLabel: "Latent factors",
+    nFactorsExplanation: "Rank of the bilinear cell–drug factorisation — the dimension of the shared latent space.",
+    learningRateLabel: "Learning rate",
+    learningRateExplanation: "Step size of the gradient updates over the observed entries.",
+    epochsLabel: "Epochs",
+    epochsExplanation: "Full passes of the fit over the observed entries.",
+    ridgePenaltyLabel: "L2 penalty",
+    ridgePenaltyExplanation: "Ridge shrinkage on the factor weights — larger values trade fit for stability.",
+    noiseScaleLabel: "Noise scale",
+    noiseScaleExplanation: "Standard deviation of the Gaussian noise mixed into the synthetic response scores.",
+    observedShareLabel: "Observed share",
+    observedShareExplanation: "Fraction of cell–drug entries the fit sees — the rest are held out and predicted.",
+    seedLabel: "Seed",
+    seedExplanation: "Fixes the synthetic screen and the fit's RNG so the run reproduces.",
+    topKPerProfileLabel: "Top-k per profile",
+    topKPerProfileExplanation: "Ranked drugs returned per cell profile, highest predicted sensitivity score first.",
+    profilesLabel: "Profiles",
+    profilesExplanation: "Cell profiles whose ranked drug tables are returned in the answer.",
+    cvFoldsLabel: "CV folds",
+    cvFoldsExplanation: "Cross-cell-line folds behind the generalization RMSE — folds split cell lines, so folds may not exceed the cell count.",
+    runAnalysisButton: "Run the analysis",
+    fittingLabel: "Fitting…",
+    resultLineTemplate: "{0}×{1} screen (SYNTHETIC) · {2}/{3} observed entries ({4}%) · the fit: {5}/{6} epochs (final loss {7}, pearson r {8}) · rmse {9} · cross-cell-line CV: {10} folds, mean rmse {11}",
+    profileHeaderTemplate: "{0} — top {1} of {2} (highest predicted score = rank 1)",
+    headerRank: "rank",
+    headerDrug: "drug",
+    headerPredicted: "predicted score (model estimate)",
+    biomarkerHeaderTemplate: "{0} — top {1} biomarker weights (the composed W w_d readout)",
+    headerFeature: "feature",
+    headerWeight: "weight (logit contribution)",
+    provenanceLineTemplate: "provenance {0} — {1} shipped checkpoints (the honest absence, stated) · the served screen: {2} · {3}",
+  },
+
+  mlPharmacogenomics: {
+    introNote: "The part13 Phase-5 lane over the REAL in-tree backend (ml/pharmacogenomics.py — the classic GDSC ANOVA with its design matrix and feasibility gates, the Storey-Tibshirani q-values, the volcano verdicts, the guarded metric family and the additive mean-effects ruler): the seeded screen, the full association table, the top drug × feature rows, and the ruler's guarded + normalized scores. No real GDSC/CCLE/CTRP/DepMap table ships; the screen is SYNTHETIC — one response scale only (the natural-log µM scale), never real pharmacology, never a clinical recommendation.",
+    registryLineTemplate: "The feasibility gates: a drug needs ≥ 6 non-NA IC50s, a feature ≥ 3 positives AND ≥ 3 negatives; {0}.",
+    seedLabel: "Seed",
+    seedExplanation: "Fixes the synthetic screen the ANOVA runs over, so the association table reproduces.",
+    topAssociationsLabel: "Top associations",
+    topAssociationsExplanation: "Rows carried into the top-associations table, sorted by p-value.",
+    runAnovaButton: "Run the ANOVA",
+    analyzingLabel: "Analyzing…",
+    resultLineTemplate: "{0}×{1} screen (SYNTHETIC) · {2}/{3} observed entries ({4}%) · {5} associations over {6} drugs × {7} features · volcano: {8} sensitive / {9} resistant / {10} not significant",
+    topTitleTemplate: "Top {0} associations (statistic over the synthetic screen, sorted by p)",
+    headerDrug: "drug",
+    headerFeature: "feature",
+    headerCounts: "n+ / n−",
+    headerDelta: "Δ mean (ln µM)",
+    headerSignedD: "signed d",
+    headerP: "p",
+    headerQ: "q",
+    headerFdr: "FDR %",
+    headerVerdict: "verdict",
+    rulerLineTemplate: "the mean-effects ruler (guarded pearson {0} · spearman {1} · kendall {2}); normalized beyond the naive drug-mean ruler (pearson {3})",
+    provenanceLineTemplate: "provenance {0} — {1} shipped tables, {2} shipped checkpoints (the honest absence, stated) · the served screen: {3} · {4}",
+  },
+
+  mlMultiobjective: {
+    introNote: "The part13 §12 lane over the REAL in-tree backend (ml/multiobjective.py — the optuna minimize convention and the Pareto order, the exact 2-D hypervolume staircase, NSGA-II's crowding, the MOEA/D Tchebycheff decomposition driving both samplers): the seeded 80×6 SYNTHETIC frame, the cross-validated study over the sklearn registry model, the non-dominated front with its aligned crowding, the per-objective trade-off corners and the crowding-pruned shortlist. No real dataset ships with this route; every objective value is a cross-validated statistic — front members are model estimates for triage, never experimental facts.",
+    registryLineTemplate: "Every objective is minimized — 'score' rides the negated mean CV score; the tunable ledger: {0}.",
+    modelLabel: "model (any sklearn registry name)",
+    trialsLabel: "Trials",
+    trialsExplanation: "Candidate configurations the study evaluates — each is scored by its cross-validated objectives.",
+    cvFoldsLabel: "CV folds",
+    cvFoldsExplanation: "Folds behind every trial's cross-validated objective values.",
+    seedLabel: "Seed",
+    seedExplanation: "Fixes the synthetic frame and the sampler's draws so the front reproduces.",
+    weightVectorsLabel: "Weight vectors",
+    weightVectorsExplanation: "MOEA/D simplex weights that spread the search across the objectives.",
+    shortlistKeepLabel: "Shortlist keep",
+    shortlistKeepExplanation: "Front members kept after the crowding-distance prune — the sparse, well-spread corners.",
+    nEstimatorsLowLabel: "n_estimators low",
+    nEstimatorsLowExplanation: "Inclusive lower bound of the n_estimators search dimension (integral, low < high).",
+    nEstimatorsHighLabel: "n_estimators high",
+    nEstimatorsHighExplanation: "Inclusive upper bound of the n_estimators search dimension (integral, low < high).",
+    maxDepthLowLabel: "max_depth low",
+    maxDepthLowExplanation: "Inclusive lower bound of the max_depth search dimension (integral, low < high).",
+    maxDepthHighLabel: "max_depth high",
+    maxDepthHighExplanation: "Inclusive upper bound of the max_depth search dimension (integral, low < high).",
+    runStudyButton: "Run the study",
+    optimizingLabel: "Optimizing…",
+    resultLineTemplate: "{0} trials over {1}×{2} (SYNTHETIC) · front {3} · {4} · sampler {5} ({6} weights) · hypervolume {7}{8} · curve {9} points",
+    refSuffixTemplate: " under ref [{0}]",
+    frontTitleTemplate: "The non-dominated front ({0} members — every objective value a labelled statistic over the synthetic frame)",
+    cornersTitle: "Trade-off corners (the front member minimizing each objective)",
+    bestForLineTemplate: "best {0}: trial #{1} ( {2} ) — {3}",
+    shortlistTitleTemplate: "Shortlist — keep {0} by full-front crowding ( {1} rows)",
+    provenanceLineTemplate: "provenance {0} — {1} shipped checkpoints (the honest absence, stated) · the served dataset: {2} · {3}",
+  },
+
+  // (part27 Phase 6, flights 45/47/49/51/53 — the thirty-rounds firing
+  //  continuing) the ML page-body's LAST six lanes ride the live locale
+  //  through their own branches (``mlWorkflowBuilder``/
+  //  ``mlSemiSupervised``/``mlExplainability``/``mlMultiresponse``/
+  //  ``mlExperimentalDesign``/``mlExport``): the workflow builder lane,
+  //  the semi-supervised twin cards, the explainability + conformal
+  //  cards, the multi-response regression lane, the experimental-design
+  //  (RSM) lane, and the export lane.
+  mlWorkflowBuilder: {
+    introNote: "The part13 §8 lane over the REAL in-tree engine (pharmaml.workflow — the lightweight layer the §8 assessment itself ordered: no external engine adopted, every step delegating to a REAL backend that already existed, zero new dependencies; job-mode runs ride the EXISTING JobManager for progress, cooperative cancellation between nodes, and the SQLite history).",
+    registryLineTemplate: "The registry: {0} steps · {1} port kinds ({2}) — two ports compatible only when their kinds are EQUAL, never an implicit conversion.",
+    syntheticNote: "The default dataset is the route's own seeded SYNTHETIC stand-in — every metric a statistic over it, never an experimental fact.",
+    templateLineTemplate: "{0} — {1} nodes ({2})",
+    leakageSuffix: "· the honest leakage reorder: the split runs BEFORE feature selection (the toolkit's own rule, stated in the template's metadata — §8's illustrative order lists selection first, the leakage contract wins)",
+    templateLabel: "template (the saved chains)",
+    syncOptionLabel: "sync (bounded)",
+    jobOptionLabel: "job (the JobManager)",
+    seedLabelTemplate: "seed (0–{0})",
+    recordsLabelTemplate: "records ({0}–{1}, SYNTHETIC stand-in)",
+    specLabel: "the workflow spec (the construct canvas — edit the nodes, wiring, and per-node params as JSON; the run executes the spec as edited)",
+    runBoundsTemplate: "the run bounds (the route's own): sync ≤ {0} nodes · job ≤ {1} nodes — the gates fire client-side before any request; the records ride the route's own seeded SYNTHETIC stand-in (never a server-side file read)",
+    validateButton: "Validate the spec",
+    validatingLabel: "Working…",
+    runButton: "Run the workflow",
+    runningLabel: "Running…",
+    validLineTemplate: "valid — {0} nodes · digest {1}…",
+    invalidLineTemplate: "invalid — {0} finding(s)",
+    topologicalLineTemplate: "the executor's order: {0} · the canonical digest is the spec's identity — the reproduce anchor that rides every run's reproducibility block",
+    runLineTemplate: "run {0} · {1} · {2} · seed {3} · {4} completed / {5} failed / {6} skipped / {7} cancelled",
+    headerNode: "node",
+    headerStep: "step",
+    headerState: "state",
+    headerErrorReason: "error / reason",
+    headerArtifacts: "artifacts (kind · digest_kind · lineage)",
+    reproducibilityTemplate: "reproducibility — toolkit {0} · python {1} ({2}) · {3} · spec digest {4}… · {5}",
+    ledgerButton: "Refresh the runs ledger",
+    ledgerReadingLabel: "Reading…",
+    ledgerTitleTemplate: "The execution history ({0} runs — {1}) — select a row for the full record",
+    headerRun: "run",
+    headerWorkflow: "workflow",
+    headerSeed: "seed",
+    headerNodes: "nodes",
+  },
+
+  mlSemiSupervised: {
+    selectFirstNote: "Select a dataset first — the semi-supervised lane runs over the registered frame.",
+    classificationOnlyNoteTemplate: "The backend limits semi-supervised training to classification datasets and refuses others with its own 422 (\"semi-supervised training is a classification surface\"); this dataset's task is {0} — the card stays disabled rather than firing a request the backend will refuse.",
+    methodSelfTrainingOption: "self-training",
+    methodLabelSpreadingOption: "label spreading",
+    methodLabelPropagationOption: "label propagation",
+    baseEstimatorLabel: "base estimator",
+    baseDefaultOption: "backend default (LogisticRegression)",
+    trainButton: "Train semi-supervised",
+    introNote: "The unlabeled pool arrives the way the backend understands it: leave mask_fraction empty when the target column already carries the unlabeled marker (-1), or carve a seeded fraction of labels out. The fitted model registers in the session's model store (task classification), so its predictions run through the single /api/v1/ml/predict path — select it in Evaluate.",
+    labelsPreviewTemplate: "labels preview (first {0} of {1}): {2}",
+    registeredSuffixTemplate: " — registered as {0}; predictions run through /api/v1/ml/predict",
+    noModelSuffix: " — this method fits without a scikit-learn predict surface; no model registered",
+    heldoutTitle: "Held-out evaluation",
+    engineBadge: "the real evaluate_semi_supervised engine",
+    evalSpecNoteTemplate: "method {0} · 3 seeded repeats · test_size 0.25 · random_state 42",
+    evaluateButton: "Evaluate vs the labelled-only baseline",
+    evaluatingLabel: "Submitting…",
+    evalNote: "The semi-supervised method's held-out accuracy/F1 against the labelled-only baseline over seeded repeats of a test split — the honest evidence the unlabeled pool helped or did not.",
+    heldoutAccuracyLabel: "held-out accuracy:",
+    heldoutF1Label: "held-out F1 (macro):",
+    baselineAccuracyLabel: "baseline accuracy:",
+    baselineF1Label: "baseline F1 (macro):",
+    deltaVsBaselineLabel: "delta vs baseline:",
+    repeatsLabel: "repeats:",
+    negativeDeltaNote: "A negative delta is a result, not a failure — the unlabeled pool did not help this method on this split; the seeded repeats make the number reproducible, not a promise.",
+    selectFirstRegressionNote: "Select a dataset first — the semi-supervised regression lane runs over the registered frame.",
+    regressionRefusalNoteTemplate: "The part26 R21 regression lane refuses classification datasets by design — its ensemble-agreement self-training fits CONTINUOUS targets only; this dataset's task is {0} — the classification card above is the one for it (each surface refuses the other's datasets, never a request the backend will 422).",
+    regressionTitle: "Semi-supervised regression (part26 R21)",
+    regressionBaseDefaultOption: "backend default (ridge)",
+    regressionTrainButton: "Train semi-supervised regression",
+    regressionTrainingLabel: "training…",
+    regressionIntroNote: "Bootstrap clones vote per unlabeled row; a row joins the labeled pool only when the ensemble's per-row standard deviation falls under the quantile threshold (the ensemble-mean becomes its pseudo-label). The holdout carves from the LABELED pool BEFORE pseudo-labeling and the answer reports MAE/RMSE/R2 for BOTH the supervised baseline and the semi-supervised fit on the same rows — the comparison is the deliverable, never a promise the unlabeled pool helps.",
+    labeledRowsTemplate: "labeled rows: {0} → {1} (+{2} pseudo)",
+    stoppingTemplate: "stopping: {0}",
+    fitSecondsTemplate: "fit: {0}s",
+    holdoutRowsTemplate: "holdout: {0} rows",
+    auditCaption: "the per-iteration pseudo-label audit",
+    headerIter: "iter",
+    headerCandidates: "candidates",
+    headerAccepted: "accepted",
+    headerRejected: "rejected",
+    headerMeanSigma: "mean σ",
+    headerThreshold: "threshold",
+    baselineCaption: "the supervised-baseline comparison on the same holdout",
+    headerModel: "model",
+    headerMae: "MAE",
+    headerRmse: "RMSE",
+    headerR2: "R²",
+    rowSupervisedBaseline: "supervised baseline",
+    rowSemiSupervisedRow: "semi-supervised",
+  },
+
+  mlExplainability: {
+    selectFirstNote: "Select a trained model in Evaluate or Compare — the SHAP explanation runs over that model's own training dataset's feature matrix (a bounded, explicitly reported sample).",
+    maxRowsLabel: "max rows",
+    figureArtifactsLabel: "figure artifacts",
+    explainButton: "Run the SHAP explanation",
+    explainingLabel: "Explaining…",
+    modelDatasetLineTemplate: "model {0} · dataset {1}",
+    introNote: "The explain lane rides POST /api/v1/ml/explain — the real pharmaml.ml.explain.shap_summary engine (the tree-family SHAP lane) over the first max_rows rows of the model's dataset: the per-feature mean |SHAP| ranking, the bounded beeswarm preview, and the optional importance + beeswarm figure artifacts (digest-verified downloads below). Non-tree estimators are refused honestly with the engine's own message naming the permutation-importance sibling. The uncertainty surface that also runs today is the Applicability Domain stage's bootstrap ensemble (stage 10): per-row prediction_sd, the uncertainty_threshold cut and the reliable verdict.",
+    workflowArtifactsTitle: "ML workflow artifacts",
+    conformalTitle: "Conformal calibration",
+    conformalDescription: "the distribution-free interval / label-set lane over the selected trained model — the model-evaluation family's conformal-regression and conformal-classification routes",
+    conformalSelectFirstNote: "Select a trained model in Evaluate or Compare — the conformal lane calibrates that model's own intervals or label sets over a bounded slice of its dataset.",
+    alphaLabel: "alpha",
+    calibrationRowsLabel: "calibration rows",
+    testRowsLabel: "test rows",
+    smilesColumnLabel: "SMILES column (scaffold coverage)",
+    smilesNoneOption: "(none — no coverage table)",
+    conditionalLabel: "conditional mode",
+    conditionalSplitOption: "split (marginal)",
+    conditionalLabelOption: "label (label-conditional)",
+    conformalButton: "Run the conformal calibration",
+    calibratingLabel: "Calibrating…",
+    conformalIntroNote: "The calibration and test slices ride the bounded column bridge over the model's own dataset (the AD stage's lane — the first N rows calibrate, the next M score). Honest caveat: when the model trained on the full frame these rows overlapped training — the finite-sample guarantee needs exchangeable held-out rows; train with a split carve (the Configure Split/CV stage) and calibrate on rows the model never saw.",
+    catalogErrorTemplate: "the family catalog could not be fetched: {0}",
+    sliceLineTemplate: "slice assembled: {0} calibration rows · {1} test rows · skipped {2} non-numeric/label-less rows · dataset {3} rows",
+    sliceTruncatedSuffix: " (column fetches truncated)",
+    sliceSmilesSuffixTemplate: " · SMILES column \"{0}\"",
+    regLineTemplate: "split-conformal intervals — alpha {0} · radius {1} · mean width {2} · {3} calibration rows · rank {4}",
+    intervalPlotTitle: "interval plot — the prediction per test row with the conformal lower/upper bounds",
+    noIntervalsNote: "the answer carries no per-row intervals — no interval plot is possible; the aggregate blocks below stay the honest summary",
+    perRowNote: "the response carries per-row lower/prediction/upper but no per-row actual labels — no actual points are drawn; the empirical coverage line below stays the aggregate answer, never a per-row verdict",
+    headerRow: "row",
+    headerPrediction: "prediction",
+    headerLower: "lower",
+    headerUpper: "upper",
+    first20IntervalsTemplate: "first 20 of {0} interval rows rendered",
+    empiricalCoverageTemplate: "empirical coverage (never the guarantee): {0}{1} covered{2}",
+    headerScaffoldGroup: "scaffold/group",
+    headerNTest: "n_test",
+    headerNCovered: "n_covered",
+    headerCoverage: "coverage",
+    headerMeanSize: "mean size",
+    clsLineTemplate: "conformal label sets — alpha {0} · conditional {1} · {2} calibration rows · classes {3}{4}",
+    thresholdSuffixTemplate: " · threshold {0}",
+    labelThresholdsTemplate: "label-conditional thresholds: {0}",
+    headerPredictionSet: "prediction_set",
+    headerSetSize: "set_size",
+    headerCovered: "covered",
+    first20LabelSetsTemplate: "first 20 of {0} label-set rows rendered",
+    clsNoPlotNote: "label sets are categorical — no numeric lower/upper per row, so no interval plot exists for this lane; the empirical coverage line and the per-class table stay the honest summary",
+    clsEmpiricalTemplate: "empirical coverage (never the guarantee): {0}{1} covered{2} · mean set size {3}",
+    headerClass: "class",
+  },
+
+  mlMultiresponse: {
+    introNote: "The part17 §5 (M1) lane over the REAL in-tree backend (ml/multiresponse.py): the generic multi-target supervised pipeline the domain lanes (drug-response, response models, multi-objective HPO) never were — the strategy registry with each mechanism STATED (native 2-D Y: PLS2 / MultiTaskElasticNet / Ridge / KNN / trees / MLP; wrapper: MultiOutputRegressor per-target clones — the only honest route for SVR/GBR; chain: RegressorChain's predicted-target feed), the split-first leakage-safe trainer (feature preprocessing and per-target scalars fit on the train partition only), the per-target evaluation surface (R2 / RMSE / MAE / MSE / explained variance per target — never hidden behind the uniform/weighted aggregates reported alongside), the bounded residual samples, the target correlation matrix, k-fold CV over the same full procedure, the §5.6 persistence contract riding every model, ordered multi-column predictions with per-target inverse scaling, and the joblib export through the REAL save_model lane. The per_target missing lane rides the wrapper mechanism only — the masked multi-task approach, implemented and tested; the seeded demo frame is SYNTHETIC and labelled so wherever it travels.",
+    baseEstimatorLabel: "base estimator (per-target clone source)",
+    missingStrategyLabel: "missing-value strategy",
+    completeCaseOption: "complete_case (drop rows missing any target)",
+    perTargetOption: "per_target (masked multi-task, wrapper only)",
+    datasetLabel: "dataset (empty = the seeded SYNTHETIC demo frame)",
+    demoOption: "demo (synthetic, 240x5+3)",
+    cvFoldsLabel: "cv folds",
+    testSizeLabel: "test size",
+    randomSeedLabel: "random seed",
+    groupColumnLabel: "group column (optional — group-aware split)",
+    groupColumnPlaceholder: "e.g. batch",
+    targetWeightsLabel: "target weights (optional, comma-separated, one per target)",
+    targetWeightsPlaceholder: "e.g. 3, 1, 1",
+    featurePreprocessLabel: "feature preprocessing (impute + scale)",
+    targetScalingLabel: "per-target scaling (train-fit, inverse on predict)",
+    featureColumnsTemplate: "feature columns ({0} selected)",
+    targetColumnsTemplate: "target columns ({0} selected, ≥ 2 required — the stable order is the selection order)",
+    trainButton: "Train the multi-response model",
+    trainingLabel: "Training…",
+    mechanismLineTemplate: "mechanism {0} · {1}",
+    sampleWeightsSupportedPhrase: "sample weights supported",
+    noSampleWeightsPhrase: "no sample weights in its fit",
+    registryLoadingPhrase: "the registry loads on mount",
+    demoProvenancePhrase: "the seeded SYNTHETIC demo frame — every number is a model estimate over generated data, never an experimental fact",
+    datasetProvenanceTemplate: "dataset {0}",
+    metaLineTemplate: "· split {0} ({1} train / {2} test) · usable rows per target {3} · fit {4}s · model {5} · run {6}",
+    mseLabel: "MSE",
+    explainedVarLabel: "explained var",
+    testRowsSuffixTemplate: "{0} test rows",
+    aggregatesLineTemplate: "aggregates — uniform: R2 {0} RMSE {1} · weighted: R2 {2} RMSE {3} · CV {4}",
+    aggregatesSuffix: " (the aggregate rides alongside, never instead — a weak target cannot hide)",
+    correlationTitle: "target correlation matrix (complete-case Pearson)",
+    residualsTitle: "predicted vs actual (residual analysis, per target)",
+    residualSampleTemplate: "{0}: {1} of {2} test rows sampled (the bound is {3}, reported — never silent)",
+    exportButton: "Export the model (joblib artifact)",
+    exportArtifactTemplate: "artifact {0} · {1} · {2} bytes (digest-verified download below)",
+    predictionsTitle: "predictions (the STABLE contract target order, raw units) — rows as a JSON array",
+    predictModelIdPlaceholder: "model id (a train above fills it)",
+    predictButton: "Predict",
+    predictingLabel: "Predicting…",
+    modelsListTitle: "the session's multi-response models — the comparison surface (per-target R2 side by side)",
+    headerModel: "model",
+    headerStrategy: "strategy",
+    headerTargets: "targets",
+    headerPerTargetR2: "per-target R2",
+    headerUniformR2: "uniform R2",
+  },
+
+  mlExperimentalDesign: {
+    introNote: "The part17 §6 (R1) lane over the REAL in-tree backend (ml/rsm.py): the design generators (the CCD with its rotatable alpha disclosed — the axial runs sit OUTSIDE the declared ranges, stated never hidden; Box-Behnken; the full 2^k factorial), the coded/actual run tables with blocks and seeded randomisation, the second-order fit with its ANOVA partition (pure error / lack-of-fit only where replicated design points exist — nulls elsewhere, never invented), the diagnostics (R2 / adj R2 / pred R2 / PRESS / leverage / studentised residuals / Cook's distance with STATED thresholds), hierarchy notes (flagged, never auto-removed), the aliasing disclosure, the contour and desirability grids, the Derringer-Suich multi-response optimiser (confined to the declared ranges — it cannot extrapolate by construction), and the joblib export through the REAL save_model lane. The seeded demo experiment is SYNTHETIC with KNOWN noise-free surfaces — labelled so wherever it travels.",
+    registryLineTemplate: "registry: {0} — goals: {1} · the demo frame: {2} ({3} runs, {4}, synthetic)",
+    factorsTitle: "factors (the declared ranges drive the coded transform)",
+    headerName: "name",
+    headerLow: "low",
+    headerHigh: "high",
+    headerUnit: "unit",
+    removeButton: "remove",
+    addFactorButton: "add factor",
+    alphaTypeLabel: "alpha type (CCD)",
+    alphaRotatableOption: "rotatable — (2k)^(1/4)",
+    alphaFacedOption: "faced — alpha = 1",
+    alphaCustomOption: "custom",
+    centerPointsLabel: "center points",
+    seedLabel: "seed",
+    randomizeLabel: "randomize within blocks",
+    blocksLabel: "two-block CCD split",
+    generateButton: "Generate design",
+    generatingLabel: "Generating…",
+    designLineTemplate: "{0} · {1} runs · centers {2} · replicates {3} · blocks {4}",
+    blocksYesPhrase: "yes (2)",
+    blocksNoPhrase: "no",
+    alphaSuffixTemplate: " · alpha {0}",
+    censusSuffixTemplate: " · census {0}",
+    headerOrder: "order",
+    headerRun: "run",
+    headerType: "type",
+    headerBlock: "block",
+    observedLabel: "observed results (empty = the seeded SYNTHETIC demo experiment)",
+    demoExperimentOption: "demo (synthetic, 17 runs, KNOWN surfaces)",
+    confidenceLabel: "confidence",
+    responseColumnsTemplate: "response columns ({0} selected — the factor columns must ALSO be present in the dataset)",
+    fitButton: "Fit response surface",
+    fittingLabel: "Fitting…",
+    exportBundleButton: "Export the bundle (joblib)",
+    artifactLineTemplate: "artifact {0} · {1} B · digest {2}…",
+    fitLineTemplate: "{0} → {1} · {2} runs{3} · {4} terms · df {5} · {6}",
+    droppedSuffixTemplate: " · {0} dropped (complete-case, reported)",
+    syntheticDemoPhrase: "SYNTHETIC demo (labelled)",
+    datasetPhraseTemplate: "dataset {0}",
+    aliasingTemplate: "aliasing disclosure: {0}",
+    responseStatsTemplate: "{0} (R2 {1} · adj {2} · pred {3} · RMSE {4} · outliers {5} · influential {6})",
+    headerTerm: "term",
+    headerEstimate: "estimate",
+    headerStdError: "std error",
+    headerT: "t",
+    headerP: "p",
+    headerCi95: "CI (95%)",
+    anovaLineTemplate: "ANOVA — regression F {0} · pure error {1} · lack-of-fit {2} (nulls where the data cannot support the test — never invented)",
+    pureErrorNullPhrase: "null (no replicates)",
+    lackOfFitNullPhrase: "null (no replicated design points)",
+    presentPhrase: "present",
+    diagnosticsLineTemplate: "fitted-vs-observed: {0} rows — the first residual {1} · leverage {2} · Cook's {3}",
+    headerModel: "model",
+    headerFactors: "factors",
+    headerResponses: "responses",
+    headerRuns: "runs",
+    headerRank: "rank",
+    predictModelIdLabel: "model id (a fit above fills it)",
+    pointsLabel: "points (JSON array of factor rows, ACTUAL units)",
+    predictSurfaceButton: "Predict the surface",
+    predictingSurfaceLabel: "Predicting the surface…",
+    headerZone: "zone",
+    extrapolationTemplate: "extrapolation flagged on {0} point(s) — {1}",
+    factorXLabel: "factor x",
+    factorYLabel: "factor y",
+    responseSurfaceOption: "one response's surface",
+    desirabilityOverlayOption: "combined desirability overlay",
+    gridPointsLabel: "grid points",
+    contourResponseLabel: "response",
+    exploreButton: "Explore the surface",
+    griddingLabel: "Gridding…",
+    fixedFactorsTemplate: "other factors held fixed: {0}",
+    goalsTitle: "desirability goals (one per response — the bounds fall back to the OBSERVED design min/max when left empty, stated per goal)",
+    headerResponse: "response",
+    headerGoal: "goal",
+    headerTarget: "target",
+    headerWeight: "weight",
+    goalMaximizeOption: "maximize",
+    goalMinimizeOption: "minimize",
+    goalTargetOption: "target",
+    goalRangeOption: "in range",
+    optimiseButton: "Optimise the responses",
+    optimisingLabel: "Optimising…",
+    combinedDesirabilityTemplate: "combined desirability {0}",
+    headerPrediction: "prediction",
+    headerD: "d",
+    headerBounds: "bounds",
+    sensitivityTemplate: "sensitivity: {0}",
+    headerAlternative: "alternative",
+    headerDAlternative: "D",
+    headerSettings: "settings",
+    headerPredictions: "predictions",
+  },
+
+  mlExport: {
+    exportButton: "Export the predictions",
+    exportingLabel: "Exporting…",
+    downloadButtonTemplate: "Download {0}",
+    exportNote: "Exports the LAST predictions block from Evaluate — the prediction column plus one probability column per class — as a real registered table artifact (POST /api/v1/visualization/table), then downloads it through the token-header lane with the served digest verified.",
+    artifactLineTemplate: "artifact {0} · {1} bytes · sha256 {2}… — the download rides the token-header lane and verifies the served digest.",
+  },
+  /**
+   * part27 Phase 6 (flight 54 — the Statistical Distributions annex lane,
+   * the Machine Learning workspace continuing, round r532) — the stage's
+   * own prose rides the live locale through this branch: the card title,
+   * the two-slot description with the family counts, the catalog-failure
+   * banner lead, the family-kind select with its optgroup labels, the
+   * item-78 family badges with the units lead, the four gating pointers
+   * (points/probabilities/size/seed), the evaluation/quantiles/sample
+   * buttons with their busy labels, the sr-only caption with the item-78
+   * measure words, and the moments/sample/GoF report templates. Every
+   * VALUE stays machine — the kind option tokens, the parameter keys
+   * with their backend rules, the units strings, the math column headers
+   * (x, CDF P(X ≤ x), P(X = x), f(x)  (density)), the q(·) quantile
+   * line, and the honest-null phrases ("not defined", "n/a", "no
+   * statistic") stay page-local verbatim. The English values are
+   * byte-identical to the lane's pre-flight literals (the frozen anchors
+   * in the twin); the Persian is a real translation under the flight-1
+   * rules (scipy, PDF/PMF, CDF, PPF, [0, 1], [2, 100000], p stay Latin
+   * inside the Persian prose).
+   */
+  mlDistributions: {
+    title: "Statistical Distributions",
+    headerNoteTemplate: "The nine scipy-backed families (part25 Phase 13): {0} continuous densities + {1} discrete masses — the PDF/PMF + CDF, the PPF quantiles, seeded sampling and the goodness-of-fit diagnostics, each against the real backend.",
+    catalogErrorTemplate: "The distribution catalog failed to load: {0}",
+    familyKindLabel: "Family kind",
+    continuousGroupLabel: "Continuous (density)",
+    discreteGroupLabel: "Discrete (probability mass)",
+    familyBadgeContinuous: "continuous · PDF",
+    familyBadgeDiscrete: "discrete · PMF",
+    unitsLeadTemplate: "— units/scale: {0}",
+    needPointsError: "Provide at least one finite evaluation point.",
+    needProbsError: "Provide at least one probability in [0, 1].",
+    sizeError: "The sample size must be an integer in [2, 100000].",
+    seedError: "The seed must be a non-negative integer.",
+    measureWordDensity: "density",
+    measureWordMass: "probability mass",
+    captionTemplate: "The {0} and the CDF at the evaluation points",
+    pointsLabel: "Evaluation points",
+    evaluateButton: "Evaluate",
+    evaluatingLabel: "Evaluating…",
+    probabilitiesLabel: "Probabilities (PPF input)",
+    quantilesButton: "Quantiles",
+    computingLabel: "Computing…",
+    sampleSizeLabel: "Sample size",
+    seedLabel: "Seed",
+    sampleButton: "Draw sample",
+    drawingLabel: "Drawing…",
+    momentsTemplate: "Moments — mean {0}, std {1}, median {2}, skew {3}, excess kurtosis {4} (a missing moment is \"not defined\", never fabricated)",
+    sampleLineTemplate: "n {0} · seed {1} · first 12: {2}",
+    sampleMomentsTemplate: "Sample mean {0} (population {1}) · sample std {2} (population {3})",
+    goodnessOfFitTemplate: "Goodness of fit — {0}: {1}, p {2}, verdict {3}",
+  },
+  /**
+   * part27 Phase 6 (flight 55 — the Data Cleaning & Sampling annex lane,
+   * the Machine Learning workspace continuing, round r533) — the two
+   * cards' chrome rides the live locale through this branch: the
+   * cleaning card's title, the catalog line's template with its loading
+   * phrase, the failure banner lead, the chain label with its
+   * malformed-JSON pointer, the three buttons with their busy labels,
+   * the audit lines' words and templates (dry run/applied, the fit-scope
+   * lead, changed/dropped, the rows-out suffix, the learned suffix, the
+   * per-row reason, the frozen-params lead, the registration lead and
+   * tail, the derived-registry title and record line); and the sampling
+   * card's title, the designs' catalog template with its loading phrase,
+   * the design label, the nine design display names, the n/seed labels
+   * with the seed suffixes, the Draw button with its busy label, and
+   * the drawn/inclusion lines' words and templates. Every VALUE stays
+   * machine — the op kind tokens, the request vocabulary, the backend's
+   * own rules/splits note/reasons/statement/JSON rendered verbatim, the
+   * design ids, the counts. The English values are byte-identical to the
+   * lane's pre-flight literals (the frozen anchors in the twin); the
+   * Persian is a real translation (kind + params, JSON, n, N, k stay
+   * Latin inside the Persian prose).
+   */
+  mlCleaningSampling: {
+    cleaningTitle: "Data cleaning (auditable, dry-run first)",
+    cleaningCatalogTemplate: "{0} operation kinds · {1} learn from data (fit on the training table, frozen everywhere else)",
+    loadingCatalog: "loading the catalog…",
+    catalogFailedTemplate: "catalog failed: {0}",
+    chainLabel: "Operation chain (kind + params, applied top to bottom)",
+    chainMalformed: "the chain JSON is malformed — not applied",
+    previewingLabel: "previewing…",
+    previewButton: "Preview (dry run)",
+    applyingLabel: "applying…",
+    applyButton: "Apply + register derived",
+    undoingLabel: "undoing…",
+    undoButton: "Undo last step",
+    dryRunWord: "dry run",
+    appliedWord: "applied",
+    fitScopeLead: "fit scope:",
+    changedWord: "changed",
+    droppedWord: "dropped",
+    rowsOutSuffixTemplate: " · {0} rows out",
+    learnedSuffix: " · learned from the fit table",
+    rowReasonTemplate: "row {0}: {1}",
+    frozenParamsTemplate: "frozen: {0}",
+    registeredDerivedLead: "registered derived dataset",
+    registeredTailTemplate: "({0}, {1} rows)",
+    derivedRegistryTitleTemplate: "Derived-dataset registry ({0})",
+    derivedRecordTemplate: "{0} — {1} · {2} rows · from {3}",
+    samplingTitle: "Sampling designs (probability vs non-probability)",
+    samplingCatalogTemplate: "{0} probability designs (inclusion probabilities + weights) · {1} non-probability designs (honestly not representative)",
+    loadingDesigns: "loading the designs…",
+    designLabel: "Design",
+    designSimpleRandom: "Simple random (n of N)",
+    designSystematic: "Systematic (every k-th)",
+    designStratified: "Stratified (proportional)",
+    designCluster: "Cluster (whole wards)",
+    designMultistage: "Multistage (two-stage)",
+    designConvenience: "Convenience (non-probability)",
+    designSnowball: "Snowball (non-probability)",
+    designQuota: "Quota (non-probability)",
+    designPurposive: "Purposive (non-probability)",
+    nLabel: "n (target size)",
+    seedLabel: "Seed",
+    seedRequiredSuffix: "(required, reproducible)",
+    seedUnusedSuffix: "(unused)",
+    drawButton: "Draw sample",
+    drawingLabel: "drawing…",
+    drawnLineTemplate: "{0} of {1} rows drawn",
+    probabilityDesignWord: "probability design",
+    nonProbabilityDesignWord: "non-probability design",
+    inclusionLead: "inclusion probabilities:",
+    weightsLead: "weights:",
+  },
+  /**
+   * part27 Phase 6 (flight 56 — the Algorithm Catalog annex lane, the
+   * Machine Learning workspace continuing, round r534) — the stage's own
+   * prose rides the live locale through this branch: the title template
+   * with its {0} card count, the policy note, the failure banner lead,
+   * the nine category chips' display labels, the search placeholder,
+   * the search/clear buttons with the busy label, the loading-category
+   * phrase, the empty-query pointer, and the model card's eight field
+   * labels. Every VALUE stays machine — the entry names, the status
+   * vocabulary, the tags, the hyperparameter names, the whole card
+   * prose, the machine category keys riding ?category=, the typed query,
+   * and the backend's own error strings stay page-local verbatim. The
+   * English values are byte-identical to the lane's pre-flight literals
+   * (the frozen anchors in the twin); the Persian is a real translation
+   * (native / external / reference, visualization, mode collapse stay
+   * Latin inside the Persian prose).
+   */
+  mlAlgorithmCatalog: {
+    titleTemplate: "Algorithm catalog ({0} cards)",
+    headerNote: "Every requested algorithm categorised and carded — the seven model-card fields plus the engine audit (native / external / reference: a reference card ships no engine and says so).",
+    catalogFailedTemplate: "catalog failed: {0}",
+    needQuery: "the search query must not be empty",
+    categorySupervisedClassification: "Supervised classification",
+    categorySupervisedRegression: "Supervised regression",
+    categoryClustering: "Clustering (unsupervised)",
+    categoryDimensionalityReduction: "Dimensionality reduction",
+    categoryAnomalyDetection: "Anomaly detection",
+    categoryReinforcementLearning: "Reinforcement learning",
+    categoryEvolutionaryOptimization: "Evolutionary optimization",
+    categoryNeuralArchitecture: "Neural architectures",
+    categoryFramework: "Frameworks",
+    searchPlaceholder: "search name, task, engine, limitations — e.g. visualization, mode collapse",
+    searchingLabel: "searching…",
+    searchButton: "Search",
+    clearButton: "Clear",
+    loadingCategoryLabel: "loading the category…",
+    fieldTask: "Task:",
+    fieldSchema: "Schema:",
+    fieldHyperparameters: "Hyperparameters",
+    fieldValidation: "Validation:",
+    fieldResources: "Resources:",
+    fieldLimitations: "Limitations:",
+    fieldPersistence: "Persistence:",
+    fieldEngine: "Engine:",
+  },
+  /**
+   * part27 Phase 6 (flight 57 — the Feature Selection annex lane, the
+   * Machine Learning workspace continuing, round r535) — the stage's own
+   * prose rides the live locale through this branch: the card title with
+   * its policy note, the method options' prose halves, the cv control's
+   * prose half, the run button with its busy label, the three
+   * client-side gating pointers (dataset/k/cv), the empty state, the
+   * report lead's {0}/{1} template with its two scope phrases, the
+   * no-survivor note, the frequency table's three headers, the
+   * never-fallback, and the no-predictive-relevance honesty claim.
+   * Every VALUE stays machine — the method family tokens (f_classif,
+   * mutual_info, variance, redundancy), the request vocabulary (k, cv,
+   * the — method · k · cv · engine echo tail), the selected column
+   * names, the per-fold sets, the 5/5-style counts, the variance scores,
+   * and the host's own selection note and fewer-than-k reason stay
+   * page-local verbatim. The English values are byte-identical to the
+   * lane's pre-flight literals (the JSX &rsquo; entity rendered — the
+   * frozen anchors in the twin); the Persian is a real translation
+   * (Top-K, part25, f_classif, |r|, [2, 10], fold stay Latin inside the
+   * Persian prose).
+   */
+  mlFeatureSelection: {
+    title: "Feature selection — the leakage-safe Top-K lane",
+    headerNote: "part25 Phase 3 over the registered dataset: supervised methods select INSIDE each CV fold (the held-out rows never influence the selection); unsupervised methods never claim predictive relevance. The report carries the per-fold selections, the frequency table and the engine version.",
+    methodLabel: "Method",
+    methodOptionFClassif: "f_classif (supervised, fold-aware)",
+    methodOptionMutualInfo: "mutual_info (supervised, fold-aware)",
+    methodOptionVariance: "variance (unsupervised)",
+    methodOptionRedundancy: "redundancy (unsupervised, |r| pruning)",
+    cvLabel: "cv (supervised only)",
+    runButton: "Run the selection (sync)",
+    selectingLabel: "Selecting…",
+    needDataset: "select a dataset first — the selection runs over the registered frame",
+    kInvalid: "k must be a positive integer (the backend validates, never clamps)",
+    cvInvalid: "cv must be an integer in [2, 10] (the route's own bound)",
+    emptyState: "Select a dataset first — the selection runs over the registered frame’s numeric feature matrix.",
+    selectedCountTemplate: "{0} column(s) selected in {1}",
+    selectedInEveryFold: "every fold",
+    selectedInFullFrame: "the full-frame pass",
+    noColumnSurvived: "No column survived every fold — the frequency table below shows each column’s own count.",
+    headerFeature: "Feature",
+    headerFoldsSelected: "Folds selected",
+    headerVarianceScore: "Variance score",
+    headerPerFoldSets: "Per-fold sets",
+    neverSelected: "never",
+    noPredictiveRelevance: "No predictive relevance is claimed for this method — a high-variance or non-redundant feature is not an informative one.",
+  },
+  /**
+   * part27 Phase 6 (flight 58 — the AD-method catalog annex lane, the
+   * Machine Learning workspace continuing, round r536) — the stage's own
+   * prose rides the live locale through this branch: the card title with
+   * its description, the read button with its busy label, the table's
+   * aria-label with its three column headers, the two column-list
+   * captions, and the busy/empty states. Every VALUE stays machine —
+   * the four AD entry-point routes, the backend engine names, the
+   * default parameter keys, the shared result columns, the Williams
+   * plot's own columns, and the backend's own error string rendered
+   * verbatim, never localized. The English values are byte-identical to
+   * the lane's pre-flight literals (the JSX &rsquo; entity rendered —
+   * the frozen anchors in the twin); the Persian is a real translation
+   * (AD and Williams stay Latin inside the Persian prose, and the
+   * Persian title is the flight-4 stage vocabulary's own label).
+   */
+  mlAdMethodCatalog: {
+    title: "The applicability-domain method catalog",
+    description: "The registry’s own answer — the four AD entry points with their backend engines and default parameters, the shared result columns and the Williams plot’s own columns. The AD cards’ method pickers above are checked against this, never the other way round.",
+    readButton: "Read the catalog",
+    readingLabel: "Reading…",
+    tableLabel: "The AD entry points",
+    headerEntryPoint: "Entry point",
+    headerBackendEngine: "Backend engine",
+    headerDefaults: "Defaults",
+    resultColumnsLabel: "Shared result columns",
+    williamsColumnsLabel: "Williams plot columns",
+    busyState: "Reading the AD catalog…",
+    emptyState: "Read the catalog to see the four analyze lanes’ live registry answer (routes, engines, defaults, result columns).",
+  },
+  /**
+   * part27 Phase 6 (r537 — the thirty-rounds firing continuing) — the
+   * Datasets Validate stage lane rides the live locale through this
+   * branch: the profile action's button label with its busy label, the
+   * pre-run empty state, and the stage-local ProfileVariables evidence
+   * table's eight column headers. The English values are byte-identical
+   * to the stage's pre-flight literals (the JSX &apos; entity normalized
+   * to the rendered apostrophe — the frozen anchors in the twin); every
+   * VALUE stays machine — the profile_frame table-level keys (n, n_var,
+   * n_cells, n_cells_missing, n_duplicates, memory_bytes), the
+   * per-variable stats keys (kind, n, n_missing, n_distinct, mean, min,
+   * max) and their numbers, the backend's own column names and kind
+   * vocabulary, the profile_frame token, and the DataQualityCard's own
+   * component-local chrome below (its own lane to come) — so only the
+   * chrome localizes; the Persian is a real translation under the
+   * flight-1 rules (the profile_frame token stays Latin inside the
+   * Persian prose).
+   */
+  datasetsValidate: {
+    profileButton: "Profile the dataset",
+    profilingLabel: "Profiling…",
+    emptyState: "profile_frame's table-level statistics and the per-variable profiles (missing values, distinct counts, constants, duplicate rows) render here after the run.",
+    headerColumn: "column",
+    headerKind: "kind",
+    headerN: "n",
+    headerMissing: "missing",
+    headerDistinct: "distinct",
+    headerMean: "mean",
+    headerMin: "min",
+    headerMax: "max",
+  },
+  /**
+   * part27 Phase 6 (flight 60 — the Clean / Standardize / Select Columns
+   * stage lane, the Datasets workspace closing, round r538) — the stage
+   * body rides the live locale through this branch: the need-dataset
+   * pointer, the Standardize workbench (the title, the SMILES-column
+   * label, the three checkbox labels, the submit pair with its busy
+   * label, the derived-registration note, the Select-the-derived-dataset
+   * action), and the Prepare-endpoint workbench (the title, the four
+   * field labels with the output column's aria name, the auto-detect
+   * option, the prepare pair with its busy label). The English values
+   * are byte-identical to the stage's pre-flight literals (the JSX
+   * `&apos;` entity normalized to the rendered apostrophe — the frozen
+   * anchors in the twin); every VALUE stays machine — the report lines
+   * (rows → changed/unchanged/rejected, ops, the derived-dataset spans,
+   * the endpoint conversion report), the unit vocabulary (nM…pM), the
+   * aggregate rules (median/mean/first/keep), the column names, the
+   * `select…` placeholders, and the endpoint note's −log10(value [M])
+   * statement (the &nbsp;/&lt; entity forms) — so only the chrome
+   * localizes; the Persian is a real translation under the flight-1
+   * rules (REINVENT4, SMILES, pIC50/pKi, EC50/IC50, QSAR stay Latin
+   * inside the Persian prose).
+   */
+  datasetsClean: {
+    needDataset: "Select a dataset in Inspect to see the loader's column policy and arm the standardization action.",
+    standardizeTitle: "Standardize — the Clean stage's verb (the REINVENT-style engine)",
+    smilesColumnLabel: "SMILES column",
+    tautomerCheck: "canonical tautomer pass (applied first)",
+    chainCheck: "REINVENT4 chain (fragment → salts → uncharge → cleanup → gates)",
+    unchargeCheck: "uncharge (the chain's step 4)",
+    standardizeButton: "Standardize → derived dataset",
+    submittingLabel: "Submitting…",
+    standardizeNote: "The standardized frame registers as a NEW derived dataset (provenance — source id, column, ops — carried in its view); the source dataset is never modified. Rows the engine rejects are reported below, never silently dropped.",
+    selectDerivedButton: "Select the derived dataset",
+    endpointTitle: "Prepare endpoint — the pIC50/pKi target lane (the potency engine)",
+    endpointColumnLabel: "Endpoint column",
+    endpointAutoOption: "auto-detect (EC50 / IC50 candidates)",
+    unitLabel: "Unit",
+    outputColumnLabel: "Output column",
+    outputColumnAria: "Output column name",
+    duplicateSmilesLabel: "Duplicate SMILES",
+    prepareButton: "Prepare → derived dataset",
+    preparingLabel: "Preparing…",
+    endpointNote: "The engine converts the magnitude column to −log10(value [M]) with the unit respected and registers a NEW derived dataset whose target IS the converted column (task: regression) — exactly the regression target every QSAR model expects. Censored </> magnitudes keep their value; every dropped row is bucketed in the report, never silently dropped; the source dataset is untouched.",
+  },
+  /**
+   * part27 Phase 6 (flight 61 — the folded feature-selection prose lane,
+   * the Datasets workspace closing, round r539) — the r444 BACT fold's
+   * own prose rides the live locale through this branch: the registry
+   * folds the standalone Feature Selection stage into the Clean /
+   * Standardize / Select Columns stage, and the folded block's three
+   * loader-policy chip titles plus the real load_dataset policy
+   * paragraph localize here while the block stays mounted inside the
+   * clean stage (the prose is localized, the page is not restructured).
+   * The English values are byte-identical to the stage's pre-flight
+   * literals (the frozen anchors in the twin); every VALUE stays
+   * machine — the column names riding the chips, the chip counts, and
+   * the load_dataset engine token (Latin inside the Persian prose too).
+   */
+  datasetsFeatureSelection: {
+    chipsKeptTitle: "Numeric features (kept)",
+    chipsCategoricalTitle: "Categorical (kept)",
+    chipsDroppedTitle: "Dropped by the loader",
+    loaderPolicyNote: "The real load_dataset policy: non-numeric, non-categorical columns (IDs, free text, dates) are dropped from the feature matrix; the target column is auto-detected and its task inferred. The full frame stays available to the backend — nothing is lost server-side.",
+  },
+  /**
+   * part27 Phase 6 (flight 62 — the Descriptor / Fingerprint Generation
+   * stage lane, the Datasets workspace closing, round r540) — the
+   * stage's own chrome rides the live locale through this branch, AND
+   * the delegated DescriptorCatalogPanel binds the same branch itself
+   * (the DistributionsLane precedent): the page carries the SMILES
+   * source toggle with its two options, the column pull pair, the
+   * direct-input label with its cap note and the parsed-count line's
+   * over/within-cap suffixes, the arming empty state, the Descriptors
+   * and Fingerprints card titles with their scientific explanations,
+   * the descriptor-set label with its preview template, the compute
+   * pairs with their busy label, and the catalog-applied status with
+   * its clear action; the panel carries its aria label, the search
+   * chrome, the family/kind filter labels with all seven option
+   * labels, the status line's busy/total/selected phrases, the sr-only
+   * caption and select header, the four table headers, the row-select
+   * template, the undocumented-unit fallback, the item-20 estimate
+   * template, the honest rdkit-only note, and the Apply pair. The
+   * English values are byte-identical to the page's and panel's
+   * pre-flight literals (the JSX `&apos;` entity normalized — the
+   * frozen anchors in the twin); every VALUE stays machine — the
+   * catalog entry ids/labels/descriptions/units/costs, the SMILES
+   * lines, the counts, the MiB/KiB byte formats, the fp kind options,
+   * the SuggestedValueInput knobs, and the computed-frame export
+   * chrome (its own lane to come) — so only the chrome localizes; the
+   * Persian is a real translation under the flight-1 rules (SMILES,
+   * RDKit, Mordred, Morgan, rdkit_2d, CSV/TSV/XLSX stay Latin inside
+   * the Persian prose).
+   */
+  datasetsDescriptorGeneration: {
+    smilesSourceLabel: "SMILES source",
+    sourceOptionColumn: "Dataset column",
+    sourceOptionDirect: "Direct SMILES input",
+    smilesColumnLabel: "SMILES column",
+    pullButton: "Pull the column",
+    pullingLabel: "Pulling…",
+    directInputLabel: "Direct SMILES input (one per line)",
+    directNote: "Arbitrary SMILES, one per line — empty lines are ignored and the chemistry engines accept 1 to 500 lines per request (the engines' own cap, enforced here before any request is sent).",
+    directCountTemplate: "{0} SMILES parsed (empty lines ignored)",
+    overCapSuffixTemplate: " — over the engines' {0}-line cap; trim the list before computing.",
+    withinCapSuffix: " — within the engines' 1-500 cap.",
+    needSmiles: "Pull a SMILES column to arm the chemistry engines.",
+    descriptorsTitle: "Descriptors",
+    descriptorsNote: "One numeric feature vector per molecule over the chosen set — Morgan circular-count descriptors, the full RDKit property block, or Mordred's extended calculator — the continuous feature table the ML workspaces train on.",
+    descriptorSetLabel: "descriptor set",
+    computeDescriptorsButton: "Compute descriptors",
+    submittingLabel: "Submitting…",
+    descriptorSetPreviewTemplate: "Descriptor set: {0}",
+    catalogAppliedTemplate: "{0} catalog column(s) applied to the next RDKit descriptors run",
+    clearButton: "clear",
+    fingerprintsTitle: "Fingerprints",
+    fingerprintsNote: "Fixed-length bit vectors encoding each molecule's substructure content — the similarity and ML-ready binary features. The engine answers a rows × bits matrix plus the per-row reject accounting for SMILES it cannot parse.",
+    generateFingerprintsButton: "Generate fingerprints",
+    panelAria: "Descriptor catalog",
+    searchLabel: "Search descriptors",
+    searchPlaceholder: "e.g. molecular weight",
+    familyLabel: "Family",
+    familyAllOption: "All families",
+    familyRdkit2dOption: "RDKit 2D descriptors",
+    familyFingerprintOption: "Fingerprints",
+    familyMordredOption: "Mordred suite",
+    kindLabel: "Kind",
+    kindBothOption: "Descriptors + fingerprints",
+    kindDescriptorOption: "Descriptors only",
+    kindFingerprintOption: "Fingerprints only",
+    searchingLabel: "Searching…",
+    totalEntriesTemplate: "{0} catalog entries",
+    selectedSuffixTemplate: " — {0} selected",
+    captionSrOnly: "Descriptor catalog entries with unit, cost and missing-value behavior",
+    selectHeaderSrOnly: "Select",
+    headerDescriptor: "Descriptor",
+    headerFamily: "Family",
+    headerUnit: "Unit",
+    headerCost: "Cost",
+    selectRowTemplate: "Select {0}",
+    undocumentedUnit: "undocumented",
+    estimateTemplate: "Estimate for {0} rows: {1} columns, {2}.",
+    exactColumnNote: "Exact-column compute accepts RDKit 2D descriptor ids only — the fingerprint/Mordred families ride their own compute lanes.",
+    applyIdleButton: "Apply selected columns",
+    applyCountTemplate: "Apply {0} selected columns",
+  },
+  /**
+   * part27 Phase 6 (flight 63 — the Split / Leakage Audit stage lane,
+   * the Datasets workspace closing, round r541) — the stage's own
+   * chrome rides the live locale through this branch: the strategy
+   * label with the conditional SMILES/group column labels and the
+   * scaffold auto-detect option, the three SuggestedValueInput
+   * labels with their schema-anchored explanations, the stratify
+   * toggle with its legacy-lane suffix, the run pair with its busy
+   * label, the group-required pointer, the pre-run empty state, the
+   * side cards' rows/groups templates, the diagnostics title with its
+   * balance suffix, and the group-census verdict pair (the honest
+   * zero-shared lead with its two strategy-carrying suffixes and the
+   * counted leakage verdict). The English values are byte-identical
+   * to the stage's pre-flight literals (the JSX `&apos;` entity
+   * normalized — the frozen anchors in the twin); every VALUE stays
+   * machine — the strategy option tokens (auto, random, stratified,
+   * scaffold, group, kennard_stone, temporal), the column names, the
+   * side names (train/validation/test), the strategy=/stratified=/
+   * seed= echoes, the counts, and the diagnostics aria/empty hints —
+   * so only the chrome localizes; the Persian is a real translation
+   * under the flight-1 rules (scaffold, kennard_stone, temporal,
+   * Bemis–Murcko, ML stay Latin inside the Persian prose).
+   */
+  datasetsSplitLeakageAudit: {
+    strategyLabel: "strategy",
+    smilesColumnLabel: "SMILES column",
+    smilesAutoDetect: "auto-detect",
+    groupColumnLabel: "group column",
+    testSizeLabel: "Test size",
+    testSizeExplanation: "The fraction of rows held out for the final unbiased estimate — 0.2 is the conventional 80/20 split.",
+    valSizeLabel: "Validation size",
+    valSizeExplanation: "Optional third side carved from the training rows for model selection; leave empty for a two-way split.",
+    stratifyCheck: "stratify",
+    stratifyLegacySuffix: " (legacy lane only)",
+    randomSeedLabel: "Random seed",
+    randomSeedExplanation: "The RNG seed behind the row assignment — fixing it makes the split reproducible.",
+    splitButton: "Run the split",
+    splittingLabel: "Splitting…",
+    groupColumnRequiredNote: "The group strategy needs an explicit group column — group labels are never guessed.",
+    emptyState: "The backend's split engine reports each side's row count and target balance — the leakage-safe structure (a seeded holdout the ML workspace will train against). Pick a strategy for scaffold/group-honest sides: the scaffold lane holds Bemis–Murcko families whole, the group lane holds labeled cohorts whole, kennard_stone spreads the feature space, and temporal cuts in given order.",
+    sideRowsTemplate: "{0} rows",
+    sideGroupsSuffixTemplate: " · {0} groups",
+    diagnosticsTitle: "The split diagnostics — side sizes in rows",
+    diagnosticsBalanceSuffix: " + the target balance per class",
+    sharedGroupsZeroLead: "0 shared groups across sides — the honest holdout",
+    scaffoldHoldoutSuffixTemplate: " (Bemis–Murcko families kept whole over “{0}”)",
+    groupHoldoutSuffixTemplate: " (cohorts kept whole over “{0}”)",
+    sharedGroupsLeakTemplate: "{0} shared groups across sides — a leakage verdict, not a warning.",
+  },
+  /**
+   * part27 Phase 6 (flight 64 — the Visualize stage lane, the Datasets
+   * workspace closing, round r542) — the stage's two cards ride the
+   * live locale through this branch: the histogram card's numeric
+   * column label, the compute pair with its busy label, the figure-
+   * artifact template, the pre-run empty state, and the download
+   * template; and the chemistry figures card's title with its long
+   * description, the registered-dataset label with its empty option,
+   * the three kind-conditional input labels with the comparison's
+   * empty option, the render pair with its busy label, the route note,
+   * and the no-datasets pointer. The English values are byte-identical
+   * to the stage's pre-flight literals (the JSX `&apos;` entity
+   * normalized — the frozen anchors in the twin); every VALUE stays
+   * machine — the stats dict's keys and numbers, the column names, the
+   * chem kind tokens (descriptor-distributions, similarity-heatmap,
+   * table-comparison), the dataset names and row counts in the
+   * options, the figure result line and its two answer sentences, the
+   * artifact metadata (bytes, content_type, sha256), and the handler-
+   * composed digest statuses — so only the chrome localizes; the
+   * Persian is a real translation under the flight-1 rules (Tanimoto,
+   * matplotlib, POST /api/v1/visualization/chem stay Latin inside the
+   * Persian prose).
+   */
+  datasetsVisualize: {
+    numericColumnLabel: "Numeric column",
+    computeButton: "Histogram + stats",
+    computingLabel: "Computing…",
+    figureArtifactTemplate: "figure artifact registered: {0} ({1} bytes) — the download rides the token-header lane and verifies the served digest.",
+    downloadTemplate: "Download {0}",
+    emptyState: "The stat engine computes the distribution's statistics and registers a real figure artifact — the histogram's own bins render inline after the run.",
+    chemTitle: "Chemistry figures",
+    chemDescription: "The chem figure families over a registered dataset — descriptor distributions, the Tanimoto similarity heatmap, and the ligand-set comparison (a second dataset + an id column). The route answers the registered figure artifact plus its honest metadata; the engines render server-side (matplotlib), so no inline arrays ride the response — this lane routes to the digest-verified download instead of fabricating a preview.",
+    chemDatasetLabel: "registered dataset",
+    chemDatasetEmptyOption: "— pick a registered dataset —",
+    chemSmilesLabel: "smiles column (similarity-heatmap)",
+    chemColumnsLabel: "columns (comma separated, optional)",
+    chemSecondDatasetLabel: "second dataset",
+    chemSecondDatasetEmptyOption: "— pick the other dataset —",
+    chemIdColumnLabel: "id column (both tables)",
+    chemRenderButton: "Generate the figure",
+    chemRenderingLabel: "Rendering figure…",
+    chemRouteNote: "POST /api/v1/visualization/chem — the figure registers as a real artifact; the kind's own inputs mirror the route (a smiles column for the similarity heatmap, a columns subset for the descriptor distributions, a second dataset + id column for the comparison).",
+    chemNoDatasets: "No datasets registered yet — import one in the Import stage to draw its chemistry figures.",
+  },
+  /**
+   * part27 Phase 6 (flight 65 — the Export stage lane, the Datasets
+   * workspace closing, round r543) — the stage's own small body rides
+   * the live locale through this branch: the format label, the export
+   * pair with its busy label, the download template, and the artifact
+   * line's three-slot template. The English values are byte-identical
+   * to the stage's pre-flight literals (the frozen anchors in the
+   * twin); every VALUE stays machine — the format options (CSV, TSV,
+   * XLSX), the artifact id, the byte count, the sha256 digest prefix,
+   * the filename, and the handler-composed digest statuses — so only
+   * the chrome localizes; the Persian is a real translation under the
+   * flight-1 rules (CSV/TSV/XLSX, sha256, X-Artifact-SHA256 stay Latin
+   * inside the Persian prose).
+   */
+  datasetsExport: {
+    formatLabel: "format",
+    exportButton: "Export the dataset",
+    exportingLabel: "Exporting…",
+    downloadButtonTemplate: "Download {0}",
+    artifactLineTemplate: "artifact {0} · {1} bytes · sha256 {2}… — the download rides the token-header lane and verifies the served digest.",
+  },
+  /**
+   * part27 Phase 6 (flight 66 — the Select Ligands + Prepare Ligands
+   * stages' prose, the Docking workspace opening, round r544) — the
+   * two opening stages' page bodies ride the live locale through this
+   * branch: the ligand-list card (title, description, the textarea's
+   * aria label, the three count badges' templates, the request-cap
+   * note) and the ligand PDBQT card (title with its route-bounds
+   * description, the ligand picker with its empty option, the
+   * name/charge/seed labels, the prepare pair with its busy label,
+   * the route note, and the artifact card's empty-state pair with the
+   * download action). Every VALUE stays machine — the SMILES lines and
+   * the parsed counts inside the badge slots, the artifact identity
+   * line (smiles · bytes · sha256… · artifact id), the ethanol/0
+   * example placeholders, and the digest span — so only the chrome
+   * localizes. The English values are byte-identical to the stages'
+   * pre-flight literals (the JSX &apos; entity normalized to the
+   * rendered apostrophe — the frozen anchors in the twin); the Persian
+   * is a real translation under the flight-1 rules (SMILES, PDBQT,
+   * sha256, POST /api/v1/docking/ligand/pdbqt stay Latin inside the
+   * Persian prose).
+   */
+  dockingLigands: {
+    ligandListTitle: "Ligand list",
+    ligandListDescription: "One SMILES per row. Duplicates collapse into the deduplicated list — the count badges state both numbers, never a silent edit.",
+    ligandListAria: "the ligand SMILES list",
+    rowsBadgeTemplate: "{0} rows",
+    uniqueBadgeTemplate: "{0} unique",
+    duplicatesBadgeTemplate: "{0} duplicates",
+    capNote: "— the route caps the request at 2000 SMILES, its own bound.",
+    ligandPdbqtTitle: "Ligand PDBQT",
+    ligandPdbqtDescription: "The `LigandPdbqtRequest` bounds, verbatim from the route (name ≤ 80 chars, charge −10…10, seed 0…2³¹−1).",
+    ligandToPrepareLabel: "the ligand to prepare",
+    pasteFirstOption: "paste ligands above first…",
+    nameLabel: "name (blank = route default)",
+    chargeLabel: "charge (blank = auto)",
+    seedLabel: "seed",
+    embeddingLabel: "embedding…",
+    prepareLigandButton: "Prepare ligand PDBQT",
+    ligandRouteNote: "POST /api/v1/docking/ligand/pdbqt — an invalid SMILES is the route's own honest 422, surfaced verbatim",
+    downloadButton: "Download",
+    ligandArtifactTitle: "The ligand artifact",
+    ligandArtifactDescription: "The prepared ligand PDBQT registers here — size in bytes, sha256, and the digest-verified download lane.",
+  },
+  /**
+   * part27 Phase 6 (flight 67 — the Prepare Receptor stage's prose, the
+   * Docking workspace opening, round r545) — the receptor stage's page
+   * body rides the live locale through this branch: the Import files
+   * card (title, description, the two drop-zone labels, the import
+   * pair with its busy label, the route note, the two note aria
+   * labels, the rejected-rows toggle's lead/noun/template), the
+   * receptor paste card (title, description, the textarea's aria
+   * label, the filename/format/chain labels, the pdbqt/pdb format
+   * options, the three cleanup checkboxes, the audited bad-residue
+   * checkbox with its two conditional tooltips, the prepare pair with
+   * its busy label, the route note), the near-site confirmation block
+   * (title, the {0}-slot body, the confirm/cancel pair), and the
+   * report card's empty-state pair. Every VALUE stays machine — the
+   * PDBQT/PDB example text, the chain example, the report lines
+   * (mode · atoms · chains · residues · bytes, the bad-residue
+   * records and their NEAR-the-site verdicts), the staged-file line,
+   * and the digest span — so only the chrome localizes. The English
+   * values are byte-identical to the stage's pre-flight literals (the
+   * JSX &apos;/&lt;/&gt; entities normalized — the frozen anchors in
+   * the twin); the Persian is a real translation under the flight-1
+   * rules (pdbqt, pdb, Meeko, HETATM, AD4, Gasteiger,
+   * POST /api/v1/docking/receptor/prepare stay Latin inside the
+   * Persian prose).
+   */
+  dockingReceptor: {
+    importFilesTitle: "Import files",
+    importFilesDescription: "Real receptor (.pdb / .pdbqt / .cif / .mmcif) and ligand (.sdf / .mol / .smi) files, uploaded and validated server-side — the receptor through the SAME prepare_protein this stage serves, the ligand parsed by RDKit into canonical SMILES; the originals register as digest-verified structure artifacts.",
+    receptorStructureLabel: "receptor structure",
+    ligandStructuresLabel: "ligand structures",
+    importingLabel: "importing…",
+    importStructuresButton: "Import structures",
+    importRouteNote: "POST /api/v1/docking/import (multipart) — sync by design; a wrong suffix is the route's own 415, an unparseable molecule its 422, both surfaced verbatim",
+    receptorImportNoteAria: "receptor import note",
+    ligandImportNoteAria: "ligand import note",
+    rejectedShowLead: "Show",
+    rejectedHideLead: "Hide",
+    rejectedRowNoun: "row",
+    rejectedRowsTemplate: "the {0} rejected {1}",
+    receptorPdbqtTitle: "Receptor PDBQT text",
+    receptorPdbqtDescription: "Paste the receptor PDBQT; the preparation runs server-side and registers the cleaned receptor as a downloadable artifact.",
+    receptorTextAria: "the pasted receptor text",
+    filenameLabel: "filename",
+    formatLabel: "format",
+    receptorFormatAria: "receptor format",
+    formatOptionPdbqt: "pdbqt — passthrough re-filter",
+    formatOptionPdb: "pdb — the Meeko lane",
+    chainLabel: "chain (blank = all)",
+    removeWatersCheck: "remove waters",
+    keepHetatmCheck: "keep HETATM",
+    stripHydrogensCheck: "strip hydrogens",
+    badResiduesCheck: "auto-remove bad residues (audited)",
+    badResiduesTooltipPdb: "Opt-in (part25 Phase 5): residues Meeko's templates cannot match are deleted and the retry continues. OFF by default -- every removal is named and atom-counted in the report; removals near the stage-4 grid center require an explicit confirmation.",
+    badResiduesTooltipOther: "Only the pdb (Meeko) lane can hit broken residue templates.",
+    preparingLabel: "preparing…",
+    prepareReceptorButton: "Prepare receptor",
+    receptorRouteNote: "POST /api/v1/docking/receptor/prepare — the request fields are the route's own `ReceptorPrepareRequest` fields, verbatim; `format: pdb` writes the text as <stem>.pdb so the engine's Meeko pipeline runs (AD4 typing, Gasteiger charges)",
+    badResConfirmTitle: "Confirm removal near the binding site",
+    badResConfirmBodyTemplate: "The bad-residue fallback would remove residues whose centroid falls inside the stage-4 grid box ({0}). Deleting structure inside the docking site changes the physics of every pose scored there.",
+    badResConfirmButton: "Confirm removal and prepare",
+    cancelButton: "Cancel",
+    downloadButton: "Download",
+    receptorArtifactTitle: "The receptor report + artifact",
+    receptorArtifactDescription: "The preparation audit (input/output atoms, removed waters/hydrogens, chains) and the cleaned receptor artifact register here.",
+  },
+  /**
+   * part27 Phase 6 (flight 67 — the Define Binding Site/Grid stage's
+   * prose, the Docking workspace opening, round r545) — the grid
+   * stage's page body rides the live locale through this branch (the
+   * page wiring landed by the concurrent r545 session; this flight
+   * absorbs it and repairs the missing dictionary gap): the manual
+   * grid box card (title, description, the six axis fields' label +
+   * explanation templates with the axis letter the machine {0} slot,
+   * the provenance readout's lead), the DOCKSTRING target box card
+   * (title, description, the search placeholder, the three table
+   * headers, the catalog's loading/failed/no-match empty states, the
+   * fetching note, the filled-grid template), and the auto-grid card
+   * (title, description, the three source-input labels + the ligand
+   * placeholder, the margin/scan-step/max-pockets fields, the preview
+   * pair with its busy label, the needs-receptor note, the ambiguity
+   * and no-candidates templates, the apply pair with its aria
+   * template, the candidate dl terms, and the notes summary). Every
+   * VALUE stays machine — the GRID_SITE_METHODS engine/grid
+   * vocabulary, the six numbers + suggestions + Å units, the target
+   * rows and the six-key config text, the provenance state, the
+   * coverage/confidence numbers, and the honesty notes; the two
+   * sr-only aria-labels ("grid provenance", "auto grid source") stay
+   * page-local machine literals (the part25 drift guard pins them in
+   * the page source). The English values are byte-identical to the
+   * stage's pre-flight literals (the JSX &apos;/&ldquo;/&rdquo;/&lt;
+   * entities normalized — the frozen anchors in the twin); the
+   * Persian is a real translation under the flight-1 rules (DOCKSTRING,
+   * HETATM, PDBQT, Å, LIGSITE stay Latin inside the Persian prose).
+   */
+  dockingBindingSiteGrid: {
+    manualBoxTitle: "Manual grid box",
+    manualBoxDescription: "The search space the engine explores: center the box on the pocket and size each edge to hold the ligand plus a few Å of padding — too tight and poses clip the wall, too loose and the search budget spreads over bulk solvent. The route declares no numeric bounds on either (any finite Å value is accepted); its defaults, verbatim, are center 0, 0, 0 and size 22.5, 22.5, 22.5.",
+    centerAxisLabelTemplate: "Center {0}",
+    centerAxisExplanationTemplate: "The search box's center along the receptor's {0} axis — set it to the pocket centroid; a DOCKSTRING pick or the 3D view below locates it.",
+    sizeAxisLabelTemplate: "Size {0}",
+    sizeAxisExplanationTemplate: "The search box's {0} edge length: it must enclose the ligand plus a few Å of padding — 18 Å focuses a small pocket, 30 Å is the DOCKSTRING standard.",
+    provenanceLead: "Grid provenance (rides the dock run):",
+    dockstringTitle: "DOCKSTRING target box",
+    dockstringDescription: "The 58-target catalog — picking a row loads its box + config text (a GET per target; the route's own 422 for unknown names).",
+    targetSearchPlaceholder: "search the target catalog…",
+    targetHeader: "Target",
+    targetCenterHeader: "Center (x, y, z)",
+    targetSizeHeader: "Size (x, y, z)",
+    targetCatalogLoading: "loading the target catalog…",
+    targetCatalogFailed: "the catalog failed to load — its error is surfaced above",
+    targetNoMatch: "no target matches the search",
+    targetFetchingBox: "fetching the target box…",
+    targetFilledTemplate: "{0} — the box filled the manual grid inputs above; the six-key config text below is the target's own:",
+    autoGridTitle: "Auto grid — the four valid sources",
+    autoGridDescription: "A previewable box with a real source and a scientific basis: the co-crystal ligand's experimental position, known ligand coordinates, curated site residues, or the documented pocket detector. The protein centroid of an apo structure is never offered — it is a geometric average, not a pocket.",
+    referenceLigandLabel: "Co-crystal ligand records (PDB/PDBQT text)",
+    referenceLigandPlaceholder: "HETATM ... the reference ligand's own ATOM/HETATM records",
+    ligandCoordinatesLabel: "Known ligand coordinates — one “x, y, z” row per line (Å, the receptor's frame)",
+    siteResiduesLabel: "Site residues — <chain>:<number> ids, comma-separated",
+    marginLabel: "Margin (padding)",
+    marginExplanation: "The symmetric margin added around the source's bounding box on every axis (Å).",
+    scanStepLabel: "Scan step",
+    scanStepExplanation: "The pocket detector's lattice spacing (Å) — coarser is faster and blinder; 0.375-1 Å covers the useful range.",
+    maxPocketsLabel: "Max pockets",
+    maxPocketsExplanation: "The candidate cap — pockets are ranked by buried-cell volume, largest first.",
+    detectingLabel: "Detecting…",
+    previewButton: "Preview the box",
+    needsReceptorNote: "needs the receptor (stage 3) — the coverage census and the pocket scan read its atoms",
+    ambiguityNoteTemplate: "{0} candidate pockets were found — pick one to apply (the ambiguity is yours to resolve; the manual inputs stay editable either way).",
+    noCandidatesTemplate: "No candidates — {0}",
+    applyAriaTemplate: "apply {0}",
+    applyButton: "Apply",
+    appliedButton: "Applied",
+    candidateCenterTerm: "Center (Å)",
+    candidateSizeTerm: "Size x/y/z (Å)",
+    candidateMarginTerm: "Margin",
+    candidateChainTerm: "Chain",
+    candidateConfidenceTerm: "Confidence",
+    candidateAtomsInBoxTerm: "Atoms in box",
+    candidateLiningResiduesTerm: "Lining residues",
+    candidateBuriedCellsTerm: "Buried cells",
+    candidateCavityVolumeTerm: "Cavity volume (Å³)",
+    candidateNotesSummary: "the candidate's own notes (method, confidence derivation, limits)",
+  },
+  /**
+   * part27 Phase 6 (flight 68 — the Configure Engine + Run Docking
+   * stages' prose, the Docking workspace opening, round r546) — the
+   * two mid-workflow stages' page bodies ride the live locale through
+   * this branch: the engine catalog table (five column headers, the
+   * loading/empty states), the benchmark objective evaluator card
+   * (title, description, the objective/scores/QED labels, the
+   * evaluate pair with its busy label, the route note), the no-engine
+   * boundary note (lead + body), the docking-parameters card (title,
+   * description, the engine/mode labels with their prose-bearing
+   * options, the spacing field with its suggested lead, the
+   * AutoGrid-classic chip title, the set-spacing title template and
+   * the npts note, the five SuggestedValueInput fields with their
+   * explanations, the dock pair with its busy label, the
+   * spacing-blocked pointer, the job-mode honesty paragraph, the
+   * relay label, the progress empty note, the needs-inputs pointer),
+   * and the campaign card (title, description, the id label + aria,
+   * the ligand-blocks label split around the machine marker span, the
+   * blocks' aria, the skip-existing checkbox, the submit/census pair
+   * with the busy label, the heuristic note, the relay label). Every
+   * VALUE stays machine — the engine names and boundary notes, the
+   * vina/autodock4 and job/sync option tokens, the yes/no cells, the
+   * platform · DOCKSTRING · objectives line, the box/route report
+   * lines, the job.progress envelope line, the census and result
+   * lines, the campaign table headers, and the spacing validator's
+   * messages — so only the chrome localizes. The English values are
+   * byte-identical to the stages' pre-flight literals (the JSX
+   * &apos; entity normalized — the frozen anchors in the twin); the
+   * Persian is a real translation under the flight-1 rules (vina,
+   * autodock4, job, sync, DOCKSTRING, run_vina_batch, campaign_id,
+   * kcal/mol, npts, POST /api/v1/docking/... stay Latin inside the
+   * Persian prose).
+   */
+  dockingEngineDock: {
+    headerEngine: "Engine",
+    headerBundled: "Bundled",
+    headerBinary: "Binary",
+    headerLaunchable: "Launchable",
+    headerBoundaryNote: "Boundary note",
+    enginesCatalogLoading: "loading the engine catalog…",
+    enginesCatalogEmpty: "the engine catalog carried no entries",
+    objectiveTitle: "Benchmark objective evaluator",
+    objectiveDescription: "The DOCKSTRING original objectives over precomputed docking scores — the objective's own required score keys are the route's honest 422 to state (never guessed here).",
+    objectiveLabel: "objective",
+    objectiveScoresLabel: "scores — one KEY value per line (e.g. F2 -9.5)",
+    objectiveQedLabel: "QED (0–1)",
+    evaluatingLabel: "evaluating…",
+    objectiveButton: "Evaluate objective",
+    objectiveRouteNote: "POST /api/v1/docking/dockstring/objective — stays fully usable whatever the engine boundary says",
+    noEngineLead: "No docking engine launches on this host.",
+    noEngineBody: "The catalog's own boundary notes, verbatim from the engines endpoint — never a hardcoded client guess. The dock button below still submits: the route pre-validates the launch and answers its honest 422, whose detail this stage surfaces as its error state. A docking result is never faked.",
+    dockParamsTitle: "Docking parameters",
+    dockParamsDescription: "The engine, search depth, and run limits for one dock request — every pose's affinity comes from the chosen engine's own scoring function (Vina reports kcal/mol; AutoDock4 scores through its grid maps). The numeric bounds are the `DockRequest` route's, mirrored verbatim.",
+    engineLabel: "engine",
+    modeLabel: "mode",
+    modeOptionJob: "job (tracked)",
+    modeOptionSync: "sync (direct answer)",
+    spacingLabel: "spacing (Å) — AutoDock4 grids",
+    spacingAria: "grid spacing",
+    suggestedLead: "suggested:",
+    spacingClassicTitle: "the AutoGrid classic default",
+    spacingSetTitleTemplate: "set spacing to {0} Å",
+    nptsNote: "npts = round(size / spacing) + 1 per axis — vina ignores this (its box is sized in Å directly)",
+    exhaustivenessLabel: "Exhaustiveness",
+    exhaustivenessExplanation: "How many independent docking searches run per ligand; higher values explore more poses at proportional runtime.",
+    numModesLabel: "Num modes",
+    numModesExplanation: "Docking poses to keep per ligand; the ranked list feeds the score table and the PLIF analysis.",
+    workersLabel: "Workers",
+    workersExplanation: "Parallel dock processes; the backend's own parallelism policy clamps the effective count to the machine.",
+    seedLabel: "Seed",
+    seedExplanation: "The docking RNG seed; fixing it makes pose ranking reproducible across runs.",
+    timeoutLabel: "Timeout s",
+    timeoutExplanation: "Wall-clock ceiling per dock run; the run aborts honestly instead of hanging the job queue.",
+    runningLabel: "running…",
+    dockButton: "Dock ligands",
+    spacingBlockedNote: "the dock request is blocked until the grid spacing is valid — the value is never silently discarded",
+    jobModeNote: "Job mode is the default — the COMPLETED job's REST result is authoritative; the WS job.progress envelopes drive the progress bar per ligand only. The route also declares a sync mode: it answers the same rows directly, no pretend job tracking. Cancelling is native — the job lands CANCELLED, never FAILED, partial results preserved.",
+    dockRelayLabel: "the dock rows relay",
+    progressEmptyNote: "the backend's own progress callback drives one job.progress envelope per finished ligand",
+    dockNeedsNote: "The dock lane needs the ligand list (stage 1) and the receptor PDBQT text (stage 3) — the box comes from stage 4 and the engine from stage 5.",
+    campaignTitle: "The durable, resumable campaign (DOCK-2)",
+    campaignDescription: "POST /api/v1/docking/campaign — the REAL run_vina_batch with skip-existing resume over a durable per-campaign folder: cancel at ligand N and every completed pose survives on disk; re-submit with the same campaign_id to skip the completed ligands.",
+    campaignIdLabel: "campaign id (blank = mint a new durable campaign)",
+    campaignIdAria: "the campaign id",
+    campaignLigandsLead: "the campaign ligands (one",
+    campaignLigandsTail: "-marked PDBQT block per ligand)",
+    campaignLigandsAria: "the campaign ligand PDBQT blocks",
+    campaignSkipExistingCheck: "skip existing (the resume lane)",
+    campaignButton: "Run the campaign",
+    campaignCensusButton: "read the census",
+    campaignNote: "The campaign rides the same box + spacing the dock lane carries (the conf is Vina's own vocabulary — the box sized in Å directly). The engine's own file-presence heuristic decides the skip: it does not match ligand content, configuration, engine, or seed — its stated caveat.",
+    campaignRelayLabel: "the campaign result relay",
+  },
+  /**
+   * part27 Phase 6 (flight 69 — the Inspect Poses + Analyze
+   * Interactions + Visualize + Export stages' prose, the Docking
+   * workspace opening, round r547) — the four closing stages' page
+   * bodies ride the live locale through this branch: the Vina-log
+   * card (title, description, the parse pair with its busy label, the
+   * sample loader, the pose-scores caption, the energy-figure pair,
+   * the figure-format label + aria, the route note) and the
+   * poses-vs-control lane (the three labels with their aria names and
+   * placeholders, the plot pair, the route note), the AutoDock4 DLG
+   * card (title, description, the parse pair), the contact-atoms card
+   * (title, description, the two CSV labels with their parse pairs,
+   * the two editor labels, the cutoff label, the compute pair, the
+   * route note, the PLIF caption, the two figure buttons, the figures
+   * route note), the RMSD card (title, description, the reference/
+   * poses labels, the compute pair), the ligand-efficiency card
+   * (title, description, the affinity/heavy-atoms labels, the
+   * use-best/compute pair), the consensus card (title, description,
+   * the three table headers, the direction options, the weights
+   * label, the score pair, the route note), the Visualize stage (the
+   * format label, the register pair, the route note, the empty note,
+   * the 3D lane's buttons/notes/titles), and the Export stage (the
+   * rows/format labels with their option prose, the export pair, the
+   * route template, the empty note, the workflow artifacts card
+   * title). Every VALUE stays machine — the engine-log examples and
+   * placeholder table lines, the mode/affinity/rmsd and
+   * rank/lowest_energy/mean_energy/num_in_cluster headers, the
+   * ligand_efficiency/consensus_breakdown route spans and report
+   * lines, the serial/residue/atom contact columns, the PLIF matrix
+   * headers, the SMILES label, the e.g. 1, 1 example, the artifact
+   * identity lines, and the digest spans — so only the chrome
+   * localizes. The English values are byte-identical to the stages'
+   * pre-flight literals (the JSX &apos; entity normalized — the
+   * frozen anchors in the twin); the Persian is a real translation
+   * under the flight-1 rules (Vina, AutoDock4, DLG, PDBQT, PLIF, RMSD,
+   * kcal/mol, CSV, sha256, POST /api/v1/... stay Latin inside the
+   * Persian prose).
+   */
+  dockingResultsExport: {
+    vinaLogTitle: "Vina log",
+    vinaLogDescription: "Paste a Vina output log (or output PDBQT REMARKs); the mode table is parsed server-side — a log with no pose table is the route's honest 422.",
+    parsingLabel: "parsing…",
+    parseVinaButton: "Parse Vina log",
+    loadSampleButton: "Load sample",
+    poseScoresCaption: "pose scores — affinity per mode (kcal/mol)",
+    energyButton: "Plot energy distribution",
+    renderingLabel: "rendering…",
+    figureFormatLabel: "figure format",
+    figuresFormatAria: "docking figures format",
+    energyRouteNote: "POST /api/v1/docking/figures/energy-distribution — the REAL viz/docking_plots.py engine (DOCK-4); the format is the page-level choice for every docking figure",
+    posesLigandLabel: "ligand label",
+    posesLigandAria: "the poses-vs-control ligand label",
+    controlScoreLabel: "control score (kcal/mol)",
+    controlScoreAria: "the poses-vs-control reference score",
+    controlScorePlaceholder: "required",
+    controlSourceLabel: "control source",
+    controlSourceAria: "the poses-vs-control control source",
+    controlSourcePlaceholder: "control ligand / run id",
+    posesControlButton: "Plot poses vs control",
+    posesControlRouteNote: "POST /api/v1/docking/figures/poses-vs-control — the part26 R17 two-panel engine; a ligand is “better” only when its best score is strictly lower than the control (lower = more favorable, never proof of binding)",
+    dlgLogTitle: "AutoDock4 DLG log",
+    dlgLogDescription: "Paste a DLG; the CLUSTERING histogram table + the summary (top / most-populated cluster) are parsed server-side — a run that stopped before clustering 422s honestly.",
+    parseDlgButton: "Parse DLG log",
+    contactsTitle: "Contact atoms (CSV)",
+    contactsDescription: "Paste the two atom lists — columnar text in the route's `ContactAtomSpec` order (serial name element resname chain resseq x y z [type]); the parsed rows stay editable below.",
+    ligandAtomsLabel: "ligand atoms",
+    parseLigandRowsButton: "Parse ligand rows",
+    ligandEditorLabel: "ligand",
+    receptorAtomsLabel: "receptor atoms",
+    parseReceptorRowsButton: "Parse receptor rows",
+    receptorEditorLabel: "receptor",
+    cutoffLabel: "cutoff Å (0–20)",
+    computingLabel: "computing…",
+    contactsButton: "Compute contacts + PLIF",
+    contactsRouteNote: "POST /api/v1/docking/contacts — the interaction classes legend and the PLIF matrix are the backend's own",
+    plifCaption: "PLIF matrix — per-residue interaction counts (the backend's own classes + total)",
+    contactMapButton: "Plot contact map",
+    plifHeatmapButton: "Plot PLIF heatmap",
+    contactsFigureRouteNote: "POST /api/v1/docking/figures/contact-map + /plif-heatmap — the contacts recomputed server-side over the same atom rows (an empty contact set is the engine's own honest 422); the format rides the Inspect Poses figure select",
+    rmsdTitle: "Pose RMSD (symmetry-aware)",
+    rmsdDescription: "The reference coords (one x y z row per atom) and the poses (blocks separated by a blank line) — every pose must carry the reference's atom count, the route's own rule.",
+    rmsdRefLabel: "reference coords",
+    rmsdPosesLabel: "poses (blank line between poses)",
+    rmsdButton: "Compute pose RMSD",
+    leTitle: "Ligand efficiency",
+    leDescription: "The REAL `ligand_efficiency` — affinity ÷ heavy atoms.",
+    leAffinityLabel: "affinity (kcal/mol)",
+    leHeavyAtomsLabel: "heavy atoms (1–500)",
+    useBestButton: "Use best parsed affinity",
+    leButton: "Compute ligand efficiency",
+    consensusTitle: "Consensus scoring",
+    consensusDescription: "The REAL `consensus_breakdown` over the parsed Vina poses — columns default to affinity (lower is better, the honest default), weights optional and must align (the route's own 422).",
+    consensusHeaderColumn: "column",
+    consensusHeaderInclude: "include",
+    consensusHeaderDirection: "direction",
+    consensusLowerOption: "lower is better",
+    consensusHigherOption: "higher is better",
+    consensusWeightsLabel: "weights (blank = none; must align with the columns)",
+    scoringLabel: "scoring…",
+    consensusButton: "Score consensus",
+    consensusRouteNote: "POST /api/v1/docking/scoring/consensus over the stage-7 pose table",
+    visualizeFormatLabel: "format",
+    poseFigureButton: "Register pose figure",
+    figureRouteNote: "POST /api/v1/artifacts/figure — the §17 four-format export stack; the lane needs at least one parsed Vina pose",
+    poseFigureEmptyNote: "The figure artifact registers from the stage-7 pose table — one bar per parsed mode, the affinity the parser actually read out of the log.",
+    downloadButton: "Download",
+    ligand3dLoadButton: "Load the prepared ligand in 3D",
+    loadingLabel: "loading…",
+    ligand3dNote: "the stage-2 ligand PDBQT artifact — ball-and-stick, click an atom to inspect it",
+    ligand3dEmptyNote: "The ligand 3D view draws only after the stage-2 preparation registers its PDBQT artifact and the text is loaded here — never before, and never from a guessed structure.",
+    ligand3dTitle: "Ligand structure (3D)",
+    receptor3dEmptyNote: "The receptor 3D view renders the pasted stage-3 PDBQT text — paste ATOM/HETATM records and the ball-and-stick scene draws from exactly those records.",
+    receptor3dTitle: "Receptor structure (3D)",
+    exportRowsLabel: "rows",
+    exportOptionPoses: "parsed Vina poses",
+    exportOptionDockRows: "dock rows",
+    exportFormatLabel: "format",
+    exportingLabel: "exporting…",
+    exportButton: "Export rows",
+    exportRouteTemplate: "POST /api/v1/visualization/table — {0} rows · the backend's own 5000-row cap mirrored client-side",
+    exportEmptyNote: "The export rides the stage-7 pose table (or the stage-6 dock rows) — the artifact downloads through the token-header lane with digest verification.",
+    artifactsCardTitle: "Docking workflow artifacts",
+  },
+
+  /**
+   * part27 Phase 6 (r547 — the thirty-rounds firing continuing) — the
+   * Molecular Dynamics page-body's Inspect stage lane rides the live
+   * locale through this branch: the stage card's title and description,
+   * the metric-bundle summary template with its first/last-suffixed row
+   * templates, the contact-map & PCA block's title and unavailable
+   * fallback, the rmsf curve card with its note, the g(r) card's
+   * five-slot header with its normalization note, the dihedral card
+   * with its table headers, the `.xvg` stats card, the ANM card, the
+   * standalone-PCA card with its preview note and the two chart
+   * titles, the H-bond card's six-slot header with its zero-timeline
+   * note and pairs empty verdict, the PLIF card with its census
+   * headers and honest-zero verdict, the CV card with its COLVAR
+   * reveal, the study block's title templates, and the pre-run empty
+   * state. The English values are byte-identical to the stage's
+   * pre-flight literals (the JSX `&apos;`/`&amp;` entities normalized
+   * to the rendered characters — the frozen anchors in the twin);
+   * every VALUE stays machine — the analysis names
+   * (trajectory-metrics, xvg-stats, enm, pca, hbond, plif, cv, study),
+   * the trajectory vocabulary (the rmsd/rmsf/Rg/native-contact series
+   * names, the counts, the cutoffs in Å and deg, the source-lane
+   * tokens, the chart axis labels), the backend's own route paths
+   * (/analyze, /xvg, /enm, /pca, /hbond, /plif, /cv, /study) and
+   * metric keys (n_frames, n_atoms, rmsf_max, contact_map.n_pairs,
+   * pca.explained_variance_ratio[i], mean/std/cv, the PLIF
+   * interaction families) — so only the chrome localizes; the Persian
+   * is a real translation under the flight-1 rules (RMSD, RMSF, Rg,
+   * PCA, ANM, g(r), r_max, `.xvg`, H-bond, salt-bridge, hbond, COLVAR,
+   * PLUMED, PRINT, CV, MD-4 stay Latin inside the Persian prose).
+   */
+  mdInspect: {
+    title: "Analysis results",
+    description: "Every number below is the backend's own verdict — RMSD / RMSF / Rg / native-contact series, the contact-map occupancy summary, the PCA explained variance; the study lane adds its own summary block. Nothing is client-side imputed.",
+    bundleSummaryTemplate: "metric bundle summary ({0} lane)",
+    firstLastRowTemplate: "{0} first / last",
+    lastRowTemplate: "{0} last",
+    contactPcaTitle: "contact map & PCA",
+    pcaUnavailableFallback: "unavailable for this trajectory",
+    rmsfCurveTitleTemplate: "RMSF per atom (Å) — {0} atoms",
+    rmsfCurveNote: "the engine's rmsf is per-atom (the synthetic lane carries N/CA/C per residue) — the x axis is the atom index, the flexible-loop amplification the trajectory was built with is the curve's own verdict",
+    rdfTitleTemplate: "g(r) — time-averaged over {0} frames · groups {1}/{2} atoms · {3} bins · r_max {4} Å",
+    rdfNote: "the engine's own finite-system normalization (the r_max reference sphere, no periodic box); the groups may overlap — a self g(r) honestly includes its zero-distance pairs.",
+    dihedralTitleTemplate: "dihedral distributions — {0} selected torsion(s), per-frame series + histograms",
+    dihedralAtomsHeader: "atoms",
+    dihedralFirstLastHeader: "first / last (deg)",
+    dihedralMinMaxHeader: "min / max",
+    xvgTitleTemplate: "`.xvg` series — {0} · {1} points",
+    anmTitleTemplate: "ANM fluctuations — {0} atoms · cutoff {1} Å · gamma {2}",
+    anmAtomHeader: "atom",
+    anmFluctuationHeader: "fluctuation",
+    pcaTitleTemplate: "trajectory PCA — {0} · {1} frames × {2} components",
+    pcaFrameHeader: "frame",
+    pcaPreviewNoteTemplate: "{0} rows total · the first {1} shown (the export carries every row)",
+    pcaProjectionTitle: "PC1 × PC2 projection — one marker per frame",
+    pcaVarianceTitle: "explained variance ratio per component",
+    hbondTitleTemplate: "H-bond / salt-bridge timeline — {0} lane · {1} frames × {2} atoms · cutoffs {3} Å / {4} deg / {5} Å",
+    hbondMeanMinMaxLabel: "hbond mean / min / max",
+    saltBridgeMeanLabel: "salt-bridge mean",
+    donorHeader: "donor",
+    acceptorHeader: "acceptor",
+    framesHeader: "frames",
+    occupancyHeader: "occupancy",
+    hbondZeroNoteTemplate: "the engine honestly answers a zero timeline — no donor-acceptor pair satisfies the {0} Å / {1} deg criterion in any frame (the flat zero line is the verdict, never an error)",
+    hbondEmptyState: "no donor-acceptor pair held a bond under the cutoffs — the engine's own verdict",
+    plifTitleTemplate: "interaction fingerprint — {0} frames · {1} ligand rows × {2} protein rows ({3} lane, the engine's own order)",
+    plifLigandHeader: "ligand row",
+    plifProteinHeader: "protein row",
+    plifInteractionHeader: "interaction",
+    plifEmptyState: "no interaction family registered in any frame — the engine's own honest zero verdict",
+    cvTitleTemplate: "collective variables — {0} CVs over {1} frames ({2} declarations, {3} lane)",
+    cvColvarSummary: "the COLVAR text (PLUMED's own PRINT output)",
+    studyTitleTemplate: "study “{0}” · seed {1}",
+    studyRdfTitleTemplate: "the study's g(r) (MD-4 include, {0} frames averaged)",
+    studyDihedralTitle: "the study's dihedral histograms (MD-4 include)",
+    emptyState: "run an analysis first (stage four)",
+  },
+
+  /**
+   * part27 Phase 6 (r550 — the thirty-rounds firing continuing) — the
+   * Generative page-body's Generate stage lane rides the live locale
+   * through this branch: the stage's four method bodies (the
+   * prior-sample train/sample pair, the RL-optimize lane, the
+   * MCTS-optimize lane, and the GA-optimize lane) localize their chrome
+   * — the run pairs with their busy labels, the five route notes, the
+   * four job-relay result labels, the three verdict titles with their
+   * step-curve titles, the twelve SuggestedValueInput labels with their
+   * schema-anchored explanations, the prior/tree-policy/prefix/tree-
+   * policy-rule labels, the engine's-own prior option, the placeholder,
+   * the loss-curve honest notes, the no-prior empty state, the SELFIES
+   * working-set suffix, the round-trip accounting template, and the
+   * shared working-set template. The English values are byte-identical
+   * to the stage's pre-flight literals (the JSX `&apos;` entity
+   * normalized to the rendered apostrophe — the frozen anchors in the
+   * twin); every VALUE stays machine — the backend's own route paths
+   * (POST /api/v1/generative/rnn/train, /rnn/sample, /rl-optimize,
+   * /mcts-optimize, /optimize), the engine names (SmilesRnn.train_prior,
+   * REINVENT-style, ChemTSv2-style, GeneticOptimizer, UCB1/PUCT,
+   * DEFAULT_CORPUS, SELFIES, RDKit), the request vocabulary (top_k,
+   * temperature, training.metrics, iteration.update, CANCELLED), the
+   * measured report lines (the trained-prior card, the sampled/unique/
+   * temperature/top_k line, the verdict descriptions, the iteration
+   * telemetry), the table headers mirroring the backend's top-row
+   * fields, the select options (UCT (v2)/PUCT (v1)), and the chart
+   * instrumentation (trace names, hovertemplates, axis titles, aria
+   * labels) — so only the chrome localizes; the Persian is a real
+   * translation under the flight-1 rules (the routes, the engine
+   * names, SELFIES, SMILES, MCTS, RL, training.metrics,
+   * iteration.update, DEFAULT_CORPUS stay Latin inside the Persian
+   * prose).
+   */
+  generativeGenerate: {
+    trainPriorButton: "Train prior",
+    trainingBusyLabel: "training…",
+    trainRouteNote: "POST /api/v1/generative/rnn/train (job mode) — the REAL SmilesRnn.train_prior over the corpus",
+    priorResultLabel: "the prior view relay",
+    trainingMetricsPendingNote: "the prior lane publishes its loss curve as ONE training.metrics envelope when training ends — the live per-epoch values arrive with the authoritative REST relay below",
+    curveTooFewPointsNote: "the curve draws only from the epochs that actually arrived — two epochs of loss telemetry is the honest minimum",
+    noPriorEmptyState: "Train a prior above (or select one from the session registry in the Configure stage) — the sample lane opens with the registered prior view.",
+    sampleCountLabel: "Sample count",
+    sampleCountExplanation: "How many molecules to draw from the prior — the uniqueness count beside the list is the honest diversity readout.",
+    temperatureLabel: "Temperature",
+    temperatureExplanation: "Divides the token logits before the softmax — below 1 sharpens toward the training distribution, above 1 spreads into rarer chemistry (log-spaced suggestions, freely typeable).",
+    topKLabel: "Top k",
+    topKExplanation: "Restricts each token draw to the k most likely candidates — leave empty for the untruncated distribution.",
+    sampleSeedLabel: "Sample seed",
+    sampleSeedExplanation: "The sampler's RNG seed — leave empty for a random draw; fixing it reproduces the exact sample list.",
+    maxLengthLabel: "Max length",
+    maxLengthExplanation: "The generated SMILES character budget — drug-like strings rarely exceed ~100 characters.",
+    sampleMoleculesButton: "Sample molecules",
+    samplingBusyLabel: "sampling…",
+    sampleRouteNote: "POST /api/v1/generative/rnn/sample — this lane is sync by design: the route declares no job mode (honest, no pretend tracking)",
+    selfiesWorkingSetSuffix: " · SELFIES genomes decoded for the working set",
+    roundtripTemplate: "round-trip: {0}/{1} genomes decoded · {2} rejected (the honest accounting — a genome that fails to decode, or decodes to a molecule RDKit refuses, is counted, never silently dropped)",
+    priorSelectLabel: "prior",
+    engineOwnPriorOption: "the engine's own (on-the-fly, DEFAULT_CORPUS)",
+    rlIterationsLabel: "RL iterations",
+    rlIterationsExplanation: "Policy-gradient fine-tuning steps against the objective — the step curve shows when the mean score stops climbing.",
+    rlBatchSizeLabel: "RL batch size",
+    rlBatchSizeExplanation: "Molecules sampled per policy step — the gradient estimate's sample size.",
+    rlSeedLabel: "RL seed",
+    rlSeedExplanation: "The RNG seed behind the prior, sampling, and replay — fixing it makes the run reproducible.",
+    rlTopNLabel: "RL top n",
+    rlTopNExplanation: "How many ranked molecules the verdict table keeps from the run.",
+    submittingLabel: "submitting…",
+    runRlButton: "Run the RL optimization",
+    rlRouteNote: "POST /api/v1/generative/rl-optimize (job mode) — the REAL REINVENT-style engine: the policy-gradient fine-tuning of the prior against the objective spec, with the prior-drift anchor and the experience-replay buffer; cancellation lands BETWEEN iterations (the population-route precedent).",
+    rlResultLabel: "the RL optimization view relay",
+    rlVerdictTitle: "The RL run's verdict",
+    rlStepCurveTitle: "the per-iteration step curve (mean + best score)",
+    treePolicyLabel: "tree policy",
+    prefixLabel: "prefix (extension mode)",
+    prefixPlaceholder: "e.g. CC(=O)O — root the tree here",
+    treePolicyRuleLabel: "tree policy rule",
+    mctsCyclesLabel: "MCTS cycles",
+    mctsCyclesExplanation: "Tree-search cycles — each one expands, simulates, and backs up a batch of nodes; the same seed answers the same ranked tree.",
+    mctsSeedLabel: "MCTS seed",
+    mctsSeedExplanation: "The deterministic budget's RNG seed — the same seed answers the same ranked tree.",
+    mctsTopNLabel: "MCTS top n",
+    mctsTopNExplanation: "How many ranked molecules the tree-search verdict table keeps.",
+    runTreeSearchButton: "Run the tree search",
+    mctsRouteNote: "POST /api/v1/generative/mcts-optimize (job mode) — the REAL ChemTSv2-style engine: UCB1/PUCT over SMILES prefixes with the expansion threshold's adaptive branching and the dedup cache scoring every distinct canonical molecule once; the same seed answers the same ranked tree (deterministic budget); cancellation lands BETWEEN cycles (the RL lane's own precedent).",
+    mctsResultLabel: "the MCTS optimization view relay",
+    mctsVerdictTitle: "The tree search's verdict",
+    mctsStepCurveTitle: "the per-cycle step curve (mean + best score, unique molecules)",
+    runEvolutionButton: "Run evolution",
+    gaRouteNote: "POST /api/v1/generative/optimize (job mode) — the REAL GeneticOptimizer over the objective spec; cancelling is native (the job lands in CANCELLED, never FAILED)",
+    gaResultLabel: "the optimization view relay",
+    gaProgressPendingNote: "the optimizer's own progress callback drives one iteration.update envelope per generation",
+    gaVerdictTitle: "The evolution's verdict",
+    workingSetTemplate: "Working set: {0} — continue to Validate below.",
+  },
+
+  /**
+   * part27 Phase 6 (r553 — the thirty-rounds firing continuing) — the
+   * PK/PD page-body's Diagnostics stage lane rides the live locale
+   * through this branch: the model-diagnostics card's title with its
+   * long description and pre-run empty state, the terminal-phase
+   * regression header with its four-slot fit template and the SPAN_LOW
+   * span verdict pair, the steady-state interval header with its
+   * metrics template and the R_accum note, the population envelope
+   * header with the grid-midpoint and seed templates; the DDI card's
+   * title with its long description, the mode label with its aria,
+   * the sample pair, the eight scalar labels with their hints, the
+   * include-network toggle (both mode branches), the observed/
+   * predicted paste lanes, the assess pair with its busy label, the
+   * two mode notes, the inhibition verdict's AUC-lead + R-line +
+   * Guest-window conditional templates + the observed-category lead
+   * + the no-observed note, the qualification scorecard + GMFE
+   * templates, the network lead template and the network table's
+   * seven headers; and the NLME card's title with its long
+   * description, the source/mode selects with their options, the
+   * three demo knobs with their explanations, the records paste lane,
+   * the run pair with its busy label, the cancellation note, the fit
+   * relay label, the fit header / eta-shrinkage / counts templates,
+   * the theta table's four headers, the pre-run empty state, the
+   * poppk sub-card's title and paste labels with their arias, the
+   * compute pair with its busy label, and the computed line's lead +
+   * the two shrinkage suffix templates. The English values are
+   * byte-identical to the stage's pre-flight literals (the JSX
+   * `&apos;` entity normalized — the frozen anchors in the twin);
+   * every VALUE stays machine — the model names (NLME, Adam), the
+   * AIC/BIC-class metric keys (ofv, AIC, BIC, GMFE, fluctuation,
+   * swing, Cmax_ss, Cmin_ss, Ctrough, CL_ss, R_accum, clast_pred,
+   * lambda_z, half_life, r², τ, p5, mean, p95, eta_ka, eta_cl,
+   * eta_v, Ω condition number, PRED/IPRED/CWRES, theta), the
+   * backend's own route paths (POST /api/v1/pkpd/ddi, POST
+   * /api/v1/pkpd/nlme/fit, POST /api/v1/pkpd/nlme/diagnostics) and
+   * plot vocabulary, the option tokens (inhibition, qualification,
+   * demo, records, job, sync), the classification strings, the
+   * ki_source verdicts, and the network's own perpetrator/route
+   * rows and counts — so only the chrome localizes; the Persian is a
+   * real translation under the flight-1 rules (POST /api/v1/pkpd/ddi,
+   * FDA-2020, GMFE, Cheng-Prusoff, Ki, [I], fm, IC50, [S], Km,
+   * SPAN_LOW, digoxin P-gp, ID, TIME_H, CONC_MG_L, DOSE_MG,
+   * WEIGHT_KG, NCA, AUC, theta, eta_ka, eta_cl, eta_v, PRED/IPRED/
+   * CWRES stay Latin inside the Persian prose).
+   */
+  pkpdDiagnostics: {
+    title: "Model diagnostics",
+    description: "The backend's own verdicts rendered verbatim: the terminal-phase r² and the span_half_lives warning (span_low means the terminal slope covers under one half-life — a sampling-design limitation, not an error we hide), the steady-state fluctuation/swing, and the population envelope width.",
+    emptyState: "run the NCA (stage two), the steady-state lane or the population simulation — the diagnostics are their own honest outputs, nothing is invented here.",
+    terminalHeader: "terminal-phase regression (nca lane)",
+    terminalFitTemplate: "r² {0} (adjusted {1}) over {2} tail points — the backend's own fit, method {3}",
+    spanLeadTemplate: "span {0} half-lives",
+    spanLowNote: "— SPAN_LOW: the tail covers under one half-life (the backend's own warning, rendered verbatim)",
+    spanAdequateNote: "(span adequate)",
+    ssIntervalHeaderTemplate: "steady-state interval (τ = {0})",
+    ssMetricsTemplate: "fluctuation {0} · swing {1} — the backend's own interval verdicts",
+    rAccumNote: "(null — not computable without dose/lambda_z — when the inputs were not supplied)",
+    popEnvelopeTemplate: "population envelope ({0} subjects)",
+    gridMidpointTemplate: "the grid midpoint (t = {0}): p5 {1} · mean {2} · p95 {3} — the real simulated spread at one point, stated",
+    popSeedTemplate: "seed {0} — the same seed reproduces the same population (the backend's own seeded simulation, never re-randomized client-side)",
+    ddiTitle: "DDI risk assessment",
+    ddiDescription: "POST /api/v1/pkpd/ddi — the REAL DDI stack: the inhibition lane answers the FDA-2020 basic-model AUC ratio 1/(fm/R + 1 - fm) over the engine's own R = 1 + I/Ki (Ki direct, or derived through the Cheng-Prusoff triple) with the FDA classification and — against an optional observed ratio — the Guest et al. window verdict; the qualification lane answers the GMFE scorecard over the pasted ratio pairs; include-network serves the real 34-record digoxin P-gp group table. The either/or Ki conflict and the missing scalars are the route's own honest 422s.",
+    ddiModeLabel: "mode",
+    ddiModeAria: "the DDI mode",
+    ddiSampleButton: "Load the strong-inhibition sample",
+    ddiSampleNote: "the sample: ki 1 · [I] 10 · the observed anchor 11 — a strong inhibitor inside the Guest cone",
+    ddiKiLabel: "Ki (direct)",
+    ddiKiHint: "either Ki or the Cheng-Prusoff triple below, never both",
+    ddiInhibitorConcLabel: "[I] inhibitor conc",
+    ddiFmLabel: "fm (fraction metabolized)",
+    ddiFmHint: "blank = the engine's own 1.0 default",
+    ddiIcLabel: "IC50 (Cheng-Prusoff)",
+    ddiIcHint: "the engine derives Ki when Ki is blank",
+    ddiSubstrateLabel: "substrate conc [S]",
+    ddiKmLabel: "Km",
+    ddiObservedRatioLabel: "observed AUC ratio (optional)",
+    ddiObservedRatioHint: "the Guest et al. window anchor",
+    ddiIncludeNetworkAria: "the DDI include-network toggle",
+    ddiIncludeNetworkLabel: "include the digoxin P-gp network block",
+    ddiObservedListLabel: "the observed AUC-ratio list (one value per line)",
+    ddiObservedListAria: "the DDI observed ratio list",
+    ddiPredictedListLabel: "the predicted AUC-ratio list (one value per line)",
+    ddiPredictedListAria: "the DDI predicted ratio list",
+    ddiAssessButton: "Assess DDI",
+    ddiAssessingLabel: "assessing…",
+    ddiInhibitionModeNote: "the FDA-2020 basic model over the engine's own R",
+    ddiQualificationModeNote: "the GMFE scorecard over the pasted ratio pairs",
+    ddiAucLeadTemplate: "the predicted AUC ratio {0} — ",
+    ddiRLineTemplate: "R = 1 + I/Ki {0} · CLint multiplier {1} · Ki {2} ({3}) · [I] {4} · fm {5}",
+    ddiKiDerivedNote: "derived through the engine's Cheng-Prusoff lane",
+    ddiKiDirectNote: "direct",
+    ddiGuestWindowTemplate: "the Guest et al. window for the observed {0}: {1}–{2} — {3} · {4}",
+    ddiGuestInsideNote: "the prediction lands INSIDE the Guest window",
+    ddiGuestOutsideNote: "the prediction lands OUTSIDE the Guest window",
+    ddiTwofoldWithinNote: "within the 2-fold band",
+    ddiTwofoldOutsideNote: "outside the 2-fold band",
+    ddiObservedCategoryLead: "the observed anchor's own category: ",
+    ddiNoObservedNote: "no observed ratio given — no Guest-window verdict (the observed input is optional)",
+    ddiScorecardTemplate: "the qualification scorecard ({0} pairs)",
+    ddiGmfeTemplate: "GMFE {0} · {1} within the 2-fold band · {2} within the Guest window — the engine's own `qualification_metrics` scorecard",
+    ddiNetworkLeadTemplate: "the real {0}-record digoxin P-gp network (victim {1}, {2} perpetrator groups — the engine's own `ddi_network_summary` aggregation)",
+    ddiNetworkHeaderPerpetrator: "perpetrator",
+    ddiNetworkHeaderRoute: "route",
+    ddiNetworkHeaderN: "n",
+    ddiNetworkHeaderMedianAuc: "median AUC ratio",
+    ddiNetworkHeaderMin: "min",
+    ddiNetworkHeaderMax: "max",
+    ddiNetworkHeaderMedianCmax: "median Cmax ratio",
+    nlmeTitle: "NLME population estimation",
+    nlmeDescription: "POST /api/v1/pkpd/nlme/fit — the joint-likelihood fit over the demo ground-truth population (the recovery verdict measured, never asserted) or your own observation rows; eta-shrinkage + the Omega condition number ride every fit.",
+    nlmeSourceAria: "nlme data source",
+    nlmeSourceDemoOption: "demo ground truth",
+    nlmeSourceRecordsOption: "records paste",
+    nlmeModeAria: "nlme mode",
+    nlmeModeJobOption: "job mode",
+    nlmeSeedLabel: "Seed",
+    nlmeSeedExplanation: "The RNG seed behind the simulated population — fixing it makes the recovery experiment reproducible.",
+    nlmeSubjectsLabel: "Subjects",
+    nlmeSubjectsExplanation: "Simulated subjects in the demo population — more subjects pin the random effects tighter.",
+    nlmeIterationsLabel: "Iterations",
+    nlmeIterationsExplanation: "Adam steps over the joint likelihood — more iterations refine the theta/eta estimates at a linear cost.",
+    nlmeRecordsLabel: "records — one row per observation (ID, TIME_H, CONC_MG_L, DOSE_MG, WEIGHT_KG; ≥ 6 rows)",
+    nlmeRecordsAria: "nlme records paste",
+    nlmeRunButton: "Run estimation",
+    nlmeEstimatingLabel: "estimating…",
+    nlmeCancelNote: "cancellation lands between Adam steps (CANCELLED, never FAILED)",
+    nlmeFitRelayLabel: "the fit body relay",
+    nlmeFitHeaderTemplate: "the fit (ofv {0} · AIC {1} · BIC {2} · {3} iterations)",
+    nlmeTableHeaderTheta: "theta",
+    nlmeTableHeaderFit: "fit",
+    nlmeTableHeaderTruth: "truth",
+    nlmeTableHeaderDelta: "|Δ|",
+    nlmeEtaShrinkageTemplate: "η-shrinkage: eta_ka {0}% · eta_cl {1}% · eta_v {2}% · Ω condition number {3}",
+    nlmeCountsTemplate: "{0} subjects · {1} observations · the first {2} PRED/IPRED/CWRES rows in the answer",
+    nlmeEmptyState: "run the estimation — the demo lane answers the ground truth + the measured recovery (the pre-registered acceptance), the paste lane fits your rows with no fabricated truth.",
+    poppkTitle: "poppk diagnostics over your parameter tables",
+    poppkEtasLabel: "etas (one row per subject)",
+    poppkEtasAria: "poppk etas",
+    poppkOmegaLabel: "omega variances (one per eta column)",
+    poppkOmegaAria: "poppk omega",
+    poppkListsLabel: "observed / predicted / IWRES (one list each)",
+    poppkObservedAria: "poppk observed",
+    poppkPredictedAria: "poppk predicted",
+    poppkIwresAria: "poppk iwres",
+    poppkComputeButton: "Compute diagnostics",
+    poppkComputingLabel: "computing…",
+    poppkComputedLead: "computed: ",
+    poppkEtaSuffixTemplate: " · η-shrinkage {0}",
+    poppkEpsilonSuffixTemplate: " · ε-shrinkage {0}%",
+  },
+
+  /**
+   * part27 Phase 6 (r556 — the thirty-rounds firing continuing) — the
+   * Bacteriology & AMR page-body's Genomics stage lane rides the live
+   * locale through this branch: the AMR genomics import card (its
+   * title, its description, the format label with the two tool option
+   * labels, the tool-output label, the import pair with its busy
+   * label and isolate-carrying template, the not-assessed lead, and
+   * the gene-calls / discordance tables' captions, headers and empty
+   * states), the genome assembly upload lane (its title and
+   * description, the no-isolates note, the demo loader pair, the
+   * isolate/file labels with the select's empty option, the upload
+   * pair, the duplicate banner, and the provenance / summary /
+   * records tables' captions and row labels), and the two figure
+   * cards the stage carries — their call-site titles, descriptions
+   * and seed labels, plus the shared figure card's own chrome (the
+   * family/format/title labels, the render/seed/download pairs with
+   * their busy labels, the seeded note, the artifact line, the route
+   * note, and the per-family display labels + honesty captions). The
+   * English values are byte-identical to the stage's pre-flight
+   * literals; every VALUE stays machine — the gene/amr-marker
+   * vocabulary (the gene symbols, the resistance classes, the
+   * AMRFinderPlus/ResFinder tokens, the demo isolate id, the tool
+   * version, the not-assessed reason, the discordance rows), the
+   * FASTA/QC vocabulary (the FASTA/FA/FNA, GenBank/GBK/GBFF and
+   * FASTQ tokens, sha256, N50, GC, bp, the counts and record
+   * details, the stats-companion headline), and the backend's own
+   * route paths (POST /api/v1/amr/figures/{0} and the family tokens
+   * that ride it) — so only the chrome localizes; the Persian is a
+   * real translation under the flight-1 rules (AMRFinderPlus,
+   * ResFinder, TSV/JSON, AST, OPEN, NOT ASSESSED, FASTA/FA/FNA,
+   * GenBank/GBK/GBFF, FASTQ, sha256, N50, GC, bp, 422,
+   * Wilson 95% CI, genome-qc, gene-phenotype-concordance, the
+   * family tokens, S/I/R, NO_BREAKPOINT, MIC, ROC/PR, AUROC and
+   * viz/amr_plots.py stay Latin inside the Persian prose).
+   */
+  amrGenomics: {
+    importTitle: "AMR genomics import",
+    importDescription: "Paste an AMRFinderPlus result table (TSV) or ResFinder result JSON. Tool + database versions are captured as provenance. Genotype calls are separate evidence — never shown as laboratory AST; discordance is reported with both sides and stays OPEN for expert review.",
+    formatLabel: "Format",
+    formatAmrfinderOption: "AMRFinderPlus TSV",
+    formatResfinderOption: "ResFinder JSON",
+    toolOutputLabel: "Tool output",
+    importButtonTemplate: "Import against {0} (demo cohort)",
+    importingLabel: "Importing…",
+    notAssessedTemplate: "NOT ASSESSED — {0}",
+    geneCallsCaption: "Imported gene calls",
+    geneHeader: "Gene",
+    classHeader: "Class",
+    geneCallsEmpty: "No gene calls parsed.",
+    discordanceCaption: "Genotype–phenotype discordance (open, never auto-resolved)",
+    antimicrobialHeader: "Antimicrobial",
+    phenotypeHeader: "Phenotype",
+    genotypeHeader: "Genotype",
+    discordanceHeader: "Discordance",
+    discordanceEmpty: "No discordance in the current evidence set.",
+    uploadTitle: "Genome assembly upload (FASTA / GenBank)",
+    uploadDescription: "Upload a real genome-assembly file for a selected isolate — FASTA/FA/FNA or GenBank/GBK/GBFF, validated magic, alphabet, length and record count; the original is hashed (sha256) and retained immutably beside its parsed summary with full provenance. FASTQ is honestly refused — no validated read-processing workflow ships. Research use only — never a clinical diagnosis surface.",
+    noIsolatesNote: "No isolates registered in this session yet — the upload lane links every file to a selected isolate.",
+    loadingLabel: "Loading…",
+    loadDemoButton: "Load the demo cohort (synthetic)",
+    isolateLabel: "Isolate",
+    selectIsolateOption: "Select an isolate…",
+    assemblyFileLabel: "Assembly file",
+    uploadingLabel: "Uploading…",
+    uploadButton: "Upload genome assembly",
+    duplicateFlaggedTemplate: "Duplicate flagged — identical to upload {0} for the same isolate. Both records are retained, nothing was merged.",
+    provenanceCaption: "Upload provenance",
+    fieldHeader: "Field",
+    valueHeader: "Value",
+    uploadIdLabel: "Upload id",
+    fileRowLabel: "File",
+    sizeRowLabel: "Size",
+    shaRowLabel: "sha256",
+    parserRowLabel: "Parser",
+    uploadedAtLabel: "Uploaded at",
+    originalRetainedLabel: "Original retained",
+    retainedYes: "yes (immutable)",
+    retainedNo: "no",
+    bytesTemplate: "{0} bytes",
+    summaryCaption: "Parsed assembly summary (normalized representation)",
+    metricHeader: "Metric",
+    recordsLabel: "Records",
+    totalLengthLabel: "Total length",
+    bpTemplate: "{0} bp",
+    n50Label: "N50",
+    gcLabel: "GC (unambiguous bases)",
+    ambiguousFractionLabel: "Ambiguous fraction",
+    recordsTruncatedCaption: "First 50 records",
+    recordHeader: "Record",
+    lengthBpHeader: "Length (bp)",
+    gcPercentHeader: "GC %",
+    ambiguousHeader: "Ambiguous",
+    accessionHeader: "Accession",
+    qcTitle: "Genome assembly QC figure",
+    qcDescription: "The genome-qc family over this session's validated assembly uploads — length, N50, GC and ambiguous bases per retained record. No uploads yet answers with the honest 422; the demo seed below registers the demo cohort and uploads one small synthetic assembly through the REAL validation lane.",
+    qcSeedLabel: "Upload the demo synthetic assembly (first demo isolate)",
+    concordanceTitle: "Gene–phenotype concordance figure",
+    concordanceDescription: "The gene-phenotype-concordance family joins this session's imported gene-call sets (their resistance classes) to the called AST interpretations through the import lane's coarse class matching — concordant and discordant pairs per isolate, the session concordance with its Wilson 95% CI, and every single-sided isolate stated, never dropped. Available only when at least one isolate carries BOTH an imported gene-call set and a called interpretation; anything else answers with the honest 422 — no fabricated panel.",
+    concordanceSeedLabel: "Import the demo AMRFinder panel (first demo isolate)",
+    figureFamilyLabel: "Figure family",
+    titleLabel: "Title (optional)",
+    titlePlaceholder: "the engine's default title",
+    renderButton: "Render figure",
+    renderingLabel: "Rendering…",
+    seedingLabel: "Seeding…",
+    seededNote: "Seeded into this session — render the figure. Every click of a demo-seed button appends its records again (the session keeps both; nothing is merged or replaced).",
+    downloadButton: "Download",
+    artifactLineTemplate: "{0} · {1} B · sha256 {2}… · artifact {3}",
+    routeNoteTemplate: "POST /api/v1/amr/figures/{0} — the REAL viz/amr_plots.py engine, the shared four-format export stack; the artifact download is digest-verified. {1}.",
+    familyLabelAstHeatmap: "AST S/I/R heatmap",
+    familyLabelMicDistribution: "MIC distribution",
+    familyLabelAntibiogramStacked: "Antibiogram (stacked)",
+    familyLabelResistancePrevalence: "Resistance prevalence",
+    familyLabelSurveillanceTrend: "Surveillance trend",
+    familyLabelGenomeQc: "Genome QC",
+    familyLabelAmrMlRoc: "AMR ML ROC / PR",
+    familyLabelGenePhenotypeConcordance: "Gene–phenotype concordance",
+    familyCaptionAstHeatmap: "the S/I/R matrix over every interpreted cell — NO_BREAKPOINT drawn, never imputed",
+    familyCaptionMicDistribution: "the MIC value distribution by agent (exact and censored reports kept apart; zone diameters excluded)",
+    familyCaptionAntibiogramStacked: "the stacked susceptible / increased-exposure / resistant antibiogram over the interpreted cells",
+    familyCaptionResistancePrevalence: "resistance prevalence by agent with Wilson 95% CI — proportions among tested cells only",
+    familyCaptionSurveillanceTrend: "the imported aggregate surveillance proportions as reported (no incidence derived)",
+    familyCaptionGenomeQc: "the uploaded assemblies' QC — length, N50, GC, ambiguous bases (every retained record drawn)",
+    familyCaptionAmrMlRoc: "the ROC/PR curves from the latest training run's REAL per-row evaluation scores — never a fabricated curve from the aggregate AUROC",
+    familyCaptionGenePhenotypeConcordance: "the genotype-phenotype concordance from the imported gene-call sets joined to the called interpretations (the import lane's coarse class matching — expert-review candidates, never auto-resolved; single-sided isolates stated, never dropped)",
+  },
+
+  /**
+   * part27 Phase 6 (r559 — the thirty-rounds firing continuing) — the
+   * Visualization page-body's Variables stage lane rides the live
+   * locale through this branch: the configuration card's title and
+   * description, the stat family's six §6.4 kind notes (the former
+   * module-level STAT_KIND_NOTES map — flattened into keyed lookups),
+   * the bins/whis/n_boot/seed/color scalar labels with their
+   * schema-anchored explanations, the interactive lane's source pair
+   * with its traces field and the express dataset/kind/column labels
+   * with the empty option, the four title labels, the template label,
+   * the x/y log toggles, the table filename label, the report
+   * title/subtitle/theme templates with the three section toggles and
+   * the two mode labels, and the registered-dataset column bridge card
+   * (title, description, the two aria labels, the two empty options,
+   * the three-slot option template, the empty state, the pull pair
+   * with its busy label, and the 500-row cap note). The English
+   * values are byte-identical to the stage's pre-flight literals (the
+   * JSX `&apos;`/`&quot;`/`&#8211;` entities normalized to the
+   * rendered characters — the frozen anchors in the twin); every VALUE
+   * stays machine — the chart kind vocabulary (box, histogram, ecdf,
+   * regression, clustermap, pairgrid, scatter, line, bar), the
+   * column names from the backend, the request keys (bins, whis,
+   * n_boot, seed, color, PNG/SVG, csv/tsv/xlsx/md/json/html,
+   * job/sync, the plotly template tokens), and the backend's own
+   * route paths — so only the chrome localizes; the Persian is a real
+   * translation under the flight-1 rules (the machine tokens stay
+   * Latin inside the Persian prose).
+   */
+  vizVariables: {
+    configTitle: "The configuration",
+    configDescription: "The scalar fields carry the route's own ranges (the StatRequest contract) with suggested starting points; an out-of-range entry is an honest error, never a silent discard, and the pre-flight mirrors the list bounds the page can see coming.",
+    statKindNoteBox: "Tukey five-number summary of one variable — median, hinges and whisker fences at q1/q3 ± whis·IQR; points beyond the fences are the outliers.",
+    statKindNoteHistogram: "Counts the values into bins to expose distribution shape (modality, skew, gaps); the bin rule sets the resolution.",
+    statKindNoteEcdf: "Plots the fraction of values below each point — the whole empirical distribution with no binning parameter.",
+    statKindNoteRegression: "Ordinary-least-squares line over the (x, y) pairs with a seeded percentile-bootstrap confidence band — the trend and its uncertainty at a glance.",
+    statKindNoteClustermap: "Hierarchically clusters the matrix rows and columns by similarity, drawn as a reordered heatmap with dendrograms.",
+    statKindNotePairgrid: "All pairwise scatter panels across the descriptor columns (with regression margins) — the correlation structure of the whole matrix in one figure.",
+    statBinsLabel: "bins (auto or int)",
+    statBinsExplanation: "Histogram bin count — an integer fixes the width; \"auto\" uses numpy's max(Freedman–Diaconis, Sturges) rule.",
+    statWhisLabel: "whis (whisker span)",
+    statWhisExplanation: "Box-kind Tukey fences at q1/q3 ± whis·IQR — 1.5 is the classic convention; must stay positive.",
+    statBootLabel: "n_boot (bootstrap replicates)",
+    statBootExplanation: "Resample count behind the regression kind's percentile-bootstrap confidence band — 0 disables the band.",
+    statSeedLabel: "seed",
+    statSeedExplanation: "Fixes the bootstrap's resampling so a figure and its stats dict reproduce exactly across runs.",
+    statColorLabel: "color (optional)",
+    statColorExplanation: "A matplotlib color for the figure elements — cosmetic, never a data transform.",
+    interactiveTracesOption: "pasted traces (scatter / bar / heatmap)",
+    interactiveExpressOption: "express over a registered dataset",
+    interactiveTracesFieldLabel: "traces (a JSON array — the engine validates each through its own constructors; hovertext per point)",
+    expressDatasetLabel: "dataset",
+    expressDatasetEmptyOption: "— pick a registered dataset —",
+    expressXColumnLabel: "x column",
+    expressYColumnLabel: "y column",
+    expressColorColumnLabel: "color column (optional)",
+    interactiveHtmlTitleLabel: "html page title",
+    interactiveLayoutTitleLabel: "layout title",
+    interactiveXTitleLabel: "x title",
+    interactiveYTitleLabel: "y title",
+    interactiveTemplateLabel: "template",
+    interactiveXLogLabel: "x log",
+    interactiveYLogLabel: "y log",
+    tableFilenameLabel: "filename",
+    reportTitleLabel: "title",
+    reportSubtitleLabel: "subtitle (optional)",
+    reportThemeLabelTemplate: "theme ({0})",
+    reportMetricsToggle: "metrics (from the last stat run)",
+    reportTablesToggle: "tables (the pasted series + values)",
+    reportStatToggle: "stat figure",
+    reportModeJobLabel: "Managed job (default)",
+    reportModeSyncLabel: "Synchronous",
+    bridgeTitle: "Registered dataset column bridge",
+    bridgeDescription: "A registered dataset's own numeric column — the same bounded column() bridge every other workspace rides (VIZ-1); the pull fills the values textarea verbatim so the stat request rides the paste lane's own parser (one code path, two entry points). A non-numeric column is the backend's own 422, surfaced verbatim; a null cell is a row-labeled error, never a silent zero.",
+    bridgeDatasetAriaLabel: "the registered dataset",
+    bridgeDatasetEmptyOption: "select a registered dataset…",
+    bridgeDatasetOptionTemplate: "{0} · {1} rows · {2} columns",
+    bridgeColumnAriaLabel: "the dataset column",
+    bridgeColumnEmptyOption: "select the column…",
+    bridgeEmptyState: "No datasets registered yet — import one in the Datasets workspace to plot its columns.",
+    bridgePullButton: "Pull column",
+    bridgePullingLabel: "Pulling column…",
+    bridgeCapNote: "the column rides the bounded bridge (the 500-row cap); the pulled values fill the values textarea below stage 1",
+  },
+
+  /**
+   * part27 Phase 6 (r548 — the thirty-rounds firing continuing) — the
+   * Molecular Dynamics page-body's Select Analysis stage lane rides the
+   * live locale through this branch: the analysis catalog card (its
+   * title, its GET /api/v1/md/catalog description, the loading state,
+   * and the eight analysis-selection buttons), the enm/pca/study
+   * configuration bodies (the SuggestedValueInput labels with their
+   * schema-anchored explanations, the ENM coordinate paste
+   * placeholder, the study title label and the job/sync mode pair),
+   * the MD-1 H-bond / salt-bridge selections card (its description,
+   * the two timeline checkboxes with their labels and aria labels, the
+   * four typed-selection labels with their aria labels and "e.g."
+   * placeholders, the three cutoff fields, the demo-fixture note and
+   * the unchecked-verdict note), the MD-2 PLIF card, the MD-3 CV
+   * declarations card (its description split around the machine
+   * md/cv and plumed.dat code tokens, the plumed/structured mode
+   * pair, the definitions textarea's aria label and placeholder), and
+   * the MD-4 structure-selections card (its description split around
+   * the machine include/rdf/radial_distribution_function/dihedrals
+   * code tokens, the include checkboxes, the group/bins fields, the
+   * dihedral-quadruples paste, and the normalization note). The
+   * English values are byte-identical to the stage's pre-flight
+   * literals (the JSX `&apos;` entities normalized to the rendered
+   * apostrophe; the two code-interleaved descriptions split around
+   * their machine `<code>` tokens with each segment's own
+   * leading/trailing spaces — the frozen anchors in the twin); every
+   * VALUE stays machine — the analysis names (trajectory-metrics,
+   * xvg-stats, enm, pca, hbond, plif, cv, study), the trajectory
+   * vocabulary (the donor:hydrogen / index:TYPE / charged-atom
+   * selections, the cutoff numbers, the sample coordinate paste), the
+   * backend's own route paths (GET /api/v1/md/catalog, POST
+   * /api/v1/md/hbond, /plif, /cv, /analyze) and request keys (include,
+   * rdf, dihedrals, radial_distribution_function, md/cv, plumed.dat),
+   * the catalog's own group/routes/backend rows, the JSON spec
+   * example placeholder, and the backend error strings — so only the
+   * chrome localizes; the Persian is a real translation under the
+   * flight-1 rules (RMSD/RMSF/Rg/Q/PCA, `.xvg`, ANM, H-bond,
+   * salt-bridge, PLIF, PLUMED, CV, gmx hbond, donor:hydrogen,
+   * index:TYPE, HBD/HBA/HYD/POS/NEG/PI, g(r), r_max, Cα, kT/γ, Å,
+   * MD-1/MD-2/MD-3/MD-4 stay Latin inside the Persian prose).
+   */
+  mdSelectAnalysis: {
+    catalogTitle: "Analysis catalog",
+    catalogDescription: "GET /api/v1/md/catalog — six groups, each row naming the backend functions it wraps; the selection below only picks which of THOSE routes the Execute stage calls.",
+    catalogLoading: "loading the catalog…",
+    analysisTrajectoryMetricsLabel: "Trajectory metrics (RMSD/RMSF/Rg/Q/PCA)",
+    analysisXvgStatsLabel: "`.xvg` series stats + moving average",
+    analysisEnmLabel: "Elastic-network ANM fluctuations",
+    analysisPcaLabel: "Standalone trajectory PCA",
+    analysisHbondLabel: "H-bond / salt-bridge timeline (interactions)",
+    analysisPlifLabel: "Protein–ligand interaction fingerprint (PLIF)",
+    analysisCvLabel: "Collective variables (PLUMED-style)",
+    analysisStudyLabel: "Full study job (metrics + 2 figure artifacts)",
+    enmCoordsPlaceholder: "one x y z triple per line (a single frame)",
+    enmCutoffLabel: "Cutoff distance",
+    enmCutoffExplanation: "Cα pairs within this distance join the elastic network; 10 Å is the engine's ProDy-default constant, 13 Å the route default.",
+    enmGammaLabel: "Spring constant (gamma)",
+    enmGammaExplanation: "Uniform network spring constant; fluctuations are reported in kT/γ units, so γ rescales the amplitudes, not the mode shapes.",
+    pcaComponentsLabel: "Principal components",
+    pcaComponentsExplanation: "Components projected from the coordinate covariance; the PC1 × PC2 scatter needs at least two.",
+    studyTitleLabel: "title",
+    studyModeJobLabel: "Managed job (default)",
+    studyModeSyncLabel: "Synchronous",
+    hbondCardTitle: "H-bond / salt-bridge timeline",
+    hbondCardDescription: "POST /api/v1/md/hbond — the REAL `gmx hbond` criterion (the donor–acceptor distance + the angle at the hydrogen) per frame over the SAME trajectory source stage one loaded: the donor pairs as `donor:hydrogen`, the acceptor indices, the charged-atom lists for the salt lane (both or neither), and the three cutoffs at the engine's own defaults. The index ranges and the donor≠hydrogen rule stay the engine's own honest 422s — surfaced verbatim.",
+    hbondTimelineCheckLabel: "H-bond timeline",
+    hbondTimelineCheckAria: "the H-bond timeline checkbox",
+    saltTimelineCheckLabel: "Salt-bridge timeline",
+    saltTimelineCheckAria: "the salt-bridge timeline checkbox",
+    hbondDonorsLabel: "donor pairs (donor:hydrogen, comma/space separated)",
+    hbondDonorsAria: "the H-bond donor pairs",
+    hbondDonorsPlaceholder: "e.g. 0:1, 3:4",
+    hbondAcceptorsLabel: "acceptors (indices, comma/space separated)",
+    hbondAcceptorsAria: "the H-bond acceptor indices",
+    hbondAcceptorsPlaceholder: "e.g. 2, 5",
+    saltPositiveLabel: "positive charged atoms (the salt lane)",
+    saltPositiveAria: "the salt-bridge positive charged-atom indices",
+    saltPositivePlaceholder: "e.g. 6",
+    saltNegativeLabel: "negative charged atoms (the salt lane)",
+    saltNegativeAria: "the salt-bridge negative charged-atom indices",
+    saltNegativePlaceholder: "e.g. 7",
+    hbondDistanceCutoffLabel: "H-bond distance cutoff",
+    hbondDistanceCutoffExplanation: "Maximum donor–acceptor distance (the gmx hbond criterion); a frame counts only when the distance and angle criteria both hold.",
+    hbondAngleCutoffLabel: "H-bond angle cutoff",
+    hbondAngleCutoffExplanation: "Minimum donor–H···acceptor angle measured at the hydrogen; larger values demand more linear H-bonds.",
+    saltCutoffLabel: "Salt-bridge distance cutoff",
+    saltCutoffExplanation: "Maximum distance between oppositely charged atoms for the salt-bridge timeline; 4 Å is the classic criterion.",
+    hbondDemoButton: "Load the MD-1 demo fixture",
+    hbondDemoNote: "the roadmap's fail-first fixture rides the inline source: six frames of eight atoms — the persistent triple (0/1/2), the decaying triple (3/4/5), the salt pair (6/7); expected timeline [2, 2, 2, 1, 1, 1]",
+    hbondUncheckedNote: "an unchecked H-bond timeline sends an empty selection (the engine's own honest zero verdict); the salt lists ride the request only when the salt-bridge checkbox is on.",
+    plifCardTitle: "Protein–ligand interaction fingerprint",
+    plifCardDescription: "POST /api/v1/md/plif — the REAL ProLIF-style typed-geometry engine per frame over the SAME trajectory source stage one loaded: one selection row per interaction-capable atom (the index + its ProLIF type — HBD/HBA/HYD/POS/NEG/PI), the engine's own cutoffs (hydrophobic 4.5 Å, H-bond 3.5 Å, ionic 4.0 Å, π 5.5 Å). The selections must be non-empty, duplicate-free, in-range and disjoint — the route's own honest 422s, surfaced verbatim.",
+    plifLigandLabel: "ligand selection (index:TYPE, comma/space separated)",
+    plifLigandAria: "the PLIF ligand typed selection",
+    plifLigandPlaceholder: "e.g. 0:HBD, 1:PI, 2:POS",
+    plifProteinLabel: "protein selection (index:TYPE, comma/space separated)",
+    plifProteinAria: "the PLIF protein typed selection",
+    plifProteinPlaceholder: "e.g. 2:HBA, 3:PI, 5:NEG",
+    plifDemoButton: "Load the MD-2 demo fixture",
+    plifDemoNote: "the roadmap's fail-first fixture rides the inline source: six frames of eight atoms — the persistent H-bond (0/2), the π stack (1/3), the ionic pair (4/5), the far control (6/7); expected codes [0,1,0,1,1] then [0,0,0,1,0]",
+    plifAnswerNote: "the answer carries the per-frame fingerprint matrix (bits + counts in the engine's own order), the per-residue census (which selection row interacted with which, how long) and the frames-with-any totals; a zero row is the engine's own verdict, never an error.",
+    cvCardTitle: "Collective variables (PLUMED-style)",
+    cvDescriptionLead: "POST /api/v1/md/cv — the REAL ",
+    cvDescriptionMid: " engine over the SAME trajectory source stage one loaded: the CVs come EITHER as a pasted ",
+    cvDescriptionTail: "-style definitions text (1-based PLUMED atom numbering — the engine's own parser, its malformed-definition errors surfaced verbatim) OR as structured JSON spec rows (the toolkit's 0-based indices — an honest, documented difference). Both at once and neither are the route's own honest 422s.",
+    cvModePlumedLabel: "PLUMED definitions paste (1-based)",
+    cvModeStructuredLabel: "Structured specs JSON (0-based)",
+    cvDefinitionsAria: "the PLUMED CV definitions text",
+    cvDefinitionsPlaceholder: "label: ACTION KEY=VALUE ... (one per line)",
+    cvSpecsAria: "the structured CV spec rows as JSON",
+    cvDemoButton: "Load the MD-3 demo fixture",
+    cvDemoNote: "a distance + a radius-of-gyration CV over the seeded demo stack; the answer carries the engine's own CVTable (time + names + series), the per-CV stats, and the COLVAR text PLUMED's PRINT would have written",
+    structureCardTitle: "Structure selections (g(r) + dihedrals)",
+    structureDescriptionLead: "MD-4 — the ",
+    structureDescriptionMid1: " selections on POST /api/v1/md/analyze (and the study job): ",
+    structureDescriptionMid2: " adds the time-averaged g(r) curve over two atom groups (the REAL",
+    structureDescriptionMid3: " engine; the groups may overlap — a self g(r) is the gmx rdf default, its zero-distance self pairs honestly included),",
+    structureDescriptionTail: " the per-dihedral series + histogram (the REAL praxeolitic dihedral engine). Both unchecked keeps the answer byte-identical to the pre-MD-4 bundle — the roadmap's own regression clause.",
+    rdfIncludeCheckLabel: "g(r) curve (rdf)",
+    rdfIncludeCheckAria: "the g(r) include checkbox",
+    dihedralsIncludeCheckLabel: "dihedral distributions",
+    dihedralsIncludeCheckAria: "the dihedral-distributions include checkbox",
+    rdfGroupALabel: "g(r) group A (indices)",
+    rdfGroupAAria: "the g(r) group A indices",
+    rdfGroupBLabel: "g(r) group B (indices)",
+    rdfGroupBAria: "the g(r) group B indices",
+    rdfRMaxLabel: "g(r) r_max",
+    rdfRMaxExplanation: "Outer radius of the g(r) shells; keep it inside the system's linear extent so the pair counts stay meaningful.",
+    rdfBinsLabel: "g(r) bins",
+    rdfBinsExplanation: "Histogram bins over 0…r_max; more bins sharpen the curve but thin each bin's pair count.",
+    dihedralBinsLabel: "Dihedral bins",
+    dihedralBinsExplanation: "Histogram bins over the −180°…180° torsion range; 36 bins gives 10° per bin.",
+    dihedralQuadruplesLabel: "dihedral quadruples — one per line (four indices each)",
+    dihedralQuadruplesAria: "the dihedral quadruples",
+    rdfNormalizationNote: "the g(r) normalization is the engine's own finite-system convention (the r_max reference sphere, no periodic box) — a flat ideal-gas level rides V_sphere/V_box with the honest boundary decay at larger r.",
+  },
+
+  /**
+   * part27 Phase 6 (r551 — the thirty-rounds firing continuing) — the
+   * Generative page-body's Configure Constraints/Objectives stage lane
+   * rides the live locale through this branch: the stage's two method
+   * bodies (the prior-sample architecture/registry pair and the
+   * optimize objective/evolution pair) localize their chrome — the four
+   * card titles with their descriptions, the shared representation
+   * label, the two SELFIES hints, the prior-name explanation, the
+   * eighteen knob labels with their schema-anchored explanations, the
+   * mutation/crossover mode labels with their option glosses, the
+   * registry's empty option, and the objective-param explanation
+   * template. The English values are byte-identical to the stage's
+   * pre-flight literals (the JSX `&apos;` entities normalized to the
+   * rendered apostrophes — the frozen anchors in the twin); every VALUE
+   * stays machine — the objective-kind names (the catalog's own nine
+   * kinds), the catalog's own description strings, the objective-param
+   * field names and the prior-name field, the prior registry's own
+   * option text and measured report lines, the representation tokens
+   * (SMILES/SELFIES), the GA operator-mode values (uniform, scaffold,
+   * topology, bioisostere, splice, scaffold_hop), the request schema
+   * names (generative.py `PriorTrainRequest`, `OptimizeRequest`), the
+   * spec echo, the suggestion numbers/bounds/defaults, and the mode
+   * selects' aria-labels — so only the chrome localizes; the Persian is
+   * a real translation under the flight-1 rules (generative.py,
+   * PriorTrainRequest, OptimizeRequest, GEN-5, SELFIES, SMILES, RNN,
+   * LSTM, RNG, QED, BREED-style, and the operator-mode values stay
+   * Latin inside the Persian prose).
+   */
+  generativeConstraints: {
+    priorArchCardTitle: "Prior architecture + training",
+    priorArchCardDescription: "The character-level RNN prior learned over the corpus — its embedding/LSTM capacity and the optimization knobs. Every bound below is the route's own (generative.py `PriorTrainRequest`), mirrored verbatim.",
+    representationLabel: "representation",
+    selfiesPriorHint: "GEN-5: the corpus is encoded through the SELFIES codec before training — the symbol vocabulary makes every sample a grammatical genome (decoded for the working set; invalidity collapses toward zero)",
+    priorNameExplanation: "The label the trained prior registers under in the session registry.",
+    embeddingDimLabel: "Embedding dim",
+    embeddingDimExplanation: "The dimensionality of the token embeddings — the vocabulary's learned representation.",
+    hiddenDimLabel: "Hidden dim",
+    hiddenDimExplanation: "The LSTM's hidden state width — the model's memory capacity per SMILES position.",
+    nLayersLabel: "LSTM layers",
+    nLayersExplanation: "Stacked recurrent layers — depth composes longer-range dependencies at a training cost.",
+    epochsLabel: "Epochs",
+    epochsExplanation: "Full passes over the corpus — the per-epoch loss curve reports when the prior has learned enough.",
+    batchSizeLabel: "Batch size",
+    batchSizeExplanation: "Sequences per optimization step — larger batches smooth the gradient estimates.",
+    lrLabel: "Learning rate",
+    lrExplanation: "The optimizer's step size — sampled on a log scale because its effect is multiplicative.",
+    gradClipLabel: "Grad clip",
+    gradClipExplanation: "The gradient-norm ceiling — recurrent nets diverge without it; 5 is the standard guard.",
+    priorSeedLabel: "Prior seed",
+    priorSeedExplanation: "The RNG seed behind weight initialisation and shuffling — fixing it makes the trained prior reproducible.",
+    priorRegistryCardTitle: "The session prior registry",
+    priorRegistryCardDescription: "A trained prior can be selected here directly — the sample lane rides any prior the session registered.",
+    registryEmptyOption: "train a new prior below…",
+    objectiveCardTitle: "Objective spec",
+    objectiveCardDescription: "The scoring oracle the engines optimize against — drug-likeness (QED), synthetic accessibility, property bands, similarity, or a weighted mix. A missing required param is the route's honest 422, surfaced verbatim at Generate.",
+    objectiveParamExplanationTemplate: "e.g. {0} · freeform entry; the backend's honest 422 is the validation",
+    evolutionCardTitle: "Evolution parameters",
+    evolutionCardDescription: "The genetic optimizer's knobs — population, selection, and variation budget over the corpus's genomes. Every bound is the route's own (generative.py `OptimizeRequest`), mirrored verbatim.",
+    selfiesEvolutionHint: "the evolution runs over SELFIES genomes — symbol-level mutation + token splice (the structural operators need the SMILES grammar); the ranked working set comes back decoded",
+    populationSizeLabel: "Population size",
+    populationSizeExplanation: "Genomes alive per generation — larger pools keep more chemistry diversity before selection squeezes it.",
+    generationsLabel: "Generations",
+    generationsExplanation: "Selection/variation cycles — the per-generation telemetry shows when the best score plateaus.",
+    mutationRateLabel: "Mutation rate",
+    mutationRateExplanation: "The per-genome probability of a mutation move — the engine's exploration dial, linear in [0, 1].",
+    crossoverRateLabel: "Crossover rate",
+    crossoverRateExplanation: "The per-pair probability of recombination — how often parent genomes splice instead of passing through.",
+    elitismLabel: "Elitism",
+    elitismExplanation: "Top genomes copied unchanged into the next generation — protects the best chemistry found so far.",
+    mutationModeLabel: "mutation mode",
+    mutationModeUniformOption: "uniform (character moves)",
+    mutationModeScaffoldOption: "scaffold (decoration resampling)",
+    mutationModeTopologyOption: "topology (ring-size moves)",
+    mutationModeBioisostereOption: "bioisostere (matched pairs)",
+    crossoverModeLabel: "crossover mode",
+    crossoverModeSpliceOption: "splice (single-point)",
+    crossoverModeScaffoldHopOption: "scaffold_hop (BREED-style hop)",
+    minHeavyAtomsLabel: "Min heavy atoms",
+    minHeavyAtomsExplanation: "The scaffold-hop child gate — hops below this atom count are rejected as degenerate (1 = off, the engine's own default).",
+    tournamentKLabel: "Tournament k",
+    tournamentKExplanation: "The tournament selection size — larger k sharpens selection pressure toward the current best.",
+    maxSmilesLengthLabel: "Max SMILES length",
+    maxSmilesLengthExplanation: "The genome length ceiling — drug-like SMILES rarely exceed ~100 characters; longer caps admit bigger but less drug-like molecules.",
+    evolutionSeedLabel: "Evolution seed",
+    evolutionSeedExplanation: "The RNG seed behind sampling and operator draws — fixing it makes the evolution reproducible.",
+    topNLabel: "Top n",
+    topNExplanation: "How many of the ranked working set survive to the verdict table and the export lanes.",
+  },
+
+  /**
+   * part27 Phase 6 (r554 — the thirty-rounds firing continuing) — the
+   * PK/PD page-body's Configure Parameters stage lane rides the live
+   * locale through this branch: the model-parameter card's six model
+   * titles with its value-bounds description, the shared grid trio
+   * with its unusable note and grid-points template, the per-model
+   * scalar labels (c0, dose per volume, tau, the PBPK route label
+   * with the ka/bioavailability/unbound/blood-plasma/Kp-organ set,
+   * the PD concentration-grid label with e0 and the Hill
+   * coefficient's label and explanation, the population omega hint
+   * with its mode label and the job-default note); and the
+   * parameter-sensitivity card's title with its long description, the
+   * model label with its aria, the pk_parameter aria, the optional-F
+   * label with its blank-default hint, the run pair with its busy
+   * label, the supported-parameters template, the verdict meta-line
+   * template, the tornado's x-axis template with the y-axis label
+   * and the aria template, the ranking table's three headers, the
+   * cumulative-0.9 template, and the registry's show/hide pair with
+   * its four table headers. The English values are byte-identical to
+   * the stage's pre-flight literals (the JSX `&apos;`/`&lt;`/`&gt;`
+   * entities normalized to the rendered characters — the frozen
+   * anchors in the twin); every VALUE stays machine — the parameter
+   * names (the CL/V/ka-class keys, the theta[0..2] keys,
+   * omega_diag[0], n_subjects, seed, n_profiles, sigma_add,
+   * sigma_prop, n_doses, dose_mg, bw, CLint, emax, ec50, the
+   * pk_parameter/dose labels), the model names (iv-bolus, bateman and
+   * the iv/oral route tokens), the job/sync mode tokens, the request
+   * vocabulary (model/params/pkParameter/dose, variationRange 0.1,
+   * numberOfSteps 2), the backend's own route paths (POST
+   * /api/v1/pkpd/sensitivity), and the answer's own rows/registry
+   * (the parameter names, PKParameter, the elasticities, the
+   * output_path, and the registry's own name/displayName/mode/
+   * dimension rows) — so only the chrome localizes; the Persian is a
+   * real translation under the flight-1 rules (IV bolus, Bateman,
+   * Superposition, PBPK, Emax, c0, tau, ka, f, fu, bp, Kp, e0, Hill,
+   * theta, CL, V, iv, oral, job, sync, AUC_inf, OSP-Suite, sa.csv,
+   * cumulative-0.9, ±10%, d ln(PK)/d ln(p), COMPLETED, REST, 422
+   * and POST /api/v1/pkpd/sensitivity stay Latin inside the Persian
+   * prose).
+   */
+  pkpdConfigure: {
+    titleIvBolus: "IV bolus parameters",
+    titleBateman: "Bateman parameters",
+    titleSuperposition: "Superposition parameters",
+    titlePbpk: "Minimal PBPK parameters",
+    titlePd: "Sigmoid Emax parameters",
+    titlePopulation: "Population simulation parameters",
+    description: "The value bounds are the backend's own honest 422s — a scientific verdict, surfaced verbatim, never a client-side guess.",
+    gridStartLabel: "grid start (h)",
+    gridStopLabel: "grid stop (h)",
+    gridStepLabel: "grid step (h)",
+    gridUnusableNote: "the time grid is not usable — start < stop and step > 0",
+    gridPointsTemplate: "{0} grid points (the shared simulation grid)",
+    initialConcLabel: "c0 (initial conc)",
+    dosePerVolumeLabel: "dose per volume",
+    tauLabel: "tau (dosing interval)",
+    routeLabel: "route",
+    kaOralLabel: "ka (oral, 1/h)",
+    fBioavailabilityLabel: "f (bioavailability)",
+    fuLabel: "fu (unbound fraction)",
+    bpLabel: "bp (blood:plasma)",
+    kpLungLabel: "Kp lung",
+    kpLiverLabel: "Kp liver",
+    kpKidneyLabel: "Kp kidney",
+    kpRestLabel: "Kp rest",
+    pdGridLabel: "concentration grid (whitespace separated)",
+    baselineLabel: "e0 (baseline)",
+    hillLabel: "Hill coefficient",
+    hillExplanation: "The sigmoidicity exponent of the Emax curve — 1 is the plain hyperbola, higher values steepen the switch (the route accepts up to 20).",
+    omegaHint: ">= 0 — the route's own 422 otherwise",
+    modeLabel: "mode:",
+    popModeNote: "job is the default — the COMPLETED job's REST result is authoritative",
+    sensTitle: "Parameter sensitivity",
+    sensDescription: "POST /api/v1/pkpd/sensitivity — the REAL OSP-Suite sensitivity workflow: every parameter varies symmetrically at ±10% (2 steps, the OSP defaults) and the engine answers the elasticity d ln(PK)/d ln(p) per parameter in its own sa.csv schema, the cumulative-0.9 tornado ranking, and the 31-entry standard-PK-parameter registry. The value bounds stay the backend's own honest 422s.",
+    sensModelLabel: "model",
+    sensModelAria: "the sensitivity model",
+    sensPkParameterAria: "the sensitivity PK parameter",
+    fOptionalLabel: "F (optional)",
+    fHint: "blank = the route's own 1.0 default",
+    sensRunButton: "Run sensitivity",
+    sensRunningLabel: "running…",
+    sensSupportedTemplate: "{0} supported PK parameters for {1} · the registry rides the answer",
+    sensMetaTemplate: "{0} · {1} parameters · output {2} · POST /api/v1/pkpd/sensitivity",
+    sensXAxisTemplate: "elasticity d ln({0}) / d ln(p) — dimensionless",
+    sensYAxisLabel: "parameter",
+    sensTornadoAriaTemplate: "the {0} sensitivity tornado over {1} parameters (signed elasticity on X, zero baseline at 0)",
+    sensTableHeaderParameter: "Parameter",
+    sensTableHeaderPkParameter: "PKParameter",
+    sensTableHeaderValue: "Value (elasticity)",
+    cumulativeTemplate: "the cumulative-0.9 filter keeps {0} of {1} rows: {2}",
+    registryHideButton: "Hide the PK-parameter registry",
+    registryShowTemplate: "Show the PK-parameter registry ({0} entries)",
+    registryHeaderName: "name",
+    registryHeaderDisplayName: "displayName",
+    registryHeaderMode: "mode",
+    registryHeaderDimension: "dimension",
+  },
+
+  /**
+   * part27 Phase 6 (r557 — the thirty-rounds firing continuing) — the
+   * Bacteriology & AMR page-body's ML stage lane rides the live locale
+   * through this branch: the leakage-controlled training card (its
+   * title and description, the task label over the machine task
+   * options, the features lead with its machine gene list, the
+   * generate/train button pairs with their busy labels, the
+   * loaded-cohort headline with its five subject-count labels, the
+   * per-split metrics table's caption, seven headers and empty state,
+   * the seven-slot leakage-report template with its six verdict
+   * wordings, and the amr-ml-roc figure card's call-site title,
+   * description and demo-seed label — the shared figure card's own
+   * chrome keeps its ``amrGenomics`` ride from r556). The English
+   * values are byte-identical to the stage's pre-flight literals (the
+   * JSX multi-line prose normalized to the rendered characters — the
+   * frozen anchors in the twin); every VALUE stays machine — the
+   * model/metric vocabulary (the task registry's organism +
+   * antimicrobial names and feature gene symbols, the
+   * train/holdout/external-site-B split names, the measured
+   * accuracy/balanced-accuracy/sensitivity/specificity/AUROC numbers,
+   * the subject counts and the train-calibrated decision threshold),
+   * the honest queued-state wording the backend itself answers (the
+   * SYNTHETIC cohort note, the run caveat, and the routes' own honest
+   * refusal strings — verbatim), and the backend's own route paths
+   * (GET /api/v1/amr/ml/tasks, POST /api/v1/amr/ml/cohort, POST
+   * /api/v1/amr/ml/train, and POST /api/v1/amr/figures/{family} with
+   * the amr-ml-roc family token) — so only the chrome localizes; the
+   * Persian is a real translation under the flight-1 rules (SYNTHETIC,
+   * site-B, train, holdout, external site-B, external, AUROC, ROC/PR,
+   * amr-ml-roc, 422, Escherichia coli, ceftriaxone and the feature
+   * gene symbols stay Latin inside the Persian prose).
+   */
+  amrMl: {
+    title: "AMR machine learning — leakage-controlled training",
+    description: "The organism-gated genotype→phenotype prediction lane: the split is grouped by subject (repeat isolates never span sides), the external site-B cohort is held out of training, and the decision threshold is calibrated on the training split only. Cohorts are clearly-labelled SYNTHETIC demo data — no clinical claim.",
+    taskLabel: "Task",
+    featuresTemplate: "features: {0}",
+    generatingLabel: "Generating…",
+    generateCohortButton: "Generate the synthetic cohort",
+    trainingLabel: "Training…",
+    trainButton: "Train the model",
+    cohortLoadedTemplate: "{0} — SYNTHETIC cohort loaded",
+    isolatesLabel: "Isolates",
+    subjectsLabel: "Subjects",
+    internalLabel: "Internal",
+    externalLabel: "External",
+    discordantLabel: "Discordant",
+    metricsCaption: "Per-split model metrics (train / holdout / external site-B)",
+    splitHeader: "Split",
+    isolatesHeader: "Isolates",
+    accuracyHeader: "Accuracy",
+    balancedAccHeader: "Balanced acc.",
+    sensHeader: "Sens.",
+    specHeader: "Spec.",
+    aurocHeader: "AUROC",
+    metricsEmpty: "no metrics",
+    leakageReportTemplate: "Leakage report — train/holdout subject overlap: {0}; external site in training: {1}; repeat isolates grouped: {2}; subjects train/holdout/external: {3}/{4}/{5}; decision threshold (train-calibrated): {6}.",
+    overlapNone: "none (verified)",
+    overlapLeaked: "LEAKED",
+    externalYesLeak: "yes (LEAK)",
+    externalNoHeldOut: "no (held out)",
+    repeatYesVerified: "yes (verified)",
+    repeatNo: "no",
+    rocTitle: "AMR ML ROC / PR figure",
+    rocDescription: "The amr-ml-roc family over this session's latest training run: the ROC and precision-recall curves plus the calibration context, drawn from the run's REAL per-row evaluation scores (holdout + external site-B — train rows are deliberately not an evaluation surface). No trained run yet answers with the honest 422; the demo seed below generates the synthetic cohort and trains the model.",
+    rocSeedLabel: "Train the demo model (Escherichia coli + ceftriaxone, synthetic)",
+  },
+
+  /**
+   * part27 Phase 6 (r549 — the thirty-rounds firing continuing) — the
+   * Molecular Dynamics page-body's Load Topology/Trajectory stage lane
+   * rides the live locale through this branch: the trajectory-source
+   * card (its title and its three-route description), the three
+   * source chips (the seeded demo, the inline coordinate stack, the
+   * MD-5 trajectory file), the synthetic lane's five generator fields
+   * (the four SuggestedValueInput labels with their schema-anchored
+   * explanations, the seed paste with its machine range, and the
+   * flexible-residues selection with its "e.g." placeholder), the
+   * MD-5 file lane (its honest-degrade note, the topology/trajectory
+   * file pair with their span labels and aria labels, the
+   * Load-and-analyze button with its busy label, and the three-slot
+   * session-trajectory template), the inline lane (the
+   * coordinate-stack textarea placeholder and the masses paste
+   * label), the `.xvg` series lane with its moving-average window,
+   * the Load & validate button, the Load samples button, and the
+   * loaded-template prefix. The English values are byte-identical to
+   * the stage's pre-flight literals (the JSX `&apos;` entities
+   * normalized to the rendered apostrophes — the frozen anchors in
+   * the twin); every VALUE stays machine — the topology/trajectory
+   * formats (.pdb / .gro / .psf / .tpr / .xtc / .dcd / .trr), the
+   * QC vocabulary (the seed range, the engine's own suggestion
+   * numbers and defaults, the sample coordinate/`.xvg`/masses
+   * pastes), the backend's own route paths (POST
+   * /api/v1/md/synthetic, /analyze, /xvg, /api/v1/md/load, and the
+   * /api/v1/system/diagnostics probe) and request keys (the multipart
+   * topology/trajectory pair, the session trajectory_id with its
+   * frame/atom counts, frames x atoms x 3), and the loaded shape
+   * compositions — so only the chrome localizes; the Persian is a
+   * real translation under the flight-1 rules (`.xvg`, MD-5, .pdb /
+   * .gro / .psf / .tpr, .xtc / .dcd / .trr, MDAnalysis, 64 MiB, 415,
+   * 422, pip, hbond / PLIF / CV, x y z, x/y/z, N, CA, C, Å, rad,
+   * 0…2³¹−1 stay Latin inside the Persian prose).
+   */
+  mdLoadTopology: {
+    title: "Trajectory source",
+    description: "One trajectory source feeds every analysis lane below — pick the seeded demo to explore, an inline stack or `.xvg` paste for exact control, or a real trajectory file (MD-5). POST /api/v1/md/synthetic reads the seeded demo trajectory; POST /api/v1/md/analyze reads the inline `frames x atoms x 3` stack (one x/y/z triple per line, a blank line between frames); POST /api/v1/md/xvg reads the pasted `.xvg` text — the backend's own parsers stay the authority.",
+    sourceSyntheticLabel: "Seeded demo trajectory",
+    sourceInlineLabel: "Inline coordinate stack",
+    sourceFileLabel: "Trajectory file (MD-5)",
+    framesLabel: "Frames",
+    framesExplanation: "Conformers the seeded generator emits — an alpha-helix with a flexible loop, per-frame drift, thermal noise.",
+    seedLabel: "seed (0…2³¹−1)",
+    residuesLabel: "Residues",
+    residuesExplanation: "Chain length of the synthetic helix + loop model (three backbone atoms per residue: N, CA, C).",
+    noiseLabel: "Thermal noise",
+    noiseExplanation: "Per-atom Gaussian positional noise (Å), amplified on the flexible-loop residues; 0 keeps the helix rigid.",
+    driftLabel: "Rotational drift",
+    driftExplanation: "Rigid-body rotation about z accumulated per frame (radians); 0 keeps the helix stationary.",
+    flexibleLabel: "flexible residues (optional, comma/space separated)",
+    flexiblePlaceholder: "e.g. 4, 5, 6",
+    fileNote: "POST /api/v1/md/load (MD-5): a multi-model .pdb alone, or an .xtc / .dcd / .trr WITH its topology file (.pdb / .gro / .psf / .tpr) — decoded server-side by the OPTIONAL MDAnalysis wheel (the datasets lane's own 64 MiB cap and the 415 whitelist rule). Without the wheel the lane answers the honest 422 with the pip hint — never a silent failure; the probe rides /api/v1/system/diagnostics.",
+    topologyFileLabel: "topology file",
+    topologyFileAria: "the trajectory topology file",
+    trajectoryFileLabel: "trajectory file (optional for a multi-model .pdb)",
+    trajectoryFileAria: "the trajectory coordinate file",
+    uploadButton: "Load and analyze",
+    uploadBusyLabel: "loading…",
+    uploadResultTemplate: "session trajectory {0} · {1} frame(s) · {2} atoms — the hbond / PLIF / CV lanes re-analyze it via the file source (stage four)",
+    coordsPlaceholder: "x y z\nx y z\n\n(blank line = next frame)",
+    massesLabel: "masses (optional, one per atom, space/comma separated)",
+    xvgLaneTitle: "The `.xvg` series lane (stages four and six both read it)",
+    windowLabel: "Moving-average window",
+    windowExplanation: "Centered moving average over the pasted series (the engine's own smoother); window 1 keeps the raw values.",
+    loadValidateButton: "Load & validate",
+    loadSamplesButton: "Load samples",
+    loadedTemplate: "loaded: {0}",
+  },
+
+  /**
+   * part27 Phase 6 (r552 — the thirty-rounds firing continuing) — the
+   * Generative page-body's Validate stage lane rides the live locale
+   * through this branch: the blank-SMILES accounting note (the
+   * descriptor request's own contract dropping the blanks before the
+   * fire; the backend's own blank-as-invalid verdict, counted in the
+   * invalid lane, never hidden), the validate pair with its busy label
+   * and the descriptor route note, the job relay's result label, the
+   * valid/invalid verdict cards with their count templates and
+   * descriptions, the verdict empty state, the MOSES generation
+   * metrics card with its description, the reference-corpus label
+   * with its three options (the inline starting-molecules template
+   * included), the compute pair with its busy label, the working-set
+   * count note, the novelty not-measured note, the IntDiv truncation
+   * note, the property-shifts title with the property-shift table's
+   * four headers, the reference lead with its none-supplied note, and
+   * the metrics empty state. The English values are byte-identical to
+   * the stage's pre-flight literals (the JSX `&apos;`/`&quot;`
+   * entities normalized to the rendered characters, the typographic
+   * apostrophes of the blank note kept as typed — the frozen anchors
+   * in the twin); every VALUE stays machine — the MOSES
+   * validity/uniqueness/novelty/IntDiv1/scaffold-diversity headline
+   * labels (the validity/QED/SA-class vocabulary, together with the
+   * property-shift rows' own MW/MolLogP/TPSA/QED names), the SMILES
+   * tokens (the verdict lists' own molecule strings, the working-set
+   * label the generate stage composed, the reference source line, the
+   * descriptor request's own list), the backend's own route paths
+   * (POST /api/v1/chemistry/descriptors, rdkit_all, chemistry.py),
+   * the computed percentages and counts, the reference select's
+   * machine values (none/inline/dataset), the aria labels (metrics
+   * reference source, moses headline metrics, moses property shifts),
+   * the descriptor.progress telemetry, the em-dash null readouts, and
+   * the property-shift chart's own instrumentation — so only the
+   * chrome localizes; the Persian is a real translation under the
+   * flight-1 rules (POST /api/v1/chemistry/descriptors, rdkit_all,
+   * chemistry.py, MOSES, IntDiv1, SMILES, none, null stay Latin
+   * inside the Persian prose).
+   */
+  generativeValidate: {
+    blankCountNoteTemplate: "{0} blank sampled SMILES — the descriptor request’s own contract (chemistry.py’s non-empty-string validator) drops them before the request fires; they count in the invalid lane below, the backend’s own blank-as-invalid verdict, never hidden.",
+    validatingBusyLabel: "validating…",
+    validateButton: "Validate generated molecules",
+    descriptorRouteNote: "POST /api/v1/chemistry/descriptors (rdkit_all) over the working set — the backend drops every SMILES it cannot parse, so the frame's own index is the validity verdict, never a client-side guess",
+    descriptorResultLabel: "the descriptor frame relay",
+    validCardTitleTemplate: "Valid — {0}",
+    validCardDescription: "the molecules the descriptor engine actually parsed",
+    invalidCardTitleTemplate: "Invalid — {0}",
+    invalidCardDescription: "dropped by the backend's own parse — stated, never hidden",
+    verdictEmptyState: "The verdict arrives with the descriptor frame — run the lane above (needs a working set from Generate).",
+    metricsCardTitle: "MOSES generation metrics",
+    metricsCardDescription: "How good the generated set is, the MOSES way — validity, uniqueness, internal diversity, and property shifts against a chosen reference corpus. Novelty needs that reference; without one it renders the honest \"not measured\", never a fake 1.0.",
+    referenceCorpusLabel: "reference corpus",
+    referenceNoneOption: "none (novelty not measured)",
+    referenceInlineOptionTemplate: "the inline starting molecules ({0})",
+    referenceDatasetOption: "the selected dataset column",
+    auditingBusyLabel: "auditing…",
+    computeMetricsButton: "Compute MOSES metrics",
+    workingSetCountNote: "{0} molecules in the working set",
+    noveltyNotMeasuredNote: "not measured (no reference)",
+    pairwiseTruncatedNote: "the IntDiv loops ran on the first 2000 canonical-sorted unique molecules (the engine's own deterministic head, flagged honestly)",
+    propertyShiftsTitle: "property shifts — generated vs reference means",
+    propertyHeader: "property",
+    generatedMeanHeader: "generated mean",
+    referenceMeanHeader: "reference mean",
+    shiftHeader: "shift",
+    referenceLead: "the reference:",
+    referenceNoneNote: "none supplied — novelty and the reference means are honestly not measured (the engine's own null, never a fake 1.0)",
+    metricsEmptyState: "The metrics card rides the working set from Generate — validity confirmed against the parse verdict, uniqueness, novelty vs your reference corpus, the internal diversity and the property-shift table.",
+  },
+
+  /**
+   * part27 Phase 6 (r555 — the thirty-rounds firing continuing) — the
+   * PK/PD page-body's Fit/Simulate stage lane rides the live locale
+   * through this branch: the run-model card's title with its three
+   * model-branch descriptions (the population lane, the PD
+   * effect_table, the analytic template), the simulate pair with its
+   * busy label, the population mode/grid-point meta templates, the
+   * population job relay's label with its progress template and idle
+   * note, the five analytic lanes' report templates (IV bolus,
+   * bateman, superposition, PBPK, PD) with the population report
+   * template and its p5/p95-envelope + subject-profile headers, the
+   * seven CurveFigure call-sites' axis labels (time, concentration,
+   * C_plasma, effect, the subject-1 profile, the ODE column
+   * template), the PBPK frame table's headers with the population
+   * summary table's, and the PK-2 custom compartmental card's chrome
+   * (its title and description, the model-source and event-list
+   * labels with their arias, the NCA-column label with its aria, the
+   * run pair with its busy label, the grid note, the states/outputs/
+   * points report leads, and the NCA readout's lead). The English
+   * values are byte-identical to the stage's pre-flight literals (the
+   * JSX `&apos;` entity and the multi-line prose normalized to the
+   * rendered characters — the frozen anchors in the twin); every
+   * VALUE stays machine — the parameter names (the c0/ka/ke/dose/V/τ
+   * class, e0/emax/ec50/hill, the measured report values), the model
+   * names (iv-bolus/bateman/superposition/pbpk/pd/population and the
+   * iv/oral route tokens), the response's own column names (the
+   * PBPK compartments, C_plasma, the ODE states/outputs and the NCA
+   * summary's metric keys, the population summary's mean/p5/p95
+   * series names), the request vocabulary, and the backend's own
+   * route paths (POST /api/v1/pkpd/iv-bolus, /bateman,
+   * /superposition, /pbpk, /pd, /population and /ode) — so only the
+   * chrome localizes; the Persian is a real translation under the
+   * flight-1 rules (IV bolus, bateman, superposition, PBPK, Emax, c0,
+   * ka, ke, e0, emax, ec50, hill, τ, dose/V, C_plasma, job.progress,
+   * RK4, NCA, ODE, ODEModel, solve_ode, d/dt(...), ii, addl, amt,
+   * rate, cmt, simulate_population, IIV, CANCELLED, FAILED,
+   * effect_table, mean, p5, p95, seed, mg/L, 1/h, (h), (model units)
+   * and the POST /api/v1/pkpd/* route paths stay Latin inside the
+   * Persian prose).
+   */
+  pkpdFit: {
+    title: "Run the model",
+    descriptionPopulation: "POST /api/v1/pkpd/population — the seeded simulate_population with IIV on ka; job mode batches 50 subjects per progress envelope, cancelling is native (CANCELLED, never FAILED).",
+    descriptionPd: "POST /api/v1/pkpd/pd — the sigmoid Emax effect_table (the response curve is the engine's own verdict).",
+    descriptionAnalyticTemplate: "POST /api/v1/pkpd/{0} — the analytical model curve over the configured grid.",
+    simulateButton: "Simulate",
+    runningLabel: "running…",
+    popMetaTemplate: "{0} subjects · {1} mode",
+    gridPointsTemplate: "{0} grid points",
+    popRelayLabel: "the population body relay",
+    popProgressTemplate: "{0} job.progress envelopes · last: {1}% · {2}",
+    popProgressIdleNote: "the backend's own progress callback drives one job.progress envelope per 50-subject batch",
+    ivReportTemplate: "one-compartment IV bolus · c0 {0} mg/L · ke {1} 1/h · {2} points · time (h) → concentration (mg/L) · POST /api/v1/pkpd/iv-bolus",
+    batReportTemplate: "one-compartment oral (bateman) · dose/V {0} mg/L · ka {1} 1/h · ke {2} 1/h · {3} points · time (h) → concentration (mg/L) · POST /api/v1/pkpd/bateman",
+    supReportTemplate: "oral superposition · τ {0} h · {1} doses · {2} points · time (h) → concentration (mg/L) · POST /api/v1/pkpd/superposition",
+    pbReportTemplate: "minimal PBPK ({0}) · {1} mg · {2} + C_plasma · {3} rows · time (h) → C_plasma (mg/L) · POST /api/v1/pkpd/pbpk",
+    pdReportTemplate: "sigmoid Emax · e0 {0} · emax {1} · ec50 {2} · hill {3} · {4} points · concentration (mg/L) → effect (model units) · POST /api/v1/pkpd/pd",
+    popReportTemplate: "population simulation · {0} subjects · {1} grid points · seed {2} · mean/p5/p95 + {3} subject profiles · time (h) → concentration (mg/L)",
+    xTimeLabel: "time (h)",
+    concLabel: "concentration (mg/L)",
+    yCplasmaLabel: "C_plasma (mg/L)",
+    yEffectLabel: "effect (model units)",
+    ySubjectOneConcLabel: "subject 1 concentration (mg/L)",
+    yModelUnitsTemplate: "{0} (model units)",
+    tableHeaderTime: "time",
+    tableHeaderCPlasma: "C_plasma",
+    popEnvelopeHeader: "the p5/p95 envelope (the first/last third of the grid)",
+    tableHeaderP5: "p5",
+    tableHeaderMean: "mean",
+    tableHeaderP95: "p95",
+    subjectProfilesTemplate: "subject profiles ({0} shown)",
+    odeTitle: "Custom compartmental model",
+    odeDescription: "POST /api/v1/pkpd/ode — the REAL `ODEModel` + `solve_ode` engines over the engine's own model grammar (`d/dt(...)` lines, parameter assignments, declared outputs) and its event table (bolus, infusion, `ii`/`addl` regimens, missed doses as zero-`amt` rows); the NCA-on-top rides the column you name.",
+    odeModelLabel: "the model source (the engine's own grammar)",
+    odeModelAria: "the ODE model source",
+    odeEventsLabel: "the dosing event list (one record per line: time amt [rate= cmt= ii= addl=])",
+    odeEventsAria: "the ODE dosing event list",
+    odeNcaLabel: "NCA column (blank = none)",
+    odeNcaAria: "the ODE NCA column",
+    odeRunButton: "Simulate ODE",
+    odeSimulatingLabel: "simulating…",
+    odeGridTemplate: "the grid rides the stage-4 time grid ({0} points) · RK4",
+    odeStatesLeadTemplate: "states {0}",
+    odeOutputsSuffixTemplate: " · outputs {0}",
+    odePointsSuffixTemplate: "· {0} points · POST /api/v1/pkpd/ode",
+    ncaLeadTemplate: "NCA over {0} — ",
+  },
+
+  /**
+   * part27 Phase 6 (r558 — the thirty-rounds firing continuing) — the
+   * Bacteriology & AMR page-body's Organisms stage lane rides the live
+   * locale through this branch: the catalog card (its title and its
+   * description), the search lane (the sr-only search label, the
+   * placeholder with its Latin species examples, the search button,
+   * the busy loading label, the result-count caption template, the
+   * six column headers, and the empty state), the seed-catalog note,
+   * and the r426 detail drill-down (its title, the GET
+   * /api/v1/amr/organisms/{tax_id} route note, the TaxID label and
+   * placeholder, the read pair with its busy label, the numeric-TaxID
+   * guard wording, the detail record's eight field labels, and the
+   * two provenance tails — the taxonomy import/history cards the
+   * stage carries keep their part25 chrome, a neighboring lane). The
+   * English values are byte-identical to the stage's pre-flight
+   * literals (the JSX entities normalized to the rendered
+   * characters — the frozen anchors in the twin); every VALUE stays
+   * machine — the organism/species vocabulary (the scientific names,
+   * the synonyms, the lineage and morphology metadata, the
+   * gram/oxygen/group values, the WHO BPPL tier with its context),
+   * the tax_id tokens (the TaxID column, the numeric detail request),
+   * the provenance block values (provider, version, license,
+   * attribution, synthetic_demo), and the backend's own route paths
+   * (GET /api/v1/amr/organisms and GET /api/v1/amr/organisms/
+   * {tax_id}) — so only the chrome localizes; the Persian is a real
+   * translation under the flight-1 rules (NCBI, TaxID, WHO, BPPL,
+   * part24 §2.2, NCBI Taxonomy, BacDive, aureus, Enterobacterales,
+   * gonorrhoeae, 1280, Staphylococcus aureus, tax_id and the GET
+   * /api/v1/amr/organisms/{tax_id} route stay Latin inside the
+   * Persian prose).
+   */
+  amrOrganisms: {
+    title: "Organism & taxonomy catalog",
+    description: "Searchable seed catalog (part24 §2.2 families) — every row carries NCBI TaxID, lineage, gram/morphology metadata and provenance. The WHO BPPL tier is a public-health priority label, never an isolate susceptibility result.",
+    searchLabel: "Search organisms",
+    searchPlaceholder: "e.g. aureus, Enterobacterales, gonorrhoeae",
+    searchButton: "Search",
+    loadingLabel: "Loading the organism catalog…",
+    catalogCaptionTemplate: "Organism catalog — {0} result(s)",
+    scientificNameHeader: "Scientific name",
+    taxIdHeader: "TaxID",
+    gramHeader: "Gram",
+    oxygenHeader: "Oxygen",
+    groupHeader: "Group",
+    bpplHeader: "BPPL tier",
+    catalogEmpty: "No organisms matched — try a shorter query.",
+    seedNote: "Seed summary catalog — every row is provenance-tagged; the data-driven import lane below re-verifies against NCBI Taxonomy / BacDive extracts. Not an exhaustive taxonomy.",
+    detailTitle: "Read one organism’s record (the detail lane)",
+    detailRouteNote: "GET /api/v1/amr/organisms/{tax_id} — the authoritative single-organism read: the full lineage (family / genus / species), the morphology and oxygen metadata, the synonyms, the WHO BPPL tier with its context, and the provenance block (provider, license, attribution, checksum).",
+    detailTaxIdLabel: "The NCBI TaxID to read",
+    detailTaxIdPlaceholder: "e.g. 1280 (Staphylococcus aureus)",
+    detailButton: "Read the detail lane",
+    detailBusyLabel: "Reading…",
+    numericTaxIdFirst: "name a numeric NCBI TaxID first (the rows above carry them)",
+    detailScientificNameLabel: "scientific name",
+    detailTaxIdField: "tax_id",
+    detailLineageLabel: "family / genus / species",
+    detailMorphologyLabel: "gram · oxygen · morphology",
+    detailBpplLabel: "WHO BPPL tier",
+    detailSynonymsLabel: "synonyms",
+    detailSourceLabel: "taxonomy source",
+    detailProvenanceLabel: "provenance",
+    detailDemoTail: "· synthetic demo row",
+    detailLicensedTail: "· licensed import",
+  },
+
+  /**
+   * part27 Phase 6 (r560 — the thirty-rounds firing continuing) — the
+   * Visualization page-body's Compare stage lane rides the live locale
+   * through this branch: the Filter & compare card's title and
+   * description, the kind-filter chips (the "all" chip with its count,
+   * the per-kind chip template, the refresh button), the compare pair's
+   * latest/previous header template with the four record-field row
+   * labels and the digest-verified download button, the two honest
+   * empty states, and the Cross-workflow card (title and description,
+   * the empty state, the sr-only caption, the six table headers, the
+   * unowned row template over the machine ownership token, the
+   * select/deselect pair with the aria template and the two button
+   * labels, the comparison-set heading with the two-slot gate note, the
+   * per-workflow picker with its busy and no-rows notes, its label and
+   * aria template, the empty option and the filename/kind option
+   * template, the compare button, the build-a-set empty state, and the
+   * comparison view's two-slot heading and record-caption templates with
+   * the nine field row labels and the not-stated fallback). The English
+   * values are byte-identical to the stage's pre-flight literals (the
+   * JSX `&apos;`/`&quot;`/`&amp;` entities normalized to the rendered
+   * characters — the frozen anchors in the twin); every VALUE stays
+   * machine — the chart kind vocabulary (the registry's own artifact
+   * kinds), the column names from the backend, the request keys
+   * (unowned, workflow, limit), and the backend's own route paths — so
+   * only the chrome localizes; the Persian is a real translation under
+   * the flight-1 rules (the machine tokens stay Latin inside the
+   * Persian prose).
+   */
+  vizCompare: {
+    filterCompareTitle: "Filter & compare",
+    filterCompareDescription: "This pane compares THIS page's own generated (unowned) artifacts — the registry filter narrows the session's unowned set by kind and the compare pane is honest: only the artifacts that actually arrived, side by side, with the backend's own sha256 promises. It is not the cross-workflow comparison — stage 7 owns that lane (and its two-distinct-workflows gate).",
+    allKindsChipTemplate: "all ({0})",
+    kindChipTemplate: "{0} ({1})",
+    refreshButton: "Refresh",
+    latestLabel: "latest",
+    previousLabel: "previous",
+    pairRoleKindTemplate: "{0} — {1}",
+    filenameLabel: "filename",
+    sizeLabel: "size",
+    shaRowLabel: "sha256",
+    createdLabel: "created",
+    downloadVerifiedButton: "Download (digest-verified)",
+    needOneMoreEmptyState: "generate one more artifact to compare (two are needed)",
+    needTwoEmptyState: "generate artifacts first — the compare pane needs two",
+    crossWorkflowTitle: "Cross-workflow comparison",
+    crossWorkflowDescription: "Workflow-owned artifacts live under their producing workflows' result cards (the ML, deep-learning, docking and MD pages); this rollup compares them across families. Unowned artifacts (this page's own outputs) roll up under \"unowned\" and are never classified as cross-workflow. The comparison requires artifacts from at least TWO distinct workflow IDs — select workflows in the table, pick one artifact each, and compare.",
+    noWorkflowArtifactsEmptyState: "no workflow-owned artifacts yet — train a model, run a dock or load a trajectory, and its outputs appear in that workflow's card and in this rollup.",
+    rollupCaption: "The cross-workflow artifact rollup",
+    headerWorkflow: "Workflow",
+    headerArtifacts: "Artifacts",
+    headerKinds: "Kinds",
+    headerBytes: "Bytes",
+    headerNewest: "Newest",
+    headerCompare: "Compare",
+    unownedRowTemplate: "{0} (this page)",
+    selectWord: "select",
+    deselectWord: "deselect",
+    selectWorkflowAriaTemplate: "{0} the {1} workflow for comparison",
+    selectButton: "Select",
+    selectedButton: "Selected",
+    comparisonSetHeading: "The comparison set — one artifact per selected workflow",
+    gateNoteTemplate: "the gate: {0} artifact(s) picked across {1} workflow(s) — the comparison requires artifacts from at least TWO distinct workflow IDs",
+    loadingWorkflowArtifactsLabel: "loading this workflow's artifacts…",
+    noRowsLoadedNote: "no rows loaded (deselect and reselect to retry)",
+    workflowOwnsNothingNote: "this workflow owns no registered artifacts yet — run a computation there and refresh",
+    artifactToCompareLabel: "the artifact to compare",
+    artifactToCompareAriaTemplate: "the {0} artifact to compare",
+    pickOneOption: "— pick one —",
+    artifactOptionTemplate: "{0} ({1})",
+    compareAcrossWorkflowsButton: "Compare across workflows",
+    buildSetEmptyState: "select one or more workflows in the table above to build a comparison set — the comparison itself needs at least two distinct workflow IDs",
+    comparisonHeadingTemplate: "The comparison — {0} artifacts across {1} workflows",
+    comparisonRecordCaptionTemplate: "The {0} comparison record",
+    sourceIdLabel: "source id",
+    runIdLabel: "run id",
+    kindLabel: "kind",
+    familyLabel: "family",
+    unitsLabel: "units",
+    notStatedLabel: "not stated",
+  },
+
+  /**
+   * part27 Phase 6 (r561 — the thirty-rounds firing continuing, the
+   * firing's final lane) — the Visualization page-body's Inspect
+   * stage lane rides the live locale through this branch: the
+   * verdict card's title and description, the stat verdict's
+   * two-slot summary template, the VIZ-4 echo's one-slot aria
+   * template, the interactive branch's three-slot summary template
+   * with the sha256 digest template, the express row-cap note and
+   * the exported-figure aria, the table branch's one-slot summary
+   * template, the report branch's title/figures summary template
+   * with the stages template, and the honest empty state. The
+   * English values are byte-identical to the stage's pre-flight
+   * literals (the JSX `&apos;` entities and the multi-line prose
+   * normalized to the rendered characters — the frozen anchors in
+   * the twin); every VALUE stays machine — the figure/trace
+   * vocabulary (the stat kind, the trace_types, the traces/express
+   * source), the stats dict's own keys and numbers (the column
+   * names from the backend), the sha256 fingerprint and the byte
+   * count, the 5000-row cap number, the report's own title, stages
+   * and figure count, the request keys, and the backend's own route
+   * paths — so only the chrome localizes; the Persian is a real
+   * translation under the flight-1 rules (the machine tokens stay
+   * Latin inside the Persian prose).
+   */
+  vizInspect: {
+    resultTitle: "The result",
+    resultDescription: "Every number below is the backend's own verdict — the statplots stats dict (type-aware, bounded), the report's own stages and figure count. Nothing is client-side imputed.",
+    statSummaryTemplate: "{0} stats — {1} points",
+    statEchoAriaTemplate: "the {0} figure's own arrays, inline",
+    interactiveSummaryTemplate: "interactive figure — {0} trace(s) · {1} · {2} lane",
+    interactiveDigestTemplate: "sha256 {0}… · {1} B — byte-identical across identical requests (the engine's determinism pin)",
+    rowCapNote: " · the express lane capped the frame at 5000 rows",
+    interactiveExportAria: "the exported interactive figure's own traces, inline",
+    tableSummaryTemplate: "table — {0} rows",
+    reportSummaryTemplate: "report “{0}” · {1} figures",
+    reportStagesTemplate: "stages: {0}",
+    emptyState: "generate a figure first (stage four)",
+  },
 } as const;
 
 /**

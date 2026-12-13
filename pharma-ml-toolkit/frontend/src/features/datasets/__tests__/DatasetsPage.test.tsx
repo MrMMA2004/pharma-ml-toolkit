@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiError, api } from "@/services/api/client";
 import type { DatasetView, FramePreview } from "@/services/datasets/client";
+import { en, fmt, fmt2 } from "@/services/i18n";
 
 /**
  * part13 Phase 3 — the Datasets workspace's first workflow stage as a
@@ -642,7 +643,7 @@ describe("the Split stage's DS-1 strategy lane — scaffold/group-honest splits"
     });
 
     // the strategy selector: auto → scaffold
-    await userEvent.selectOptions(screen.getByLabelText("strategy"), "scaffold");
+    await userEvent.selectOptions(screen.getByLabelText(en.datasetsSplitLeakageAudit.strategyLabel), "scaffold");
     // the SMILES column select appears beside the chemistry stage's own
     // (and DS-2's stage-4 select — same label there; assert the trio,
     // then drive the split one, the last of the three)
@@ -650,11 +651,11 @@ describe("the Split stage's DS-1 strategy lane — scaffold/group-honest splits"
     // "SMILES column" select renders now (the split stage's own;
     // pre-migration three answered to the label simultaneously across
     // the visible stages — the trio assertion rode that DOM)
-    const smilesSelects = screen.getAllByLabelText("SMILES column");
+    const smilesSelects = screen.getAllByLabelText(en.datasetsSplitLeakageAudit.smilesColumnLabel);
     expect(smilesSelects).toHaveLength(1);
     expect(smilesSelects[0] ?? null).toHaveValue(""); // the auto-detect default
 
-    await userEvent.click(screen.getByRole("button", { name: "Run the split" }));
+    await userEvent.click(screen.getByRole("button", { name: en.datasetsSplitLeakageAudit.splitButton }));
 
     await waitFor(() => {
       expect(datasetsMocks.split).toHaveBeenCalledWith(
@@ -673,14 +674,27 @@ describe("the Split stage's DS-1 strategy lane — scaffold/group-honest splits"
         .smiles_column,
     ).toBeUndefined();
 
-    // per-side group counts + the leakage verdict line
-    expect(await screen.findByText(/5 groups/)).toBeInTheDocument();
-    expect(screen.getByText(/2 groups/)).toBeInTheDocument();
+    // per-side group counts + the leakage verdict line (the census
+    // chrome rides the branch templates, the machine counts ride them)
     expect(
-      screen.getByText(/0 shared groups across sides/),
+      await screen.findByText(
+        fmt(en.datasetsSplitLeakageAudit.sideGroupsSuffixTemplate, "5"),
+        { exact: false },
+      ),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/Bemis–Murcko families kept whole/),
+      screen.getByText(
+        fmt(en.datasetsSplitLeakageAudit.sideGroupsSuffixTemplate, "2"),
+        { exact: false },
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        `${en.datasetsSplitLeakageAudit.sharedGroupsZeroLead}${fmt(
+          en.datasetsSplitLeakageAudit.scaffoldHoldoutSuffixTemplate,
+          "smiles",
+        )}.`,
+      ),
     ).toBeInTheDocument();
   });
 
@@ -696,16 +710,16 @@ describe("the Split stage's DS-1 strategy lane — scaffold/group-honest splits"
       expect(datasetsMocks.view).toHaveBeenCalledWith("ds-1");
     });
 
-    await userEvent.selectOptions(screen.getByLabelText("strategy"), "group");
-    const run = screen.getByRole("button", { name: "Run the split" });
+    await userEvent.selectOptions(screen.getByLabelText(en.datasetsSplitLeakageAudit.strategyLabel), "group");
+    const run = screen.getByRole("button", { name: en.datasetsSplitLeakageAudit.splitButton });
     expect(run).toBeDisabled();
-    expect(screen.getByText(/group labels are never guessed/)).toBeInTheDocument();
+    expect(screen.getByText(en.datasetsSplitLeakageAudit.groupColumnRequiredNote)).toBeInTheDocument();
 
     await userEvent.selectOptions(
-      screen.getByLabelText("group column"),
+      screen.getByLabelText(en.datasetsSplitLeakageAudit.groupColumnLabel),
       "smiles",
     );
-    expect(screen.getByRole("button", { name: "Run the split" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: en.datasetsSplitLeakageAudit.splitButton })).toBeEnabled();
   });
 
   it("the legacy auto lane sends no strategy — the boolean behavior unchanged", async () => {
@@ -726,7 +740,7 @@ describe("the Split stage's DS-1 strategy lane — scaffold/group-honest splits"
       expect(datasetsMocks.view).toHaveBeenCalledWith("ds-1");
     });
 
-    await userEvent.click(screen.getByRole("button", { name: "Run the split" }));
+    await userEvent.click(screen.getByRole("button", { name: en.datasetsSplitLeakageAudit.splitButton }));
     await waitFor(() => {
       expect(datasetsMocks.split).toHaveBeenCalledWith(
         "ds-1",
@@ -800,7 +814,7 @@ describe("the Clean/Standardize stage — DS-2's derived-dataset action", () => 
     });
 
     const runButton = await screen.findByRole("button", {
-      name: "Standardize → derived dataset",
+      name: en.datasetsClean.standardizeButton,
     });
     // the default lanes: the REINVENT chain on, uncharge on, no
     // tautomer pass — the pre-guessed column keeps it enabled
@@ -839,7 +853,7 @@ describe("the Clean/Standardize stage — DS-2's derived-dataset action", () => 
 
     // the derived-dataset select action re-selects through the real lane
     await userEvent.click(
-      screen.getByRole("button", { name: "Select the derived dataset" }),
+      screen.getByRole("button", { name: en.datasetsClean.selectDerivedButton }),
     );
     await waitFor(() => {
       expect(datasetsMocks.view).toHaveBeenCalledWith("ds-2-std");
@@ -858,7 +872,7 @@ describe("the Clean/Standardize stage — DS-2's derived-dataset action", () => 
 
     // before a selection the stage-4 action is inert
     expect(
-      screen.queryByRole("button", { name: "Standardize → derived dataset" }),
+      screen.queryByRole("button", { name: en.datasetsClean.standardizeButton }),
     ).toBeNull();
 
     await userEvent.click(await screen.findByText("solubility.csv"));
@@ -868,9 +882,9 @@ describe("the Clean/Standardize stage — DS-2's derived-dataset action", () => 
     });
 
     // both passes off -> no ops -> the button stays disabled
-    await userEvent.click(screen.getByLabelText(/REINVENT4 chain/));
+    await userEvent.click(screen.getByLabelText(en.datasetsClean.chainCheck));
     const runButton = screen.getByRole("button", {
-      name: "Standardize → derived dataset",
+      name: en.datasetsClean.standardizeButton,
     });
     expect(runButton).toBeDisabled();
     expect(chemistryMocks.standardize).not.toHaveBeenCalled();
@@ -924,7 +938,7 @@ describe("the Clean/Prepare stage — DS-5's endpoint-preparation lane", () => {
     });
 
     const runButton = await screen.findByRole("button", {
-      name: "Prepare → derived dataset",
+      name: en.datasetsClean.prepareButton,
     });
     expect(runButton).toBeEnabled();
     await userEvent.click(runButton);
@@ -956,7 +970,7 @@ describe("the Clean/Prepare stage — DS-5's endpoint-preparation lane", () => {
 
     // the derived-dataset select action re-selects through the real lane
     await userEvent.click(
-      screen.getByRole("button", { name: "Select the derived dataset" }),
+      screen.getByRole("button", { name: en.datasetsClean.selectDerivedButton }),
     );
     await waitFor(() => {
       expect(datasetsMocks.view).toHaveBeenCalledWith("ds-2-ep");
@@ -985,10 +999,10 @@ describe("the Clean/Prepare stage — DS-5's endpoint-preparation lane", () => {
     });
 
     // blank output column -> the button stays disabled, no request
-    const outInput = screen.getByLabelText("Output column name");
+    const outInput = screen.getByLabelText(en.datasetsClean.outputColumnAria);
     await userEvent.clear(outInput);
     const runButton = screen.getByRole("button", {
-      name: "Prepare → derived dataset",
+      name: en.datasetsClean.prepareButton,
     });
     expect(runButton).toBeDisabled();
     expect(datasetsMocks.endpoint).not.toHaveBeenCalled();
@@ -1118,7 +1132,7 @@ describe("the Descriptor/Fingerprint register lane — DS-3's derived-dataset ac
 
     // the derived-dataset select action re-selects through the real lane
     await userEvent.click(
-      screen.getByRole("button", { name: "Select the derived dataset" }),
+      screen.getByRole("button", { name: en.datasetsClean.selectDerivedButton }),
     );
     await waitFor(() => {
       expect(datasetsMocks.view).toHaveBeenCalledWith("ds-2-desc");
@@ -1367,16 +1381,16 @@ describe("the part23 §2.1 compute-lane additions", () => {
     // the source toggle: dataset column -> direct SMILES input (no
     // dataset, no pull — the textarea alone arms the compute buttons)
     await userEvent.selectOptions(
-      screen.getByLabelText("SMILES source"),
+      screen.getByLabelText(en.datasetsDescriptorGeneration.smilesSourceLabel),
       "direct",
     );
-    const textarea = screen.getByLabelText("Direct SMILES input (one per line)");
+    const textarea = screen.getByLabelText(en.datasetsDescriptorGeneration.directInputLabel);
     // one SMILES per line with empty lines between/after — ignored
     await userEvent.type(textarea, "CCO{enter}{enter}CCC{enter}");
     expect(await screen.findByText(/2 SMILES parsed/)).toBeInTheDocument();
 
     await userEvent.click(
-      screen.getByRole("button", { name: "Compute descriptors" }),
+      screen.getByRole("button", { name: en.datasetsDescriptorGeneration.computeDescriptorsButton }),
     );
 
     // the request carries EXACTLY the parsed non-empty lines
@@ -1399,13 +1413,13 @@ describe("the part23 §2.1 compute-lane additions", () => {
       expect(datasetsMocks.list).toHaveBeenCalled();
     });
     await userEvent.selectOptions(
-      screen.getByLabelText("SMILES source"),
+      screen.getByLabelText(en.datasetsDescriptorGeneration.smilesSourceLabel),
       "direct",
     );
 
     // an empty textarea: the honest error, no request
     await userEvent.click(
-      screen.getByRole("button", { name: "Compute descriptors" }),
+      screen.getByRole("button", { name: en.datasetsDescriptorGeneration.computeDescriptorsButton }),
     );
     expect(
       await screen.findByText(/Enter at least one SMILES/),
@@ -1416,7 +1430,7 @@ describe("the part23 §2.1 compute-lane additions", () => {
     // (One bulk change event, not 1000+ keystrokes — the textarea's
     // onChange sees the same value either way, and the keystroke lane
     // is already covered by the tests above.)
-    const textarea = screen.getByLabelText("Direct SMILES input (one per line)");
+    const textarea = screen.getByLabelText(en.datasetsDescriptorGeneration.directInputLabel);
     fireEvent.change(textarea, {
       target: { value: "C\n".repeat(501) },
     });
@@ -1424,7 +1438,7 @@ describe("the part23 §2.1 compute-lane additions", () => {
       await screen.findByText(/over the engines' 500-line cap/),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Compute descriptors" }),
+      screen.getByRole("button", { name: en.datasetsDescriptorGeneration.computeDescriptorsButton }),
     ).toBeDisabled();
     expect(chemistryMocks.descriptors).not.toHaveBeenCalled();
   });
@@ -1452,15 +1466,15 @@ describe("the part23 §2.1 compute-lane additions", () => {
       expect(datasetsMocks.list).toHaveBeenCalled();
     });
     await userEvent.selectOptions(
-      screen.getByLabelText("SMILES source"),
+      screen.getByLabelText(en.datasetsDescriptorGeneration.smilesSourceLabel),
       "direct",
     );
     await userEvent.type(
-      screen.getByLabelText("Direct SMILES input (one per line)"),
+      screen.getByLabelText(en.datasetsDescriptorGeneration.directInputLabel),
       "CCO{enter}not-a-molecule",
     );
     await userEvent.click(
-      screen.getByRole("button", { name: "Generate fingerprints" }),
+      screen.getByRole("button", { name: en.datasetsDescriptorGeneration.generateFingerprintsButton }),
     );
 
     await waitFor(() => {
@@ -1527,12 +1541,12 @@ describe("the part23 §2.1 compute-lane additions", () => {
     });
 
     // the column-mode lane (unchanged): pull, then compute
-    await userEvent.click(screen.getByRole("button", { name: "Pull the column" }));
+    await userEvent.click(screen.getByRole("button", { name: en.datasetsDescriptorGeneration.pullButton }));
     await waitFor(() => {
       expect(datasetsMocks.column).toHaveBeenCalledWith("ds-1", "smiles");
     });
     await userEvent.click(
-      screen.getByRole("button", { name: "Compute descriptors" }),
+      screen.getByRole("button", { name: en.datasetsDescriptorGeneration.computeDescriptorsButton }),
     );
     await waitFor(() => {
       expect(chemistryMocks.descriptors).toHaveBeenCalledWith(
@@ -1559,7 +1573,7 @@ describe("the part23 §2.1 compute-lane additions", () => {
       expect(datasetsMocks.list).toHaveBeenCalled();
     });
     await userEvent.selectOptions(
-      screen.getByLabelText("SMILES source"),
+      screen.getByLabelText(en.datasetsDescriptorGeneration.smilesSourceLabel),
       "direct",
     );
 
@@ -1571,7 +1585,7 @@ describe("the part23 §2.1 compute-lane additions", () => {
 
     // the descriptor lane's preview follows the set
     await userEvent.selectOptions(
-      screen.getByLabelText("descriptor set"),
+      screen.getByLabelText(en.datasetsDescriptorGeneration.descriptorSetLabel),
       "rdkit_all",
     );
     expect(screen.getByText("Descriptor set: rdkit_all")).toBeInTheDocument();
@@ -1604,13 +1618,13 @@ describe("the part23 §2.1 compute-lane additions", () => {
       expect(datasetsMocks.list).toHaveBeenCalled();
     });
     await userEvent.selectOptions(
-      screen.getByLabelText("SMILES source"),
+      screen.getByLabelText(en.datasetsDescriptorGeneration.smilesSourceLabel),
       "direct",
     );
 
     const bits = screen.getByLabelText("Fingerprint bits");
     const generate = screen.getByRole("button", {
-      name: "Generate fingerprints",
+      name: en.datasetsDescriptorGeneration.generateFingerprintsButton,
     });
 
     // below the API's floor of 33 — the shared component's honest
@@ -1662,15 +1676,15 @@ describe("the part23 §2.1 compute-lane additions", () => {
       expect(datasetsMocks.list).toHaveBeenCalled();
     });
     await userEvent.selectOptions(
-      screen.getByLabelText("SMILES source"),
+      screen.getByLabelText(en.datasetsDescriptorGeneration.smilesSourceLabel),
       "direct",
     );
     await userEvent.type(
-      screen.getByLabelText("Direct SMILES input (one per line)"),
+      screen.getByLabelText(en.datasetsDescriptorGeneration.directInputLabel),
       "CCO{enter}CCC",
     );
     await userEvent.click(
-      screen.getByRole("button", { name: "Compute descriptors" }),
+      screen.getByRole("button", { name: en.datasetsDescriptorGeneration.computeDescriptorsButton }),
     );
     expect(
       await screen.findByText(/2 molecules × 2 descriptor columns/),
@@ -1829,8 +1843,8 @@ describe("part23 §5.1 — the workflow's own scientific plots", () => {
 
     // the loader auto-picks the first feature column; the run posts the
     // pulled values verbatim
-    expect(screen.getByLabelText("Numeric column")).toHaveValue("molwt");
-    await user.click(screen.getByRole("button", { name: "Histogram + stats" }));
+    expect(screen.getByLabelText(en.datasetsVisualize.numericColumnLabel)).toHaveValue("molwt");
+    await user.click(screen.getByRole("button", { name: en.datasetsVisualize.computeButton }));
     await waitFor(() => {
       expect(api.post).toHaveBeenCalledWith("/api/v1/visualization/stat", {
         kind: "histogram",
@@ -1861,12 +1875,16 @@ describe("part23 §5.1 — the workflow's own scientific plots", () => {
     ]);
     // the artifact registration stays; the deferral note is gone
     expect(
-      await screen.findByText(/figure artifact registered: stat-histogram\.png/),
+      await screen.findByText(
+        fmt2(en.datasetsVisualize.figureArtifactTemplate, "stat-histogram.png", "4096"),
+      ),
     ).toBeInTheDocument();
     expect(screen.queryByText(/Visualization workspace row/)).toBeNull();
     // the digest-verified download routes to the registered figure
     expect(
-      screen.getByRole("button", { name: /Download stat-histogram\.png/ }),
+      screen.getByRole("button", {
+        name: fmt(en.datasetsVisualize.downloadTemplate, "stat-histogram.png"),
+      }),
     ).toBeInTheDocument();
   });
 
@@ -1883,7 +1901,7 @@ describe("part23 §5.1 — the workflow's own scientific plots", () => {
     await selectDataset(user);
     await gotoStage("Visualize");
 
-    await user.click(screen.getByRole("button", { name: "Histogram + stats" }));
+    await user.click(screen.getByRole("button", { name: en.datasetsVisualize.computeButton }));
     const stub = await waitFor(() =>
       chartByLabel("the molwt histogram's backend-computed bins, inline"),
     );
@@ -1927,9 +1945,9 @@ describe("part23 §5.1 — the workflow's own scientific plots", () => {
     await selectDataset(user);
     await gotoStage("Descriptor / Fingerprint Generation");
 
-    await user.click(screen.getByRole("button", { name: "Pull the column" }));
+    await user.click(screen.getByRole("button", { name: en.datasetsDescriptorGeneration.pullButton }));
     await user.click(
-      screen.getByRole("button", { name: "Compute descriptors" }),
+      screen.getByRole("button", { name: en.datasetsDescriptorGeneration.computeDescriptorsButton }),
     );
     await waitFor(() => {
       expect(jobsMocks.result).toHaveBeenCalledWith("job-miss-chart");
@@ -1981,9 +1999,9 @@ describe("part23 §5.1 — the workflow's own scientific plots", () => {
     await selectDataset(user);
     await gotoStage("Descriptor / Fingerprint Generation");
 
-    await user.click(screen.getByRole("button", { name: "Pull the column" }));
+    await user.click(screen.getByRole("button", { name: en.datasetsDescriptorGeneration.pullButton }));
     await user.click(
-      screen.getByRole("button", { name: "Compute descriptors" }),
+      screen.getByRole("button", { name: en.datasetsDescriptorGeneration.computeDescriptorsButton }),
     );
 
     expect(
@@ -2031,7 +2049,7 @@ describe("part23 §5.1 — the workflow's own scientific plots", () => {
     await selectDataset(user);
     await gotoStage("Split / Leakage Audit");
 
-    await user.click(screen.getByRole("button", { name: "Run the split" }));
+    await user.click(screen.getByRole("button", { name: en.datasetsSplitLeakageAudit.splitButton }));
     await waitFor(() => {
       expect(datasetsMocks.split).toHaveBeenCalledTimes(1);
     });
@@ -2093,7 +2111,7 @@ describe("part23 §5.1 — the workflow's own scientific plots", () => {
       screen.getByLabelText(/smiles column \(similarity-heatmap\)/),
     ).toHaveValue("smiles");
     await user.click(
-      screen.getByRole("button", { name: "Generate the figure" }),
+      screen.getByRole("button", { name: en.datasetsVisualize.chemRenderButton }),
     );
 
     await waitFor(() => {
@@ -2126,7 +2144,7 @@ describe("part23 §5.1 — the workflow's own scientific plots", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", {
-        name: /Download chem-similarity-heatmap\.png/,
+        name: fmt(en.datasetsVisualize.downloadTemplate, "chem-similarity-heatmap.png"),
       }),
     ).toBeInTheDocument();
     expect(
@@ -2151,7 +2169,7 @@ describe("part23 §5.1 — the workflow's own scientific plots", () => {
     URL.revokeObjectURL = vi.fn();
     await user.click(
       screen.getByRole("button", {
-        name: /Download chem-similarity-heatmap\.png/,
+        name: fmt(en.datasetsVisualize.downloadTemplate, "chem-similarity-heatmap.png"),
       }),
     );
     expect(await screen.findByText(/digest verified/)).toBeInTheDocument();
@@ -2187,7 +2205,7 @@ describe("part23 §5.1 — the workflow's own scientific plots", () => {
       "MolWt, LogP",
     );
     await user.click(
-      screen.getByRole("button", { name: "Generate the figure" }),
+      screen.getByRole("button", { name: en.datasetsVisualize.chemRenderButton }),
     );
 
     await waitFor(() => {
@@ -2215,7 +2233,7 @@ describe("part23 §5.1 — the workflow's own scientific plots", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", {
-        name: /Download chem-descriptor-distributions\.png/,
+        name: fmt(en.datasetsVisualize.downloadTemplate, "chem-descriptor-distributions.png"),
       }),
     ).toBeInTheDocument();
   });
@@ -2247,7 +2265,7 @@ describe("part23 §5.1 — the workflow's own scientific plots", () => {
     await user.selectOptions(screen.getByLabelText("second dataset"), "ds-1");
     await user.type(screen.getByLabelText(/id column \(both tables\)/), "mol_id");
     await user.click(
-      screen.getByRole("button", { name: "Generate the figure" }),
+      screen.getByRole("button", { name: en.datasetsVisualize.chemRenderButton }),
     );
 
     await waitFor(() => {
@@ -2272,7 +2290,7 @@ describe("part23 §5.1 — the workflow's own scientific plots", () => {
     await gotoStage("Visualize");
 
     await user.click(
-      screen.getByRole("button", { name: "Generate the figure" }),
+      screen.getByRole("button", { name: en.datasetsVisualize.chemRenderButton }),
     );
     expect(
       await screen.findByText(

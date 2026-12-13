@@ -149,13 +149,22 @@ def test_the_page_renders_the_chem_family() -> None:
     src = PAGE.read_text(encoding="utf-8")
     # part23 phase 5.1 — the lane lives in the Datasets workflow now;
     # the Visualization workspace keeps no chem chip (no duplicate)
-    assert "Chemistry figures" in src, "the Datasets page lost the chem card"
+    # (the r559-561 lane moved the chem card's title + the picker's
+    # empty option into the datasetsVisualize branch — the page
+    # consumes the vizStrings lookups and the frozen anchors live in
+    # en.ts; the r498 truing class, the intent unchanged)
+    assert "vizStrings.chemTitle" in src, "the Datasets page lost the chem card"
     assert "assertChemFigureBounds(" in src, (
         "the page lost the chem pre-flight call"
     )
-    assert "— pick a registered dataset —" in src, (
+    assert "vizStrings.chemDatasetEmptyOption" in src, (
         "the page lost the dataset picker"
     )
+    _en = (REPO / "frontend" / "src" / "services" / "i18n" / "en.ts").read_text(
+        encoding="utf-8"
+    )
+    assert 'chemTitle: "Chemistry figures",' in _en
+    assert 'chemDatasetEmptyOption: "— pick a registered dataset —",' in _en
     for kind in THE_PAGE_KINDS:
         assert f'"{kind}"' in src, f"the page's kind chips lost {kind}"
     # the stale-closure lesson: the generate callback's deps carry the

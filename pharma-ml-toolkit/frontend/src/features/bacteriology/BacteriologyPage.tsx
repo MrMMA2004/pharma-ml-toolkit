@@ -45,6 +45,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { amrApi } from "@/services/amr/client";
 import { artifactsApi } from "@/services/artifacts/client";
 import type { ArtifactView } from "@/services/artifacts/client";
+import { fmt, fmt2, fmtN, useTranslation } from "@/services/i18n";
 import {
   WorkflowShell,
   type WorkflowStageDef,
@@ -418,6 +419,15 @@ function OverviewStage({ onGo }: { onGo: (s: BacteriologyStageId) => void }) {
 // ---------------------------------------------------------------------------
 
 function OrganismsStage() {
+  // part27 Phase 6 (r558 — the thirty-rounds firing continuing) the
+  // Organisms stage lane's chrome rides the live locale through the
+  // ``amrOrganisms`` branch (the taxonomy import/history cards below
+  // keep their part25 chrome — a neighboring lane) while every VALUE
+  // stays machine: the organism/species vocabulary, the tax_id tokens,
+  // the gram/oxygen/group/BPPL metadata, and the backend's own route
+  // paths
+  const { t } = useTranslation();
+  const organismsStrings = t.amrOrganisms;
   const [query, setQuery] = useState("");
   const [rows, setRows] = useState<OrganismView[] | null>(null);
   const [error, setError] = useState("");
@@ -445,7 +455,7 @@ function OrganismsStage() {
   const fetchDetail = () => {
     const taxId = Number(detailTaxId.trim());
     if (!Number.isInteger(taxId) || taxId <= 0) {
-      setDetailError("name a numeric NCBI TaxID first (the rows above carry them)");
+      setDetailError(organismsStrings.numericTaxIdFirst);
       return;
     }
     setDetailBusy(true);
@@ -464,13 +474,8 @@ function OrganismsStage() {
     <Card>
       <CardHeader>
         <Microscope aria-hidden className="h-5 w-5 text-[var(--color-primary)]" />
-        <CardTitle className="text-base">Organism &amp; taxonomy catalog</CardTitle>
-        <CardDescription>
-          Searchable seed catalog (part24 §2.2 families) — every row
-          carries NCBI TaxID, lineage, gram/morphology metadata and
-          provenance. The WHO BPPL tier is a public-health priority
-          label, never an isolate susceptibility result.
-        </CardDescription>
+        <CardTitle className="text-base">{organismsStrings.title}</CardTitle>
+        <CardDescription>{organismsStrings.description}</CardDescription>
       </CardHeader>
       <CardContent className="grid gap-4">
         <form
@@ -481,27 +486,34 @@ function OrganismsStage() {
           }}
         >
           <label className="sr-only" htmlFor="organism-search">
-            Search organisms
+            {organismsStrings.searchLabel}
           </label>
           <input
             id="organism-search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="e.g. aureus, Enterobacterales, gonorrhoeae"
+            placeholder={organismsStrings.searchPlaceholder}
             className="w-full max-w-md rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2 text-sm text-[var(--color-foreground)] placeholder:text-[var(--color-muted-foreground)]"
           />
           <Button type="submit" size="sm">
-            Search
+            {organismsStrings.searchButton}
           </Button>
         </form>
         {error ? (
           <ErrorSurface error={error} retry={() => load(query)} />
         ) : rows === null ? (
-          <LoadingCard label="Loading the organism catalog…" />
+          <LoadingCard label={organismsStrings.loadingLabel} />
         ) : (
           <DataTable
-            caption={`Organism catalog — ${rows.length} result(s)`}
-            headers={["Scientific name", "TaxID", "Gram", "Oxygen", "Group", "BPPL tier"]}
+            caption={fmt(organismsStrings.catalogCaptionTemplate, String(rows.length))}
+            headers={[
+              organismsStrings.scientificNameHeader,
+              organismsStrings.taxIdHeader,
+              organismsStrings.gramHeader,
+              organismsStrings.oxygenHeader,
+              organismsStrings.groupHeader,
+              organismsStrings.bpplHeader,
+            ]}
             rows={rows.map((o) => [
               <span key="n">
                 <span className="font-medium italic">{o.scientific_name}</span>
@@ -526,25 +538,19 @@ function OrganismsStage() {
                 </span>
               ),
             ])}
-            empty="No organisms matched — try a shorter query."
+            empty={organismsStrings.catalogEmpty}
           />
         )}
         <p className="text-xs text-[var(--color-muted-foreground)]">
-          Seed summary catalog — every row is provenance-tagged; the
-          data-driven import lane below re-verifies against NCBI
-          Taxonomy / BacDive extracts. Not an exhaustive taxonomy.
+          {organismsStrings.seedNote}
         </p>
         {/* the r426 detail drill-down — the single-organism detail lane */}
         <div className="rounded-lg border border-[var(--color-border)] p-4">
           <p className="text-sm font-medium text-[var(--color-foreground)]">
-            Read one organism&rsquo;s record (the detail lane)
+            {organismsStrings.detailTitle}
           </p>
           <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
-            GET /api/v1/amr/organisms/&#123;tax_id&#125; — the authoritative
-            single-organism read: the full lineage (family / genus /
-            species), the morphology and oxygen metadata, the synonyms,
-            the WHO BPPL tier with its context, and the provenance block
-            (provider, license, attribution, checksum).
+            {organismsStrings.detailRouteNote}
           </p>
           <form
             className="mt-3 flex flex-wrap gap-2"
@@ -554,17 +560,17 @@ function OrganismsStage() {
             }}
           >
             <label className="sr-only" htmlFor="organism-detail-taxid">
-              The NCBI TaxID to read
+              {organismsStrings.detailTaxIdLabel}
             </label>
             <input
               id="organism-detail-taxid"
               value={detailTaxId}
               onChange={(e) => setDetailTaxId(e.target.value)}
-              placeholder="e.g. 1280 (Staphylococcus aureus)"
+              placeholder={organismsStrings.detailTaxIdPlaceholder}
               className="min-w-0 flex-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2 font-mono text-xs text-[var(--color-foreground)] placeholder:text-[var(--color-muted-foreground)]"
             />
             <Button type="submit" size="sm" disabled={detailBusy}>
-              {detailBusy ? "Reading…" : "Read the detail lane"}
+              {detailBusy ? organismsStrings.detailBusyLabel : organismsStrings.detailButton}
             </Button>
           </form>
           {detailError && (
@@ -578,28 +584,28 @@ function OrganismsStage() {
           {detail && (
             <dl className="mt-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
               <div className="col-span-2 rounded-lg border border-[var(--color-border)] p-2 sm:col-span-3">
-                <dt className="text-[var(--color-muted-foreground)]">scientific name</dt>
+                <dt className="text-[var(--color-muted-foreground)]">{organismsStrings.detailScientificNameLabel}</dt>
                 <dd className="font-medium italic">{detail.scientific_name}</dd>
               </div>
               <div className="rounded-lg border border-[var(--color-border)] p-2">
-                <dt className="text-[var(--color-muted-foreground)]">tax_id</dt>
+                <dt className="text-[var(--color-muted-foreground)]">{organismsStrings.detailTaxIdField}</dt>
                 <dd className="font-mono">{detail.tax_id}</dd>
               </div>
               <div className="rounded-lg border border-[var(--color-border)] p-2">
-                <dt className="text-[var(--color-muted-foreground)]">family / genus / species</dt>
+                <dt className="text-[var(--color-muted-foreground)]">{organismsStrings.detailLineageLabel}</dt>
                 <dd className="font-mono">
                   {detail.family} / {detail.genus} / {detail.species}
                 </dd>
               </div>
               <div className="rounded-lg border border-[var(--color-border)] p-2">
-                <dt className="text-[var(--color-muted-foreground)]">gram · oxygen · morphology</dt>
+                <dt className="text-[var(--color-muted-foreground)]">{organismsStrings.detailMorphologyLabel}</dt>
                 <dd className="font-mono">
                   {detail.gram_stain} · {detail.oxygen_requirement} ·{" "}
                   {detail.morphology}
                 </dd>
               </div>
               <div className="rounded-lg border border-[var(--color-border)] p-2">
-                <dt className="text-[var(--color-muted-foreground)]">WHO BPPL tier</dt>
+                <dt className="text-[var(--color-muted-foreground)]">{organismsStrings.detailBpplLabel}</dt>
                 <dd>
                   {detail.bppl_tier}
                   {detail.bppl_context ? (
@@ -610,21 +616,21 @@ function OrganismsStage() {
                 </dd>
               </div>
               <div className="rounded-lg border border-[var(--color-border)] p-2">
-                <dt className="text-[var(--color-muted-foreground)]">synonyms</dt>
+                <dt className="text-[var(--color-muted-foreground)]">{organismsStrings.detailSynonymsLabel}</dt>
                 <dd>{detail.synonyms.length > 0 ? detail.synonyms.join(", ") : "—"}</dd>
               </div>
               <div className="rounded-lg border border-[var(--color-border)] p-2">
-                <dt className="text-[var(--color-muted-foreground)]">taxonomy source</dt>
+                <dt className="text-[var(--color-muted-foreground)]">{organismsStrings.detailSourceLabel}</dt>
                 <dd className="font-mono">{detail.taxonomy_source}</dd>
               </div>
               <div className="col-span-2 rounded-lg border border-[var(--color-border)] p-2 sm:col-span-3">
-                <dt className="text-[var(--color-muted-foreground)]">provenance</dt>
+                <dt className="text-[var(--color-muted-foreground)]">{organismsStrings.detailProvenanceLabel}</dt>
                 <dd className="text-[11px]">
                   {detail.provenance.provider} {detail.provenance.version}{" "}
                   ({detail.provenance.license}) — {detail.provenance.attribution}{" "}
                   {detail.provenance.synthetic_demo
-                    ? "· synthetic demo row"
-                    : "· licensed import"}
+                    ? organismsStrings.detailDemoTail
+                    : organismsStrings.detailLicensedTail}
                 </dd>
               </div>
             </dl>
@@ -979,6 +985,14 @@ Protein identifier\tContig id\tStart\tStop\tStrand\tGene symbol\tSequence name\t
 WP_1\tc1\t100\t200\t+\tTEM-1\tTEM-1\tAMR\tblaTEM-1\tBETA-LACTAM\tBETA-LACTAM\tEXACTX\t296\t296\t100.0\t100.0`;
 
 function GenomicsStage() {
+  // part27 Phase 6 (r556 — the thirty-rounds firing continuing) the
+  // stage's own chrome rides the live locale through the
+  // ``amrGenomics`` branch while every VALUE stays machine — the
+  // AMRFinderPlus/ResFinder format tokens and the demo isolate id,
+  // the gene symbols and resistance classes, the tool version, the
+  // not-assessed reason and the discordance rows render verbatim
+  const { t } = useTranslation();
+  const genomicsStrings = t.amrGenomics;
   const [text, setText] = useState(DEMO_AMRFINDER);
   const [format, setFormat] = useState("amrfinder_tsv");
   const [result, setResult] = useState<{
@@ -1008,19 +1022,13 @@ function GenomicsStage() {
     <Card>
       <CardHeader>
         <Boxes aria-hidden className="h-5 w-5 text-[var(--color-primary)]" />
-        <CardTitle className="text-base">AMR genomics import</CardTitle>
-        <CardDescription>
-          Paste an AMRFinderPlus result table (TSV) or ResFinder result
-          JSON. Tool + database versions are captured as provenance.
-          Genotype calls are separate evidence — never shown as
-          laboratory AST; discordance is reported with both sides and
-          stays OPEN for expert review.
-        </CardDescription>
+        <CardTitle className="text-base">{genomicsStrings.importTitle}</CardTitle>
+        <CardDescription>{genomicsStrings.importDescription}</CardDescription>
       </CardHeader>
       <CardContent className="grid gap-4">
         <div className="flex flex-wrap items-center gap-3">
           <label className="text-sm" htmlFor="genomics-format">
-            Format
+            {genomicsStrings.formatLabel}
           </label>
           <select
             id="genomics-format"
@@ -1028,12 +1036,12 @@ function GenomicsStage() {
             onChange={(e) => setFormat(e.target.value)}
             className="rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2 text-sm"
           >
-            <option value="amrfinder_tsv">AMRFinderPlus TSV</option>
-            <option value="resfinder_json">ResFinder JSON</option>
+            <option value="amrfinder_tsv">{genomicsStrings.formatAmrfinderOption}</option>
+            <option value="resfinder_json">{genomicsStrings.formatResfinderOption}</option>
           </select>
         </div>
         <label className="sr-only" htmlFor="genomics-text">
-          Tool output
+          {genomicsStrings.toolOutputLabel}
         </label>
         <textarea
           id="genomics-text"
@@ -1044,27 +1052,34 @@ function GenomicsStage() {
           className="w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] p-3 font-mono text-xs text-[var(--color-foreground)]"
         />
         <Button size="sm" onClick={run} disabled={busy} className="self-start">
-          {busy ? "Importing…" : "Import against ISO-000002 (demo cohort)"}
+          {busy
+            ? genomicsStrings.importingLabel
+            : fmt(genomicsStrings.importButtonTemplate, "ISO-000002")}
         </Button>
         {error && <ErrorSurface error={error} retry={run} />}
         {result && (
           <div className="grid gap-3">
             {result.not_assessed_reason && (
               <p className="rounded-lg border border-dashed border-[var(--color-border)] px-3 py-2 text-sm italic text-[var(--color-muted-foreground)]">
-                NOT ASSESSED — {result.not_assessed_reason}
+                {fmt(genomicsStrings.notAssessedTemplate, result.not_assessed_reason)}
               </p>
             )}
             <DataTable
-              caption="Imported gene calls"
-              headers={["Gene", "Class"]}
+              caption={genomicsStrings.geneCallsCaption}
+              headers={[genomicsStrings.geneHeader, genomicsStrings.classHeader]}
               rows={result.gene_calls.map((g) => [g.gene_symbol, g.class_of_resistance || "—"])}
-              empty="No gene calls parsed."
+              empty={genomicsStrings.geneCallsEmpty}
             />
             <DataTable
-              caption="Genotype–phenotype discordance (open, never auto-resolved)"
-              headers={["Antimicrobial", "Phenotype", "Genotype", "Discordance"]}
+              caption={genomicsStrings.discordanceCaption}
+              headers={[
+                genomicsStrings.antimicrobialHeader,
+                genomicsStrings.phenotypeHeader,
+                genomicsStrings.genotypeHeader,
+                genomicsStrings.discordanceHeader,
+              ]}
               rows={result.discordance.map((d) => [d.antimicrobial, d.phenotype, d.genotype, d.discordance])}
-              empty="No discordance in the current evidence set."
+              empty={genomicsStrings.discordanceEmpty}
             />
           </div>
         )}
@@ -1075,13 +1090,11 @@ function GenomicsStage() {
         uploads (every retained record drawn; duplicates flagged,
         never merged) */}
     <AmrFiguresCard
-      cardTitle="Genome assembly QC figure"
-      cardDescription={
-        "The genome-qc family over this session's validated assembly uploads — length, N50, GC and ambiguous bases per retained record. No uploads yet answers with the honest 422; the demo seed below registers the demo cohort and uploads one small synthetic assembly through the REAL validation lane."
-      }
+      cardTitle={genomicsStrings.qcTitle}
+      cardDescription={genomicsStrings.qcDescription}
       families={["genome-qc"]}
       seed={{
-        label: "Upload the demo synthetic assembly (first demo isolate)",
+        label: genomicsStrings.qcSeedLabel,
         run: async () => {
           await amrApi.loadDemoCohort();
           const isolates = await amrApi.isolates();
@@ -1106,13 +1119,11 @@ function GenomicsStage() {
         blaTEM-1 call lands the hand-checkable gene-present/susceptible
         discordance) */}
     <AmrFiguresCard
-      cardTitle="Gene–phenotype concordance figure"
-      cardDescription={
-        "The gene-phenotype-concordance family joins this session's imported gene-call sets (their resistance classes) to the called AST interpretations through the import lane's coarse class matching — concordant and discordant pairs per isolate, the session concordance with its Wilson 95% CI, and every single-sided isolate stated, never dropped. Available only when at least one isolate carries BOTH an imported gene-call set and a called interpretation; anything else answers with the honest 422 — no fabricated panel."
-      }
+      cardTitle={genomicsStrings.concordanceTitle}
+      cardDescription={genomicsStrings.concordanceDescription}
       families={["gene-phenotype-concordance"]}
       seed={{
-        label: "Import the demo AMRFinder panel (first demo isolate)",
+        label: genomicsStrings.concordanceSeedLabel,
         run: async () => {
           await amrApi.loadDemoCohort();
           const isolates = await amrApi.isolates();
@@ -1142,6 +1153,16 @@ function GenomicsStage() {
 const GENOME_UPLOAD_ACCEPT = ".fasta,.fa,.fna,.gbk,.gb,.gbff";
 
 function GenomeUploadLane() {
+  // part27 Phase 6 (r556 — the thirty-rounds firing continuing) the
+  // upload lane's chrome rides the same ``amrGenomics`` branch (the
+  // title/description, the no-isolates note, the demo loader pair,
+  // the isolate/file labels, the duplicate banner, and the three
+  // provenance/summary/records tables' captions + row labels) while
+  // every VALUE stays machine — the isolate ids + tax ids, the
+  // sha256/parser/uploaded-at values, the counts, the record
+  // details, and the FASTA/GenBank file vocabulary render verbatim
+  const { t } = useTranslation();
+  const genomicsStrings = t.amrGenomics;
   const [isolates, setIsolates] = useState<IsolateView[]>([]);
   const [isolateId, setIsolateId] = useState("");
   const [file, setFile] = useState<File | null>(null);
@@ -1189,33 +1210,24 @@ function GenomeUploadLane() {
     <Card>
       <CardHeader>
         <Upload aria-hidden className="h-5 w-5 text-[var(--color-primary)]" />
-        <CardTitle className="text-base">Genome assembly upload (FASTA / GenBank)</CardTitle>
-        <CardDescription>
-          Upload a real genome-assembly file for a selected isolate —
-          FASTA/FA/FNA or GenBank/GBK/GBFF, validated magic, alphabet,
-          length and record count; the original is hashed (sha256) and
-          retained immutably beside its parsed summary with full
-          provenance. FASTQ is honestly refused — no validated
-          read-processing workflow ships. Research use only — never a
-          clinical diagnosis surface.
-        </CardDescription>
+        <CardTitle className="text-base">{genomicsStrings.uploadTitle}</CardTitle>
+        <CardDescription>{genomicsStrings.uploadDescription}</CardDescription>
       </CardHeader>
       <CardContent className="grid gap-4">
         {isolates.length === 0 ? (
           <div className="grid gap-2">
             <p className="text-sm text-[var(--color-muted-foreground)]">
-              No isolates registered in this session yet — the upload lane
-              links every file to a selected isolate.
+              {genomicsStrings.noIsolatesNote}
             </p>
             <Button size="sm" onClick={loadDemo} disabled={busy} className="self-start">
-              {busy ? "Loading…" : "Load the demo cohort (synthetic)"}
+              {busy ? genomicsStrings.loadingLabel : genomicsStrings.loadDemoButton}
             </Button>
           </div>
         ) : (
           <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
             <div className="grid gap-1.5">
               <label className="text-sm" htmlFor="genome-upload-isolate">
-                Isolate
+                {genomicsStrings.isolateLabel}
               </label>
               <select
                 id="genome-upload-isolate"
@@ -1223,7 +1235,7 @@ function GenomeUploadLane() {
                 onChange={(e) => setIsolateId(e.target.value)}
                 className="rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2 text-sm"
               >
-                <option value="">Select an isolate…</option>
+                <option value="">{genomicsStrings.selectIsolateOption}</option>
                 {isolates.map((iso) => (
                   <option key={iso.isolate_id} value={iso.isolate_id}>
                     {iso.isolate_id} (tax {iso.tax_id})
@@ -1233,7 +1245,7 @@ function GenomeUploadLane() {
             </div>
             <div className="grid gap-1.5">
               <label className="text-sm" htmlFor="genome-upload-file">
-                Assembly file
+                {genomicsStrings.assemblyFileLabel}
               </label>
               <input
                 id="genome-upload-file"
@@ -1255,7 +1267,7 @@ function GenomeUploadLane() {
             disabled={busy || !isolateId || !file}
             className="self-start"
           >
-            {busy ? "Uploading…" : "Upload genome assembly"}
+            {busy ? genomicsStrings.uploadingLabel : genomicsStrings.uploadButton}
           </Button>
         )}
         {error && <ErrorSurface error={error} retry={upload} />}
@@ -1266,35 +1278,36 @@ function GenomeUploadLane() {
                 role="status"
                 className="rounded-lg border border-[var(--color-border)] bg-[var(--color-muted)] px-3 py-2 text-sm"
               >
-                Duplicate flagged — identical to upload {result.duplicate_of}{" "}
-                for the same isolate. Both records are retained, nothing
-                was merged.
+                {fmt(
+                  genomicsStrings.duplicateFlaggedTemplate,
+                  result.duplicate_of ?? "",
+                )}
               </p>
             )}
             <DataTable
-              caption="Upload provenance"
-              headers={["Field", "Value"]}
+              caption={genomicsStrings.provenanceCaption}
+              headers={[genomicsStrings.fieldHeader, genomicsStrings.valueHeader]}
               rows={[
-                ["Upload id", result.upload_id],
-                ["Isolate", `${result.isolate_id} — ${result.organism_name} (tax ${result.tax_id})`],
-                ["File", `${result.filename} (${result.format})`],
-                ["Size", `${result.size_bytes.toLocaleString()} bytes`],
-                ["sha256", result.sha256.slice(0, 16) + "…"],
-                ["Parser", result.parser_version],
-                ["Uploaded at", result.uploaded_at],
-                ["Original retained", result.raw_retained ? "yes (immutable)" : "no"],
+                [genomicsStrings.uploadIdLabel, result.upload_id],
+                [genomicsStrings.isolateLabel, `${result.isolate_id} — ${result.organism_name} (tax ${result.tax_id})`],
+                [genomicsStrings.fileRowLabel, `${result.filename} (${result.format})`],
+                [genomicsStrings.sizeRowLabel, fmt(genomicsStrings.bytesTemplate, result.size_bytes.toLocaleString())],
+                [genomicsStrings.shaRowLabel, result.sha256.slice(0, 16) + "…"],
+                [genomicsStrings.parserRowLabel, result.parser_version],
+                [genomicsStrings.uploadedAtLabel, result.uploaded_at],
+                [genomicsStrings.originalRetainedLabel, result.raw_retained ? genomicsStrings.retainedYes : genomicsStrings.retainedNo],
               ]}
               empty=""
             />
             <DataTable
-              caption="Parsed assembly summary (normalized representation)"
-              headers={["Metric", "Value"]}
+              caption={genomicsStrings.summaryCaption}
+              headers={[genomicsStrings.metricHeader, genomicsStrings.valueHeader]}
               rows={[
-                ["Records", result.summary.records.toLocaleString()],
-                ["Total length", `${result.summary.total_bp.toLocaleString()} bp`],
-                ["N50", `${result.summary.n50_bp.toLocaleString()} bp`],
-                ["GC (unambiguous bases)", `${result.summary.gc_percent.toFixed(2)}%`],
-                ["Ambiguous fraction", `${(result.summary.ambiguous_fraction * 100).toFixed(3)}%`],
+                [genomicsStrings.recordsLabel, result.summary.records.toLocaleString()],
+                [genomicsStrings.totalLengthLabel, fmt(genomicsStrings.bpTemplate, result.summary.total_bp.toLocaleString())],
+                [genomicsStrings.n50Label, fmt(genomicsStrings.bpTemplate, result.summary.n50_bp.toLocaleString())],
+                [genomicsStrings.gcLabel, `${result.summary.gc_percent.toFixed(2)}%`],
+                [genomicsStrings.ambiguousFractionLabel, `${(result.summary.ambiguous_fraction * 100).toFixed(3)}%`],
               ]}
               empty=""
             />
@@ -1302,10 +1315,16 @@ function GenomeUploadLane() {
               <DataTable
                 caption={
                   result.summary.record_details_truncated
-                    ? "First 50 records"
-                    : "Records"
+                    ? genomicsStrings.recordsTruncatedCaption
+                    : genomicsStrings.recordsLabel
                 }
-                headers={["Record", "Length (bp)", "GC %", "Ambiguous", "Accession"]}
+                headers={[
+                  genomicsStrings.recordHeader,
+                  genomicsStrings.lengthBpHeader,
+                  genomicsStrings.gcPercentHeader,
+                  genomicsStrings.ambiguousHeader,
+                  genomicsStrings.accessionHeader,
+                ]}
                 rows={result.summary.record_details.map((r) => [
                   r.record_id,
                   r.length_bp.toLocaleString(),
@@ -1334,37 +1353,14 @@ function GenomeUploadLane() {
 
 const AMR_FIGURE_FORMATS = ["PNG", "SVG", "TIFF", "JPEG"] as const;
 
-const AMR_FIGURE_FAMILY_LABELS: Record<AmrFigureFamily, string> = {
-  "ast-heatmap": "AST S/I/R heatmap",
-  "mic-distribution": "MIC distribution",
-  "antibiogram-stacked": "Antibiogram (stacked)",
-  "resistance-prevalence": "Resistance prevalence",
-  "surveillance-trend": "Surveillance trend",
-  "genome-qc": "Genome QC",
-  "amr-ml-roc": "AMR ML ROC / PR",
-  "gene-phenotype-concordance": "Gene–phenotype concordance",
-};
-
-/** The per-family honesty caption (rendered under the lane — what the
- *  figure draws and what it deliberately never does). */
-const AMR_FIGURE_FAMILY_CAPTIONS: Record<AmrFigureFamily, string> = {
-  "ast-heatmap":
-    "the S/I/R matrix over every interpreted cell — NO_BREAKPOINT drawn, never imputed",
-  "mic-distribution":
-    "the MIC value distribution by agent (exact and censored reports kept apart; zone diameters excluded)",
-  "antibiogram-stacked":
-    "the stacked susceptible / increased-exposure / resistant antibiogram over the interpreted cells",
-  "resistance-prevalence":
-    "resistance prevalence by agent with Wilson 95% CI — proportions among tested cells only",
-  "surveillance-trend":
-    "the imported aggregate surveillance proportions as reported (no incidence derived)",
-  "genome-qc":
-    "the uploaded assemblies' QC — length, N50, GC, ambiguous bases (every retained record drawn)",
-  "amr-ml-roc":
-    "the ROC/PR curves from the latest training run's REAL per-row evaluation scores — never a fabricated curve from the aggregate AUROC",
-  "gene-phenotype-concordance":
-    "the genotype-phenotype concordance from the imported gene-call sets joined to the called interpretations (the import lane's coarse class matching — expert-review candidates, never auto-resolved; single-sided isolates stated, never dropped)",
-};
+// part27 Phase 6 (r556 — the thirty-rounds firing continuing) the
+// figure lane's per-family display labels and honesty captions ride
+// the live locale through the ``amrGenomics`` branch too (the shared
+// figure card lives inside the Genomics stage's region; the records
+// are built per render inside the card from the dictionary branch)
+// while the family TOKENS themselves — the route's own segments —
+// stay machine, and the stats companion's headline composer below
+// stays a machine page-local literal (the MEASURED report rule).
 
 /** The per-family headline from the artifact's stats companion (the
  *  meta the route attaches — the same known answers the engine tests
@@ -1436,6 +1432,39 @@ function AmrFiguresCard({
   seed?: { label: string; run: () => Promise<unknown> };
   surveillanceRows?: () => Record<string, unknown>[] | null;
 }) {
+  // part27 Phase 6 (r556 — the thirty-rounds firing continuing) the
+  // shared figure card's own chrome rides the ``amrGenomics`` branch:
+  // the family/format/title labels, the render/seed/download pairs
+  // with their busy labels, the seeded note, the artifact line, the
+  // route note, and the per-family display labels + honesty
+  // captions — while every VALUE stays machine: the family tokens
+  // (the route's own segments), the PNG/SVG/TIFF/JPEG format tokens,
+  // the artifact metadata, the stats headline, and the handler-
+  // composed digest statuses render verbatim
+  const { t } = useTranslation();
+  const genomicsStrings = t.amrGenomics;
+  const familyLabels: Record<AmrFigureFamily, string> = {
+    "ast-heatmap": genomicsStrings.familyLabelAstHeatmap,
+    "mic-distribution": genomicsStrings.familyLabelMicDistribution,
+    "antibiogram-stacked": genomicsStrings.familyLabelAntibiogramStacked,
+    "resistance-prevalence": genomicsStrings.familyLabelResistancePrevalence,
+    "surveillance-trend": genomicsStrings.familyLabelSurveillanceTrend,
+    "genome-qc": genomicsStrings.familyLabelGenomeQc,
+    "amr-ml-roc": genomicsStrings.familyLabelAmrMlRoc,
+    "gene-phenotype-concordance":
+      genomicsStrings.familyLabelGenePhenotypeConcordance,
+  };
+  const familyCaptions: Record<AmrFigureFamily, string> = {
+    "ast-heatmap": genomicsStrings.familyCaptionAstHeatmap,
+    "mic-distribution": genomicsStrings.familyCaptionMicDistribution,
+    "antibiogram-stacked": genomicsStrings.familyCaptionAntibiogramStacked,
+    "resistance-prevalence": genomicsStrings.familyCaptionResistancePrevalence,
+    "surveillance-trend": genomicsStrings.familyCaptionSurveillanceTrend,
+    "genome-qc": genomicsStrings.familyCaptionGenomeQc,
+    "amr-ml-roc": genomicsStrings.familyCaptionAmrMlRoc,
+    "gene-phenotype-concordance":
+      genomicsStrings.familyCaptionGenePhenotypeConcordance,
+  };
   const [family, setFamily] = useState<AmrFigureFamily>(() => {
     const first = families[0];
     if (first === undefined) {
@@ -1537,7 +1566,7 @@ function AmrFiguresCard({
         <div className="flex flex-wrap items-end gap-3">
           <div className="grid gap-1.5">
             <label className="text-sm" htmlFor="amr-figure-family">
-              Figure family
+              {genomicsStrings.figureFamilyLabel}
             </label>
             <select
               id="amr-figure-family"
@@ -1551,14 +1580,14 @@ function AmrFiguresCard({
             >
               {families.map((f) => (
                 <option key={f} value={f}>
-                  {AMR_FIGURE_FAMILY_LABELS[f]}
+                  {familyLabels[f]}
                 </option>
               ))}
             </select>
           </div>
           <div className="grid gap-1.5">
             <label className="text-sm" htmlFor="amr-figure-format">
-              Format
+              {genomicsStrings.formatLabel}
             </label>
             <select
               id="amr-figure-format"
@@ -1577,13 +1606,13 @@ function AmrFiguresCard({
           </div>
           <div className="grid gap-1.5">
             <label className="text-sm" htmlFor="amr-figure-title">
-              Title (optional)
+              {genomicsStrings.titleLabel}
             </label>
             <input
               id="amr-figure-title"
               value={title}
               maxLength={120}
-              placeholder="the engine's default title"
+              placeholder={genomicsStrings.titlePlaceholder}
               onChange={(e) => setTitle(e.target.value)}
               className="w-56 rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2 text-sm"
             />
@@ -1594,7 +1623,7 @@ function AmrFiguresCard({
             disabled={busy}
             className="self-end"
           >
-            {busy ? "Rendering…" : "Render figure"}
+            {busy ? genomicsStrings.renderingLabel : genomicsStrings.renderButton}
           </Button>
         </div>
         {seed && (
@@ -1606,16 +1635,14 @@ function AmrFiguresCard({
               disabled={seedBusy || busy}
               className="self-start"
             >
-              {seedBusy ? "Seeding…" : seed.label}
+              {seedBusy ? genomicsStrings.seedingLabel : seed.label}
             </Button>
             {seeded && (
               <p
                 role="status"
                 className="text-xs text-[var(--color-muted-foreground)]"
               >
-                Seeded into this session — render the figure. Every click of a
-                demo-seed button appends its records again (the session keeps
-                both; nothing is merged or replaced).
+                {genomicsStrings.seededNote}
               </p>
             )}
           </div>
@@ -1628,13 +1655,16 @@ function AmrFiguresCard({
             </p>
             <div className="flex flex-wrap items-center gap-3">
               <p className="text-xs text-[var(--color-muted-foreground)]">
-                {figure.filename} · {figure.size_bytes.toLocaleString()} B ·
-                sha256 {figure.sha256.slice(0, 16)}… · artifact{" "}
-                {figure.artifact_id}
+                {fmtN(genomicsStrings.artifactLineTemplate, [
+                  figure.filename,
+                  figure.size_bytes.toLocaleString(),
+                  figure.sha256.slice(0, 16),
+                  figure.artifact_id,
+                ])}
               </p>
               <Button size="sm" variant="outline" onClick={download}>
                 <ArrowDownToLine aria-hidden className="mr-1 h-3 w-3" />
-                Download
+                {genomicsStrings.downloadButton}
               </Button>
               {digest && (
                 <span className="text-[11px] text-[var(--color-muted-foreground)]">
@@ -1645,9 +1675,7 @@ function AmrFiguresCard({
           </div>
         )}
         <p className="text-xs text-[var(--color-muted-foreground)]">
-          POST /api/v1/amr/figures/{family} — the REAL viz/amr_plots.py
-          engine, the shared four-format export stack; the artifact download
-          is digest-verified. {AMR_FIGURE_FAMILY_CAPTIONS[family]}.
+          {fmt2(genomicsStrings.routeNoteTemplate, family, familyCaptions[family])}
         </p>
       </CardContent>
     </Card>
@@ -1739,6 +1767,16 @@ function EpidemiologyStage() {
 // ---------------------------------------------------------------------------
 
 function MlStage() {
+  // part27 Phase 6 (r557 — the thirty-rounds firing continuing) the
+  // AMR ML stage lane's chrome rides the live locale through the
+  // ``amrMl`` branch (the shared figure card below keeps its own
+  // ``amrGenomics`` ride from r556 — only this card's call-site props
+  // ride this lane) while every VALUE stays machine: the task's
+  // organism/antimicrobial names and feature gene symbols, the split
+  // names and measured metrics, the backend's own note/caveat
+  // strings, and the ml/cohort/train request payloads
+  const { t } = useTranslation();
+  const mlStrings = t.amrMl;
   const [tasks, setTasks] = useState<
     { tax_id: number; organism: string; antimicrobial: string; feature_genes: string[] }[]
   >([]);
@@ -1821,19 +1859,13 @@ function MlStage() {
     <Card>
       <CardHeader>
         <LineChart aria-hidden className="h-5 w-5 text-[var(--color-primary)]" />
-        <CardTitle className="text-base">AMR machine learning — leakage-controlled training</CardTitle>
-        <CardDescription>
-          The organism-gated genotype→phenotype prediction lane: the split
-          is grouped by subject (repeat isolates never span sides), the
-          external site-B cohort is held out of training, and the decision
-          threshold is calibrated on the training split only. Cohorts are
-          clearly-labelled SYNTHETIC demo data — no clinical claim.
-        </CardDescription>
+        <CardTitle className="text-base">{mlStrings.title}</CardTitle>
+        <CardDescription>{mlStrings.description}</CardDescription>
       </CardHeader>
       <CardContent className="grid gap-4">
         <div className="flex flex-wrap items-center gap-3">
           <label className="text-sm" htmlFor="ml-task">
-            Task
+            {mlStrings.taskLabel}
           </label>
           <select
             id="ml-task"
@@ -1849,13 +1881,13 @@ function MlStage() {
           </select>
           {task && (
             <span className="text-xs text-[var(--color-muted-foreground)]">
-              features: {task.feature_genes.join(", ")}
+              {fmt(mlStrings.featuresTemplate, task.feature_genes.join(", "))}
             </span>
           )}
         </div>
         <div className="flex flex-wrap gap-2">
           <Button size="sm" onClick={generate} disabled={!task || busy !== ""}>
-            {busy === "cohort" ? "Generating…" : "Generate the synthetic cohort"}
+            {busy === "cohort" ? mlStrings.generatingLabel : mlStrings.generateCohortButton}
           </Button>
           <Button
             size="sm"
@@ -1863,32 +1895,32 @@ function MlStage() {
             onClick={train}
             disabled={!task || !cohort || busy !== ""}
           >
-            {busy === "train" ? "Training…" : "Train the model"}
+            {busy === "train" ? mlStrings.trainingLabel : mlStrings.trainButton}
           </Button>
         </div>
         {error && <ErrorSurface error={error} retry={generate} />}
         {cohort && (
           <div className="grid gap-2 text-sm">
-            <p className="font-medium">{cohort.task} — SYNTHETIC cohort loaded</p>
+            <p className="font-medium">{fmt(mlStrings.cohortLoadedTemplate, cohort.task)}</p>
             <dl className="grid grid-cols-2 gap-2 sm:grid-cols-5">
               <div className="rounded-lg border border-[var(--color-border)] p-3">
-                <dt className="text-xs text-[var(--color-muted-foreground)]">Isolates</dt>
+                <dt className="text-xs text-[var(--color-muted-foreground)]">{mlStrings.isolatesLabel}</dt>
                 <dd className="text-lg font-semibold tabular-nums">{cohort.n_rows}</dd>
               </div>
               <div className="rounded-lg border border-[var(--color-border)] p-3">
-                <dt className="text-xs text-[var(--color-muted-foreground)]">Subjects</dt>
+                <dt className="text-xs text-[var(--color-muted-foreground)]">{mlStrings.subjectsLabel}</dt>
                 <dd className="text-lg font-semibold tabular-nums">{cohort.n_subjects}</dd>
               </div>
               <div className="rounded-lg border border-[var(--color-border)] p-3">
-                <dt className="text-xs text-[var(--color-muted-foreground)]">Internal</dt>
+                <dt className="text-xs text-[var(--color-muted-foreground)]">{mlStrings.internalLabel}</dt>
                 <dd className="text-lg font-semibold tabular-nums">{cohort.n_internal_subjects}</dd>
               </div>
               <div className="rounded-lg border border-[var(--color-border)] p-3">
-                <dt className="text-xs text-[var(--color-muted-foreground)]">External</dt>
+                <dt className="text-xs text-[var(--color-muted-foreground)]">{mlStrings.externalLabel}</dt>
                 <dd className="text-lg font-semibold tabular-nums">{cohort.n_external_subjects}</dd>
               </div>
               <div className="rounded-lg border border-[var(--color-border)] p-3">
-                <dt className="text-xs text-[var(--color-muted-foreground)]">Discordant</dt>
+                <dt className="text-xs text-[var(--color-muted-foreground)]">{mlStrings.discordantLabel}</dt>
                 <dd className="text-lg font-semibold tabular-nums">{cohort.n_discordant}</dd>
               </div>
             </dl>
@@ -1898,8 +1930,16 @@ function MlStage() {
         {run && (
           <div className="grid gap-3 text-sm">
             <DataTable
-              caption="Per-split model metrics (train / holdout / external site-B)"
-              headers={["Split", "Isolates", "Accuracy", "Balanced acc.", "Sens.", "Spec.", "AUROC"]}
+              caption={mlStrings.metricsCaption}
+              headers={[
+                mlStrings.splitHeader,
+                mlStrings.isolatesHeader,
+                mlStrings.accuracyHeader,
+                mlStrings.balancedAccHeader,
+                mlStrings.sensHeader,
+                mlStrings.specHeader,
+                mlStrings.aurocHeader,
+              ]}
               rows={run.metrics.map((m) => [
                 m.split,
                 String(m.n_isolates),
@@ -1909,19 +1949,24 @@ function MlStage() {
                 m.specificity.toFixed(3),
                 m.auroc === null ? "—" : m.auroc.toFixed(3),
               ])}
-              empty="no metrics"
+              empty={mlStrings.metricsEmpty}
             />
             <p className="text-xs text-[var(--color-muted-foreground)]">
-              Leakage report — train/holdout subject overlap:{" "}
-              {run.leakage_report.subject_overlap_empty ? "none (verified)" : "LEAKED"}; external
-              site in training:{" "}
-              {run.leakage_report.external_in_train ? "yes (LEAK)" : "no (held out)"}; repeat
-              isolates grouped:{" "}
-              {run.leakage_report.repeat_isolates_grouped ? "yes (verified)" : "no"}; subjects
-              train/holdout/external: {run.leakage_report.n_train_subjects}/
-              {run.leakage_report.n_holdout_subjects}/
-              {run.leakage_report.n_external_subjects}; decision threshold (train-calibrated):{" "}
-              {run.decision_threshold.toFixed(3)}.
+              {fmtN(mlStrings.leakageReportTemplate, [
+                run.leakage_report.subject_overlap_empty
+                  ? mlStrings.overlapNone
+                  : mlStrings.overlapLeaked,
+                run.leakage_report.external_in_train
+                  ? mlStrings.externalYesLeak
+                  : mlStrings.externalNoHeldOut,
+                run.leakage_report.repeat_isolates_grouped
+                  ? mlStrings.repeatYesVerified
+                  : mlStrings.repeatNo,
+                String(run.leakage_report.n_train_subjects),
+                String(run.leakage_report.n_holdout_subjects),
+                String(run.leakage_report.n_external_subjects),
+                run.decision_threshold.toFixed(3),
+              ])}
             </p>
             <p className="text-xs text-[var(--color-muted-foreground)]">{run.caveat}</p>
           </div>
@@ -1934,14 +1979,11 @@ function MlStage() {
         recomputed AUROC equals the reported one — never a fabricated
         curve) */}
     <AmrFiguresCard
-      cardTitle="AMR ML ROC / PR figure"
-      cardDescription={
-        "The amr-ml-roc family over this session's latest training run: the ROC and precision-recall curves plus the calibration context, drawn from the run's REAL per-row evaluation scores (holdout + external site-B — train rows are deliberately not an evaluation surface). No trained run yet answers with the honest 422; the demo seed below generates the synthetic cohort and trains the model."
-      }
+      cardTitle={mlStrings.rocTitle}
+      cardDescription={mlStrings.rocDescription}
       families={["amr-ml-roc"]}
       seed={{
-        label:
-          "Train the demo model (Escherichia coli + ceftriaxone, synthetic)",
+        label: mlStrings.rocSeedLabel,
         run: async () => {
           await amrApi.generateMlCohort({
             tax_id: 562,

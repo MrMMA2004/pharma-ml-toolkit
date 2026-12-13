@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DescriptorCatalogPanel } from "@/features/datasets/DescriptorCatalogPanel";
 import { api } from "@/services/api/client";
+import { en, fmt } from "@/services/i18n";
 
 /**
  * part25 Phase 3 item 18 — the catalog panel's contract: search/filter
@@ -52,21 +53,23 @@ describe("DescriptorCatalogPanel (part25 Phase 3 item 18)", () => {
   it("lists the catalog entries with unit, cost and family", async () => {
     render(<DescriptorCatalogPanel nRows={100} onApplyColumns={() => {}} />);
     await waitFor(() => {
-      expect(screen.getByText("2 catalog entries")).toBeTruthy();
+      expect(
+        screen.getByText(fmt(en.datasetsDescriptorGeneration.totalEntriesTemplate, "2")),
+      ).toBeTruthy();
     });
     expect(screen.getByText("rdkit.MolWt")).toBeTruthy();
     expect(screen.getByText("g/mol")).toBeTruthy();
     expect(screen.getByText("fp.morgan")).toBeTruthy();
-    expect(screen.getAllByText("undocumented").length).toBeGreaterThan(0);
+    expect(screen.getAllByText(en.datasetsDescriptorGeneration.undocumentedUnit).length).toBeGreaterThan(0);
   });
 
   it("passes the search query and family filter to the catalog lane", async () => {
     render(<DescriptorCatalogPanel nRows={10} onApplyColumns={() => {}} />);
     await waitFor(() => expect(api.get).toHaveBeenCalled());
-    fireEvent.change(screen.getByLabelText("Search descriptors"), {
+    fireEvent.change(screen.getByLabelText(en.datasetsDescriptorGeneration.searchLabel), {
       target: { value: "weight" },
     });
-    fireEvent.change(screen.getByLabelText("Family"), {
+    fireEvent.change(screen.getByLabelText(en.datasetsDescriptorGeneration.familyLabel), {
       target: { value: "rdkit_2d" },
     });
     await waitFor(() => {
@@ -84,8 +87,8 @@ describe("DescriptorCatalogPanel (part25 Phase 3 item 18)", () => {
       note: "arithmetic",
     });
     render(<DescriptorCatalogPanel nRows={250} onApplyColumns={() => {}} />);
-    await waitFor(() => expect(screen.getByLabelText("Select MolWt")).toBeTruthy());
-    fireEvent.click(screen.getByLabelText("Select MolWt"));
+    await waitFor(() => expect(screen.getByLabelText(fmt(en.datasetsDescriptorGeneration.selectRowTemplate, "MolWt"))).toBeTruthy());
+    fireEvent.click(screen.getByLabelText(fmt(en.datasetsDescriptorGeneration.selectRowTemplate, "MolWt")));
     await waitFor(() => {
       expect(api.post).toHaveBeenCalledWith(
         "/api/v1/chemistry/descriptor-estimate",
@@ -100,20 +103,24 @@ describe("DescriptorCatalogPanel (part25 Phase 3 item 18)", () => {
   it("applies rdkit selections and gates fingerprint selections honestly", async () => {
     const onApply = vi.fn();
     render(<DescriptorCatalogPanel nRows={10} onApplyColumns={onApply} />);
-    await waitFor(() => expect(screen.getByLabelText("Select MolWt")).toBeTruthy());
-    fireEvent.click(screen.getByLabelText("Select MolWt"));
-    const apply = screen.getByRole("button", { name: /Apply 1 selected column/ });
+    await waitFor(() => expect(screen.getByLabelText(fmt(en.datasetsDescriptorGeneration.selectRowTemplate, "MolWt"))).toBeTruthy());
+    fireEvent.click(screen.getByLabelText(fmt(en.datasetsDescriptorGeneration.selectRowTemplate, "MolWt")));
+    const apply = screen.getByRole("button", {
+      name: fmt(en.datasetsDescriptorGeneration.applyCountTemplate, "1"),
+    });
     fireEvent.click(apply);
     expect(onApply).toHaveBeenCalledWith(["rdkit.MolWt"]);
 
-    fireEvent.click(screen.getByLabelText("Select Morgan (ECFP-style)"));
+    fireEvent.click(screen.getByLabelText(fmt(en.datasetsDescriptorGeneration.selectRowTemplate, "Morgan (ECFP-style)")));
     await waitFor(() => {
       expect(
-        screen.getByText(/Exact-column compute accepts RDKit 2D descriptor ids only/),
+        screen.getByText(en.datasetsDescriptorGeneration.exactColumnNote),
       ).toBeTruthy();
     });
     expect(
-      (screen.getByRole("button", { name: /Apply 2 selected columns/ }) as HTMLButtonElement)
+      (screen.getByRole("button", {
+        name: fmt(en.datasetsDescriptorGeneration.applyCountTemplate, "2"),
+      }) as HTMLButtonElement)
         .disabled,
     ).toBe(true);
   });

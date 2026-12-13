@@ -4,6 +4,7 @@ import { gotoStage, renderAtStage } from "./dsStageNav";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { DatasetView, FramePreview } from "@/services/datasets/client";
+import { en } from "@/services/i18n";
 
 /**
  * part23 Stage D §6.3/§6.4 — the Datasets workspace's own suggested
@@ -166,15 +167,15 @@ describe("part23 Stage D §6.3 — the Datasets split knobs ride the shared Sugg
     // hint carries the schema's own default (0.2) — the OPEN interval
     // (gt=0, lt=1) mirrors no closed min/max, and random_state
     // declares no bound, so none is invented
-    expect(screen.getByLabelText("Test size")).toBeInTheDocument();
+    expect(screen.getByLabelText(en.datasetsSplitLeakageAudit.testSizeLabel)).toBeInTheDocument();
     expect(
       screen.getByText(
-        /fraction of rows held out for the final unbiased estimate/,
+        new RegExp(en.datasetsSplitLeakageAudit.testSizeExplanation),
       ),
     ).toBeInTheDocument();
     expect(screen.getByText(/default 0\.2/)).toBeInTheDocument();
-    expect(screen.getByLabelText("Validation size")).toBeInTheDocument();
-    expect(screen.getByLabelText("Random seed")).toBeInTheDocument();
+    expect(screen.getByLabelText(en.datasetsSplitLeakageAudit.valSizeLabel)).toBeInTheDocument();
+    expect(screen.getByLabelText(en.datasetsSplitLeakageAudit.randomSeedLabel)).toBeInTheDocument();
     expect(screen.getByText(/default 42/)).toBeInTheDocument();
 
     // the chevron opens the suggestion list; 0.25 is a starting point,
@@ -202,7 +203,9 @@ describe("part23 Stage D §6.3 — the Datasets split knobs ride the shared Sugg
     });
     await userEvent.click(within(valList).getByRole("option", { name: "0.1" }));
 
-    await userEvent.click(screen.getByRole("button", { name: "Run the split" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: en.datasetsSplitLeakageAudit.splitButton }),
+    );
     await waitFor(() => {
       expect(datasetsMocks.split).toHaveBeenCalledWith(
         "ds-1",
@@ -239,7 +242,9 @@ describe("part23 Stage D §6.3 — the Datasets split knobs ride the shared Sugg
 
     await userEvent.clear(screen.getByLabelText("Validation size"));
 
-    await userEvent.click(screen.getByRole("button", { name: "Run the split" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: en.datasetsSplitLeakageAudit.splitButton }),
+    );
     await waitFor(() => {
       expect(datasetsMocks.split).toHaveBeenCalledWith(
         "ds-1",

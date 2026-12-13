@@ -1,0 +1,61 @@
+  /**
+   * Persian twin of ``pkpdFit`` (a real translation; the machine
+   * tokens — IV bolus, bateman, superposition, PBPK, Emax, c0, ka, ke,
+   * e0, emax, ec50, hill, τ, dose/V, C_plasma, job.progress, RK4, NCA,
+   * ODE, ODEModel, solve_ode, d/dt(...), ii, addl, amt, rate, cmt,
+   * simulate_population, IIV, CANCELLED, FAILED, effect_table, mean,
+   * p5, p95, seed, mg/L, 1/h, (h), (model units) and the POST
+   * /api/v1/pkpd/* route paths — stay Latin inside the Persian prose;
+   * the measured report values, the model names and route tokens, the
+   * response's own column names (the PBPK compartments, the ODE
+   * states/outputs, the NCA summary's metric keys, the population
+   * summary's mean/p5/p95 series names), the request vocabulary and the
+   * numerals stay machine page-local).
+   */
+  pkpdFit: {
+    title: "اجرایِ مدل",
+    descriptionPopulation: "POST /api/v1/pkpd/population — simulate_populationِ بذردار با IIV رویِ ka؛ حالتِ job سوژه‌ها را 50تا در هر پاکتِ progress اجرا می‌کند و لغوکردن بومی است (CANCELLED، هرگز FAILED).",
+    descriptionPd: "POST /api/v1/pkpd/pd — effect_table سیگموئیدیِ Emax (خودِ منحنیِ پاسخ، حکمِ خودِ موتور است).",
+    descriptionAnalyticTemplate: "POST /api/v1/pkpd/{0} — منحنیِ تحلیلیِ مدل رویِ شبکهٔ پیکربندی‌شده.",
+    simulateButton: "شبیه‌سازی",
+    runningLabel: "در حالِ اجرا…",
+    popMetaTemplate: "{0} سوژه · حالتِ {1}",
+    gridPointsTemplate: "{0} نقطهٔ شبکه",
+    popRelayLabel: "بازیابیِ بدنهٔ جمعیت",
+    popProgressTemplate: "{0} پاکتِ job.progress · آخرین: {1}% · {2}",
+    popProgressIdleNote: "فراخوانِ پیشرفتِ خودِ پس‌زمینه یک پاکتِ job.progress به‌ازایِ هر دستهٔ 50-سوژه‌ای می‌فرستد",
+    ivReportTemplate: "بولوسِ IV تک‌حفره‌ای · c0 {0} mg/L · ke {1} 1/h · {2} نقطه · زمان (h) → غلظت (mg/L) · POST /api/v1/pkpd/iv-bolus",
+    batReportTemplate: "خوراکیِ تک‌حفره‌ای (bateman) · dose/V {0} mg/L · ka {1} 1/h · ke {2} 1/h · {3} نقطه · زمان (h) → غلظت (mg/L) · POST /api/v1/pkpd/bateman",
+    supReportTemplate: "ابرنهشِ خوراکی · τ {0} h · {1} دوز · {2} نقطه · زمان (h) → غلظت (mg/L) · POST /api/v1/pkpd/superposition",
+    pbReportTemplate: "PBPK مینیمال ({0}) · {1} mg · {2} + C_plasma · {3} سطر · زمان (h) → C_plasma (mg/L) · POST /api/v1/pkpd/pbpk",
+    pdReportTemplate: "Emax سیگموئید · e0 {0} · emax {1} · ec50 {2} · hill {3} · {4} نقطه · غلظت (mg/L) → اثر (واحدهای مدل) · POST /api/v1/pkpd/pd",
+    popReportTemplate: "شبیه‌سازیِ جمعیت · {0} سوژه · {1} نقطهٔ شبکه · seed {2} · mean/p5/p95 + {3} نمایهٔ سوژه · زمان (h) → غلظت (mg/L)",
+    xTimeLabel: "زمان (h)",
+    concLabel: "غلظت (mg/L)",
+    yCplasmaLabel: "غلظتِ C_plasma (mg/L)",
+    yEffectLabel: "اثر (واحدهای مدل)",
+    ySubjectOneConcLabel: "غلظتِ سوژهٔ 1 (mg/L)",
+    yModelUnitsTemplate: "{0} (واحدهای مدل)",
+    tableHeaderTime: "زمان",
+    tableHeaderCPlasma: "ستونِ C_plasma",
+    popEnvelopeHeader: "پاکتِ p5/p95 (یک‌سومِ اول/آخرِ شبکه)",
+    tableHeaderP5: "صدکِ p5",
+    tableHeaderMean: "میانگین (mean)",
+    tableHeaderP95: "صدکِ p95",
+    subjectProfilesTemplate: "نمایه‌هایِ سوژه ({0} نشان‌داده‌شده)",
+    odeTitle: "مدلِ قطعه‌ایِ سفارشی",
+    odeDescription: "POST /api/v1/pkpd/ode — موتورهایِ واقعیِ `ODEModel` + `solve_ode` رویِ دستورِ خودِ موتور (سطرهایِ `d/dt(...)`، انتساب‌هایِ پارامتر، خروجی‌هایِ اعلان‌شده) و جدولِ رویدادِ آن (بولوس، انفوزیون، رژیم‌هایِ `ii`/`addl`، دوزهایِ ازدست‌رفته به‌صورتِ سطرهایِ صفر-`amt`)؛ NCA-رویِ-بالا رویِ ستونی که نام می‌برید سوار می‌شود.",
+    odeModelLabel: "منبعِ مدل (دستورِ خودِ موتور)",
+    odeModelAria: "منبعِ مدلِ ODE",
+    odeEventsLabel: "فهرستِ رویدادهایِ دوزدهی (یک رکورد در هر خط: time amt [rate= cmt= ii= addl=])",
+    odeEventsAria: "فهرستِ رویدادهایِ دوزدهیِ ODE",
+    odeNcaLabel: "ستونِ NCA (خالی = هیچ)",
+    odeNcaAria: "ستونِ NCAِ ODE",
+    odeRunButton: "شبیه‌سازیِ ODE",
+    odeSimulatingLabel: "در حالِ شبیه‌سازی…",
+    odeGridTemplate: "شبکه، شبکهٔ زمانیِ مرحلهٔ 4 را سوار می‌شود ({0} نقطه) · RK4",
+    odeStatesLeadTemplate: "حالت‌ها {0}",
+    odeOutputsSuffixTemplate: " · خروجی‌هایِ {0}",
+    odePointsSuffixTemplate: "· {0} نقطه · POST /api/v1/pkpd/ode",
+    ncaLeadTemplate: "NCA رویِ {0} — ",
+  },

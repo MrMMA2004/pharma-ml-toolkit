@@ -1,0 +1,34 @@
+  /**
+   * Persian twin of ``mlFeatureSelection`` (a real translation; the
+   * machine tokens — Top-K, part25, CV, f_classif, mutual_info,
+   * variance, redundancy, |r|, k, cv, [2, 10], fold — stay Latin inside
+   * the Persian prose; the request vocabulary, the echo tail, the
+   * selected columns and the host's own report words stay machine
+   * page-local).
+   */
+  mlFeatureSelection: {
+    title: "گزینشِ ویژگی — گذرِ Top-Kِ بدون‌نشت",
+    headerNote: "بخشِ 3ِ part25 بر مجموعه‌دادهٔ ثبت‌شده: روش‌های نظارت‌شده درونِ هر foldِ CV گزینش می‌کنند (ردیف‌های کنارگذاشته هرگز بر گزینش اثر نمی‌گذارند)؛ روش‌های بدون‌نظارت هرگز ادعای ارتباطِ پیش‌بینی‌کننده نمی‌کنند. گزارش، گزینش‌های هر fold، جدولِ بسامد و نسخهٔ موتور را حمل می‌کند.",
+    methodLabel: "روش",
+    methodOptionFClassif: "f_classif (نظارت‌شده، آگاه از fold)",
+    methodOptionMutualInfo: "mutual_info (نظارت‌شده، آگاه از fold)",
+    methodOptionVariance: "variance (بدون‌نظارت)",
+    methodOptionRedundancy: "redundancy (بدون‌نظارت، هرسِ |r|)",
+    cvLabel: "cv (فقطِ نظارت‌شده)",
+    runButton: "اجرایِ گزینش (هم‌گام)",
+    selectingLabel: "در حالِ گزینش…",
+    needDataset: "نخست یک مجموعه‌داده برگزینید — گزینش بر قابِ ثبت‌شده اجرا می‌شود",
+    kInvalid: "k باید صحیحی مثبت باشد (پس‌زمینه اعتبارسنجی می‌کند، هرگز محدود نمی‌کند)",
+    cvInvalid: "cv باید صحیحی در [2, 10] باشد (کرانِ خودِ مسیر)",
+    emptyState: "نخست یک مجموعه‌داده برگزینید — گزینش بر ماتریسِ ویژگی‌های عددیِ قابِ ثبت‌شده اجرا می‌شود.",
+    selectedCountTemplate: "{0} ستون در {1} برگزیده شد",
+    selectedInEveryFold: "همهٔ foldها",
+    selectedInFullFrame: "گذرِ قابِ کامل",
+    noColumnSurvived: "هیچ ستونی از همهٔ foldها جان به در نبرد — جدولِ بسامدِ زیر شمارِ خودِ هر ستون را نشان می‌دهد.",
+    headerFeature: "ویژگی",
+    headerFoldsSelected: "foldهای برگزیده",
+    headerVarianceScore: "نمرهٔ واریانس",
+    headerPerFoldSets: "مجموعه‌های هر fold",
+    neverSelected: "هرگز",
+    noPredictiveRelevance: "برای این روش هیچ ارتباطِ پیش‌بینی‌کننده‌ای ادعا نمی‌شود — ویژگیِ پر‌واریانس یا غیرتکراری لزوماً پراطلاع نیست.",
+  },

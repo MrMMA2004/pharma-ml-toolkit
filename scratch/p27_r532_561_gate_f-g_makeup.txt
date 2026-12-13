@@ -1,0 +1,112 @@
+........................................................................ [  4%]
+........................................................s............... [  9%]
+........................................................................ [ 14%]
+........................................................................ [ 18%]
+........................................................................ [ 23%]
+........................................................................ [ 28%]
+........................................................................ [ 33%]
+........................................................................ [ 37%]
+........................................................................ [ 42%]
+................................................F........F......F....F.. [ 47%]
+...........................................F................F....F....F. [ 52%]
+........................................................................ [ 56%]
+....................................F..........F........................ [ 61%]
+....F......F............................................................ [ 66%]
+........................................................................ [ 71%]
+........................................................................ [ 75%]
+........................................................................ [ 80%]
+........................................................................ [ 85%]
+........................................................................ [ 90%]
+........................................................................ [ 94%]
+........................................................................ [ 99%]
+........                                                                 [100%]
+=================================== FAILURES ===================================
+___________________ test_the_page_carries_the_timeline_card ____________________
+tests/test_frontend_md_hbond.py:86: in test_the_page_carries_the_timeline_card
+    assert 'aria-label="the H-bond timeline checkbox"' in page
+E   assert 'aria-label="the H-bond timeline checkbox"' in 'import { useCallback, useEffect, useMemo, useRef, useState } from "react";\nimport { Button } from "@/components/ui/b...workflow="md" title="Molecular-dynamics workflow artifacts" />\n        </>\n      )}\n    </WorkflowShell>\n  );\n}\n'
+_______________________ test_page_carries_the_file_lane ________________________
+tests/test_frontend_md_load.py:172: in test_page_carries_the_file_lane
+    assert "Trajectory file (MD-5)" in text
+E   assert 'Trajectory file (MD-5)' in 'import { useCallback, useEffect, useMemo, useRef, useState } from "react";\nimport { Button } from "@/components/ui/b...workflow="md" title="Molecular-dynamics workflow artifacts" />\n        </>\n      )}\n    </WorkflowShell>\n  );\n}\n'
+_____________________ test_the_page_carries_the_plif_card ______________________
+tests/test_frontend_md_plif.py:85: in test_the_page_carries_the_plif_card
+    assert "Protein–ligand interaction fingerprint" in page, (
+E   AssertionError: the stage lost its MD-2 card title
+E   assert 'Protein–ligand interaction fingerprint' in 'import { useCallback, useEffect, useMemo, useRef, useState } from "react";\nimport { Button } from "@/components/ui/b...workflow="md" title="Molecular-dynamics workflow artifacts" />\n        </>\n      )}\n    </WorkflowShell>\n  );\n}\n'
+___________________ test_the_page_carries_the_structure_card ___________________
+tests/test_frontend_md_rdf.py:95: in test_the_page_carries_the_structure_card
+    assert "Structure selections (g(r) + dihedrals)" in page, (
+E   AssertionError: the stage lost its MD-4 card title
+E   assert 'Structure selections (g(r) + dihedrals)' in 'import { useCallback, useEffect, useMemo, useRef, useState } from "react";\nimport { Button } from "@/components/ui/b...workflow="md" title="Molecular-dynamics workflow artifacts" />\n        </>\n      )}\n    </WorkflowShell>\n  );\n}\n'
+____________________ test_page_carries_the_estimation_card _____________________
+tests/test_frontend_pk_nlme.py:149: in test_page_carries_the_estimation_card
+    assert "nlme data source" in text
+E   assert 'nlme data source' in 'import { useCallback, useEffect, useMemo, useRef, useState } from "react";\nimport { Button } from "@/components/ui/b...rtifactsCard workflow="pkpd" title="PK/PD workflow artifacts" />\n      </>\n      )}\n    </WorkflowShell>\n  );\n}\n'
+____________________ test_the_page_carries_the_verdict_card ____________________
+tests/test_frontend_pkpd_ddi.py:95: in test_the_page_carries_the_verdict_card
+    assert 'aria-label="the DDI mode"' in page
+E   assert 'aria-label="the DDI mode"' in 'import { useCallback, useEffect, useMemo, useRef, useState } from "react";\nimport { Button } from "@/components/ui/b...rtifactsCard workflow="pkpd" title="PK/PD workflow artifacts" />\n      </>\n      )}\n    </WorkflowShell>\n  );\n}\n'
+_____________________ test_the_page_carries_the_model_card _____________________
+tests/test_frontend_pkpd_ode.py:75: in test_the_page_carries_the_model_card
+    assert "Custom compartmental model" in page, (
+E   AssertionError: the stage lost its PK-2 card title
+E   assert 'Custom compartmental model' in 'import { useCallback, useEffect, useMemo, useRef, useState } from "react";\nimport { Button } from "@/components/ui/b...rtifactsCard workflow="pkpd" title="PK/PD workflow artifacts" />\n      </>\n      )}\n    </WorkflowShell>\n  );\n}\n'
+____________________ test_the_page_carries_the_tornado_card ____________________
+tests/test_frontend_pkpd_sensitivity.py:89: in test_the_page_carries_the_tornado_card
+    assert "Parameter sensitivity" in page, (
+E   AssertionError: the stage lost its PK-4 card title
+E   assert 'Parameter sensitivity' in 'import { useCallback, useEffect, useMemo, useRef, useState } from "react";\nimport { Button } from "@/components/ui/b...rtifactsCard workflow="pkpd" title="PK/PD workflow artifacts" />\n      </>\n      )}\n    </WorkflowShell>\n  );\n}\n'
+_ TestPageAndParserContract.test_page_pins_the_leakage_verdict_and_the_group_gate _
+tests/test_frontend_split_strategy.py:186: in test_page_pins_the_leakage_verdict_and_the_group_gate
+    assert "shared groups across sides" in src  # the verdict line
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   assert 'shared groups across sides' in 'import { useCallback, useEffect, useMemo, useRef, useState } from "react";\nimport {\n  ArrowDownToLine,\n  Beaker,\n...   </tr>\n              );\n            })}\n          </tbody>\n        </table>\n      </div>\n    </div>\n  );\n}\n'
+___ TestPageAndParserContract.test_page_pins_the_action_and_the_honest_notes ___
+tests/test_frontend_standardize_action.py:161: in test_page_pins_the_action_and_the_honest_notes
+    assert "Standardize → derived dataset" in src
+E   assert 'Standardize → derived dataset' in 'import { useCallback, useEffect, useMemo, useRef, useState } from "react";\nimport {\n  ArrowDownToLine,\n  Beaker,\n...   </tr>\n              );\n            })}\n          </tbody>\n        </table>\n      </div>\n    </div>\n  );\n}\n'
+____________ test_page_carries_the_bridge_card_and_the_select_pair _____________
+tests/test_frontend_viz_bridge.py:63: in test_page_carries_the_bridge_card_and_the_select_pair
+    assert "Registered dataset column bridge" in src, (
+E   AssertionError: the Visualization stage-3 bridge card title was lost
+E   assert 'Registered dataset column bridge' in 'import { useCallback, useEffect, useMemo, useRef, useState } from "react";\nimport {\n  Eye,\n  Trash2,\n} from "luci...          ) : null}\n          </CardContent>\n        </Card>\n        </>\n      )}\n    </WorkflowShell>\n  );\n}\n'
+______________ test_registry_lane_renders_the_honest_empty_state _______________
+tests/test_frontend_viz_bridge.py:184: in test_registry_lane_renders_the_honest_empty_state
+    assert m, "the honest empty-state line was lost"
+E   AssertionError: the honest empty-state line was lost
+E   assert None
+=============================== warnings summary ===============================
+tests/test_features.py::TestRankFeaturesLightGBM::test_lightgbm_method_regression
+tests/test_features.py::TestRankFeaturesLightGBM::test_auto_with_target_uses_a_model_ranker
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/utils/deprecation.py:132: FutureWarning: 'force_all_finite' was renamed to 'ensure_all_finite' in 1.6 and will be removed in 1.8.
+    warnings.warn(
+
+tests/test_features.py::TestFilterLowVariance::test_inf_poisoned_column_is_cut
+tests/test_features.py::TestFilterLowVariance::test_inf_column_agrees_with_ranker_undefined
+tests/test_features.py::TestFilterLowVariance::test_inf_column_agrees_with_ranker_undefined
+  /home/z/.venv/lib/python3.12/site-packages/pandas/core/nanops.py:1016: RuntimeWarning: invalid value encountered in subtract
+    sqr = _ensure_numeric((avg - values) ** 2)
+
+tests/test_freeze_equivalent.py::TestSmokeDriver::test_full_unfrozen_run_verdict_pass
+  /home/z/.venv/lib/python3.12/site-packages/ddtrace/internal/module.py:313: PythonQtWarning: Selected binding 'pyqt5' could not be found; falling back to 'pyside6'
+    self.loader.exec_module(module)
+
+tests/test_freeze_equivalent.py::TestSmokeDriver::test_full_unfrozen_run_verdict_pass
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/utils/validation.py:2742: UserWarning: X has feature names, but SelfTrainingClassifier was fitted without feature names
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_frontend_md_hbond.py::test_the_page_carries_the_timeline_card
+FAILED tests/test_frontend_md_load.py::test_page_carries_the_file_lane - asse...
+FAILED tests/test_frontend_md_plif.py::test_the_page_carries_the_plif_card - ...
+FAILED tests/test_frontend_md_rdf.py::test_the_page_carries_the_structure_card
+FAILED tests/test_frontend_pk_nlme.py::test_page_carries_the_estimation_card
+FAILED tests/test_frontend_pkpd_ddi.py::test_the_page_carries_the_verdict_card
+FAILED tests/test_frontend_pkpd_ode.py::test_the_page_carries_the_model_card
+FAILED tests/test_frontend_pkpd_sensitivity.py::test_the_page_carries_the_tornado_card
+FAILED tests/test_frontend_split_strategy.py::TestPageAndParserContract::test_page_pins_the_leakage_verdict_and_the_group_gate
+FAILED tests/test_frontend_standardize_action.py::TestPageAndParserContract::test_page_pins_the_action_and_the_honest_notes
+FAILED tests/test_frontend_viz_bridge.py::test_page_carries_the_bridge_card_and_the_select_pair
+FAILED tests/test_frontend_viz_bridge.py::test_registry_lane_renders_the_honest_empty_state

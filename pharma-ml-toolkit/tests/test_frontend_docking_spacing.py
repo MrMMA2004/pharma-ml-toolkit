@@ -87,12 +87,24 @@ def test_the_page_and_viewer_carry_the_live_value() -> None:
     assert "gridSpacing" in page, (
         "the page lost its grid-spacing state"
     )
-    assert 'aria-label="grid spacing"' in page, (
+    # (the r544-547 lane moved the spacing input's aria label + its npts
+    # note into the dockingEngineDock branch — the page consumes the
+    # lookups and the frozen anchors live in en.ts; the r498 truing
+    # class, the intent unchanged)
+    assert "aria-label={engineDockStrings.spacingAria}" in page, (
         "the engine stage lost its accessible spacing input"
     )
-    assert "npts = round(size / spacing) + 1 per axis" in page, (
+    assert "engineDockStrings.nptsNote" in page, (
         "the input's own npts rule note was dropped"
     )
+    _en = (REPO / "frontend" / "src" / "services" / "i18n" / "en.ts").read_text(
+        encoding="utf-8"
+    )
+    assert 'spacingAria: "grid spacing",' in _en
+    assert (
+        'nptsNote: "npts = round(size / spacing) + 1 per axis — vina '
+        'ignores this (its box is sized in Å directly)",'
+    ) in _en
     assert "spacing: gridSpacing," in page, (
         "the dock request call stopped carrying the live spacing"
     )

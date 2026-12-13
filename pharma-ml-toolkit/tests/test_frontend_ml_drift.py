@@ -114,9 +114,12 @@ def test_client_carries_the_drift_operation_and_parser() -> None:
 def test_page_carries_the_drift_lane_card() -> None:
     """Stage 10f's drift card: the PSI table + the drifted highlight."""
     src = _page()
-    assert "Data-drift check (PSI + KS)" in src, (
-        "the drift card's title was removed"
+    assert "adStrings.driftHeader" in src, (
+        "the drift card's title lookup was removed"
     )
+    # (r501-530 lanes, the r498 truing class: the drift title's literal
+    # moved to the ``mlApplicabilityDomain`` branch -- the lookup pin,
+    # intent unchanged)
     assert "score drift before you trust the metrics" in src, (
         "the roadmap's own framing line was removed"
     )
@@ -127,7 +130,10 @@ def test_page_carries_the_drift_lane_card() -> None:
     # the reference kind select carries both lanes (model/dataset)
     assert 'setDriftRefKind' in src
     # the honest empty answer, never a fabricated verdict
-    assert "never a verdict" in src
+    assert "adStrings.driftEmptyNote" in src
+    # (r501-530 lanes, the r498 truing class: the empty note's literal
+    # moved to the ``mlApplicabilityDomain`` branch -- the lookup pin,
+    # intent unchanged)
 
 
 def test_the_vitest_pair_exists_and_pins_the_acceptance() -> None:

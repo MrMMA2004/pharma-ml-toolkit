@@ -74,8 +74,17 @@ def test_the_page_carries_the_live_toggle() -> None:
     assert 'const [receptorFormat, setReceptorFormat] = useState<"pdbqt" | "pdb">("pdbqt");' in page, (
         "the page lost its receptor-format state (or its passthrough default)"
     )
-    assert 'aria-label="receptor format"' in page, (
+    # (the r544-547 lane moved the format select's aria label into the
+    # dockingReceptor branch — the page consumes the lookup expression
+    # and the frozen anchor lives in en.ts; the r498 truing class, the
+    # intent unchanged)
+    assert "aria-label={receptorStrings.receptorFormatAria}" in page, (
         "the prepare stage lost its accessible format select"
+    )
+    assert (
+        'receptorFormatAria: "receptor format",'
+        in (REPO / "frontend" / "src" / "services" / "i18n" / "en.ts")
+        .read_text(encoding="utf-8")
     )
     assert "format: receptorFormat," in page, (
         "the receptor request stopped carrying the live format"

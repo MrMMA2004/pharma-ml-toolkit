@@ -86,11 +86,21 @@ def test_the_client_carries_the_lane() -> None:
 def test_the_page_carries_the_tornado_card() -> None:
     """The Configure stage's parameter-sensitivity card stays."""
     page = PAGE.read_text(encoding="utf-8")
-    assert "Parameter sensitivity" in page, (
+    # (the r553-555 lane moved the sensitivity card's title and its two
+    # aria labels into the pkpdConfigure branch — the page consumes the
+    # configureStrings lookups and the frozen anchors live in en.ts;
+    # the r498 truing class, the intent unchanged)
+    assert "configureStrings.sensTitle" in page, (
         "the stage lost its PK-4 card title"
     )
-    assert 'aria-label="the sensitivity model"' in page
-    assert 'aria-label="the sensitivity PK parameter"' in page
+    assert "aria-label={configureStrings.sensModelAria}" in page
+    assert "aria-label={configureStrings.sensPkParameterAria}" in page
+    _en = (REPO / "frontend" / "src" / "services" / "i18n" / "en.ts").read_text(
+        encoding="utf-8"
+    )
+    assert 'sensTitle: "Parameter sensitivity",' in _en
+    assert 'sensModelAria: "the sensitivity model",' in _en
+    assert 'sensPkParameterAria: "the sensitivity PK parameter",' in _en
     # the model's own supported metric subset (never all 31)
     assert "SENSITIVITY_METRICS" in page
     assert '"AUC_inf", "C_max", "Thalf", "MRT", "Vss", "Vd"' in page

@@ -92,17 +92,34 @@ def test_the_client_carries_the_include_lane() -> None:
 def test_the_page_carries_the_structure_card() -> None:
     """The structure-selections card + the two figure blocks stay."""
     page = PAGE.read_text(encoding="utf-8")
-    assert "Structure selections (g(r) + dihedrals)" in page, (
+    # (the r548-549 lane moved the structure card's title, the two
+    # include checkboxes' and the two group/quads inputs' aria labels
+    # into the mdSelectAnalysis branch — the page consumes the
+    # analysisStrings lookups and the frozen anchors live in en.ts; the
+    # r498 truing class, the intent unchanged)
+    assert "analysisStrings.structureCardTitle" in page, (
         "the stage lost its MD-4 card title"
     )
     # the include checkboxes + the g(r) group inputs + the quads lane
-    assert 'aria-label="the g(r) include checkbox"' in page
-    assert 'aria-label="the dihedral-distributions include checkbox"' in page
-    assert 'aria-label="the g(r) group A indices"' in page
-    assert 'aria-label="the dihedral quadruples"' in page
+    assert "aria-label={analysisStrings.rdfIncludeCheckAria}" in page
+    assert "aria-label={analysisStrings.dihedralsIncludeCheckAria}" in page
+    assert "aria-label={analysisStrings.rdfGroupAAria}" in page
+    assert "aria-label={analysisStrings.dihedralQuadruplesAria}" in page
+    _en = (REPO / "frontend" / "src" / "services" / "i18n" / "en.ts").read_text(
+        encoding="utf-8"
+    )
+    assert 'structureCardTitle: "Structure selections (g(r) + dihedrals)",' in _en
+    assert 'rdfIncludeCheckAria: "the g(r) include checkbox",' in _en
+    assert (
+        'dihedralsIncludeCheckAria: "the dihedral-distributions include '
+        'checkbox",'
+    ) in _en
+    assert 'rdfGroupAAria: "the g(r) group A indices",' in _en
+    assert 'dihedralQuadruplesAria: "the dihedral quadruples",' in _en
     # the card's own pre-flight parser
     assert "function parseStructureSelections(" in page
-    # the Inspect stage renders both figure families
+    # the Inspect stage renders both figure families (the histograms'
+    # aria label stayed page-local)
     assert "DihedralHistogramFigure" in page
     assert "the dihedral-angle histograms" in page
     # the roadmap's own regression clause is stated in the card

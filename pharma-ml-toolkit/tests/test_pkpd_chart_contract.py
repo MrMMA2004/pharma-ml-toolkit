@@ -85,9 +85,19 @@ def test_the_page_states_the_units_on_every_axis() -> None:
     src = PAGE.read_text(encoding="utf-8")
     assert 'xLabel="time (h)"' in src
     assert 'yLabel="concentration (mg/L)"' in src
-    assert 'yLabel="C_plasma (mg/L)"' in src
-    assert 'xLabel="concentration (mg/L)"' in src
-    assert 'yLabel="effect (model units)"' in src
+    # (the r553-555 lane moved the chart axis titles into the pkpdFit
+    # branch — the page consumes the fitStrings lookups and the frozen
+    # anchors live in en.ts; the r498 truing class, the intent
+    # unchanged: every axis still states its units)
+    assert "yLabel={fitStrings.yCplasmaLabel}" in src
+    assert "xLabel={fitStrings.concLabel}" in src
+    assert "yLabel={fitStrings.yEffectLabel}" in src
+    _en = (REPO / "frontend" / "src" / "services" / "i18n" / "en.ts").read_text(
+        encoding="utf-8"
+    )
+    assert 'yCplasmaLabel: "C_plasma (mg/L)",' in _en
+    assert 'concLabel: "concentration (mg/L)",' in _en
+    assert 'yEffectLabel: "effect (model units)",' in _en
 
 
 def test_the_population_lane_charts_all_three_real_series() -> None:
@@ -104,8 +114,21 @@ def test_the_tornado_carries_the_zero_baseline() -> None:
     """The signed-effect contract (item 43): the dimensionless axis
     title, the zeroline, the explicit zero line, the ranking."""
     src = PAGE.read_text(encoding="utf-8")
-    assert "dimensionless" in src, (
+    # (the r553-555 lane moved the elasticity axis title into the
+    # pkpdConfigure branch's sensXAxisTemplate — the page consumes the
+    # lookup and the frozen anchor lives in en.ts; the r498 truing
+    # class, the intent unchanged)
+    assert "configureStrings.sensXAxisTemplate" in src, (
         "the elasticity axis stopped stating its dimensionlessness"
+    )
+    _en = (REPO / "frontend" / "src" / "services" / "i18n" / "en.ts").read_text(
+        encoding="utf-8"
+    )
+    assert (
+        'sensXAxisTemplate: "elasticity d ln({0}) / d ln(p) — dimensionless",'
+        in _en
+    ), (
+        "en.ts lost the elasticity axis's dimensionless statement"
     )
     assert "zeroline: true" in src
     # the explicit full-height baseline at x = 0

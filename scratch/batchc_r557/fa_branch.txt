@@ -1,0 +1,48 @@
+  /**
+   * Persian twin of ``amrMl`` (a real translation; the machine tokens
+   * — SYNTHETIC, site-B, train, holdout, external site-B, external,
+   * AUROC, ROC/PR, amr-ml-roc, 422, Escherichia coli, ceftriaxone and
+   * the feature gene symbols — stay Latin inside the Persian prose;
+   * the split names and measured metrics, the subject counts, the
+   * decision threshold, the backend's own note/caveat strings and the
+   * request payloads stay machine page-local; the numerals stay
+   * machine). The verdict wordings and the subject-count labels are
+   * this page's own chrome, translated; the metric token ``AUROC``
+   * rides Latin inside its Persian header (the ``amrGenomics`` N50
+   * pattern).
+   */
+  amrMl: {
+    title: "یادگیریِ ماشینِ AMR — آموزشِ با کنترلِ نشت",
+    description: "مسیرِ پیش‌بینیِ ژنوتیپ→فنوتیپ که به اندامگانِ برگزیده دروازه‌گذرده است: تقسیم بر پایهٔ فرد گروه‌بندی می‌شود (جداسازی‌هایِ تکراری هرگز دو سویِ تقسیم را نمی‌پوشند)، هم‌گروهِ برونیِ site-B از آموزش کنار گذاشته می‌شود، و آستانهٔ تصمیم فقط رویِ تقسیمِ آموزش کالیبره می‌شود. هم‌گروه‌ها داده‌هایِ نمایشیِ SYNTHETICِ با برچسبِ روشن‌اند — بدونِ هیچ ادعای بالینی.",
+    taskLabel: "کار",
+    featuresTemplate: "ویژگی‌ها: {0}",
+    generatingLabel: "در حالِ تولید…",
+    generateCohortButton: "تولیدِ هم‌گروهِ مصنوعی",
+    trainingLabel: "در حالِ آموزش…",
+    trainButton: "آموزشِ مدل",
+    cohortLoadedTemplate: "{0} — هم‌گروهِ SYNTHETIC بارگذاری شد",
+    isolatesLabel: "جداسازی‌ها",
+    subjectsLabel: "افراد",
+    internalLabel: "درونی",
+    externalLabel: "برونی",
+    discordantLabel: "ناسازگار",
+    metricsCaption: "سنجه‌هایِ مدل به‌ازایِ هر تقسیم (train / holdout / external site-B)",
+    splitHeader: "تقسیم",
+    isolatesHeader: "جداسازی‌ها",
+    accuracyHeader: "دقت",
+    balancedAccHeader: "دقتِ متوازن",
+    sensHeader: "حساسیت",
+    specHeader: "ویژگی",
+    aurocHeader: "شاخصِ AUROC",
+    metricsEmpty: "هیچ سنجه‌ای گزارش نشده.",
+    leakageReportTemplate: "گزارشِ نشت — هم‌پوشانیِ افراد میانِ train/holdout: {0}؛ حضورِ سایتِ برونی در آموزش: {1}؛ گروه‌بندیِ جداسازی‌هایِ تکراری: {2}؛ افرادِ train/holdout/external: {3}/{4}/{5}؛ آستانهٔ تصمیم (کالیبره رویِ train): {6}.",
+    overlapNone: "هیچ (وارسی‌شده)",
+    overlapLeaked: "نشت",
+    externalYesLeak: "بله (نشت)",
+    externalNoHeldOut: "نه (کنارگذاشته‌شده)",
+    repeatYesVerified: "بله (وارسی‌شده)",
+    repeatNo: "نه",
+    rocTitle: "نمودارِ ROC / PRِ یادگیریِ ماشینِ AMR",
+    rocDescription: "خانوادهٔ amr-ml-roc بر آخرین اجرایِ آموزشِ این نشست: منحنی‌هایِ ROC و بازگشتِ دقیق/فراوانی همراهِ بافتِ کالیبراسیون، رسم‌شده از نمره‌هایِ ارزشیابیِ سطریِ واقعیِ همان اجرا (holdout + external site-B — سطرهایِ train عامدانه یک سطحِ ارزشیابی نیستند). نبودِ اجرایِ آموزش‌دیده با 422ِ صادقانه پاسخ می‌دهد؛ بذرِ نمایشیِ پایین هم‌گروهِ مصنوعی را تولید و مدل را آموزش می‌دهد.",
+    rocSeedLabel: "آموزشِ مدلِ نمایشی (Escherichia coli + ceftriaxone، مصنوعی)",
+  },

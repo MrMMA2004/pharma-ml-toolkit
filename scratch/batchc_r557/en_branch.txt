@@ -1,0 +1,67 @@
+  /**
+   * part27 Phase 6 (r557 — the thirty-rounds firing continuing) — the
+   * Bacteriology & AMR page-body's ML stage lane rides the live locale
+   * through this branch: the leakage-controlled training card (its
+   * title and description, the task label over the machine task
+   * options, the features lead with its machine gene list, the
+   * generate/train button pairs with their busy labels, the
+   * loaded-cohort headline with its five subject-count labels, the
+   * per-split metrics table's caption, seven headers and empty state,
+   * the seven-slot leakage-report template with its six verdict
+   * wordings, and the amr-ml-roc figure card's call-site title,
+   * description and demo-seed label — the shared figure card's own
+   * chrome keeps its ``amrGenomics`` ride from r556). The English
+   * values are byte-identical to the stage's pre-flight literals (the
+   * JSX multi-line prose normalized to the rendered characters — the
+   * frozen anchors in the twin); every VALUE stays machine — the
+   * model/metric vocabulary (the task registry's organism +
+   * antimicrobial names and feature gene symbols, the
+   * train/holdout/external-site-B split names, the measured
+   * accuracy/balanced-accuracy/sensitivity/specificity/AUROC numbers,
+   * the subject counts and the train-calibrated decision threshold),
+   * the honest queued-state wording the backend itself answers (the
+   * SYNTHETIC cohort note, the run caveat, and the routes' own honest
+   * refusal strings — verbatim), and the backend's own route paths
+   * (GET /api/v1/amr/ml/tasks, POST /api/v1/amr/ml/cohort, POST
+   * /api/v1/amr/ml/train, and POST /api/v1/amr/figures/{family} with
+   * the amr-ml-roc family token) — so only the chrome localizes; the
+   * Persian is a real translation under the flight-1 rules (SYNTHETIC,
+   * site-B, train, holdout, external site-B, external, AUROC, ROC/PR,
+   * amr-ml-roc, 422, Escherichia coli, ceftriaxone and the feature
+   * gene symbols stay Latin inside the Persian prose).
+   */
+  amrMl: {
+    title: "AMR machine learning — leakage-controlled training",
+    description: "The organism-gated genotype→phenotype prediction lane: the split is grouped by subject (repeat isolates never span sides), the external site-B cohort is held out of training, and the decision threshold is calibrated on the training split only. Cohorts are clearly-labelled SYNTHETIC demo data — no clinical claim.",
+    taskLabel: "Task",
+    featuresTemplate: "features: {0}",
+    generatingLabel: "Generating…",
+    generateCohortButton: "Generate the synthetic cohort",
+    trainingLabel: "Training…",
+    trainButton: "Train the model",
+    cohortLoadedTemplate: "{0} — SYNTHETIC cohort loaded",
+    isolatesLabel: "Isolates",
+    subjectsLabel: "Subjects",
+    internalLabel: "Internal",
+    externalLabel: "External",
+    discordantLabel: "Discordant",
+    metricsCaption: "Per-split model metrics (train / holdout / external site-B)",
+    splitHeader: "Split",
+    isolatesHeader: "Isolates",
+    accuracyHeader: "Accuracy",
+    balancedAccHeader: "Balanced acc.",
+    sensHeader: "Sens.",
+    specHeader: "Spec.",
+    aurocHeader: "AUROC",
+    metricsEmpty: "no metrics",
+    leakageReportTemplate: "Leakage report — train/holdout subject overlap: {0}; external site in training: {1}; repeat isolates grouped: {2}; subjects train/holdout/external: {3}/{4}/{5}; decision threshold (train-calibrated): {6}.",
+    overlapNone: "none (verified)",
+    overlapLeaked: "LEAKED",
+    externalYesLeak: "yes (LEAK)",
+    externalNoHeldOut: "no (held out)",
+    repeatYesVerified: "yes (verified)",
+    repeatNo: "no",
+    rocTitle: "AMR ML ROC / PR figure",
+    rocDescription: "The amr-ml-roc family over this session's latest training run: the ROC and precision-recall curves plus the calibration context, drawn from the run's REAL per-row evaluation scores (holdout + external site-B — train rows are deliberately not an evaluation surface). No trained run yet answers with the honest 422; the demo seed below generates the synthetic cohort and trains the model.",
+    rocSeedLabel: "Train the demo model (Escherichia coli + ceftriaxone, synthetic)",
+  },

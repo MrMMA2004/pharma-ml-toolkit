@@ -781,7 +781,27 @@ def train_semi_supervised(
         final_labels[pseudo_mask] = predicted[pseudo_mask].astype(labels.dtype)
         confidence = np.asarray(model.predict_proba(matrix), dtype=float).max(axis=1)
         classes_ = np.asarray(model.classes_)
-        estimator_name = type(model.base_estimator_).__name__
+        # sklearn's self-training surface moved twice: the fitted clone was
+        # ``base_estimator_`` through 1.6; 1.7 renamed the parameter to
+        # ``estimator`` (the fitted clone rides ``estimator_``) and answers
+        # the OLD parameter name with the ``'deprecated'`` string sentinel —
+        # a getattr fallback catches the string, not None, and the reported
+        # estimator_class degenerates to 'str'.  Read the modern names
+        # first, skip every None/sentinel answer, and never report the
+        # sentinel (the r531 aligned-venv find; both pins covered).
+        estimator = None
+        for attr in ("estimator_", "base_estimator_", "estimator",
+                     "base_estimator"):
+            candidate = getattr(model, attr, None)
+            if candidate is not None and not (
+                    isinstance(candidate, str)
+                    and candidate == "deprecated"):
+                estimator = candidate
+                break
+        estimator_name = (
+            type(estimator).__name__ if estimator is not None
+            else type(model).__name__
+        )
     else:
         graph_cls = LabelPropagation if method == "label_propagation" else LabelSpreading
         graph_kwargs: dict[str, Any] = {

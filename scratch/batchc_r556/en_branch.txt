@@ -1,0 +1,126 @@
+  /**
+   * part27 Phase 6 (r556 — the thirty-rounds firing continuing) — the
+   * Bacteriology & AMR page-body's Genomics stage lane rides the live
+   * locale through this branch: the AMR genomics import card (its
+   * title, its description, the format label with the two tool option
+   * labels, the tool-output label, the import pair with its busy
+   * label and isolate-carrying template, the not-assessed lead, and
+   * the gene-calls / discordance tables' captions, headers and empty
+   * states), the genome assembly upload lane (its title and
+   * description, the no-isolates note, the demo loader pair, the
+   * isolate/file labels with the select's empty option, the upload
+   * pair, the duplicate banner, and the provenance / summary /
+   * records tables' captions and row labels), and the two figure
+   * cards the stage carries — their call-site titles, descriptions
+   * and seed labels, plus the shared figure card's own chrome (the
+   * family/format/title labels, the render/seed/download pairs with
+   * their busy labels, the seeded note, the artifact line, the route
+   * note, and the per-family display labels + honesty captions). The
+   * English values are byte-identical to the stage's pre-flight
+   * literals; every VALUE stays machine — the gene/amr-marker
+   * vocabulary (the gene symbols, the resistance classes, the
+   * AMRFinderPlus/ResFinder tokens, the demo isolate id, the tool
+   * version, the not-assessed reason, the discordance rows), the
+   * FASTA/QC vocabulary (the FASTA/FA/FNA, GenBank/GBK/GBFF and
+   * FASTQ tokens, sha256, N50, GC, bp, the counts and record
+   * details, the stats-companion headline), and the backend's own
+   * route paths (POST /api/v1/amr/figures/{0} and the family tokens
+   * that ride it) — so only the chrome localizes; the Persian is a
+   * real translation under the flight-1 rules (AMRFinderPlus,
+   * ResFinder, TSV/JSON, AST, OPEN, NOT ASSESSED, FASTA/FA/FNA,
+   * GenBank/GBK/GBFF, FASTQ, sha256, N50, GC, bp, 422,
+   * Wilson 95% CI, genome-qc, gene-phenotype-concordance, the
+   * family tokens, S/I/R, NO_BREAKPOINT, MIC, ROC/PR, AUROC and
+   * viz/amr_plots.py stay Latin inside the Persian prose).
+   */
+  amrGenomics: {
+    importTitle: "AMR genomics import",
+    importDescription: "Paste an AMRFinderPlus result table (TSV) or ResFinder result JSON. Tool + database versions are captured as provenance. Genotype calls are separate evidence — never shown as laboratory AST; discordance is reported with both sides and stays OPEN for expert review.",
+    formatLabel: "Format",
+    formatAmrfinderOption: "AMRFinderPlus TSV",
+    formatResfinderOption: "ResFinder JSON",
+    toolOutputLabel: "Tool output",
+    importButtonTemplate: "Import against {0} (demo cohort)",
+    importingLabel: "Importing…",
+    notAssessedTemplate: "NOT ASSESSED — {0}",
+    geneCallsCaption: "Imported gene calls",
+    geneHeader: "Gene",
+    classHeader: "Class",
+    geneCallsEmpty: "No gene calls parsed.",
+    discordanceCaption: "Genotype–phenotype discordance (open, never auto-resolved)",
+    antimicrobialHeader: "Antimicrobial",
+    phenotypeHeader: "Phenotype",
+    genotypeHeader: "Genotype",
+    discordanceHeader: "Discordance",
+    discordanceEmpty: "No discordance in the current evidence set.",
+    uploadTitle: "Genome assembly upload (FASTA / GenBank)",
+    uploadDescription: "Upload a real genome-assembly file for a selected isolate — FASTA/FA/FNA or GenBank/GBK/GBFF, validated magic, alphabet, length and record count; the original is hashed (sha256) and retained immutably beside its parsed summary with full provenance. FASTQ is honestly refused — no validated read-processing workflow ships. Research use only — never a clinical diagnosis surface.",
+    noIsolatesNote: "No isolates registered in this session yet — the upload lane links every file to a selected isolate.",
+    loadingLabel: "Loading…",
+    loadDemoButton: "Load the demo cohort (synthetic)",
+    isolateLabel: "Isolate",
+    selectIsolateOption: "Select an isolate…",
+    assemblyFileLabel: "Assembly file",
+    uploadingLabel: "Uploading…",
+    uploadButton: "Upload genome assembly",
+    duplicateFlaggedTemplate: "Duplicate flagged — identical to upload {0} for the same isolate. Both records are retained, nothing was merged.",
+    provenanceCaption: "Upload provenance",
+    fieldHeader: "Field",
+    valueHeader: "Value",
+    uploadIdLabel: "Upload id",
+    fileRowLabel: "File",
+    sizeRowLabel: "Size",
+    shaRowLabel: "sha256",
+    parserRowLabel: "Parser",
+    uploadedAtLabel: "Uploaded at",
+    originalRetainedLabel: "Original retained",
+    retainedYes: "yes (immutable)",
+    retainedNo: "no",
+    bytesTemplate: "{0} bytes",
+    summaryCaption: "Parsed assembly summary (normalized representation)",
+    metricHeader: "Metric",
+    recordsLabel: "Records",
+    totalLengthLabel: "Total length",
+    bpTemplate: "{0} bp",
+    n50Label: "N50",
+    gcLabel: "GC (unambiguous bases)",
+    ambiguousFractionLabel: "Ambiguous fraction",
+    recordsTruncatedCaption: "First 50 records",
+    recordHeader: "Record",
+    lengthBpHeader: "Length (bp)",
+    gcPercentHeader: "GC %",
+    ambiguousHeader: "Ambiguous",
+    accessionHeader: "Accession",
+    qcTitle: "Genome assembly QC figure",
+    qcDescription: "The genome-qc family over this session's validated assembly uploads — length, N50, GC and ambiguous bases per retained record. No uploads yet answers with the honest 422; the demo seed below registers the demo cohort and uploads one small synthetic assembly through the REAL validation lane.",
+    qcSeedLabel: "Upload the demo synthetic assembly (first demo isolate)",
+    concordanceTitle: "Gene–phenotype concordance figure",
+    concordanceDescription: "The gene-phenotype-concordance family joins this session's imported gene-call sets (their resistance classes) to the called AST interpretations through the import lane's coarse class matching — concordant and discordant pairs per isolate, the session concordance with its Wilson 95% CI, and every single-sided isolate stated, never dropped. Available only when at least one isolate carries BOTH an imported gene-call set and a called interpretation; anything else answers with the honest 422 — no fabricated panel.",
+    concordanceSeedLabel: "Import the demo AMRFinder panel (first demo isolate)",
+    figureFamilyLabel: "Figure family",
+    titleLabel: "Title (optional)",
+    titlePlaceholder: "the engine's default title",
+    renderButton: "Render figure",
+    renderingLabel: "Rendering…",
+    seedingLabel: "Seeding…",
+    seededNote: "Seeded into this session — render the figure. Every click of a demo-seed button appends its records again (the session keeps both; nothing is merged or replaced).",
+    downloadButton: "Download",
+    artifactLineTemplate: "{0} · {1} B · sha256 {2}… · artifact {3}",
+    routeNoteTemplate: "POST /api/v1/amr/figures/{0} — the REAL viz/amr_plots.py engine, the shared four-format export stack; the artifact download is digest-verified. {1}.",
+    familyLabelAstHeatmap: "AST S/I/R heatmap",
+    familyLabelMicDistribution: "MIC distribution",
+    familyLabelAntibiogramStacked: "Antibiogram (stacked)",
+    familyLabelResistancePrevalence: "Resistance prevalence",
+    familyLabelSurveillanceTrend: "Surveillance trend",
+    familyLabelGenomeQc: "Genome QC",
+    familyLabelAmrMlRoc: "AMR ML ROC / PR",
+    familyLabelGenePhenotypeConcordance: "Gene–phenotype concordance",
+    familyCaptionAstHeatmap: "the S/I/R matrix over every interpreted cell — NO_BREAKPOINT drawn, never imputed",
+    familyCaptionMicDistribution: "the MIC value distribution by agent (exact and censored reports kept apart; zone diameters excluded)",
+    familyCaptionAntibiogramStacked: "the stacked susceptible / increased-exposure / resistant antibiogram over the interpreted cells",
+    familyCaptionResistancePrevalence: "resistance prevalence by agent with Wilson 95% CI — proportions among tested cells only",
+    familyCaptionSurveillanceTrend: "the imported aggregate surveillance proportions as reported (no incidence derived)",
+    familyCaptionGenomeQc: "the uploaded assemblies' QC — length, N50, GC, ambiguous bases (every retained record drawn)",
+    familyCaptionAmrMlRoc: "the ROC/PR curves from the latest training run's REAL per-row evaluation scores — never a fabricated curve from the aggregate AUROC",
+    familyCaptionGenePhenotypeConcordance: "the genotype-phenotype concordance from the imported gene-call sets joined to the called interpretations (the import lane's coarse class matching — expert-review candidates, never auto-resolved; single-sided isolates stated, never dropped)",
+  },

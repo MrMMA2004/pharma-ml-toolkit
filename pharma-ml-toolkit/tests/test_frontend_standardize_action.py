@@ -157,18 +157,32 @@ class TestPageAndParserContract:
 
     def test_page_pins_the_action_and_the_honest_notes(self):
         src = PAGE.read_text(encoding="utf-8")
-        # the action button and the pass checkboxes
-        assert "Standardize → derived dataset" in src
-        assert "canonical tautomer pass (applied first)" in src
-        assert "REINVENT4 chain" in src
+        # (the r537-541 lane moved the standardize action button, the
+        # pass checkboxes' labels, the honest no-mutation/no-drop note
+        # and the report's derived-select button into the datasetsClean
+        # branch — the page consumes the cleanStrings lookups and the
+        # frozen anchors live in en.ts; the r498 truing class, the
+        # intent unchanged)
+        assert "cleanStrings.standardizeButton" in src
+        assert "cleanStrings.tautomerCheck" in src
+        assert "cleanStrings.chainCheck" in src
         assert 'setStdNeutralize' in src  # the uncharge toggle
-        # the honest notes: no mutation, no silent drop
-        assert "the source dataset is never modified" in src
-        assert "never silently dropped" in src
+        _en = (
+            REPO / "frontend" / "src" / "services" / "i18n" / "en.ts"
+        ).read_text(encoding="utf-8")
+        assert 'standardizeButton: "Standardize → derived dataset",' in _en
+        assert 'tautomerCheck: "canonical tautomer pass (applied first)",' in _en
+        assert "chainCheck: \"REINVENT4 chain (fragment → salts → uncharge → cleanup → gates)\"," in _en
+        # the honest notes: no mutation, no silent drop (both ride the
+        # branch's standardizeNote — the frames-register worked example)
+        assert "cleanStrings.standardizeNote" in src
+        assert "the source dataset is never modified" in _en
+        assert "never silently dropped" in _en
         # the report's readouts: counts + rejected + derived select
-        assert "Select the derived dataset" in src
+        assert "cleanStrings.selectDerivedButton" in src
+        assert 'selectDerivedButton: "Select the derived dataset",' in _en
         assert "rejected" in src and "reason" in src
-        assert "the source is untouched" in src
+        assert "the source is untouched" in src  # page-local readout prose
 
     def test_client_parser_narrows_the_report(self):
         src = CLIENT.read_text(encoding="utf-8")

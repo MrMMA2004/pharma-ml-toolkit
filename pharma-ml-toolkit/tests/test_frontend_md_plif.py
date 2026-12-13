@@ -82,19 +82,35 @@ def test_the_client_carries_the_lane() -> None:
 def test_the_page_carries_the_plif_card() -> None:
     """The Select Analysis stage's PLIF card + the Inspect heatmap stay."""
     page = PAGE.read_text(encoding="utf-8")
-    assert "Protein–ligand interaction fingerprint" in page, (
+    # (the r548-549 lane moved the PLIF card's title, the two typed-
+    # selection inputs' aria labels and the census table's row headers
+    # into the mdSelectAnalysis + mdInspect branches — the page consumes
+    # the analysisStrings/inspectStrings lookups and the frozen anchors
+    # live in en.ts; the r498 truing class, the intent unchanged)
+    assert "analysisStrings.plifCardTitle" in page, (
         "the stage lost its MD-2 card title"
     )
     # the typed-selection inputs + the card's own pre-flight parser
-    assert 'aria-label="the PLIF ligand typed selection"' in page
-    assert 'aria-label="the PLIF protein typed selection"' in page
+    assert "aria-label={analysisStrings.plifLigandAria}" in page
+    assert "aria-label={analysisStrings.plifProteinAria}" in page
+    _en = (REPO / "frontend" / "src" / "services" / "i18n" / "en.ts").read_text(
+        encoding="utf-8"
+    )
+    assert "plifCardTitle: \"Protein–ligand interaction fingerprint\"," in _en
+    assert 'plifLigandAria: "the PLIF ligand typed selection",' in _en
+    assert 'plifProteinAria: "the PLIF protein typed selection",' in _en
     assert "function parseTypedSelections(" in page
     # the roadmap's fail-first demo fixture button
     assert "loadPlifDemoFixture" in page
-    # the Inspect stage renders the heatmap + the census table
+    # the Inspect stage renders the heatmap + the census table (the
+    # heatmap's aria label stayed page-local; the row headers ride the
+    # mdInspect branch's lookups)
     assert "PlifOccupancyFigure" in page
     assert "the per-frame interaction-count heatmap" in page
-    assert "ligand row" in page and "protein row" in page
+    assert "inspectStrings.plifLigandHeader" in page
+    assert "inspectStrings.plifProteinHeader" in page
+    assert 'plifLigandHeader: "ligand row",' in _en
+    assert 'plifProteinHeader: "protein row",' in _en
 
 
 def test_roadmap_row_thirty_three_is_marked_implemented() -> None:

@@ -108,9 +108,11 @@ def test_the_client_carries_the_operation_and_parser() -> None:
 def test_the_page_carries_the_efficiency_card() -> None:
     """The card: the controls + the per-layer table + the artifact."""
     src = _page()
-    assert "Efficiency lab (DL-3" in src, (
-        "the efficiency card's title was removed"
+    assert "saveStrings.efficiencyHeader" in src, (
+        "the efficiency card's title lookup was removed"
     )
+    # (r501-530 lanes, the r498 truing class: the title's literal moved to
+    # the ``dlSaveCheckpoint`` branch -- the lookup pin, intent unchanged)
     assert 'aria-label="the efficiency mode"' in src
     assert 'aria-label="the pruning scope"' in src
     # the prune-only controls render conditionally

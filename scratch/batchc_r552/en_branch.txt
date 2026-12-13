@@ -1,0 +1,69 @@
+  /**
+   * part27 Phase 6 (r552 — the thirty-rounds firing continuing) — the
+   * Generative page-body's Validate stage lane rides the live locale
+   * through this branch: the blank-SMILES accounting note (the
+   * descriptor request's own contract dropping the blanks before the
+   * fire; the backend's own blank-as-invalid verdict, counted in the
+   * invalid lane, never hidden), the validate pair with its busy label
+   * and the descriptor route note, the job relay's result label, the
+   * valid/invalid verdict cards with their count templates and
+   * descriptions, the verdict empty state, the MOSES generation
+   * metrics card with its description, the reference-corpus label
+   * with its three options (the inline starting-molecules template
+   * included), the compute pair with its busy label, the working-set
+   * count note, the novelty not-measured note, the IntDiv truncation
+   * note, the property-shifts title with the property-shift table's
+   * four headers, the reference lead with its none-supplied note, and
+   * the metrics empty state. The English values are byte-identical to
+   * the stage's pre-flight literals (the JSX `&apos;`/`&quot;`
+   * entities normalized to the rendered characters, the typographic
+   * apostrophes of the blank note kept as typed — the frozen anchors
+   * in the twin); every VALUE stays machine — the MOSES
+   * validity/uniqueness/novelty/IntDiv1/scaffold-diversity headline
+   * labels (the validity/QED/SA-class vocabulary, together with the
+   * property-shift rows' own MW/MolLogP/TPSA/QED names), the SMILES
+   * tokens (the verdict lists' own molecule strings, the working-set
+   * label the generate stage composed, the reference source line, the
+   * descriptor request's own list), the backend's own route paths
+   * (POST /api/v1/chemistry/descriptors, rdkit_all, chemistry.py),
+   * the computed percentages and counts, the reference select's
+   * machine values (none/inline/dataset), the aria labels (metrics
+   * reference source, moses headline metrics, moses property shifts),
+   * the descriptor.progress telemetry, the em-dash null readouts, and
+   * the property-shift chart's own instrumentation — so only the
+   * chrome localizes; the Persian is a real translation under the
+   * flight-1 rules (POST /api/v1/chemistry/descriptors, rdkit_all,
+   * chemistry.py, MOSES, IntDiv1, SMILES, none, null stay Latin
+   * inside the Persian prose).
+   */
+  generativeValidate: {
+    blankCountNoteTemplate: "{0} blank sampled SMILES — the descriptor request’s own contract (chemistry.py’s non-empty-string validator) drops them before the request fires; they count in the invalid lane below, the backend’s own blank-as-invalid verdict, never hidden.",
+    validatingBusyLabel: "validating…",
+    validateButton: "Validate generated molecules",
+    descriptorRouteNote: "POST /api/v1/chemistry/descriptors (rdkit_all) over the working set — the backend drops every SMILES it cannot parse, so the frame's own index is the validity verdict, never a client-side guess",
+    descriptorResultLabel: "the descriptor frame relay",
+    validCardTitleTemplate: "Valid — {0}",
+    validCardDescription: "the molecules the descriptor engine actually parsed",
+    invalidCardTitleTemplate: "Invalid — {0}",
+    invalidCardDescription: "dropped by the backend's own parse — stated, never hidden",
+    verdictEmptyState: "The verdict arrives with the descriptor frame — run the lane above (needs a working set from Generate).",
+    metricsCardTitle: "MOSES generation metrics",
+    metricsCardDescription: "How good the generated set is, the MOSES way — validity, uniqueness, internal diversity, and property shifts against a chosen reference corpus. Novelty needs that reference; without one it renders the honest \"not measured\", never a fake 1.0.",
+    referenceCorpusLabel: "reference corpus",
+    referenceNoneOption: "none (novelty not measured)",
+    referenceInlineOptionTemplate: "the inline starting molecules ({0})",
+    referenceDatasetOption: "the selected dataset column",
+    auditingBusyLabel: "auditing…",
+    computeMetricsButton: "Compute MOSES metrics",
+    workingSetCountNote: "{0} molecules in the working set",
+    noveltyNotMeasuredNote: "not measured (no reference)",
+    pairwiseTruncatedNote: "the IntDiv loops ran on the first 2000 canonical-sorted unique molecules (the engine's own deterministic head, flagged honestly)",
+    propertyShiftsTitle: "property shifts — generated vs reference means",
+    propertyHeader: "property",
+    generatedMeanHeader: "generated mean",
+    referenceMeanHeader: "reference mean",
+    shiftHeader: "shift",
+    referenceLead: "the reference:",
+    referenceNoneNote: "none supplied — novelty and the reference means are honestly not measured (the engine's own null, never a fake 1.0)",
+    metricsEmptyState: "The metrics card rides the working set from Generate — validity confirmed against the parse verdict, uniqueness, novelty vs your reference corpus, the internal diversity and the property-shift table.",
+  },

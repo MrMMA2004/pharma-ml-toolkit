@@ -28,21 +28,10 @@ import {
   type AlgorithmCardView,
   type AlgorithmCategoryView,
 } from "@/services/ml/algorithmCatalog";
+import { fmtN, useTranslation } from "@/services/i18n";
 
 const INPUT_CLASS =
   "w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 text-sm";
-
-const CATEGORY_LABELS: Record<string, string> = {
-  supervised_classification: "Supervised classification",
-  supervised_regression: "Supervised regression",
-  clustering: "Clustering (unsupervised)",
-  dimensionality_reduction: "Dimensionality reduction",
-  anomaly_detection: "Anomaly detection",
-  reinforcement_learning: "Reinforcement learning",
-  evolutionary_optimization: "Evolutionary optimization",
-  neural_architecture: "Neural architectures",
-  framework: "Frameworks",
-};
 
 const STATUS_STYLES: Record<string, string> = {
   native: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300",
@@ -62,17 +51,24 @@ function describeError(error: unknown): string {
 }
 
 function CardFields({ card }: { readonly card: AlgorithmCardView }) {
+  // (r534 — the thirty-rounds firing continuing) the model-card field
+  // labels ride the live ``mlAlgorithmCatalog`` branch; the card's own
+  // VALUES (task, schema, hyperparameters, validation, resources,
+  // limitations, persistence, engine) stay machine verbatim.
+  const { t } = useTranslation();
+  const algorithmCatalogStrings = t.mlAlgorithmCatalog;
   return (
     <div className="space-y-2 text-xs">
       <p>
-        <span className="font-semibold">Task:</span> {card.task}
+        <span className="font-semibold">{algorithmCatalogStrings.fieldTask}</span>{" "}
+        {card.task}
       </p>
       <p>
-        <span className="font-semibold">Schema:</span>{" "}
+        <span className="font-semibold">{algorithmCatalogStrings.fieldSchema}</span>{" "}
         <span className="font-mono">{card.schema}</span>
       </p>
       <div>
-        <p className="font-semibold">Hyperparameters</p>
+        <p className="font-semibold">{algorithmCatalogStrings.fieldHyperparameters}</p>
         <ul className="mt-1 list-disc pl-4">
           {Object.entries(card.hyperparameters).map(([name, describe]) => (
             <li key={name}>
@@ -82,19 +78,23 @@ function CardFields({ card }: { readonly card: AlgorithmCardView }) {
         </ul>
       </div>
       <p>
-        <span className="font-semibold">Validation:</span> {card.validation}
+        <span className="font-semibold">{algorithmCatalogStrings.fieldValidation}</span>{" "}
+        {card.validation}
       </p>
       <p>
-        <span className="font-semibold">Resources:</span> {card.resources}
+        <span className="font-semibold">{algorithmCatalogStrings.fieldResources}</span>{" "}
+        {card.resources}
       </p>
       <p>
-        <span className="font-semibold">Limitations:</span> {card.limitations}
+        <span className="font-semibold">{algorithmCatalogStrings.fieldLimitations}</span>{" "}
+        {card.limitations}
       </p>
       <p>
-        <span className="font-semibold">Persistence:</span> {card.persistence}
+        <span className="font-semibold">{algorithmCatalogStrings.fieldPersistence}</span>{" "}
+        {card.persistence}
       </p>
       <p>
-        <span className="font-semibold">Engine:</span>{" "}
+        <span className="font-semibold">{algorithmCatalogStrings.fieldEngine}</span>{" "}
         <span
           className={
             card.status === "reference" ? "italic" : "font-mono"
@@ -108,6 +108,36 @@ function CardFields({ card }: { readonly card: AlgorithmCardView }) {
 }
 
 export function AlgorithmCatalogLane() {
+  // (r534 — part27 Phase 6, the thirty-rounds firing continuing) the ML
+  // page's Algorithm Catalog annex lane rides the live locale through the
+  // ``mlAlgorithmCatalog`` branch: the title template with its policy
+  // note, the nine category chips' display labels, the search chrome with
+  // its busy labels, the failure banner lead, the empty-query pointer, and
+  // the model-card field labels localize; the estimator family names (the
+  // catalog's own entry names), the estimator short names (the status
+  // vocabulary, the tags), the request vocabulary (the machine category
+  // keys, the typed query), and every backend card VALUE stay machine.
+  const { t } = useTranslation();
+  const algorithmCatalogStrings = t.mlAlgorithmCatalog;
+
+  // the chips' chrome rides the branch; the KEYS stay the backend's own
+  // request vocabulary (the click sends the machine key, never the label)
+  const categoryLabels: Record<string, string> = {
+    supervised_classification:
+      algorithmCatalogStrings.categorySupervisedClassification,
+    supervised_regression: algorithmCatalogStrings.categorySupervisedRegression,
+    clustering: algorithmCatalogStrings.categoryClustering,
+    dimensionality_reduction:
+      algorithmCatalogStrings.categoryDimensionalityReduction,
+    anomaly_detection: algorithmCatalogStrings.categoryAnomalyDetection,
+    reinforcement_learning:
+      algorithmCatalogStrings.categoryReinforcementLearning,
+    evolutionary_optimization:
+      algorithmCatalogStrings.categoryEvolutionaryOptimization,
+    neural_architecture: algorithmCatalogStrings.categoryNeuralArchitecture,
+    framework: algorithmCatalogStrings.categoryFramework,
+  };
+
   const [categories, setCategories] = useState<AlgorithmCategoryView[]>([]);
   const [nEntries, setNEntries] = useState(0);
   const [catalogError, setCatalogError] = useState<string | null>(null);
@@ -163,7 +193,7 @@ export function AlgorithmCatalogLane() {
   const runSearch = useCallback(() => {
     const trimmed = query.trim();
     if (!trimmed) {
-      setError("the search query must not be empty");
+      setError(algorithmCatalogStrings.needQuery);
       return;
     }
     setBusy("search");
@@ -186,12 +216,10 @@ export function AlgorithmCatalogLane() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <Library aria-hidden className="size-4" />
-            Algorithm catalog ({nEntries} cards)
+            {fmtN(algorithmCatalogStrings.titleTemplate, [String(nEntries)])}
           </CardTitle>
           <CardDescription>
-            Every requested algorithm categorised and carded — the seven
-            model-card fields plus the engine audit (native / external /
-            reference: a reference card ships no engine and says so).
+            {algorithmCatalogStrings.headerNote}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -200,7 +228,9 @@ export function AlgorithmCatalogLane() {
               role="alert"
               className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950 dark:text-red-300"
             >
-              catalog failed: {catalogError}
+              {fmtN(algorithmCatalogStrings.catalogFailedTemplate, [
+                catalogError,
+              ])}
             </p>
           ) : null}
 
@@ -216,7 +246,7 @@ export function AlgorithmCatalogLane() {
                     : "border-[var(--color-border)] text-[var(--color-foreground)]"
                 }`}
               >
-                {CATEGORY_LABELS[entry.category] ?? entry.category} (
+                {categoryLabels[entry.category] ?? entry.category} (
                 {entry.nAlgorithms})
               </button>
             ))}
@@ -226,7 +256,7 @@ export function AlgorithmCatalogLane() {
             <input
               aria-label="Search algorithms"
               className={INPUT_CLASS}
-              placeholder="search name, task, engine, limitations — e.g. visualization, mode collapse"
+              placeholder={algorithmCatalogStrings.searchPlaceholder}
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               onKeyDown={(event) => {
@@ -237,7 +267,9 @@ export function AlgorithmCatalogLane() {
             />
             <Button size="sm" disabled={busy !== null} onClick={runSearch}>
               <Search aria-hidden className="mr-1 size-3" />
-              {busy === "search" ? "searching…" : "Search"}
+              {busy === "search"
+                ? algorithmCatalogStrings.searchingLabel
+                : algorithmCatalogStrings.searchButton}
             </Button>
             {searchCards !== null ? (
               <Button
@@ -248,7 +280,7 @@ export function AlgorithmCatalogLane() {
                   setQuery("");
                 }}
               >
-                Clear
+                {algorithmCatalogStrings.clearButton}
               </Button>
             ) : null}
           </div>
@@ -265,7 +297,7 @@ export function AlgorithmCatalogLane() {
           <div className="max-h-96 space-y-3 overflow-y-auto">
             {busy === "category" ? (
               <p className="text-xs text-[var(--color-muted-foreground)]">
-                loading the category…
+                {algorithmCatalogStrings.loadingCategoryLabel}
               </p>
             ) : null}
             {shown.map((card) => (

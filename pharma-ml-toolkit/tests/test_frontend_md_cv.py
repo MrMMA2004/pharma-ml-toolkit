@@ -86,25 +86,38 @@ def test_the_client_carries_the_lane() -> None:
 def test_the_page_carries_the_cv_card() -> None:
     """The Select Analysis stage's CV card + the Inspect series stay."""
     page = PAGE.read_text(encoding="utf-8")
-    assert "Collective variables (PLUMED-style)" in page, (
+    # (the r548-549 lane moved the CV card's title, the mode-toggle
+    # labels, the two textareas' aria labels and the COLVAR note into
+    # the mdSelectAnalysis + mdInspect branches — the page consumes the
+    # analysisStrings/inspectStrings lookups and the frozen anchors
+    # live in en.ts; the r498 truing class, the intent unchanged)
+    assert "analysisStrings.cvCardTitle" in page, (
         "the stage lost its MD-3 card title"
     )
     # the mode toggle + the two declaration lanes
-    assert "PLUMED definitions paste (1-based)" in page
-    assert "Structured specs JSON (0-based)" in page
-    assert 'aria-label="the PLUMED CV definitions text"' in page
-    assert 'aria-label="the structured CV spec rows as JSON"' in page
+    assert "analysisStrings.cvModePlumedLabel" in page
+    assert "analysisStrings.cvModeStructuredLabel" in page
+    assert "aria-label={analysisStrings.cvDefinitionsAria}" in page
+    assert "aria-label={analysisStrings.cvSpecsAria}" in page
+    _en = (REPO / "frontend" / "src" / "services" / "i18n" / "en.ts").read_text(
+        encoding="utf-8"
+    )
+    assert 'cvCardTitle: "Collective variables (PLUMED-style)",' in _en
+    assert 'cvModePlumedLabel: "PLUMED definitions paste (1-based)",' in _en
+    assert 'cvModeStructuredLabel: "Structured specs JSON (0-based)",' in _en
+    assert 'cvDefinitionsAria: "the PLUMED CV definitions text",' in _en
+    assert 'cvSpecsAria: "the structured CV spec rows as JSON",' in _en
+    assert "cvColvarSummary: \"the COLVAR text (PLUMED's own PRINT output)\"," in _en
     # the card's own pre-flight parser for the structured lane
     assert "function parseCvSpecs(" in page
     # the demo fixture button
     assert "loadCvDemoFixture" in page
     # the Inspect stage renders the series + the COLVAR reveal (the
-    # apostrophe rides the JSX source as &apos;)
+    # series aria label stayed page-local; the COLVAR note rides the
+    # mdInspect branch's lookup)
     assert "CvSeriesFigure" in page
     assert "the collective-variable series over time" in page
-    assert (
-        "the COLVAR text (PLUMED&apos;s own PRINT output)" in page
-    )
+    assert "inspectStrings.cvColvarSummary" in page
 
 
 def test_roadmap_row_thirty_four_is_marked_implemented() -> None:

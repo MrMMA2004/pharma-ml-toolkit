@@ -58,7 +58,17 @@ def start() -> int:
     # the daemon injects the repo's own .bin into PATH itself.
     env = dict(os.environ)
     env["PATH"] = f"{REPO}/node_modules/.bin:" + env.get("PATH", "")
-    subprocess.run(["bun", "run", "dev"], env=env)
+    # r531 find: bun's pipe-fallback shell (package.json's `| tee dev.log`
+    # forces /usr/bin/bash -c) does NOT carry the injected PATH on the
+    # current bun 1.3.14 -- `next: command not found` even with the .bin
+    # prefix live in the parent env.  The repair launches the next binary
+    # by ABSOLUTE path under bash -c: the identical tree (next dev -p 3000
+    # piped through tee into the append-only dev.log), no PATH reliance.
+    subprocess.run(
+        ["bash", "-c",
+         f"{REPO}/node_modules/.bin/next dev -p 3000 2>&1 | tee dev.log"],
+        env=env,
+    )
     os._exit(0)  # unreachable while the server lives
 
 

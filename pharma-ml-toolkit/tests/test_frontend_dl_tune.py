@@ -134,9 +134,11 @@ def test_the_client_carries_the_tune_block_and_parsers() -> None:
 def test_the_page_carries_the_search_panel() -> None:
     """Stage 7b's panel: the textarea + the controls + the trial table."""
     src = _page()
-    assert "search the hyperparameters instead of one fixed configuration" in (
-        src
-    ), "the search lane's arming checkbox was removed"
+    assert "trainStrings.tuneToggleLabel" in src, (
+        "the search lane's arming checkbox was removed"
+    )
+    # (r501-530 lanes, the r498 truing class: the arming checkbox's label
+    # moved to the ``dlTrain`` branch -- the lookup pin, intent unchanged)
     assert 'aria-label="the tune search block"' in src
     assert 'aria-label="the tune sampler"' in src
     assert 'aria-label="arm the hyperparameter search"' in src
