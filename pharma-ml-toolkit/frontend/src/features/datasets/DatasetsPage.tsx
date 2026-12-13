@@ -72,6 +72,7 @@ import {
   countedNoun,
   fmt,
   fmt2,
+  fmt3,
   fmtN,
   useTranslation,
 } from "@/services/i18n";
@@ -549,10 +550,30 @@ export function DatasetsPage({
   // the live locale; every machine VALUE (the accept suffixes, the
   // job states, the operations, the progress numbers, the row
   // counts) stays machine. (flight 14) the Inspect/registry lane
-  // rides its own ``datasetsInspect`` branch the same way.
+  // rides its own ``datasetsInspect`` branch the same way. (r537 —
+  // the thirty-rounds firing continuing) the Validate stage rides its
+  // own ``datasetsValidate`` branch: the profile action, the pre-run
+  // empty state, and the stage-local ProfileVariables table's
+  // headers localize while the profile_frame vocabulary, the stats
+  // numbers and the backend column names stay machine. (r538) the
+  // Clean stage body rides ``datasetsClean``: the need-dataset
+  // pointer, the Standardize and Prepare-endpoint workbenches' titles,
+  // labels, checkboxes, buttons and notes localize while the report
+  // lines, the unit/aggregate vocabulary and the column names stay
+  // machine. (r539) the r444-folded feature-selection prose (the three
+  // loader-policy chip titles + the load_dataset policy paragraph)
+  // rides ``datasetsFeatureSelection`` — still mounted inside the
+  // clean stage, its prose localized, the page not restructured.
   const { locale, t } = useTranslation();
   const strings = t.datasetsImport;
   const inspectStrings = t.datasetsInspect;
+  const validateStrings = t.datasetsValidate;
+  const cleanStrings = t.datasetsClean;
+  const featureSelectionStrings = t.datasetsFeatureSelection;
+  const descriptorStrings = t.datasetsDescriptorGeneration;
+  const splitStrings = t.datasetsSplitLeakageAudit;
+  const vizStrings = t.datasetsVisualize;
+  const exportStrings = t.datasetsExport;
   // part27 Phase 5 (r456) — the shell stage state: "overview" is the
   // shell's own first stage; the eight §11.1 lanes follow in rail order.
   const [stage, setStage] = useState<DsStageId>("overview");
@@ -2215,7 +2236,7 @@ export function DatasetsPage({
               onClick={() => void handleProfile()}
             >
               <Beaker aria-hidden className="h-4 w-4" />
-              {profileBusy ? "Profiling…" : "Profile the dataset"}
+              {profileBusy ? validateStrings.profilingLabel : validateStrings.profileButton}
             </Button>
             {profileError !== null ? <div className="mt-3"><ErrorBanner message={profileError} /></div> : null}
             {profile !== null ? (
@@ -2234,9 +2255,7 @@ export function DatasetsPage({
               </div>
             ) : (
               <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                profile_frame&apos;s table-level statistics and the
-                per-variable profiles (missing values, distinct counts,
-                constants, duplicate rows) render here after the run.
+                {validateStrings.emptyState}
               </p>
             )}
           </CardContent>
@@ -2256,30 +2275,24 @@ export function DatasetsPage({
           <CardContent>
             {selected === null ? (
               <p className="text-sm text-[var(--color-muted-foreground)]">
-                Select a dataset in Inspect to see the loader&apos;s
-                column policy and arm the standardization action.
+                {cleanStrings.needDataset}
               </p>
             ) : (
               <div className="grid gap-4 md:grid-cols-3">
                 <ColumnChips
-                  title="Numeric features (kept)"
+                  title={featureSelectionStrings.chipsKeptTitle}
                   columns={selected.feature_names}
                 />
                 <ColumnChips
-                  title="Categorical (kept)"
+                  title={featureSelectionStrings.chipsCategoricalTitle}
                   columns={selected.categorical_columns}
                 />
                 <ColumnChips
-                  title="Dropped by the loader"
+                  title={featureSelectionStrings.chipsDroppedTitle}
                   columns={selected.dropped_columns}
                 />
                 <p className="col-span-full text-xs text-[var(--color-muted-foreground)]">
-                  The real load_dataset policy: non-numeric,
-                  non-categorical columns (IDs, free text, dates) are
-                  dropped from the feature matrix; the target column is
-                  auto-detected and its task inferred. The full frame
-                  stays available to the backend — nothing is lost
-                  server-side.
+                  {featureSelectionStrings.loaderPolicyNote}
                 </p>
               </div>
             )}
@@ -2289,12 +2302,12 @@ export function DatasetsPage({
                 <div className="flex items-center gap-2">
                   <FlaskConical aria-hidden className="h-4 w-4 text-[var(--color-primary)]" />
                   <span className="text-sm font-medium text-[var(--color-foreground)]">
-                    Standardize — the Clean stage&apos;s verb (the REINVENT-style engine)
+                    {cleanStrings.standardizeTitle}
                   </span>
                 </div>
                 <div className="mt-3 flex flex-wrap items-end gap-3">
                   <label className="text-sm">
-                    <span className="mb-1 block font-medium text-[var(--color-foreground)]">SMILES column</span>
+                    <span className="mb-1 block font-medium text-[var(--color-foreground)]">{cleanStrings.smilesColumnLabel}</span>
                     <select
                       value={stdColumn}
                       onChange={(event) => setStdColumn(event.target.value)}
@@ -2313,7 +2326,7 @@ export function DatasetsPage({
                       onChange={(event) => setStdTautomer(event.target.checked)}
                       className="h-4 w-4 rounded border-[var(--color-border)]"
                     />
-                    canonical tautomer pass (applied first)
+                    {cleanStrings.tautomerCheck}
                   </label>
                   <label className="flex items-center gap-2 text-xs text-[var(--color-muted-foreground)]">
                     <input
@@ -2322,7 +2335,7 @@ export function DatasetsPage({
                       onChange={(event) => setStdChain(event.target.checked)}
                       className="h-4 w-4 rounded border-[var(--color-border)]"
                     />
-                    REINVENT4 chain (fragment → salts → uncharge → cleanup → gates)
+                    {cleanStrings.chainCheck}
                   </label>
                   <label className="flex items-center gap-2 text-xs text-[var(--color-muted-foreground)]">
                     <input
@@ -2331,7 +2344,7 @@ export function DatasetsPage({
                       onChange={(event) => setStdNeutralize(event.target.checked)}
                       className="h-4 w-4 rounded border-[var(--color-border)]"
                     />
-                    uncharge (the chain&apos;s step 4)
+                    {cleanStrings.unchargeCheck}
                   </label>
                   <Button
                     size="sm"
@@ -2339,14 +2352,11 @@ export function DatasetsPage({
                     disabled={selectedId === null || stdColumn === "" || (!stdChain && !stdTautomer) || stdBusy}
                     onClick={() => void handleStandardize()}
                   >
-                    {stdBusy ? "Submitting…" : "Standardize → derived dataset"}
+                    {stdBusy ? cleanStrings.submittingLabel : cleanStrings.standardizeButton}
                   </Button>
                 </div>
                 <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                  The standardized frame registers as a NEW derived dataset
-                  (provenance — source id, column, ops — carried in its view);
-                  the source dataset is never modified. Rows the engine
-                  rejects are reported below, never silently dropped.
+                  {cleanStrings.standardizeNote}
                 </p>
                 {stdError !== null ? <div className="mt-3"><ErrorBanner message={stdError} /></div> : null}
                 {stdJobId !== null ? (
@@ -2376,7 +2386,7 @@ export function DatasetsPage({
                         variant="outline"
                         onClick={() => void selectDataset(stdReport.dataset.dataset_id)}
                       >
-                        Select the derived dataset
+                        {cleanStrings.selectDerivedButton}
                       </Button>
                     </div>
                   </div>
@@ -2389,25 +2399,25 @@ export function DatasetsPage({
                 <div className="flex items-center gap-2">
                   <Beaker aria-hidden className="h-4 w-4 text-[var(--color-primary)]" />
                   <span className="text-sm font-medium text-[var(--color-foreground)]">
-                    Prepare endpoint — the pIC50/pKi target lane (the potency engine)
+                    {cleanStrings.endpointTitle}
                   </span>
                 </div>
                 <div className="mt-3 flex flex-wrap items-end gap-3">
                   <label className="text-sm">
-                    <span className="mb-1 block font-medium text-[var(--color-foreground)]">Endpoint column</span>
+                    <span className="mb-1 block font-medium text-[var(--color-foreground)]">{cleanStrings.endpointColumnLabel}</span>
                     <select
                       value={epColumn}
                       onChange={(event) => setEpColumn(event.target.value)}
                       className="w-52 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 text-sm"
                     >
-                      <option value="">auto-detect (EC50 / IC50 candidates)</option>
+                      <option value="">{cleanStrings.endpointAutoOption}</option>
                       {selectedColumns.map((name) => (
                         <option key={name} value={name}>{name}</option>
                       ))}
                     </select>
                   </label>
                   <label className="text-sm">
-                    <span className="mb-1 block font-medium text-[var(--color-foreground)]">Unit</span>
+                    <span className="mb-1 block font-medium text-[var(--color-foreground)]">{cleanStrings.unitLabel}</span>
                     <select
                       value={epUnit}
                       onChange={(event) => {
@@ -2422,16 +2432,16 @@ export function DatasetsPage({
                     </select>
                   </label>
                   <label className="text-sm">
-                    <span className="mb-1 block font-medium text-[var(--color-foreground)]">Output column</span>
+                    <span className="mb-1 block font-medium text-[var(--color-foreground)]">{cleanStrings.outputColumnLabel}</span>
                     <input
                       value={epOutCol}
                       onChange={(event) => setEpOutCol(event.target.value)}
-                      aria-label="Output column name"
+                      aria-label={cleanStrings.outputColumnAria}
                       className="w-32 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 text-sm"
                     />
                   </label>
                   <label className="text-sm">
-                    <span className="mb-1 block font-medium text-[var(--color-foreground)]">Duplicate SMILES</span>
+                    <span className="mb-1 block font-medium text-[var(--color-foreground)]">{cleanStrings.duplicateSmilesLabel}</span>
                     <select
                       value={epAggregate}
                       onChange={(event) => {
@@ -2451,17 +2461,11 @@ export function DatasetsPage({
                     disabled={selectedId === null || epOutCol.trim() === "" || epBusy}
                     onClick={() => void handleEndpoint()}
                   >
-                    {epBusy ? "Preparing…" : "Prepare → derived dataset"}
+                    {epBusy ? cleanStrings.preparingLabel : cleanStrings.prepareButton}
                   </Button>
                 </div>
                 <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                  The engine converts the magnitude column to −log10(value&nbsp;[M])
-                  with the unit respected and registers a NEW derived dataset whose
-                  target IS the converted column (task: regression) — exactly the
-                  regression target every QSAR model expects. Censored
-                  &lt;/&gt; magnitudes keep their value; every dropped row is
-                  bucketed in the report, never silently dropped; the source
-                  dataset is untouched.
+                  {cleanStrings.endpointNote}
                 </p>
                 {epError !== null ? <div className="mt-3"><ErrorBanner message={epError} /></div> : null}
                 {epReport !== null ? (
@@ -2480,7 +2484,7 @@ export function DatasetsPage({
                         variant="outline"
                         onClick={() => void selectDataset(epReport.dataset.dataset_id)}
                       >
-                        Select the derived dataset
+                        {cleanStrings.selectDerivedButton}
                       </Button>
                     </div>
                   </div>
@@ -2501,21 +2505,21 @@ export function DatasetsPage({
                 SMILES input (no dataset needed) */}
             <div className="flex flex-wrap items-end gap-3">
               <label className="text-sm">
-                <span className="mb-1 block font-medium text-[var(--color-foreground)]">SMILES source</span>
+                <span className="mb-1 block font-medium text-[var(--color-foreground)]">{descriptorStrings.smilesSourceLabel}</span>
                 <select
                   value={smilesSource}
                   onChange={(event) => setSmilesSource(event.target.value as "column" | "direct")}
                   className="w-44 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 text-sm"
                 >
-                  <option value="column">Dataset column</option>
-                  <option value="direct">Direct SMILES input</option>
+                  <option value="column">{descriptorStrings.sourceOptionColumn}</option>
+                  <option value="direct">{descriptorStrings.sourceOptionDirect}</option>
                 </select>
               </label>
             </div>
             {smilesSource === "column" ? (
               <div className="mt-3 flex flex-wrap items-end gap-3">
                 <label className="text-sm">
-                  <span className="mb-1 block font-medium text-[var(--color-foreground)]">SMILES column</span>
+                  <span className="mb-1 block font-medium text-[var(--color-foreground)]">{descriptorStrings.smilesColumnLabel}</span>
                   <select
                     value={smilesColumn}
                     onChange={(event) => setSmilesColumn(event.target.value)}
@@ -2528,7 +2532,7 @@ export function DatasetsPage({
                   </select>
                 </label>
                 <Button size="sm" variant="outline" disabled={selectedId === null || smilesColumn === "" || columnBusy} onClick={() => void handlePullColumn()}>
-                  {columnBusy ? "Pulling…" : "Pull the column"}
+                  {columnBusy ? descriptorStrings.pullingLabel : descriptorStrings.pullButton}
                 </Button>
                 {column !== null ? (
                   <span className="text-xs text-[var(--color-muted-foreground)]">
@@ -2540,7 +2544,7 @@ export function DatasetsPage({
             ) : (
               <div className="mt-3">
                 <label className="block text-sm">
-                  <span className="mb-1 block font-medium text-[var(--color-foreground)]">Direct SMILES input (one per line)</span>
+                  <span className="mb-1 block font-medium text-[var(--color-foreground)]">{descriptorStrings.directInputLabel}</span>
                   <textarea
                     value={directSmiles}
                     onChange={(event) => {
@@ -2553,10 +2557,7 @@ export function DatasetsPage({
                   />
                 </label>
                 <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
-                  Arbitrary SMILES, one per line — empty lines are ignored
-                  and the chemistry engines accept 1 to 500 lines per
-                  request (the engines&apos; own cap, enforced here before
-                  any request is sent).
+                  {descriptorStrings.directNote}
                 </p>
                 {directCount > 0 ? (
                   <p
@@ -2567,10 +2568,10 @@ export function DatasetsPage({
                         : "mt-1 text-xs text-[var(--color-muted-foreground)]"
                     }
                   >
-                    {directCount} SMILES parsed (empty lines ignored)
+                    {fmt(descriptorStrings.directCountTemplate, String(directCount))}
                     {directOverCap
-                      ? ` — over the engines' ${CHEMISTRY_MAX_SMILES}-line cap; trim the list before computing.`
-                      : " — within the engines' 1-500 cap."}
+                      ? fmt(descriptorStrings.overCapSuffixTemplate, String(CHEMISTRY_MAX_SMILES))
+                      : descriptorStrings.withinCapSuffix}
                   </p>
                 ) : null}
                 {directSmilesError !== null ? (
@@ -2587,18 +2588,15 @@ export function DatasetsPage({
                 <div className="rounded-lg border border-[var(--color-border)] p-4">
                   <div className="flex items-center gap-2">
                     <FlaskConical aria-hidden className="h-4 w-4 text-[var(--color-primary)]" />
-                    <span className="text-sm font-medium text-[var(--color-foreground)]">Descriptors</span>
+                    <span className="text-sm font-medium text-[var(--color-foreground)]">{descriptorStrings.descriptorsTitle}</span>
                   </div>
                   {/* part23 Stage D §6.4 — the panel's one scientific
                       explanation: what/why/output. */}
                   <p className="mt-1 text-[11px] leading-snug text-[var(--color-muted-foreground)]">
-                    One numeric feature vector per molecule over the chosen
-                    set — Morgan circular-count descriptors, the full RDKit
-                    property block, or Mordred&apos;s extended calculator —
-                    the continuous feature table the ML workspaces train on.
+                    {descriptorStrings.descriptorsNote}
                   </p>
                   <label className="mt-3 block text-xs text-[var(--color-muted-foreground)]">
-                    descriptor set
+                    {descriptorStrings.descriptorSetLabel}
                     <select
                       value={descriptorSet}
                       onChange={(event) => setDescriptorSet(event.target.value as typeof descriptorSet)}
@@ -2611,12 +2609,12 @@ export function DatasetsPage({
                   </label>
                   <div className="mt-3 flex flex-wrap items-center gap-3">
                     <Button size="sm" disabled={descriptorBusy || (smilesSource === "direct" && directOverCap)} onClick={() => void handleDescriptors()}>
-                      {descriptorBusy ? "Submitting…" : "Compute descriptors"}
+                      {descriptorBusy ? descriptorStrings.submittingLabel : descriptorStrings.computeDescriptorsButton}
                     </Button>
                     {/* part23 §2.1 — the configuration preview: the exact
                         selection the button above will send */}
                     <span className="text-xs text-[var(--color-muted-foreground)]">
-                      Descriptor set: {descriptorSet}
+                      {fmt(descriptorStrings.descriptorSetPreviewTemplate, descriptorSet)}
                     </span>
                   </div>
                   <div className="mt-3">
@@ -2628,15 +2626,14 @@ export function DatasetsPage({
                     />
                     {catalogColumns !== null ? (
                       <p className="mt-2 text-xs text-[var(--color-muted-foreground)]" role="status">
-                        {catalogColumns.length} catalog column(s) applied to the next
-                        RDKit descriptors run
+                        {fmt(descriptorStrings.catalogAppliedTemplate, String(catalogColumns.length))}
                         {" "}
                         <button
                           type="button"
                           className="underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
                           onClick={() => setCatalogColumns(null)}
                         >
-                          clear
+                          {descriptorStrings.clearButton}
                         </button>
                       </p>
                     ) : null}
@@ -2767,17 +2764,13 @@ export function DatasetsPage({
                 <div className="rounded-lg border border-[var(--color-border)] p-4">
                   <div className="flex items-center gap-2">
                     <Fingerprint aria-hidden className="h-4 w-4 text-[var(--color-primary)]" />
-                    <span className="text-sm font-medium text-[var(--color-foreground)]">Fingerprints</span>
+                    <span className="text-sm font-medium text-[var(--color-foreground)]">{descriptorStrings.fingerprintsTitle}</span>
                   </div>
                   {/* part23 Stage D §6.4 — the panel's one scientific
                       explanation: what a fingerprint is, why it is
                       used, what the output is. */}
                   <p className="mt-1 text-[11px] leading-snug text-[var(--color-muted-foreground)]">
-                    Fixed-length bit vectors encoding each molecule&apos;s
-                    substructure content — the similarity and
-                    ML-ready binary features. The engine answers a
-                    rows × bits matrix plus the per-row reject
-                    accounting for SMILES it cannot parse.
+                    {descriptorStrings.fingerprintsNote}
                   </p>
                   <div className="mt-3 grid gap-3 sm:grid-cols-2">
                     <label className="text-xs text-[var(--color-muted-foreground)]">
@@ -2872,7 +2865,7 @@ export function DatasetsPage({
                       }
                       onClick={() => void handleFingerprints()}
                     >
-                      {fingerprintBusy ? "Submitting…" : "Generate fingerprints"}
+                      {fingerprintBusy ? descriptorStrings.submittingLabel : descriptorStrings.generateFingerprintsButton}
                     </Button>
                     {/* part23 §2.1 — the configuration preview: the exact
                         knobs the button above will send */}
@@ -2916,7 +2909,7 @@ export function DatasetsPage({
               </div>
             ) : (
               <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                Pull a SMILES column to arm the chemistry engines.
+                {descriptorStrings.needSmiles}
               </p>
             )}
             {chemError !== null ? <div className="mt-3"><ErrorBanner message={chemError} /></div> : null}
@@ -3157,7 +3150,7 @@ export function DatasetsPage({
           <CardContent>
             <div className="flex flex-wrap items-end gap-3">
               <label className="text-xs text-[var(--color-muted-foreground)]">
-                strategy
+                {splitStrings.strategyLabel}
                 <select
                   value={splitStrategy}
                   onChange={(event) => setSplitStrategy(event.target.value as "auto" | SplitStrategy)}
@@ -3174,13 +3167,13 @@ export function DatasetsPage({
               </label>
               {splitStrategy === "scaffold" ? (
                 <label className="text-xs text-[var(--color-muted-foreground)]">
-                  SMILES column
+                  {splitStrings.smilesColumnLabel}
                   <select
                     value={splitSmilesColumn}
                     onChange={(event) => setSplitSmilesColumn(event.target.value)}
                     className="mt-1 w-40 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
                   >
-                    <option value="">auto-detect</option>
+                    <option value="">{splitStrings.smilesAutoDetect}</option>
                     {selectedColumns.map((name) => (
                       <option key={name} value={name}>{name}</option>
                     ))}
@@ -3189,7 +3182,7 @@ export function DatasetsPage({
               ) : null}
               {splitStrategy === "group" ? (
                 <label className="text-xs text-[var(--color-muted-foreground)]">
-                  group column
+                  {splitStrings.groupColumnLabel}
                   <select
                     value={splitGroupColumn}
                     onChange={(event) => setSplitGroupColumn(event.target.value)}
@@ -3212,8 +3205,8 @@ export function DatasetsPage({
                   placeholder semantics. random_state: `int = 42` with
                   no declared bound — none mirrored. */}
               <SuggestedValueInput
-                label="Test size"
-                explanation="The fraction of rows held out for the final unbiased estimate — 0.2 is the conventional 80/20 split."
+                label={splitStrings.testSizeLabel}
+                explanation={splitStrings.testSizeExplanation}
                 value={testSize}
                 onChange={(value) => {
                   if (value !== null) {
@@ -3225,8 +3218,8 @@ export function DatasetsPage({
                 defaultValue={0.2}
               />
               <SuggestedValueInput
-                label="Validation size"
-                explanation="Optional third side carved from the training rows for model selection; leave empty for a two-way split."
+                label={splitStrings.valSizeLabel}
+                explanation={splitStrings.valSizeExplanation}
                 value={valSize}
                 onChange={setValSize}
                 suggestions={[0.1, 0.2, 0.25]}
@@ -3240,11 +3233,11 @@ export function DatasetsPage({
                   onChange={(event) => setStratify(event.target.checked)}
                   className="h-4 w-4"
                 />
-                stratify{splitStrategy !== "auto" ? " (legacy lane only)" : ""}
+                {splitStrings.stratifyCheck}{splitStrategy !== "auto" ? splitStrings.stratifyLegacySuffix : ""}
               </label>
               <SuggestedValueInput
-                label="Random seed"
-                explanation="The RNG seed behind the row assignment — fixing it makes the split reproducible."
+                label={splitStrings.randomSeedLabel}
+                explanation={splitStrings.randomSeedExplanation}
                 value={randomState}
                 onChange={(value) => {
                   if (value !== null) {
@@ -3264,12 +3257,12 @@ export function DatasetsPage({
                 }
                 onClick={() => void handleSplit()}
               >
-                {splitBusy ? "Splitting…" : "Run the split"}
+                {splitBusy ? splitStrings.splittingLabel : splitStrings.splitButton}
               </Button>
             </div>
             {splitStrategy === "group" && splitGroupColumn === "" ? (
               <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                The group strategy needs an explicit group column — group labels are never guessed.
+                {splitStrings.groupColumnRequiredNote}
               </p>
             ) : null}
             {splitError !== null ? <div className="mt-3"><ErrorBanner message={splitError} /></div> : null}
@@ -3280,10 +3273,13 @@ export function DatasetsPage({
                     <div className="flex items-center justify-between">
                       <span className="text-sm font-medium text-[var(--color-foreground)]">{name}</span>
                       <span className="text-xs text-[var(--color-muted-foreground)]">
-                        {side.rows} rows
+                        {fmt(splitStrings.sideRowsTemplate, String(side.rows))}
                         {splitReport.group_census !== null &&
                         splitReport.group_census.sides[name] !== undefined
-                          ? ` · ${splitReport.group_census.sides[name].n_groups} groups`
+                          ? fmt(
+                              splitStrings.sideGroupsSuffixTemplate,
+                              String(splitReport.group_census.sides[name].n_groups),
+                            )
                           : ""}
                       </span>
                     </div>
@@ -3307,14 +3303,7 @@ export function DatasetsPage({
               </div>
             ) : (
               <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                The backend&apos;s split engine reports each side&apos;s row
-                count and target balance — the leakage-safe structure (a
-                seeded holdout the ML workspace will train against).
-                Pick a strategy for scaffold/group-honest sides: the
-                scaffold lane holds Bemis–Murcko families whole, the
-                group lane holds labeled cohorts whole, kennard_stone
-                spreads the feature space, and temporal cuts in given
-                order.
+                {splitStrings.emptyState}
               </p>
             )}
             {/* part23 §5.1 — the split diagnostics plot: the side sizes
@@ -3324,9 +3313,9 @@ export function DatasetsPage({
             {splitReport !== null ? (
               <div className="mt-4">
                 <p className="text-xs font-medium text-[var(--color-foreground)]">
-                  The split diagnostics — side sizes in rows
+                  {splitStrings.diagnosticsTitle}
                   {splitChartTraces.length > 1
-                    ? " + the target balance per class"
+                    ? splitStrings.diagnosticsBalanceSuffix
                     : ""}
                 </p>
                 <div className="mt-2">
@@ -3353,17 +3342,20 @@ export function DatasetsPage({
               <div className="mt-2">
                 {splitReport.group_census.shared_groups.length === 0 ? (
                   <p className="text-xs font-medium text-[var(--color-foreground)]">
-                    0 shared groups across sides — the honest holdout
+                    {splitStrings.sharedGroupsZeroLead}
                     {splitReport.strategy === "scaffold" && splitReport.smiles_column !== null
-                      ? ` (Bemis–Murcko families kept whole over “${splitReport.smiles_column}”)`
+                      ? fmt(splitStrings.scaffoldHoldoutSuffixTemplate, splitReport.smiles_column)
                       : splitReport.strategy === "group" && splitReport.group_column !== null
-                        ? ` (cohorts kept whole over “${splitReport.group_column}”)`
+                        ? fmt(splitStrings.groupHoldoutSuffixTemplate, splitReport.group_column)
                       : ""}
                     .
                   </p>
                 ) : (
                   <p className="text-xs font-medium text-destructive">
-                    {splitReport.group_census.shared_groups.length} shared groups across sides — a leakage verdict, not a warning.
+                    {fmt(
+                      splitStrings.sharedGroupsLeakTemplate,
+                      String(splitReport.group_census.shared_groups.length),
+                    )}
                   </p>
                 )}
               </div>
@@ -3379,7 +3371,7 @@ export function DatasetsPage({
           <CardContent>
             <div className="flex flex-wrap items-end gap-3">
               <label className="text-sm">
-                <span className="mb-1 block font-medium text-[var(--color-foreground)]">Numeric column</span>
+                <span className="mb-1 block font-medium text-[var(--color-foreground)]">{vizStrings.numericColumnLabel}</span>
                 <select
                   value={vizColumn}
                   onChange={(event) => setVizColumn(event.target.value)}
@@ -3392,7 +3384,7 @@ export function DatasetsPage({
                 </select>
               </label>
               <Button size="sm" disabled={selectedId === null || vizColumn === "" || vizBusy} onClick={() => void handleStat()}>
-                {vizBusy ? "Computing…" : "Histogram + stats"}
+                {vizBusy ? vizStrings.computingLabel : vizStrings.computeButton}
               </Button>
             </div>
             {vizError !== null ? <div className="mt-3"><ErrorBanner message={vizError} /></div> : null}
@@ -3427,11 +3419,11 @@ export function DatasetsPage({
                 {statResult.artifact !== null ? (
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     <p className="text-xs text-[var(--color-muted-foreground)]">
-                      figure artifact registered:{" "}
-                      {statResult.artifact.filename} (
-                      {statResult.artifact.size_bytes} bytes) — the
-                      download rides the token-header lane and verifies
-                      the served digest.
+                      {fmt2(
+                        vizStrings.figureArtifactTemplate,
+                        statResult.artifact.filename,
+                        String(statResult.artifact.size_bytes),
+                      )}
                     </p>
                     <Button
                       size="sm"
@@ -3439,7 +3431,7 @@ export function DatasetsPage({
                       onClick={() => void handleStatDownload()}
                     >
                       <ArrowDownToLine aria-hidden className="h-4 w-4" />
-                      Download {statResult.artifact.filename}
+                      {fmt(vizStrings.downloadTemplate, statResult.artifact.filename)}
                     </Button>
                   </div>
                 ) : null}
@@ -3449,9 +3441,7 @@ export function DatasetsPage({
               </div>
             ) : (
               <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                The stat engine computes the distribution&apos;s
-                statistics and registers a real figure artifact — the
-                histogram&apos;s own bins render inline after the run.
+                {vizStrings.emptyState}
               </p>
             )}
           </CardContent>
@@ -3461,16 +3451,9 @@ export function DatasetsPage({
             the dataset they describe, so they render here */}
         <Card className="mt-4">
           <CardHeader>
-            <CardTitle className="text-base">Chemistry figures</CardTitle>
+            <CardTitle className="text-base">{vizStrings.chemTitle}</CardTitle>
             <CardDescription>
-              The chem figure families over a registered dataset —
-              descriptor distributions, the Tanimoto similarity heatmap,
-              and the ligand-set comparison (a second dataset + an id
-              column). The route answers the registered figure artifact
-              plus its honest metadata; the engines render server-side
-              (matplotlib), so no inline arrays ride the response — this
-              lane routes to the digest-verified download instead of
-              fabricating a preview.
+              {vizStrings.chemDescription}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -3494,13 +3477,13 @@ export function DatasetsPage({
                 ))}
               </div>
               <label className="text-xs text-[var(--color-muted-foreground)]">
-                registered dataset
+                {vizStrings.chemDatasetLabel}
                 <select
                   value={chemDatasetId}
                   onChange={(event) => setChemDatasetId(event.target.value)}
                   className="mt-1 w-48 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
                 >
-                  <option value="">— pick a registered dataset —</option>
+                  <option value="">{vizStrings.chemDatasetEmptyOption}</option>
                   {datasets.map((entry) => (
                     <option key={entry.dataset_id} value={entry.dataset_id}>
                       {entry.name} · {entry.shape[0]} rows
@@ -3510,7 +3493,7 @@ export function DatasetsPage({
               </label>
               {chemKind === "similarity-heatmap" ? (
                 <label className="text-xs text-[var(--color-muted-foreground)]">
-                  smiles column (similarity-heatmap)
+                  {vizStrings.chemSmilesLabel}
                   <input
                     value={chemSmilesColumn}
                     onChange={(event) => setChemSmilesColumn(event.target.value)}
@@ -3521,7 +3504,7 @@ export function DatasetsPage({
               ) : null}
               {chemKind === "descriptor-distributions" ? (
                 <label className="text-xs text-[var(--color-muted-foreground)]">
-                  columns (comma separated, optional)
+                  {vizStrings.chemColumnsLabel}
                   <input
                     value={chemColumns}
                     onChange={(event) => setChemColumns(event.target.value)}
@@ -3533,13 +3516,13 @@ export function DatasetsPage({
               {chemKind === "table-comparison" ? (
                 <>
                   <label className="text-xs text-[var(--color-muted-foreground)]">
-                    second dataset
+                    {vizStrings.chemSecondDatasetLabel}
                     <select
                       value={chemDatasetBId}
                       onChange={(event) => setChemDatasetBId(event.target.value)}
                       className="mt-1 w-48 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
                     >
-                      <option value="">— pick the other dataset —</option>
+                      <option value="">{vizStrings.chemSecondDatasetEmptyOption}</option>
                       {datasets.map((entry) => (
                         <option key={entry.dataset_id} value={entry.dataset_id}>
                           {entry.name} · {entry.shape[0]} rows
@@ -3548,7 +3531,7 @@ export function DatasetsPage({
                     </select>
                   </label>
                   <label className="text-xs text-[var(--color-muted-foreground)]">
-                    id column (both tables)
+                    {vizStrings.chemIdColumnLabel}
                     <input
                       value={chemIdColumn}
                       onChange={(event) => setChemIdColumn(event.target.value)}
@@ -3563,20 +3546,15 @@ export function DatasetsPage({
                 disabled={chemFigureBusy}
                 onClick={() => void handleChemFigure()}
               >
-                {chemFigureBusy ? "Rendering figure…" : "Generate the figure"}
+                {chemFigureBusy ? vizStrings.chemRenderingLabel : vizStrings.chemRenderButton}
               </Button>
             </div>
             <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-              POST /api/v1/visualization/chem — the figure registers as a
-              real artifact; the kind&apos;s own inputs mirror the route
-              (a smiles column for the similarity heatmap, a columns
-              subset for the descriptor distributions, a second dataset
-              + id column for the comparison).
+              {vizStrings.chemRouteNote}
             </p>
             {datasets.length === 0 ? (
               <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                No datasets registered yet — import one in the Import
-                stage to draw its chemistry figures.
+                {vizStrings.chemNoDatasets}
               </p>
             ) : null}
             {chemFigureError !== null ? (
@@ -3615,7 +3593,7 @@ export function DatasetsPage({
                     onClick={() => void handleChemDownload()}
                   >
                     <ArrowDownToLine aria-hidden className="h-4 w-4" />
-                    Download {chemFigureResult.artifact.filename}
+                    {fmt(vizStrings.downloadTemplate, chemFigureResult.artifact.filename)}
                   </Button>
                 </div>
                 {chemFigureDigestStatus !== null ? (
@@ -3634,7 +3612,7 @@ export function DatasetsPage({
           <CardContent>
             <div className="flex flex-wrap items-end gap-3">
               <label className="text-xs text-[var(--color-muted-foreground)]">
-                format
+                {exportStrings.formatLabel}
                 <select
                   value={exportFormat}
                   onChange={(event) => setExportFormat(event.target.value as typeof exportFormat)}
@@ -3646,23 +3624,24 @@ export function DatasetsPage({
                 </select>
               </label>
               <Button size="sm" disabled={selectedId === null || exportBusy} onClick={() => void handleExport()}>
-                {exportBusy ? "Exporting…" : "Export the dataset"}
+                {exportBusy ? exportStrings.exportingLabel : exportStrings.exportButton}
               </Button>
               {exportArtifact !== null ? (
                 <Button size="sm" variant="outline" onClick={() => void handleDownload()}>
                   <ArrowDownToLine aria-hidden className="h-4 w-4" />
-                  Download {exportArtifact.filename}
+                  {fmt(exportStrings.downloadButtonTemplate, exportArtifact.filename)}
                 </Button>
               ) : null}
             </div>
             {exportError !== null ? <div className="mt-3"><ErrorBanner message={exportError} /></div> : null}
             {exportArtifact !== null ? (
               <p className="mt-3 text-xs text-[var(--color-muted-foreground)]">
-                artifact {exportArtifact.artifact_id} ·{" "}
-                {exportArtifact.size_bytes} bytes · sha256{" "}
-                {exportArtifact.sha256.slice(0, 16)}… — the download
-                rides the token-header lane and verifies the served
-                digest.
+                {fmt3(
+                  exportStrings.artifactLineTemplate,
+                  exportArtifact.artifact_id,
+                  String(exportArtifact.size_bytes),
+                  exportArtifact.sha256.slice(0, 16),
+                )}
               </p>
             ) : null}
             {digestStatus !== null ? (
@@ -3713,6 +3692,14 @@ function ProfileVariables({
 }: {
   profile: Readonly<Record<string, unknown>>;
 }) {
+  // (part27 Phase 6, r537 — the Datasets Validate stage lane) the
+  // table's eight column headers ride the live locale through the
+  // stage's own ``datasetsValidate`` branch while every VALUE stays
+  // machine — the column names, the kinds, the counts and the stats
+  // numbers render verbatim from the backend's own profile_frame
+  // payload (the "—" fallback included)
+  const { t } = useTranslation();
+  const validateStrings = t.datasetsValidate;
   const variables = profile["variables"];
   if (typeof variables !== "object" || variables === null) {
     return null;
@@ -3724,9 +3711,20 @@ function ProfileVariables({
         <table className="w-full border-collapse text-[11px]">
           <thead className="sticky top-0 bg-[var(--color-muted)]">
             <tr>
-              {["column", "kind", "n", "missing", "distinct", "mean", "min", "max"].map((header) => (
+              {(
+                [
+                  ["column", validateStrings.headerColumn],
+                  ["kind", validateStrings.headerKind],
+                  ["n", validateStrings.headerN],
+                  ["missing", validateStrings.headerMissing],
+                  ["distinct", validateStrings.headerDistinct],
+                  ["mean", validateStrings.headerMean],
+                  ["min", validateStrings.headerMin],
+                  ["max", validateStrings.headerMax],
+                ] as const
+              ).map(([header, label]) => (
                 <th key={header} scope="col" className="whitespace-nowrap px-2 py-1 text-left font-semibold text-[var(--color-foreground)]">
-                  {header}
+                  {label}
                 </th>
               ))}
             </tr>

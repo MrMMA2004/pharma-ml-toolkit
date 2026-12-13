@@ -2486,6 +2486,296 @@ export const en = {
     busyState: "Reading the AD catalog…",
     emptyState: "Read the catalog to see the four analyze lanes’ live registry answer (routes, engines, defaults, result columns).",
   },
+  /**
+   * part27 Phase 6 (r537 — the thirty-rounds firing continuing) — the
+   * Datasets Validate stage lane rides the live locale through this
+   * branch: the profile action's button label with its busy label, the
+   * pre-run empty state, and the stage-local ProfileVariables evidence
+   * table's eight column headers. The English values are byte-identical
+   * to the stage's pre-flight literals (the JSX &apos; entity normalized
+   * to the rendered apostrophe — the frozen anchors in the twin); every
+   * VALUE stays machine — the profile_frame table-level keys (n, n_var,
+   * n_cells, n_cells_missing, n_duplicates, memory_bytes), the
+   * per-variable stats keys (kind, n, n_missing, n_distinct, mean, min,
+   * max) and their numbers, the backend's own column names and kind
+   * vocabulary, the profile_frame token, and the DataQualityCard's own
+   * component-local chrome below (its own lane to come) — so only the
+   * chrome localizes; the Persian is a real translation under the
+   * flight-1 rules (the profile_frame token stays Latin inside the
+   * Persian prose).
+   */
+  datasetsValidate: {
+    profileButton: "Profile the dataset",
+    profilingLabel: "Profiling…",
+    emptyState: "profile_frame's table-level statistics and the per-variable profiles (missing values, distinct counts, constants, duplicate rows) render here after the run.",
+    headerColumn: "column",
+    headerKind: "kind",
+    headerN: "n",
+    headerMissing: "missing",
+    headerDistinct: "distinct",
+    headerMean: "mean",
+    headerMin: "min",
+    headerMax: "max",
+  },
+  /**
+   * part27 Phase 6 (flight 60 — the Clean / Standardize / Select Columns
+   * stage lane, the Datasets workspace closing, round r538) — the stage
+   * body rides the live locale through this branch: the need-dataset
+   * pointer, the Standardize workbench (the title, the SMILES-column
+   * label, the three checkbox labels, the submit pair with its busy
+   * label, the derived-registration note, the Select-the-derived-dataset
+   * action), and the Prepare-endpoint workbench (the title, the four
+   * field labels with the output column's aria name, the auto-detect
+   * option, the prepare pair with its busy label). The English values
+   * are byte-identical to the stage's pre-flight literals (the JSX
+   * `&apos;` entity normalized to the rendered apostrophe — the frozen
+   * anchors in the twin); every VALUE stays machine — the report lines
+   * (rows → changed/unchanged/rejected, ops, the derived-dataset spans,
+   * the endpoint conversion report), the unit vocabulary (nM…pM), the
+   * aggregate rules (median/mean/first/keep), the column names, the
+   * `select…` placeholders, and the endpoint note's −log10(value [M])
+   * statement (the &nbsp;/&lt; entity forms) — so only the chrome
+   * localizes; the Persian is a real translation under the flight-1
+   * rules (REINVENT4, SMILES, pIC50/pKi, EC50/IC50, QSAR stay Latin
+   * inside the Persian prose).
+   */
+  datasetsClean: {
+    needDataset: "Select a dataset in Inspect to see the loader's column policy and arm the standardization action.",
+    standardizeTitle: "Standardize — the Clean stage's verb (the REINVENT-style engine)",
+    smilesColumnLabel: "SMILES column",
+    tautomerCheck: "canonical tautomer pass (applied first)",
+    chainCheck: "REINVENT4 chain (fragment → salts → uncharge → cleanup → gates)",
+    unchargeCheck: "uncharge (the chain's step 4)",
+    standardizeButton: "Standardize → derived dataset",
+    submittingLabel: "Submitting…",
+    standardizeNote: "The standardized frame registers as a NEW derived dataset (provenance — source id, column, ops — carried in its view); the source dataset is never modified. Rows the engine rejects are reported below, never silently dropped.",
+    selectDerivedButton: "Select the derived dataset",
+    endpointTitle: "Prepare endpoint — the pIC50/pKi target lane (the potency engine)",
+    endpointColumnLabel: "Endpoint column",
+    endpointAutoOption: "auto-detect (EC50 / IC50 candidates)",
+    unitLabel: "Unit",
+    outputColumnLabel: "Output column",
+    outputColumnAria: "Output column name",
+    duplicateSmilesLabel: "Duplicate SMILES",
+    prepareButton: "Prepare → derived dataset",
+    preparingLabel: "Preparing…",
+    endpointNote: "The engine converts the magnitude column to −log10(value [M]) with the unit respected and registers a NEW derived dataset whose target IS the converted column (task: regression) — exactly the regression target every QSAR model expects. Censored </> magnitudes keep their value; every dropped row is bucketed in the report, never silently dropped; the source dataset is untouched.",
+  },
+  /**
+   * part27 Phase 6 (flight 61 — the folded feature-selection prose lane,
+   * the Datasets workspace closing, round r539) — the r444 BACT fold's
+   * own prose rides the live locale through this branch: the registry
+   * folds the standalone Feature Selection stage into the Clean /
+   * Standardize / Select Columns stage, and the folded block's three
+   * loader-policy chip titles plus the real load_dataset policy
+   * paragraph localize here while the block stays mounted inside the
+   * clean stage (the prose is localized, the page is not restructured).
+   * The English values are byte-identical to the stage's pre-flight
+   * literals (the frozen anchors in the twin); every VALUE stays
+   * machine — the column names riding the chips, the chip counts, and
+   * the load_dataset engine token (Latin inside the Persian prose too).
+   */
+  datasetsFeatureSelection: {
+    chipsKeptTitle: "Numeric features (kept)",
+    chipsCategoricalTitle: "Categorical (kept)",
+    chipsDroppedTitle: "Dropped by the loader",
+    loaderPolicyNote: "The real load_dataset policy: non-numeric, non-categorical columns (IDs, free text, dates) are dropped from the feature matrix; the target column is auto-detected and its task inferred. The full frame stays available to the backend — nothing is lost server-side.",
+  },
+  /**
+   * part27 Phase 6 (flight 62 — the Descriptor / Fingerprint Generation
+   * stage lane, the Datasets workspace closing, round r540) — the
+   * stage's own chrome rides the live locale through this branch, AND
+   * the delegated DescriptorCatalogPanel binds the same branch itself
+   * (the DistributionsLane precedent): the page carries the SMILES
+   * source toggle with its two options, the column pull pair, the
+   * direct-input label with its cap note and the parsed-count line's
+   * over/within-cap suffixes, the arming empty state, the Descriptors
+   * and Fingerprints card titles with their scientific explanations,
+   * the descriptor-set label with its preview template, the compute
+   * pairs with their busy label, and the catalog-applied status with
+   * its clear action; the panel carries its aria label, the search
+   * chrome, the family/kind filter labels with all seven option
+   * labels, the status line's busy/total/selected phrases, the sr-only
+   * caption and select header, the four table headers, the row-select
+   * template, the undocumented-unit fallback, the item-20 estimate
+   * template, the honest rdkit-only note, and the Apply pair. The
+   * English values are byte-identical to the page's and panel's
+   * pre-flight literals (the JSX `&apos;` entity normalized — the
+   * frozen anchors in the twin); every VALUE stays machine — the
+   * catalog entry ids/labels/descriptions/units/costs, the SMILES
+   * lines, the counts, the MiB/KiB byte formats, the fp kind options,
+   * the SuggestedValueInput knobs, and the computed-frame export
+   * chrome (its own lane to come) — so only the chrome localizes; the
+   * Persian is a real translation under the flight-1 rules (SMILES,
+   * RDKit, Mordred, Morgan, rdkit_2d, CSV/TSV/XLSX stay Latin inside
+   * the Persian prose).
+   */
+  datasetsDescriptorGeneration: {
+    smilesSourceLabel: "SMILES source",
+    sourceOptionColumn: "Dataset column",
+    sourceOptionDirect: "Direct SMILES input",
+    smilesColumnLabel: "SMILES column",
+    pullButton: "Pull the column",
+    pullingLabel: "Pulling…",
+    directInputLabel: "Direct SMILES input (one per line)",
+    directNote: "Arbitrary SMILES, one per line — empty lines are ignored and the chemistry engines accept 1 to 500 lines per request (the engines' own cap, enforced here before any request is sent).",
+    directCountTemplate: "{0} SMILES parsed (empty lines ignored)",
+    overCapSuffixTemplate: " — over the engines' {0}-line cap; trim the list before computing.",
+    withinCapSuffix: " — within the engines' 1-500 cap.",
+    needSmiles: "Pull a SMILES column to arm the chemistry engines.",
+    descriptorsTitle: "Descriptors",
+    descriptorsNote: "One numeric feature vector per molecule over the chosen set — Morgan circular-count descriptors, the full RDKit property block, or Mordred's extended calculator — the continuous feature table the ML workspaces train on.",
+    descriptorSetLabel: "descriptor set",
+    computeDescriptorsButton: "Compute descriptors",
+    submittingLabel: "Submitting…",
+    descriptorSetPreviewTemplate: "Descriptor set: {0}",
+    catalogAppliedTemplate: "{0} catalog column(s) applied to the next RDKit descriptors run",
+    clearButton: "clear",
+    fingerprintsTitle: "Fingerprints",
+    fingerprintsNote: "Fixed-length bit vectors encoding each molecule's substructure content — the similarity and ML-ready binary features. The engine answers a rows × bits matrix plus the per-row reject accounting for SMILES it cannot parse.",
+    generateFingerprintsButton: "Generate fingerprints",
+    panelAria: "Descriptor catalog",
+    searchLabel: "Search descriptors",
+    searchPlaceholder: "e.g. molecular weight",
+    familyLabel: "Family",
+    familyAllOption: "All families",
+    familyRdkit2dOption: "RDKit 2D descriptors",
+    familyFingerprintOption: "Fingerprints",
+    familyMordredOption: "Mordred suite",
+    kindLabel: "Kind",
+    kindBothOption: "Descriptors + fingerprints",
+    kindDescriptorOption: "Descriptors only",
+    kindFingerprintOption: "Fingerprints only",
+    searchingLabel: "Searching…",
+    totalEntriesTemplate: "{0} catalog entries",
+    selectedSuffixTemplate: " — {0} selected",
+    captionSrOnly: "Descriptor catalog entries with unit, cost and missing-value behavior",
+    selectHeaderSrOnly: "Select",
+    headerDescriptor: "Descriptor",
+    headerFamily: "Family",
+    headerUnit: "Unit",
+    headerCost: "Cost",
+    selectRowTemplate: "Select {0}",
+    undocumentedUnit: "undocumented",
+    estimateTemplate: "Estimate for {0} rows: {1} columns, {2}.",
+    exactColumnNote: "Exact-column compute accepts RDKit 2D descriptor ids only — the fingerprint/Mordred families ride their own compute lanes.",
+    applyIdleButton: "Apply selected columns",
+    applyCountTemplate: "Apply {0} selected columns",
+  },
+  /**
+   * part27 Phase 6 (flight 63 — the Split / Leakage Audit stage lane,
+   * the Datasets workspace closing, round r541) — the stage's own
+   * chrome rides the live locale through this branch: the strategy
+   * label with the conditional SMILES/group column labels and the
+   * scaffold auto-detect option, the three SuggestedValueInput
+   * labels with their schema-anchored explanations, the stratify
+   * toggle with its legacy-lane suffix, the run pair with its busy
+   * label, the group-required pointer, the pre-run empty state, the
+   * side cards' rows/groups templates, the diagnostics title with its
+   * balance suffix, and the group-census verdict pair (the honest
+   * zero-shared lead with its two strategy-carrying suffixes and the
+   * counted leakage verdict). The English values are byte-identical
+   * to the stage's pre-flight literals (the JSX `&apos;` entity
+   * normalized — the frozen anchors in the twin); every VALUE stays
+   * machine — the strategy option tokens (auto, random, stratified,
+   * scaffold, group, kennard_stone, temporal), the column names, the
+   * side names (train/validation/test), the strategy=/stratified=/
+   * seed= echoes, the counts, and the diagnostics aria/empty hints —
+   * so only the chrome localizes; the Persian is a real translation
+   * under the flight-1 rules (scaffold, kennard_stone, temporal,
+   * Bemis–Murcko, ML stay Latin inside the Persian prose).
+   */
+  datasetsSplitLeakageAudit: {
+    strategyLabel: "strategy",
+    smilesColumnLabel: "SMILES column",
+    smilesAutoDetect: "auto-detect",
+    groupColumnLabel: "group column",
+    testSizeLabel: "Test size",
+    testSizeExplanation: "The fraction of rows held out for the final unbiased estimate — 0.2 is the conventional 80/20 split.",
+    valSizeLabel: "Validation size",
+    valSizeExplanation: "Optional third side carved from the training rows for model selection; leave empty for a two-way split.",
+    stratifyCheck: "stratify",
+    stratifyLegacySuffix: " (legacy lane only)",
+    randomSeedLabel: "Random seed",
+    randomSeedExplanation: "The RNG seed behind the row assignment — fixing it makes the split reproducible.",
+    splitButton: "Run the split",
+    splittingLabel: "Splitting…",
+    groupColumnRequiredNote: "The group strategy needs an explicit group column — group labels are never guessed.",
+    emptyState: "The backend's split engine reports each side's row count and target balance — the leakage-safe structure (a seeded holdout the ML workspace will train against). Pick a strategy for scaffold/group-honest sides: the scaffold lane holds Bemis–Murcko families whole, the group lane holds labeled cohorts whole, kennard_stone spreads the feature space, and temporal cuts in given order.",
+    sideRowsTemplate: "{0} rows",
+    sideGroupsSuffixTemplate: " · {0} groups",
+    diagnosticsTitle: "The split diagnostics — side sizes in rows",
+    diagnosticsBalanceSuffix: " + the target balance per class",
+    sharedGroupsZeroLead: "0 shared groups across sides — the honest holdout",
+    scaffoldHoldoutSuffixTemplate: " (Bemis–Murcko families kept whole over “{0}”)",
+    groupHoldoutSuffixTemplate: " (cohorts kept whole over “{0}”)",
+    sharedGroupsLeakTemplate: "{0} shared groups across sides — a leakage verdict, not a warning.",
+  },
+  /**
+   * part27 Phase 6 (flight 64 — the Visualize stage lane, the Datasets
+   * workspace closing, round r542) — the stage's two cards ride the
+   * live locale through this branch: the histogram card's numeric
+   * column label, the compute pair with its busy label, the figure-
+   * artifact template, the pre-run empty state, and the download
+   * template; and the chemistry figures card's title with its long
+   * description, the registered-dataset label with its empty option,
+   * the three kind-conditional input labels with the comparison's
+   * empty option, the render pair with its busy label, the route note,
+   * and the no-datasets pointer. The English values are byte-identical
+   * to the stage's pre-flight literals (the JSX `&apos;` entity
+   * normalized — the frozen anchors in the twin); every VALUE stays
+   * machine — the stats dict's keys and numbers, the column names, the
+   * chem kind tokens (descriptor-distributions, similarity-heatmap,
+   * table-comparison), the dataset names and row counts in the
+   * options, the figure result line and its two answer sentences, the
+   * artifact metadata (bytes, content_type, sha256), and the handler-
+   * composed digest statuses — so only the chrome localizes; the
+   * Persian is a real translation under the flight-1 rules (Tanimoto,
+   * matplotlib, POST /api/v1/visualization/chem stay Latin inside the
+   * Persian prose).
+   */
+  datasetsVisualize: {
+    numericColumnLabel: "Numeric column",
+    computeButton: "Histogram + stats",
+    computingLabel: "Computing…",
+    figureArtifactTemplate: "figure artifact registered: {0} ({1} bytes) — the download rides the token-header lane and verifies the served digest.",
+    downloadTemplate: "Download {0}",
+    emptyState: "The stat engine computes the distribution's statistics and registers a real figure artifact — the histogram's own bins render inline after the run.",
+    chemTitle: "Chemistry figures",
+    chemDescription: "The chem figure families over a registered dataset — descriptor distributions, the Tanimoto similarity heatmap, and the ligand-set comparison (a second dataset + an id column). The route answers the registered figure artifact plus its honest metadata; the engines render server-side (matplotlib), so no inline arrays ride the response — this lane routes to the digest-verified download instead of fabricating a preview.",
+    chemDatasetLabel: "registered dataset",
+    chemDatasetEmptyOption: "— pick a registered dataset —",
+    chemSmilesLabel: "smiles column (similarity-heatmap)",
+    chemColumnsLabel: "columns (comma separated, optional)",
+    chemSecondDatasetLabel: "second dataset",
+    chemSecondDatasetEmptyOption: "— pick the other dataset —",
+    chemIdColumnLabel: "id column (both tables)",
+    chemRenderButton: "Generate the figure",
+    chemRenderingLabel: "Rendering figure…",
+    chemRouteNote: "POST /api/v1/visualization/chem — the figure registers as a real artifact; the kind's own inputs mirror the route (a smiles column for the similarity heatmap, a columns subset for the descriptor distributions, a second dataset + id column for the comparison).",
+    chemNoDatasets: "No datasets registered yet — import one in the Import stage to draw its chemistry figures.",
+  },
+  /**
+   * part27 Phase 6 (flight 65 — the Export stage lane, the Datasets
+   * workspace closing, round r543) — the stage's own small body rides
+   * the live locale through this branch: the format label, the export
+   * pair with its busy label, the download template, and the artifact
+   * line's three-slot template. The English values are byte-identical
+   * to the stage's pre-flight literals (the frozen anchors in the
+   * twin); every VALUE stays machine — the format options (CSV, TSV,
+   * XLSX), the artifact id, the byte count, the sha256 digest prefix,
+   * the filename, and the handler-composed digest statuses — so only
+   * the chrome localizes; the Persian is a real translation under the
+   * flight-1 rules (CSV/TSV/XLSX, sha256, X-Artifact-SHA256 stay Latin
+   * inside the Persian prose).
+   */
+  datasetsExport: {
+    formatLabel: "format",
+    exportButton: "Export the dataset",
+    exportingLabel: "Exporting…",
+    downloadButtonTemplate: "Download {0}",
+    artifactLineTemplate: "artifact {0} · {1} bytes · sha256 {2}… — the download rides the token-header lane and verifies the served digest.",
+  },
 } as const;
 
 /**

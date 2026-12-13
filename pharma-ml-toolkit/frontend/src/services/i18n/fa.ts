@@ -2168,4 +2168,202 @@ export const fa: Dictionary = {
     busyState: "در حالِ خواندنِ کاتالوگِ AD…",
     emptyState: "کاتالوگ را بخوانید تا پاسخِ زندهٔ رجیستریِ چهار گذرِ تحلیل را ببینید (مسیرها، موتورها، پیش‌فرض‌ها، ستون‌های نتیجه).",
   },
+  /**
+   * part27 Phase 6 (r537 — the Datasets Validate stage lane) — the
+   * Persian twin of the page's Validate-stage branch: the same key
+   * inventory under a real Persian translation. The machine tokens —
+   * the profile_frame engine name, the table-level keys (n, n_var,
+   * n_cells, n_cells_missing, n_duplicates, memory_bytes) and the
+   * per-variable stats keys with their numbers — stay Latin machine
+   * values inside the Persian prose; only the chrome localizes.
+   */
+  datasetsValidate: {
+    profileButton: "پروفایل‌سازیِ مجموعه‌داده",
+    profilingLabel: "در حالِ پروفایل‌سازی…",
+    emptyState: "آمارهایِ سطحِ جدولِ profile_frame و پروفایل‌هایِ هر متغیر (مقدارهایِ گمشده، شمار‌هایِ متمایز، ثابت‌ها، ردیف‌هایِ تکراری) پس ازِ اجرا این‌جا نمایش داده می‌شوند.",
+    headerColumn: "ستون",
+    headerKind: "نوع",
+    headerN: "تعداد",
+    headerMissing: "گمشده",
+    headerDistinct: "متمایز",
+    headerMean: "میانگین",
+    headerMin: "کمینه",
+    headerMax: "بیشینه",
+  },
+  /**
+   * Persian twin of ``datasetsClean`` (a real translation; the machine
+   * tokens — REINVENT4, SMILES, pIC50, pKi, EC50, IC50 — stay Latin
+   * inside the Persian prose; the report lines, the unit vocabulary
+   * (nM…pM), the aggregate rules, the column names and the `select…`
+   * placeholders stay machine page-local).
+   */
+  datasetsClean: {
+    needDataset: "برای دیدنِ سیاستِ ستون‌های بارگذار و مسلح‌شدنِ کنشِ استانداردسازی، در «بررسی» یک مجموعه‌داده برگزینید.",
+    standardizeTitle: "استانداردسازی — فعلِ خودِ مرحلهٔ پاک‌سازی (موتور به سبکِ REINVENT)",
+    smilesColumnLabel: "ستونِ SMILES",
+    tautomerCheck: "گذرِ توتومرِ کانونی (نخست اعمال می‌شود)",
+    chainCheck: "زنجیرهٔ REINVENT4 (قطعه‌قطعه‌سازی → نمک‌ها → بی‌بارسازی → پالایش → گیت‌ها)",
+    unchargeCheck: "بی‌بارسازی (گامِ 4 زنجیره)",
+    standardizeButton: "استانداردسازی → مجموعه‌دادهٔ مشتق",
+    submittingLabel: "در حالِ ارسال…",
+    standardizeNote: "قابِ استانداردشده به‌عنوانِ یک مجموعه‌دادهٔ مشتقِ «جدید» ثبت می‌شود (تبارشناسی — شناسهٔ مبدأ، ستون، عملیات — در نمایِ آن حمل می‌شود)؛ مجموعه‌دادهٔ مبدأ هرگز تغییر نمی‌کند. ردیف‌هایی که موتور رد می‌کند در پایین گزارش می‌شوند، هرگز بی‌صدا حذف نمی‌شوند.",
+    selectDerivedButton: "برگزیدنِ مجموعه‌دادهٔ مشتق",
+    endpointTitle: "آماده‌سازیِ نقطهٔ پایانی — گذرِ هدفِ pIC50/pKi (موتورِ پتانسی)",
+    endpointColumnLabel: "ستونِ نقطهٔ پایانی",
+    endpointAutoOption: "تشخیصِ خودکار (نامزدهای EC50 / IC50)",
+    unitLabel: "یکا",
+    outputColumnLabel: "ستونِ خروجی",
+    outputColumnAria: "نامِ ستونِ خروجی",
+    duplicateSmilesLabel: "SMILES تکراری",
+    prepareButton: "آماده‌سازی → مجموعه‌دادهٔ مشتق",
+    preparingLabel: "در حالِ آماده‌سازی…",
+    endpointNote: "موتور ستونِ بزرگی را با احترامِ یکا به −log10(value [M]) تبدیل می‌کند و مجموعه‌دادهٔ مشتقی تازه ثبت می‌کند که هدفش همانِ ستونِ تبدیل‌شده است (کار: regression) — درست همان هدفِ regression که هر مدلِ QSAR انتظار دارد. بزرگی‌های سانسورشده مقدارشان را نگه می‌دارند؛ هر ردیفِ انداخته‌شده در گزارش سهم‌بندی می‌شود، هرگز بی‌صدا حذف نمی‌شود؛ مجموعه‌دادهٔ منبع دست‌نخورده می‌ماند.",
+  },
+  /**
+   * Persian twin of ``datasetsFeatureSelection`` (a real translation;
+   * the load_dataset engine token stays Latin inside the Persian prose;
+   * the column names riding the chips and the chip counts stay machine
+   * page-local — the block stays mounted inside the clean stage).
+   */
+  datasetsFeatureSelection: {
+    chipsKeptTitle: "ویژگی‌های عددی (نگه‌داشته‌شده)",
+    chipsCategoricalTitle: "دسته‌ای (نگه‌داشته‌شده)",
+    chipsDroppedTitle: "کنارگذاشته‌های بارگذار",
+    loaderPolicyNote: "سیاستِ واقعیِ load_dataset: ستون‌های غیرعددی و غیردسته‌ای (شناسه‌ها، متنِ آزاد، تاریخ‌ها) از ماتریسِ ویژگی‌ها کنار گذاشته می‌شوند؛ ستونِ هدف خودکار تشخیص داده می‌شود و وظیفه‌اش استنباط می‌شود. قابِ کامل برایِ پس‌زمینه در دسترس می‌ماند — در سمتِ سرور هیچ‌چیز از دست نمی‌رود.",
+  },
+  /**
+   * Persian twin of ``datasetsDescriptorGeneration`` (a real
+   * translation; the machine tokens — SMILES, RDKit, Mordred, Morgan,
+   * ML, rdkit — stay Latin inside the Persian prose; the catalog
+   * entries, the fp kind options, the SuggestedValueInput knobs and
+   * the machine counts stay page-local; the numerals in the cap
+   * vocabulary stay machine).
+   */
+  datasetsDescriptorGeneration: {
+    smilesSourceLabel: "منبعِ SMILES",
+    sourceOptionColumn: "ستونِ مجموعه‌داده",
+    sourceOptionDirect: "ورودیِ مستقیمِ SMILES",
+    smilesColumnLabel: "ستونِ SMILES",
+    pullButton: "کشیدنِ ستون",
+    pullingLabel: "در حالِ کشیدن…",
+    directInputLabel: "ورودیِ مستقیمِ SMILES (هر خط یکی)",
+    directNote: "SMILESهای دلخواه، هر خط یکی — خط‌های خالی نادیده گرفته می‌شوند و موتورهای شیمی 1 تا 500 خط را در هر درخواست می‌پذیرند (سقفِ خودِ موتورها، همین‌جا پیش از ارسالِ هر درخواستی اعمال می‌شود).",
+    directCountTemplate: "{0} SMILES تجزیه شد (خط‌های خالی نادیده گرفته شدند)",
+    overCapSuffixTemplate: " — بالای سقفِ {0}-خطیِ موتورها؛ پیش از محاسبه فهرست را کوتاه کنید.",
+    withinCapSuffix: " — درونِ سقفِ 1-500 موتورها.",
+    needSmiles: "برای مسلح‌کردنِ موتورهای شیمی، یک ستونِ SMILES بکشید.",
+    descriptorsTitle: "توصیف‌گرها",
+    descriptorsNote: "یک بردارِ ویژگیِ عددی به‌ازایِ هر مولکول بر رویِ مجموعهٔ برگزیده — توصیف‌گرهایِ شمارشیِ دایره‌ایِ Morgan، بلوکِ کاملِ خواصِ RDKit، یا ماشین‌حسابِ گستردهٔ Mordred — جدولِ ویژگیِ پیوسته‌ای که فضاهای کاریِ ML رویش آموزش می‌بینند.",
+    descriptorSetLabel: "مجموعهٔ توصیف‌گر",
+    computeDescriptorsButton: "محاسبهٔ توصیف‌گرها",
+    submittingLabel: "در حالِ ارسال…",
+    descriptorSetPreviewTemplate: "مجموعهٔ توصیف‌گر: {0}",
+    catalogAppliedTemplate: "{0} ستونِ کاتالوگ به اجرایِ بعدیِ توصیف‌گرهایِ RDKit اعمال شد",
+    clearButton: "پاک‌کردن",
+    fingerprintsTitle: "اثرانگشت‌ها",
+    fingerprintsNote: "بردارهایِ بیتِ با‌طولِ ثابت که محتوایِ زیرساختاریِ هر مولکول را رمزگذاری می‌کنند — ویژگی‌هایِ دودوییِ آمادهٔ ML و شباهت. موتور یک ماتریسِ ردیف × بیت به‌همراهِ حساب‌ورسیِ ردیف‌هایِ ردشده برایِ SMILESهایی که نمی‌تواند تجزیه کند برمی‌گرداند.",
+    generateFingerprintsButton: "تولیدِ اثرانگشت‌ها",
+    panelAria: "کاتالوگِ توصیف‌گر",
+    searchLabel: "جست‌وجوی توصیف‌گرها",
+    searchPlaceholder: "مثلاً وزنِ مولکولی",
+    familyLabel: "خانواده",
+    familyAllOption: "همهٔ خانواده‌ها",
+    familyRdkit2dOption: "توصیف‌گرهایِ دوبُعدیِ RDKit",
+    familyFingerprintOption: "اثرانگشت‌ها",
+    familyMordredOption: "مجموعهٔ Mordred",
+    kindLabel: "نوع",
+    kindBothOption: "توصیف‌گرها + اثرانگشت‌ها",
+    kindDescriptorOption: "فقطِ توصیف‌گرها",
+    kindFingerprintOption: "فقطِ اثرانگشت‌ها",
+    searchingLabel: "در حالِ جست‌وجو…",
+    totalEntriesTemplate: "{0} مدخلِ کاتالوگ",
+    selectedSuffixTemplate: " — {0} برگزیده شد",
+    captionSrOnly: "مدخل‌هایِ کاتالوگِ توصیف‌گر با یکا، هزینه و رفتارِ مقدارِ گمشده",
+    selectHeaderSrOnly: "گزینش",
+    headerDescriptor: "توصیف‌گر",
+    headerFamily: "خانواده",
+    headerUnit: "یکا",
+    headerCost: "هزینه",
+    selectRowTemplate: "گزینشِ {0}",
+    undocumentedUnit: "بی‌مستند",
+    estimateTemplate: "برآورد برایِ {0} ردیف: {1} ستون، {2}.",
+    exactColumnNote: "محاسبهٔ ستون‌دقیق فقط شناسه‌هایِ توصیف‌گرِ دوبُعدیِ RDKit را می‌پذیرد — خانواده‌هایِ اثرانگشت/Mordred گذرهایِ محاسبهٔ خودشان را دارند.",
+    applyIdleButton: "اعمالِ ستون‌هایِ برگزیده",
+    applyCountTemplate: "اعمالِ {0} ستونِ برگزیده",
+  },
+  /**
+   * Persian twin of ``datasetsSplitLeakageAudit`` (a real translation;
+   * the machine tokens — scaffold, kennard_stone, temporal, SMILES,
+   * Bemis–Murcko, ML, 80/20 — stay Latin inside the Persian prose; the
+   * strategy option tokens, the side names, the strategy=/seed= echoes
+   * and the counts stay machine page-local; the numerals stay machine).
+   */
+  datasetsSplitLeakageAudit: {
+    strategyLabel: "راهبرد",
+    smilesColumnLabel: "ستونِ SMILES",
+    smilesAutoDetect: "تشخیصِ خودکار",
+    groupColumnLabel: "ستونِ گروه",
+    testSizeLabel: "اندازهٔ آزمون",
+    testSizeExplanation: "کسری از ردیف‌ها که برای برآوردِ نااریبِ نهایی کنار گذاشته می‌شود — 0.2 قراردادِ متعارفِ تقسیمِ 80/20 است.",
+    valSizeLabel: "اندازهٔ اعتبارسنجی",
+    valSizeExplanation: "سمتِ سومِ اختیاری که برای گزینشِ مدل از ردیف‌هایِ آموزش بریده می‌شود؛ برای تقسیمِ دومَسیره خالی بگذارید.",
+    stratifyCheck: "طبقه‌بندی",
+    stratifyLegacySuffix: " (فقطِ گذرِ میراث)",
+    randomSeedLabel: "بذرِ تصادفی",
+    randomSeedExplanation: "بذرِ مولدِ اعدادِ تصادفیِ پشتِ نسبت‌دادنِ ردیف‌ها — ثابت‌نگه‌داشتنش تقسیم را بازتولیدپذیر می‌کند.",
+    splitButton: "اجرای تقسیم",
+    splittingLabel: "در حالِ تقسیم…",
+    groupColumnRequiredNote: "راهبردِ گروه به ستونِ گروهِ صریح نیاز دارد — برچسب‌هایِ گروه هرگز حدس زده نمی‌شوند.",
+    emptyState: "موتورِ تقسیمِ پس‌زمینه شمارِ ردیف و توازنِ هدفِ هر سمت را گزارش می‌کند — ساختارِ امن در برابرِ نشت (یک نگه‌داشتهٔ بذاردار که فضای کاریِ ML با آن آموزش می‌بیند). برای سمت‌هایِ صادقِ scaffold/گروه راهبردی برگزینید: گذرِ scaffold خانواده‌هایِ Bemis–Murcko را یک‌جا نگه می‌دارد، گذرِ گروه هم‌تیده‌هایِ برچسب‌خورده را یک‌جا نگه می‌دارد، kennard_stone فضایِ ویژگی‌ها را می‌گسترد، و temporal به ترتیبِ داده‌شده می‌بُرد.",
+    sideRowsTemplate: "{0} ردیف",
+    sideGroupsSuffixTemplate: " · {0} گروه",
+    diagnosticsTitle: "تشخیص‌های تقسیم — اندازهٔ سمت‌ها بر حسبِ ردیف",
+    diagnosticsBalanceSuffix: " + توازنِ هدف به‌ازایِ هر طبقه",
+    sharedGroupsZeroLead: "0 گروهِ مشترک میانِ سمت‌ها — نگه‌داشتهٔ صادقانه",
+    scaffoldHoldoutSuffixTemplate: " (خانواده‌هایِ Bemis–Murcko یک‌جا نگه داشته شدند بر «{0}»)",
+    groupHoldoutSuffixTemplate: " (هم‌تیده‌ها یک‌جا نگه داشته شدند بر «{0}»)",
+    sharedGroupsLeakTemplate: "{0} گروهِ مشترک میانِ سمت‌ها — حکمِ نشت است، نه هشدار.",
+  },
+  /**
+   * Persian twin of ``datasetsVisualize`` (a real translation; the
+   * machine tokens — Tanimoto, matplotlib, POST /api/v1/visualization/
+   * chem, ML — stay Latin inside the Persian prose; the chem kind
+   * tokens, the stats keys, the artifact metadata and the handler-
+   * composed digest statuses stay machine page-local).
+   */
+  datasetsVisualize: {
+    numericColumnLabel: "ستونِ عددی",
+    computeButton: "هیستوگرام + آماره‌ها",
+    computingLabel: "در حالِ محاسبه…",
+    figureArtifactTemplate: "آرتیفکتِ نمودار ثبت شد: {0} ({1} بایت) — برون‌بری از گذرِ سرصفحهٔ توکن می‌گذرد و digestِ تحویل‌شده را وارسی می‌کند.",
+    downloadTemplate: "دانلودِ {0}",
+    emptyState: "موتورِ آماره آماره‌هایِ توزیع را محاسبه می‌کند و یک آرتیفکتِ نمودارِ واقعی ثبت می‌کند — binsِ خودِ هیستوگرام پس از اجرا درجا رندر می‌شوند.",
+    chemTitle: "نمودارهای شیمی",
+    chemDescription: "خانواده‌های نمودارِ شیمی بر یک مجموعه‌دادهٔ ثبت‌شده — توزیع‌هایِ توصیف‌گر، نقشهٔ‌حرارتیِ شباهتِ Tanimoto، و مقایسهٔ مجموعهٔ لیگاندها (یک مجموعه‌دادهٔ دوم + یک ستونِ شناسه). مسیر، آرتیفکتِ نمودارِ ثبت‌شده را به‌همراهِ فرادادهٔ صادقانه‌اش برمی‌گرداند؛ موتورها سمتِ سرور رندر می‌کنند (matplotlib)، پس هیچ آرایه‌ای در پاسخ نمی‌آید — این گذر به‌جایِ ساختِ پیش‌نمایشِ ساختگی به برون‌بریِ وارسی‌شده با digest می‌رود.",
+    chemDatasetLabel: "مجموعه‌دادهٔ ثبت‌شده",
+    chemDatasetEmptyOption: "— یک مجموعه‌دادهٔ ثبت‌شده برگزینید —",
+    chemSmilesLabel: "ستونِ smiles (similarity-heatmap)",
+    chemColumnsLabel: "ستون‌ها (با ویرگول جدا شده، اختیاری)",
+    chemSecondDatasetLabel: "مجموعه‌دادهٔ دوم",
+    chemSecondDatasetEmptyOption: "— مجموعه‌دادهٔ دیگر را برگزینید —",
+    chemIdColumnLabel: "ستونِ شناسه (هر دو جدول)",
+    chemRenderButton: "تولیدِ نمودار",
+    chemRenderingLabel: "در حالِ رندرِ نمودار…",
+    chemRouteNote: "POST /api/v1/visualization/chem — نمودار به‌صورتِ آرتیفکتِ واقعی ثبت می‌شود؛ ورودی‌هایِ خودِ kind آینهٔ مسیرند (یک ستونِ smiles برای نقشهٔ‌حرارتیِ شباهت، یک زیرمجموعهٔ ستون‌ها برای توزیع‌هایِ توصیف‌گر، یک مجموعه‌دادهٔ دوم + ستونِ شناسه برای مقایسه).",
+    chemNoDatasets: "هنوز هیچ مجموعه‌داده‌ای ثبت نشده — برای کشیدنِ نمودارهایِ شیمی‌اش، یکی را در مرحلهٔ درون‌ریزی وارد کنید.",
+  },
+  /**
+   * Persian twin of ``datasetsExport`` (a real translation; the
+   * machine tokens — CSV/TSV/XLSX, sha256, X-Artifact-SHA256 — stay
+   * Latin inside the Persian prose; the artifact id, the byte count,
+   * the digest prefix, the filename and the handler-composed digest
+   * statuses stay machine page-local).
+   */
+  datasetsExport: {
+    formatLabel: "قالب",
+    exportButton: "برون‌بریِ مجموعه‌داده",
+    exportingLabel: "در حالِ برون‌بری…",
+    downloadButtonTemplate: "دانلودِ {0}",
+    artifactLineTemplate: "آرتیفکت {0} · {1} بایت · sha256 {2}… — برون‌بری از گذرِ سرصفحهٔ توکن می‌گذرد و digestِ تحویل‌شده را وارسی می‌کند.",
+  },
 };

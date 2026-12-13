@@ -9607,3 +9607,1768 @@ def test_the_ml_ad_method_catalog_ride_is_pinned() -> None:
         'getSettingsStore().update({ language: "fa" })',
     ):
         assert pin in twin, f"the twin lost the lane pin: {pin}"
+
+
+# ---------------------------------------------------------------------------
+# part27 Phase 6 (r537 — the Datasets page-body's Validate stage lane, the
+# thirty-rounds firing continuing): the profile action, the pre-run empty
+# state, and the stage-local ProfileVariables evidence table (the
+# ``datasetsValidate`` branch)
+
+
+def test_the_datasets_validate_lane_consumes_the_dictionary() -> None:
+    """The Datasets page renders its Validate stage — the profile action
+    with its busy label, the pre-run empty state, and the stage-local
+    ProfileVariables evidence table's eight column headers — through the
+    ``datasetsValidate`` branch while every machine VALUE (the
+    profile_frame table-level keys, the per-variable stats keys, the
+    numbers, the backend's column names and kind vocabulary, the
+    backend's own error strings) stays machine — a re-frozen English
+    literal in the page is a red test."""
+    src = _read(DATASETS_PAGE)
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.datasetsValidate" in src
+    assert "validateStrings" in src
+    # the re-frozen-literal refusals (the pre-flight literals that moved)
+    assert '"Profile the dataset"' not in src, "the profile button re-froze"
+    assert '"Profiling…"' not in src, "the busy label re-froze"
+    assert "profile_frame&apos;s table-level statistics" not in src, (
+        "the empty state re-froze (the entity form)"
+    )
+    assert "table-level statistics and the" not in src, (
+        "the empty state re-froze (the normalized form)"
+    )
+    assert "render here after the run" not in src, (
+        "the empty state tail re-froze"
+    )
+    assert (
+        '["column", "kind", "n", "missing", "distinct", "mean", "min", "max"]'
+        not in src
+    ), "the evidence table's header list re-froze"
+    # the lookup render sites (the action pair, the empty state, the
+    # eight table headers)
+    for pin in (
+        "validateStrings.profileButton",
+        "validateStrings.profilingLabel",
+        "validateStrings.emptyState",
+        "validateStrings.headerColumn",
+        "validateStrings.headerKind",
+        "validateStrings.headerN",
+        "validateStrings.headerMissing",
+        "validateStrings.headerDistinct",
+        "validateStrings.headerMean",
+        "validateStrings.headerMin",
+        "validateStrings.headerMax",
+    ):
+        assert pin in src, f"the lane lookup left the page: {pin}"
+    # the machine VALUE stays machine: the profile_frame table-level key
+    # vocabulary rides the backend's own engine verbatim (never localized)
+    assert (
+        '["n", "n_var", "n_cells", "n_cells_missing", "n_duplicates",'
+        ' "memory_bytes"]' in src
+    ), "the table-level key list left the badge lane"
+    # the per-variable stats keys stay machine (the cell lookups)
+    for cell_key in (
+        'cell("kind")',
+        'cell("n")',
+        'cell("n_missing")',
+        'cell("n_distinct")',
+        'cell("mean")',
+        'cell("min")',
+        'cell("max")',
+    ):
+        assert cell_key in src, f"the stats-key lookup left: {cell_key}"
+    # the request vocabulary and the machine badge rendering stay verbatim
+    assert "datasetsApi.profile(selectedId, { mode: \"sync\" })" in src
+    assert "{key}: {String(value)}" in src
+    # the stage still mounts the DataQualityCard (its own chrome lane to
+    # come — the mount itself is pinned, never its literals)
+    assert "<DataQualityCard" in src
+
+
+def test_the_datasets_validate_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``datasetsValidate`` branch with the
+    identical flat key inventory; the English values are the pre-flight
+    literals verbatim (the frozen anchors — the JSX &apos; entity
+    normalized to the rendered apostrophe); the Persian is a real
+    translation with the profile_frame token kept Latin inside the
+    Persian prose."""
+    en_branch = _ts_branch(I18N / "en.ts", "datasetsValidate")
+    fa_branch = _ts_branch(I18N / "fa.ts", "datasetsValidate")
+
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 11
+
+    # the English frozen anchors (the pre-flight literals verbatim)
+    assert en_branch["profileButton"] == "Profile the dataset"
+    assert en_branch["profilingLabel"] == "Profiling…"
+    assert en_branch["emptyState"] == (
+        "profile_frame's table-level statistics and the per-variable "
+        "profiles (missing values, distinct counts, constants, duplicate "
+        "rows) render here after the run."
+    )
+    assert en_branch["headerColumn"] == "column"
+    assert en_branch["headerKind"] == "kind"
+    assert en_branch["headerN"] == "n"
+    assert en_branch["headerMissing"] == "missing"
+    assert en_branch["headerDistinct"] == "distinct"
+    assert en_branch["headerMean"] == "mean"
+    assert en_branch["headerMin"] == "min"
+    assert en_branch["headerMax"] == "max"
+
+    # the Latin machine token stays Latin inside the Persian prose
+    assert "profile_frame" in fa_branch["emptyState"], (
+        "the profile_frame token left the Persian empty state"
+    )
+
+    # the Persian branch is real Persian (every value carries
+    # Arabic-script characters)
+    for key, value in fa_branch.items():
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+
+def test_the_datasets_validate_ride_is_pinned() -> None:
+    """The Datasets Validate stage lane's vitest twin carries the
+    frozen-anchor, disabled-idle, click-drive, busy-label, machine-payload,
+    error-path, runtime-switch, Persian-from-start, and data-guard
+    assertions so the ride cannot silently regress to page-local
+    literals."""
+    twin = _read(
+        FRONTEND
+        / "src"
+        / "features"
+        / "datasets"
+        / "__tests__"
+        / "DatasetsValidate.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on
+    # a missing file)
+
+    # the twin pins the lane both ways (the frozen anchors, the machine
+    # rows, the busy label, the runtime switch, the Persian drive, the
+    # data guards)
+    for pin in (
+        "en.datasetsValidate.profileButton",
+        "en.datasetsValidate.emptyState",
+        "en.datasetsValidate.headerColumn",
+        "fa.datasetsValidate.profileButton",
+        "fa.datasetsValidate.headerColumn",
+        "Object.keys(fa.datasetsValidate)",
+        "n_cells_missing: 12",
+        "memory_bytes: 2048",
+        'getByText("n: 128")',
+        "Categorical",
+        "-3.1400",
+        "profile failed: engine offline",
+        "در حالِ پروفایل‌سازی…",
+        'getSettingsStore().update({ language: "fa" })',
+        "renderAtStage",
+        "gotoStage",
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
+
+"""r538 — the Datasets Clean/Standardize stage lane guards (the
+``datasetsClean`` branch, the twin, and the ride). Staged by the
+completion agent A for the main session to land; expects the main
+file's existing ``_read`` / ``_ts_branch`` / ``SRC`` / ``I18N`` /
+``FRONTEND`` / ``DATASETS_PAGE`` helpers to be in scope — reused,
+never redefined."""
+
+
+def test_the_datasets_clean_lane_consumes_the_dictionary() -> None:
+    """The Datasets page renders its Clean stage — the need-dataset
+    pointer, the Standardize workbench (title, SMILES-column label, the
+    tautomer/REINVENT4-chain/uncharge checkboxes, the action button with
+    its busy label, the provenance note) and the Prepare-endpoint
+    workbench (title, the endpoint/unit/output/duplicate labels, the
+    auto-detect option, the aria name, the action button with its busy
+    label, the two derived-dataset select actions) — through the
+    ``datasetsClean`` branch while every machine VALUE (the report
+    counts lines, the ops vocabulary, the unit and duplicate-aggregate
+    vocabularies, the backend's own column names, the derived dataset
+    identities) stays machine — a re-frozen English literal inside the
+    clean stage region is a red test."""
+    src = _read(DATASETS_PAGE)
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.datasetsClean" in src
+    assert "cleanStrings" in src
+
+    # the lookup render sites (one per key of the branch)
+    for pin in (
+        "cleanStrings.needDataset",
+        "cleanStrings.standardizeTitle",
+        "cleanStrings.smilesColumnLabel",
+        "cleanStrings.tautomerCheck",
+        "cleanStrings.chainCheck",
+        "cleanStrings.unchargeCheck",
+        "cleanStrings.submittingLabel",
+        "cleanStrings.standardizeButton",
+        "cleanStrings.standardizeNote",
+        "cleanStrings.selectDerivedButton",
+        "cleanStrings.endpointTitle",
+        "cleanStrings.endpointColumnLabel",
+        "cleanStrings.endpointAutoOption",
+        "cleanStrings.unitLabel",
+        "cleanStrings.outputColumnLabel",
+        "cleanStrings.outputColumnAria",
+        "cleanStrings.duplicateSmilesLabel",
+        "cleanStrings.preparingLabel",
+        "cleanStrings.prepareButton",
+        "cleanStrings.endpointNote",
+    ):
+        assert pin in src, f"the lane lookup left the page: {pin}"
+
+    # the r538 close's endpointNote repair (the completion pass caught the
+    # concurrent session's frozen note; the main session landed the 20th
+    # key + the ride): the paragraph rides the branch and the frozen prose
+    # is gone page-wide
+    assert "The engine converts the magnitude column" not in src, (
+        "the endpoint note re-froze"
+    )
+
+    # the machine VALUE stays machine: the engines' own route
+    # vocabularies ride the requests verbatim
+    assert "await chemistryApi.standardize(selectedId, {" in src, (
+        "the standardize request left the page"
+    )
+    assert 'ops.push("canonical_tautomer")' in src, (
+        "the tautomer op literal left the payload builder"
+    )
+    assert 'ops.push("reinvent")' in src, (
+        "the chain op literal left the payload builder"
+    )
+    assert "column: stdColumn," in src
+    assert "neutralize: stdNeutralize," in src
+    assert "await datasetsApi.endpoint(selectedId, {" in src, (
+        "the endpoint request left the page"
+    )
+    assert 'value_column: epColumn === "" ? null : epColumn,' in src
+    assert "out_col: out," in src
+    assert "aggregate: epAggregate," in src
+    # the knob vocabularies stay machine (the engine's own lists)
+    assert '(["nM", "uM", "µM", "mM", "M", "pM"] as const)' in src, (
+        "the unit vocabulary list left the endpoint workbench"
+    )
+    assert '(["median", "mean", "first", "keep"] as const)' in src, (
+        "the duplicate-aggregate vocabulary list left the workbench"
+    )
+    # the report lines render machine verbatim (never localized)
+    assert (
+        "{stdReport.counts.n_rows} rows → {stdReport.counts.changed} changed"
+        in src
+    ), "the standardization counts line left the report lane"
+    assert (
+        "{epReport.report.rows_in} rows in → {epReport.report.rows_out} out"
+        in src
+    ), "the endpoint counts line left the report lane"
+    assert (
+        "derived dataset: {stdReport.dataset.name} ({stdReport.dataset.dataset_id})"
+        in src
+    ), "the standardization derived-identity line left the report lane"
+    assert (
+        "derived dataset: {epReport.dataset.name} ({epReport.dataset.dataset_id})"
+        in src
+    ), "the endpoint derived-identity line left the report lane"
+    assert 'kind "standardized" from {stdReport.source_dataset_id}' in src, (
+        "the provenance machine phrase left the standardization lane"
+    )
+    assert (
+        'kind &quot;endpoint-prepared&quot; from {epReport.source_dataset_id}'
+        in src
+    ), "the provenance machine phrase left the endpoint lane"
+    assert 'resultLabel="the standardization report"' in src, (
+        "the job card's machine result label left the standardization lane"
+    )
+    assert '<option value="">select…</option>' in src, (
+        "the machine placeholder option left the column select"
+    )
+
+    # the re-frozen-literal refusals — scoped to the clean stage region
+    # slice (the same phrases legitimately live in other stage regions:
+    # the descriptor-generation stage keeps its own frozen prose and
+    # its own "Select the derived dataset" buttons), so each refusal
+    # fails exactly when the literal returns to THIS stage's region
+    start = src.index('{stage === "clean" && (')
+    end = src.index('{stage === "descriptor-generation" && (')
+    clean = src[start:end]
+    for literal in (
+        "Select a dataset in Inspect to see the loader",
+        "arm the standardization action",
+        "Standardize — the Clean stage's verb",
+        "SMILES column",
+        "canonical tautomer pass",
+        "REINVENT4 chain",
+        "the chain's step 4",
+        "the chain&apos;s step 4",
+        "Standardize → derived dataset",
+        "Prepare → derived dataset",
+        "Submitting…",
+        "Preparing…",
+        "The standardized frame registers",
+        "carried in its view",
+        "Rows the engine rejects are reported below",
+        "Select the derived dataset",
+        "Prepare endpoint",
+        "the potency engine",
+        "Endpoint column",
+        "auto-detect (EC50 / IC50 candidates)",
+        "Output column",
+        "Output column name",
+        "Duplicate SMILES",
+        ">Unit</span>",
+    ):
+        assert literal not in clean, (
+            f"the literal re-froze into the clean stage region: {literal!r}"
+        )
+
+
+def test_the_datasets_clean_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``datasetsClean`` branch with the
+    identical flat key inventory (20 keys — the 19 the concurrent
+    session landed + the endpointNote repair the completion pass
+    caught); the English values are the
+    ride's pre-flight literals verbatim (the frozen anchors); the
+    Persian is a real translation with the canonical Latin machine
+    tokens (SMILES, REINVENT4, pIC50/pKi, EC50 / IC50) kept Latin
+    inside the Persian prose."""
+    en_branch = _ts_branch(I18N / "en.ts", "datasetsClean")
+    fa_branch = _ts_branch(I18N / "fa.ts", "datasetsClean")
+
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 20
+
+    # the English frozen anchors (the LIVE en values, exact equality)
+    assert en_branch["needDataset"] == (
+        "Select a dataset in Inspect to see the loader's column policy "
+        "and arm the standardization action."
+    )
+    assert en_branch["standardizeTitle"] == (
+        "Standardize — the Clean stage's verb (the REINVENT-style engine)"
+    )
+    assert en_branch["standardizeNote"] == (
+        "The standardized frame registers as a NEW derived dataset "
+        "(provenance — source id, column, ops — carried in its view); the "
+        "source dataset is never modified. Rows the engine rejects are "
+        "reported below, never silently dropped."
+    )
+    assert en_branch["chainCheck"] == (
+        "REINVENT4 chain (fragment → salts → uncharge → cleanup → gates)"
+    )
+    assert en_branch["endpointAutoOption"] == (
+        "auto-detect (EC50 / IC50 candidates)"
+    )
+
+    # the Latin machine tokens stay Latin inside the LIVE Persian prose
+    assert "SMILES" in fa_branch["smilesColumnLabel"], (
+        "the SMILES token left the Persian label"
+    )
+    assert "REINVENT4" in fa_branch["chainCheck"], (
+        "the REINVENT4 token left the Persian chain label"
+    )
+    assert "pIC50/pKi" in fa_branch["endpointTitle"], (
+        "the pIC50/pKi token left the Persian endpoint title"
+    )
+    assert "EC50" in fa_branch["endpointAutoOption"], (
+        "the EC50 token left the Persian auto-detect option"
+    )
+    assert "IC50" in fa_branch["endpointAutoOption"], (
+        "the IC50 token left the Persian auto-detect option"
+    )
+    assert "SMILES" in fa_branch["duplicateSmilesLabel"], (
+        "the SMILES token left the Persian duplicate label"
+    )
+
+    # the Persian branch is real Persian (every value carries
+    # Arabic-script characters)
+    for key, value in fa_branch.items():
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+
+def test_the_datasets_clean_ride_is_pinned() -> None:
+    """The Datasets Clean stage lane's vitest twin carries the
+    need-dataset, workbench-chrome, click-drive, request-payload,
+    busy-label, machine-report, error-path, runtime-switch,
+    Persian-from-start, and data-guard assertions so the ride cannot
+    silently regress to page-local literals."""
+    twin = _read(
+        FRONTEND
+        / "src"
+        / "features"
+        / "datasets"
+        / "__tests__"
+        / "DatasetsClean.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on
+    # a missing file)
+
+    # the twin pins the lane both ways (the frozen anchors, the
+    # request payloads, the machine report lines, the busy pair, the
+    # runtime switch, the Persian drive, the data guards)
+    for pin in (
+        "en.datasetsClean.needDataset",
+        "en.datasetsClean.standardizeButton",
+        "en.datasetsClean.endpointTitle",
+        "en.datasetsClean.outputColumnAria",
+        "en.datasetsClean.submittingLabel",
+        "fa.datasetsClean.standardizeTitle",
+        "fa.datasetsClean.prepareButton",
+        "Object.keys(fa.datasetsClean)",
+        'expect(chemistryMocks.standardize).toHaveBeenCalledWith("ds-1"',
+        'expect(datasetsMocks.endpoint).toHaveBeenCalledWith("ds-1"',
+        "canonical_tautomer",
+        "REINVENT4",
+        "5 rows → 2 changed",
+        "4 rows in → 1 out",
+        "target pIC50",
+        "در حالِ ارسال…",
+        'getSettingsStore().update({ language: "fa" })',
+        "renderAtStage",
+        "gotoStage",
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
+
+# ---------------------------------------------------------------------------
+# part27 Phase 6 (r539 — the Datasets Clean stage's folded
+# feature-selection prose lane, the thirty-rounds firing continuing) —
+# the r444 BACT fold's own prose rides the live locale through the
+# ``datasetsFeatureSelection`` branch: the three loader-policy chip
+# titles (numeric kept / categorical kept / dropped by the loader) plus
+# the real load_dataset policy paragraph localize while the fold stays
+# mounted inside the clean stage region (the page is not restructured)
+# and every VALUE stays machine — the backend's own column names riding
+# the chips, the chip counts, the none fallback for an empty group.
+# (Staged for the tests/test_frontend_i18n.py merge — the constants
+# _read/_ts_branch/SRC/I18N/FRONTEND/DATASETS_PAGE are the main file's
+# own, defined near the top.)
+# ---------------------------------------------------------------------------
+
+
+def test_the_datasets_feature_selection_lane_consumes_the_dictionary() -> None:
+    """The Datasets page renders the r444-folded feature-selection prose
+    — the three loader-policy chip titles plus the load_dataset policy
+    paragraph, still mounted inside the Clean / Standardize / Select
+    Columns stage — through the ``datasetsFeatureSelection`` branch
+    while every machine VALUE (the backend's own column names riding the
+    chips, the chip counts, the none fallback, the 24-chip cap) stays
+    machine — a re-frozen English literal in the fold's region is a red
+    test."""
+    src = _read(DATASETS_PAGE)
+
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.datasetsFeatureSelection" in src
+    assert "featureSelectionStrings" in src
+
+    # the fold rides INSIDE the clean stage region — the refusals scope
+    # to that region's slice alone (the same phrase could legitimately
+    # ride another stage's region; the r538 datasetsClean lane's own
+    # literals share this region and are this guard's neighbors, never
+    # its targets)
+    start = src.index('{stage === "clean"')
+    end = src.index('{stage === "descriptor-generation"')
+    clean_region = src[start:end]
+
+    # the re-frozen-literal refusals (the fold's own pre-flight
+    # literals that moved — scoped to the fold's own region)
+    assert '"Numeric features (kept)"' not in clean_region, (
+        "the kept-chips title re-froze"
+    )
+    assert '"Categorical (kept)"' not in clean_region, (
+        "the categorical-chips title re-froze"
+    )
+    assert '"Dropped by the loader"' not in clean_region, (
+        "the dropped-chips title re-froze"
+    )
+    assert "The real load_dataset policy:" not in clean_region, (
+        "the policy note's head re-froze"
+    )
+    assert "the target column is auto-detected" not in clean_region, (
+        "the policy note's body re-froze"
+    )
+    assert "nothing is lost server-side" not in clean_region, (
+        "the policy note's tail re-froze"
+    )
+
+    # the lookup render sites (one per key of the branch)
+    for pin in (
+        "featureSelectionStrings.chipsKeptTitle",
+        "featureSelectionStrings.chipsCategoricalTitle",
+        "featureSelectionStrings.chipsDroppedTitle",
+        "featureSelectionStrings.loaderPolicyNote",
+    ):
+        assert pin in src, f"the lane lookup left the page: {pin}"
+
+    # the fold's three chip groups mount inside the clean region — the
+    # page keeps its shape (no restructure, no fold back out)
+    assert clean_region.count("<ColumnChips") == 3, (
+        "the fold lost (or gained) a chip group inside the clean region"
+    )
+
+    # the machine VALUE stays machine: the chip feeds ride the
+    # backend's own column arrays verbatim (never localized)
+    for feed in (
+        "columns={selected.feature_names}",
+        "columns={selected.categorical_columns}",
+        "columns={selected.dropped_columns}",
+    ):
+        assert feed in clean_region, f"the chip feed left the fold: {feed}"
+
+    # the machine count suffix, the 24-chip cap, and the none fallback
+    # ride the shared ColumnChips renderer itself (the page-local
+    # machine word, never the branch's chrome)
+    assert "{title} ({columns.length})" in src, (
+        "the chip count suffix left the renderer"
+    )
+    assert "columns.slice(0, 24).map" in src, "the 24-chip cap left the renderer"
+    assert ">none</span>" in src, "the empty-group fallback left the renderer"
+
+
+def test_the_datasets_feature_selection_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``datasetsFeatureSelection`` branch with
+    the identical flat key inventory; the English values are the fold's
+    pre-flight literals verbatim (the frozen anchors); the Persian is a
+    real translation with the load_dataset engine token kept Latin
+    inside the Persian prose."""
+    en_branch = _ts_branch(I18N / "en.ts", "datasetsFeatureSelection")
+    fa_branch = _ts_branch(I18N / "fa.ts", "datasetsFeatureSelection")
+
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 4
+
+    # the English frozen anchors (the fold's pre-flight literals verbatim)
+    assert en_branch["chipsKeptTitle"] == "Numeric features (kept)"
+    assert en_branch["chipsCategoricalTitle"] == "Categorical (kept)"
+    assert en_branch["chipsDroppedTitle"] == "Dropped by the loader"
+    assert en_branch["loaderPolicyNote"] == (
+        "The real load_dataset policy: non-numeric, non-categorical "
+        "columns (IDs, free text, dates) are dropped from the feature "
+        "matrix; the target column is auto-detected and its task "
+        "inferred. The full frame stays available to the backend — "
+        "nothing is lost server-side."
+    )
+
+    # the Latin machine token stays Latin inside the Persian prose
+    assert "load_dataset" in fa_branch["loaderPolicyNote"], (
+        "the load_dataset engine token left the Persian policy note"
+    )
+
+    # two Persian anchors pinned literally (the kept-chips title, the
+    # dropped-chips title)
+    assert fa_branch["chipsKeptTitle"] == "ویژگی‌های عددی (نگه‌داشته‌شده)"
+    assert fa_branch["chipsDroppedTitle"] == "کنارگذاشته‌های بارگذار"
+
+    # the Persian branch is real Persian (every value carries
+    # Arabic-script characters)
+    for key, value in fa_branch.items():
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+
+def test_the_datasets_feature_selection_ride_is_pinned() -> None:
+    """The folded feature-selection prose lane's vitest twin carries the
+    frozen-anchor, un-armed-absence, machine-column-vocabulary, none-
+    fallback, stage-interaction payload, busy-label, runtime-switch,
+    Persian-from-start, and data-guard assertions so the ride cannot
+    silently regress to page-local literals."""
+    twin = _read(
+        FRONTEND
+        / "src"
+        / "features"
+        / "datasets"
+        / "__tests__"
+        / "DatasetsFeatureSelection.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on
+    # a missing file)
+
+    # the twin pins the lane both ways (the frozen anchors, the machine
+    # column vocabulary with the chip-span selector, the none
+    # fallback, the stage interaction's request payload, the runtime
+    # switch, the Persian-from-start drive, the data guards)
+    for pin in (
+        "en.datasetsFeatureSelection.chipsKeptTitle",
+        "en.datasetsFeatureSelection.loaderPolicyNote",
+        "fa.datasetsFeatureSelection.chipsDroppedTitle",
+        "fa.datasetsFeatureSelection.loaderPolicyNote",
+        "Object.keys(fa.datasetsFeatureSelection)",
+        "${en.datasetsFeatureSelection.chipsKeptTitle} (3)",
+        "${fa.datasetsFeatureSelection.chipsDroppedTitle} (2)",
+        "load_dataset",
+        "molwt",
+        "compound_id",
+        'getByText("molwt", { selector: "span" })',
+        'getAllByText("none")',
+        'datasetsMocks.preview).toHaveBeenCalledWith("ds-1", 10)',
+        "chemistryMocks.standardize",
+        "en.datasetsClean.standardizeTitle",
+        "en.datasetsClean.submittingLabel",
+        "getSettingsStore().update({ language: \"fa\" })",
+        "fa.stageVocabulary.datasets.clean.label",
+        "renderAtStage",
+        "gotoStage",
+        "کنارگذاشته‌های بارگذار",
+        "ویژگی‌های عددی (نگه‌داشته‌شده)",
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
+
+# ---------------------------------------------------------------------------
+# part27 Phase 6 (r540 — the Datasets Descriptor / Fingerprint
+# Generation stage lane, the thirty-rounds firing continuing) — the
+# stage's own chrome rides the live locale through the
+# ``datasetsDescriptorGeneration`` branch, AND the delegated
+# DescriptorCatalogPanel binds the same branch itself (the
+# DistributionsLane precedent): the page carries the SMILES source
+# toggle with its two options, the column pull pair, the direct-input
+# label with its cap note and the parsed-count line's over/within-cap
+# suffixes, the arming empty state, the Descriptors and Fingerprints
+# card titles with their scientific explanations, the descriptor-set
+# label with its preview template, the compute pairs with their busy
+# label, and the catalog-applied status with its clear action; the
+# panel carries its aria label, the search chrome, the family/kind
+# filter labels with all seven option labels, the status line's
+# busy/total/selected phrases, the sr-only caption and select header,
+# the four table headers, the row-select template, the
+# undocumented-unit fallback, the item-20 estimate template, the
+# honest rdkit-only note, and the Apply pair — while every VALUE stays
+# machine (the catalog entry ids/labels/units/costs, the pulled
+# column's own summary, the descriptor-set and fp-kind option tokens,
+# the request payloads' engine vocabulary, the computed-frame export
+# chrome which keeps its own lane to come). (Staged for the
+# tests/test_frontend_i18n.py merge — the constants
+# _read/_ts_branch/SRC/I18N/FRONTEND/DATASETS_PAGE are the main
+# file's own, defined near the top; DESCRIPTOR_CATALOG_PANEL is this
+# lane's own delegated-panel constant.)
+# ---------------------------------------------------------------------------
+
+DESCRIPTOR_CATALOG_PANEL = SRC / "features" / "datasets" / "DescriptorCatalogPanel.tsx"
+
+
+def test_the_datasets_descriptor_generation_lane_consumes_the_dictionary() -> None:
+    """The Datasets page renders its Descriptor / Fingerprint Generation
+    stage — the SMILES source toggle, the column pull pair, the
+    direct-input lane with its cap note and parsed-count verdicts, the
+    arming empty state, the two compute cards, the catalog-applied
+    status — through the ``datasetsDescriptorGeneration`` branch, and
+    the delegated DescriptorCatalogPanel binds the SAME branch itself,
+    while every machine VALUE (the descriptor-set and fp-kind option
+    tokens, the pulled column's own summary, the catalog entry
+    ids/units/costs, the filter VALUE keys the backend reads, the
+    rdkit-only Apply gate, the request payloads' engine vocabulary)
+    stays machine — a re-frozen English literal in the stage's region
+    or the panel is a red test."""
+    src = _read(DATASETS_PAGE)
+    panel = _read(DESCRIPTOR_CATALOG_PANEL)
+
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.datasetsDescriptorGeneration" in src
+    assert "descriptorStrings" in src
+    # the delegated panel binds the stage's own branch itself (the
+    # DistributionsLane precedent — not a props-drilled chrome)
+    assert "useTranslation" in panel, "the panel left the binding"
+    assert "t.datasetsDescriptorGeneration" in panel
+    assert "catalogStrings" in panel
+
+    # the stage's own region slice — the refusals scope to it alone
+    # (a neighboring stage's region may legitimately carry its own
+    # literals; this lane's region spans the source toggle through the
+    # register-lane reports, ending where the split stage begins)
+    start = src.index('{stage === "descriptor-generation"')
+    end = src.index('{stage === "split-leakage-audit"')
+    region = src[start:end]
+
+    # the re-frozen-literal refusals (the pre-flight literals that
+    # moved — scoped to the stage's region for the page)
+    assert '"SMILES source"' not in region, "the source label re-froze"
+    assert '"Dataset column"' not in region, "the column option re-froze"
+    assert '"Direct SMILES input"' not in region, "the direct option re-froze"
+    assert '"SMILES column"' not in region, "the column label re-froze"
+    assert '"Pull the column"' not in region, "the pull button re-froze"
+    assert '"Pulling…"' not in region, "the pull busy label re-froze"
+    assert "Pull a SMILES column to arm the chemistry engines." not in region, (
+        "the arming empty state re-froze"
+    )
+    assert "chemistry engines accept 1 to 500" not in region, (
+        "the direct-input cap note re-froze"
+    )
+    assert "SMILES parsed (empty lines ignored)" not in region, (
+        "the parsed-count template re-froze"
+    )
+    assert "over the engines' {0}-line cap" not in region, (
+        "the over-cap suffix re-froze"
+    )
+    assert "within the engines' 1-500 cap" not in region, (
+        "the within-cap suffix re-froze"
+    )
+    assert '"Descriptors"' not in region, "the descriptors title re-froze"
+    assert "One numeric feature vector per molecule" not in region, (
+        "the descriptors note re-froze"
+    )
+    assert "Morgan circular-count descriptors" not in region, (
+        "the descriptors note's engine list re-froze"
+    )
+    assert '"Fingerprints"' not in region, "the fingerprints title re-froze"
+    assert "Fixed-length bit vectors encoding" not in region, (
+        "the fingerprints note re-froze"
+    )
+    assert '"Compute descriptors"' not in region, "the compute button re-froze"
+    assert '"Submitting…"' not in region, "the compute busy label re-froze"
+    assert '"Generate fingerprints"' not in region, (
+        "the fingerprints button re-froze"
+    )
+    assert "Descriptor set: {0}" not in region, "the set preview re-froze"
+    assert "catalog column(s) applied to the next RDKit descriptors run" not in region, (
+        "the catalog-applied status re-froze"
+    )
+    assert ">clear</button>" not in region, "the clear action re-froze"
+
+    # the panel's own re-frozen-literal refusals (the panel is this
+    # lane's own single-purpose component — the whole file is its
+    # region)
+    assert '"Descriptor catalog"' not in panel, "the panel aria re-froze"
+    assert '"Search descriptors"' not in panel, "the search label re-froze"
+    assert '"e.g. molecular weight"' not in panel, "the placeholder re-froze"
+    assert '"All families"' not in panel, "the family all-option re-froze"
+    assert '"RDKit 2D descriptors"' not in panel, "the rdkit family option re-froze"
+    assert '"Mordred suite"' not in panel, "the mordred family option re-froze"
+    assert '"Descriptors + fingerprints"' not in panel, "the both kind re-froze"
+    assert '"Descriptors only"' not in panel, "the descriptor kind re-froze"
+    assert '"Fingerprints only"' not in panel, "the fingerprint kind re-froze"
+    assert '"Searching…"' not in panel, "the searching label re-froze"
+    assert "{0} catalog entries" not in panel, "the total template re-froze"
+    assert " — {0} selected" not in panel, "the selected suffix re-froze"
+    assert "Descriptor catalog entries with unit, cost" not in panel, (
+        "the sr-only caption re-froze"
+    )
+    assert '"Select"' not in panel, "the select header re-froze"
+    assert '"undocumented"' not in panel, "the undocumented-unit fallback re-froze"
+    assert "Estimate for {0} rows: {1} columns, {2}." not in panel, (
+        "the estimate template re-froze"
+    )
+    assert "Exact-column compute accepts RDKit 2D descriptor ids only" not in panel, (
+        "the rdkit-only note re-froze"
+    )
+    assert '"Apply selected columns"' not in panel, "the idle apply re-froze"
+    assert '"Select {0}"' not in panel, "the row-select template re-froze"
+    assert '"Apply {0} selected columns"' not in panel, (
+        "the counted apply re-froze"
+    )
+
+    # the lookup render sites — one per key of the branch, the page's
+    # twenty-three
+    for pin in (
+        "descriptorStrings.smilesSourceLabel",
+        "descriptorStrings.sourceOptionColumn",
+        "descriptorStrings.sourceOptionDirect",
+        "descriptorStrings.smilesColumnLabel",
+        "descriptorStrings.pullButton",
+        "descriptorStrings.pullingLabel",
+        "descriptorStrings.directInputLabel",
+        "descriptorStrings.directNote",
+        "descriptorStrings.directCountTemplate",
+        "descriptorStrings.overCapSuffixTemplate",
+        "descriptorStrings.withinCapSuffix",
+        "descriptorStrings.needSmiles",
+        "descriptorStrings.descriptorsTitle",
+        "descriptorStrings.descriptorsNote",
+        "descriptorStrings.descriptorSetLabel",
+        "descriptorStrings.computeDescriptorsButton",
+        "descriptorStrings.submittingLabel",
+        "descriptorStrings.descriptorSetPreviewTemplate",
+        "descriptorStrings.catalogAppliedTemplate",
+        "descriptorStrings.clearButton",
+        "descriptorStrings.fingerprintsTitle",
+        "descriptorStrings.fingerprintsNote",
+        "descriptorStrings.generateFingerprintsButton",
+    ):
+        assert pin in src, f"the lane lookup left the page: {pin}"
+
+    # the lookup render sites — the delegated panel's twenty-seven (the
+    # same branch's other half)
+    for pin in (
+        "catalogStrings.panelAria",
+        "catalogStrings.searchLabel",
+        "catalogStrings.searchPlaceholder",
+        "catalogStrings.familyLabel",
+        "catalogStrings.familyAllOption",
+        "catalogStrings.familyRdkit2dOption",
+        "catalogStrings.familyFingerprintOption",
+        "catalogStrings.familyMordredOption",
+        "catalogStrings.kindLabel",
+        "catalogStrings.kindBothOption",
+        "catalogStrings.kindDescriptorOption",
+        "catalogStrings.kindFingerprintOption",
+        "catalogStrings.searchingLabel",
+        "catalogStrings.totalEntriesTemplate",
+        "catalogStrings.selectedSuffixTemplate",
+        "catalogStrings.captionSrOnly",
+        "catalogStrings.selectHeaderSrOnly",
+        "catalogStrings.headerDescriptor",
+        "catalogStrings.headerFamily",
+        "catalogStrings.headerUnit",
+        "catalogStrings.headerCost",
+        "catalogStrings.selectRowTemplate",
+        "catalogStrings.undocumentedUnit",
+        "catalogStrings.estimateTemplate",
+        "catalogStrings.exactColumnNote",
+        "catalogStrings.applyIdleButton",
+        "catalogStrings.applyCountTemplate",
+    ):
+        assert pin in panel, f"the panel lookup left the delegated lane: {pin}"
+
+    # the machine VALUE stays machine: the descriptor-set select's own
+    # option tokens render verbatim (never localized)
+    for option in (
+        '<option value="morgan">Morgan (RDKit)</option>',
+        '<option value="rdkit_all">RDKit descriptors (all)</option>',
+        '<option value="mordred">Mordred</option>',
+        '<option value="morgan">Morgan</option>',
+        '<option value="rdkit">RDKit topological</option>',
+        '<option value="atom_pair">Atom pair</option>',
+        '<option value="avalon">Avalon</option>',
+    ):
+        assert option in region, f"the machine option left the stage: {option}"
+
+    # the compute requests carry the engine's own vocabulary: the
+    # descriptor set, the catalog-applied exact columns (the rdkit_all
+    # fold), the job mode, and the fingerprints' own knobs — the
+    # handlers live above the JSX region, so these pins ride the whole
+    # page (the request vocabulary is page-unique)
+    assert "chemistryApi.descriptors(lines, {" in src, (
+        "the descriptors request left the stage"
+    )
+    assert '{ columns: catalogColumns }' in src, (
+        "the catalog-columns fold left the descriptors request"
+    )
+    assert 'descriptorSet === "rdkit_all" && catalogColumns' in src, (
+        "the exact-columns gate left the request fold"
+    )
+    assert 'mode: "job"' in src, "the job mode left the compute requests"
+    assert "chemistryApi.fingerprints(lines, {" in src, (
+        "the fingerprints request left the stage"
+    )
+    for knob in (
+        "kind: fpKind",
+        "radius,",
+        "nBits,",
+        "asCounts,",
+        'includeChirality: fpKind === "morgan" ? includeChirality : false',
+    ):
+        assert knob in src, f"the fingerprint knob left the request: {knob}"
+
+    # the source resolver and the cards' arming gate stay the engine's
+    # own (the pulled column or the direct lines — both capped 1-500)
+    assert 'smilesSource === "direct" || smiles.length > 0' in region, (
+        "the cards' arming gate left the stage"
+    )
+    assert 'smilesSource === "column" ? smiles.length : directCount' in region, (
+        "the panel's nRows bridge left the mount"
+    )
+    assert "<DescriptorCatalogPanel" in region, (
+        " the delegated panel unmounted from the stage"
+    )
+    assert "CHEMISTRY_MAX_SMILES" in region, (
+        "the engines' own cap left the stage"
+    )
+    assert (
+        'fmt(descriptorStrings.overCapSuffixTemplate, String(CHEMISTRY_MAX_SMILES))'
+        in region
+    ), "the over-cap suffix lost the machine cap fill"
+
+    # the pulled column's own summary, the truncation verdict, and the
+    # job card's result label stay machine verbatim
+    assert "{column.returned}/{column.n_rows} values ({column.dtype})" in region, (
+        "the pulled-column summary left the stage"
+    )
+    assert "truncated at the chemistry engine's own 500-smiles cap" in region, (
+        "the truncation verdict left the stage"
+    )
+    assert 'resultLabel="the featurization payload"' in region, (
+        "the job card's machine result label left the stage"
+    )
+    # the computed-frame export and the register lane keep their own
+    # machine chrome (their own lanes to come — pinned here as the
+    # boundary, never as this lane's chrome)
+    assert "Export the computed frame" in region, (
+        "the export lane's machine title left the stage"
+    )
+    assert "Register as derived dataset" in region, (
+        "the register lane's machine title left the stage"
+    )
+
+    # the panel's machine VALUEs: the filter VALUE keys the backend
+    # reads, the rdkit-only Apply gate, the search/estimate request
+    # vocabulary, and the byte formats
+    for value_key in (
+        'value: ""',
+        'value: "rdkit_2d"',
+        'value: "fingerprint"',
+        'value: "mordred"',
+        'value: "descriptor"',
+    ):
+        assert value_key in panel, f"the filter VALUE key left the panel: {value_key}"
+    assert 'id.startsWith("rdkit.")' in panel, "the rdkit-only gate left the panel"
+    assert (
+        ".search({ family: family || undefined, kind: kind || undefined, q: query || undefined })"
+        in panel
+    ), "the search request vocabulary left the panel"
+    assert ".estimate(selected, Math.max(1, nRows))" in panel, (
+        "the estimate request vocabulary left the panel"
+    )
+    assert "formatBytes(estimate.estimated_bytes)" in panel, (
+        "the machine byte format left the estimate line"
+    )
+    assert "MiB" in panel and "KiB" in panel, "the byte units left the panel"
+    assert "data-testid=\"descriptor-catalog-panel\"" in panel, (
+        "the panel's own test id left the component"
+    )
+    # the machine catalog entries render through the entry's own fields
+    # (the label rides the row-select template's fill — pinned above)
+    for entry_field in (
+        "{entry.id}",
+        "{entry.description}",
+        "{entry.family}",
+        "{entry.unit ?? catalogStrings.undocumentedUnit}",
+        "{entry.cost}",
+    ):
+        assert entry_field in panel, f"the entry field left the table: {entry_field}"
+
+
+def test_the_datasets_descriptor_generation_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``datasetsDescriptorGeneration`` branch
+    with the identical flat key inventory (fifty keys — forty-nine
+    letter-keyed entries through the flat parser plus the one
+    digit-keyed family option pinned raw); the English values are the
+    stage's and the panel's pre-flight literals verbatim (the frozen
+    anchors); the Persian is a real translation with the machine tokens
+    — SMILES, RDKit, Mordred, Morgan, the 1-500 cap — kept Latin inside
+    the Persian prose."""
+    en_branch = _ts_branch(I18N / "en.ts", "datasetsDescriptorGeneration")
+    fa_branch = _ts_branch(I18N / "fa.ts", "datasetsDescriptorGeneration")
+
+    # the flat parser's letter-only key pattern drops the one
+    # digit-keyed family option (familyRdkit2dOption) — 49
+    # letter-keyed entries stand, identical in both locales
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 49
+
+    # the digit-keyed family option the flat parser drops: the EN raw
+    # line pinned verbatim; the FA line pinned with its RDKit token
+    # kept Latin inside the Persian prose (the entry's own Persian
+    # proof — the Arabic script rides the pinned line itself)
+    assert '    familyRdkit2dOption: "RDKit 2D descriptors",' in _read(
+        I18N / "en.ts"
+    )
+    assert '    familyRdkit2dOption: "توصیف\u200cگرهایِ دوبُعدیِ RDKit",' in _read(
+        I18N / "fa.ts"
+    )
+
+    # the English frozen anchors (the pre-flight literals verbatim)
+    assert en_branch["smilesSourceLabel"] == "SMILES source"
+    assert en_branch["computeDescriptorsButton"] == "Compute descriptors"
+    assert en_branch["submittingLabel"] == "Submitting…"
+    assert en_branch["needSmiles"] == (
+        "Pull a SMILES column to arm the chemistry engines."
+    )
+    assert en_branch["catalogAppliedTemplate"] == (
+        "{0} catalog column(s) applied to the next RDKit descriptors run"
+    )
+    assert en_branch["estimateTemplate"] == "Estimate for {0} rows: {1} columns, {2}."
+
+    # the Latin machine tokens stay Latin inside the Persian prose
+    assert "SMILES" in fa_branch["smilesSourceLabel"], (
+        "the SMILES token left the Persian source label"
+    )
+    assert "SMILES" in fa_branch["directNote"], (
+        "the SMILES token left the Persian cap note"
+    )
+    assert "Mordred" in fa_branch["familyMordredOption"], (
+        "the Mordred token left the Persian family option"
+    )
+    assert "Morgan" in fa_branch["descriptorsNote"], (
+        "the Morgan token left the Persian descriptors note"
+    )
+    assert "RDKit" in fa_branch["catalogAppliedTemplate"], (
+        "the RDKit token left the Persian applied status"
+    )
+    assert "RDKit" in fa_branch["exactColumnNote"], (
+        "the RDKit token left the Persian rdkit-only note"
+    )
+    assert "1-500" in fa_branch["withinCapSuffix"], (
+        "the machine cap left the Persian within-cap suffix"
+    )
+
+    # one Persian anchor pinned literally (the compute busy label)
+    assert fa_branch["submittingLabel"] == "در حالِ ارسال…"
+
+    # the Persian branch is real Persian (every value carries
+    # Arabic-script characters)
+    for key, value in fa_branch.items():
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+
+def test_the_datasets_descriptor_generation_ride_is_pinned() -> None:
+    """The Descriptor / Fingerprint Generation stage lane's vitest twin
+    carries the frozen-anchor, disarmed-idle, direct-input, delegated-
+    panel, estimate/Apply, request-payload, busy-label, over-cap,
+    error-path, runtime-switch, Persian-from-start, and data-guard
+    assertions so the ride cannot silently regress to page-local or
+    panel-local literals."""
+    twin = _read(
+        FRONTEND
+        / "src"
+        / "features"
+        / "datasets"
+        / "__tests__"
+        / "DatasetsDescriptorGeneration.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on a
+    # missing file)
+
+    # the twin pins the lane both ways (the frozen anchors, the
+    # delegated panel's chrome, the machine catalog values, the request
+    # payloads, the runtime switch, the Persian drive, the data guards)
+    for pin in (
+        "en.datasetsDescriptorGeneration.smilesSourceLabel",
+        "en.datasetsDescriptorGeneration.needSmiles",
+        "en.datasetsDescriptorGeneration.computeDescriptorsButton",
+        "en.datasetsDescriptorGeneration.submittingLabel",
+        "en.datasetsDescriptorGeneration.pullingLabel",
+        "en.datasetsDescriptorGeneration.panelAria",
+        "en.datasetsDescriptorGeneration.selectRowTemplate",
+        "en.datasetsDescriptorGeneration.applyCountTemplate",
+        "fa.datasetsDescriptorGeneration.needSmiles",
+        "fa.datasetsDescriptorGeneration.descriptorsTitle",
+        "fa.datasetsDescriptorGeneration.totalEntriesTemplate",
+        "Object.keys(fa.datasetsDescriptorGeneration)",
+        "rdkit.MolWt",
+        "g/mol",
+        "Morgan (RDKit)",
+        "3/128 values (object)",
+        '["CCO", "CCC", "c1ccccc1"]',
+        'descriptorSet: "rdkit_all"',
+        "columns: [",
+        '["rdkit.MolWt"], 2',
+        "descriptors failed: engine offline",
+        'getSettingsStore().update({ language: "fa" })',
+        'fa.stageVocabulary.datasets["descriptor-generation"].label',
+        "CHEMISTRY_MAX_SMILES",
+        "1-500",
+        "در حالِ ارسال…",
+        "renderAtStage",
+        "gotoStage",
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
+
+"""r541 completion staging (agent D of the six parallel completion
+agents, the thirty-rounds firing continuing) — the Split / Leakage
+Audit stage lane's three i18n drift guards.
+
+The lane's dictionary branch (``datasetsSplitLeakageAudit``, 24 keys)
+and the page ride (the stage region in DatasetsPage.tsx, ~lines
+3153-3372) were landed by the concurrent authoring session (flight
+63, round r541); this file is the lane's missing verification layer's
+Python half. The vitest twin
+``DatasetsSplitLeakageAudit.i18n.test.tsx`` is the runtime half.
+
+The three guards below merge verbatim into tests/test_frontend_i18n.py:
+
+* ``test_the_datasets_split_leakage_audit_lane_consumes_the_dictionary``
+  — the page's split stage consumes the branch (the binding, the lane
+  var, one render-site pin per key, the machine-value pins) and a
+  re-frozen English literal in the stage region is a red test;
+* ``test_the_datasets_split_leakage_audit_branch_is_bilingual`` — both
+  dictionaries carry the branch with the identical key inventory, the
+  English values are the pre-flight literals verbatim, and the
+  Persian is a real translation with the machine tokens Latin;
+* ``test_the_datasets_split_leakage_audit_ride_is_pinned`` — the twin
+  exists and pins the lane both ways.
+"""
+
+
+
+def _split_stage_region(src: str) -> str:
+    """The stage-gated region of the split lane: from the
+    ``stage === "split-leakage-audit"`` gate to the next stage gate
+    (``stage === "visualize"``) — the slice the region-scoped
+    re-frozen-literal refusals police (phrases a neighboring stage
+    could legitimately carry stay out of scope)."""
+    start = src.find('stage === "split-leakage-audit"')
+    assert start != -1, "the split stage gate left the page"
+    end = src.find('stage === "visualize"', start)
+    assert end != -1, "the following stage gate left the page"
+    return src[start:end]
+
+
+def test_the_datasets_split_leakage_audit_lane_consumes_the_dictionary() -> None:
+    """The Datasets page renders its Split / Leakage Audit stage — the
+    strategy label with the scaffold/group-conditional column labels and
+    the auto-detect option, the three SuggestedValueInput labels with
+    their schema-anchored explanations, the stratify toggle with its
+    legacy-lane suffix, the run pair with its busy label, the
+    group-required pointer, the pre-run empty state, the side cards'
+    rows/groups templates, the diagnostics title with its balance
+    suffix, and the group-census verdict pair — through the
+    ``datasetsSplitLeakageAudit`` branch while every machine VALUE (the
+    strategy option tokens, the column names, the side names, the
+    strategy=/stratified=/seed= echoes, the counts, the balance chips,
+    the diagnostics aria/empty hints) stays machine — a re-frozen
+    English literal in the page is a red test."""
+    src = _read(DATASETS_PAGE)
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.datasetsSplitLeakageAudit" in src
+    assert "splitStrings" in src, "the lane var left the page top"
+    region = _split_stage_region(src)
+
+    # the lookup render sites — one pin per key of the branch (24)
+    for pin in (
+        "splitStrings.strategyLabel",
+        "splitStrings.smilesColumnLabel",
+        "splitStrings.smilesAutoDetect",
+        "splitStrings.groupColumnLabel",
+        "splitStrings.testSizeLabel",
+        "splitStrings.testSizeExplanation",
+        "splitStrings.valSizeLabel",
+        "splitStrings.valSizeExplanation",
+        "splitStrings.stratifyCheck",
+        "splitStrings.stratifyLegacySuffix",
+        "splitStrings.randomSeedLabel",
+        "splitStrings.randomSeedExplanation",
+        "splitStrings.splittingLabel",
+        "splitStrings.splitButton",
+        "splitStrings.groupColumnRequiredNote",
+        "splitStrings.emptyState",
+        "splitStrings.sideRowsTemplate",
+        "splitStrings.sideGroupsSuffixTemplate",
+        "splitStrings.diagnosticsTitle",
+        "splitStrings.diagnosticsBalanceSuffix",
+        "splitStrings.sharedGroupsZeroLead",
+        "splitStrings.scaffoldHoldoutSuffixTemplate",
+        "splitStrings.groupHoldoutSuffixTemplate",
+        "splitStrings.sharedGroupsLeakTemplate",
+    ):
+        assert pin in src, f"the lane lookup left the page: {pin}"
+
+    # the machine VALUE stays machine — the strategy option tokens
+    # ride the backend's own SplitStrategy vocabulary verbatim
+    for token in (
+        '<option value="auto">auto (stratify toggle)</option>',
+        '<option value="kennard_stone">kennard_stone</option>',
+        '<option value="temporal">temporal</option>',
+    ):
+        assert token in region, f"the strategy option token left: {token}"
+    # the group column's own empty option stays a page-local machine
+    # literal (it never moved — never refused, only pinned)
+    assert '<option value="">select…</option>' in region
+
+    # the request vocabulary rides the backend's SplitRequest shape
+    for request_pin in (
+        "test_size: testSize,",
+        "val_size: valSize,",
+        "random_state: randomState,",
+        'mode: "sync",',
+        "request.strategy = splitStrategy;",
+        "request.smiles_column = splitSmilesColumn;",
+        "request.group_column = splitGroupColumn;",
+    ):
+        assert request_pin in src, f"the request pin left: {request_pin}"
+
+    # the report echoes, the balance chips, and the honest gates stay
+    # machine (composed at render time from the report, never frozen)
+    for machine_pin in (
+        "strategy=${splitReport.strategy}",
+        "stratified=${String(splitReport.stratified)}",
+        "seed={splitReport.random_state}",
+        "{label}: {count}",
+        "splitChartTraces.length > 1",
+        "splitStrategy === \"group\" && splitGroupColumn === \"\"",
+        "splitReport.strategy === \"scaffold\" && splitReport.smiles_column !== null",
+        "splitReport.strategy === \"group\" && splitReport.group_column !== null",
+    ):
+        assert machine_pin in region, f"the machine pin left: {machine_pin}"
+
+    # the diagnostics chart's aria/empty hints and axis titles stay
+    # machine page-local literals
+    for chart_pin in (
+        "the split's side sizes in rows: ${splitSideNames.join(\", \")}",
+        '"the split\'s side sizes in rows"',
+        "the split answer carried no sides — nothing to plot",
+        'title: { text: "split side" }',
+        'title: { text: "rows (count)" }',
+    ):
+        assert chart_pin in region, f"the chart pin left: {chart_pin}"
+
+    # the re-frozen-literal refusals — the pre-flight literals that
+    # moved into the dictionary (page-wide for the distinctive
+    # phrases, region-scoped where a neighboring stage could
+    # legitimately carry the same phrase)
+    for refusal in (
+        '"Run the split"',
+        '"Splitting…"',
+        '" (legacy lane only)"',
+        "shared groups across sides",
+        "The split diagnostics — side sizes in rows",
+        "group labels are never guessed",
+        "the leakage-safe structure",
+        "The fraction of rows held out",
+        "Optional third side",
+        "The RNG seed behind",
+        "leakage verdict, not a warning",
+        "target balance per class",
+        '"Test size"',
+        '"Validation size"',
+        '"Random seed"',
+        '"SMILES column"',
+        '"group column"',
+    ):
+        assert refusal not in src, f"the literal re-froze: {refusal}"
+    for refusal in (
+        "{0} rows",
+        " · {0} groups",
+        "Bemis–Murcko families kept whole",
+        "cohorts kept whole",
+        "auto-detect",
+    ):
+        assert refusal not in region, f"the literal re-froze: {refusal}"
+
+
+def test_the_datasets_split_leakage_audit_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``datasetsSplitLeakageAudit`` branch
+    with the identical flat key inventory (24 keys); the English values
+    are the pre-flight literals verbatim (the frozen anchors); the
+    Persian is a real translation with the machine tokens (scaffold,
+    kennard_stone, temporal, Bemis–Murcko, ML, SMILES, 0.2, 80/20)
+    kept Latin inside the Persian prose."""
+    en_branch = _ts_branch(I18N / "en.ts", "datasetsSplitLeakageAudit")
+    fa_branch = _ts_branch(I18N / "fa.ts", "datasetsSplitLeakageAudit")
+
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 24
+
+    # the English frozen anchors (the LIVE en values, exact string
+    # equality — the pre-flight literals verbatim)
+    assert en_branch["splitButton"] == "Run the split"
+    assert en_branch["splittingLabel"] == "Splitting…"
+    assert en_branch["sideRowsTemplate"] == "{0} rows"
+    assert en_branch["sharedGroupsLeakTemplate"] == (
+        "{0} shared groups across sides — a leakage verdict, not a warning."
+    )
+    assert en_branch["emptyState"] == (
+        "The backend's split engine reports each side's row count and "
+        "target balance — the leakage-safe structure (a seeded holdout "
+        "the ML workspace will train against). Pick a strategy for "
+        "scaffold/group-honest sides: the scaffold lane holds "
+        "Bemis–Murcko families whole, the group lane holds labeled "
+        "cohorts whole, kennard_stone spreads the feature space, and "
+        "temporal cuts in given order."
+    )
+
+    # the Latin machine tokens stay Latin inside the LIVE Persian prose
+    for token in ("scaffold", "kennard_stone", "temporal", "Bemis–Murcko", "ML"):
+        assert token in fa_branch["emptyState"], (
+            f"the {token} token left the Persian empty state"
+        )
+    assert "0.2" in fa_branch["testSizeExplanation"]
+    assert "80/20" in fa_branch["testSizeExplanation"]
+    assert "SMILES" in fa_branch["smilesColumnLabel"]
+
+    # the Persian branch is real Persian (every value carries
+    # Arabic-script characters)
+    for key, value in fa_branch.items():
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+
+def test_the_datasets_split_leakage_audit_ride_is_pinned() -> None:
+    """The Split / Leakage Audit stage lane's vitest twin carries the
+    frozen-anchor, disabled-idle, request-payload, machine-report,
+    census-verdict-pair, busy-label, error-path, runtime-switch,
+    Persian-from-start, and data-guard assertions so the ride cannot
+    silently regress to page-local literals."""
+    twin = _read(
+        FRONTEND
+        / "src"
+        / "features"
+        / "datasets"
+        / "__tests__"
+        / "DatasetsSplitLeakageAudit.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on
+    # a missing file)
+
+    # the twin pins the lane both ways (the frozen anchors, the
+    # machine payloads, the busy label, the runtime switch, the
+    # Persian drive, the data guards)
+    for pin in (
+        "en.datasetsSplitLeakageAudit.strategyLabel",
+        "en.datasetsSplitLeakageAudit.splitButton",
+        "en.datasetsSplitLeakageAudit.emptyState",
+        "en.datasetsSplitLeakageAudit.sharedGroupsLeakTemplate",
+        "en.datasetsSplitLeakageAudit.scaffoldHoldoutSuffixTemplate",
+        "fa.datasetsSplitLeakageAudit.strategyLabel",
+        "fa.datasetsSplitLeakageAudit.splitButton",
+        "fa.datasetsSplitLeakageAudit.sideRowsTemplate",
+        "Object.keys(fa.datasetsSplitLeakageAudit)",
+        "kennard_stone",
+        "auto (stratify toggle)",
+        "stratified=true · seed=42",
+        "strategy=scaffold · seed=42",
+        "high: 51",
+        "split failed: engine offline",
+        "در حالِ تقسیم…",
+        'getSettingsStore().update({ language: "fa" })',
+        "renderAtStage",
+        "gotoStage",
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
+
+"""r542 — the Datasets Visualize stage lane guards (the
+``datasetsVisualize`` branch, the twin, and the ride). Staged by the
+completion agent E for the main session to land; expects the main
+file's existing ``_read`` / ``_ts_branch`` / ``SRC`` / ``I18N`` /
+``FRONTEND`` / ``DATASETS_PAGE`` helpers to be in scope — reused,
+never redefined."""
+
+
+def test_the_datasets_visualize_lane_consumes_the_dictionary() -> None:
+    """The Datasets page renders its Visualize stage — the histogram
+    card's numeric-column label, the compute pair with its busy label,
+    the figure-artifact template, the pre-run empty state, and the
+    download template; and the chemistry figures card's title with its
+    long description, the registered-dataset label with its empty
+    option, the three kind-conditional input labels with the
+    comparison's empty option, the render pair with its busy label,
+    the route note, and the no-datasets pointer — through the
+    ``datasetsVisualize`` branch while every machine VALUE (the stats
+    dict's keys and numbers, the backend's own column names, the chem
+    kind tokens, the dataset names and row counts in the options, the
+    figure result line and its two answer sentences, the artifact
+    metadata, and the handler-composed digest statuses) stays machine
+    — a re-frozen English literal inside the visualize stage region is
+    a red test."""
+    src = _read(DATASETS_PAGE)
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.datasetsVisualize" in src
+    assert "vizStrings" in src
+
+    # the lookup render sites (one per key of the branch — 19 keys)
+    for pin in (
+        "vizStrings.numericColumnLabel",
+        "vizStrings.computeButton",
+        "vizStrings.computingLabel",
+        "vizStrings.figureArtifactTemplate",
+        "vizStrings.downloadTemplate",
+        "vizStrings.emptyState",
+        "vizStrings.chemTitle",
+        "vizStrings.chemDescription",
+        "vizStrings.chemDatasetLabel",
+        "vizStrings.chemDatasetEmptyOption",
+        "vizStrings.chemSmilesLabel",
+        "vizStrings.chemColumnsLabel",
+        "vizStrings.chemSecondDatasetLabel",
+        "vizStrings.chemSecondDatasetEmptyOption",
+        "vizStrings.chemIdColumnLabel",
+        "vizStrings.chemRenderButton",
+        "vizStrings.chemRenderingLabel",
+        "vizStrings.chemRouteNote",
+        "vizStrings.chemNoDatasets",
+    ):
+        assert pin in src, f"the lane lookup left the page: {pin}"
+
+    # the machine VALUE stays machine: the stat engine's own request
+    # vocabulary rides the POST verbatim (never localized)
+    assert "datasetsApi.column(selectedId, vizColumn)" in src, (
+        "the column pull left the stat handler"
+    )
+    assert '"/api/v1/visualization/stat"' in src, (
+        "the stat route literal left the handler"
+    )
+    for field in (
+        'kind: "histogram",',
+        'bins: "auto",',
+        "whis: 1.5,",
+        "n_boot: 200,",
+        "seed: 0,",
+        'format: "PNG",',
+        "with_artifact: true,",
+    ):
+        assert field in src, f"the stat request field left: {field}"
+    # the stats dict's own bins keys stay machine (the inline
+    # histogram re-renders exactly the bars the backend figure drew)
+    assert 'statsNumberArray(statResult.stats, "centers")' in src, (
+        "the centers-bin extraction left the trace builder"
+    )
+    assert 'statsNumberArray(statResult.stats, "counts")' in src, (
+        "the counts-bin extraction left the trace builder"
+    )
+    assert 'type: "bar",' in src, "the bar trace type left the builder"
+    assert (
+        'hovertemplate: "bin center %{x}: %{y} values<extra></extra>",' in src
+    ), "the machine hovertemplate left the trace builder"
+    # the stats badges render the dict's keys verbatim (numbers at 4
+    # decimals, arrays at their own string form)
+    assert (
+        '{key}: {typeof value === "number" ? Number(value.toFixed(4))'
+        " : String(value)}" in src
+    ), "the machine badge rendering left the stat lane"
+    # the inline histogram mounts the real chart component
+    assert "<PlotlyFigure" in src, "the inline histogram left the stage"
+
+    # the chem figure request's own payload vocabulary stays machine
+    for field in (
+        "bins: 25,",
+        "maxColumns: 9,",
+        "annotate: null,",
+        "dpi: 150,",
+        'format: "PNG",',
+    ):
+        assert field in src, f"the chem request field left: {field}"
+    assert 'assertChemFigureBounds("chemistry figures", options)' in src, (
+        "the route-mirrored pre-flight call left the chem handler"
+    )
+    assert "vizApi.chem(options)" in src, (
+        "the typed chem client call left the handler"
+    )
+
+    # the chem kind tokens and the machine picker hint stay machine
+    # (the visualize stage region carries them; the other stages keep
+    # their own copies until their own lanes land)
+    start = src.index('{stage === "visualize"')
+    end = src.index('{stage === "export"')
+    region = src[start:end]
+    for kind in (
+        '"descriptor-distributions",',
+        '"similarity-heatmap",',
+        '"table-comparison",',
+        "] as const",
+    ):
+        assert kind in region, f"the chem kind vocabulary left: {kind}"
+    assert '<option value="">select…</option>' in region, (
+        "the machine placeholder option left the numeric-column select"
+    )
+    # the figure result's two answer sentences + the artifact
+    # metadata stay machine verbatim
+    assert "no inline arrays ride the response" in region, (
+        "the honest route sentence left the chem answer"
+    )
+    assert "no distribution arrays ride the response" in region, (
+        "the descriptor-specific honest sentence left the chem answer"
+    )
+    assert "bytes ·" in region, "the artifact byte meta left the answer"
+    assert "sha256" in region, "the artifact digest meta left the answer"
+
+    # the handler-composed digest statuses stay machine page-local
+    # (the stat + the chem download handlers of THIS lane only)
+    h_start = src.index("const handleStat = useCallback")
+    h_end = src.index("// stage 8: export + the verified download")
+    handlers = src[h_start:h_end]
+    assert "digest verified: " in handlers, (
+        "the verified status left the stat/chem download handlers"
+    )
+    assert (
+        "DIGEST MISMATCH — the downloaded bytes differ from the route's"
+        " promise" in handlers
+    ), "the mismatch status left the stat/chem download handlers"
+
+    # the re-frozen-literal refusals — scoped to the visualize stage
+    # region slice (the same phrases could legitimately live in other
+    # stage regions: "registered dataset" rides the shell's own stage
+    # definitions, "Download" rides the compute/export lanes), so each
+    # refusal fails exactly when the literal returns to THIS stage's
+    # region
+    for literal in (
+        "Numeric column",
+        "Histogram + stats",
+        "Computing…",
+        "figure artifact registered:",
+        "Download ",
+        "The stat engine computes",
+        "render inline after the run.",
+        "Chemistry figures",
+        "descriptor distributions, the Tanimoto similarity heatmap",
+        "the digest-verified download instead of fabricating a preview",
+        "registered dataset",
+        "— pick a registered dataset —",
+        "smiles column (similarity-heatmap)",
+        "columns (comma separated, optional)",
+        "second dataset",
+        "— pick the other dataset —",
+        "id column (both tables)",
+        "Generate the figure",
+        "Rendering figure…",
+        (
+            "POST /api/v1/visualization/chem — the figure registers as a"
+            " real artifact"
+        ),
+        "No datasets registered yet",
+        "import one in the Import stage to draw its chemistry figures",
+    ):
+        assert literal not in region, (
+            f"the literal re-froze into the visualize stage region: {literal!r}"
+        )
+
+
+def test_the_datasets_visualize_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``datasetsVisualize`` branch with
+    the identical flat key inventory (19 keys); the English values are
+    the ride's pre-flight literals verbatim (the frozen anchors); the
+    Persian is a real translation with the machine tokens (Tanimoto,
+    matplotlib, POST /api/v1/visualization/chem, bins, smiles,
+    similarity-heatmap) kept Latin inside the Persian prose."""
+    en_branch = _ts_branch(I18N / "en.ts", "datasetsVisualize")
+    fa_branch = _ts_branch(I18N / "fa.ts", "datasetsVisualize")
+
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 19
+
+    # the English frozen anchors (the LIVE en values, exact equality)
+    assert en_branch["numericColumnLabel"] == "Numeric column"
+    assert en_branch["computeButton"] == "Histogram + stats"
+    assert en_branch["computingLabel"] == "Computing…"
+    assert en_branch["downloadTemplate"] == "Download {0}"
+    assert en_branch["chemTitle"] == "Chemistry figures"
+    assert en_branch["chemRenderButton"] == "Generate the figure"
+    assert en_branch["emptyState"] == (
+        "The stat engine computes the distribution's statistics and"
+        " registers a real figure artifact — the histogram's own bins"
+        " render inline after the run."
+    )
+    assert en_branch["figureArtifactTemplate"] == (
+        "figure artifact registered: {0} ({1} bytes) — the download"
+        " rides the token-header lane and verifies the served digest."
+    )
+
+    # the Latin machine tokens stay Latin inside the LIVE Persian prose
+    assert "bins" in fa_branch["emptyState"], (
+        "the bins token left the Persian empty state"
+    )
+    assert "Tanimoto" in fa_branch["chemDescription"], (
+        "the Tanimoto token left the Persian description"
+    )
+    assert "matplotlib" in fa_branch["chemDescription"], (
+        "the matplotlib token left the Persian description"
+    )
+    assert "POST /api/v1/visualization/chem" in fa_branch["chemRouteNote"], (
+        "the chem route token left the Persian route note"
+    )
+    assert "similarity-heatmap" in fa_branch["chemSmilesLabel"], (
+        "the similarity-heatmap token left the Persian smiles label"
+    )
+    assert "smiles" in fa_branch["chemSmilesLabel"], (
+        "the smiles token left the Persian smiles label"
+    )
+
+    # the Persian branch is real Persian (every value carries
+    # Arabic-script characters)
+    for key, value in fa_branch.items():
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+
+def test_the_datasets_visualize_ride_is_pinned() -> None:
+    """The Datasets Visualize stage lane's vitest twin carries the
+    frozen-anchor, disabled-idle, stat-click-drive, request-payload,
+    busy-pair, machine-payload, chem-click-drive, honest-answer,
+    error-path, runtime-switch, Persian-from-start, and data-guard
+    assertions so the ride cannot silently regress to page-local
+    literals."""
+    twin = _read(
+        FRONTEND
+        / "src"
+        / "features"
+        / "datasets"
+        / "__tests__"
+        / "DatasetsVisualize.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on
+    # a missing file)
+
+    # the twin pins the lane both ways (the frozen anchors, the stat
+    # request payload, the machine bins, the busy pair, the chem
+    # payload, the runtime switch, the Persian drive, the data guards)
+    for pin in (
+        "en.datasetsVisualize.computeButton",
+        "en.datasetsVisualize.emptyState",
+        "en.datasetsVisualize.chemTitle",
+        "en.datasetsVisualize.figureArtifactTemplate",
+        "en.datasetsVisualize.chemNoDatasets",
+        "fa.datasetsVisualize.numericColumnLabel",
+        "fa.datasetsVisualize.chemRenderButton",
+        "Object.keys(fa.datasetsVisualize)",
+        '"/api/v1/visualization/stat"',
+        "POST /api/v1/visualization/chem",
+        "n: 6",
+        "counts: 2,2,2",
+        "descriptor-distributions",
+        "similarity-heatmap",
+        "table-comparison",
+        "digest verified: ffffffffffffffff…",
+        "در حالِ محاسبه…",
+        "درخواست شکست خورد:",
+        'getSettingsStore().update({ language: "fa" })',
+        "fa.stageVocabulary.datasets.visualize.label",
+        "renderAtStage",
+        "gotoStage",
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
+
+# ---------------------------------------------------------------------------
+# part27 Phase 6 (r543 — the Datasets page-body's Export stage lane, the
+# thirty-rounds firing continuing, the workspace closing): the format
+# label, the export pair with its busy label, the download template, and
+# the artifact line's three-slot template (the ``datasetsExport`` branch)
+# — the sibling of the ML page's own ``mlExport`` lane (flight 65; the
+# names here stay the datasets_export family, never the ml_export one)
+#
+# Staged for tests/test_frontend_i18n.py — the module constants _read,
+# _ts_branch, SRC, I18N, FRONTEND, DATASETS_PAGE already exist there.
+
+
+def test_the_datasets_export_lane_consumes_the_dictionary() -> None:
+    """The Datasets page renders its Export stage — the format label,
+    the export action with its busy label, the download button
+    template, and the registered artifact's identity line — through
+    the ``datasetsExport`` branch while every machine VALUE (the CSV/
+    TSV/XLSX format vocabulary, the artifact id, the byte count, the
+    sha256 digest prefix, the filename, the handler-composed digest
+    statuses) stays machine — a re-frozen English literal in the stage
+    is a red test."""
+    src = _read(DATASETS_PAGE)
+    # the export stage region slice (the page's LAST stage — from its
+    # gate to the page end): the refusals for phrases that legitimately
+    # live in OTHER stages' regions ("Exporting…" — the descriptor
+    # stage's computed-frame pair — and the artifact line's "bytes ·
+    # sha256" fragment — the computed lane's own rendering) are scoped
+    # to this slice so they refuse only this stage's re-freezes
+    gate = 'stage === "export"'
+    assert gate in src, "the export stage gate left the page"
+    region = src[src.index(gate):]
+
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.datasetsExport" in src
+    assert "exportStrings" in src
+    # the lookup render sites (one per key of the branch)
+    for pin in (
+        "exportStrings.formatLabel",
+        "exportStrings.exportButton",
+        "exportStrings.exportingLabel",
+        "exportStrings.downloadButtonTemplate",
+        "exportStrings.artifactLineTemplate",
+    ):
+        assert pin in region, f"the lane lookup left the export stage: {pin}"
+
+    # the re-frozen-literal refusals (the pre-flight literals that
+    # moved) — the distinctive ones page-wide
+    assert '"Export the dataset"' not in src, "the export button re-froze"
+    assert '"Download {0}"' not in src, "the download template re-froze"
+    assert (
+        "artifact {0} · {1} bytes · sha256 {2}…" not in src
+    ), "the artifact line template re-froze"
+    assert (
+        "the download rides the token-header lane and verifies the served digest"
+        not in src
+    ), "the artifact line tail re-froze"
+    # the shared ones scoped to the stage region ("Exporting…" also
+    # lives in the descriptor stage's computed-frame pair)
+    assert '"Exporting…"' not in region, (
+        "the busy label re-froze in the export stage"
+    )
+    assert '"format"' not in region, "the format label re-froze in the export stage"
+
+    # the machine VALUE stays machine: the route + payload vocabulary
+    # and the format union ride the backend's own engine verbatim
+    assert '"/api/v1/artifacts/table"' in src, "the table-export route left the lane"
+    assert "format: exportFormat," in src, "the request payload lost the machine format"
+    assert 'useState<"csv" | "tsv" | "xlsx">("csv")' in src, (
+        "the format union vocabulary left the state"
+    )
+    # the select options stay machine (never localized)
+    assert '<option value="csv">CSV</option>' in region
+    assert '<option value="tsv">TSV</option>' in region
+    assert '<option value="xlsx">XLSX</option>' in region
+    # the artifact line's template slots feed the machine values
+    assert "String(exportArtifact.size_bytes)" in region
+    assert "exportArtifact.sha256.slice(0, 16)" in region
+    assert "exportArtifact.filename" in region
+    # the verified download rides the artifact registry lane with the
+    # handler-composed machine statuses
+    assert "artifactsApi.download(exportArtifact.artifact_id)" in src
+    assert "digest verified: ${download.actual_sha256?.slice(0, 16)}…" in src
+    assert (
+        "downloaded; local digest unavailable (insecure context) — the route's"
+        " X-Artifact-SHA256 was received" in src
+    )
+    assert (
+        "DIGEST MISMATCH — the downloaded bytes differ from the route's promise"
+        in src
+    )
+
+
+def test_the_datasets_export_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``datasetsExport`` branch with the
+    identical flat key inventory; the English values are the pre-flight
+    literals verbatim (the frozen anchors); the Persian is a real
+    translation with the machine tokens (sha256, digest) kept Latin
+    inside the Persian prose."""
+    en_branch = _ts_branch(I18N / "en.ts", "datasetsExport")
+    fa_branch = _ts_branch(I18N / "fa.ts", "datasetsExport")
+
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 5
+
+    # the English frozen anchors (the pre-flight literals verbatim)
+    assert en_branch["formatLabel"] == "format"
+    assert en_branch["exportButton"] == "Export the dataset"
+    assert en_branch["exportingLabel"] == "Exporting…"
+    assert en_branch["downloadButtonTemplate"] == "Download {0}"
+    assert en_branch["artifactLineTemplate"] == (
+        "artifact {0} · {1} bytes · sha256 {2}… — the download rides the "
+        "token-header lane and verifies the served digest."
+    )
+
+    # the Latin machine tokens stay Latin inside the Persian prose
+    assert "{0}" in fa_branch["downloadButtonTemplate"], (
+        "the positional placeholder left the Persian download template"
+    )
+    for token in ("{0}", "{1}", "{2}", "sha256", "digest"):
+        assert token in fa_branch["artifactLineTemplate"], (
+            f"the {token} machine token left the Persian artifact line"
+        )
+
+    # the Persian branch is real Persian (every value carries
+    # Arabic-script characters)
+    for key, value in fa_branch.items():
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+
+def test_the_datasets_export_ride_is_pinned() -> None:
+    """The Datasets Export stage lane's vitest twin carries the
+    frozen-anchor, disabled-idle, request-payload, machine-artifact,
+    digest-status, busy-label, error-path, runtime-switch,
+    Persian-from-start, and data-guard assertions so the ride cannot
+    silently regress to page-local literals."""
+    twin = _read(
+        FRONTEND
+        / "src"
+        / "features"
+        / "datasets"
+        / "__tests__"
+        / "DatasetsExport.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on
+    # a missing file)
+
+    # the twin pins the lane both ways (the frozen anchors, the
+    # machine request payload, the artifact identity, the digest
+    # statuses, the runtime switch, the Persian drive, the data guards)
+    for pin in (
+        "en.datasetsExport.formatLabel",
+        "en.datasetsExport.exportButton",
+        "en.datasetsExport.exportingLabel",
+        "en.datasetsExport.downloadButtonTemplate",
+        "en.datasetsExport.artifactLineTemplate",
+        "fa.datasetsExport.formatLabel",
+        "fa.datasetsExport.exportButton",
+        "fa.datasetsExport.exportingLabel",
+        "Object.keys(fa.datasetsExport)",
+        '"/api/v1/artifacts/table"',
+        'dataset_id: "ds-1"',
+        "artifact art-1 · 96 bytes · sha256",
+        "digest verified: aaaaaaaaaaaaaaaa…",
+        "X-Artifact-SHA256 was received",
+        "table export failed: registry offline",
+        "آرتیفکت art-1",
+        "در حالِ برون‌بری…",
+        'getSettingsStore().update({ language: "fa" })',
+        "renderAtStage",
+        "gotoStage",
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
