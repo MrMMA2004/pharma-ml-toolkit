@@ -231,7 +231,8 @@ class TestGenerativeSearchResume:
         the registry)."""
         entry = OPERATION_REGISTRY["generative_search"]
         assert (
-            entry.implementation == "pharmaml.generative.genetic"
+            # (r474) the implementing module moved with the genetic split
+            entry.implementation == "pharmaml.generative._genetic_optimizer"
         )
         assert (
             "test_resumed_search_is_bit_exact" in entry.exact_restore_proof

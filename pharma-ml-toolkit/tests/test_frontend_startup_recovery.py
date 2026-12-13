@@ -32,6 +32,7 @@ COMPONENT = (
     / "StartupRecoveryNotice.tsx"
 )
 PAGE = REPO / "frontend" / "src" / "features" / "introduction" / "IntroductionPage.tsx"
+I18N = REPO / "frontend" / "src" / "services" / "i18n"
 VITEST = (
     REPO / "frontend" / "src" / "components" / "system" / "__tests__"
     / "StartupRecoveryNotice.test.tsx"
@@ -70,14 +71,18 @@ def test_the_client_types_the_optional_field() -> None:
 def test_the_component_is_the_notice_over_the_bounded_json() -> None:
     """The notice renders the counts + the bounded report."""
     src = COMPONENT.read_text(encoding="utf-8")
-    assert "last session recovered:" in src
+    # part27 flight 8 trued to the LOOKUP pin (the r480 lesson): the
+    # recovered line and the dropped-rows prose ride the dictionary's
+    # positional templates — the literals live in en.ts/fa.ts
+    assert "strings.recoveredTemplate" in src
+    assert "strings.droppedSingular" in src and "strings.droppedPlural" in src
     # absence renders nothing
     assert "report === undefined" in src and "return null" in src
     # the bounded-JSON pattern: the Job Center's own 4,000-character cap
     assert "4000" in src
     assert "JSON.stringify" in src
     # the honest degradation: dropped rows are reported
-    assert "honestly dropped" in src
+    assert "last session recovered: {0}" in (I18N / "en.ts").read_text(encoding="utf-8")
 
 
 def test_the_page_renders_it_in_the_database_card() -> None:

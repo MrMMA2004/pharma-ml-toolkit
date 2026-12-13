@@ -32,6 +32,7 @@ import {
   auditApi,
   type AuditEventView,
 } from "@/services/audit/client";
+import { fmt, useTranslation } from "@/services/i18n";
 
 function describeError(error: unknown): string {
   if (error instanceof ApiError) {
@@ -77,6 +78,11 @@ function describeDetail(detail: Readonly<Record<string, unknown>>): string {
 }
 
 export function AuditTrailCard() {
+  const { t } = useTranslation();
+  // part27 Phase 6 (flight 8 — the system-ledger lane): the browser's
+  // chrome rides the live locale; the event types, the subject ids,
+  // the timestamps, the counts and the detail cells stay machine.
+  const strings = t.systemLedger.auditTrail;
   const [events, setEvents] = useState<readonly AuditEventView[] | null>(null);
   const [count, setCount] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -111,19 +117,16 @@ export function AuditTrailCard() {
   }, [refresh]);
 
   return (
-    <Card className="mt-12" aria-label="Audit trail">
+    <Card className="mt-12" aria-label={strings.cardAria}>
       <CardHeader>
         <div className="flex items-start justify-between gap-4">
           <div>
             <CardTitle className="flex flex-wrap items-center gap-2 text-base">
               <ScrollText aria-hidden className="h-5 w-5 text-[var(--color-primary)]" />
-              The audit trail
+              {strings.title}
             </CardTitle>
             <CardDescription className="mt-1">
-              The append-only ledger&rsquo;s own read lane — every
-              download, every digest mismatch the client reports, and
-              every lifecycle action, newest first. Read-only by
-              construction: there is no edit or delete lane to call.
+              {strings.description}
             </CardDescription>
           </div>
           <Button
@@ -137,21 +140,21 @@ export function AuditTrailCard() {
             ) : (
               <RefreshCw aria-hidden className="h-4 w-4" />
             )}
-            Refresh
+            {strings.refresh}
           </Button>
         </div>
       </CardHeader>
       <CardContent>
         <div className="flex flex-wrap items-end gap-2">
           <label className="text-xs text-[var(--color-muted-foreground)]">
-            Subject type
+            {strings.subjectType}
             <select
               value={subjectType}
               onChange={(event) => setSubjectType(event.target.value)}
               className="ml-2 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs text-[var(--color-foreground)]"
-              aria-label="Filter by subject type"
+              aria-label={strings.filterSubjectTypeAria}
             >
-              <option value="">any</option>
+              <option value="">{strings.any}</option>
               {SUBJECT_TYPES.map((type) => (
                 <option key={type} value={type}>
                   {type}
@@ -160,24 +163,24 @@ export function AuditTrailCard() {
             </select>
           </label>
           <label className="text-xs text-[var(--color-muted-foreground)]">
-            Subject id
+            {strings.subjectId}
             <input
               value={subjectId}
               onChange={(event) => setSubjectId(event.target.value)}
               placeholder="e.g. ds-abc123"
               className="ml-2 w-40 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 font-mono text-xs text-[var(--color-foreground)] placeholder:text-[var(--color-muted-foreground)]"
-              aria-label="Filter by subject id"
+              aria-label={strings.filterSubjectIdAria}
             />
           </label>
           <label className="text-xs text-[var(--color-muted-foreground)]">
-            Event type
+            {strings.eventType}
             <input
               value={eventType}
               onChange={(event) => setEventType(event.target.value)}
               placeholder="e.g. artifact.download"
               list="audit-event-types"
               className="ml-2 w-56 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 font-mono text-xs text-[var(--color-foreground)] placeholder:text-[var(--color-muted-foreground)]"
-              aria-label="Filter by event type"
+              aria-label={strings.filterEventTypeAria}
             />
             <datalist id="audit-event-types">
               {EVENT_TYPES.map((type) => (
@@ -186,12 +189,12 @@ export function AuditTrailCard() {
             </datalist>
           </label>
           <label className="text-xs text-[var(--color-muted-foreground)]">
-            Limit
+            {strings.limit}
             <select
               value={limit}
               onChange={(event) => setLimit(Number(event.target.value))}
               className="ml-2 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs text-[var(--color-foreground)]"
-              aria-label="The tail bound"
+              aria-label={strings.tailBoundAria}
             >
               {LIMITS.map((value) => (
                 <option key={value} value={value}>
@@ -214,30 +217,28 @@ export function AuditTrailCard() {
         {events !== null ? (
           events.length === 0 ? (
             <p className="mt-4 text-sm text-[var(--color-muted-foreground)]">
-              No audit events matched — the ledger records downloads,
-              reported digest mismatches and lifecycle actions (soft
-              delete / restore / purge) as they happen.
+              {strings.empty}
             </p>
           ) : (
             <div className="mt-4 overflow-hidden rounded-lg border border-[var(--color-border)]">
               <div className="max-h-96 overflow-auto">
                 <table
                   className="w-full text-left text-xs"
-                  aria-label={`Audit events (${count})`}
+                  aria-label={fmt(strings.tableAria, String(count))}
                 >
                   <thead className="sticky top-0 bg-[var(--color-muted)] text-[var(--color-muted-foreground)]">
                     <tr>
                       <th scope="col" className="px-3 py-2 font-medium">
-                        When
+                        {strings.colWhen}
                       </th>
                       <th scope="col" className="px-3 py-2 font-medium">
-                        Event
+                        {strings.colEvent}
                       </th>
                       <th scope="col" className="px-3 py-2 font-medium">
-                        Subject
+                        {strings.colSubject}
                       </th>
                       <th scope="col" className="px-3 py-2 font-medium">
-                        Detail
+                        {strings.colDetail}
                       </th>
                     </tr>
                   </thead>
@@ -268,15 +269,12 @@ export function AuditTrailCard() {
           )
         ) : loading ? (
           <p className="mt-4 text-sm text-[var(--color-muted-foreground)]">
-            Reading the audit tail…
+            {strings.loading}
           </p>
         ) : null}
 
         <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-          The in-memory ring keeps the newest 500 rows (an audit ring,
-          not a ledger with legal-retention guarantees); the durable
-          mode additionally writes every row to the local database —
-          this table renders the route&rsquo;s own answer either way.
+          {strings.ringNote}
         </p>
       </CardContent>
     </Card>

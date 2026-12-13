@@ -13,8 +13,12 @@ import { Settings as SettingsIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { SettingsPanel } from "@/components/settings/SettingsPanel";
+import { useTranslation } from "@/services/i18n";
 
 export function SettingsEntry() {
+  // part27 Phase 6 — the entry's accessible names render in the live
+  // locale; the popover anchors to the inline END edge (logical).
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const dialogRef = useRef<HTMLDivElement | null>(null);
@@ -47,7 +51,7 @@ export function SettingsEntry() {
       <Button
         variant="ghost"
         size="icon"
-        aria-label="Settings"
+        aria-label={t.settings.button}
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => {
@@ -60,9 +64,9 @@ export function SettingsEntry() {
         <div
           ref={dialogRef}
           role="dialog"
-          aria-label="Application settings"
+          aria-label={t.settings.dialog}
           tabIndex={-1}
-          className="absolute right-0 top-[calc(100%+0.5rem)] z-50 max-h-[min(32rem,80vh)] w-[min(24rem,calc(100vw-2rem))] overflow-y-auto rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] p-4 text-[var(--color-foreground)] shadow-xl focus:outline-none"
+          className="absolute end-0 top-[calc(100%+0.5rem)] z-50 max-h-[min(32rem,80vh)] w-[min(24rem,calc(100vw-2rem))] overflow-y-auto rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] p-4 text-[var(--color-foreground)] shadow-xl focus:outline-none"
         >
           <SettingsPanel />
         </div>

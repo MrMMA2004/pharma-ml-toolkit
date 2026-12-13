@@ -1,0 +1,14 @@
+R468 features.py split evidence
+orig lines=2616
+v_start=221 vocab=162 famA=61 famB=806 seamLines=['    # the r468 trued seam (the cli_commands_ml lazy-import precedent): the', '    # only family->hub runtime dependency.', '    from pharmaml.chem.features import _as_smiles_list, compute_feature_frame']
+hub_vocab_imports=['ATOMPAIR_BITS', 'AVALON_BITS', 'D3D_DESCRIPTOR_COUNT', 'ECFP3_BITS', 'ECFP3_RADIUS', 'ECFP_BITS', 'ERG_BITS', 'ESTATE_BITS', 'FAMILY_PREFIXES', 'FCFP_BITS', 'FEATURE_FAMILIES', 'LAYERED_BITS', 'MACCS_BITS', 'MORGAN_BITS', 'MORGAN_RADIUS', 'PATTERN_BITS', 'RDKIT_FP_BITS', 'RISM_DESCRIPTOR_COUNT', 'TOPOLOGICAL_BITS', '_D3D_FAMILY_COLUMNS', '_FAMILY_BITS']
+family_vocab_imports=['FAMILY_PREFIXES', 'FEATURE_FAMILIES', 'MORGAN_RADIUS', '_FINGERPRINT_SIZES', '_RANK_METHODS', '_RANK_TASKS']
+need_abc=['Callable', 'Iterable', 'Mapping', 'Sequence'] need_typing=['Any'] np=True pd=True dataclass=True
+vocab block verbatim (cache carved to hub): VERBATIM-OK sha=b6973ec7d1631ecc
+FeatureSelection+family_of_column verbatim: VERBATIM-OK sha=958c99a33d48d508
+selection half pre-seam verbatim: VERBATIM-OK sha=1893ced2cc90fe24
+selection half post-seam verbatim: VERBATIM-OK sha=074b9e3400a73035
+FeatureReport verbatim: VERBATIM-OK sha=a32a45fe4621361c
+compute half verbatim: VERBATIM-OK sha=6e76876dc8c11002
+cache line verbatim in hub: VERBATIM-OK sha=08f6c05c67b16f5e
+hub=1628 vocab=172 sel=911 __all__=30

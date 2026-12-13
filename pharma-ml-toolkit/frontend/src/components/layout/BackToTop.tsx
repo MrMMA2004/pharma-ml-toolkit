@@ -37,13 +37,15 @@
  *    a sticky header because the shell header rides normal document
  *    flow (a static <header>, not position: sticky/fixed) — top: 0 is
  *    the true top of the entire page.
- *  - Never collides with the floating chrome: bottom-LEFT placement
- *    (`left-4`, `bottom-[calc(1rem+env(safe-area-inset-bottom))]` —
- *    the env() calc clears the iOS home-indicator safe area) keeps it
- *    clear of the bottom-right job-completion toast lane, and z-30
- *    keeps it UNDER the resource-monitor panel and the toasts (z-40)
- *    and under the settings popover / help tooltips (z-50) — every
- *    overlay wins.
+ *  - Never collides with the floating chrome: the button anchors to
+ *    the inline-START edge (part27 Phase 6 — `start-4`, the logical
+ *    property: the physical left edge in LTR, the physical right edge
+ *    under RTL, i.e. always the edge OPPOSITE the job-completion toast
+ *    lane, which itself anchors to the inline end) with
+ *    `bottom-[calc(1rem+env(safe-area-inset-bottom))]` — the env()
+ *    calc clears the iOS home-indicator safe area — and z-30 keeps it
+ *    UNDER the resource-monitor panel and the toasts (z-40) and under
+ *    the settings popover / help tooltips (z-50) — every overlay wins.
  *
  * Focus stays on the button after activation — a deliberate no-op: no
  * focus juggling to the document top means screen-reader users keep
@@ -54,6 +56,8 @@
 
 import { useEffect, useState } from "react";
 import { ArrowUp } from "lucide-react";
+
+import { useTranslation } from "@/services/i18n";
 
 /** The scroll offset (px) past which the button appears (item 63 default). */
 const DEFAULT_THRESHOLD_PX = 400;
@@ -67,6 +71,8 @@ export interface BackToTopProps {
 }
 
 export function BackToTop({ threshold = DEFAULT_THRESHOLD_PX }: BackToTopProps) {
+  // part27 Phase 6 — the aria-label renders in the live locale.
+  const { t } = useTranslation();
   // the lazy initializer reads the live position, so a pre-scrolled
   // mount (scroll restoration) starts visible instead of flashing
   // hidden until the first scroll event
@@ -112,9 +118,9 @@ export function BackToTop({ threshold = DEFAULT_THRESHOLD_PX }: BackToTopProps) 
   return (
     <button
       type="button"
-      aria-label="Back to top"
+      aria-label={t.shell.backToTop}
       onClick={handleClick}
-      className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-4 z-30 flex h-11 w-11 items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-card)] text-[var(--color-foreground)] shadow-md hover:bg-[var(--color-accent)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
+      className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] start-4 z-30 flex h-11 w-11 items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-card)] text-[var(--color-foreground)] shadow-md hover:bg-[var(--color-accent)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
     >
       <ArrowUp className="h-5 w-5" aria-hidden="true" />
     </button>

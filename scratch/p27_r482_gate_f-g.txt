@@ -1,0 +1,53 @@
+........................................................................ [  5%]
+........................................................s............... [ 11%]
+........................................................................ [ 16%]
+........................................................................ [ 22%]
+........................................................................ [ 28%]
+........................................................................ [ 33%]
+........................................................................ [ 39%]
+........................................................................ [ 44%]
+...........FF...F....................................................... [ 50%]
+........................................................................ [ 56%]
+........................................................................ [ 61%]
+........................................................................ [ 67%]
+........................................................................ [ 72%]
+........................................................................ [ 78%]
+........................................................................ [ 84%]
+........................................................................ [ 89%]
+........................................................................ [ 95%]
+...........................................................              [100%]
+=================================== FAILURES ===================================
+_______________ test_the_full_interaction_vocabulary_is_present ________________
+tests/test_frontend_resource_monitor.py:164: in test_the_full_interaction_vocabulary_is_present
+    assert 'aria-label="Toggle detail"' in panel and "aria-expanded" in panel
+E   assert ('aria-label="Toggle detail"' in '/**\n * part16 §8 — the floating Resource Monitor panel.\n *\n * A compact floating panel, never a full-window surfac...h-4 w-4" aria-hidden="true" />\n      </Button>\n      {visible ? <ResourceMonitorPanel /> : null}\n    </>\n  );\n}\n')
+_________________ test_the_escape_scope_rule_and_aria_contract _________________
+tests/test_frontend_resource_monitor.py:175: in test_the_escape_scope_rule_and_aria_contract
+    assert 'aria-label="Resource monitor"' in panel
+E   assert 'aria-label="Resource monitor"' in '/**\n * part16 §8 — the floating Resource Monitor panel.\n *\n * A compact floating panel, never a full-window surfac...h-4 w-4" aria-hidden="true" />\n      </Button>\n      {visible ? <ResourceMonitorPanel /> : null}\n    </>\n  );\n}\n'
+_______ test_the_system_and_application_sections_are_separately_labeled ________
+tests/test_frontend_resource_monitor.py:216: in test_the_system_and_application_sections_are_separately_labeled
+    assert 'aria-label="System — host"' in panel
+E   assert 'aria-label="System — host"' in '/**\n * part16 §8 — the floating Resource Monitor panel.\n *\n * A compact floating panel, never a full-window surfac...h-4 w-4" aria-hidden="true" />\n      </Button>\n      {visible ? <ResourceMonitorPanel /> : null}\n    </>\n  );\n}\n'
+=============================== warnings summary ===============================
+tests/test_features.py::TestFilterLowVariance::test_inf_poisoned_column_is_cut
+tests/test_features.py::TestFilterLowVariance::test_inf_column_agrees_with_ranker_undefined
+tests/test_features.py::TestFilterLowVariance::test_inf_column_agrees_with_ranker_undefined
+  /home/z/.venv/lib/python3.12/site-packages/pandas/core/nanops.py:1016: RuntimeWarning: invalid value encountered in subtract
+    sqr = _ensure_numeric((avg - values) ** 2)
+
+tests/test_freeze_equivalent.py::TestSmokeDriver::test_full_unfrozen_run_verdict_pass
+  /home/z/.venv/lib/python3.12/site-packages/ddtrace/internal/module.py:313: PythonQtWarning: Selected binding 'pyqt5' could not be found; falling back to 'pyside6'
+    self.loader.exec_module(module)
+
+tests/test_freeze_equivalent.py::TestSmokeDriver::test_full_unfrozen_run_verdict_pass
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/base.py:486: UserWarning: X has feature names, but SelfTrainingClassifier was fitted without feature names
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_frontend_resource_monitor.py::test_the_full_interaction_vocabulary_is_present
+FAILED tests/test_frontend_resource_monitor.py::test_the_escape_scope_rule_and_aria_contract
+FAILED tests/test_frontend_resource_monitor.py::test_the_system_and_application_sections_are_separately_labeled
+
+[gate] leg=f-g files=77 rc=1 duration=240s log=/home/z/my-project/scratch/p27_r482_gate_f-g.txt

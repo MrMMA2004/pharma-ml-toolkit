@@ -1,0 +1,69 @@
+........................................................................ [  6%]
+........................................................................ [ 13%]
+........................................................................ [ 20%]
+........................................................................ [ 26%]
+........................................................................ [ 33%]
+........................................................................ [ 40%]
+........................................................................ [ 46%]
+........................................................................ [ 53%]
+........................................................................ [ 60%]
+........................................................................ [ 66%]
+........................................................................ [ 73%]
+........................................................................ [ 80%]
+........................................................................ [ 86%]
+........................................................................ [ 93%]
+....................................................................     [100%]
+=============================== warnings summary ===============================
+tests/test_data_provenance.py::TestDocsDataReferences::test_docs_references_in_builder_inventory
+tests/test_data_provenance.py::TestBuilderRoundTrip::test_check_mode_reports_no_drift
+tests/test_data_provenance.py::TestBuilderRoundTrip::test_check_mode_flags_planted_drift
+  /home/z/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/multiprocessing/popen_fork.py:66: DeprecationWarning: This process (pid=1105) is multi-threaded, use of fork() may lead to deadlocks in the child.
+    self.pid = os.fork()
+
+tests/test_descriptors.py: 111 warnings
+  /home/z/.venv/lib/python3.12/site-packages/mordred/_base/descriptor.py:46: DeprecationWarning: distutils Version classes are deprecated. Use packaging.version instead.
+    dict["since"] = StrictVersion(dict["since"])
+
+tests/test_descriptors.py::TestMordredDescriptorSet::test_column_names_are_strings
+  /home/z/.venv/lib/python3.12/site-packages/mordred/AdjacencyMatrix.py:10: DeprecationWarning: distutils Version classes are deprecated. Use packaging.version instead.
+    _version_remove_SM1_A = StrictVersion("1.1.0")
+
+tests/test_descriptors.py::TestMordredDescriptorSet::test_column_names_are_strings
+  /home/z/.venv/lib/python3.12/site-packages/mordred/AtomCount.py:20: DeprecationWarning: distutils Version classes are deprecated. Use packaging.version instead.
+    _version_add_Nhetero = StrictVersion("1.1.0")
+
+tests/test_descriptors.py::TestMordredDescriptorSet::test_column_names_are_strings
+  /home/z/.venv/lib/python3.12/site-packages/mordred/DistanceMatrix.py:10: DeprecationWarning: distutils Version classes are deprecated. Use packaging.version instead.
+    _version_remove_SM1_D = StrictVersion("1.1.0")
+
+tests/test_descriptors.py::TestMordredDescriptorSet::test_column_names_are_strings
+tests/test_descriptors.py::TestMordredDescriptorSet::test_columns_indexable_by_name_with_pinned_values
+tests/test_descriptors.py::TestMordredDescriptorSet::test_failed_cells_become_nan_not_error_objects
+tests/test_descriptors.py::TestMordredDescriptorSet::test_mixed_batch_frame_is_ml_ready
+tests/test_descriptors.py::TestMordredDescriptorSet::test_aggregate_warning_names_cell_counts
+tests/test_descriptors.py::TestMordredDescriptorSet::test_warning_fires_once_per_call_not_per_molecule
+  /home/z/.venv/lib/python3.12/site-packages/mordred/_base/calculator.py:196: DeprecationWarning: distutils Version classes are deprecated. Use packaging.version instead.
+    version = StrictVersion(version)
+
+tests/test_descriptors.py: 209 warnings
+  /home/z/.venv/lib/python3.12/site-packages/mordred/_base/calculator.py:247: DeprecationWarning: `product` is deprecated as of NumPy 1.25.0, and will be removed in NumPy 2.0. Please use `prod` instead.
+    r = desc.calculate(**args)
+
+tests/test_docking_prep.py::TestProteinMeekoPipeline::test_broken_residue_raises_docking_error
+  /home/z/.venv/lib/python3.12/site-packages/meeko/polymer.py:1237: RuntimeWarning: Input residues {'A:1': 'XXX'} not in residue_templates
+  
+    warnings.warn(err, RuntimeWarning)
+
+tests/test_docking_prep.py::TestProteinMeekoPipeline::test_broken_residue_raises_docking_error
+  /home/z/.venv/lib/python3.12/site-packages/meeko/polymer.py:1238: RuntimeWarning: Trying to resolve unknown residues by building chemical templates... 
+    warnings.warn("Trying to resolve unknown residues by building chemical templates... ", RuntimeWarning)
+
+tests/test_evaluation_auc_integrity.py::test_single_class_has_no_auc_without_calling_proba
+tests/test_evaluation_auc_integrity.py::test_single_class_has_no_auc_without_calling_proba
+tests/test_evaluation_auc_integrity.py::test_single_class_has_no_auc_without_calling_proba
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/metrics/_classification.py:409: UserWarning: A single label was found in 'y_true' and 'y_pred'. For the confusion matrix to have the correct shape, use the 'labels' parameter to pass all known labels.
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+
+[gate] leg=d-e files=35 rc=0 duration=99s log=/home/z/my-project/scratch/p27_r489_gate_d-e.txt

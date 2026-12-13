@@ -111,7 +111,10 @@ def test_startup_gate_renders_honest_states() -> None:
     assert "failure.stage" in src and "failure.message" in src, (
         "the failed card must show the typed StartupError stage and message"
     )
-    assert "Retry the startup handshake" in src, (
+    # part27 Phase 6 (flight 3): the retry label moved into the
+    # dictionary — the lookup is the source pin, the literal rides the
+    # two-file truth (the i18n twin pins the dictionary value verbatim)
+    assert "t.startup.retry" in src, (
         "the failed card must offer the controlled retry"
     )
     # StrictMode double-mount must not double-run the boot

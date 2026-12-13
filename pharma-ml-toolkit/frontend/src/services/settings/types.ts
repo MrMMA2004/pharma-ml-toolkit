@@ -21,6 +21,15 @@
  * URLs, no tokens — validation rejects unknown keys outright.
  */
 
+/**
+ * part27 Phase 6 (flight 1) — the interface locale. English is the
+ * shipped default; Persian is the explicitly selectable optional
+ * locale (REQ-11). The vocabulary lives in services/i18n/types (the
+ * leaf module — this file imports the type, the i18n index imports
+ * the settings hook; the graph stays acyclic).
+ */
+import type { Locale } from "@/services/i18n/types";
+
 /** The §10 theme vocabulary. `system` follows `prefers-color-scheme`. */
 export type ThemeSetting = "light" | "dark" | "system";
 
@@ -33,6 +42,7 @@ export type ChartExportFormat = "png" | "svg";
 /** The persisted settings object. `schemaVersion` gates migrations. */
 export interface AppSettings {
   readonly schemaVersion: 1;
+  readonly language: Locale;
   readonly theme: ThemeSetting;
   readonly density: DensitySetting;
   readonly charts: {
@@ -54,6 +64,7 @@ export interface AppSettings {
 /** The shipped defaults — conservative, honest, offline-first. */
 export const DEFAULT_SETTINGS: AppSettings = {
   schemaVersion: 1,
+  language: "en",
   theme: "system",
   density: "comfortable",
   charts: {
@@ -78,6 +89,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
  * anything applies (§10 validate-before-apply).
  */
 export interface SettingsPatch {
+  readonly language?: Locale;
   readonly theme?: ThemeSetting;
   readonly density?: DensitySetting;
   readonly charts?: { readonly colorblindSafe?: boolean; readonly defaultExportFormat?: ChartExportFormat };
@@ -85,3 +97,31 @@ export interface SettingsPatch {
   readonly execution?: { readonly defaultParallelism?: number };
   readonly resourceMonitor?: { readonly updateIntervalMs?: number; readonly visible?: boolean };
 }
+
+/**
+ * part27 Phase 6 (flight 2 — the cut-off lane, completed) — the
+ * stable machine codes behind the validation errors, parallel to the
+ * English machine strings by index. The panel maps a code onto the
+ * live locale's message; an unknown code falls back to the English
+ * string, so a NEW validation rule can never render a blank. The
+ * codes are part of the public contract now: renaming one is a
+ * breaking change to the panel's dictionary.
+ */
+export const SETTINGS_ERROR_CODES = [
+  "root-object",
+  "unknown-key",
+  "schema-version",
+  "language-enum",
+  "theme-enum",
+  "density-enum",
+  "group-object",
+  "unknown-group-key",
+  "charts-colorblindSafe-type",
+  "charts-format-enum",
+  "notifications-toasts-type",
+  "parallelism-range",
+  "interval-range",
+  "monitor-visible-type",
+] as const;
+
+export type SettingsErrorCode = (typeof SETTINGS_ERROR_CODES)[number];

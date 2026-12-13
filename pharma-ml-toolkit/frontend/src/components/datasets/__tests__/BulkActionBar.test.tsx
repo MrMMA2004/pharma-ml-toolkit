@@ -12,7 +12,7 @@ import { BulkActionBar } from "@/components/datasets/BulkActionBar";
  */
 
 const base = {
-  rowLabel: "dataset",
+  rowKind: "dataset" as const,
   filteredCount: 4,
   selectedIds: [],
   onSelectAll: vi.fn(),

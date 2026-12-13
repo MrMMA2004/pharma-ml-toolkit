@@ -40,6 +40,13 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { WORKFLOW_DEFINITIONS } from "@/features/workflows/definitions";
+import {
+  fmt,
+  pageChromeFor,
+  stageVocabularyFor,
+  useTranslation,
+  workflowIntroductionFor,
+} from "@/services/i18n";
 
 /**
  * A stage registry entry — part26 §4's "domain stage registry":
@@ -58,11 +65,14 @@ export interface WorkflowStageDef {
 /** The honest per-stage progress vocabulary (never fabricated). */
 export type WorkflowStageStatus = "todo" | "in-progress" | "done";
 
-const STATUS_LABELS: Readonly<Record<WorkflowStageStatus, string>> = {
-  todo: "not started",
-  "in-progress": "in progress",
-  done: "done",
-};
+/**
+ * part27 Phase 6 (flight 2) — the status vocabulary moved into the
+ * dictionary (workflowChrome.status*): the honest three-state markers
+ * render in the live locale, the state names themselves stay the
+ * stable machine ids ("todo"/"in-progress"/"done") so the status
+ * CONTRACT is untouched. The English literals are byte-identical to
+ * this table's pre-lane values.
+ */
 
 export interface WorkflowShellProps {
   /** The stable workspace id (used for test scoping only). */
@@ -100,12 +110,18 @@ export interface WorkflowShellProps {
 
 /** The status badge (nav + overview share it). */
 function StatusBadge({ status }: { status: WorkflowStageStatus }) {
+  const { t } = useTranslation();
+  const labels: Readonly<Record<WorkflowStageStatus, string>> = {
+    todo: t.workflowChrome.statusTodo,
+    "in-progress": t.workflowChrome.statusInProgress,
+    done: t.workflowChrome.statusDone,
+  };
   const Icon =
     status === "done" ? CircleDotDashed : status === "in-progress" ? CircleAlert : CircleDashed;
   return (
     <span className="inline-flex items-center gap-1 text-[11px] text-[var(--color-muted-foreground)]">
       <Icon aria-hidden className="h-3 w-3" />
-      {STATUS_LABELS[status]}
+      {labels[status]}
     </span>
   );
 }
@@ -122,8 +138,35 @@ export function WorkflowShell({
   children,
   overviewExtra,
 }: WorkflowShellProps) {
+  const { locale, t } = useTranslation();
+  const chrome = t.workflowChrome;
+  // part27 Phase 6 (flight 7 — the page chrome: the shell title/purpose
+  // wiring + the boundary-notice lane): the header's own literals — the
+  // h1 title, the one-line purpose under it, the optional boundary
+  // notice — resolve the LIVE locale's pageChrome entry keyed by the
+  // stable workspace id; a miss (a synthetic workflow id in an isolated
+  // unit context) falls back to the page's own props, never a blank
+  // (the r459 defensive rule). The English dictionary values are
+  // byte-identical to the pages' prop literals (the parity twin pins
+  // it), so the English path is unchanged.
+  const pageStrings =
+    pageChromeFor(locale, workflowId) ??
+    { title, purpose, boundaryNotice: boundaryNotice ?? null };
+  // part27 Phase 6 (flight 4 — the page-registry stage vocabulary):
+  // every stage the shell renders — the section menu, the rail, the
+  // overview cards, the active stage's heading — resolves the LIVE
+  // locale's entry from the dictionaries, keyed by the stable ids; a
+  // miss (a synthetic workflow id, an unknown stage) falls back to
+  // the page registry's own label/description, never a blank. The
+  // English dictionary values are byte-identical to the registries
+  // (the parity suite pins it), so the English path is unchanged.
+  const resolveStage = (
+    stage: WorkflowStageDef,
+  ): { label: string; description: string } =>
+    stageVocabularyFor(locale, workflowId, stage.id) ?? stage;
   const activeStageDef =
     stages.find((stage) => stage.id === activeStage) ?? null;
+  const activeStageStrings = activeStageDef === null ? null : resolveStage(activeStageDef);
   const activeIndex =
     activeStageDef === null ? -1 : stages.indexOf(activeStageDef);
 
@@ -132,9 +175,16 @@ export function WorkflowShell({
   // isolated unit context simply renders no introduction, and the ten
   // real pages render THEIR OWN registry row (the single source — the
   // same verbatim rule the section menu follows).
+  // part27 Phase 6 (flight 5 — the definitions-registry introductions):
+  // the overview's introduction resolves the LIVE locale's dictionary
+  // lines first (the English values are byte-identical to the registry
+  // arrays — the parity twin pins it), with the registry's own array
+  // as the fallback — a synthetic workflow id keeps rendering exactly
+  // the registry row, never a blank.
   const registryIntroduction =
-    WORKFLOW_DEFINITIONS.find((def) => (def.id as string) === workflowId)
-      ?.introduction ?? null;
+    workflowIntroductionFor(locale, workflowId) ??
+    (WORKFLOW_DEFINITIONS.find((def) => (def.id as string) === workflowId)
+      ?.introduction ?? null);
 
   // part27 Phase 5 — the workflow-title section menu (r443). Hover
   // opens it, but hover is NEVER the only interaction: keyboard focus
@@ -201,8 +251,8 @@ export function WorkflowShell({
               aria-haspopup="menu"
               aria-expanded={sectionMenuOpen}
               aria-controls={sectionMenuOpen ? `${workflowId}-section-menu` : undefined}
-              title={`${title} — show sections`}
-              className="inline-flex items-center gap-2 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
+              title={fmt(chrome.showSectionsTitle, pageStrings.title)}
+              className="inline-flex items-center gap-2 rounded-md text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
               onMouseEnter={() => setSectionMenuOpen(true)}
               onFocus={() => {
                 if (suppressFocusOpenRef.current) return;
@@ -219,7 +269,7 @@ export function WorkflowShell({
                 }
               }}
             >
-              {title}
+              {pageStrings.title}
               <ChevronDown
                 aria-hidden
                 className={`h-5 w-5 shrink-0 text-[var(--color-muted-foreground)] transition-transform ${
@@ -232,58 +282,61 @@ export function WorkflowShell({
             <div
               id={`${workflowId}-section-menu`}
               role="menu"
-              aria-label={`${title} sections`}
-              className="absolute left-0 z-30 mt-2 w-72 rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] p-2 shadow-lg"
+              aria-label={fmt(chrome.sectionsAria, pageStrings.title)}
+              className="absolute start-0 z-30 mt-2 w-72 rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] p-2 shadow-lg"
             >
               <button
                 type="button"
                 role="menuitem"
                 onClick={() => chooseFromMenu("overview")}
-                className={`block w-full rounded-md px-3 py-1.5 text-left text-sm transition-colors hover:bg-[var(--color-muted)] ${
+                className={`block w-full rounded-md px-3 py-1.5 text-start text-sm transition-colors hover:bg-[var(--color-muted)] ${
                   activeStage === "overview"
                     ? "font-semibold text-[var(--color-foreground)]"
                     : "text-[var(--color-muted-foreground)]"
                 }`}
               >
-                Overview
+                {chrome.overview}
               </button>
-              {stages.map((stage) => (
+              {stages.map((stage) => {
+                const stageStrings = resolveStage(stage);
+                return (
                 <button
                   key={stage.id}
                   type="button"
                   role="menuitem"
                   onClick={() => chooseFromMenu(stage.id)}
-                  title={stage.description}
-                  className={`block w-full rounded-md px-3 py-1.5 text-left text-sm transition-colors hover:bg-[var(--color-muted)] ${
+                  title={stageStrings.description}
+                  className={`block w-full rounded-md px-3 py-1.5 text-start text-sm transition-colors hover:bg-[var(--color-muted)] ${
                     stage.id === activeStage
                       ? "font-semibold text-[var(--color-foreground)]"
                       : "text-[var(--color-muted-foreground)]"
                   }`}
                 >
-                  {stage.label}
+                  {stageStrings.label}
                 </button>
-              ))}
+                );
+              })}
             </div>
           ) : null}
         </div>
-        <p className="mt-1 text-sm text-[var(--color-muted-foreground)]">{purpose}</p>
+        <p className="mt-1 text-sm text-[var(--color-muted-foreground)]">{pageStrings.purpose}</p>
       </header>
 
-      {boundaryNotice ? (
+      {pageStrings.boundaryNotice ? (
         <div
           data-workflow-boundary
           className="mt-4 flex items-start gap-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] px-4 py-3"
         >
           <CircleAlert aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-foreground)]" />
           <p className="text-xs leading-relaxed text-[var(--color-muted-foreground)]">
-            {boundaryNotice}
+            {pageStrings.boundaryNotice}
           </p>
         </div>
       ) : null}
 
       {/* the stage navigation rail — one button per stage + Overview */}
       <nav
-        aria-label={`${title} stages`}
+        aria-label={fmt(chrome.stagesAria, pageStrings.title)}
         className="mt-5 flex flex-wrap items-center gap-2"
       >
         <button
@@ -296,16 +349,17 @@ export function WorkflowShell({
               : "border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)]"
           }`}
         >
-          Overview
+          {chrome.overview}
         </button>
         {stages.map((stage, index) => {
           const active = stage.id === activeStage;
           const status = stageStatus?.[stage.id];
+          const stageStrings = resolveStage(stage);
           return (
             <button
               key={stage.id}
               type="button"
-              title={stage.description}
+              title={stageStrings.description}
               onClick={() => onStageChange(stage.id)}
               aria-current={active ? "step" : undefined}
               className={`flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] ${
@@ -314,7 +368,7 @@ export function WorkflowShell({
                   : "border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)]"
               }`}
             >
-              <span className="font-semibold">{index + 1} · {stage.label}</span>
+              <span className="font-semibold">{index + 1} · {stageStrings.label}</span>
               {status ? (
                 <span aria-hidden="true">
                   <StatusBadge status={status} />
@@ -326,7 +380,7 @@ export function WorkflowShell({
       </nav>
 
       {activeStage === "overview" ? (
-        <section aria-label="workflow overview" className="mt-6">
+        <section aria-label={chrome.overviewRegionAria} className="mt-6">
           {/* r459 — the registry's ~five-line introduction, the Phase-5
               orientation prose: progressive beginner→advanced, the
               honest limitation last. It rides ABOVE the stage grid so
@@ -349,6 +403,7 @@ export function WorkflowShell({
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {stages.map((stage, index) => {
               const status = stageStatus?.[stage.id];
+              const stageStrings = resolveStage(stage);
               return (
               <div
                 key={stage.id}
@@ -359,21 +414,21 @@ export function WorkflowShell({
                     {index + 1}
                   </span>
                   <h2 className="text-sm font-semibold text-[var(--color-foreground)]">
-                    {stage.label}
+                    {stageStrings.label}
                   </h2>
                 </div>
                 <p className="mt-2 text-xs leading-relaxed text-[var(--color-muted-foreground)]">
-                  {stage.description}
+                  {stageStrings.description}
                 </p>
                 <div className="mt-3 flex items-center justify-between">
                   {status ? <StatusBadge status={status} /> : <span />}
                   <button
                     type="button"
-                    aria-label={`go to stage ${index + 1}`}
+                    aria-label={fmt(chrome.goToStageAria, String(index + 1))}
                     onClick={() => onStageChange(stage.id)}
                     className="rounded-md border border-[var(--color-border)] px-2.5 py-1 text-xs text-[var(--color-foreground)] hover:bg-[var(--color-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
                   >
-                    Open
+                    {chrome.open}
                   </button>
                 </div>
               </div>
@@ -382,9 +437,7 @@ export function WorkflowShell({
           </div>
           {stageStatus ? (
             <p className="mt-4 text-xs text-[var(--color-muted-foreground)]">
-              Stage statuses are honest progress markers only — every stage
-              stays independently navigable and no stage is ever blocked on
-              another's completion.
+              {chrome.statusNote}
             </p>
           ) : null}
           {/* r444 — the caller's own overview content rides UNDER the
@@ -397,13 +450,16 @@ export function WorkflowShell({
           ) : null}
         </section>
       ) : activeStageDef !== null ? (
-        <section aria-label={`stage ${activeIndex + 1}`} className="mt-6">
+        <section
+          aria-label={fmt(chrome.stageRegionAria, String(activeIndex + 1))}
+          className="mt-6"
+        >
           <div className="flex items-center gap-2">
             <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[var(--color-muted)] text-xs font-semibold text-[var(--color-muted-foreground)]">
               {activeIndex + 1}
             </span>
             <h2 className="text-lg font-semibold text-[var(--color-foreground)]">
-              {activeStageDef.label}
+              {activeStageStrings?.label ?? activeStageDef.label}
             </h2>
           </div>
           {/* part27 Phase 5 — the explanatory subtitle: the stage's own
@@ -411,7 +467,7 @@ export function WorkflowShell({
               has to carry the whole scientific task (the Phase-5 rule:
               concise labels, explanatory subtitles where useful). */}
           <p className="mt-1 text-xs leading-relaxed text-[var(--color-muted-foreground)]">
-            {activeStageDef.description}
+            {activeStageStrings?.description ?? activeStageDef.description}
           </p>
           <div className="mt-3">{children}</div>
         </section>
@@ -422,10 +478,11 @@ export function WorkflowShell({
 
 /** The consistent error surface (part26 §4) — verbatim, never swallowed. */
 export function WorkflowErrorState({ message }: { message: string }) {
+  const { t } = useTranslation();
   return (
     <div
       role="alert"
-      aria-label="workflow error"
+      aria-label={t.workflowChrome.errorRegionAria}
       className="rounded-md border border-[var(--color-border)] bg-[var(--color-card)] px-4 py-3 text-sm text-[var(--color-foreground)]"
     >
       {message}

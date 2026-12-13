@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { fmt, useTranslation } from "@/services/i18n";
 import {
   capabilitiesApi,
   type CapabilityCensusView,
@@ -37,8 +38,18 @@ import {
  * API surface, the engines — for any one capability id, so the
  * drill-down and the census can never silently disagree (both are
  * the registry's own answer).
+ *
+ * (part27 Phase 6, flight 9 — the capability-census lane): the
+ * card's own chrome rides the live locale through the
+ * `capabilityCensus` dictionary branch; every VALUE stays machine —
+ * the totals, the status names, the card counts, the capability
+ * ids, the names, the workspaces, the test files, the optional
+ * deps, the backend modules, the public API symbols, the engines —
+ * the positional templates carry the machine counts through.
  */
 export function CapabilityCensusCard() {
+  const { t } = useTranslation();
+  const strings = t.capabilityCensus;
   const [census, setCensus] = useState<CapabilityCensusView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -69,7 +80,9 @@ export function CapabilityCensusCard() {
   const fetchDetail = useCallback(async () => {
     const id = detailId.trim();
     if (id.length === 0) {
-      setDetailError("name a capability_id first (the census rows above carry them)");
+      // the refusal rides the LIVE locale: `strings` stays a dep so the
+      // closure re-binds on a locale switch (the r485 twin's catch)
+      setDetailError(strings.detailEmptyId);
       return;
     }
     setDetailBusy(true);
@@ -82,7 +95,7 @@ export function CapabilityCensusCard() {
     } finally {
       setDetailBusy(false);
     }
-  }, [detailId]);
+  }, [detailId, strings]);
 
   const exceptions =
     census === null
@@ -90,7 +103,7 @@ export function CapabilityCensusCard() {
       : census.capabilities.filter((row) => row.status !== "integrated");
 
   return (
-    <Card className="p-5" aria-label="Live capability census">
+    <Card className="p-5" aria-label={strings.cardAria}>
       <div className="flex items-start justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
@@ -99,13 +112,11 @@ export function CapabilityCensusCard() {
               className="h-5 w-5 text-[var(--color-primary)]"
             />
             <h3 className="text-base font-semibold text-[var(--color-foreground)]">
-              Live capability census
+              {strings.title}
             </h3>
           </div>
           <p className="mt-1 text-sm text-[var(--color-muted-foreground)]">
-            What the backend actually ships, read from the live registry —
-            the page&rsquo;s directory above is the curated view; this card
-            is the honest count underneath it.
+            {strings.description}
           </p>
         </div>
         <Button
@@ -119,7 +130,7 @@ export function CapabilityCensusCard() {
           ) : (
             <RefreshCw aria-hidden className="h-4 w-4" />
           )}
-          Refresh
+          {strings.refresh}
         </Button>
       </div>
 
@@ -136,7 +147,7 @@ export function CapabilityCensusCard() {
         <>
           <p className="mt-4 text-sm text-[var(--color-muted-foreground)]">
             <span className="font-semibold text-[var(--color-foreground)]">
-              {census.total} capabilities
+              {fmt(strings.totalTemplate, String(census.total))}
             </span>
             {" — "}
             {Object.entries(census.by_status).map(
@@ -173,10 +184,13 @@ export function CapabilityCensusCard() {
               <ChevronRight aria-hidden className="h-4 w-4" />
             )}
             {exceptions.length === 0
-              ? "every row is integrated"
-              : `the ${exceptions.length} row${
-                  exceptions.length === 1 ? "" : "s"
-                } not integrated (the honest exceptions)`}
+              ? strings.exceptionsAllIntegrated
+              : fmt(
+                  exceptions.length === 1
+                    ? strings.exceptionsSingular
+                    : strings.exceptionsPlural,
+                  String(exceptions.length),
+                )}
           </Button>
 
           {showExceptions && exceptions.length > 0 ? (
@@ -185,9 +199,9 @@ export function CapabilityCensusCard() {
                 <table className="w-full text-left text-sm">
                   <thead className="bg-[var(--color-muted)] text-xs text-[var(--color-muted-foreground)]">
                     <tr>
-                      <th scope="col" className="px-3 py-2 font-medium">Status</th>
-                      <th scope="col" className="px-3 py-2 font-medium">Capability</th>
-                      <th scope="col" className="px-3 py-2 font-medium">Tests &amp; optional deps</th>
+                      <th scope="col" className="px-3 py-2 font-medium">{strings.colStatus}</th>
+                      <th scope="col" className="px-3 py-2 font-medium">{strings.colCapability}</th>
+                      <th scope="col" className="px-3 py-2 font-medium">{strings.colTests}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[var(--color-border)]">
@@ -209,10 +223,10 @@ export function CapabilityCensusCard() {
                         <td className="px-3 py-2.5 font-mono text-[11px] text-[var(--color-muted-foreground)]">
                           {row.tests.length > 0
                             ? row.tests.join(" · ")
-                            : "no test references"}
+                            : strings.noTestReferences}
                           {row.optional_deps.length > 0 ? (
                             <span className="block">
-                              optional: {row.optional_deps.join(" · ")}
+                              {strings.rowOptionalPrefix}{row.optional_deps.join(" · ")}
                             </span>
                           ) : null}
                         </td>
@@ -227,12 +241,10 @@ export function CapabilityCensusCard() {
           {/* the r426 detail drill-down — the DETAIL lane's consumer */}
           <div className="mt-4 rounded-lg border border-[var(--color-border)] p-4">
             <p className="text-xs font-semibold text-[var(--color-foreground)]">
-              Inspect one capability (the detail lane)
+              {strings.detailTitle}
             </p>
             <p className="mt-1 text-[11px] text-[var(--color-muted-foreground)]">
-              GET /api/v1/capabilities/&#123;capability_id&#125; — the FULL registry
-              record for one id: the backend module, the public API surface
-              and the engines, fields the census summary above omits.
+              {strings.detailRouteNote}
             </p>
             <form
               className="mt-3 flex flex-wrap gap-2"
@@ -242,13 +254,13 @@ export function CapabilityCensusCard() {
               }}
             >
               <label className="sr-only" htmlFor="capability-detail-id">
-                The capability id to inspect
+                {strings.detailLabel}
               </label>
               <input
                 id="capability-detail-id"
                 value={detailId}
                 onChange={(event) => setDetailId(event.target.value)}
-                placeholder="e.g. ml.scaffold-split"
+                placeholder={strings.detailPlaceholder}
                 list="capability-id-options"
                 className="min-w-0 flex-1 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-1.5 font-mono text-xs text-[var(--color-foreground)] placeholder:text-[var(--color-muted-foreground)]"
               />
@@ -262,7 +274,7 @@ export function CapabilityCensusCard() {
                 size="sm"
                 disabled={detailBusy || census === null}
               >
-                {detailBusy ? "Reading…" : "Read the detail lane"}
+                {detailBusy ? strings.detailReading : strings.detailAction}
               </Button>
             </form>
             {detailError ? (
@@ -284,27 +296,27 @@ export function CapabilityCensusCard() {
                   </span>
                 </p>
                 <p className="font-mono text-[11px] text-[var(--color-muted-foreground)]">
-                  {detail.capability_id} · {detail.workspace} · backend{" "}
+                  {detail.capability_id} · {detail.workspace} · {strings.backendWord}{" "}
                   {detail.backend_module}
                 </p>
                 {detail.public_api.length > 0 ? (
                   <p className="break-all font-mono text-[11px] text-[var(--color-muted-foreground)]">
-                    public API: {detail.public_api.join(" · ")}
+                    {strings.publicApiPrefix}{detail.public_api.join(" · ")}
                   </p>
                 ) : null}
                 {detail.engines.length > 0 ? (
                   <p className="break-all font-mono text-[11px] text-[var(--color-muted-foreground)]">
-                    engines: {detail.engines.join(" · ")}
+                    {strings.enginesPrefix}{detail.engines.join(" · ")}
                   </p>
                 ) : null}
                 {detail.tests.length > 0 ? (
                   <p className="break-all font-mono text-[11px] text-[var(--color-muted-foreground)]">
-                    tests: {detail.tests.join(" · ")}
+                    {strings.testsPrefix}{detail.tests.join(" · ")}
                   </p>
                 ) : null}
                 {detail.optional_deps.length > 0 ? (
                   <p className="break-all font-mono text-[11px] text-[var(--color-muted-foreground)]">
-                    optional deps: {detail.optional_deps.join(" · ")}
+                    {strings.optionalDepsPrefix}{detail.optional_deps.join(" · ")}
                   </p>
                 ) : null}
               </div>
@@ -313,7 +325,7 @@ export function CapabilityCensusCard() {
         </>
       ) : loading ? (
         <p className="mt-4 text-sm text-[var(--color-muted-foreground)]">
-          Reading the registry…
+          {strings.reading}
         </p>
       ) : null}
     </Card>

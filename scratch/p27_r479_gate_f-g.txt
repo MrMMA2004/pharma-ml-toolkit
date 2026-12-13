@@ -1,0 +1,44 @@
+........................................................................ [  5%]
+........................................................s............... [ 11%]
+........................................................................ [ 16%]
+........................................................................ [ 22%]
+........................................................................ [ 28%]
+........................................................................ [ 33%]
+........................................................................ [ 39%]
+........................................................................ [ 45%]
+........................................................................ [ 50%]
+........................F............................................... [ 56%]
+........................................................................ [ 62%]
+........................................................................ [ 67%]
+........................................................................ [ 73%]
+........................................................................ [ 79%]
+........................................................................ [ 84%]
+........................................................................ [ 90%]
+........................................................................ [ 96%]
+..................................................                       [100%]
+=================================== FAILURES ===================================
+___________________ test_startup_gate_renders_honest_states ____________________
+tests/test_frontend_startup.py:114: in test_startup_gate_renders_honest_states
+    assert "Retry the startup handshake" in src, (
+E   AssertionError: the failed card must offer the controlled retry
+E   assert 'Retry the startup handshake' in '/**\n * The §14.1 startup gate — the shell mounts the workspaces only after\n * the backend handshake completes, heal...d)] px-4 py-1.5 text-center text-xs text-[var(--color-muted-foreground)]"\n    >\n      {label}\n    </div>\n  );\n}\n'
+=============================== warnings summary ===============================
+tests/test_features.py::TestFilterLowVariance::test_inf_poisoned_column_is_cut
+tests/test_features.py::TestFilterLowVariance::test_inf_column_agrees_with_ranker_undefined
+tests/test_features.py::TestFilterLowVariance::test_inf_column_agrees_with_ranker_undefined
+  /home/z/.venv/lib/python3.12/site-packages/pandas/core/nanops.py:1016: RuntimeWarning: invalid value encountered in subtract
+    sqr = _ensure_numeric((avg - values) ** 2)
+
+tests/test_freeze_equivalent.py::TestSmokeDriver::test_full_unfrozen_run_verdict_pass
+  /home/z/.venv/lib/python3.12/site-packages/ddtrace/internal/module.py:313: PythonQtWarning: Selected binding 'pyqt5' could not be found; falling back to 'pyside6'
+    self.loader.exec_module(module)
+
+tests/test_freeze_equivalent.py::TestSmokeDriver::test_full_unfrozen_run_verdict_pass
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/base.py:486: UserWarning: X has feature names, but SelfTrainingClassifier was fitted without feature names
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_frontend_startup.py::test_startup_gate_renders_honest_states
+
+[gate] leg=f-g files=77 rc=1 duration=236s log=/home/z/my-project/scratch/p27_r479_gate_f-g.txt

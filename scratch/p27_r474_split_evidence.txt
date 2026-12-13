@@ -1,0 +1,15 @@
+R474 genetic.py split evidence
+orig lines=2020
+boundaries: doc_close=111 imports=113-146 all=148 log=150 constants=151-164 validated=165-183 scaffold=185-570 class=573-2002 runner=2004-2020
+SC_EXPORT_TO_OPT=['_OperatorBook', '_build_decoration_pool', '_scaffold_mutate']
+runtime=['_OperatorBook', '_build_decoration_pool', '_scaffold_mutate'] doctest_only=[]
+sc_needs=['math', 'random', 'deque', 'Sequence', 'lru_cache', 'Any', 'require_rdkit']
+op_needs=['math', 'os', 'random', 'sys', 'time', 'deque', 'AnyCallable', 'Mapping', 'Sequence', 'Path', 'Any', 'selfies_available', 'selfies_to_smiles', 'selfies_tokens', 'semantic_robust_alphabet', 'DataValidationError', 'canonical_smiles', 'smiles_alphabet', 'bioisostere_mutate', 'DEFAULT_CORPUS', 'GenerationResult', 'GEOMETRY_ORDER', '_checked_min_heavy_atoms', '_scaffold_hop_core', 'scaffold_hop_crossover', 'ring_topology_mutate']
+opt_public=2 scaffold_public=0 probed_privates=['_OperatorBook', '_build_decoration_pool', '_scaffold_mutate', '_scaffold_split']
+constants block verbatim: VERBATIM-OK sha=ce33eb9f07d8f622
+scaffold machinery verbatim: VERBATIM-OK sha=53d15f7d790f0468
+_validated_score verbatim: VERBATIM-OK sha=23860a17a94b65ca
+optimizer class + runner verbatim: VERBATIM-OK sha=6001110e53141b3e
+__all__ verbatim in hub: VERBATIM-OK sha=c4f61f16469d5767
+hub=136 scaffold=429 optimizer=1534 __all__=2
+doctest lines old=28 new=28

@@ -201,7 +201,7 @@ OPERATION_REGISTRY: dict[str, RegistryEntry] = {
             "tests/test_generative_search_resumability.py::"
             "TestGenerativeSearchResume::test_resumed_search_is_bit_exact"
         ),
-        implementation="pharmaml.generative.genetic",
+        implementation="pharmaml.generative._genetic_optimizer",
     ),
     # (part5-continuation round 10, §13) the fifth candidate to EARN
     # registration: the docking batch's complete state is the per-ligand

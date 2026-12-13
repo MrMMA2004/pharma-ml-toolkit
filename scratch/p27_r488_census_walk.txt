@@ -1,0 +1,4 @@
+[r488 census walk — the local mirror of the dev-server fresh API walk] pre-ship measured
+files 2385 totalLines 714243 dirs 221 bytes 176497100
+the arithmetic exact: 2385 = 2384 + the twin file (+1); 714243 = 714086 + 157 (the i18n twin guards +153, the trued diagnostics pin +4 — the frontend .ts/.tsx lines do not ride the census, the viewable-extension rule)
+terminal: files 2385 totalLines 714244 | pre-ship 714243 + the addendum own +1 (the standing class arithmetic-exact)

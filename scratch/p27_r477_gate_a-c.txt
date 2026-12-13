@@ -1,0 +1,117 @@
+........................................................................ [  3%]
+........................................................................ [  7%]
+........................................................................ [ 10%]
+........................................................................ [ 14%]
+........................................................................ [ 17%]
+........................................................................ [ 21%]
+........................................................................ [ 24%]
+........................................................................ [ 28%]
+........................................................................ [ 31%]
+........................................................................ [ 35%]
+........................................................................ [ 38%]
+........................................................................ [ 42%]
+........................................................................ [ 45%]
+........................................................................ [ 49%]
+........................................................................ [ 52%]
+........................................................................ [ 56%]
+........................................................................ [ 59%]
+........................................................................ [ 63%]
+........................................................................ [ 66%]
+........................................................................ [ 70%]
+........................................................................ [ 73%]
+........................................................................ [ 77%]
+........................................................................ [ 80%]
+........................................................................ [ 84%]
+........................................................................ [ 87%]
+........................................................................ [ 91%]
+........................................................................ [ 94%]
+........................................................................ [ 98%]
+........................................                                 [100%]
+=============================== warnings summary ===============================
+tests/test_active_learning.py: 25 warnings
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but RandomForestClassifier was fitted with feature names
+    warnings.warn(
+
+tests/test_active_learning.py::TestWorkflowContract::test_custom_model_accepted
+tests/test_active_learning.py::TestWorkflowContract::test_custom_model_accepted
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but LogisticRegression was fitted with feature names
+    warnings.warn(
+
+tests/test_architecture_boundaries_r441.py::TestEndToEndParity::test_descriptors_sync_endpoint_matches_the_use_case
+tests/test_architecture_boundaries_r441.py::TestEndToEndParity::test_fingerprints_sync_endpoint_matches_the_use_case
+tests/test_architecture_boundaries_r441.py::TestEndToEndParity::test_the_reject_accounting_contract_survived_the_migration
+tests/test_connection_audit.py::test_contract_parity_holds
+  /home/z/my-project/pharma-ml-toolkit/src/pharmaml/api/__init__.py:245: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+tests/test_architecture_boundaries_r441.py::TestEndToEndParity::test_descriptors_sync_endpoint_matches_the_use_case
+tests/test_architecture_boundaries_r441.py::TestEndToEndParity::test_descriptors_sync_endpoint_matches_the_use_case
+tests/test_architecture_boundaries_r441.py::TestEndToEndParity::test_fingerprints_sync_endpoint_matches_the_use_case
+tests/test_architecture_boundaries_r441.py::TestEndToEndParity::test_fingerprints_sync_endpoint_matches_the_use_case
+tests/test_architecture_boundaries_r441.py::TestEndToEndParity::test_the_reject_accounting_contract_survived_the_migration
+tests/test_architecture_boundaries_r441.py::TestEndToEndParity::test_the_reject_accounting_contract_survived_the_migration
+tests/test_connection_audit.py::test_contract_parity_holds
+tests/test_connection_audit.py::test_contract_parity_holds
+  /home/z/.venv/lib/python3.12/site-packages/fastapi/applications.py:4576: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    return self.router.on_event(event_type)
+
+tests/test_architecture_boundaries_r441.py::TestEndToEndParity::test_descriptors_sync_endpoint_matches_the_use_case
+tests/test_architecture_boundaries_r441.py::TestEndToEndParity::test_fingerprints_sync_endpoint_matches_the_use_case
+tests/test_architecture_boundaries_r441.py::TestEndToEndParity::test_the_reject_accounting_contract_survived_the_migration
+tests/test_connection_audit.py::test_contract_parity_holds
+  /home/z/my-project/pharma-ml-toolkit/src/pharmaml/api/__init__.py:250: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("shutdown")
+
+tests/test_calibration.py::TestCalibrateCli::test_bundle_flow_reports_and_writes_table
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/base.py:486: UserWarning: X has feature names, but LogisticRegression was fitted without feature names
+    warnings.warn(
+
+tests/test_cli_features.py::TestMLTuneCommand::test_random_search_regression_with_out_and_save_best
+tests/test_cli_features.py::TestMLTuneCommand::test_random_search_regression_with_out_and_save_best
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/neural_network/_multilayer_perceptron.py:690: ConvergenceWarning: Stochastic Optimizer: Maximum iterations (700) reached and the optimization hasn't converged yet.
+    warnings.warn(
+
+tests/test_cli_features.py::TestMLTuneCommand::test_float_targets_flip_to_regression
+tests/test_cli_features.py::TestMLTuneCommand::test_float_targets_flip_to_regression
+tests/test_cli_features.py::TestMLTuneCommand::test_float_targets_flip_to_regression
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/neural_network/_multilayer_perceptron.py:690: ConvergenceWarning: Stochastic Optimizer: Maximum iterations (500) reached and the optimization hasn't converged yet.
+    warnings.warn(
+
+tests/test_cli_features.py: 18 warnings
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/neural_network/_multilayer_perceptron.py:690: ConvergenceWarning: Stochastic Optimizer: Maximum iterations (1) reached and the optimization hasn't converged yet.
+    warnings.warn(
+
+tests/test_cli_features.py: 16 warnings
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/neural_network/_multilayer_perceptron.py:690: ConvergenceWarning: Stochastic Optimizer: Maximum iterations (3) reached and the optimization hasn't converged yet.
+    warnings.warn(
+
+tests/test_cli_features.py: 13 warnings
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/neural_network/_multilayer_perceptron.py:690: ConvergenceWarning: Stochastic Optimizer: Maximum iterations (9) reached and the optimization hasn't converged yet.
+    warnings.warn(
+
+tests/test_clustering.py::TestSpectral::test_blobs_nearest_neighbors
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/manifold/_spectral_embedding.py:329: UserWarning: Graph is not fully connected, spectral embedding may not work as expected.
+    warnings.warn(
+
+tests/test_comparison.py::TestCompareSignificanceCLI::test_wilcoxon_and_correction_flags
+  /home/z/.venv/lib/python3.12/site-packages/scipy/stats/_wilcoxon.py:199: UserWarning: Sample size too small for normal approximation.
+    temp = _wilcoxon_iv(x, y, zero_method, correction, alternative, method, axis)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+
+[gate] leg=a-c files=58 rc=0 duration=183s log=/home/z/my-project/scratch/p27_r477_gate_a-c.txt

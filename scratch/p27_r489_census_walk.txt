@@ -1,0 +1,6 @@
+r489 census (the local mirror, measurement-last at the terminal tree AFTER the CHANGELOG addendum):
+files 2386  totalLines 714418
+(the arithmetic exact: 2,386 = 2,385 + the vitest twin file (+1);
+ 714,418 = 714,244 (the r488 terminal) + 173 (the Python twin guards + the trued molecule-upload pins)
+ + 1 (the CHANGELOG addendum's own line — the r488 addendum-count class);
+ the frontend .ts/.tsx lines do not ride the census, the viewable-extension rule)

@@ -47,6 +47,7 @@ import {
 } from "@/components/ui/card";
 import { useJob } from "@/hooks/useJobTracking";
 import { jobsApi } from "@/services/jobs/client";
+import { fmtN, useTranslation } from "@/services/i18n";
 import { api, ApiError } from "@/services/api/client";
 import { getSettingsStore } from "@/services/settings/store";
 import { systemApi } from "@/services/system/client";
@@ -1516,6 +1517,36 @@ export function MLPage({
   stageRequest = null,
   onStageRequestConsumed,
 }: MLPageProps) {
+  // (part27 Phase 6, flight 15 — the second workspace of the
+  // two-workspaces directive) the ML page-body's Select Dataset lane
+  // + the §6.2 orientation prose ride the live locale: the page's
+  // own prose through the ``mlSelectDataset`` branch, and the
+  // registry table's chrome + the selected card's profile line
+  // through the shared ``datasetsInspect`` branch (the r490
+  // shared-branch precedent — the DATASET REGISTRY's own
+  // vocabulary, the same literals the Datasets Inspect stage
+  // renders). Every machine VALUE (the names, the shapes, the
+  // feature counts, the timestamps, the target/task values, the —
+  // fallbacks) stays machine.
+  const { t } = useTranslation();
+  const mlStrings = t.mlSelectDataset;
+  const registryStrings = t.datasetsInspect;
+  // (part27 Phase 6, flight 16 — the first workspace of the standing
+  // two-workspaces directive continuing) the ML page-body's Target &
+  // Features lane rides the live locale through the
+  // ``mlTargetFeatures`` branch: the empty-state pointer, the three
+  // read-only chip templates + their fallback values, the
+  // feature-chips title, and the loader-policy note. The chips' VALUE
+  // slots (the target/task vocabulary, the n_features count, the
+  // feature column names) stay machine — only the chrome localizes.
+  const targetStrings = t.mlTargetFeatures;
+  // (part27 Phase 6, flight 19 — the second workspace of the standing
+  // two-workspaces directive continuing) the ML page-body's Preprocess
+  // lane rides the live locale through the ``mlPreprocess`` branch:
+  // the preprocess toggle's label and the policy note. The machine
+  // tokens (preprocess, train_model) stay Latin inside the Persian
+  // prose; the toggle's VALUE stays machine.
+  const preprocessStrings = t.mlPreprocess;
   const [stage, setStage] = useState<MLStageId>("overview");
 
   // part27 Phase 5 (r446) — the global subsection search's
@@ -4548,32 +4579,16 @@ export function MLPage({
             workflow="machine-learning"
             onDatasetLoaded={() => void refreshRegistry()}
           />
-          {/* the §6.2 prose lane — the page's own orientation,
-              verbatim from the pre-migration header (the shell
-              owns the h1 + purpose; this honesty statement stays
-              caller-owned) */}
+          {/* the §6.2 prose lane — the page's own orientation (the
+              shell owns the h1 + purpose; this honesty statement
+              stays caller-owned) riding the live locale through the
+              ``mlSelectDataset`` branch (flight 15) */}
           <div className="max-w-3xl">
             <p className="mt-2 text-sm leading-relaxed text-[var(--color-muted-foreground)]">
-              The complete sequential workflow — select dataset, target and
-              features, preprocess, configure split/CV, algorithm,
-              hyperparameters, train, evaluate, compare, applicability
-              domain, semi-supervised learning, explainability, export —
-              every step runs the real Python backend through the local API.
+              {mlStrings.orientationWorkflow}
             </p>
             <p className="mt-2 text-xs leading-relaxed text-[var(--color-muted-foreground)]">
-              State, honestly: the train and semi-supervised lanes run as
-              managed background jobs with the authoritative REST result
-              relay; the predict lane runs sync over the registered
-              dataset&apos;s own feature matrix (its evaluation block now
-              plots through the interactive Plotly lanes — the parity
-              scatter with per-click sample metadata, the confusion
-              heatmap, the AD query-distance view, the mean-|SHAP| bar);
-              the applicability-domain stage assembles x_test through
-              the bounded column bridge; the explainability stage runs
-              the real shap_summary engine sync over a bounded sample
-              (job mode available) and refuses non-tree estimators
-              honestly. No feature on this page is a claim that was not
-              executed.
+              {mlStrings.orientationHonesty}
             </p>
           </div>
         </div>
@@ -4587,7 +4602,14 @@ export function MLPage({
             <table className="w-full border-collapse text-xs">
               <thead className="sticky top-0 bg-[var(--color-muted)]">
                 <tr>
-                  {["Name", "Rows", "Columns", "Target", "Task", "Created"].map((header) => (
+                  {[
+                    registryStrings.headerName,
+                    registryStrings.headerRows,
+                    registryStrings.headerColumns,
+                    registryStrings.headerTarget,
+                    registryStrings.headerTask,
+                    registryStrings.headerCreated,
+                  ].map((header) => (
                     <th key={header} scope="col" className="whitespace-nowrap px-3 py-2 text-left font-semibold text-[var(--color-foreground)]">
                       {header}
                     </th>
@@ -4616,7 +4638,7 @@ export function MLPage({
                 {datasets.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="px-3 py-4 text-center text-[var(--color-muted-foreground)]">
-                      No datasets registered yet — import one in the Datasets workspace.
+                      {mlStrings.emptyRegistry}
                     </td>
                   </tr>
                 ) : null}
@@ -4630,17 +4652,18 @@ export function MLPage({
             <CardHeader>
               <CardTitle className="text-base">{selected.name}</CardTitle>
               <CardDescription>
-                {selected.shape[0]} rows × {selected.shape[1]} columns ·{" "}
-                {selected.n_features} numeric features · target{" "}
-                {selected.target ?? "none"} · task {selected.task ?? "inferred"}
+                {fmtN(registryStrings.selectedMetaTemplate, [
+                  String(selected.shape[0]),
+                  String(selected.shape[1]),
+                  String(selected.n_features),
+                  selected.target ?? registryStrings.noTarget,
+                  selected.task ?? registryStrings.inferredTask,
+                ])}
               </CardDescription>
             </CardHeader>
             <CardContent>
               <p className="text-xs text-[var(--color-muted-foreground)]">
-                The registered dataset&apos;s own view — the training,
-                prediction and applicability-domain lanes below all
-                reference this dataset_id; the authoritative frame stays
-                server-side (§17.1&apos;s control-plane rule).
+                {mlStrings.controlPlaneNote}
               </p>
             </CardContent>
           </Card>
@@ -4654,30 +4677,30 @@ export function MLPage({
           <CardContent>
             {selected === null ? (
               <p className="text-sm text-[var(--color-muted-foreground)]">
-                Select a dataset above to see its target and feature
-                columns.
+                {targetStrings.emptyState}
               </p>
             ) : (
               <div>
                 <div className="flex flex-wrap gap-2">
                   <span className="rounded-md bg-[var(--color-muted)] px-2 py-1 text-[11px] text-[var(--color-muted-foreground)]">
-                    target: {selected.target ?? "none (auto-detected)"}
+                    {fmtN(targetStrings.targetChipTemplate, [
+                      selected.target ?? targetStrings.targetFallback,
+                    ])}
                   </span>
                   <span className="rounded-md bg-[var(--color-muted)] px-2 py-1 text-[11px] text-[var(--color-muted-foreground)]">
-                    task: {selected.task ?? "inferred"}
+                    {fmtN(targetStrings.taskChipTemplate, [
+                      selected.task ?? targetStrings.taskFallback,
+                    ])}
                   </span>
                   <span className="rounded-md bg-[var(--color-muted)] px-2 py-1 text-[11px] text-[var(--color-muted-foreground)]">
-                    {selected.n_features} numeric features
+                    {fmtN(targetStrings.numericFeaturesTemplate, [
+                      String(selected.n_features),
+                    ])}
                   </span>
                 </div>
-                <FeatureChips title="Feature columns (the training matrix)" columns={selected.feature_names} />
+                <FeatureChips title={targetStrings.featureChipsTitle} columns={selected.feature_names} />
                 <p className="mt-3 text-xs text-[var(--color-muted-foreground)]">
-                  The target and feature columns come from the
-                  registered dataset&apos;s own loader policy
-                  (target auto-detection, task inference, non-numeric
-                  column dropping) — this frame does not re-derive or
-                  override them; the matrix itself never crosses the
-                  JSON boundary.
+                  {targetStrings.loaderPolicyNote}
                 </p>
               </div>
             )}
@@ -4697,15 +4720,10 @@ export function MLPage({
                 onChange={(event) => setPreprocess(event.target.checked)}
                 className="h-4 w-4"
               />
-              preprocess (imputation + standardization inside the
-              fitted pipeline)
+              {preprocessStrings.checkboxLabel}
             </label>
             <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-              On, the train engine wraps the estimator in its own
-              preprocessing pipeline (missing-value imputation and
-              scaling fitted on the training folds only); off, the raw
-              numeric feature matrix goes straight to the estimator —
-              the backend&apos;s own train_model policy either way.
+              {preprocessStrings.policyNote}
             </p>
           </CardContent>
         </Card>
@@ -10082,7 +10100,12 @@ export function MLPage({
   );
 }
 
-/** Feature chips — the training matrix's own column list. */
+/** part27 Phase 6 (flight 16): the FeatureChips chrome rides the live
+ * locale through the ``mlTargetFeatures`` branch (the BulkActionBar
+ * precedent — the component itself binds the dictionary): the none
+ * fallback and the +N-more overflow template localize; the column
+ * names themselves stay machine verbatim, and the count rides the
+ * title line's own slot. The caller passes the localized title. */
 function FeatureChips({
   title,
   columns,
@@ -10090,6 +10113,8 @@ function FeatureChips({
   title: string;
   columns: readonly string[];
 }) {
+  const { t } = useTranslation();
+  const chipStrings = t.mlTargetFeatures;
   return (
     <div className="mt-3">
       <p className="text-xs font-semibold text-[var(--color-foreground)]">
@@ -10097,7 +10122,7 @@ function FeatureChips({
       </p>
       <div className="mt-2 flex flex-wrap gap-1">
         {columns.length === 0 ? (
-          <span className="text-[11px] text-[var(--color-muted-foreground)]">none</span>
+          <span className="text-[11px] text-[var(--color-muted-foreground)]">{chipStrings.chipsNone}</span>
         ) : (
           columns.slice(0, 24).map((name) => (
             <span
@@ -10110,7 +10135,9 @@ function FeatureChips({
         )}
         {columns.length > 24 ? (
           <span className="text-[10px] text-[var(--color-muted-foreground)]">
-            +{columns.length - 24} more
+            {fmtN(chipStrings.chipsMoreTemplate, [
+              String(columns.length - 24),
+            ])}
           </span>
         ) : null}
       </div>

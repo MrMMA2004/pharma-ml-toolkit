@@ -1,0 +1,12 @@
+R472 molgraph.py split evidence
+orig lines=2180
+boundaries: doc_close=180 imports=182-192 all=194-219 core=222-1079 desc_banner=1082-1084 desc=1082-2180
+CORE_EXPORT_TO_DESC=['ELEMENTS', 'MolAtom', 'MolBond', 'Molecule', '_ORGANIC_SUBSET', '_cycle_order', '_ring_bond_set', 'find_rings', 'implicit_hydrogens', 'parse_smiles']
+runtime=['ELEMENTS', 'MolAtom', 'MolBond', 'Molecule', '_ORGANIC_SUBSET', '_cycle_order', '_ring_bond_set', 'find_rings', 'implicit_hydrogens', 'parse_smiles'] doctest_only=[]
+core_needs=['deque', 'DataValidationError'] desc_needs=['math', 'hashlib', 'deque', 'Iterable', 'np', 'DataValidationError'] core_dataclass=True desc_dataclass=False
+core_public=9 desc_public=15 probed_privates=['_valence_for']
+core half verbatim: VERBATIM-OK sha=5152dc0659e72d91
+descriptors half verbatim: VERBATIM-OK sha=0df3abbb61a0bec7
+__all__ verbatim in hub: VERBATIM-OK sha=193e2772d710e376
+hub=249 core=878 desc=1140 __all__=24
+doctest lines old=41 new=41

@@ -43,6 +43,7 @@ SUITE = SRC / "components" / "system" / "__tests__" / "JobCenterCard.test.tsx"
 JOBS_CLIENT = SRC / "services" / "jobs" / "client.ts"
 PAGE = SRC / "features" / "introduction" / "IntroductionPage.tsx"
 ROUTE = ROOT / "src" / "pharmaml" / "api" / "routes" / "jobs.py"
+I18N = SRC / "services" / "i18n"
 
 
 def _read(path: Path) -> str:
@@ -93,7 +94,9 @@ def test_no_parallel_ledger_client_anywhere_in_the_frontend() -> None:
 def test_only_completed_rows_offer_the_result_lane() -> None:
     card = _read(CARD)
     assert 'job.state === "COMPLETED" ?' in card
-    assert '"Hide result"' in card
+    # part27 flight 8 trued to the LOOKUP pin (the r480 lesson): the
+    # label pair resolves the dictionary, the literals live in en.ts
+    assert "strings.hideResult" in card and "strings.result" in card
     # the result fetch rides the openResult handler only
     opened = card.split("const openResult = useCallback(")[1].split("  }, []);", 1)[0]
     assert "await jobsApi.result(job.job_id);" in opened
@@ -125,15 +128,18 @@ def test_only_the_confirm_button_fires_the_cancel() -> None:
     assert "await jobsApi.cancel(job.job_id);" in confirm
     assert confirm.count("jobsApi.cancel(") == 1
     # the confirmation states the cooperative-cancellation scope
-    assert "cooperative cancellation is requested through" in card
-    assert "/cancel" in card
+    # (part27 flight 8 trued to the LOOKUP pin: the prose rides the
+    # dictionary template — the machine route lives in en.ts/fa.ts)
+    assert "fmt(strings.cancelBody, cancelPending.job_id)" in card
+    assert "POST /api/v1/jobs/{0}/cancel" in _read(I18N / "en.ts")
 
 
 def test_the_honest_404_lane_reconciles_the_ledger() -> None:
     card = _read(CARD)
     confirm = card.split("const confirmCancel = useCallback(")[1].split("\n  );", 1)[0]
     assert "err instanceof ApiError && err.status === 404" in confirm
-    assert "was already gone (404) — ledger refreshed." in card
+    # the 404 notice rides the dictionary template (the lookup pin)
+    assert "fmt2(strings.alreadyGone, job.operation, job.job_id)" in card
 
 
 def test_the_armed_gate_cannot_outlive_its_row() -> None:
@@ -150,9 +156,12 @@ def test_the_armed_gate_cannot_outlive_its_row() -> None:
 def test_the_live_vs_persisted_split_is_stated() -> None:
     card = _read(CARD)
     # the in-session view never pretends to be the persisted history
-    # (the prose wraps in the JSX — the pins stay line-safe)
-    assert "the persisted history that survives" in card
-    assert "the studio database card" in card
+    # (part27 flight 8 trued to the LOOKUP pin: the split prose rides
+    # the dictionary's introA/introB around the machine route)
+    assert "strings.introA" in card and "strings.introB" in card
+    en = _read(I18N / "en.ts")
+    assert "the persisted history that survives" in en
+    assert "the studio database card" in en
 
 
 def test_a_409_or_404_result_failure_is_surfaced_verbatim() -> None:
@@ -186,7 +195,8 @@ def test_the_backend_route_pair_is_the_authority() -> None:
 def test_the_card_is_mounted_in_the_introduction_workspace() -> None:
     page = _read(PAGE)
     assert "<JobCenterCard />" in page
-    assert 'aria-label="Job Center"' in _read(CARD)
+    # the section aria resolves the dictionary (the lookup pin)
+    assert "strings.sectionAria" in _read(CARD)
 
 
 def test_the_vitest_suite_carries_the_mandated_lanes() -> None:

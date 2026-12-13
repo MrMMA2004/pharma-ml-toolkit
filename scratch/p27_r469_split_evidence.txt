@@ -1,0 +1,13 @@
+R469 tuner.py split evidence
+orig lines=2542
+boundaries: doc_close=109 future=111 log=128 all=130-151 hm=156 engine_first=159 banner=1264 gamma=1267
+engine_exports_to_search=['HyperModel', 'HyperParameters', 'PercentilePruner', 'TrialResult', 'TunerResults', '_HyperParameterSpec', '_LOG', '_collect_space', '_evaluate_trial', '_resolve_objective', '_run_trials', '_validate_search_args', 'make_cv_splitter']
+eng_needs=['math', 'perf_counter', 'Callable', 'Sequence', 'Any', 'np', 'pd', 'get_scorer', 'KFold', 'StratifiedKFold', 'cross_val_score', 'ModelError']
+srch_needs=['math', 'Callable', 'Sequence', 'Any', 'np', 'pd', 'RandomForestRegressor', 'ModelError']
+HyperModel alias verbatim: VERBATIM-OK sha=c24464163c58dc38
+engine region1 verbatim: VERBATIM-OK sha=9993c651191f4013
+engine region2 (builders+registry) verbatim: VERBATIM-OK sha=b57c367060e566ad
+search half verbatim (banner+all): VERBATIM-OK sha=c933d9215bc77bb0
+__all__ verbatim in hub: VERBATIM-OK sha=44f4489ae3bd2a54
+hub=170 engine=1505 search=962 __all__=20
+doctest lines old=118 new=118

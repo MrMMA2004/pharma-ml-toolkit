@@ -73,10 +73,22 @@ def test_the_page_updates_the_import_stage_honestly() -> None:
         'const ACCEPTED_SUFFIXES = ".csv,.tsv,.txt,.xlsx,.xls,.xlsm,.sdf,.mol,.smi,.gz"'
         in src
     ), "the Import stage's accept list dropped the molecule families"
-    assert "CSV / TSV / TXT / XLSX / SDF / MOL / SMI file" in src
-    # the conversion path is stated
-    assert "sdf_to_table" in src and "smi_to_csv" in src
-    assert "never silently dropped" in src
+    # (part27 flight 13) the file label and the engine parse note moved
+    # into the ``datasetsImport`` dictionary branch (the frozen anchors
+    # pinned in test_frontend_i18n's flight-13 guards, with the Latin
+    # engine tokens kept Latin inside the Persian prose); the page now
+    # renders them through the live-locale lookups — the pins true to
+    # the lookup sites, the dictionary carries the literals
+    assert "strings.fileLabel" in src, "the file label left the dictionary lookup"
+    assert "strings.parseNote" in src, "the parse note left the dictionary lookup"
+    # the conversion path stays stated through the dictionary's frozen
+    # anchor (en.ts carries the tokens verbatim)
+    dictionary = (REPO / "frontend" / "src" / "services" / "i18n" / "en.ts").read_text(
+        encoding="utf-8"
+    )
+    assert "CSV / TSV / TXT / XLSX / SDF / MOL / SMI file" in dictionary
+    assert "sdf_to_table / smi_to_csv" in dictionary
+    assert "never silently dropped" in dictionary
 
 
 def test_the_api_and_vitest_pairs_exist() -> None:

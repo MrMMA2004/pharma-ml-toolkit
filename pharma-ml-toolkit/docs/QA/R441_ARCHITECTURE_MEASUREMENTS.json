@@ -1,8 +1,8 @@
 {
   "tool": "tools/architecture_metrics.py",
-  "measured_files": 378,
-  "internal_modules": 378,
-  "internal_edges": 1079,
+  "measured_files": 391,
+  "internal_modules": 391,
+  "internal_edges": 1113,
   "cycles": [],
   "cycle_count": 0,
   "lazy_import_edges": [
@@ -85,6 +85,10 @@
     {
       "from": "pharmaml.chem.csv_standardize",
       "to": "pharmaml.chem.standardize"
+    },
+    {
+      "from": "pharmaml.chem.feature_select",
+      "to": "pharmaml.chem.features"
     },
     {
       "from": "pharmaml.chem.features",
@@ -387,28 +391,28 @@
       "to": "pharmaml.utils.checkpoints"
     },
     {
-      "from": "pharmaml.generative.checkpoint_identity",
+      "from": "pharmaml.generative._genetic_optimizer",
       "to": "pharmaml"
     },
     {
-      "from": "pharmaml.generative.genetic",
-      "to": "pharmaml"
-    },
-    {
-      "from": "pharmaml.generative.genetic",
+      "from": "pharmaml.generative._genetic_optimizer",
       "to": "pharmaml.exceptions"
     },
     {
-      "from": "pharmaml.generative.genetic",
+      "from": "pharmaml.generative._genetic_optimizer",
       "to": "pharmaml.generative.checkpoint_identity"
     },
     {
-      "from": "pharmaml.generative.genetic",
+      "from": "pharmaml.generative._genetic_optimizer",
       "to": "pharmaml.utils.checkpoint_schema"
     },
     {
-      "from": "pharmaml.generative.genetic",
+      "from": "pharmaml.generative._genetic_optimizer",
       "to": "pharmaml.utils.checkpoints"
+    },
+    {
+      "from": "pharmaml.generative.checkpoint_identity",
+      "to": "pharmaml"
     },
     {
       "from": "pharmaml.generative.mcts",
@@ -425,6 +429,30 @@
     {
       "from": "pharmaml.generative.scoring",
       "to": "pharmaml.chem.sa_scoring"
+    },
+    {
+      "from": "pharmaml.ml._explain_offline",
+      "to": "pharmaml.ml.explain"
+    },
+    {
+      "from": "pharmaml.ml._tuner_engine",
+      "to": "pharmaml.ml.hierarchical"
+    },
+    {
+      "from": "pharmaml.ml._tuner_engine",
+      "to": "pharmaml.ml.models"
+    },
+    {
+      "from": "pharmaml.ml._tuner_engine",
+      "to": "pharmaml.ml.neural"
+    },
+    {
+      "from": "pharmaml.ml._xai_core",
+      "to": "pharmaml.ml.attention"
+    },
+    {
+      "from": "pharmaml.ml._xai_core",
+      "to": "pharmaml.ml.numpy_neural"
     },
     {
       "from": "pharmaml.ml.active_learning",
@@ -579,18 +607,6 @@
       "to": "pharmaml.ml.training"
     },
     {
-      "from": "pharmaml.ml.tuner",
-      "to": "pharmaml.ml.hierarchical"
-    },
-    {
-      "from": "pharmaml.ml.tuner",
-      "to": "pharmaml.ml.models"
-    },
-    {
-      "from": "pharmaml.ml.tuner",
-      "to": "pharmaml.ml.neural"
-    },
-    {
       "from": "pharmaml.ml.uncertainty_workbench",
       "to": "pharmaml.ml.provenance"
     },
@@ -605,14 +621,6 @@
     {
       "from": "pharmaml.ml.validation_workbench",
       "to": "pharmaml.utils.identifier_table"
-    },
-    {
-      "from": "pharmaml.ml.xai",
-      "to": "pharmaml.ml.attention"
-    },
-    {
-      "from": "pharmaml.ml.xai",
-      "to": "pharmaml.ml.numpy_neural"
     },
     {
       "from": "pharmaml.pharma.fih",
@@ -813,34 +821,6 @@
       "lines": 8513
     },
     {
-      "file": "pharmaml/chem/features.py",
-      "lines": 2616
-    },
-    {
-      "file": "pharmaml/ml/tuner.py",
-      "lines": 2542
-    },
-    {
-      "file": "pharmaml/ml/xai.py",
-      "lines": 2491
-    },
-    {
-      "file": "pharmaml/ml/explain.py",
-      "lines": 2285
-    },
-    {
-      "file": "pharmaml/chem/molgraph.py",
-      "lines": 2180
-    },
-    {
-      "file": "pharmaml/ml/rsm.py",
-      "lines": 2037
-    },
-    {
-      "file": "pharmaml/generative/genetic.py",
-      "lines": 2020
-    },
-    {
       "file": "pharmaml/ml/drugresponse.py",
       "lines": 1994
     },
@@ -870,7 +850,11 @@
     },
     {
       "file": "pharmaml/api/routes/docking.py",
-      "lines": 1650
+      "lines": 1653
+    },
+    {
+      "file": "pharmaml/chem/features.py",
+      "lines": 1628
     },
     {
       "file": "pharmaml/chem/structure.py",
@@ -881,12 +865,36 @@
       "lines": 1557
     },
     {
+      "file": "pharmaml/generative/_genetic_optimizer.py",
+      "lines": 1533
+    },
+    {
       "file": "pharmaml/viz/interactive.py",
       "lines": 1524
     },
     {
       "file": "pharmaml/api/routes/md.py",
       "lines": 1519
+    },
+    {
+      "file": "pharmaml/ml/_tuner_engine.py",
+      "lines": 1504
+    },
+    {
+      "file": "pharmaml/cli.py",
+      "lines": 1493
+    },
+    {
+      "file": "pharmaml/ml/applicability.py",
+      "lines": 1491
+    },
+    {
+      "file": "pharmaml/cli_commands_ml.py",
+      "lines": 1480
+    },
+    {
+      "file": "pharmaml/ml/pharmacogenomics.py",
+      "lines": 1465
     }
   ],
   "route_complexity": [
@@ -897,7 +905,7 @@
     },
     {
       "file": "api/routes/docking.py",
-      "lines": 1650,
+      "lines": 1653,
       "endpoints": 18
     },
     {
@@ -1098,21 +1106,21 @@
       "runtime": 5,
       "domain": 138,
       "api": 8,
-      "application": 9
+      "application": 10
     },
     "application": {
       "application": 9,
       "domain": 24,
-      "cross-cutting": 5,
-      "runtime": 5
+      "runtime": 5,
+      "cross-cutting": 5
     },
     "cross-cutting": {
       "cross-cutting": 81,
       "domain": 62
     },
     "domain": {
-      "domain": 303,
-      "cross-cutting": 380
+      "domain": 331,
+      "cross-cutting": 385
     },
     "runtime": {
       "runtime": 5,

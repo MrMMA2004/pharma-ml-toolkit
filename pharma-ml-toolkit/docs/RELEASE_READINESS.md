@@ -2567,3 +2567,468 @@ own terms. The release ships at the round's terminal.
   byte-identical + testzip x6 at the terminal re-ship.
 - Honest limits: the queue's remainder (features 2,616 next); Phases
   6-17; signing BLOCKED; F-356-02 OPEN; Figma BLOCKED.
+
+### R468 addendum (the part27 queue-head split, the second-rollback recovery edition; v1.2.296 re-shipped same-version)
+
+- The session's second sandbox refresh mid-round (the platform
+  re-grafted `.git` at a UUID checkpoint carrying the r467 tree;
+  PAT/remote/venv/escape-home/offsite wiped) recovered to origin/main
+  1cc58da8 — advanced past r467 with the platform writer's CI/nightly
+  PRs #20/#21 absorbed (nightly shards' optional-stack installs, the
+  release-tag guard, tools openapi_diff/setup_ci_env, test_contracts
+  6 -> 9, test_property_smiles trued); zero deliberate-path loss.
+- The queue's head split: `chem/features.py` 2,616 -> the 1,628-line
+  compute hub + `_feature_vocab.py` 172 (the constants block verbatim,
+  the mutable cache carved to the hub) + `feature_select.py` 911
+  (the selection half verbatim + FeatureSelection + family_of_column);
+  the ONE trued seam (the cli_commands_ml lazy-import precedent) in
+  `recalculate_selected_features`; seven sha-asserted verbatim regions
+  substring-proven (scratch/p27_r468_split_evidence.txt); the
+  doctest parity 6 items = 6 items, 74 example lines = 74.
+- The measurement fresh: **380 modules / 1,085 edges / 0 cycles /
+  0 forbidden / duplicate groups 0** (features.py leaves the
+  largest-files table; the queue's new head is tuner.py 2,542); the
+  census **2,350 files / 710,927 walk** (the live app paint 710,931 —
+  the four-file empty-semantics gap, the r467 class; the pin trued to
+  the live paint); the collection **10,179 / 0 errors** (+3 = the
+  writer's test_contracts; the split adds ZERO).
+- The gates: test_features 127 (126 passed + 1 pre-existing skip), the
+  module doctests 6 green, the consumer battery green (feature_config +
+  ml_feature_selection + chemistry_feature_frames + ml_pipeline 211),
+  the hygiene pair 499, the ten-chunk letter gate rc=0 (a-c's first
+  flight caught the stale committed-measurement — re-committed fresh;
+  w-z superseded by the escape-home re-run whole rc=0, the sweeper's
+  node_modules reap; api leg nohup'd to 100% with zero
+  FAILED/ERROR; evidence scratch/p27_r468_gate_*.txt); ruff src+tests
+  clean after the EXE002 mode re-cure (85 files); `bun run lint` rc=0
+  and vitest 170/1,207 green from the escape home; the live API census
+  paints exactly the trued pins (2,350 / 710,931).
+- The round's own catches, honestly: the venv's rdkit wiped by the
+  refresh (the venv_repair.sh foreground pin restored it — which
+  exposed two vacuous-green readings of my own: pipe-rc measurement
+  and the importorskip silently zero-collecting test_features.py).
+- Honest limits: the queue's remainder (tuner 2,542 next); Phases
+  6-17; signing BLOCKED; F-356-02 OPEN; Figma BLOCKED.
+
+- **R468 close-out**: the writer's PR #22 absorbed by real merge (zero
+  overlap with the split; surfaces green; collection 10,179 unchanged);
+  the terminal census CONVERGED walk == fresh live paint at **711,020
+  lines / 2,350 files**; the terminal re-ship **ce003128 / 32,241,772 B
+  / 1,898 entries** six homes byte-identical + testzip x6 + zero
+  contaminants (superseding the pre-merge ee1bd239).
+
+### R469 addendum (the part27 queue-head split, absorb-then-delete edition; v1.2.296 re-shipped same-version)
+
+- The owner's absorb-then-delete instruction executed: the remote's
+  `docs/readme-stale-facts` branch (two CI commits — the doctest lane
+  split, the frontend-types/benchmark gates, the benchmark tooling +
+  baseline JSON, the 3x tolerance relaxation with warm-up +
+  median-of-repeats, the duplicate-doctest drop) ABSORBED BY REAL MERGE
+  `5fb82dba` (surfaces verified green: the stress-performance suite
+  10/10, benchmark_core imports, the collection 10,179 unchanged) and
+  the branch DELETED from the remote; the local salvage-r468 graft
+  verified zero-deliberate-unique-content and deleted — only `main`
+  remains, local and remote.
+- The queue's head split: `ml/tuner.py` 2,542 -> the 170-line hub
+  (`__all__` 20 names unchanged, every caller resolving identically —
+  the 17-name `ml/__init__` seam, the CLI's builder import, the viz
+  surface, the test census incl. the five privately-imported names) +
+  `_tuner_engine.py` 1,505 + `_tuner_search.py` 961; five
+  sha-asserted verbatim regions substring-proven; doctest parity
+  118 = 118.
+- The measurement fresh: **382 modules / 1,089 edges / 0 cycles /
+  0 forbidden / duplicate groups 0** (tuner leaves the largest-files
+  table; the queue's new head is xai.py 2,491); the census **2,353
+  files / 711,203 lines — walk == fresh live paint converged**; the
+  collection **10,179 / 0 errors unchanged**.
+- The gates: the tuner battery (test_tuner 118 + the hpo trio 142 +
+  the consumers) green, the module doctests 17 green, the hygiene pair
+  green, the ten-chunk letter gate rc=0 (d-e's first flight caught the
+  r468 bold-ledger gap — the documentation-consistency guard went red
+  only after the r468 counter moved and the d-e leg was never re-run
+  post-carriers; cured openly at this close; w-z superseded by the
+  escape-home re-run whole rc=0 — the sweeper reaped the repo-root
+  node_modules again; api leg detached-green; evidence
+  scratch/p27_r469_gate_*.txt); ruff src+tests clean; `bun run lint`
+  rc=0 + vitest 170/1,207 from the escape home; the live API census
+  painting exactly the trued pins (2,353 / 711,203).
+- Honest limits: the queue's remainder (xai 2,491 next); Phases
+  6-17; signing BLOCKED; F-356-02 OPEN; Figma BLOCKED.
+
+### R470 addendum (the part27 queue-head split, three-rounds-in-a-row edition; v1.2.296 re-shipped same-version)
+
+- The THIRD rollback recovery this arc: the sandbox re-grafted `.git` at
+  the round-186 zombie `2eb0ede` with the post-r469 worktree intact —
+  cured by the standing ritual (the PAT re-spliced from the surviving
+  fallback sources and validated, never printed; the remote re-added
+  token-free; the fetch; the zero-deliberate-loss proof over all 5,214
+  origin/main-tracked files — one mismatch a stale environment-injected
+  skill file with origin strictly fuller, two mode-only diffs —
+  `git reset --hard origin/main` at 3b8296ea; the venv re-pinned by the
+  venv_repair.sh foreground drill — numpy 1.26.4, rdkit, shap, PySide6,
+  torch CPU, the EGL stub, the editable install; the root dist-archive/ +
+  offsite zip homes rebuilt from the verified download/ copy — six homes
+  byte-identical at 94d0e422 / 32,248,244 B; the dev server's Turbopack
+  task database re-cured by the clean-.next restart).
+- The queue's head split: `ml/xai.py` 2,491 -> the 143-line hub + two
+  modules — `_xai_core.py` 1,248 (XaiError, the ATTRIBUTION_METHODS
+  registry, the result dataclasses, the LayerStack machinery, the four
+  base attribution methods, the sign-split color hexes, the activation
+  traces, the tabular anchors, the Quantus-style metrics, the attention
+  demo) + `_xai_methods.py` 1,216 (the Round-187 captum extensions
+  verbatim — gradient SHAP, DeepLIFT, the kernel/LIME regressions,
+  Shapley, permutation, the noise tunnel, LRP, conductance, CAV, the
+  FGSM/PGD attackers, the validators); three sha-asserted verbatim
+  regions substring-proven (scratch/p27_r470_split_evidence.txt);
+  doctest parity 96 = 96 lines; the methods half imports thirteen core
+  names one-directionally (three of them doctest-referenced bare — the
+  resource_bounds precedent); the probed privates `_demo_network` /
+  `_stack_score` re-export via the hub.
+- The measurement fresh: **384 modules / 1,092 edges / 0 cycles /
+  0 forbidden / duplicate groups 0** (the committed JSON re-committed
+  fresh — the round's own catch: a compact regen without `--pretty`
+  cost 1,133 census lines and was caught by the walk==live-paint
+  convergence check before any pin moved); xai.py LEAVES the
+  largest-files table — the queue's new head is `ml/explain.py` 2,285;
+  the census walk == fresh live paint converged; the collection
+  **10,179 / 0 errors unchanged** (the split adds ZERO members — the
+  doctest parity 96 = 96).
+- The gates: the xai battery green (test_xai_registry 11 + the
+  test_explain consumers 126) + the three modules' doctests 21 green +
+  the hygiene pair 499 green + the ten-chunk letter gate
+  first-flight-green on nine legs (a-c 181s / d-e 119s / f-g 185s / h-l
+  30s / m-o 147s with the known 1-fits warnings-note / p 91s / q-s
+  116s / t-v 53s / api 771s) with **w-z superseded by the escape-home
+  re-run whole rc=0** — the sweeper reaped the repo-root node_modules
+  again mid-round (zustand unresolvable at first flight); the escape
+  home rebuilt (scripts/escape_home_r466.sh) and the dev server
+  restarted from it, port 200; evidence scratch/p27_r470_gate_*.txt;
+  ruff src+tests clean after the EXE002 exec-bit re-cure (85
+  refresh-chmodded files swept back to 644); `bun run lint` rc=0;
+  **vitest 170 / 1,207** green; the legacy consumer import green through
+  the headless bootstrap.
+- Honest limits: the queue's remainder (explain 2,285 / molgraph 2,180 /
+  rsm 2,037 / genetic 2,020); Phases 6-17; signing BLOCKED; F-356-02
+  OPEN; Figma BLOCKED.
+
+### R471 addendum (the part27 queue-head split, second of the three-in-a-row; v1.2.296 re-shipped same-version)
+
+- The queue's head split: `ml/explain.py` 2,285 -> the 905-line hub + one
+  module — `_explain_offline.py` 1,446 (the Round-187 pure-numpy SHAP
+  explainer ports VERBATIM: the path-dependent TreeSHAP machinery, the
+  interventional/correlation linear SHAP, the antithetic permutation
+  sampling, the all-coalitions exact sweep, the identity/logit link pair,
+  the kernel-style honesty check); BOTH `__all__` blocks pinned
+  byte-identical in the hub (the gated `__all__ = [...]` AND the trailing
+  `__all__ += [...]`); the ONE cross-dependency (`ShapSummary` constructed
+  at three runtime sites) trued by THREE in-body lazy seams (the
+  cli_commands_ml lazy-import precedent) + a TYPE_CHECKING block for the
+  annotation-only uses (the feature_select precedent) — never a
+  module-level hub back-import, no cycle; the module's own `_LOG` (the
+  r469 engine idiom).
+- The measurement fresh: **385 modules / 1,096 edges / 0 cycles /
+  0 forbidden / duplicate groups 0** (the committed JSON re-committed
+  fresh); explain.py LEAVES the largest-files table — the queue's new
+  head is `chem/molgraph.py` 2,180; the census walk == fresh live paint
+  converged; the collection **10,179 / 0 errors unchanged** (the split
+  adds ZERO members).
+- The gates: the explain battery **115 green** (the 16 shap-gated skips
+  now RUN post-venv-repair — shap 0.54.1 reinstalled by the r470
+  recovery, so the gated class executes for the first time since r469)
+  + the split pair's doctests **10 green** + the hygiene pair 499 green +
+  the ten-chunk letter gate (evidence scratch/p27_r471_gate_*.txt) + ruff
+  src+tests clean (the r470 noqa-placement lesson applied at first
+  flight: the re-export comment rides the opening import line, and no
+  F401 fires at all when every name rides `__all__`) + `bun run lint` +
+  vitest + the re-ship per the round close.
+- Honest limits: the queue's remainder (molgraph 2,180 / rsm 2,037 /
+  genetic 2,020); Phases 6-17; signing BLOCKED; F-356-02 OPEN; Figma
+  BLOCKED.
+
+### R472 addendum (the part27 queue-head split, third of the three-in-a-row; v1.2.296 re-shipped same-version)
+
+- The queue's head split: `chem/molgraph.py` 2,180 -> the 250-line hub +
+  two modules — `_molgraph_core.py` 877 (the element data with
+  ``ELEMENTS``/``ElementInfo``, ``MolAtom``/``MolBond``/``Molecule``, the
+  bracket-atom SMILES parser with aromaticity finalisation and
+  kekulisation, the valence model, the ring perception — VERBATIM) +
+  `_molgraph_descriptors.py` 1,139 (the file's own ``# Descriptors``
+  banner block VERBATIM: the Hill formula, the weight, the CSP3 fraction,
+  the rotatable bonds, the Lipinski profile, the TPSA table, the Morgan
+  fingerprints + environments, the substructure queries, the canonical
+  SMILES, the 2D coordinate generator, the mol block / SDF text, the
+  ``molecule_profile`` aggregate); the descriptors half imports TEN core
+  names one-directionally (the core never imports the family — no
+  cycle); the hub's `__all__` (24 names) UNCHANGED with every caller
+  resolving identically — the `chem/__init__` seam, the graphics3d /
+  molgrid / featurize / application consumers, the gnn + stress +
+  api-dl_mpnn test census, and the privately-probed `_valence_for`
+  (ml/mpnn's in-body import) re-exported via the hub with noqa.
+- The measurement fresh: **387 modules / 1,100 edges / 0 cycles /
+  0 forbidden / duplicate groups 0** (the committed JSON re-committed
+  fresh); molgraph.py LEAVES the largest-files table — the queue's new
+  head is `ml/rsm.py` 2,037; the census walk == fresh live paint
+  converged; the collection **10,179 / 0 errors unchanged** (the split
+  adds ZERO members — the doctest parity 41 = 41 lines).
+- The gates: the consumer battery green (test_gnn + test_stress +
+  test_features 184 + the pre-existing skip) + the split trio's doctests
+  green + the hygiene pair 499 green + the ten-chunk letter gate
+  (evidence scratch/p27_r472_gate_*.txt) + ruff src+tests clean + `bun
+  run lint` + vitest + the re-ship per the round close.
+- Honest limits: the queue's remainder (rsm 2,037 / genetic 2,020);
+  Phases 6-17; signing BLOCKED; F-356-02 OPEN; Figma BLOCKED.
+
+## The R473 addendum — the rsm split, the first round of the standing three
+
+- THE QUEUE'S HEAD SPLIT — `ml/rsm.py` 2,037 -> the 158-line hub +
+  `ml/_rsm_core.py` 1,076 (the bounds, `FactorSpec`, the design
+  generators, the term registry / model matrix, the ANOVA fit
+  machinery, the `ResponseSurfaceBundle` carrier, the environment
+  metadata, the prediction zone vocabulary — VERBATIM) +
+  `ml/_rsm_desirability.py` 909 (the contour grids, the
+  Derringer-Suich optimiser, the synthetic demo, the registry payload
+  — VERBATIM, the file's own ``# 6.5 the contour / surface grids``
+  banner seam); the family imports SIXTEEN core names
+  one-directionally (the core never imports the family — no cycle);
+  the hub's `__all__` (24 names) UNCHANGED with every caller
+  resolving identically — the api/routes/rsm.py 18-name seam, the
+  tests/api/test_rsm.py probes, and the privately-probed quartet
+  (`_DEMO_COEFS` / `_d_value` / `_validate_goals` /
+  `_individual_desirability`) re-exported via the hub with noqa.
+- The measurement fresh: **389 modules / 1,103 edges / 0 cycles /
+  0 forbidden / duplicate groups 0** (the committed JSON re-committed
+  fresh); rsm.py LEAVES the largest-files table — the queue's new
+  head is `generative/genetic.py` 2,020 (drugresponse.py 1,994 sits
+  under the 2,000 threshold); the census **2,360 files / 711,864
+  lines — walk == fresh live paint CONVERGED**; the collection
+  **10,179 / 0 errors unchanged** (the split adds ZERO members).
+- The gates: the consumer battery green (tests/api/test_rsm.py +
+  tests/test_frontend_rsm.py 54) + the hygiene pair 499 green + the
+  ten-chunk letter gate (evidence scratch/p27_r473_gate_*.txt) +
+  ruff src+tests clean (the 84-file EXE002 exec-bit re-cure, the
+  refresh class) + `bun run lint` rc=0 + vitest 170/1,207 green +
+  the re-ship per the round close.
+- Honest limits: the queue's remainder (genetic 2,020 — the LAST file
+  over the 2,000 threshold); Phases 6-17; signing BLOCKED; F-356-02
+  OPEN; Figma BLOCKED.
+
+## The R474 addendum — the genetic split, the second round of the standing three
+
+- THE QUEUE'S HEAD SPLIT — `generative/genetic.py` 2,020 -> the 136-line
+  hub + `generative/_genetic_scaffold.py` 427 (the two constants, the
+  cached labelled-Murcko split, the decoration pool, the
+  scaffold-preserving mutation, the adaptive operator book — VERBATIM) +
+  `generative/_genetic_optimizer.py` 1,533 (`_validated_score`, the
+  1,429-line `GeneticOptimizer` class, the one-call wrapper — VERBATIM;
+  the module's own `_LOG`); the optimizer imports THREE scaffold names
+  one-directionally (no cycle); the hub's `__all__` (2 names) UNCHANGED
+  with every caller resolving identically — the generative/__init__
+  2-name seam, the studio pipeline + application facades, and the
+  privately-probed quartet (`_build_decoration_pool` /
+  `_scaffold_mutate` / `_scaffold_split` / `_OperatorBook`) re-exported
+  via the hub with noqa on the OPENING import line.
+- THE ROUND'S OWN CATCH, honestly: the checkpoint registry's
+  `generative_search` implementation entry stayed at the hub module
+  while the executing loop moved — the save-side and resume-side
+  implementation fingerprints diverged and every checkpoint resume
+  failed closed (the identity guard working exactly as designed, on the
+  wrong module name); cured by truing the registry entry to the
+  implementation module + the two test pins (the registry pin + the
+  caplog logger name) that follow it.  The splitter's alias-import bug
+  (`Callable as AnyCallable`) caught by the import smoke before any
+  test ran; the stale-inode escape-home divergence (the git-checkout
+  inode replacement froze the escape copy of genetic.py at the
+  original content — caught by the walk-vs-paint divergence, cured by
+  the two-file refresh); the freeze-smoke contention flake (the first
+  f-g supersede raced the concurrent api leg — the quiet sequential
+  re-run whole rc=0); the frontend node_modules reaped AGAIN
+  (reinstalled from the bun cache, the r471 class).
+- The measurement fresh: **391 modules / 1,113 edges / 0 cycles /
+  0 forbidden / duplicate groups 0**; genetic.py LEAVES the
+  largest-files table — **the ~2,000-line tier is now EMPTY**
+  (drugresponse.py 1,994 sits under it; the only over-threshold file is
+  `ml/catalog_data.py` 8,513, the R441 data-table stance); the census
+  **2,362 files / 712,118 lines — walk == fresh live paint CONVERGED at
+  the terminal** (the r474 continuation session's three-way proof: the
+  strict census walk 712,118 == the escape-home walk 712,118 == the
+  live `/api/toolkit/tree` paint 712,118; the first-flight paint's
+  712,020 was the compile-race transient, superseded); the collection
+  **10,179 / 0 errors unchanged** (the split preserves the 3 doctest
+  items across the hub + the optimizer).
+- The gates: the consumer battery **336 green** (test_generative + the
+  three frontend twins + the checkpoint identity + search resumability
+  suites) + the three modules' doctests 3 green + the hygiene pair 499
+  green + the ten-chunk letter gate (d-e / h-l / m-o / p / q-s / t-v
+  first-flight rc=0; **a-c superseded by the post-pointer-edit whole
+  re-run rc=0** — the first flight pre-dated the registry cure, the
+  re-run rides the r474 continuation session; **f-g superseded by the
+  sequential quiet re-run whole rc=0** (281s) — the first flight failed
+  on the registry-fingerprint class cured mid-gate, the first supersede
+  flaked on the contention with the concurrent api leg; **w-z
+  superseded by the escape-home re-run whole rc=0** — the repo-root
+  node_modules stays reaped (the eighth reap, the r473 class);
+  **api superseded by the detached re-run green-by-evidence** — the
+  first flight killed rc=-9 by the same contention, the quiet re-run
+  whole 777s rc=0) + ruff clean + `bun run lint` rc=0 from the escape
+  home + vitest 170/1,207 green + the live API census painting exactly
+  the trued pins.
+- Honest limits: the queue's remainder — **NONE over the 2,000-line
+  threshold**; the large-file queue closes with this round; Phases
+  6-17; signing BLOCKED; F-356-02 OPEN; Figma BLOCKED.
+
+## The R475 addendum — the queue-closure verification pass, the third round of the standing three
+
+- **THE LARGE-FILE QUEUE CLOSES — the round is the independent verification
+  pass** (the r305 precedent): every r473/r474 claim re-verified against the
+  live terminal tree, zero new defects found.  The ELEVEN split families
+  (r465-r474) re-probed live: the hubs' `__all__` surfaces resolve from the
+  hub alone (catalog 20 / ml_plots 42 / cli_commands 62 / features 30 /
+  tuner 20 / xai 45 / explain 15 / molgraph 24 / rsm 24 / genetic 2 names +
+  the no-`__all__` cli lane), the r474 five-region and r473 three-region
+  verbatim proofs re-read from their evidence files, the family-import
+  direction re-checked (no cycles — the fresh measurement agrees).
+- The measurement re-committed fresh at the terminal: **391 modules /
+  1,113 edges / 0 cycles / 0 forbidden / duplicate groups 0**; the
+  largest-files head is **drugresponse.py 1,994 — under the 2,000
+  threshold** (the only over-threshold file is `ml/catalog_data.py` 8,513,
+  the R441 data-table stance) — **the queue is CLOSED**.
+- The gates re-run whole at the terminal: the hygiene pair **499 green** +
+  the split-family doctests (the genetic trio 3 + the rsm trio 0 — parity
+  held) + ruff src+tests clean + `bun run lint` rc=0 from the escape home +
+  vitest 170/1,207 green + the collection 10,179 / 0 errors + the census
+  walk == the escape-home walk == the live `/api/toolkit/tree` paint
+  (the pins trued measurement-last at the terminal) + the six homes
+  byte-identical re-verified at the round's ship.
+- Honest limits: **the split queue is EMPTY — no next split is queued**;
+  the maintenance-era rounds continue with the standing gates, the
+  absorption ritual and the verification passes; Phases 6-17; signing
+  BLOCKED; F-356-02 OPEN; Figma BLOCKED.
+
+## The R476 addendum — the 2h-sync housekeeping firing, the absorb round
+
+- The 02:30 +08 housekeeping firing (the 272nd recorded run, job
+  MASTER_PROMPT-2h-sync-100x): the PAT verified intact (the stored
+  93-char two-line-splice credential, mode 600 — recovered, never
+  printed); `fetch --prune` clean; main == origin/main ff-only at the
+  r475 terminal `a349b91e` before the round's own merge; **no
+  `arena/*` branches**.
+- The platform writer's `docs/readme-stale-facts` branch re-entered
+  the remote with one new commit (`de4249c8`) on top of the absorbed
+  r469 state — **absorbed by real merge** (merge `b99e29be`, the
+  r469/r456 absorb-then-delete precedent; the remote ref is deleted
+  after this round's push): the hashed `requirements.lock`
+  (pip-compile `--generate-hashes` FROM `requirements.txt` — a lock
+  artifact referenced by no CI job, not a pin change),
+  `tools/benchmark_trend.py` (the rolling-history helper, 87 lines),
+  the non-gating Python 3.13 experimental lane (`continue-on-error`),
+  the nightly benchmark artifact upload, and the
+  `benchmark_history.jsonl` gitignore extension.
+- The venv verified AT the pins (rdkit 2026.09.1 / torch 2.14.1+cpu /
+  numpy 1.26.4 / pandas 2.2.3 / sklearn 1.5.2 / shap 0.54.1 /
+  hypothesis 6.170.40) — **no drift, no repair run**; the dev server
+  healthy on port 3000 (the escape-home daemon, GET / 200).
+- The tree delta **+2 files / +88 lines** (the lock counts as a file,
+  not viewable lines; the tool +87; the gitignore +1): the census pins
+  re-trued measurement-last **2,362 / 712,175 → 2,364 / 712,263**, the
+  fresh `/api/toolkit/tree?fresh=1` paint == the pins CONVERGED (the
+  same proof class as r475's three-way terminal).  The committed
+  measurement re-verified fresh == committed: **391 modules / 1,113
+  edges / 0 cycles / 0 forbidden / duplicate groups 0** (the absorb
+  adds zero `src/` modules).
+- Honest limits: the split queue stays **EMPTY, CLOSED** (the queue's
+  head `drugresponse.py` 1,994 rides under the threshold); Phases
+  6-17; signing BLOCKED; F-356-02 OPEN; Figma BLOCKED.
+
+## The R477 addendum — the part27 Phase-6 flight 1, the Persian locale foundation
+
+- The standing "Continue MASTER_PROMPT part27 (three rounds in a row)"
+  re-fire (the 273rd recorded run): the session opened into the
+  r438-class rollback aftermath (`.git` at the round-186-era snapshot,
+  `origin` unconfigured, the credential home wiped, the offsite +
+  `dist-archive/` + the escape home gone, the venv rdkit-wiped) —
+  recovered per the runbook BEFORE the round's work: the PAT
+  re-established disk-only (API-validated, mode 600, never printed),
+  `origin` re-added with askpass (the token never in a URL), fetch +
+  mixed-reset reconciliation at `fa5ee685` with a clean tracked tree,
+  the stale pre-part25§16 `SKILL.md` restored from origin/main, the
+  rollback-resurrected playground pair + the nested `.github/` + the
+  old zip pairs + the `pg131` evidence twin re-swept, the two wiped
+  zip homes (`dist-archive/` + the offsite) rebuilt byte-identical
+  `2bb6570f`, the venv repaired foreground AT the pins, the escape
+  home rebuilt with a real `bun install`, the dev server re-armed from
+  it (GET / 200), the stale puppeteer/playwright/pip caches purged for
+  the disk headroom the install needed.
+- **The round's substance (part27 Phase 6 flight 1, REQ-11)**: the
+  Persian locale foundation — the i18n service quartet
+  (`types/en/fa/index`) with NO new runtime dependency and no fetched
+  translations; `language` a first-class validated setting (English
+  default, `fa` the explicitly selectable optional locale, persisted
+  and migrated for pre-Phase-6 blobs via the additive-field
+  hydration); the document-level `lang`/`dir` protocol riding the
+  store's own `applyToDocument` pass; the compile-time `Dictionary`
+  shape contract; the logical CSS property conversions so RTL mirrors
+  instead of clipping; the self-named Language section; the translated
+  nav + settings + shell chrome; the canonical scientific tokens kept
+  Latin in the Persian prose.
+- The gates: `vitest` **174 files / 1,229 passed** (+4 files / +22
+  tests — the locale parity suite, the store language lane, the panel
+  runtime-switch suite, the nav locale suite); `tsc --noEmit` rc=0;
+  the Python collection **604 files / 10,191 collected / 0 errors**
+  (+12 = the i18n twin; 366 test files + 238 src doctest files);
+  `ruff src tests` clean (after the rollback's 755-mode EXE002 sweep —
+  84 files de-execed — and one unused-import fix in the new twin);
+  the committed architecture measurement re-verified fresh ==
+  committed: **391 modules / 1,113 edges / 0 cycles / 0 forbidden /
+  duplicate groups 0** (the round touches zero `src/pharmaml` files —
+  a frontend-only round); the ten-chunk letter gate + the detached
+  api leg at the identical collection (the round worklog carries the
+  per-leg ledger).
+- The carrier twins trued to the two-file truth (the panel wiring +
+  the dictionary literals), the census pins re-trued measurement-last
+  at the terminal, the fresh `/api/toolkit/tree?fresh=1` paint == the
+  pins CONVERGED, and the same-version re-ship (the NO-RELEASE rule
+  stands — v1.2.296) over the six homes + the offsite.
+- Honest limits: this flight translates the SHELL + SETTINGS surface
+  only — the ten workflow pages' in-depth coverage, the chart
+  bidirectional containers, the store's validation-error localization
+  and the Persian typography polish ride the phase's later flights;
+  Phases 7-17; signing BLOCKED; F-356-02 OPEN; Figma BLOCKED.
+## The R478 addendum — the part27 Phase-6 flight 2, the shared workflow chrome + the search surface bilingual
+
+- The standing "Continue MASTER_PROMPT part27 (three rounds in a row)"
+  re-fire, the second round (the 274th recorded run): the concurrent
+  session's flight 1 (`77daec0e`, the Persian locale foundation) was
+  absorbed ff-only before this round's work; the ten-chunk gate it
+  flew closed green (the w-z + api legs superseded by their reruns —
+  the node_modules-reap and rc=-9 classes, the honest ledger in its
+  own entry).
+- The flight-2 surface: the shell's OWN chrome vocabulary moved into
+  the dictionaries (`workflowChrome`: Overview, the honest status
+  labels with the stable machine state names untouched, Open, the
+  accessibility-name templates around the registry-owned titles, the
+  honesty note, the region names) — consumed by all ten workspaces;
+  the REQ-10 section search goes bilingual (`sectionSearch`) while its
+  MATCHING INDEX stays the registry's English vocabulary (machine
+  data never translated) and the result-group headers resolve the
+  live locale's workspace labels; `fmt2` (two-argument positional
+  fill) joins the i18n index; the logical-CSS rule extends to both
+  new floating surfaces (start-0 / end-0 / text-start).
+- The gates: tsc rc=0 (the fresh toolchain surfaced the
+  `noUncheckedIndexedAccess` pair in the locales suite's `WORKSPACES[0]`
+  access the reaped toolchain had masked — repaired, the honest
+  non-null form); vitest **176 / 1,235** (+2/+6); ruff src+tests clean;
+  `bun run lint` rc=0; the collection **604 / 10,195 / 0** (+4, the
+  twin guards); the census pins re-trued measurement-last.
+- The toolchain honesty: the sweeper reaped BOTH homes'
+  `frontend/node_modules` mid-round — the frontend gates flew over the
+  escape mirror carrying the file-identical flight-2 delta, the Python
+  gates over the real tree.
+- The re-ship rides this addendum (the same-version v1.2.296 rule).
+
+## The R479 addendum — the part27 Phase-6 flight 3, the startup surface bilingual
+
+- The standing three-round re-fire, the third round (the 275th recorded run): the boot gate's own chrome rides the `startup` dictionary branch — the D-3 honest failure headlines, the connecting prose, the sr-only live-region status, the stage/cause frame (the machine ids through the template untouched), the retry action, the ready diagnostic and the ConnectionBanner's four WS lanes; the brand wordmark stays the component literal (machine data never translated).
+- The test lane: the new `StartupGate.i18n.test.tsx` (the connecting state byte-identical under English and Persian under the live locale, the failed state naming the cause honestly in Persian with the raw machine diagnostic verbatim, the banner's reconnecting and policy-rejection lanes templated) + two Python twin guards (the gate's 14 dictionary lookups incl. the machine-data rule; the bilingual branch inventory).
+- The gates: tsc rc=0; the vitest battery **177 / 1,242** (+1/+3); ruff src+tests clean; `bun run lint` rc=0; the collection **604 / 10,200 / 0** (+2); the census pins re-trued measurement-last; the same-version re-ship rides the close.
+- NOT DONE: the locale flights continue (the page-registry stage labels + the definitions-registry introductions the next coverage dimension; the App-shell chrome queued); Phases 6-17; signing BLOCKED; F-356-02 OPEN; Figma BLOCKED.
+

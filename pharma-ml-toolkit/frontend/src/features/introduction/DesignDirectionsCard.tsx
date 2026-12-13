@@ -25,6 +25,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { useTranslation } from "@/services/i18n";
 import {
   CANVAS_DATA_PALETTES,
   CANVAS_STATUS_ROLES,
@@ -36,7 +37,13 @@ import {
 } from "@/services/design/canvasTokens";
 
 /** One direction card (the canvas's own card, re-rendered). */
-function DirectionCard({ direction }: { direction: DesignDirection }) {
+function DirectionCard({
+  direction,
+  strings,
+}: {
+  direction: DesignDirection;
+  strings: ReturnType<typeof useTranslation>["t"]["designDirections"];
+}) {
   return (
     <div
       className="rounded-md border border-[var(--color-border)] bg-[var(--color-card)] p-4"
@@ -49,7 +56,7 @@ function DirectionCard({ direction }: { direction: DesignDirection }) {
         </h4>
         {direction.selected ? (
           <CheckCircle2
-            aria-label="selected direction"
+            aria-label={strings.selectedAria}
             className="h-4 w-4 shrink-0 text-[var(--color-primary)]"
           />
         ) : (
@@ -72,7 +79,7 @@ function DirectionCard({ direction }: { direction: DesignDirection }) {
         {direction.assessment}
       </p>
       {/* the swatches the card itself paints — extracted, labeled */}
-      <div className="mt-3 flex flex-wrap gap-2" aria-label="direction swatches">
+      <div className="mt-3 flex flex-wrap gap-2" aria-label={strings.swatchesAria}>
         {direction.swatches.map((swatch) => (
           <span
             key={swatch.label}
@@ -89,9 +96,7 @@ function DirectionCard({ direction }: { direction: DesignDirection }) {
       </div>
       {!direction.fullTokenSet && (
         <p className="mt-3 rounded border border-[var(--color-border)] bg-[var(--color-muted)] p-2 text-[10px] leading-snug text-[var(--color-muted-foreground)]">
-          Documentation only — the canvas gives this direction a card and
-          swatches, not a full token set. It is not offered as an app
-          theme (that would invent tokens the canvas never documented).
+          {strings.documentationOnly}
         </p>
       )}
     </div>
@@ -134,35 +139,41 @@ function PaletteRow({
  * The full section: the three direction cards, the rationale, the
  * principles, and (R08) the canvas's data palettes + status roles +
  * plot contract — the extracted evidence, all in one place.
+ *
+ * (part27 Phase 6, flight 10 — the design-directions lane): the
+ * card's own chrome rides the live locale through the
+ * `designDirections` dictionary branch; the canvas's own extracted
+ * evidence (the direction rows, the rationale lines, the principles,
+ * the plot contract, the swatch hexes and labels, the status-role
+ * names) stays machine — the registry's own values render verbatim
+ * in every locale.
  */
 export function DesignDirectionsCard() {
+  const { t } = useTranslation();
+  const strings = t.designDirections;
   return (
-    <section className="mt-12" aria-label="Design directions">
+    <section className="mt-12" aria-label={strings.sectionAria}>
       <Card>
         <CardHeader>
           <Palette aria-hidden className="h-5 w-5 text-[var(--color-primary)]" />
           <CardTitle className="text-base">
-            The design canvas: three directions, one scientific foundation
+            {strings.title}
           </CardTitle>
           <CardDescription>
-            The authoritative design source (the 19.9 MB vector canvas)
-            documents exactly three direction variants and their evidence.
-            01/MINERAL was selected — it is the theme this app ships (light
-            and dark); the two alternatives are recorded here as
-            documentation, never as invented themes.
+            {strings.description}
           </CardDescription>
         </CardHeader>
         <CardContent>
           <div className="grid gap-3 md:grid-cols-3">
             {DESIGN_DIRECTIONS.map((direction) => (
-              <DirectionCard key={direction.id} direction={direction} />
+              <DirectionCard key={direction.id} direction={direction} strings={strings} />
             ))}
           </div>
 
           <div className="mt-6 grid gap-4 lg:grid-cols-2">
             <div>
               <h4 className="text-sm font-semibold text-[var(--color-foreground)]">
-                Why Mineral wins
+                {strings.whyTitle}
               </h4>
               <ul className="mt-2 space-y-1.5">
                 {WHY_MINERAL_WINS.map((line) => (
@@ -194,25 +205,23 @@ export function DesignDirectionsCard() {
             <div className="space-y-4">
               <div>
                 <h4 className="text-sm font-semibold text-[var(--color-foreground)]">
-                  The data palettes (chart/* primitives)
+                  {strings.palettesTitle}
                 </h4>
                 <p className="mt-1 text-[11px] leading-snug text-[var(--color-muted-foreground)]">
-                  Seven colors per surface, separate from the action teal;
-                  the dark set is its own brightened palette, not a reuse.
+                  {strings.palettesNote}
                 </p>
                 <div className="mt-2 space-y-2">
-                  <PaletteRow label="Light" hexes={CANVAS_DATA_PALETTES.light} />
-                  <PaletteRow label="Dark" hexes={CANVAS_DATA_PALETTES.dark} />
+                  <PaletteRow label={strings.lightLabel} hexes={CANVAS_DATA_PALETTES.light} />
+                  <PaletteRow label={strings.darkLabel} hexes={CANVAS_DATA_PALETTES.dark} />
                 </div>
               </div>
 
               <div>
                 <h4 className="text-sm font-semibold text-[var(--color-foreground)]">
-                  The semantic state colors (status/* roles)
+                  {strings.statusTitle}
                 </h4>
                 <p className="mt-1 text-[11px] leading-snug text-[var(--color-muted-foreground)]">
-                  Distinct from the data palettes — states never borrow
-                  chart colors and vice versa.
+                  {strings.statusNote}
                 </p>
                 <div className="mt-2 grid grid-cols-2 gap-2">
                   {CANVAS_STATUS_ROLES.map((role) => (
@@ -226,11 +235,11 @@ export function DesignDirectionsCard() {
                       </p>
                       <div className="mt-1 space-y-1">
                         <PaletteRow
-                          label="light fg/bg"
+                          label={strings.lightFgBg}
                           hexes={[role.light.fg, role.light.bg]}
                         />
                         <PaletteRow
-                          label="dark fg/bg"
+                          label={strings.darkFgBg}
                           hexes={[role.dark.fg, role.dark.bg]}
                         />
                       </div>
@@ -241,7 +250,7 @@ export function DesignDirectionsCard() {
 
               <div>
                 <h4 className="text-sm font-semibold text-[var(--color-foreground)]">
-                  The scientific plot contract
+                  {strings.plotTitle}
                 </h4>
                 <ul className="mt-1.5 space-y-1">
                   {SCIENTIFIC_PLOT_CONTRACT.map((line) => (

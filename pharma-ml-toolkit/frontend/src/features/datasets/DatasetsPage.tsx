@@ -68,6 +68,13 @@ import {
   type ChemFigureResponse,
 } from "@/services/visualization/client";
 import { api } from "@/services/api/client";
+import {
+  countedNoun,
+  fmt,
+  fmt2,
+  fmtN,
+  useTranslation,
+} from "@/services/i18n";
 import type { WorkspaceId } from "@/app/workspaces";
 import type { components } from "@/types/api.d";
 
@@ -265,12 +272,15 @@ function describeError(error: unknown): string {
 
 /** A dismissible error banner (§8.3: clear, actionable errors). */
 function ErrorBanner({ message }: { message: string }) {
+  // (part27 Phase 6, flight 13) the prefix rides the live locale; the
+  // message itself stays the machine error string, verbatim
+  const { t } = useTranslation();
   return (
     <div
       role="alert"
       className="rounded-md border border-[var(--color-destructive)] bg-[var(--color-destructive)]/10 px-3 py-2 text-sm text-[var(--color-foreground)]"
     >
-      <span className="font-medium">Request failed:</span>{" "}
+      <span className="font-medium">{t.datasetsImport.requestFailedPrefix}</span>{" "}
       <span className="text-[var(--color-muted-foreground)]">{message}</span>
     </div>
   );
@@ -326,6 +336,13 @@ function JobRunCard({
   resultLabel: string;
   onResult: (result: unknown) => void;
 }) {
+  // (part27 Phase 6, flight 13) the card's chrome rides the live
+  // locale — the tracking line, the cancel action, the progress
+  // template and the queued fallback — while every VALUE stays
+  // machine: the state, the operation, the progress number and the
+  // backend stage word render verbatim
+  const { t } = useTranslation();
+  const strings = t.datasetsImport;
   const { snapshot, cancel } = useJob(jobId);
   const relayed = useRef(false);
   const [relayError, setRelayError] = useState<string | null>(null);
@@ -347,7 +364,7 @@ function JobRunCard({
   }, [view, jobId, onResult]);
 
   if (view === null) {
-    return <p className="text-sm text-[var(--color-muted-foreground)]">Tracking job…</p>;
+    return <p className="text-sm text-[var(--color-muted-foreground)]">{strings.trackingJob}</p>;
   }
   const terminal = view.state === "COMPLETED" || view.state === "CANCELLED" || view.state === "FAILED";
   return (
@@ -361,7 +378,7 @@ function JobRunCard({
         </span>
         {!terminal ? (
           <Button size="sm" variant="outline" onClick={() => void cancel()}>
-            Cancel
+            {strings.cancelJob}
           </Button>
         ) : null}
       </div>
@@ -372,7 +389,7 @@ function JobRunCard({
         />
       </div>
       <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-        {view.progress}% · {view.stage || "queued"}
+        {fmt2(strings.progressTemplate, String(view.progress), view.stage || strings.queuedStage)}
       </p>
       {view.error !== null ? (
         <p className="mt-2 text-xs text-[var(--color-destructive)]">{view.error}</p>
@@ -384,6 +401,10 @@ function JobRunCard({
 
 /** The bounded preview table (§17.3: paginated, type-aware cells). */
 function PreviewTable({ preview }: { preview: FramePreview }) {
+  // (part27 Phase 6, flight 13) the footer note rides the live
+  // locale with the machine row counts carried through the
+  // positional template; the columns, dtypes and cells stay machine
+  const { t } = useTranslation();
   return (
     <div className="overflow-hidden rounded-lg border border-[var(--color-border)]">
       <div className="max-h-96 overflow-auto">
@@ -428,8 +449,7 @@ function PreviewTable({ preview }: { preview: FramePreview }) {
         </table>
       </div>
       <p className="border-t border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2 text-[11px] text-[var(--color-muted-foreground)]">
-        {preview.returned} of {preview.n_rows} rows shown — the backend keeps
-        the authoritative frame; workflows reference the dataset ID.
+        {fmt2(t.datasetsImport.previewNoteTemplate, String(preview.returned), String(preview.n_rows))}
       </p>
     </div>
   );
@@ -524,6 +544,15 @@ export function DatasetsPage({
   stageRequest = null,
   onStageRequestConsumed,
 }: DatasetsPageProps) {
+  // (part27 Phase 6, flight 13 — the Datasets page-body's first
+  // lane) the Import stage + the shared upload-flow machinery ride
+  // the live locale; every machine VALUE (the accept suffixes, the
+  // job states, the operations, the progress numbers, the row
+  // counts) stays machine. (flight 14) the Inspect/registry lane
+  // rides its own ``datasetsInspect`` branch the same way.
+  const { locale, t } = useTranslation();
+  const strings = t.datasetsImport;
+  const inspectStrings = t.datasetsInspect;
   // part27 Phase 5 (r456) — the shell stage state: "overview" is the
   // shell's own first stage; the eight §11.1 lanes follow in rail order.
   const [stage, setStage] = useState<DsStageId>("overview");
@@ -699,7 +728,14 @@ export function DatasetsPage({
   const [deletePending, setDeletePending] = useState<DatasetView | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
-  const [deleteNotice, setDeleteNotice] = useState<string | null>(null);
+  // (flight 14 — the r488 lesson applied to the deletion notices)
+  // the notice state carries the MACHINE payload (the dataset name
+  // plus the 404-ness); the localized sentence composes at render
+  // time from the LIVE dictionary — never a locale-frozen closure
+  const [deleteNotice, setDeleteNotice] = useState<{
+    name: string;
+    alreadyGone: boolean;
+  } | null>(null);
 
   // part25 Phase 9 — the managed bulk lifecycle: the checkbox
   // selection + the trash view (soft delete -> restorable undo ->
@@ -937,16 +973,14 @@ export function DatasetsPage({
           setDigestStatus(null);
         }
         await refreshRegistry();
-        setDeleteNotice(`Deleted "${entry.name}" from the registry.`);
+        setDeleteNotice({ name: entry.name, alreadyGone: false });
       } catch (error) {
         if (error instanceof ApiError && error.status === 404) {
           // the honest already-gone lane: reconcile the registry and
           // say so — a 404 on delete is not a failure to hide
           setDeletePending(null);
           await refreshRegistry();
-          setDeleteNotice(
-            `"${entry.name}" was already gone (404) — registry refreshed.`,
-          );
+          setDeleteNotice({ name: entry.name, alreadyGone: true });
           return;
         }
         // every other failure stays on the confirmation card — the
@@ -1791,14 +1825,11 @@ export function DatasetsPage({
           {/* the §11.1 orientation lane — the page's own orientation
               prose, verbatim from the pre-migration header (the shell
               owns the h1 + purpose; this statement stays
-              caller-owned) */}
+              caller-owned; part27 Phase 6 flight 13 rides it through
+              the live-locale dictionary) */}
           <div className="max-w-3xl">
             <p className="mt-2 text-sm leading-relaxed text-[var(--color-muted-foreground)]">
-              The complete sequential workflow — import, inspect,
-              validate, clean, select columns, generate descriptors and
-              fingerprints, split with a leakage audit, visualize, and
-              export — every step runs the real Python backend through
-              the local API.
+              {strings.orientation}
             </p>
           </div>
         </div>
@@ -1812,7 +1843,7 @@ export function DatasetsPage({
             <div className="grid gap-4 md:grid-cols-[1fr_auto_auto] md:items-end">
               <label className="text-sm">
                 <span className="mb-1 block font-medium text-[var(--color-foreground)]">
-                  CSV / TSV / TXT / XLSX / SDF / MOL / SMI file
+                  {strings.fileLabel}
                 </span>
                 <input
                   type="file"
@@ -1822,43 +1853,35 @@ export function DatasetsPage({
                 />
               </label>
               <label className="text-sm">
-                <span className="mb-1 block font-medium text-[var(--color-foreground)]">Target column</span>
+                <span className="mb-1 block font-medium text-[var(--color-foreground)]">{strings.targetLabel}</span>
                 <input
                   value={target}
                   onChange={(event) => setTarget(event.target.value)}
-                  placeholder="auto-detect"
+                  placeholder={strings.targetPlaceholder}
                   className="w-40 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 text-sm"
                 />
               </label>
               <label className="text-sm">
-                <span className="mb-1 block font-medium text-[var(--color-foreground)]">Task override</span>
+                <span className="mb-1 block font-medium text-[var(--color-foreground)]">{strings.taskLabel}</span>
                 <input
                   value={task}
                   onChange={(event) => setTask(event.target.value)}
-                  placeholder="inferred"
+                  placeholder={strings.taskPlaceholder}
                   className="w-32 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 text-sm"
                 />
               </label>
               <Button disabled={file === null || uploadBusy} onClick={() => void handleUpload()}>
                 <Upload aria-hidden className="h-4 w-4" />
-                {uploadBusy ? "Uploading…" : "Upload"}
+                {uploadBusy ? strings.uploading : strings.uploadButton}
               </Button>
             </div>
             <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-              The upload parses through the backend&apos;s own
-              load_dataset engine (target auto-detection, task
-              inference, non-numeric column policy) as a managed
-              background job. Molecule files (.sdf / .sdf.gz / .mol /
-              .smi) convert through the REAL sdf_to_table /
-              smi_to_csv engines first — the canonical SMILES column
-              plus every SD property as typed columns, unparseable
-              records counted, never silently dropped — then take the
-              same registration path as any table.
+              {strings.parseNote}
             </p>
             {uploadError !== null ? <div className="mt-3"><ErrorBanner message={uploadError} /></div> : null}
             {uploadJobId !== null ? (
               <div className="mt-3">
-                <JobRunCard jobId={uploadJobId} resultLabel="the registered dataset view" onResult={handleUploadResult} />
+                <JobRunCard jobId={uploadJobId} resultLabel={strings.resultLabelUpload} onResult={handleUploadResult} />
               </div>
             ) : null}
           </CardContent>
@@ -1874,7 +1897,7 @@ export function DatasetsPage({
             second-confirmed purge) */}
         <div className="mb-3">
           <BulkActionBar
-            rowLabel="dataset"
+            rowKind="dataset"
             filteredCount={datasets.length}
             selectedIds={bulkSelected}
             onSelectAll={selectAllBulk}
@@ -1897,10 +1920,18 @@ export function DatasetsPage({
               <thead className="sticky top-0 bg-[var(--color-muted)]">
                 <tr>
                   <th scope="col" className="px-3 py-2 text-left font-semibold text-[var(--color-foreground)]">
-                    <span className="sr-only">Select for bulk actions</span>
-                    <span aria-hidden="true">Bulk</span>
+                    <span className="sr-only">{inspectStrings.bulkHeaderSrOnly}</span>
+                    <span aria-hidden="true">{inspectStrings.bulkHeaderChip}</span>
                   </th>
-                  {["Name", "Rows", "Columns", "Target", "Task", "Created", "Actions"].map((header) => (
+                  {[
+                    inspectStrings.headerName,
+                    inspectStrings.headerRows,
+                    inspectStrings.headerColumns,
+                    inspectStrings.headerTarget,
+                    inspectStrings.headerTask,
+                    inspectStrings.headerCreated,
+                    inspectStrings.headerActions,
+                  ].map((header) => (
                     <th key={header} scope="col" className="whitespace-nowrap px-3 py-2 text-left font-semibold text-[var(--color-foreground)]">
                       {header}
                     </th>
@@ -1923,7 +1954,7 @@ export function DatasetsPage({
                         type="checkbox"
                         checked={bulkSelected.includes(entry.dataset_id)}
                         onChange={() => toggleBulkRow(entry.dataset_id)}
-                        aria-label={`Select ${entry.name} for bulk actions`}
+                        aria-label={fmt(inspectStrings.rowSelectTemplate, entry.name)}
                       />
                     </td>
                     <td className="whitespace-nowrap px-3 py-1.5 font-medium text-[var(--color-foreground)]">{entry.name}</td>
@@ -1936,8 +1967,8 @@ export function DatasetsPage({
                       <Button
                         size="sm"
                         variant="ghost"
-                        aria-label={`Delete dataset ${entry.name}`}
-                        title={`Delete dataset ${entry.name}`}
+                        aria-label={fmt(inspectStrings.rowDeleteTemplate, entry.name)}
+                        title={fmt(inspectStrings.rowDeleteTemplate, entry.name)}
                         disabled={deleteBusy && deletePending?.dataset_id === entry.dataset_id}
                         onClick={(event) => {
                           // the row click selects; the trash arms the
@@ -1947,7 +1978,7 @@ export function DatasetsPage({
                         }}
                       >
                         <Trash2 aria-hidden className="h-3.5 w-3.5" />
-                        Delete
+                        {inspectStrings.deleteButton}
                       </Button>
                     </td>
                   </tr>
@@ -1955,7 +1986,7 @@ export function DatasetsPage({
                 {datasets.length === 0 ? (
                   <tr>
                     <td colSpan={8} className="px-3 py-4 text-center text-[var(--color-muted-foreground)]">
-                      No datasets registered yet — import one above.
+                      {inspectStrings.emptyRegistry}
                     </td>
                   </tr>
                 ) : null}
@@ -1965,7 +1996,9 @@ export function DatasetsPage({
         </div>
         {deleteNotice !== null ? (
           <p role="status" className="mt-3 text-sm text-[var(--color-muted-foreground)]">
-            {deleteNotice}
+            {deleteNotice.alreadyGone
+              ? fmt(inspectStrings.alreadyGoneNoticeTemplate, deleteNotice.name)
+              : fmt(inspectStrings.deletedNoticeTemplate, deleteNotice.name)}
           </p>
         ) : null}
         {deletePending !== null ? (
@@ -1973,22 +2006,22 @@ export function DatasetsPage({
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
                 <Trash2 aria-hidden className="h-4 w-4" />
-                Delete dataset “{deletePending.name}”?
+                {fmt(inspectStrings.deleteCardTitleTemplate, deletePending.name)}
               </CardTitle>
               <CardDescription>
-                {deletePending.shape[0]} rows × {deletePending.shape[1]} columns ·
-                target {deletePending.target ?? "none"} · task{" "}
-                {deletePending.task ?? "inferred"} · created{" "}
-                {deletePending.created_at} · id {deletePending.dataset_id}
+                {fmtN(inspectStrings.deleteCardMetaTemplate, [
+                  String(deletePending.shape[0]),
+                  String(deletePending.shape[1]),
+                  deletePending.target ?? inspectStrings.noTarget,
+                  deletePending.task ?? inspectStrings.inferredTask,
+                  deletePending.created_at,
+                  deletePending.dataset_id,
+                ])}
               </CardDescription>
             </CardHeader>
             <CardContent>
               <p className="text-sm text-[var(--color-muted-foreground)]">
-                This evicts the session record and its persisted copy
-                (dataset_id {deletePending.dataset_id}). Exports and artifacts
-                already generated from it stay in the artifact registry —
-                this action never touches another record. A running job that
-                already captured the frame is unaffected.
+                {fmt(inspectStrings.deleteCardBodyTemplate, deletePending.dataset_id)}
               </p>
               {deleteError !== null ? (
                 <div className="mt-3">
@@ -1997,7 +2030,7 @@ export function DatasetsPage({
               ) : null}
               <div className="mt-4 flex gap-2">
                 <Button variant="outline" onClick={cancelDelete} disabled={deleteBusy}>
-                  Cancel
+                  {inspectStrings.deleteCardCancel}
                 </Button>
                 <Button
                   variant="destructive"
@@ -2005,7 +2038,7 @@ export function DatasetsPage({
                   disabled={deleteBusy}
                 >
                   <Trash2 aria-hidden className="h-4 w-4" />
-                  {deleteBusy ? "Deleting…" : "Delete dataset"}
+                  {deleteBusy ? inspectStrings.deleteCardBusy : inspectStrings.deleteCardConfirm}
                 </Button>
               </div>
             </CardContent>
@@ -2016,21 +2049,20 @@ export function DatasetsPage({
         <Card className="mt-4">
           <CardHeader>
             <CardTitle className="text-base">
-              Trash — {trash.length} dataset{trash.length === 1 ? "" : "s"}
+              {fmt2(
+                inspectStrings.trashTitleTemplate,
+                String(trash.length),
+                countedNoun(locale, inspectStrings.trashCountNoun, trash.length),
+              )}
             </CardTitle>
             <CardDescription>
-              Bulk-deleted datasets stay here, restorable, invisible to
-              every calculation until restored. The permanent purge
-              (the second confirmation) removes them and their own
-              source bytes forever — models, runs and artifacts are
-              never touched by either action.
+              {inspectStrings.trashDescription}
             </CardDescription>
           </CardHeader>
           <CardContent>
             {trash.length === 0 ? (
               <p className="text-sm text-[var(--color-muted-foreground)]">
-                the trash is empty — bulk-deleted datasets appear here
-                with their restore and purge actions.
+                {inspectStrings.trashEmpty}
               </p>
             ) : (
               <>
@@ -2041,7 +2073,7 @@ export function DatasetsPage({
                     onClick={() => setTrashMode("restore")}
                     aria-pressed={trashMode === "restore"}
                   >
-                    Restore mode
+                    {inspectStrings.restoreModeButton}
                   </Button>
                   <Button
                     size="sm"
@@ -2049,11 +2081,11 @@ export function DatasetsPage({
                     onClick={() => setTrashMode("purge")}
                     aria-pressed={trashMode === "purge"}
                   >
-                    Permanently-delete mode
+                    {inspectStrings.purgeModeButton}
                   </Button>
                 </div>
                 <BulkActionBar
-                  rowLabel="trashed dataset"
+                  rowKind="trashedDataset"
                   filteredCount={trash.length}
                   selectedIds={trashSelected}
                   onSelectAll={() =>
@@ -2070,15 +2102,20 @@ export function DatasetsPage({
                   <div className="max-h-48 overflow-auto">
                     <table className="w-full border-collapse text-xs">
                       <caption className="sr-only">
-                        The trashed datasets (restorable)
+                        {inspectStrings.trashCaptionSrOnly}
                       </caption>
                       <thead className="sticky top-0 bg-[var(--color-muted)]">
                         <tr>
                           <th scope="col" className="px-3 py-2 text-left font-semibold text-[var(--color-foreground)]">
-                            <span className="sr-only">Select for trash actions</span>
-                            <span aria-hidden="true">Bulk</span>
+                            <span className="sr-only">{inspectStrings.trashBulkHeaderSrOnly}</span>
+                            <span aria-hidden="true">{inspectStrings.bulkHeaderChip}</span>
                           </th>
-                          {["Name", "Rows", "Columns", "Deleted"].map((header) => (
+                          {[
+                            inspectStrings.headerName,
+                            inspectStrings.headerRows,
+                            inspectStrings.headerColumns,
+                            inspectStrings.trashHeaderDeleted,
+                          ].map((header) => (
                             <th key={header} scope="col" className="whitespace-nowrap px-3 py-2 text-left font-semibold text-[var(--color-foreground)]">
                               {header}
                             </th>
@@ -2093,7 +2130,7 @@ export function DatasetsPage({
                                 type="checkbox"
                                 checked={trashSelected.includes(entry.dataset_id)}
                                 onChange={() => toggleTrashRow(entry.dataset_id)}
-                                aria-label={`Select trashed dataset ${entry.name}`}
+                                aria-label={fmt(inspectStrings.trashRowSelectTemplate, entry.name)}
                               />
                             </td>
                             <td className="whitespace-nowrap px-3 py-1.5 font-medium text-[var(--color-foreground)]">{entry.name}</td>
@@ -2118,25 +2155,29 @@ export function DatasetsPage({
             <CardHeader>
               <CardTitle className="text-base">{selected.name}</CardTitle>
               <CardDescription>
-                {selected.shape[0]} rows × {selected.shape[1]} columns ·{" "}
-                {selected.n_features} numeric features · target{" "}
-                {selected.target ?? "none"} · task {selected.task ?? "inferred"}
+                {fmtN(inspectStrings.selectedMetaTemplate, [
+                  String(selected.shape[0]),
+                  String(selected.shape[1]),
+                  String(selected.n_features),
+                  selected.target ?? inspectStrings.noTarget,
+                  selected.task ?? inspectStrings.inferredTask,
+                ])}
               </CardDescription>
             </CardHeader>
             <CardContent>
               <div className="mb-3 flex items-center gap-2">
                 {selected.dropped_columns.length > 0 ? (
                   <span className="rounded-full bg-[var(--color-muted)] px-2 py-0.5 text-[11px] text-[var(--color-muted-foreground)]">
-                    {selected.dropped_columns.length} dropped by the loader
+                    {fmt(inspectStrings.droppedBadgeTemplate, String(selected.dropped_columns.length))}
                   </span>
                 ) : null}
                 {selected.categorical_columns.length > 0 ? (
                   <span className="rounded-full bg-[var(--color-muted)] px-2 py-0.5 text-[11px] text-[var(--color-muted-foreground)]">
-                    {selected.categorical_columns.length} categorical
+                    {fmt(inspectStrings.categoricalBadgeTemplate, String(selected.categorical_columns.length))}
                   </span>
                 ) : null}
                 <label className="ml-auto text-xs text-[var(--color-muted-foreground)]">
-                  rows
+                  {inspectStrings.rowsPerPageLabel}
                   <select
                     value={previewLimit}
                     onChange={(event) => {

@@ -1,0 +1,11 @@
+R471 explain.py split evidence
+orig lines=2285
+boundaries: doc_close=63 imports=65-76 constants=78-81 gated=84-866 all1=869-878 banner=880-902 offline=880-2274 all2=2277-2285
+gated_needs=['Any', 'np', 'pd', 'ModelError'] offline_needs=['Any', 'np', 'pd', 'ModelError']
+cross_refs=['ShapSummary'] back_refs=[] seams=3x3 gated_doc_offline=[] offline_doc_gated=[]
+gated family verbatim (hub): VERBATIM-OK sha=bc6965b1cd977241
+__all__ block 1 verbatim (hub): VERBATIM-OK sha=cc5cff354e96adb5
+__all__ += block 2 verbatim (hub): VERBATIM-OK sha=7aa2a676a3017588
+offline family verbatim (4 segments + 3 seams proof): VERBATIM-OK sha=90eebc380b79b2c3
+hub=905 offline=1446 __all__1=8 __all__2=7
+doctest lines old=104 new=104

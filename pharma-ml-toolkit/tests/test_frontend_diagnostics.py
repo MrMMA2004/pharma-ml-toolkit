@@ -166,8 +166,12 @@ def test_the_no_user_data_rule_rides_both_sources() -> None:
         "§15.5's own rule must ride the backend answer verbatim"
     )
     card = _read(COMPONENTS / "DiagnosticsCard.tsx")
-    assert "Do not delete user data during diagnostic or cleanup" in card, (
-        "the card must render the guarantee verbatim"
+    # (part27 flight 12) the guarantee paragraph lives in the dictionary
+    # (the frozen anchor pinned in test_frontend_i18n's flight-12 guards,
+    # with the §15.5 quote kept VERBATIM in both locales); the card
+    # renders it through the live-locale dictionary lookup
+    assert "strings.cleanupGuarantee" in card, (
+        "the card must render the guarantee through the dictionary lookup"
     )
     # the preserved list names every user-data surface
     for surface in (

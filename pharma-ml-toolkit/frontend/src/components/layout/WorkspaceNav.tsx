@@ -1,6 +1,7 @@
 import { motion } from "motion/react";
 import { cn } from "@/lib/utils";
 import { WORKSPACES, type WorkspaceId } from "@/app/workspaces";
+import { useTranslation } from "@/services/i18n";
 
 /**
  * The horizontal workspace navigation — part11 §10.1.
@@ -21,9 +22,15 @@ export function WorkspaceNav({
   active: WorkspaceId;
   onSelect: (id: WorkspaceId) => void;
 }) {
+  // part27 Phase 6 — the labels come from the live dictionary (the
+  // registry's English label stays the single source of truth for the
+  // ID contract + the parity suite; the nav renders the translated
+  // surface). The strip is a flex row inside the document direction:
+  // under RTL it flows right-to-left natively, no layout change.
+  const { t } = useTranslation();
   return (
     <nav
-      aria-label="Workspaces"
+      aria-label={t.nav.ariaLabel}
       className="shrink-0 border-b border-[var(--color-border)] bg-[var(--color-card)]"
     >
       <div className="mx-auto flex max-w-screen-2xl items-center gap-1 overflow-x-auto px-4 py-2 sm:px-6 lg:px-8">
@@ -42,7 +49,7 @@ export function WorkspaceNav({
                   : "text-[var(--color-muted-foreground)] hover:bg-[var(--color-accent)] hover:text-[var(--color-accent-foreground)]",
               )}
             >
-              {workspace.label}
+              {t.workspaces[workspace.id].label}
               {isActive ? (
                 <motion.span
                   layoutId="workspace-nav-underline"
