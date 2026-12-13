@@ -781,7 +781,13 @@ def train_semi_supervised(
         final_labels[pseudo_mask] = predicted[pseudo_mask].astype(labels.dtype)
         confidence = np.asarray(model.predict_proba(matrix), dtype=float).max(axis=1)
         classes_ = np.asarray(model.classes_)
-        estimator_name = type(model.base_estimator_).__name__
+        # sklearn >= 1.7 removed the deprecated ``base_estimator_`` alias in
+        # favour of ``base_estimator`` — read whichever the installed pin
+        # carries (the absorbed dependabot bump surfaced this on CI).
+        estimator = getattr(model, "base_estimator_", None)
+        if estimator is None:
+            estimator = getattr(model, "base_estimator", None)
+        estimator_name = type(estimator).__name__
     else:
         graph_cls = LabelPropagation if method == "label_propagation" else LabelSpreading
         graph_kwargs: dict[str, Any] = {
