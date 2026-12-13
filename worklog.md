@@ -22248,3 +22248,36 @@ The counter moves 289 -> **291** at this close (the firing's two runs, r494 + r4
 ## worklog: the r495 close's push-CI verification
 
 **The r494+r495 firing's close push `549f9420` — Push on main [49043286512] + CI [49043286290] both completed/success at their terminals (the records duty; the two-workspaces firing closed whole in one session window, both rounds' substance riding the single push).**
+
+## r496 — project health: Dependabot, one package manager, repository weight, coverage floor
+
+**The security branch merged with main `f0ee494f` and the eight ranked
+improvements landed.** The merge brought the path guards, the ReDoS caps,
+the redacted packaging labels, the parser-cap tests and the deleted
+`scripts/verify_pat_288.py` onto the current tree (no conflicts).
+
+- **Dependabot**: `.github/dependabot.yml` declared `package-ecosystem: ""`,
+  an invalid value, so no version updates ever ran. It now names six real
+  manifests: npm `/`, npm `/pharma-ml-toolkit/frontend`, pip
+  `/pharma-ml-toolkit`, pip `/pharma-ml-toolkit/packaging/windows`, cargo
+  `/pharma-ml-toolkit/src-tauri`, and github-actions `/`.
+- **One package manager per app**: the root web console now uses npm, the
+  same manager as the Studio frontend, the release pipeline and
+  Dependabot. `bun.lock`, the unused `frontend/bun.lock` and the
+  `bun-types` devDependency are removed; the `Web console` CI job uses
+  `npm ci` + `npx tsx` for the SSR check. Proven locally: `prisma
+  generate` rc=0, `npm run lint` rc=0, the SSR check rc=0, `npm run build`
+  rc=0, `npm ci` reports 0 vulnerabilities.
+- **Repository weight**: 6 superseded release zips under
+  `scratch/quarantine_r455/` and 8 19.9 MB `scratch/svg_*.svg` renders
+  are removed from tracking (about 335 MB). The ship homes and the small
+  PNG evidence stay. History still carries the old blobs; a rewrite is a
+  separate owner decision.
+- **Coverage floor**: the nightly package-wide report now fails under 70%
+  (`--fail-under=70`). The measured total on 2026-12-12 was 71%.
+- **Docs**: `pharma-ml-toolkit/docs/QA/README.md` is the new way into the
+  80 QA documents and marks the round records as history.
+- **Branch protection**: `main` now refuses force-pushes and deletion.
+
+Gate evidence: `npm ci` rc=0, `npx prisma generate` rc=0, `npm run lint`
+rc=0, `npx tsx tests/code-block-ssr.tsx` rc=0, `npm run build` rc=0.

@@ -34,13 +34,13 @@ def test_the_route_carries_and_forwards_the_field() -> None:
     assert 'format: Literal["pdbqt", "pdb"] = "pdbqt"' in src, (
         "the ReceptorPrepareRequest lost its format toggle (or its default)"
     )
+    # the caller's filename is reduced to one basename component first
+    assert 'source_name = safe_path_component(req.filename, "receptor.pdbqt")' in src
     # the pdb lane derives the .pdb suffix from the filename's own stem
-    assert 'stem = Path(req.filename).stem or "receptor"' in src, (
+    assert 'stem = Path(source_name).stem or "receptor"' in src, (
         "the route lost the basename-only stem rewrite for the pdb lane"
     )
     assert 'source_name = f"{stem}.pdb"' in src
-    # the legacy lane keeps the caller's filename exactly
-    assert "source_name = req.filename" in src
     # the artifact meta carries the lane (the report's own mode with it)
     assert '"format": req.format,' in src
     assert '"mode": report.mode,' in src

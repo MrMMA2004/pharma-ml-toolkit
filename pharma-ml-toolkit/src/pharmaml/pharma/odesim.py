@@ -398,6 +398,9 @@ def et(*args: float, by: float | None = None, length_out: int | None = None,
 # the model DSL — RxODE syntax, mrgsolve blocks flattened to lines
 # ---------------------------------------------------------------------------
 
+#: longest model line accepted (bounds the line regexes' backtracking)
+_MAX_MODEL_LINE = 4096
+
 _DD_LINE = re.compile(r"^d/dt\s*\(\s*([A-Za-z_]\w*)\s*\)\s*=\s*(.+?)\s*$")
 _INIT_LINE = re.compile(r"^([A-Za-z_]\w*)\s*\(\s*0\s*\)\s*=\s*(.+?)\s*$")
 _CMT_LINE = re.compile(r"^cmt\s*\(\s*([A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)*)\s*\)$")
@@ -476,6 +479,13 @@ class ODEModel:
                 line = fragment.strip()
                 if not line:
                     continue
+                # bound the input to the line regexes: a long crafted
+                # line must not drive polynomial backtracking
+                if len(line) > _MAX_MODEL_LINE:
+                    raise ValueError(
+                        f"model line is too long ({len(line)} chars; "
+                        f"max {_MAX_MODEL_LINE})"
+                    )
                 m = _CMT_LINE.match(line)
                 if m:
                     for token in m.group(1).split(","):

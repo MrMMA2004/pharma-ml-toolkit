@@ -63,7 +63,6 @@ is enforced by ``tests/test_architecture_boundaries_r441.py``).
 from __future__ import annotations
 
 import math
-import re
 import sys
 import tempfile
 import uuid
@@ -125,6 +124,12 @@ from pharmaml.exceptions import (
     DependencyError,
     DockingError,
     DockingParseError,
+)
+from pharmaml.utils.io import (
+    SAFE_NAME_PATTERN,
+    is_safe_name,
+    path_within,
+    safe_path_component,
 )
 from pharmaml.viz.docking_plots import (
     plot_consensus_ranking,
@@ -418,14 +423,13 @@ def receptor_prepare(req: ReceptorPrepareRequest, request: Request) -> dict:
     # (the engine's own mode branch keys on it); the stem is the
     # caller's filename's own stem (basename-only, never a path).  The
     # pdbqt lane keeps the caller's filename exactly as before.
+    source_name = safe_path_component(req.filename, "receptor.pdbqt")
     if req.format == "pdb":
-        stem = Path(req.filename).stem or "receptor"
+        stem = Path(source_name).stem or "receptor"
         source_name = f"{stem}.pdb"
-    else:
-        source_name = req.filename
     try:
         with tempfile.TemporaryDirectory(prefix="pharmaml-dock-") as tmp:
-            source = Path(tmp) / source_name
+            source = path_within(tmp, source_name)
             source.write_text(req.pdbqt_text)
             output = Path(tmp) / "receptor-clean.pdbqt"
             report = prepare_protein(
@@ -580,7 +584,7 @@ async def _read_structure_upload(
     """
     if file is None or not file.filename:
         return None
-    name = Path(file.filename).name  # basename-only, never a path
+    name = safe_path_component(file.filename, "upload")  # basename-only, never a path
     suffix = Path(name).suffix.lower()
     if suffix not in allowed:
         raise HTTPException(
@@ -671,7 +675,7 @@ async def import_structures(
         source_name = f"{stem}{suffix}"
         try:
             with tempfile.TemporaryDirectory(prefix="pharmaml-import-") as tmp:
-                source = Path(tmp) / source_name
+                source = path_within(tmp, source_name)
                 source.write_bytes(data)
                 output = Path(tmp) / "receptor-clean.pdbqt"
                 report = prepare_protein(source, output, allow_bad_res=allow_bad_res)
@@ -1401,8 +1405,20 @@ def dock(req: DockRequest, request: Request) -> dict:
 # DOCK-2 — durable, resumable docking campaigns (the roadmap's row 20)
 # ---------------------------------------------------------------------------
 
-#: filename-safe campaign/ligand identifiers (no path traversal, ever)
-_SAFE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
+def _require_safe_name(value: str) -> str:
+    """Refuse a value that cannot name one file (a 422 at parse time).
+
+    The rule lives once, in :func:`pharmaml.utils.io.is_safe_name`, so
+    a request field that becomes a filename can never carry a path
+    part, a drive prefix or a Windows device name.
+    """
+    if not is_safe_name(value):
+        raise ValueError(
+            f"{value!r} must be a filename-safe name matching "
+            f"{SAFE_NAME_PATTERN} and not a reserved device name"
+        )
+    return value
+
 
 #: the campaign lane's own ligand bound (a multi-hour screen, not a
 #: quick dock: 256 ligands is the honest ceiling of one request)
@@ -1414,6 +1430,12 @@ class PdbqtLigand(BaseModel):
 
     name: str = Field(min_length=1, max_length=64)
     text: str = Field(min_length=1, max_length=_MAX_RECEPTOR_TEXT)
+
+    @field_validator("name")
+    @classmethod
+    def _name_is_a_filename(cls, value: str) -> str:
+        """The campaign folder writes ``<name>.pdbqt``: one file only."""
+        return _require_safe_name(value)
 
 
 class CampaignRequest(BaseModel):
@@ -1451,6 +1473,12 @@ class CampaignRequest(BaseModel):
     # already exist (the engine's own heuristic)
     skip_existing: bool = True
 
+    @field_validator("campaign_id")
+    @classmethod
+    def _campaign_id_is_a_filename(cls, value: str | None) -> str | None:
+        """A supplied id names the campaign folder, so it is one file name."""
+        return None if value is None else _require_safe_name(value)
+
 
 def _campaign_root(request: Request) -> Path:
     """Compatibility facade →
@@ -1486,15 +1514,7 @@ def campaign_submit(req: CampaignRequest, request: Request) -> dict:
 
     campaign_id = req.campaign_id
     if campaign_id is not None:
-        if not _SAFE_NAME.match(campaign_id):
-            raise HTTPException(
-                status_code=422,
-                detail=(
-                    "campaign_id must be filename-safe "
-                    "[A-Za-z0-9][A-Za-z0-9._-]{0,63}"
-                ),
-            )
-        campaign_dir = root / campaign_id
+        campaign_dir = path_within(root, campaign_id)
         if not campaign_dir.is_dir():
             raise HTTPException(
                 status_code=404,
@@ -1502,22 +1522,13 @@ def campaign_submit(req: CampaignRequest, request: Request) -> dict:
             )
     else:
         campaign_id = f"campaign-{uuid.uuid4().hex[:12]}"
-        campaign_dir = root / campaign_id
+        campaign_dir = path_within(root, campaign_id)
 
     # the ligand-name validations BEFORE any write (a doomed request
-    # is a client error, never a half-written campaign folder)
-    names = []
-    for ligand in req.ligands:
-        if not _SAFE_NAME.match(ligand.name):
-            raise HTTPException(
-                status_code=422,
-                detail=(
-                    f"ligand name {ligand.name!r} must be filename-safe "
-                    "[A-Za-z0-9][A-Za-z0-9._-]{0,63} (the campaign folder "
-                    "writes it as <name>.pdbqt)"
-                ),
-            )
-        names.append(ligand.name)
+    # is a client error, never a half-written campaign folder).  The
+    # safety rule itself rides the DTO (``PdbqtLigand``); only the
+    # uniqueness rule, which needs the whole list, lives here.
+    names = [ligand.name for ligand in req.ligands]
     if len(set(names)) != len(names):
         raise HTTPException(
             status_code=422,
@@ -1543,13 +1554,13 @@ def campaign_submit(req: CampaignRequest, request: Request) -> dict:
     ligands_dir = campaign_dir / "ligands"
     ligands_dir.mkdir(parents=True, exist_ok=True)
     for ligand in req.ligands:
-        (ligands_dir / f"{ligand.name}.pdbqt").write_text(
+        path_within(ligands_dir, f"{ligand.name}.pdbqt").write_text(
             ligand.text, encoding="utf-8"
         )
 
     # the receptor + the Vina conf (the engine resolves the receptor
     # relative to the conf's own directory)
-    (campaign_dir / "receptor.pdbqt").write_text(
+    path_within(campaign_dir, "receptor.pdbqt").write_text(
         req.receptor_pdbqt, encoding="utf-8"
     )
     conf_lines = [
@@ -1564,7 +1575,7 @@ def campaign_submit(req: CampaignRequest, request: Request) -> dict:
         f"num_modes = {int(req.num_modes)}",
         f"seed = {int(req.seed)}",
     ]
-    conf_path = campaign_dir / "vina.conf"
+    conf_path = path_within(campaign_dir, "vina.conf")
     conf_path.write_text("\n".join(conf_lines) + "\n", encoding="utf-8")
 
     out_dir = campaign_dir / "out"
@@ -1636,13 +1647,13 @@ def campaign_census(campaign_id: str, request: Request) -> dict:
     collision-disambiguated output names — "N ligands already docked,
     M to go" is a promise the resumed run keeps.
     """
-    if not _SAFE_NAME.match(campaign_id):
+    if not is_safe_name(campaign_id):
         raise HTTPException(
             status_code=422,
             detail="campaign_id must be filename-safe",
         )
     root = _campaign_root(request)
-    campaign_dir = root / campaign_id
+    campaign_dir = path_within(root, campaign_id)
     if not campaign_dir.is_dir():
         raise HTTPException(
             status_code=404, detail=f"Unknown campaign_id {campaign_id!r}."

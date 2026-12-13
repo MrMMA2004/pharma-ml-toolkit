@@ -8,7 +8,15 @@ import pandas as pd
 import pytest
 
 from pharmaml.exceptions import DataValidationError
-from pharmaml.utils.io import ensure_directory, read_table, safe_filename, write_table
+from pharmaml.utils.io import (
+    ensure_directory,
+    is_safe_name,
+    path_within,
+    read_table,
+    safe_filename,
+    safe_path_component,
+    write_table,
+)
 
 
 class TestReadTable:
@@ -371,6 +379,49 @@ class TestSafeFilename:
         assert safe_filename("a b", replacement="-") == "a-b"
 
 
+class TestSafePathComponent:
+    """The path guards: one basename component on POSIX and Windows."""
+
+    @pytest.mark.parametrize(
+        ("raw", "expected"),
+        [
+            ("../../etc/passwd", "passwd"),
+            ("..\\..\\x.pdbqt", "x.pdbqt"),
+            ("/tmp/receptor.pdb", "receptor.pdb"),
+            ("C:evil.pdb", "evil.pdb"),
+            ("C:\\x\\y.pdb", "y.pdb"),
+            ("..", "unnamed"),
+            ("", "unnamed"),
+            ("con.pdbqt", "_con.pdbqt"),
+            ("ligand.sdf:stream", "ligand.sdf_stream"),
+            ("evil. ", "evil"),
+            ("a\x00b.pdb", "a_b.pdb"),
+        ],
+    )
+    def test_one_component(self, raw: str, expected: str) -> None:
+        assert safe_path_component(raw) == expected
+
+    def test_fallback_is_kept(self) -> None:
+        assert safe_path_component("..", "receptor.pdbqt") == "receptor.pdbqt"
+
+    def test_long_name_keeps_the_suffix(self) -> None:
+        name = safe_path_component("a" * 400 + ".pdbqt")
+        assert name.endswith(".pdbqt")
+        assert len(name) <= 200
+
+    def test_path_within_accepts_plain_names(self, tmp_path: Path) -> None:
+        assert path_within(tmp_path, "a.pdbqt") == tmp_path.resolve() / "a.pdbqt"
+
+    def test_path_within_rejects_a_symlink_escape(self, tmp_path: Path) -> None:
+        root = tmp_path / "root"
+        outside = tmp_path / "outside"
+        root.mkdir()
+        outside.mkdir()
+        (root / "link").symlink_to(outside, target_is_directory=True)
+        with pytest.raises(DataValidationError):
+            path_within(root, "link")
+
+
 class TestGuardRaggedBoundaries:
     """(100x-146) The boundary guard: a ragged row landing exactly on a
     chunk boundary would be silently field-truncated by pandas' own
@@ -687,3 +738,36 @@ class TestReadIndexedTableWithProgress:
         )
         assert_frame_equal(frame, pd.read_csv(path, index_col="cl"))
         assert frame["v"].dtype == np.float64
+
+
+class TestIsSafeName:
+    """(r478) the one filename-safe identifier rule the API DTOs use."""
+
+    @pytest.mark.parametrize(
+        "name",
+        ["ligand-01.pdbqt", "campaign-abc123", "a.b_c-d", "A" * 64],
+    )
+    def test_plain_filenames_pass(self, name: str) -> None:
+        assert is_safe_name(name) is True
+
+    @pytest.mark.parametrize(
+        "name",
+        [
+            "../escape",
+            "..",
+            "a/b",
+            "a\\b",
+            "C:evil.pdb",
+            " leading",
+            "trailing ",
+            "a.b:stream",
+            "",
+            "A" * 65,
+            "CON",
+            "con.pdbqt",
+            "NUL",
+            "LPT1",
+        ],
+    )
+    def test_path_parts_and_device_names_are_refused(self, name: str) -> None:
+        assert is_safe_name(name) is False

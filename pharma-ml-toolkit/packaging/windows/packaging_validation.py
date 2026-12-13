@@ -63,6 +63,21 @@ SECRET_PATTERNS = (
 )
 
 
+def redact(text: str) -> str:
+    """Mask any secret-shaped substring before it reaches the log.
+
+    Labels carry file paths and exception text. A path can hold a
+    user name, and an error can quote the input that failed. The
+    patterns are the same ones the bundle scan uses, so a token that
+    reaches a label is masked at the sink, not just kept out of the
+    scan result.
+    """
+    data = text.encode("utf-8", "replace")
+    for pattern in SECRET_PATTERNS:
+        data = pattern.sub(b"[redacted]", data)
+    return data.decode("utf-8", "replace")
+
+
 class Report:
     def __init__(self) -> None:
         self.failures: list[str] = []
@@ -70,12 +85,12 @@ class Report:
 
     def ok(self, label: str) -> None:
         self.checks += 1
-        print(f"  PASS  {label}")
+        print(f"  PASS  {redact(label)}")
 
     def fail(self, label: str) -> None:
         self.checks += 1
         self.failures.append(label)
-        print(f"  FAIL  {label}")
+        print(f"  FAIL  {redact(label)}")
 
 
 def sha256_file(path: Path) -> str:
@@ -390,7 +405,9 @@ def validate_dist(dist: Path, frozen_smoke: bool) -> int:
                 if pat.search(blob):
                     secret_hits.append(str(p.relative_to(dist)))
     if secret_hits:
-        r.fail(f"secret material found in: {', '.join(secret_hits[:5])}")
+        # names stay out of the build log: the count is enough to fail the
+        # build, and a logged path can still carry the matched material.
+        r.fail(f"secret-like material found in {len(secret_hits)} file(s)")
     else:
         r.ok("no token/key secret material in the bundle")
 

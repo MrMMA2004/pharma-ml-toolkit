@@ -43,6 +43,22 @@ pharmaml.exceptions.DataValidationError: Input file not found: /tmp/pharmaml_doc
 >>> safe_filename("ligand (1).sdf")
 'ligand_1_.sdf'
 
+>>> from pharmaml.utils.io import path_within, safe_path_component
+>>> safe_path_component("../../etc/passwd")    # one component only
+'passwd'
+>>> safe_path_component("..")
+'unnamed'
+>>> safe_path_component("C:evil.pdb")          # drive prefix dropped
+'evil.pdb'
+>>> safe_path_component("con.pdbqt")           # Windows device name
+'_con.pdbqt'
+>>> safe_path_component("ligand.sdf:stream")   # no NTFS alternate stream
+'ligand.sdf_stream'
+>>> path_within("/tmp/base", "ligand.pdbqt")
+PosixPath('/tmp/base/ligand.pdbqt')
+>>> path_within("/tmp/base", "../escape")
+PosixPath('/tmp/base/escape')
+
 >>> import shutil
 >>> from pharmaml.utils.io import ensure_directory, write_table
 >>> frame = pd.DataFrame({"smiles": ["CCO"]})
@@ -131,7 +147,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 import pandas as pd
 
@@ -139,11 +155,15 @@ from pharmaml.exceptions import DataValidationError, JobCancelled
 from pharmaml.logger import get_logger
 
 __all__ = [
+    "SAFE_NAME_PATTERN",
     "ensure_directory",
+    "is_safe_name",
+    "path_within",
     "read_indexed_table_with_progress",
     "read_table",
     "read_table_with_progress",
     "safe_filename",
+    "safe_path_component",
     "write_table",
 ]
 
@@ -703,3 +723,79 @@ def safe_filename(name: str, replacement: str = "_") -> str:
     if stem in _RESERVED_WINDOWS:
         cleaned = f"_{cleaned}"
     return cleaned or "unnamed"
+
+
+#: characters Windows refuses in a filename (``:`` also opens an NTFS
+#: alternate data stream) plus NUL and the control range
+_INVALID_PATH_CHARS = re.compile(r'[<>:"|?*\x00-\x1f]')
+
+
+def safe_path_component(name: str, fallback: str = "unnamed") -> str:
+    """Reduce ``name`` to one safe path component (no directories).
+
+    ``PureWindowsPath`` splits on both separators and drops any drive or
+    UNC root on every platform, so ``..\\..\\x``, ``/etc/passwd`` and
+    ``C:evil.exe`` all reduce to one plain name.  Characters Windows
+    refuses, trailing dots/spaces and device names (``CON``, ``NUL``, …)
+    are neutralised, so joining the result to a directory always names a
+    file inside that directory -- on POSIX and on Windows alike.
+    """
+    candidate = _INVALID_PATH_CHARS.sub("_", PureWindowsPath(str(name)).name)
+    candidate = candidate.rstrip(". ")
+    if not candidate:
+        return fallback
+    if candidate.split(".", 1)[0].upper() in _RESERVED_WINDOWS:
+        candidate = f"_{candidate}"
+    # keep the suffix when a long name is cut, so ``.pdbqt`` survives
+    stem, dot, suffix = candidate.partition(".")
+    return stem[:150] + dot + suffix[:40]
+
+
+def path_within(base: str | Path, *parts: str) -> Path:
+    """Join sanitised components under ``base`` and require containment.
+
+    Every part passes through :func:`safe_path_component`; the result is
+    resolved (symlinks followed) and must stay inside the resolved base,
+    else it raises :class:`DataValidationError`.  Use this where a request
+    value becomes a file path.  The check is point-in-time: do not hand
+    the path to another process that could swap a folder for a symlink.
+    """
+    root = Path(base).resolve()
+    path = root.joinpath(*(safe_path_component(str(p)) for p in parts)).resolve()
+    if not path.is_relative_to(root):
+        raise DataValidationError(f"path escapes {root}: {parts!r}")
+    return path
+
+
+#: the filename-safe identifier rule: one leading letter or digit, then
+#: letters, digits, dots, underscores or dashes, 64 characters at most.
+#: Separators, drive prefixes, NTFS stream colons and spaces cannot pass.
+SAFE_NAME_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+
+_SAFE_NAME_RE = re.compile(SAFE_NAME_PATTERN)
+
+
+def is_safe_name(name: str) -> bool:
+    """Say whether ``name`` can become a filename with no path part.
+
+    One rule for every request value that names a file, so a new route
+    cannot forget the guard.  Unlike :func:`safe_path_component`, this
+    function refuses a bad name instead of repairing it, and it also
+    refuses Windows device names (``CON``, ``NUL``, ``COM1`` …), which
+    the sanitising path would rename to a different file.
+
+    Returns:
+        ``True`` when the name matches :data:`SAFE_NAME_PATTERN` and is
+        not a reserved device name.
+
+    Examples:
+        >>> is_safe_name("ligand-01.pdbqt")
+        True
+        >>> is_safe_name("../../etc")
+        False
+        >>> is_safe_name("con")
+        False
+    """
+    if not _SAFE_NAME_RE.match(str(name)):
+        return False
+    return str(name).split(".", 1)[0].upper() not in _RESERVED_WINDOWS

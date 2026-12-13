@@ -596,7 +596,6 @@ worklog R399 entry; every future move batch must do the same:
 | --- | --- | ---: | --- | --- | --- | --- |
 | `pharma-ml-toolkit/frontend/.gitignore` | gitignore | 28 | source | shipped | keep | - |
 | `pharma-ml-toolkit/frontend/README.md` | md | 3,518 | source | shipped | keep | - |
-| `pharma-ml-toolkit/frontend/bun.lock` | lock | 68,170 | source | shipped | keep | - |
 | `pharma-ml-toolkit/frontend/index.html` | html | 2,215 | source | shipped | keep | - |
 | `pharma-ml-toolkit/frontend/package-lock.json` | json | 146,663 | source | shipped | keep | - |
 | `pharma-ml-toolkit/frontend/package.json` | json | 1,656 | source | shipped | keep | - |
@@ -1748,8 +1747,6 @@ worklog R399 entry; every future move batch must do the same:
 | `pharma-ml-toolkit/fonts/IBMPlexSans-SemiBold.ttf` | ttf | 209,768 | config/doc | no | keep | - |
 | `pharma-ml-toolkit/fonts/JetBrainsMono-OFL.txt` | txt | 4,399 | config/doc | build | keep | - |
 | `pharma-ml-toolkit/fonts/JetBrainsMono-Regular.ttf` | ttf | 270,224 | config/doc | no | keep | - |
-| `pharma-ml-toolkit/pharma-ml-toolkit-v1.2.209.zip` | zip | 10,800,374 | config/doc | no | keep | release zip (ship home) |
-| `pharma-ml-toolkit/pharma-ml-toolkit-v1.2.210.zip` | zip | 10,799,319 | config/doc | no | keep | release zip (ship home) |
 | `pharma-ml-toolkit/pyproject.toml` | toml | 6,285 | carrier/config | build | never-move (lockstep carrier) | version carrier |
 | `pharma-ml-toolkit/requirements.txt` | txt | 4,834 | carrier/config | build | never-move (lockstep carrier) | version carrier |
 | `pharma-ml-toolkit/scripts/build_capability_map.py` | py | 12,888 | config/doc | no | keep | - |
@@ -1772,7 +1769,6 @@ worklog R399 entry; every future move batch must do the same:
 | --- | --- | ---: | --- | --- | --- | --- |
 | `.env.example` | example | 50 | config | build | keep | - |
 | `Caddyfile` | - | 493 | config | build | keep | - |
-| `bun.lock` | lock | 328,415 | config | build | keep | - |
 | `components.json` | json | 430 | config | build | keep | - |
 | `db/custom.db` | db | 24,576 | data (sqlite) | runtime (web data) | keep | - |
 | `eslint.config.mjs` | mjs | 2,691 | source | shipped (web) | keep | - |
@@ -3692,21 +3688,13 @@ worklog R399 entry; every future move batch must do the same:
 | `scratch/suite_rz_final_r400.py` | py | 1,226 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 400 FINAL r-z leg (the web-parity recycle class re-ride: the |
 | `scratch/supervisor_daemon.py` | py | 2,157 | tooling/env | dev-only | keep (dev-only, never shipped) | Launch scratch/console-supervisor.sh with the dev_daemon double-fork |
 | `scratch/svg_board1.png` | png | 405,262 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/svg_board1.svg` | svg | 19,899,232 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/svg_board2.png` | png | 212,396 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/svg_board2.svg` | svg | 19,899,235 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/svg_brandrow.png` | png | 63,120 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/svg_brandrow.svg` | svg | 19,899,232 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/svg_header.png` | png | 49,899 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/svg_header.svg` | svg | 19,899,230 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/svg_home.png` | png | 177,688 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/svg_home.svg` | svg | 19,899,232 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/svg_home2.png` | png | 178,435 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/svg_home2.svg` | svg | 19,899,233 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/svg_icons.png` | png | 22,448 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/svg_icons.svg` | svg | 19,899,235 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/svg_map.png` | png | 123,652 | tooling/env | dev-only | keep (dev-only, never shipped) | image asset/evidence |
-| `scratch/svg_map.svg` | svg | 19,899,232 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/venv_repair.sh` | sh | 6,771 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/verify_acquisition_parity_114.ts` | ts | 2,766 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scratch/verify_corr_parity_153.ts` | ts | 2,602 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
@@ -3809,7 +3797,6 @@ worklog R399 entry; every future move batch must do the same:
 | `scripts/start-standalone.mjs` | mjs | 1,109 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scripts/surgery_bridge.py` | py | 10,521 | tooling/env | dev-only | keep (dev-only, never shipped) | Stdin -> stdout JSON bridge for the Next.js ``/api/gen/surgery`` route. |
 | `scripts/sync_check_289.py` | py | 1,623 | tooling/env | dev-only | keep (dev-only, never shipped) | Compare every locally-modified tracked file's disk content against the |
-| `scripts/verify_pat_288.py` | py | 1,887 | tooling/env | dev-only | keep (dev-only, never shipped) | Re-extract the PAT from upload/MASTER_PROMPT.pdf (two-line splice) and |
 | `scripts/verify_release_r333.py` | py | 1,759 | tooling/env | dev-only | keep (dev-only, never shipped) | r333 housekeeping: verify the v1.2.240 release + CI verdict via GitHub API. |
 | `scripts/web_verify_r393.py` | py | 1,814 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 393 browser self-verification: the v1.2.264 banner + the |
 | `scripts/wire_startup_gate_289.py` | py | 4,419 | tooling/env | dev-only | keep (dev-only, never shipped) | r289 firing: finish the Phase Sixteen startup-gate wiring. |

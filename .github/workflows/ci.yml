@@ -278,6 +278,20 @@ jobs:
       - name: Exercise bundled engines via toolkit workflows
         run: python tools/windows_engine_integration.py
 
+      # The path guards carry Windows-only rules: device names (CON,
+      # NUL, COM1), trailing dots and spaces, and drive prefixes. They
+      # were written and tested on Linux, where those names are legal
+      # files. This lane runs the same tests on a real Windows runner
+      # (r479).
+      - name: Install pytest for the path-guard lane
+        run: python -m pip install -c requirements.txt pytest==9.0.2
+
+      - name: Path guards (Windows device names, trailing dots, streams)
+        run: >-
+          python -m pytest tests/test_io.py
+          -k "SafePathComponent or IsSafeName"
+          -o addopts=" -q --tb=short"
+
       - name: AMR engine smoke (the part24 module through Windows)
         run: python tools/amr_engine_smoke.py
 
@@ -529,25 +543,31 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Set up Bun
-        uses: oven-sh/setup-bun@v2
+      # part28: one package manager per directory. The root web console
+      # now uses npm, the same manager as the Studio frontend, the release
+      # pipeline and Dependabot. `bun.lock` was removed; `package-lock.json`
+      # is the install of record. tsx runs the TSX SSR check under Node.
+      - name: Set up Node
+        uses: actions/setup-node@v4
         with:
-          bun-version: latest
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: package-lock.json
 
       - name: Install dependencies
-        run: bun install --frozen-lockfile
+        run: npm ci
 
       - name: Generate Prisma client
-        run: bunx prisma generate
+        run: npx prisma generate
 
       - name: Lint web console
-        run: bun run lint
+        run: npm run lint
 
       - name: Verify code theme server rendering
-        run: bun run tests/code-block-ssr.tsx
+        run: npx tsx tests/code-block-ssr.tsx
 
       - name: Build web console
-        run: bun run build
+        run: npm run build
 
   docker-smoke:
     name: Docker image builds and runs

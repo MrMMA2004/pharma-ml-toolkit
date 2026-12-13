@@ -1027,11 +1027,15 @@ after adding new public functions.
 
 | Symbol | Kind | Summary |
 |---|---|---|
+| `SAFE_NAME_PATTERN` | constant |  |
 | `ensure_directory` | function | Create ``path`` (and parents) if missing; return the resolved Path. |
+| `is_safe_name` | function | Say whether ``name`` can become a filename with no path part. |
+| `path_within` | function | Join sanitised components under ``base`` and require containment. |
 | `read_indexed_table_with_progress` | function | Read an INDEXED table, reporting row progress for large CSVs (100x-146). |
 | `read_table` | function | Read a CSV/TSV or Excel file into a DataFrame. |
 | `read_table_with_progress` | function | Read a table, reporting row progress for large CSV-like files. |
 | `safe_filename` | function | Sanitise a string into a portable filename. |
+| `safe_path_component` | function | Reduce ``name`` to one safe path component (no directories). |
 | `write_table` | function | Write a DataFrame to CSV or Excel honouring the extension. |
 
 ## `pharmaml.utils.validation`

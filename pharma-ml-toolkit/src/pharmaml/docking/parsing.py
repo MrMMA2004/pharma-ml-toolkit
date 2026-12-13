@@ -170,6 +170,9 @@ _CLUSTER_ROW = re.compile(
     r"^\s*(\d+)\s+\|\s+([-+]?\d+\.?\d*)\s+\|\s+\d+\s+\|"
     r"\s+([-+]?\d+\.?\d*)\s+\|\s+(\d+)\s+\|"
 )
+#: longest log line matched by the row regexes (bounds backtracking)
+_MAX_PARSE_LINE = 512
+
 # Vina table lines look like:
 #   "   1        -11.5        0.000        0.000"
 # Affinity/RMSD groups accept optional scientific notation (some
@@ -214,6 +217,8 @@ def parse_dlg_cluster_table(source: str | Path) -> list[DockingCluster]:
     clusters: list[DockingCluster] = []
     in_table = False
     for line in text.splitlines():
+        if len(line) > _MAX_PARSE_LINE:
+            continue
         if not in_table:
             # AutoDock writes the section title in varying case across
             # versions ("CLUSTERING HISTOGRAM" / "Clustering Histogram").
@@ -282,6 +287,8 @@ def parse_vina_output(source: str | Path) -> list[VinaPose]:
     text = _read_text(source)
     poses: list[VinaPose] = []
     for line in text.splitlines():
+        if len(line) > _MAX_PARSE_LINE:
+            continue
         if line.startswith(("REMARK VINA RESULT", "VINA RESULT")):
             parts = line.split(":")[-1].split()
             try:
