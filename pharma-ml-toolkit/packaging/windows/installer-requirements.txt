@@ -96,7 +96,7 @@ qdarkstyle==3.2.3
 # every block above. pydantic/starlette/anyio ride fastapi's own tree.)
 fastapi==0.128.0
 uvicorn==0.44.0
-python-multipart==0.0.31
+python-multipart==0.0.34
 websockets==16.0
 
 # ---- The API test client + guard deps (build-venv only; never shipped) --
