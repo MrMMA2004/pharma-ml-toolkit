@@ -1,0 +1,33 @@
+.........................s.............................................. [ 38%]
+........................................................................ [ 77%]
+...........................................                              [100%]
+=============================== warnings summary ===============================
+tests/test_workflow_engine.py::TestGoldenPath::test_guided_qsar_completes_with_lineage_and_reproducibility
+  /home/z/.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:64: PyparsingDeprecationWarning: 'oneOf' deprecated - use 'one_of'
+    prop = Group((name + Suppress("=") + comma_separated(value)) | oneOf(_CONSTANTS))
+
+tests/test_workflow_engine.py::TestGoldenPath::test_guided_qsar_completes_with_lineage_and_reproducibility
+tests/test_workflow_engine.py::TestGoldenPath::test_guided_qsar_completes_with_lineage_and_reproducibility
+tests/test_workflow_engine.py::TestGoldenPath::test_guided_qsar_completes_with_lineage_and_reproducibility
+tests/test_workflow_engine.py::TestGoldenPath::test_guided_qsar_completes_with_lineage_and_reproducibility
+tests/test_workflow_engine.py::TestGoldenPath::test_guided_qsar_completes_with_lineage_and_reproducibility
+tests/test_workflow_engine.py::TestGoldenPath::test_guided_qsar_completes_with_lineage_and_reproducibility
+  /home/z/.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:85: PyparsingDeprecationWarning: 'parseString' deprecated - use 'parse_string'
+    parse = parser.parseString(pattern)
+
+tests/test_workflow_engine.py::TestGoldenPath::test_guided_qsar_completes_with_lineage_and_reproducibility
+tests/test_workflow_engine.py::TestGoldenPath::test_guided_qsar_completes_with_lineage_and_reproducibility
+tests/test_workflow_engine.py::TestGoldenPath::test_guided_qsar_completes_with_lineage_and_reproducibility
+tests/test_workflow_engine.py::TestGoldenPath::test_guided_qsar_completes_with_lineage_and_reproducibility
+tests/test_workflow_engine.py::TestGoldenPath::test_guided_qsar_completes_with_lineage_and_reproducibility
+tests/test_workflow_engine.py::TestGoldenPath::test_guided_qsar_completes_with_lineage_and_reproducibility
+  /home/z/.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:89: PyparsingDeprecationWarning: 'resetCache' deprecated - use 'reset_cache'
+    parser.resetCache()
+
+tests/test_workflow_engine.py::TestGoldenPath::test_guided_qsar_completes_with_lineage_and_reproducibility
+  /home/z/.venv/lib/python3.12/site-packages/matplotlib/_mathtext.py:45: PyparsingDeprecationWarning: 'enablePackrat' deprecated - use 'enable_packrat'
+    ParserElement.enablePackrat()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+
+[makeup] leg=w-z files=7 rc=0 duration=192s log=/home/z/my-project/scratch/p27_r497-500_makeup_w-z.txt

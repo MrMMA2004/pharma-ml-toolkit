@@ -1151,6 +1151,133 @@ export const en = {
     checkboxLabel: "preprocess (imputation + standardization inside the fitted pipeline)",
     policyNote: "On, the train engine wraps the estimator in its own preprocessing pipeline (missing-value imputation and scaling fitted on the training folds only); off, the raw numeric feature matrix goes straight to the estimator — the backend's own train_model policy either way.",
   },
+  /**
+   * part27 Phase 6 (flight 20 — the DL page-body's Preprocess lane, the
+   * Deep Learning workspace continuing, the four-rounds firing opening)
+   * — the stage's own prose rides the live locale through this branch:
+   * the empty-state pointer and the no-toggle honesty note (the
+   * per-feature standardisation policy, with the {0} slot carrying the
+   * machine column count). The English values are byte-identical to
+   * the page's pre-flight literals (the JSX &apos; entity normalized
+   * to the rendered apostrophe — the frozen anchors in the twin); the
+   * Persian is a real translation under the flight-1 rules (the
+   * machine tokens — POST /api/v1/dl/train, fit, torch — stay Latin
+   * inside the Persian prose, and the column-count VALUE stays
+   * machine).
+   */
+  dlPreprocess: {
+    emptyState: "Select a dataset above — its numeric feature matrix is what the network trains on.",
+    policyNoteTemplate: "There is no preprocess toggle on this lane — that is the backend's own design, stated honestly: the DL train route (`POST /api/v1/dl/train`) passes the dataset's numeric feature matrix straight to the torch estimator, whose own `fit` standardises per-feature on the training rows only (and regression targets too), so the validation split never leaks into the scaling — the estimator's internal policy, not a page-side pretence. Non-numeric columns were already dropped by the loader (stage 2's count); the matrix the network sees is the {0}-column numeric frame.",
+  },
+  /**
+   * part27 Phase 6 (flight 21 — the ML page-body's Split/CV configure
+   * lane, the Machine Learning workspace continuing, the second round
+   * of the four-rounds firing) — the stage's own prose rides the live
+   * locale through this branch: the SuggestedValueInput labels and
+   * their one-line scientific explanations (CV folds, Random seed,
+   * Held-out size), the tune toggle's label, the n_jobs policy note,
+   * the split-strategy selector's label and its none-option display,
+   * the conditional SMILES/group column labels with their placeholder
+   * options, the group-required note, and the closing policy note.
+   * The machine tokens (n_jobs, cv_mean, cv_std, TrainRequest,
+   * ml/splits, Bemis–Murcko, the strategy vocabulary) stay Latin
+   * inside the Persian prose; the strategy option NAMES and the
+   * n_jobs field label are backend vocabulary and stay machine
+   * (page-local, never dictionary chrome). Every VALUE — the folds
+   * count, the seed, the test fraction, the strategy id — stays
+   * machine. The English values are byte-identical to the page's
+   * pre-flight literals (the frozen anchors in the twin).
+   */
+  mlSplitCV: {
+    cvFoldsLabel: "CV folds",
+    cvFoldsExplanation: "K-fold cross-validation refits the estimator k times and averages the held-out fold scores — cv_mean and cv_std estimate generalization.",
+    tuneLabel: "tune (hyperparameter search)",
+    nJobsNote: "n_jobs: parallel workers for training. 1 (safe default) trains sequentially — each model also runs its own internal workers at the same count, and BLAS threads are budgeted so layers never oversubscribe the machine. -1 requests all cores; a memory-aware guard may reduce it (reported in the result), never your data, folds, or search space.",
+    randomSeedLabel: "Random seed",
+    randomSeedExplanation: "The RNG seed for the split and the estimator; fixing it makes the run reproducible.",
+    splitStrategyLabel: "split strategy",
+    strategyNone: "none (train on the full frame)",
+    smilesColumnLabel: "SMILES column",
+    smilesAutoDetect: "auto-detect",
+    groupColumnLabel: "group column",
+    groupColumnSelect: "select…",
+    heldOutSizeLabel: "Held-out size",
+    heldOutSizeExplanation: "The held-out fraction used once for the final unbiased estimate.",
+    groupColumnRequiredNote: "The group strategy needs an explicit group column — group labels are never guessed.",
+    policyNote: "The cv folds (2-10), the hyperparameter search toggle, the worker count (-1 = all cores, the backend passes it through verbatim) and the seed feed the TrainRequest body verbatim — the split itself is the backend's own cross-validation structure over the registered frame. A split strategy beyond \"none\" additionally carves a strategy-aware held-out side BEFORE the fit (the same ml/splits engine the Datasets workspace's split stage rides): scaffold holds Bemis–Murcko families whole, group holds labeled cohorts whole, kennard_stone spreads the feature space, and temporal cuts in given order — the carve, its sides and its group census ride the train answer and the run record.",
+  },
+  /**
+   * part27 Phase 6 (flight 22 — the DL page-body's Select Architecture
+   * lane, the Deep Learning workspace continuing, the third round of
+   * the four-rounds firing) — the stage's own prose rides the live
+   * locale through this branch: the catalog table's six column
+   * headers, the GPU cell's template and its not-stated fallback, the
+   * selected-row marker, the task-mismatch cell with its tooltip
+   * template, the two empty-catalog rows, the table note, the
+   * selected-entry card's description/GPU/signature templates with
+   * their fallbacks. Every VALUE stays machine — the network/class/
+   * task/engine/defaults vocabulary, the GPU classification and
+   * device parameter, the catalog notes, the hyperparameter key
+   * vocabulary — so only the chrome localizes. The English values are
+   * byte-identical to the page's pre-flight literals (the JSX
+   * &apos; entity normalized to the rendered apostrophe — the frozen
+   * anchors in the twin); the Persian is a real translation under the
+   * flight-1 rules (the machine tokens — GPU, torch, 422 — stay Latin
+   * inside the Persian prose).
+   */
+  dlArchitecture: {
+    headerNetwork: "Network",
+    headerClass: "Class",
+    headerTask: "Task",
+    headerEngine: "Engine",
+    headerSignatureDefaults: "Signature defaults",
+    headerGpu: "GPU",
+    gpuCellTemplate: "GPU: {0} — {1}",
+    gpuNotStated: "GPU: not stated by this catalog",
+    selectedMarker: "selected",
+    mismatchCell: "task mismatch — the backend's 422",
+    mismatchTitleTemplate: "network {0} is a {1} family but the dataset is {2}",
+    catalogFailedRow: "the catalog request failed above",
+    catalogEmptyRow: "the torch catalog carried no entries",
+    tableNote: "The four tabular torch families from the backend's live catalog — the defaults column is read off the class signatures server-side (one source of truth, never re-declared here). A network whose task differs from the selected dataset's stays disabled with the backend's own refusal reason.",
+    cardDescriptionTemplate: "{0} · engine {1} · {2}",
+    gpuSupportTemplate: "GPU support: {0} — the {1} request parameter. {2}",
+    gpuSupportNotStated: "GPU support: this catalog entry states no GPU classification.",
+    signatureNoteTemplate: "The full signature defaults — Configure Model and Configure Training below start from these; only the overrides the page sends ride the request (the unknown key is the backend's honest 422, the vocabulary is {0}).",
+  },
+  /**
+   * part27 Phase 6 (flight 23 — the ML page-body's Select Algorithm
+   * lane, the Machine Learning workspace continuing, the fourth round
+   * of the four-rounds firing closing) — the stage's own prose rides
+   * the live locale through this branch: the empty-state pointer (no
+   * suited dataset), the task-filter line with its busy suffix, the
+   * catalog table's four column headers, the availability cell's
+   * vocabulary with the requires template, the empty-catalog row, and
+   * the one-source-of-truth table note. Every VALUE stays machine —
+   * the entry names, the task vocabulary, the availability, the
+   * requires dependency names, the notes, the MEASURED compute note
+   * (the host's own report, rendered verbatim, never localized) — so
+   * only the chrome localizes. The English values are byte-identical
+   * to the page's pre-flight literals (the JSX &apos; entity
+   * normalized to the rendered apostrophe — the frozen anchors in
+   * the twin); the Persian is a real translation under the flight-1
+   * rules (the machine tokens — classification / regression,
+   * list_models — stay Latin inside the Persian prose).
+   */
+  mlAlgorithm: {
+    emptyState: "Select a dataset whose task is one of the registry's two (classification / regression) — the catalog filter syncs with the dataset's own task.",
+    taskFilterTemplate: "task filter: {0}",
+    fetchingCatalog: " — fetching the catalog…",
+    headerName: "Name",
+    headerTask: "Task",
+    headerAvailable: "Available",
+    headerNotes: "Notes",
+    availableYes: "yes",
+    availableUnavailable: "unavailable",
+    requiresTemplate: " (requires {0})",
+    catalogEmptyRow: "The registry catalog returned no entries for this task.",
+    tableNote: "One source of truth: the backend's own list_models projection (name, task, available, requires, notes). Unavailable entries stay visible, disabled — their optional dependency is not built into this offline bundle, and no request fires for them.",
+  },
 } as const;
 
 /**

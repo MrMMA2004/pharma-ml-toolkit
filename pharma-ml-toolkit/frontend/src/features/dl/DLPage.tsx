@@ -1069,6 +1069,27 @@ export function DLPage({
   // localizes.
   const validateStrings = t.dlValidate;
   const chipStrings = t.mlTargetFeatures;
+  // (part27 Phase 6, flight 20 — the Deep Learning workspace continuing,
+  // the four-rounds firing opening) the DL page-body's Preprocess lane
+  // rides the live locale through the ``dlPreprocess`` branch: the
+  // empty-state pointer and the no-toggle honesty note (whose {0}
+  // slot carries the machine column count). The machine tokens —
+  // POST /api/v1/dl/train, fit, torch — stay Latin inside the Persian
+  // prose; the column-count VALUE stays machine.
+  const preprocessStrings = t.dlPreprocess;
+  // (part27 Phase 6, flight 22 — the Deep Learning workspace continuing,
+  // the third round of the four-rounds firing) the DL page-body's Select
+  // Architecture lane rides the live locale through the
+  // ``dlArchitecture`` branch: the catalog table's six column headers,
+  // the GPU cell's template and fallback, the selected-row marker, the
+  // task-mismatch cell with its tooltip template, the two empty-catalog
+  // rows, the table note, and the selected-entry card's description/
+  // GPU/signature templates. Every VALUE stays machine — the network/
+  // class/task/engine/defaults vocabulary, the GPU classification and
+  // device param, the catalog notes, the hyperparameter key vocabulary
+  // — so only the chrome localizes (the GPU header and the GPU cell
+  // template keep the canonical Latin token form in both locales).
+  const archStrings = t.dlArchitecture;
   const [stage, setStage] = useState<DLStageId>("overview");
 
   // part27 Phase 5 (r447) — the global subsection search's
@@ -2495,22 +2516,13 @@ export function DLPage({
           <CardContent>
             {selected === null ? (
               <p className="text-sm text-[var(--color-muted-foreground)]">
-                Select a dataset above — its numeric feature matrix is
-                what the network trains on.
+                {preprocessStrings.emptyState}
               </p>
             ) : (
               <p className="text-sm leading-relaxed text-[var(--color-muted-foreground)]">
-                There is no preprocess toggle on this lane — that is the
-                backend&apos;s own design, stated honestly: the DL train
-                route (`POST /api/v1/dl/train`) passes the dataset&apos;s
-                numeric feature matrix straight to the torch estimator,
-                whose own `fit` standardises per-feature on the
-                training rows only (and regression targets too), so the
-                validation split never leaks into the scaling — the
-                estimator&apos;s internal policy, not a page-side
-                pretence. Non-numeric columns were already dropped by
-                the loader (stage 2&apos;s count); the matrix the network
-                sees is the {selected.n_features}-column numeric frame.
+                {fmtN(preprocessStrings.policyNoteTemplate, [
+                  String(selected.n_features),
+                ])}
               </p>
             )}
           </CardContent>
@@ -2526,7 +2538,15 @@ export function DLPage({
             <table className="w-full border-collapse text-xs">
               <thead className="sticky top-0 bg-[var(--color-muted)]">
                 <tr>
-                  {["Network", "Class", "Task", "Engine", "Signature defaults", "GPU", ""].map((header) => (
+                  {[
+                    archStrings.headerNetwork,
+                    archStrings.headerClass,
+                    archStrings.headerTask,
+                    archStrings.headerEngine,
+                    archStrings.headerSignatureDefaults,
+                    archStrings.headerGpu,
+                    "",
+                  ].map((header) => (
                     <th key={header} scope="col" className="whitespace-nowrap px-3 py-2 text-left font-semibold text-[var(--color-foreground)]">
                       {header}
                     </th>
@@ -2565,21 +2585,29 @@ export function DLPage({
                           className="text-[10px]"
                           title={entry.gpu_support.note}
                         >
-                          GPU: {entry.gpu_support.classification} —{" "}
-                          {entry.gpu_support.device_param}
+                          {fmtN(archStrings.gpuCellTemplate, [
+                            entry.gpu_support.classification,
+                            entry.gpu_support.device_param,
+                          ])}
                         </span>
                       ) : (
                         <span className="text-[10px]">
-                          GPU: not stated by this catalog
+                          {archStrings.gpuNotStated}
                         </span>
                       )}
                     </td>
                     <td className="whitespace-nowrap px-3 py-1.5 text-[11px] text-[var(--color-muted-foreground)]">
                       {usable ? (
-                        selectedNetwork === entry.network ? "selected" : ""
+                        selectedNetwork === entry.network ? archStrings.selectedMarker : ""
                       ) : (
-                        <span title={`network ${entry.network} is a ${entry.task} family but the dataset is ${selected?.task}`}>
-                          task mismatch — the backend&apos;s 422
+                        <span
+                          title={fmtN(archStrings.mismatchTitleTemplate, [
+                            entry.network,
+                            entry.task,
+                            selected?.task ?? "",
+                          ])}
+                        >
+                          {archStrings.mismatchCell}
                         </span>
                       )}
                     </td>
@@ -2589,8 +2617,8 @@ export function DLPage({
                   <tr>
                     <td colSpan={7} className="px-3 py-4 text-center text-[var(--color-muted-foreground)]">
                       {catalogError !== null
-                        ? "the catalog request failed above"
-                        : "the torch catalog carried no entries"}
+                        ? archStrings.catalogFailedRow
+                        : archStrings.catalogEmptyRow}
                     </td>
                   </tr>
                 ) : null}
@@ -2599,20 +2627,18 @@ export function DLPage({
           </div>
         </div>
         <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-          The four tabular torch families from the backend&apos;s live
-          catalog — the defaults column is read off the class
-          signatures server-side (one source of truth, never
-          re-declared here). A network whose task differs from the
-          selected dataset&apos;s stays disabled with the backend&apos;s own
-          refusal reason.
+          {archStrings.tableNote}
         </p>
         {selectedEntry !== null ? (
           <Card className="mt-3">
             <CardHeader>
               <CardTitle className="text-base">{selectedEntry.class}</CardTitle>
               <CardDescription>
-                {selectedEntry.module} · engine {selectedEntry.engine} ·{" "}
-                {selectedEntry.task}
+                {fmtN(archStrings.cardDescriptionTemplate, [
+                  selectedEntry.module,
+                  selectedEntry.engine,
+                  selectedEntry.task,
+                ])}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -2629,20 +2655,20 @@ export function DLPage({
               <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
                 {selectedEntry.gpu_support ? (
                   <>
-                    GPU support: {selectedEntry.gpu_support.classification} —
-                    the <code>{selectedEntry.gpu_support.device_param}</code>{" "}
-                    request parameter. {selectedEntry.gpu_support.note}
+                    {fmtN(archStrings.gpuSupportTemplate, [
+                      selectedEntry.gpu_support.classification,
+                      selectedEntry.gpu_support.device_param,
+                      selectedEntry.gpu_support.note,
+                    ])}
                   </>
                 ) : (
-                  "GPU support: this catalog entry states no GPU classification."
+                  archStrings.gpuSupportNotStated
                 )}
               </p>
               <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                The full signature defaults — Configure Model and
-                Configure Training below start from these; only the
-                overrides the page sends ride the request (the unknown
-                key is the backend&apos;s honest 422, the vocabulary is{" "}
-                {DL_HYPERPARAM_KEYS.join(", ")}).
+                {fmtN(archStrings.signatureNoteTemplate, [
+                  DL_HYPERPARAM_KEYS.join(", "),
+                ])}
               </p>
             </CardContent>
           </Card>

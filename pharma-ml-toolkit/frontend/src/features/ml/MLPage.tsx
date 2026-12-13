@@ -1547,6 +1547,31 @@ export function MLPage({
   // tokens (preprocess, train_model) stay Latin inside the Persian
   // prose; the toggle's VALUE stays machine.
   const preprocessStrings = t.mlPreprocess;
+  // (part27 Phase 6, flight 21 — the Machine Learning workspace
+  // continuing, the second round of the four-rounds firing) the ML
+  // page-body's Split/CV configure lane rides the live locale through
+  // the ``mlSplitCV`` branch: the SuggestedValueInput labels and their
+  // one-line explanations (CV folds, Random seed, Held-out size), the
+  // tune toggle's label, the n_jobs policy note, the split-strategy
+  // label and its none-option display, the conditional SMILES/group
+  // column labels with their placeholder options, the group-required
+  // note, and the closing policy note. The strategy option NAMES and
+  // the n_jobs field label are backend vocabulary and stay machine
+  // (page-local); every VALUE — folds, seed, fraction, strategy id —
+  // stays machine.
+  const splitStrings = t.mlSplitCV;
+  // (part27 Phase 6, flight 23 — the Machine Learning workspace
+  // continuing, the fourth round of the four-rounds firing closing) the
+  // ML page-body's Select Algorithm lane rides the live locale through
+  // the ``mlAlgorithm`` branch: the empty-state pointer, the task-filter
+  // line with its busy suffix, the catalog table's four column headers,
+  // the availability cell's vocabulary with the requires template, the
+  // empty-catalog row, and the one-source-of-truth table note. Every
+  // VALUE stays machine — the entry names, the task vocabulary, the
+  // availability, the requires dependency names, the notes, the MEASURED
+  // compute note (the host's own report, rendered verbatim, never
+  // localized).
+  const algorithmStrings = t.mlAlgorithm;
   const [stage, setStage] = useState<MLStageId>("overview");
 
   // part27 Phase 5 (r446) — the global subsection search's
@@ -4749,8 +4774,8 @@ export function MLPage({
                   field emptied) keeps the previous value — the payload
                   contract is unchanged. */}
               <SuggestedValueInput
-                label="CV folds"
-                explanation="K-fold cross-validation refits the estimator k times and averages the held-out fold scores — cv_mean and cv_std estimate generalization."
+                label={splitStrings.cvFoldsLabel}
+                explanation={splitStrings.cvFoldsExplanation}
                 value={cv}
                 onChange={(value) => {
                   if (value !== null) {
@@ -4770,7 +4795,7 @@ export function MLPage({
                   onChange={(event) => setTune(event.target.checked)}
                   className="h-4 w-4"
                 />
-                tune (hyperparameter search)
+                {splitStrings.tuneLabel}
               </label>
               <label className="text-xs text-[var(--color-muted-foreground)]">
                 n_jobs
@@ -4784,16 +4809,11 @@ export function MLPage({
                 />
               </label>
               <span className="basis-full text-[10px] leading-snug text-[var(--color-muted-foreground)]">
-                n_jobs: parallel workers for training. 1 (safe default) trains
-                sequentially — each model also runs its own internal workers at
-                the same count, and BLAS threads are budgeted so layers never
-                oversubscribe the machine. -1 requests all cores; a memory-aware
-                guard may reduce it (reported in the result), never your data,
-                folds, or search space.
+                {splitStrings.nJobsNote}
               </span>
               <SuggestedValueInput
-                label="Random seed"
-                explanation="The RNG seed for the split and the estimator; fixing it makes the run reproducible."
+                label={splitStrings.randomSeedLabel}
+                explanation={splitStrings.randomSeedExplanation}
                 value={randomState}
                 onChange={(value) => {
                   if (value !== null) {
@@ -4805,14 +4825,14 @@ export function MLPage({
                 defaultValue={42}
               />
               <label className="text-xs text-[var(--color-muted-foreground)]">
-                split strategy
+                {splitStrings.splitStrategyLabel}
                 <select
                   value={splitStrategy}
                   onChange={(event) =>
                     setSplitStrategy(event.target.value as "none" | SplitStrategy)}
                   className="mt-1 w-40 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
                 >
-                  <option value="none">none (train on the full frame)</option>
+                  <option value="none">{splitStrings.strategyNone}</option>
                   <option value="random">random</option>
                   <option value="stratified">stratified</option>
                   <option value="scaffold">scaffold</option>
@@ -4823,13 +4843,13 @@ export function MLPage({
               </label>
               {splitStrategy === "scaffold" ? (
                 <label className="text-xs text-[var(--color-muted-foreground)]">
-                  SMILES column
+                  {splitStrings.smilesColumnLabel}
                   <select
                     value={splitSmilesColumn}
                     onChange={(event) => setSplitSmilesColumn(event.target.value)}
                     className="mt-1 w-40 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
                   >
-                    <option value="">auto-detect</option>
+                    <option value="">{splitStrings.smilesAutoDetect}</option>
                     {(selected?.columns ?? []).map((name) => (
                       <option key={name} value={name}>{name}</option>
                     ))}
@@ -4838,13 +4858,13 @@ export function MLPage({
               ) : null}
               {splitStrategy === "group" ? (
                 <label className="text-xs text-[var(--color-muted-foreground)]">
-                  group column
+                  {splitStrings.groupColumnLabel}
                   <select
                     value={splitGroupColumn}
                     onChange={(event) => setSplitGroupColumn(event.target.value)}
                     className="mt-1 w-40 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
                   >
-                    <option value="">select…</option>
+                    <option value="">{splitStrings.groupColumnSelect}</option>
                     {(selected?.columns ?? []).map((name) => (
                       <option key={name} value={name}>{name}</option>
                     ))}
@@ -4853,8 +4873,8 @@ export function MLPage({
               ) : null}
               {splitStrategy !== "none" ? (
                 <SuggestedValueInput
-                  label="Held-out size"
-                  explanation="The held-out fraction used once for the final unbiased estimate."
+                  label={splitStrings.heldOutSizeLabel}
+                  explanation={splitStrings.heldOutSizeExplanation}
                   value={splitTestSize}
                   onChange={(value) => {
                     if (value !== null) {
@@ -4869,23 +4889,11 @@ export function MLPage({
             </div>
             {splitStrategy === "group" && splitGroupColumn === "" ? (
               <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                The group strategy needs an explicit group column — group labels are never guessed.
+                {splitStrings.groupColumnRequiredNote}
               </p>
             ) : null}
             <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-              The cv folds (2-10), the hyperparameter search toggle, the
-              worker count (-1 = all cores, the backend passes it
-              through verbatim) and the seed feed the TrainRequest body
-              verbatim — the split itself is the backend&apos;s own
-              cross-validation structure over the registered frame.
-              A split strategy beyond "none" additionally carves a
-              strategy-aware held-out side BEFORE the fit (the same
-              ml/splits engine the Datasets workspace&apos;s split stage
-              rides): scaffold holds Bemis–Murcko families whole, group
-              holds labeled cohorts whole, kennard_stone spreads the
-              feature space, and temporal cuts in given order — the
-              carve, its sides and its group census ride the train
-              answer and the run record.
+              {splitStrings.policyNote}
             </p>
           </CardContent>
         </Card>
@@ -4898,15 +4906,13 @@ export function MLPage({
           <CardContent>
             {selectedTask === null ? (
               <p className="text-sm text-[var(--color-muted-foreground)]">
-                Select a dataset whose task is one of the registry&apos;s
-                two (classification / regression) — the catalog filter
-                syncs with the dataset&apos;s own task.
+                {algorithmStrings.emptyState}
               </p>
             ) : (
               <>
                 <p className="text-xs text-[var(--color-muted-foreground)]">
-                  task filter: {selectedTask}
-                  {catalogBusy ? " — fetching the catalog…" : ""}
+                  {fmtN(algorithmStrings.taskFilterTemplate, [selectedTask])}
+                  {catalogBusy ? algorithmStrings.fetchingCatalog : ""}
                 </p>
                 {catalogError !== null ? <div className="mt-3"><ErrorBanner message={catalogError} /></div> : null}
                 <div className="mt-3 overflow-hidden rounded-lg border border-[var(--color-border)]">
@@ -4914,7 +4920,12 @@ export function MLPage({
                     <table className="w-full border-collapse text-xs">
                       <thead className="sticky top-0 bg-[var(--color-muted)]">
                         <tr>
-                          {["Name", "Task", "Available", "Notes"].map((header) => (
+                          {[
+                            algorithmStrings.headerName,
+                            algorithmStrings.headerTask,
+                            algorithmStrings.headerAvailable,
+                            algorithmStrings.headerNotes,
+                          ].map((header) => (
                             <th key={header} scope="col" className="whitespace-nowrap px-3 py-2 text-left font-semibold text-[var(--color-foreground)]">
                               {header}
                             </th>
@@ -4943,8 +4954,12 @@ export function MLPage({
                             <td className="whitespace-nowrap px-3 py-1.5 font-medium text-[var(--color-foreground)]">{entry.name}</td>
                             <td className="whitespace-nowrap px-3 py-1.5 text-[var(--color-muted-foreground)]">{entry.task}</td>
                             <td className="whitespace-nowrap px-3 py-1.5 text-[var(--color-muted-foreground)]">
-                              {entry.available ? "yes" : "unavailable"}
-                              {entry.requires !== null ? ` (requires ${entry.requires})` : ""}
+                              {entry.available
+                                ? algorithmStrings.availableYes
+                                : algorithmStrings.availableUnavailable}
+                              {entry.requires !== null
+                                ? fmtN(algorithmStrings.requiresTemplate, [entry.requires])
+                                : ""}
                             </td>
                             <td className="whitespace-nowrap px-3 py-1.5 text-[var(--color-muted-foreground)]">{entry.notes}</td>
                           </tr>
@@ -4952,7 +4967,7 @@ export function MLPage({
                         {catalog.length === 0 && catalogBusy === false ? (
                           <tr>
                             <td colSpan={4} className="px-3 py-4 text-center text-[var(--color-muted-foreground)]">
-                              The registry catalog returned no entries for this task.
+                              {algorithmStrings.catalogEmptyRow}
                             </td>
                           </tr>
                         ) : null}
@@ -4961,12 +4976,7 @@ export function MLPage({
                   </div>
                 </div>
                 <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                  One source of truth: the backend&apos;s own
-                  list_models projection (name, task, available,
-                  requires, notes). Unavailable entries stay visible,
-                  disabled — their optional dependency is not built
-                  into this offline bundle, and no request fires for
-                  them.
+                  {algorithmStrings.tableNote}
                 </p>
                 {/* part26 R16 — the read-only Compute note over the
                     MEASURED compute-device report: no GPU selector is

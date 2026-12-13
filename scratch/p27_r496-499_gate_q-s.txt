@@ -1,0 +1,145 @@
+........................................................................ [  8%]
+......................................................F..FFF............ [ 16%]
+........................................................................ [ 24%]
+........................................................................ [ 32%]
+........................................F.........................s..... [ 40%]
+........................................................................ [ 48%]
+........................................................................ [ 56%]
+........................................................................ [ 64%]
+.................s...................................................... [ 72%]
+........................................................................ [ 80%]
+....................................................................E... [ 88%]
+........................................................................ [ 96%]
+..............................                                           [100%]
+==================================== ERRORS ====================================
+_ ERROR at setup of TestGuiResponsiveness.test_data_explorer_load_stays_off_the_gui_thread _
+file /home/z/my-project/pharma-ml-toolkit/tests/test_stress_performance.py, line 258
+      def test_data_explorer_load_stays_off_the_gui_thread(
+E       fixture 'qtbot' not found
+>       available fixtures: _class_scoped_runner, _function_scoped_runner, _module_scoped_runner, _package_scoped_runner, _session_faker, _session_scoped_runner, anyio_backend, anyio_backend_name, anyio_backend_options, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, classification_frame, cov, ddspan, ddtracer, doctest_namespace, event_loop_policy, faker, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, include_metadata_in_junit_xml, json_metadata, metadata, monkeypatch, no_cover, patch_all, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, regression_frame, sample_dlg, sample_ligand_pdbqt, sample_vina_output, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory, unused_tcp_port, unused_tcp_port_factory, unused_udp_port, unused_udp_port_factory, xvfb_display
+>       use 'pytest --fixtures [testpath]' for help on them.
+
+/home/z/my-project/pharma-ml-toolkit/tests/test_stress_performance.py:258
+=================================== FAILURES ===================================
+___________________ test_owner_research_mirror_stays_removed ___________________
+tests/test_repository_hygiene.py:54: in test_owner_research_mirror_stays_removed
+    assert not mirror, (
+E   AssertionError: tracked files re-appeared under scratch/ml-codes-extract (118: ['scratch/ml-codes-extract/کدهای ماشین لرنینگ/Classification/ADAboost.py', 'scratch/ml-codes-extract/کدهای ماشین لرنینگ/Classification/ANN.py', 'scratch/ml-codes-extract/کدهای ماشین لرنینگ/Classification/ANN/ANN class.py']...) — the G-5 consolidation batch (r398, REPOSITORY_REORGANIZATION_REPORT.md batch 1) removed this dev-time mirror after the §8.4 sweep + the content-safety preflight; a re-appearance means the batch was reverted or a restore over-reached — re-run the preflight before removing again
+E   assert not ['scratch/ml-codes-extract/کدهای ماشین لرنینگ/Classification/ADAboost.py', 'scratch/ml-codes-extract/کدهای ماشین لرنین...b', 'scratch/ml-codes-extract/کدهای ماشین لرنینگ/Classification/BBB/tuned_random_forest_bbb_prediction_model.pkl', ...]
+____________________ test_wip_snapshot_subject_tree_intact _____________________
+tests/test_repository_hygiene.py:128: in test_wip_snapshot_subject_tree_intact
+    assert len(sources) >= 310, (
+E   AssertionError: the live pharmaml package carried 318 tracked source files at the r399 batch; now 114 — the snapshot retirement must never shrink the live package it snapshotted
+E   assert 114 >= 310
+E    +  where 114 = len(['pharma-ml-toolkit/src/pharmaml/__init__.py', 'pharma-ml-toolkit/src/pharmaml/__main__.py', 'pharma-ml-toolkit/src/ph...kers.py', 'pharma-ml-toolkit/src/pharmaml/biology/omics.py', 'pharma-ml-toolkit/src/pharmaml/biology/response.py', ...])
+_________________ test_evidence_screenshot_twins_stay_removed __________________
+tests/test_repository_hygiene.py:192: in test_evidence_screenshot_twins_stay_removed
+    assert not resurrected, (
+E   AssertionError: retired evidence-screenshot twins re-appeared as tracked files (['download/pg121-web-ml.png', 'download/playground-r84-rescore-mobile.png', 'download/home-r84-verify-download.png', 'pharma-ml-toolkit/download/pg131-web-session-report-toggles-all-on.png', 'download/home-r76-download.png', 'download/home-r84-verify-mobile.png']) -- the r400 batch-3 consolidation (REPOSITORY_REORGANIZATION_REPORT.md batch 3) retired these byte-identical round artifacts after the §8.4 sweep + the git-history recoverability preflight; a re-appearance means the batch was reverted or a restore over-reached -- every file remains restorable from the recorded pre-removal commit
+E   assert not ['download/pg121-web-ml.png', 'download/playground-r84-rescore-mobile.png', 'download/home-r84-verify-download.png', '.../pg131-web-session-report-toggles-all-on.png', 'download/home-r76-download.png', 'download/home-r84-verify-mobile.png']
+_______________ test_evidence_screenshot_canonical_copies_intact _______________
+tests/test_repository_hygiene.py:214: in test_evidence_screenshot_canonical_copies_intact
+    assert not missing, (
+E   AssertionError: canonical evidence copies went missing (['pharma-ml-toolkit/docs/gui/screenshots/r318-pins-mobile.png', 'pharma-ml-toolkit/docs/assets/web-console-v1.2.161.png']) -- the r400 batch-3 consolidation retired only the byte-identical twins; the keep-side copy of every group must stay tracked (the docs asset, the sibling-consistent evidence home, or the terminal-round shot)
+E   assert not ['pharma-ml-toolkit/docs/gui/screenshots/r318-pins-mobile.png', 'pharma-ml-toolkit/docs/assets/web-console-v1.2.161.png']
+____________ TestProvenance.test_module_importable_without_scoring _____________
+tests/test_sa_score.py:288: in test_module_importable_without_scoring
+    assert proc.returncode == 0, proc.stderr
+E   AssertionError: Traceback (most recent call last):
+E       File "<string>", line 1, in <module>
+E     ModuleNotFoundError: No module named 'pharmaml'
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/home/z/.venv/bin/python', '-c', 'import pharmaml.chem.sa_scoring as m, sys; sys.exit(0 if m._...(most recent call last):\n  File "<string>", line 1, in <module>\nModuleNotFoundError: No module named \'pharmaml\'\n').returncode
+=============================== warnings summary ===============================
+tests/test_report_figures.py::test_add_image_embeds_the_files_own_bytes
+  /home/z/.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:64: PyparsingDeprecationWarning: 'oneOf' deprecated - use 'one_of'
+    prop = Group((name + Suppress("=") + comma_separated(value)) | oneOf(_CONSTANTS))
+
+tests/test_report_figures.py::test_add_image_embeds_the_files_own_bytes
+tests/test_report_figures.py::test_add_image_embeds_the_files_own_bytes
+tests/test_report_figures.py::test_add_image_embeds_the_files_own_bytes
+tests/test_report_figures.py::test_add_image_embeds_the_files_own_bytes
+tests/test_report_figures.py::test_add_image_embeds_the_files_own_bytes
+tests/test_report_figures.py::test_add_image_embeds_the_files_own_bytes
+  /home/z/.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:85: PyparsingDeprecationWarning: 'parseString' deprecated - use 'parse_string'
+    parse = parser.parseString(pattern)
+
+tests/test_report_figures.py::test_add_image_embeds_the_files_own_bytes
+tests/test_report_figures.py::test_add_image_embeds_the_files_own_bytes
+tests/test_report_figures.py::test_add_image_embeds_the_files_own_bytes
+tests/test_report_figures.py::test_add_image_embeds_the_files_own_bytes
+tests/test_report_figures.py::test_add_image_embeds_the_files_own_bytes
+tests/test_report_figures.py::test_add_image_embeds_the_files_own_bytes
+  /home/z/.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:89: PyparsingDeprecationWarning: 'resetCache' deprecated - use 'reset_cache'
+    parser.resetCache()
+
+tests/test_report_figures.py::test_add_image_embeds_the_files_own_bytes
+  /home/z/.venv/lib/python3.12/site-packages/matplotlib/_mathtext.py:45: PyparsingDeprecationWarning: 'enablePackrat' deprecated - use 'enable_packrat'
+    ParserElement.enablePackrat()
+
+tests/test_semi_supervised_regression.py::TestRegressionRoute::test_train_with_mask_and_baseline_comparison
+tests/test_semi_supervised_regression.py::TestRegressionRoute::test_classification_dataset_is_refused
+tests/test_semi_supervised_regression.py::TestRegressionRoute::test_unknown_dataset_404
+tests/test_semi_supervised_regression.py::TestRegressionRoute::test_marker_encoded_target_without_mask
+  /home/z/my-project/pharma-ml-toolkit/src/pharmaml/api/__init__.py:245: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+tests/test_semi_supervised_regression.py::TestRegressionRoute::test_train_with_mask_and_baseline_comparison
+tests/test_semi_supervised_regression.py::TestRegressionRoute::test_train_with_mask_and_baseline_comparison
+tests/test_semi_supervised_regression.py::TestRegressionRoute::test_classification_dataset_is_refused
+tests/test_semi_supervised_regression.py::TestRegressionRoute::test_classification_dataset_is_refused
+tests/test_semi_supervised_regression.py::TestRegressionRoute::test_unknown_dataset_404
+tests/test_semi_supervised_regression.py::TestRegressionRoute::test_unknown_dataset_404
+tests/test_semi_supervised_regression.py::TestRegressionRoute::test_marker_encoded_target_without_mask
+tests/test_semi_supervised_regression.py::TestRegressionRoute::test_marker_encoded_target_without_mask
+  /home/z/.venv/lib/python3.12/site-packages/fastapi/applications.py:4576: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    return self.router.on_event(event_type)
+
+tests/test_semi_supervised_regression.py::TestRegressionRoute::test_train_with_mask_and_baseline_comparison
+tests/test_semi_supervised_regression.py::TestRegressionRoute::test_classification_dataset_is_refused
+tests/test_semi_supervised_regression.py::TestRegressionRoute::test_unknown_dataset_404
+tests/test_semi_supervised_regression.py::TestRegressionRoute::test_marker_encoded_target_without_mask
+  /home/z/my-project/pharma-ml-toolkit/src/pharmaml/api/__init__.py:250: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("shutdown")
+
+tests/test_subgroups.py: 63 warnings
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/metrics/_classification.py:409: UserWarning: A single label was found in 'y_true' and 'y_pred'. For the confusion matrix to have the correct shape, use the 'labels' parameter to pass all known labels.
+    warnings.warn(
+
+tests/test_subgroups.py::TestSubgroupGap::test_worse_group_is_flagged_and_delta_is_negative
+tests/test_subgroups.py::TestSubgroupGap::test_better_group_is_flagged
+tests/test_subgroups.py::TestSubgroupGap::test_regression_gap_uses_rmse_direction
+tests/test_subgroups.py::TestSubgroupGap::test_significant_when_the_gap_is_total_and_large
+tests/test_subgroups.py::TestSubgroupGapScan::test_regression_scan_defaults_to_rmse
+tests/test_subgroups.py::TestSubgroupGapScan::test_regression_scan_defaults_to_rmse
+tests/test_subgroups.py::TestSubgroupGapScan::test_nan_p_value_is_left_out_of_the_family
+tests/test_subgroups.py::TestSubgroupGapScan::test_nan_p_value_is_left_out_of_the_family
+  /home/z/.venv/lib/python3.12/site-packages/scipy/stats/_axis_nan_policy.py:573: RuntimeWarning: Precision loss occurred in moment calculation due to catastrophic cancellation. This occurs when the data are nearly identical. Results may be unreliable.
+    res = hypotest_fun_out(*samples, **kwds)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_repository_hygiene.py::test_owner_research_mirror_stays_removed
+FAILED tests/test_repository_hygiene.py::test_wip_snapshot_subject_tree_intact
+FAILED tests/test_repository_hygiene.py::test_evidence_screenshot_twins_stay_removed
+FAILED tests/test_repository_hygiene.py::test_evidence_screenshot_canonical_copies_intact
+FAILED tests/test_sa_score.py::TestProvenance::test_module_importable_without_scoring
+ERROR tests/test_stress_performance.py::TestGuiResponsiveness::test_data_explorer_load_stays_off_the_gui_thread
+
+[gate] leg=q-s files=41 rc=1 duration=123s log=/home/z/my-project/scratch/p27_r496-499_gate_q-s.txt

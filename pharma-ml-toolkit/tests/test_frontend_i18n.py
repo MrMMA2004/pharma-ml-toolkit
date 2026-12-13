@@ -2854,3 +2854,558 @@ def test_the_ml_preprocess_ride_is_pinned() -> None:
     ):
         assert pin in twin, f"the twin lost the lane pin: {pin}"
 
+
+
+# ---------------------------------------------------------------------------
+# part27 Phase 6, flight 20 — the DL page-body's Preprocess lane (the
+# Deep Learning workspace continuing, the four-rounds firing opening):
+# the stage's own prose — the empty-state pointer and the no-toggle
+# honesty note (the {0} slot carrying the machine column count) — rides
+# the live ``dlPreprocess`` branch.
+
+
+def test_the_dl_preprocess_lane_consumes_the_dictionary() -> None:
+    """The DL page renders its Preprocess lane — the empty-state
+    pointer and the no-toggle policy note — through the live
+    ``dlPreprocess`` branch, with the column-count VALUE riding the
+    template's {0} slot machine (the loader's own count, never
+    localized) — a re-frozen English literal in the page is a red
+    test."""
+    src = _read(SRC / "features" / "dl" / "DLPage.tsx")
+
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.dlPreprocess" in src
+    assert "preprocessStrings" in src
+    # the re-frozen-literal refusals (the pre-flight literals that moved)
+    assert "Select a dataset above — its numeric feature matrix is" not in src, (
+        "the empty-state pointer re-froze"
+    )
+    assert "There is no preprocess toggle on this lane" not in src, (
+        "the no-toggle policy note re-froze"
+    )
+    # the lookup render sites (the pointer + the note template)
+    for pin in (
+        "preprocessStrings.emptyState",
+        "preprocessStrings.policyNoteTemplate",
+    ):
+        assert pin in src, f"the lane lookup left the page: {pin}"
+    # the stage gating carries the ride
+    assert 'stage === "preprocess"' in src
+    # the machine column-count slot rides fmtN (the VALUE stays machine)
+    assert "fmtN(preprocessStrings.policyNoteTemplate" in src
+    assert "String(selected.n_features)" in src
+
+
+def test_the_dl_preprocess_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``dlPreprocess`` branch with the
+    identical flat key inventory; the English values are the pre-flight
+    literals verbatim (the frozen anchors); the Persian is a real
+    translation with the machine tokens (POST /api/v1/dl/train, fit,
+    torch) kept Latin inside the Persian prose."""
+    en_branch = _ts_branch(I18N / "en.ts", "dlPreprocess")
+    fa_branch = _ts_branch(I18N / "fa.ts", "dlPreprocess")
+
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 2
+
+    # the English frozen anchors (the pre-flight literals verbatim —
+    # the normalized entities: the JSX &apos; renders the apostrophe)
+    assert en_branch["emptyState"] == (
+        "Select a dataset above — its numeric feature matrix is what "
+        "the network trains on."
+    )
+    assert en_branch["policyNoteTemplate"] == (
+        "There is no preprocess toggle on this lane — that is the "
+        "backend's own design, stated honestly: the DL train route "
+        "(`POST /api/v1/dl/train`) passes the dataset's numeric feature "
+        "matrix straight to the torch estimator, whose own `fit` "
+        "standardises per-feature on the training rows only (and "
+        "regression targets too), so the validation split never leaks "
+        "into the scaling — the estimator's internal policy, not a "
+        "page-side pretence. Non-numeric columns were already dropped "
+        "by the loader (stage 2's count); the matrix the network sees "
+        "is the {0}-column numeric frame."
+    )
+
+    # the machine tokens stay Latin inside the Persian prose
+    for token in ("POST /api/v1/dl/train", "`fit`", "torch"):
+        assert token in fa_branch["policyNoteTemplate"], token
+
+    # the Persian branch is real Persian (every value carries
+    # Arabic-script characters)
+    for key, value in fa_branch.items():
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+
+def test_the_dl_preprocess_ride_is_pinned() -> None:
+    """The DL Preprocess lane's vitest twin carries the frozen-anchor,
+    runtime-switch, machine-slot, and Persian-from-start assertions
+    so the ride cannot silently regress to page-local literals."""
+    twin = _read(
+        SRC / "features" / "dl" / "__tests__"
+        / "DLPreprocess.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on
+    # a missing file)
+
+    # the twin pins the lane both ways (the frozen anchors, the
+    # runtime switch with the tokens Latin, the machine slot flip,
+    # the Persian-from-start drive)
+    for pin in (
+        "en.dlPreprocess.emptyState",
+        "fa.dlPreprocess.emptyState",
+        "Object.keys(fa.dlPreprocess)",
+        "POST /api/v1/dl/train",
+        "the 2-column numeric frame",
+        "the 5-column numeric frame",
+        "قابِ عددیِ 2-ستونی",
+        "پیش‌پردازش",
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
+
+
+# ---------------------------------------------------------------------------
+# part27 Phase 6, flight 21 — the ML page-body's Split/CV configure lane
+# (the Machine Learning workspace continuing, the second round of the
+# four-rounds firing): the stage's own prose — the SuggestedValueInput
+# labels and explanations (CV folds, Random seed, Held-out size), the
+# tune toggle's label, the n_jobs policy note, the split-strategy label
+# with its none-option display, the conditional SMILES/group column
+# labels with their placeholder options, the group-required note, and
+# the closing policy note — rides the live ``mlSplitCV`` branch.
+
+
+def test_the_ml_split_cv_lane_consumes_the_dictionary() -> None:
+    """The ML page renders its Split/CV configure lane through the live
+    ``mlSplitCV`` branch: the labels, the explanations, the notes and
+    the strategy-none display; the strategy option NAMES and the
+    n_jobs field label are backend vocabulary and stay machine
+    (page-local) — a re-frozen English literal in the page is a red
+    test."""
+    src = _read(ML_PAGE)
+
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.mlSplitCV" in src
+    assert "splitStrings" in src
+    # the re-frozen-literal refusals (the pre-flight literals that moved)
+    # (the JSX attribute forms moved; the OTHER lanes' own
+    # object-property "CV folds" fields stay frozen until their lanes
+    # land — the r490 lesson)
+    assert 'label="CV folds"' not in src, "the CV-folds label re-froze"
+    assert 'label="Random seed"' not in src, "the random-seed label re-froze"
+    assert 'label="Held-out size"' not in src, "the held-out label re-froze"
+    assert '"split strategy"' not in src, "the strategy label re-froze"
+    assert "tune (hyperparameter search)" not in src, "the tune label re-froze"
+    assert "n_jobs: parallel workers for training." not in src, (
+        "the n_jobs note re-froze"
+    )
+    assert "none (train on the full frame)" not in src, (
+        "the strategy-none display re-froze"
+    )
+    assert "The group strategy needs an explicit group column" not in src, (
+        "the group-required note re-froze"
+    )
+    assert "The cv folds (2-10), the hyperparameter search toggle" not in src, (
+        "the closing policy note re-froze"
+    )
+    # the lookup render sites (the labels, the notes, the options)
+    for pin in (
+        "splitStrings.cvFoldsLabel",
+        "splitStrings.cvFoldsExplanation",
+        "splitStrings.tuneLabel",
+        "splitStrings.nJobsNote",
+        "splitStrings.randomSeedLabel",
+        "splitStrings.randomSeedExplanation",
+        "splitStrings.splitStrategyLabel",
+        "splitStrings.strategyNone",
+        "splitStrings.smilesColumnLabel",
+        "splitStrings.smilesAutoDetect",
+        "splitStrings.groupColumnLabel",
+        "splitStrings.groupColumnSelect",
+        "splitStrings.heldOutSizeLabel",
+        "splitStrings.heldOutSizeExplanation",
+        "splitStrings.groupColumnRequiredNote",
+        "splitStrings.policyNote",
+    ):
+        assert pin in src, f"the lane lookup left the page: {pin}"
+    # the stage gating carries the ride
+    assert 'stage === "configure-split-cv"' in src
+    # the machine vocabulary stays page-local (never dictionary chrome)
+    assert '<option value="random">random</option>' in src
+    assert '<option value="kennard_stone">kennard_stone</option>' in src
+    assert "                n_jobs\n" in src
+
+
+def test_the_ml_split_cv_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``mlSplitCV`` branch with the
+    identical flat key inventory; the English values are the pre-flight
+    literals verbatim (the frozen anchors); the Persian is a real
+    translation with the machine tokens (n_jobs, cv_mean, cv_std,
+    TrainRequest, ml/splits, Bemis–Murcko) kept Latin inside the
+    Persian prose."""
+    en_branch = _ts_branch(I18N / "en.ts", "mlSplitCV")
+    fa_branch = _ts_branch(I18N / "fa.ts", "mlSplitCV")
+
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 16
+
+    # the English frozen anchors (the pre-flight literals verbatim —
+    # the normalized entities: the JSX &apos; renders the apostrophe)
+    assert en_branch["cvFoldsLabel"] == "CV folds"
+    assert en_branch["cvFoldsExplanation"] == (
+        "K-fold cross-validation refits the estimator k times and "
+        "averages the held-out fold scores — cv_mean and cv_std "
+        "estimate generalization."
+    )
+    assert en_branch["tuneLabel"] == "tune (hyperparameter search)"
+    assert en_branch["splitStrategyLabel"] == "split strategy"
+    assert en_branch["strategyNone"] == "none (train on the full frame)"
+    assert en_branch["groupColumnRequiredNote"] == (
+        "The group strategy needs an explicit group column — group "
+        "labels are never guessed."
+    )
+    assert en_branch["policyNote"].endswith(
+        "— the carve, its sides and its group census ride the train "
+        "answer and the run record."
+    )
+
+    # the machine tokens stay Latin inside the Persian prose
+    assert "tune" in fa_branch["tuneLabel"], "tune"
+    assert "none" in fa_branch["strategyNone"], "none"
+    for token in ("n_jobs", "BLAS", "-1"):
+        assert token in fa_branch["nJobsNote"], token
+    for token in ("cv_mean", "cv_std"):
+        assert token in fa_branch["cvFoldsExplanation"], token
+    for token in ("TrainRequest", "ml/splits", "Bemis–Murcko"):
+        assert token in fa_branch["policyNote"], token
+
+    # the Persian branch is real Persian (every value carries
+    # Arabic-script characters)
+    for key, value in fa_branch.items():
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+
+def test_the_ml_split_cv_ride_is_pinned() -> None:
+    """The ML Split/CV lane's vitest twin carries the frozen-anchor,
+    runtime-switch, machine-knob, conditional-strategy, and
+    Persian-from-start assertions so the ride cannot silently regress
+    to page-local literals."""
+    twin = _read(
+        FRONTEND / "src" / "features" / "ml" / "__tests__"
+        / "MLSplitCV.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on
+    # a missing file)
+
+    # the twin pins the lane both ways (the frozen anchors, the
+    # runtime switch with the tokens Latin, the machine knobs, the
+    # conditional lanes, the data guards)
+    for pin in (
+        "en.mlSplitCV.cvFoldsLabel",
+        "en.mlSplitCV.policyNote",
+        "fa.mlSplitCV.cvFoldsLabel",
+        "fa.mlSplitCV.groupColumnRequiredNote",
+        "Object.keys(fa.mlSplitCV)",
+        "getByLabelText(\"n_jobs\")",
+        "toHaveValue(\"5\")",
+        "getByRole(\"option\", { name: \"random\" })",
+        "cv_mean",
+        "TrainRequest",
+        "پیکربندی",
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
+
+
+# ---------------------------------------------------------------------------
+# part27 Phase 6, flight 22 — the DL page-body's Select Architecture lane
+# (the Deep Learning workspace continuing, the third round of the
+# four-rounds firing): the stage's own prose — the catalog table's six
+# column headers, the GPU cell template and fallback, the selected-row
+# marker, the task-mismatch cell with its tooltip template, the two
+# empty-catalog rows, the table note, and the selected-entry card's
+# description/GPU/signature templates — rides the live ``dlArchitecture``
+# branch.
+
+
+def test_the_dl_architecture_lane_consumes_the_dictionary() -> None:
+    """The DL page renders its Select Architecture lane through the
+    live ``dlArchitecture`` branch: the headers, the GPU cell and its
+    fallback, the selected marker, the mismatch cell and tooltip, the
+    empty-catalog rows, the table note, and the selected-entry card's
+    templates — a re-frozen English literal in the page is a red
+    test."""
+    src = _read(SRC / "features" / "dl" / "DLPage.tsx")
+
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.dlArchitecture" in src
+    assert "archStrings" in src
+    # the re-frozen-literal refusals (the pre-flight literals that moved)
+    assert '"Network", "Class", "Task", "Engine"' not in src, (
+        "the header array re-froze"
+    )
+    assert "GPU: not stated by this catalog" not in src, (
+        "the GPU fallback re-froze"
+    )
+    assert "task mismatch — the backend" not in src, "the mismatch cell re-froze"
+    assert "the torch catalog carried no entries" not in src, (
+        "the empty-catalog row re-froze"
+    )
+    assert "The four tabular torch families" not in src, (
+        "the table note re-froze"
+    )
+    assert "The full signature defaults — Configure Model" not in src, (
+        "the signature note re-froze"
+    )
+    assert "GPU support: this catalog entry states no GPU" not in src, (
+        "the GPU-support fallback re-froze"
+    )
+    # the lookup render sites (the headers, the cells, the notes)
+    for pin in (
+        "archStrings.headerNetwork",
+        "archStrings.headerSignatureDefaults",
+        "archStrings.gpuCellTemplate",
+        "archStrings.gpuNotStated",
+        "archStrings.selectedMarker",
+        "archStrings.mismatchCell",
+        "archStrings.mismatchTitleTemplate",
+        "archStrings.catalogFailedRow",
+        "archStrings.catalogEmptyRow",
+        "archStrings.tableNote",
+        "archStrings.cardDescriptionTemplate",
+        "archStrings.gpuSupportTemplate",
+        "archStrings.gpuSupportNotStated",
+        "archStrings.signatureNoteTemplate",
+    ):
+        assert pin in src, f"the lane lookup left the page: {pin}"
+    # the stage gating carries the ride
+    assert 'stage === "select-architecture"' in src
+    # the machine slots ride fmtN (the VALUES stay machine)
+    assert "fmtN(archStrings.gpuCellTemplate" in src
+    assert "fmtN(archStrings.mismatchTitleTemplate" in src
+    assert "fmtN(archStrings.cardDescriptionTemplate" in src
+    assert "fmtN(archStrings.gpuSupportTemplate" in src
+    assert "fmtN(archStrings.signatureNoteTemplate" in src
+    assert "DL_HYPERPARAM_KEYS.join" in src
+
+
+def test_the_dl_architecture_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``dlArchitecture`` branch with the
+    identical flat key inventory; the English values are the pre-flight
+    literals verbatim (the frozen anchors); the Persian is a real
+    translation with the machine tokens (torch, 422) kept Latin
+    inside the Persian prose — except the two canonical-token keys
+    (the GPU header and the GPU cell template) which keep the
+    canonical Latin form in BOTH locales (the CPU/RAM/PID/GPU rule).
+    """
+    en_branch = _ts_branch(I18N / "en.ts", "dlArchitecture")
+    fa_branch = _ts_branch(I18N / "fa.ts", "dlArchitecture")
+
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 18
+
+    # the English frozen anchors (the pre-flight literals verbatim —
+    # the normalized entities: the JSX &apos; renders the apostrophe)
+    assert en_branch["headerNetwork"] == "Network"
+    assert en_branch["headerSignatureDefaults"] == "Signature defaults"
+    assert en_branch["gpuCellTemplate"] == "GPU: {0} — {1}"
+    assert en_branch["selectedMarker"] == "selected"
+    assert en_branch["mismatchCell"] == "task mismatch — the backend's 422"
+    assert en_branch["mismatchTitleTemplate"] == (
+        "network {0} is a {1} family but the dataset is {2}"
+    )
+    assert en_branch["catalogEmptyRow"] == "the torch catalog carried no entries"
+    assert en_branch["tableNote"] == (
+        "The four tabular torch families from the backend's live "
+        "catalog — the defaults column is read off the class "
+        "signatures server-side (one source of truth, never "
+        "re-declared here). A network whose task differs from the "
+        "selected dataset's stays disabled with the backend's own "
+        "refusal reason."
+    )
+    assert en_branch["cardDescriptionTemplate"] == "{0} · engine {1} · {2}"
+    assert en_branch["signatureNoteTemplate"].startswith(
+        "The full signature defaults — Configure Model and Configure "
+        "Training below start from these;"
+    )
+
+    # the machine tokens stay Latin inside the Persian prose
+    assert "torch" in fa_branch["catalogEmptyRow"], "torch"
+    assert "422" in fa_branch["mismatchCell"], "422"
+    assert "422" in fa_branch["signatureNoteTemplate"], "422"
+
+    # the two canonical-token keys keep the Latin form in BOTH locales
+    assert fa_branch["headerGpu"] == en_branch["headerGpu"] == "GPU"
+    assert fa_branch["gpuCellTemplate"] == en_branch["gpuCellTemplate"]
+
+    # the Persian branch is real Persian (every OTHER value carries
+    # Arabic-script characters)
+    canonical = {"headerGpu", "gpuCellTemplate"}
+    for key, value in fa_branch.items():
+        if key in canonical:
+            continue
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+
+def test_the_dl_architecture_ride_is_pinned() -> None:
+    """The DL Select Architecture lane's vitest twin carries the
+    frozen-anchor, machine-row, mismatch-tooltip, runtime-switch,
+    empty-catalog, and Persian-from-start assertions so the ride
+    cannot silently regress to page-local literals."""
+    twin = _read(
+        SRC / "features" / "dl" / "__tests__"
+        / "DLArchitecture.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on
+    # a missing file)
+
+    # the twin pins the lane both ways (the frozen anchors, the
+    # machine rows, the mismatch tooltip, the runtime switch, the
+    # Persian-from-start drive, the data guards)
+    for pin in (
+        "en.dlArchitecture.tableNote",
+        "en.dlArchitecture.selectedMarker",
+        "en.dlArchitecture.mismatchCell",
+        "fa.dlArchitecture.headerNetwork",
+        "fa.dlArchitecture.catalogEmptyRow",
+        "Object.keys(fa.dlArchitecture)",
+        "GPU: cpu-first — device",
+        "network deep_mlp_classifier is a classification family but the dataset is regression",
+        "pharmaml.ml.neural · engine torch · classification",
+        "انتخاب معماری",
+        "headerGpu",
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
+
+
+# ---------------------------------------------------------------------------
+# part27 Phase 6, flight 23 — the ML page-body's Select Algorithm lane (the
+# Machine Learning workspace continuing, the fourth round of the
+# four-rounds firing closing): the stage's own prose — the empty-state
+# pointer, the task-filter line with its busy suffix, the catalog table's
+# four column headers, the availability vocabulary with the requires
+# template, the empty-catalog row, and the one-source-of-truth table note
+# — rides the live ``mlAlgorithm`` branch.
+
+
+def test_the_ml_algorithm_lane_consumes_the_dictionary() -> None:
+    """The ML page renders its Select Algorithm lane through the live
+    ``mlAlgorithm`` branch: the headers, the task-filter line, the
+    availability vocabulary, the requires template, the empty-catalog
+    row, and the table note; the MEASURED compute note stays machine
+    (the host's own report, rendered verbatim, never localized) — a
+    re-frozen English literal in the page is a red test."""
+    src = _read(ML_PAGE)
+
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.mlAlgorithm" in src
+    assert "algorithmStrings" in src
+    # the re-frozen-literal refusals (the pre-flight literals that moved)
+    assert "Select a dataset whose task is one of the registry" not in src, (
+        "the empty-state pointer re-froze"
+    )
+    assert '"task filter: "' not in src, "the task-filter lead re-froze"
+    assert '" — fetching the catalog…"' not in src, "the busy suffix re-froze"
+    assert '"Name", "Task", "Available", "Notes"' not in src, (
+        "the header array re-froze"
+    )
+    assert '"yes" : "unavailable"' not in src, "the availability re-froze"
+    assert "The registry catalog returned no entries" not in src, (
+        "the empty-catalog row re-froze"
+    )
+    assert "One source of truth: the backend" not in src, (
+        "the table note re-froze"
+    )
+    # the lookup render sites (the headers, the filter, the cells, the rows)
+    for pin in (
+        "algorithmStrings.emptyState",
+        "algorithmStrings.taskFilterTemplate",
+        "algorithmStrings.fetchingCatalog",
+        "algorithmStrings.headerName",
+        "algorithmStrings.headerTask",
+        "algorithmStrings.headerAvailable",
+        "algorithmStrings.headerNotes",
+        "algorithmStrings.availableYes",
+        "algorithmStrings.availableUnavailable",
+        "algorithmStrings.requiresTemplate",
+        "algorithmStrings.catalogEmptyRow",
+        "algorithmStrings.tableNote",
+    ):
+        assert pin in src, f"the lane lookup left the page: {pin}"
+    # the stage gating carries the ride
+    assert 'stage === "select-algorithm"' in src
+    # the machine slots ride fmtN (the VALUES stay machine)
+    assert "fmtN(algorithmStrings.taskFilterTemplate" in src
+    assert "fmtN(algorithmStrings.requiresTemplate" in src
+    # the MEASURED compute note stays machine (rendered verbatim)
+    assert "{computeNote}" in src
+
+
+def test_the_ml_algorithm_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``mlAlgorithm`` branch with the
+    identical flat key inventory; the English values are the pre-flight
+    literals verbatim (the frozen anchors); the Persian is a real
+    translation with the machine tokens (classification / regression,
+    list_models) kept Latin inside the Persian prose."""
+    en_branch = _ts_branch(I18N / "en.ts", "mlAlgorithm")
+    fa_branch = _ts_branch(I18N / "fa.ts", "mlAlgorithm")
+
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 12
+
+    # the English frozen anchors (the pre-flight literals verbatim —
+    # the normalized entities: the JSX &apos; renders the apostrophe)
+    assert en_branch["emptyState"] == (
+        "Select a dataset whose task is one of the registry's two "
+        "(classification / regression) — the catalog filter syncs with "
+        "the dataset's own task."
+    )
+    assert en_branch["taskFilterTemplate"] == "task filter: {0}"
+    assert en_branch["fetchingCatalog"] == " — fetching the catalog…"
+    assert en_branch["availableYes"] == "yes"
+    assert en_branch["availableUnavailable"] == "unavailable"
+    assert en_branch["requiresTemplate"] == " (requires {0})"
+    assert en_branch["catalogEmptyRow"] == (
+        "The registry catalog returned no entries for this task."
+    )
+    assert en_branch["tableNote"] == (
+        "One source of truth: the backend's own list_models projection "
+        "(name, task, available, requires, notes). Unavailable entries "
+        "stay visible, disabled — their optional dependency is not "
+        "built into this offline bundle, and no request fires for them."
+    )
+
+    # the machine tokens stay Latin inside the Persian prose
+    assert "classification / regression" in fa_branch["emptyState"]
+    assert "list_models" in fa_branch["tableNote"], "list_models"
+
+    # the Persian branch is real Persian (every value carries
+    # Arabic-script characters)
+    for key, value in fa_branch.items():
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+
+def test_the_ml_algorithm_ride_is_pinned() -> None:
+    """The ML Select Algorithm lane's vitest twin carries the
+    frozen-anchor, runtime-switch, machine-row, selection-drive,
+    empty-catalog, and Persian-from-start assertions so the ride
+    cannot silently regress to page-local literals."""
+    twin = _read(
+        FRONTEND / "src" / "features" / "ml" / "__tests__"
+        / "MLAlgorithm.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on
+    # a missing file)
+
+    # the twin pins the lane both ways (the frozen anchors, the
+    # machine rows, the runtime switch, the selection drive, the
+    # data guards)
+    for pin in (
+        "en.mlAlgorithm.tableNote",
+        "en.mlAlgorithm.emptyState",
+        "fa.mlAlgorithm.headerName",
+        "fa.mlAlgorithm.catalogEmptyRow",
+        "Object.keys(fa.mlAlgorithm)",
+        "task filter: classification",
+        "unavailable (requires xgboost)",
+        "ناموجود (نیازمندِ xgboost)",
+        "random_forest",
+        "list_models",
+        "Train the model",
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
