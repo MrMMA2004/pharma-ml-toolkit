@@ -2239,6 +2239,253 @@ export const en = {
     exportNote: "Exports the LAST predictions block from Evaluate — the prediction column plus one probability column per class — as a real registered table artifact (POST /api/v1/visualization/table), then downloads it through the token-header lane with the served digest verified.",
     artifactLineTemplate: "artifact {0} · {1} bytes · sha256 {2}… — the download rides the token-header lane and verifies the served digest.",
   },
+  /**
+   * part27 Phase 6 (flight 54 — the Statistical Distributions annex lane,
+   * the Machine Learning workspace continuing, round r532) — the stage's
+   * own prose rides the live locale through this branch: the card title,
+   * the two-slot description with the family counts, the catalog-failure
+   * banner lead, the family-kind select with its optgroup labels, the
+   * item-78 family badges with the units lead, the four gating pointers
+   * (points/probabilities/size/seed), the evaluation/quantiles/sample
+   * buttons with their busy labels, the sr-only caption with the item-78
+   * measure words, and the moments/sample/GoF report templates. Every
+   * VALUE stays machine — the kind option tokens, the parameter keys
+   * with their backend rules, the units strings, the math column headers
+   * (x, CDF P(X ≤ x), P(X = x), f(x)  (density)), the q(·) quantile
+   * line, and the honest-null phrases ("not defined", "n/a", "no
+   * statistic") stay page-local verbatim. The English values are
+   * byte-identical to the lane's pre-flight literals (the frozen anchors
+   * in the twin); the Persian is a real translation under the flight-1
+   * rules (scipy, PDF/PMF, CDF, PPF, [0, 1], [2, 100000], p stay Latin
+   * inside the Persian prose).
+   */
+  mlDistributions: {
+    title: "Statistical Distributions",
+    headerNoteTemplate: "The nine scipy-backed families (part25 Phase 13): {0} continuous densities + {1} discrete masses — the PDF/PMF + CDF, the PPF quantiles, seeded sampling and the goodness-of-fit diagnostics, each against the real backend.",
+    catalogErrorTemplate: "The distribution catalog failed to load: {0}",
+    familyKindLabel: "Family kind",
+    continuousGroupLabel: "Continuous (density)",
+    discreteGroupLabel: "Discrete (probability mass)",
+    familyBadgeContinuous: "continuous · PDF",
+    familyBadgeDiscrete: "discrete · PMF",
+    unitsLeadTemplate: "— units/scale: {0}",
+    needPointsError: "Provide at least one finite evaluation point.",
+    needProbsError: "Provide at least one probability in [0, 1].",
+    sizeError: "The sample size must be an integer in [2, 100000].",
+    seedError: "The seed must be a non-negative integer.",
+    measureWordDensity: "density",
+    measureWordMass: "probability mass",
+    captionTemplate: "The {0} and the CDF at the evaluation points",
+    pointsLabel: "Evaluation points",
+    evaluateButton: "Evaluate",
+    evaluatingLabel: "Evaluating…",
+    probabilitiesLabel: "Probabilities (PPF input)",
+    quantilesButton: "Quantiles",
+    computingLabel: "Computing…",
+    sampleSizeLabel: "Sample size",
+    seedLabel: "Seed",
+    sampleButton: "Draw sample",
+    drawingLabel: "Drawing…",
+    momentsTemplate: "Moments — mean {0}, std {1}, median {2}, skew {3}, excess kurtosis {4} (a missing moment is \"not defined\", never fabricated)",
+    sampleLineTemplate: "n {0} · seed {1} · first 12: {2}",
+    sampleMomentsTemplate: "Sample mean {0} (population {1}) · sample std {2} (population {3})",
+    goodnessOfFitTemplate: "Goodness of fit — {0}: {1}, p {2}, verdict {3}",
+  },
+  /**
+   * part27 Phase 6 (flight 55 — the Data Cleaning & Sampling annex lane,
+   * the Machine Learning workspace continuing, round r533) — the two
+   * cards' chrome rides the live locale through this branch: the
+   * cleaning card's title, the catalog line's template with its loading
+   * phrase, the failure banner lead, the chain label with its
+   * malformed-JSON pointer, the three buttons with their busy labels,
+   * the audit lines' words and templates (dry run/applied, the fit-scope
+   * lead, changed/dropped, the rows-out suffix, the learned suffix, the
+   * per-row reason, the frozen-params lead, the registration lead and
+   * tail, the derived-registry title and record line); and the sampling
+   * card's title, the designs' catalog template with its loading phrase,
+   * the design label, the nine design display names, the n/seed labels
+   * with the seed suffixes, the Draw button with its busy label, and
+   * the drawn/inclusion lines' words and templates. Every VALUE stays
+   * machine — the op kind tokens, the request vocabulary, the backend's
+   * own rules/splits note/reasons/statement/JSON rendered verbatim, the
+   * design ids, the counts. The English values are byte-identical to the
+   * lane's pre-flight literals (the frozen anchors in the twin); the
+   * Persian is a real translation (kind + params, JSON, n, N, k stay
+   * Latin inside the Persian prose).
+   */
+  mlCleaningSampling: {
+    cleaningTitle: "Data cleaning (auditable, dry-run first)",
+    cleaningCatalogTemplate: "{0} operation kinds · {1} learn from data (fit on the training table, frozen everywhere else)",
+    loadingCatalog: "loading the catalog…",
+    catalogFailedTemplate: "catalog failed: {0}",
+    chainLabel: "Operation chain (kind + params, applied top to bottom)",
+    chainMalformed: "the chain JSON is malformed — not applied",
+    previewingLabel: "previewing…",
+    previewButton: "Preview (dry run)",
+    applyingLabel: "applying…",
+    applyButton: "Apply + register derived",
+    undoingLabel: "undoing…",
+    undoButton: "Undo last step",
+    dryRunWord: "dry run",
+    appliedWord: "applied",
+    fitScopeLead: "fit scope:",
+    changedWord: "changed",
+    droppedWord: "dropped",
+    rowsOutSuffixTemplate: " · {0} rows out",
+    learnedSuffix: " · learned from the fit table",
+    rowReasonTemplate: "row {0}: {1}",
+    frozenParamsTemplate: "frozen: {0}",
+    registeredDerivedLead: "registered derived dataset",
+    registeredTailTemplate: "({0}, {1} rows)",
+    derivedRegistryTitleTemplate: "Derived-dataset registry ({0})",
+    derivedRecordTemplate: "{0} — {1} · {2} rows · from {3}",
+    samplingTitle: "Sampling designs (probability vs non-probability)",
+    samplingCatalogTemplate: "{0} probability designs (inclusion probabilities + weights) · {1} non-probability designs (honestly not representative)",
+    loadingDesigns: "loading the designs…",
+    designLabel: "Design",
+    designSimpleRandom: "Simple random (n of N)",
+    designSystematic: "Systematic (every k-th)",
+    designStratified: "Stratified (proportional)",
+    designCluster: "Cluster (whole wards)",
+    designMultistage: "Multistage (two-stage)",
+    designConvenience: "Convenience (non-probability)",
+    designSnowball: "Snowball (non-probability)",
+    designQuota: "Quota (non-probability)",
+    designPurposive: "Purposive (non-probability)",
+    nLabel: "n (target size)",
+    seedLabel: "Seed",
+    seedRequiredSuffix: "(required, reproducible)",
+    seedUnusedSuffix: "(unused)",
+    drawButton: "Draw sample",
+    drawingLabel: "drawing…",
+    drawnLineTemplate: "{0} of {1} rows drawn",
+    probabilityDesignWord: "probability design",
+    nonProbabilityDesignWord: "non-probability design",
+    inclusionLead: "inclusion probabilities:",
+    weightsLead: "weights:",
+  },
+  /**
+   * part27 Phase 6 (flight 56 — the Algorithm Catalog annex lane, the
+   * Machine Learning workspace continuing, round r534) — the stage's own
+   * prose rides the live locale through this branch: the title template
+   * with its {0} card count, the policy note, the failure banner lead,
+   * the nine category chips' display labels, the search placeholder,
+   * the search/clear buttons with the busy label, the loading-category
+   * phrase, the empty-query pointer, and the model card's eight field
+   * labels. Every VALUE stays machine — the entry names, the status
+   * vocabulary, the tags, the hyperparameter names, the whole card
+   * prose, the machine category keys riding ?category=, the typed query,
+   * and the backend's own error strings stay page-local verbatim. The
+   * English values are byte-identical to the lane's pre-flight literals
+   * (the frozen anchors in the twin); the Persian is a real translation
+   * (native / external / reference, visualization, mode collapse stay
+   * Latin inside the Persian prose).
+   */
+  mlAlgorithmCatalog: {
+    titleTemplate: "Algorithm catalog ({0} cards)",
+    headerNote: "Every requested algorithm categorised and carded — the seven model-card fields plus the engine audit (native / external / reference: a reference card ships no engine and says so).",
+    catalogFailedTemplate: "catalog failed: {0}",
+    needQuery: "the search query must not be empty",
+    categorySupervisedClassification: "Supervised classification",
+    categorySupervisedRegression: "Supervised regression",
+    categoryClustering: "Clustering (unsupervised)",
+    categoryDimensionalityReduction: "Dimensionality reduction",
+    categoryAnomalyDetection: "Anomaly detection",
+    categoryReinforcementLearning: "Reinforcement learning",
+    categoryEvolutionaryOptimization: "Evolutionary optimization",
+    categoryNeuralArchitecture: "Neural architectures",
+    categoryFramework: "Frameworks",
+    searchPlaceholder: "search name, task, engine, limitations — e.g. visualization, mode collapse",
+    searchingLabel: "searching…",
+    searchButton: "Search",
+    clearButton: "Clear",
+    loadingCategoryLabel: "loading the category…",
+    fieldTask: "Task:",
+    fieldSchema: "Schema:",
+    fieldHyperparameters: "Hyperparameters",
+    fieldValidation: "Validation:",
+    fieldResources: "Resources:",
+    fieldLimitations: "Limitations:",
+    fieldPersistence: "Persistence:",
+    fieldEngine: "Engine:",
+  },
+  /**
+   * part27 Phase 6 (flight 57 — the Feature Selection annex lane, the
+   * Machine Learning workspace continuing, round r535) — the stage's own
+   * prose rides the live locale through this branch: the card title with
+   * its policy note, the method options' prose halves, the cv control's
+   * prose half, the run button with its busy label, the three
+   * client-side gating pointers (dataset/k/cv), the empty state, the
+   * report lead's {0}/{1} template with its two scope phrases, the
+   * no-survivor note, the frequency table's three headers, the
+   * never-fallback, and the no-predictive-relevance honesty claim.
+   * Every VALUE stays machine — the method family tokens (f_classif,
+   * mutual_info, variance, redundancy), the request vocabulary (k, cv,
+   * the — method · k · cv · engine echo tail), the selected column
+   * names, the per-fold sets, the 5/5-style counts, the variance scores,
+   * and the host's own selection note and fewer-than-k reason stay
+   * page-local verbatim. The English values are byte-identical to the
+   * lane's pre-flight literals (the JSX &rsquo; entity rendered — the
+   * frozen anchors in the twin); the Persian is a real translation
+   * (Top-K, part25, f_classif, |r|, [2, 10], fold stay Latin inside the
+   * Persian prose).
+   */
+  mlFeatureSelection: {
+    title: "Feature selection — the leakage-safe Top-K lane",
+    headerNote: "part25 Phase 3 over the registered dataset: supervised methods select INSIDE each CV fold (the held-out rows never influence the selection); unsupervised methods never claim predictive relevance. The report carries the per-fold selections, the frequency table and the engine version.",
+    methodLabel: "Method",
+    methodOptionFClassif: "f_classif (supervised, fold-aware)",
+    methodOptionMutualInfo: "mutual_info (supervised, fold-aware)",
+    methodOptionVariance: "variance (unsupervised)",
+    methodOptionRedundancy: "redundancy (unsupervised, |r| pruning)",
+    cvLabel: "cv (supervised only)",
+    runButton: "Run the selection (sync)",
+    selectingLabel: "Selecting…",
+    needDataset: "select a dataset first — the selection runs over the registered frame",
+    kInvalid: "k must be a positive integer (the backend validates, never clamps)",
+    cvInvalid: "cv must be an integer in [2, 10] (the route's own bound)",
+    emptyState: "Select a dataset first — the selection runs over the registered frame’s numeric feature matrix.",
+    selectedCountTemplate: "{0} column(s) selected in {1}",
+    selectedInEveryFold: "every fold",
+    selectedInFullFrame: "the full-frame pass",
+    noColumnSurvived: "No column survived every fold — the frequency table below shows each column’s own count.",
+    headerFeature: "Feature",
+    headerFoldsSelected: "Folds selected",
+    headerVarianceScore: "Variance score",
+    headerPerFoldSets: "Per-fold sets",
+    neverSelected: "never",
+    noPredictiveRelevance: "No predictive relevance is claimed for this method — a high-variance or non-redundant feature is not an informative one.",
+  },
+  /**
+   * part27 Phase 6 (flight 58 — the AD-method catalog annex lane, the
+   * Machine Learning workspace continuing, round r536) — the stage's own
+   * prose rides the live locale through this branch: the card title with
+   * its description, the read button with its busy label, the table's
+   * aria-label with its three column headers, the two column-list
+   * captions, and the busy/empty states. Every VALUE stays machine —
+   * the four AD entry-point routes, the backend engine names, the
+   * default parameter keys, the shared result columns, the Williams
+   * plot's own columns, and the backend's own error string rendered
+   * verbatim, never localized. The English values are byte-identical to
+   * the lane's pre-flight literals (the JSX &rsquo; entity rendered —
+   * the frozen anchors in the twin); the Persian is a real translation
+   * (AD and Williams stay Latin inside the Persian prose, and the
+   * Persian title is the flight-4 stage vocabulary's own label).
+   */
+  mlAdMethodCatalog: {
+    title: "The applicability-domain method catalog",
+    description: "The registry’s own answer — the four AD entry points with their backend engines and default parameters, the shared result columns and the Williams plot’s own columns. The AD cards’ method pickers above are checked against this, never the other way round.",
+    readButton: "Read the catalog",
+    readingLabel: "Reading…",
+    tableLabel: "The AD entry points",
+    headerEntryPoint: "Entry point",
+    headerBackendEngine: "Backend engine",
+    headerDefaults: "Defaults",
+    resultColumnsLabel: "Shared result columns",
+    williamsColumnsLabel: "Williams plot columns",
+    busyState: "Reading the AD catalog…",
+    emptyState: "Read the catalog to see the four analyze lanes’ live registry answer (routes, engines, defaults, result columns).",
+  },
 } as const;
 
 /**

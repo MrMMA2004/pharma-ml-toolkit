@@ -1981,4 +1981,191 @@ export const fa: Dictionary = {
     exportNote: "آخرین بلوکِ پیش‌بینی‌ها را از Evaluate برون می‌ریزد — ستونِ پیش‌بینی به‌علاوهٔ یک ستونِ احتمال به‌ازایِ کلاس — به‌عنوانِ مصنوعِ جدولِ ثبت‌شدهٔ واقعی (POST /api/v1/visualization/table)، بعد آن را از مسیرِ سرآیندِ توکن با digestِ خدمت‌شدهٔ تأییدشده باریابی می‌کند.",
     artifactLineTemplate: "مصنوع {0} · {1} بایت · sha256 {2}… — باریابی از مسیرِ سرآیندِ توکن می‌راند و digestِ خدمت‌شده را تأیید می‌کند.",
   },
+  /**
+   * Persian twin of ``mlDistributions`` (a real translation; the machine
+   * tokens — scipy, part25, PDF/PMF, CDF, PPF, [0, 1], [2, 100000], n, p
+   * and the honest-null "not defined" — stay Latin inside the Persian
+   * prose; the kind option tokens, the parameter keys, the math column
+   * headers and the q(·) line stay machine page-local).
+   */
+  mlDistributions: {
+    title: "توزیع‌های آماری",
+    headerNoteTemplate: "نه خانوادهٔ پشتیبانی‌شده توسطِ scipy (بخشِ 13ِ part25): {0} چگالیِ پیوسته + {1} جرمِ احتمالِ گسسته — PDF/PMF + CDF، چندک‌های PPF، نمونه‌گیریِ بذردار و تشخیص‌های نیکوییِ برازش، هر یک در برابرِ پس‌زمینهٔ واقعی.",
+    catalogErrorTemplate: "بارگیریِ کاتالوگِ توزیع‌ها شکست خورد: {0}",
+    familyKindLabel: "نوعِ خانواده",
+    continuousGroupLabel: "پیوسته (چگالی)",
+    discreteGroupLabel: "گسسته (جرمِ احتمال)",
+    familyBadgeContinuous: "پیوسته · PDF",
+    familyBadgeDiscrete: "گسسته · PMF",
+    unitsLeadTemplate: "— واحدها/مقیاس: {0}",
+    needPointsError: "حداقل یک نقطهٔ ارزیابیِ متناهی فراهم کنید.",
+    needProbsError: "حداقل یک احتمال در [0, 1] فراهم کنید.",
+    sizeError: "اندازهٔ نمونه باید صحیحی در [2, 100000] باشد.",
+    seedError: "بذر باید صحیحی نامنفی باشد.",
+    measureWordDensity: "چگالی",
+    measureWordMass: "جرمِ احتمال",
+    captionTemplate: "{0} و CDF در نقطه‌های ارزیابی",
+    pointsLabel: "نقطه‌های ارزیابی",
+    evaluateButton: "ارزیابی",
+    evaluatingLabel: "در حالِ ارزیابی…",
+    probabilitiesLabel: "احتمال‌ها (ورودیِ PPF)",
+    quantilesButton: "چندک‌ها",
+    computingLabel: "در حالِ محاسبه…",
+    sampleSizeLabel: "اندازهٔ نمونه",
+    seedLabel: "بذر",
+    sampleButton: "کشیدنِ نمونه",
+    drawingLabel: "در حالِ کشیدن…",
+    momentsTemplate: "گشتاورها — میانگین {0}، انحرافِ معیار {1}، میانه {2}، چولگی {3}، کشیدگیِ افزوده {4} (گشتاورِ غایب \"not defined\" است، هرگز ساخته‌نشده)",
+    sampleLineTemplate: "n {0} · بذر {1} · نخستینِ ۱۲: {2}",
+    sampleMomentsTemplate: "میانگینِ نمونه {0} (جامعه {1}) · انحرافِ معیارِ نمونه {2} (جامعه {3})",
+    goodnessOfFitTemplate: "برازشِ خوبی — {0}: {1}، p {2}، حکمِ {3}",
+  },
+  /**
+   * Persian twin of ``mlCleaningSampling`` (a real translation; the
+   * machine tokens — kind + params, JSON, n, N, k and the backend's own
+   * rules/reasons/statement rendered verbatim — stay machine; the op
+   * kind tokens, the design ids and the counts stay machine page-local).
+   */
+  mlCleaningSampling: {
+    cleaningTitle: "پاک‌سازیِ داده (ممیزی‌پذیر، نخست اجرایِ خشک)",
+    cleaningCatalogTemplate: "{0} گونهٔ عملیات · {1} از داده می‌آموزند (برازش روی جدولِ آموزش، در همه‌جای دیگر منجمد)",
+    loadingCatalog: "در حالِ بارگیریِ کاتالوگ…",
+    catalogFailedTemplate: "کاتالوگ شکست خورد: {0}",
+    chainLabel: "زنجیرهٔ عملیات (kind + params، از بالا به پایین اعمال می‌شود)",
+    chainMalformed: "JSONِ زنجیره ناقص است — اعمال نشد",
+    previewingLabel: "در حالِ پیش‌نمایش…",
+    previewButton: "پیش‌نمایش (اجرایِ خشک)",
+    applyingLabel: "در حالِ اعمال…",
+    applyButton: "اعمال + ثبتِ مشتق",
+    undoingLabel: "در حالِ بازگردانی…",
+    undoButton: "بازگردانیِ گامِ آخر",
+    dryRunWord: "اجرایِ خشک",
+    appliedWord: "اعمال‌شده",
+    fitScopeLead: "دامنهٔ برازش:",
+    changedWord: "تغییر‌یافته",
+    droppedWord: "حذف‌شده",
+    rowsOutSuffixTemplate: " · {0} ردیفِ حاصل",
+    learnedSuffix: " · از جدولِ برازش آموخته شد",
+    rowReasonTemplate: "ردیف {0}: {1}",
+    frozenParamsTemplate: "منجمد: {0}",
+    registeredDerivedLead: "مجموعه‌دادهٔ مشتقِ ثبت‌شده",
+    registeredTailTemplate: "({0}، {1} ردیف)",
+    derivedRegistryTitleTemplate: "رجیستریِ مجموعه‌داده‌های مشتق ({0})",
+    derivedRecordTemplate: "{0} — {1} · {2} ردیف · از {3}",
+    samplingTitle: "طرح‌های نمونه‌گیری (احتمالی در برابر غیراحتمالی)",
+    samplingCatalogTemplate: "{0} طرحِ احتمالی (احتمال‌هایِ شمول + وزن‌ها) · {1} طرحِ غیراحتمالی (صادقانه بازنماینده نیست)",
+    loadingDesigns: "در حالِ بارگیریِ طرح‌ها…",
+    designLabel: "طرح",
+    designSimpleRandom: "تصادفیِ ساده (n از N)",
+    designSystematic: "سیستماتیک (هر k-اُمین)",
+    designStratified: "طبقه‌بندی‌شده (متناسب)",
+    designCluster: "خوشه‌ای (منطقه‌های کامل)",
+    designMultistage: "چندمرحله‌ای (دومرحله‌ای)",
+    designConvenience: "آسانی (غیراحتمالی)",
+    designSnowball: "گلوله‌برفی (غیراحتمالی)",
+    designQuota: "سهمیه‌ای (غیراحتمالی)",
+    designPurposive: "هدفمند (غیراحتمالی)",
+    nLabel: "n (اندازهٔ هدف)",
+    seedLabel: "بذر",
+    seedRequiredSuffix: "(لازم، بازتولیدپذیر)",
+    seedUnusedSuffix: "(به‌کارنرفته)",
+    drawButton: "کشیدنِ نمونه",
+    drawingLabel: "در حالِ کشیدن…",
+    drawnLineTemplate: "{0} از {1} ردیف کشیده شد",
+    probabilityDesignWord: "طرحِ احتمالی",
+    nonProbabilityDesignWord: "طرحِ غیراحتمالی",
+    inclusionLead: "احتمال‌هایِ شمول:",
+    weightsLead: "وزن‌ها:",
+  },
+  /**
+   * Persian twin of ``mlAlgorithmCatalog`` (a real translation; the
+   * machine tokens — native / external / reference, visualization,
+   * mode collapse — stay Latin inside the Persian prose; the entry
+   * names, the status vocabulary, the tags, the hyperparameter names,
+   * the machine category keys and the whole card prose stay machine
+   * page-local).
+   */
+  mlAlgorithmCatalog: {
+    titleTemplate: "کاتالوگِ الگوریتم‌ها ({0} کارت)",
+    headerNote: "هر الگوریتمِ خواسته‌شده رده‌بندی و کارت شده — هفت میدانِ کارتِ مدل به‌علاوهٔ ممیزیِ موتور (native / external / reference: کارتِ reference موتوری حمل نمی‌کند و همین را می‌گوید).",
+    catalogFailedTemplate: "کاتالوگ شکست خورد: {0}",
+    needQuery: "پرس‌وجویِ جست‌وجو نباید تهی باشد",
+    categorySupervisedClassification: "رده‌بندیِ نظارت‌شده",
+    categorySupervisedRegression: "رگرسیونِ نظارت‌شده",
+    categoryClustering: "خوشه‌بندی (بدون‌نظارت)",
+    categoryDimensionalityReduction: "کاهشِ بُعد",
+    categoryAnomalyDetection: "آشکارسازیِ ناهنجاری",
+    categoryReinforcementLearning: "یادگیریِ تقویتی",
+    categoryEvolutionaryOptimization: "بهینه‌سازیِ تکاملی",
+    categoryNeuralArchitecture: "معماری‌های عصبی",
+    categoryFramework: "چارچوب‌ها",
+    searchPlaceholder: "جست‌وجوی نام، کار، موتور، محدودیت‌ها — مثلاً visualization، mode collapse",
+    searchingLabel: "در حالِ جست‌وجو…",
+    searchButton: "جست‌وجو",
+    clearButton: "پاک‌کردن",
+    loadingCategoryLabel: "در حالِ بارگیریِ رده…",
+    fieldTask: "کار:",
+    fieldSchema: "طرح‌واره:",
+    fieldHyperparameters: "ابرپارامترها",
+    fieldValidation: "اعتبارسنجی:",
+    fieldResources: "منابع:",
+    fieldLimitations: "محدودیت‌ها:",
+    fieldPersistence: "ماندگاری:",
+    fieldEngine: "موتور:",
+  },
+  /**
+   * Persian twin of ``mlFeatureSelection`` (a real translation; the
+   * machine tokens — Top-K, part25, CV, f_classif, mutual_info,
+   * variance, redundancy, |r|, k, cv, [2, 10], fold — stay Latin inside
+   * the Persian prose; the request vocabulary, the echo tail, the
+   * selected columns and the host's own report words stay machine
+   * page-local).
+   */
+  mlFeatureSelection: {
+    title: "گزینشِ ویژگی — گذرِ Top-Kِ بدون‌نشت",
+    headerNote: "بخشِ 3ِ part25 بر مجموعه‌دادهٔ ثبت‌شده: روش‌های نظارت‌شده درونِ هر foldِ CV گزینش می‌کنند (ردیف‌های کنارگذاشته هرگز بر گزینش اثر نمی‌گذارند)؛ روش‌های بدون‌نظارت هرگز ادعای ارتباطِ پیش‌بینی‌کننده نمی‌کنند. گزارش، گزینش‌های هر fold، جدولِ بسامد و نسخهٔ موتور را حمل می‌کند.",
+    methodLabel: "روش",
+    methodOptionFClassif: "f_classif (نظارت‌شده، آگاه از fold)",
+    methodOptionMutualInfo: "mutual_info (نظارت‌شده، آگاه از fold)",
+    methodOptionVariance: "variance (بدون‌نظارت)",
+    methodOptionRedundancy: "redundancy (بدون‌نظارت، هرسِ |r|)",
+    cvLabel: "cv (فقطِ نظارت‌شده)",
+    runButton: "اجرایِ گزینش (هم‌گام)",
+    selectingLabel: "در حالِ گزینش…",
+    needDataset: "نخست یک مجموعه‌داده برگزینید — گزینش بر قابِ ثبت‌شده اجرا می‌شود",
+    kInvalid: "k باید صحیحی مثبت باشد (پس‌زمینه اعتبارسنجی می‌کند، هرگز محدود نمی‌کند)",
+    cvInvalid: "cv باید صحیحی در [2, 10] باشد (کرانِ خودِ مسیر)",
+    emptyState: "نخست یک مجموعه‌داده برگزینید — گزینش بر ماتریسِ ویژگی‌های عددیِ قابِ ثبت‌شده اجرا می‌شود.",
+    selectedCountTemplate: "{0} ستون در {1} برگزیده شد",
+    selectedInEveryFold: "همهٔ foldها",
+    selectedInFullFrame: "گذرِ قابِ کامل",
+    noColumnSurvived: "هیچ ستونی از همهٔ foldها جان به در نبرد — جدولِ بسامدِ زیر شمارِ خودِ هر ستون را نشان می‌دهد.",
+    headerFeature: "ویژگی",
+    headerFoldsSelected: "foldهای برگزیده",
+    headerVarianceScore: "نمرهٔ واریانس",
+    headerPerFoldSets: "مجموعه‌های هر fold",
+    neverSelected: "هرگز",
+    noPredictiveRelevance: "برای این روش هیچ ارتباطِ پیش‌بینی‌کننده‌ای ادعا نمی‌شود — ویژگیِ پر‌واریانس یا غیرتکراری لزوماً پراطلاع نیست.",
+  },
+  /**
+   * Persian twin of ``mlAdMethodCatalog`` (a real translation; AD and
+   * Williams stay Latin inside the Persian prose; the four entry-point
+   * routes, the engine names, the default parameter keys and the two
+   * column lists stay machine page-local — the title is the flight-4
+   * stage vocabulary's own label).
+   */
+  mlAdMethodCatalog: {
+    title: "کاتالوگِ روش‌های دامنهٔ کاربرد",
+    description: "پاسخِ خودِ رجیستری — چهار نقطهٔ ورودیِ AD با موتورهای پس‌زمینه و پارامترهای پیش‌فرضشان، ستون‌های نتیجهٔ مشترک و ستون‌های خودِ نمودارِ Williams. گزینش‌گرهای روشِ کارت‌های AD در بالا در برابرِ این بررسی می‌شوند، هرگز برعکس.",
+    readButton: "خواندنِ کاتالوگ",
+    readingLabel: "در حالِ خواندن…",
+    tableLabel: "نقطه‌های ورودیِ AD",
+    headerEntryPoint: "نقطهٔ ورودی",
+    headerBackendEngine: "موتورِ پس‌زمینه",
+    headerDefaults: "پیش‌فرض‌ها",
+    resultColumnsLabel: "ستون‌های نتیجهٔ مشترک",
+    williamsColumnsLabel: "ستون‌های نمودارِ Williams",
+    busyState: "در حالِ خواندنِ کاتالوگِ AD…",
+    emptyState: "کاتالوگ را بخوانید تا پاسخِ زندهٔ رجیستریِ چهار گذرِ تحلیل را ببینید (مسیرها، موتورها، پیش‌فرض‌ها، ستون‌های نتیجه).",
+  },
 };

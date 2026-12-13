@@ -33,6 +33,7 @@ import {
   type DistributionSummaryView,
   type DistributionDiagnosticsView,
 } from "@/services/ml/distributions";
+import { fmtN, useTranslation } from "@/services/i18n";
 
 const SELECT_CLASS =
   "w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 text-sm";
@@ -91,6 +92,23 @@ export function DistributionsLane() {
     useState<DistributionDiagnosticsView | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  // (part27 Phase 6, r532 — the thirty-rounds firing continuing) the ML
+  // page-body's statistical-distributions lane rides the live locale
+  // through the ``mlDistributions`` branch (the FeatureChips precedent
+  // — the component itself binds the dictionary, so the MLPage mount at
+  // the ``distributions`` stage needs no change): the card title with
+  // its two-slot description, the family-kind select with its optgroup
+  // labels, the item-78 family badge with the units lead, the gating
+  // pointers, the buttons with their busy labels, the sr-only caption
+  // with the item-78 measure words, and the moments/sample/GoF report
+  // templates localize; the kind option tokens, the parameter keys with
+  // their backend rules, the units strings, the math column headers (x,
+  // CDF P(X ≤ x), P(X = x), f(x)  (density)), the q(·) quantile line,
+  // the honest-null phrases ("not defined", "n/a", "no statistic"),
+  // and every measured VALUE stay machine verbatim.
+  const { t } = useTranslation();
+  const distributionStrings = t.mlDistributions;
 
   useEffect(() => {
     let cancelled = false;
@@ -152,7 +170,7 @@ export function DistributionsLane() {
   const runEvaluate = useCallback(async () => {
     const points = parseList(pointsText);
     if (points.length === 0) {
-      setError("Provide at least one finite evaluation point.");
+      setError(distributionStrings.needPointsError);
       return;
     }
     setBusy("evaluate");
@@ -176,7 +194,7 @@ export function DistributionsLane() {
   const runQuantiles = useCallback(async () => {
     const probabilities = parseList(probsText);
     if (probabilities.length === 0) {
-      setError("Provide at least one probability in [0, 1].");
+      setError(distributionStrings.needProbsError);
       return;
     }
     setBusy("quantiles");
@@ -195,11 +213,11 @@ export function DistributionsLane() {
 
   const runSample = useCallback(async () => {
     if (!Number.isInteger(size) || size < 2 || size > 100000) {
-      setError("The sample size must be an integer in [2, 100000].");
+      setError(distributionStrings.sizeError);
       return;
     }
     if (!Number.isInteger(seed) || seed < 0) {
-      setError("The seed must be a non-negative integer.");
+      setError(distributionStrings.seedError);
       return;
     }
     setBusy("sample");
@@ -231,7 +249,10 @@ export function DistributionsLane() {
     .filter((entry) => entry.family === "discrete")
     .map((entry) => entry.kind);
 
-  const measureWord = family === "discrete" ? "probability mass" : "density";
+  const measureWord =
+    family === "discrete"
+      ? distributionStrings.measureWordMass
+      : distributionStrings.measureWordDensity;
   const valueColumn =
     family === "discrete" ? "P(X = x)" : "f(x)  (density)";
 
@@ -240,14 +261,13 @@ export function DistributionsLane() {
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
           <Sigma className="size-4" aria-hidden="true" />
-          Statistical Distributions
+          {distributionStrings.title}
         </CardTitle>
         <CardDescription>
-          The nine scipy-backed families (part25 Phase 13):{" "}
-          {continuousKinds.length} continuous densities +{" "}
-          {discreteKinds.length} discrete masses — the PDF/PMF + CDF, the
-          PPF quantiles, seeded sampling and the goodness-of-fit
-          diagnostics, each against the real backend.
+          {fmtN(distributionStrings.headerNoteTemplate, [
+            String(continuousKinds.length),
+            String(discreteKinds.length),
+          ])}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -256,27 +276,29 @@ export function DistributionsLane() {
             role="alert"
             className="rounded-md bg-destructive/10 p-3 text-sm text-destructive"
           >
-            The distribution catalog failed to load: {catalogError}
+            {fmtN(distributionStrings.catalogErrorTemplate, [catalogError])}
           </p>
         ) : null}
 
         <div className="grid gap-3 md:grid-cols-3">
           <label className="space-y-1 text-sm">
-            <span className="font-medium">Family kind</span>
+            <span className="font-medium">
+              {distributionStrings.familyKindLabel}
+            </span>
             <select
               className={SELECT_CLASS}
               value={kind}
               onChange={(event) => onKindChange(event.target.value)}
               aria-label="Distribution kind"
             >
-              <optgroup label="Continuous (density)">
+              <optgroup label={distributionStrings.continuousGroupLabel}>
                 {continuousKinds.map((entry) => (
                   <option key={entry} value={entry}>
                     {entry}
                   </option>
                 ))}
               </optgroup>
-              <optgroup label="Discrete (probability mass)">
+              <optgroup label={distributionStrings.discreteGroupLabel}>
                 {discreteKinds.map((entry) => (
                   <option key={entry} value={entry}>
                     {entry}
@@ -316,9 +338,11 @@ export function DistributionsLane() {
                   : "font-semibold text-teal-700 dark:text-teal-400"
               }
             >
-              {family === "discrete" ? "discrete · PMF" : "continuous · PDF"}
+              {family === "discrete"
+                ? distributionStrings.familyBadgeDiscrete
+                : distributionStrings.familyBadgeContinuous}
             </span>{" "}
-            — units/scale: {spec.units}
+            {fmtN(distributionStrings.unitsLeadTemplate, [spec.units])}
           </p>
         ) : null}
 
@@ -335,7 +359,9 @@ export function DistributionsLane() {
         <div className="space-y-2">
           <div className="flex flex-wrap items-end gap-2">
             <label className="flex-1 space-y-1 text-sm">
-              <span className="font-medium">Evaluation points</span>
+              <span className="font-medium">
+                {distributionStrings.pointsLabel}
+              </span>
               <input
                 className={INPUT_CLASS}
                 value={pointsText}
@@ -348,14 +374,16 @@ export function DistributionsLane() {
               onClick={() => void runEvaluate()}
               disabled={busy !== null}
             >
-              {busy === "evaluate" ? "Evaluating…" : "Evaluate"}
+              {busy === "evaluate"
+                ? distributionStrings.evaluatingLabel
+                : distributionStrings.evaluateButton}
             </Button>
           </div>
           {evaluation !== null ? (
             <div className="space-y-2">
               <table className="w-full text-sm">
                 <caption className="sr-only">
-                  The {measureWord} and the CDF at the evaluation points
+                  {fmtN(distributionStrings.captionTemplate, [measureWord])}
                 </caption>
                 <thead>
                   <tr className="border-b text-left">
@@ -380,11 +408,13 @@ export function DistributionsLane() {
               </table>
               {summary !== null ? (
                 <p className="text-xs text-muted-foreground">
-                  Moments — mean {fmtNumber(summary.mean)}, std{" "}
-                  {fmtNumber(summary.std)}, median {fmtNumber(summary.median)},
-                  skew {fmtNumber(summary.skewness)}, excess kurtosis{" "}
-                  {fmtNumber(summary.excess_kurtosis)} (a missing moment is
-                  "not defined", never fabricated)
+                  {fmtN(distributionStrings.momentsTemplate, [
+                    fmtNumber(summary.mean),
+                    fmtNumber(summary.std),
+                    fmtNumber(summary.median),
+                    fmtNumber(summary.skewness),
+                    fmtNumber(summary.excess_kurtosis),
+                  ])}
                 </p>
               ) : null}
             </div>
@@ -395,7 +425,9 @@ export function DistributionsLane() {
         <div className="space-y-2">
           <div className="flex flex-wrap items-end gap-2">
             <label className="flex-1 space-y-1 text-sm">
-              <span className="font-medium">Probabilities (PPF input)</span>
+              <span className="font-medium">
+                {distributionStrings.probabilitiesLabel}
+              </span>
               <input
                 className={INPUT_CLASS}
                 value={probsText}
@@ -409,7 +441,9 @@ export function DistributionsLane() {
               onClick={() => void runQuantiles()}
               disabled={busy !== null}
             >
-              {busy === "quantiles" ? "Computing…" : "Quantiles"}
+              {busy === "quantiles"
+                ? distributionStrings.computingLabel
+                : distributionStrings.quantilesButton}
             </Button>
           </div>
           {quantileResult !== null ? (
@@ -430,7 +464,9 @@ export function DistributionsLane() {
         <div className="space-y-2">
           <div className="flex flex-wrap items-end gap-2">
             <label className="space-y-1 text-sm">
-              <span className="font-medium">Sample size</span>
+              <span className="font-medium">
+                {distributionStrings.sampleSizeLabel}
+              </span>
               <input
                 className={INPUT_CLASS}
                 inputMode="numeric"
@@ -442,7 +478,9 @@ export function DistributionsLane() {
               />
             </label>
             <label className="space-y-1 text-sm">
-              <span className="font-medium">Seed</span>
+              <span className="font-medium">
+                {distributionStrings.seedLabel}
+              </span>
               <input
                 className={INPUT_CLASS}
                 inputMode="numeric"
@@ -457,35 +495,43 @@ export function DistributionsLane() {
               onClick={() => void runSample()}
               disabled={busy !== null}
             >
-              {busy === "sample" ? "Drawing…" : "Draw sample"}
+              {busy === "sample"
+                ? distributionStrings.drawingLabel
+                : distributionStrings.sampleButton}
             </Button>
           </div>
           {sampleResult !== null && diagnostics !== null ? (
             <div className="space-y-1 text-sm">
               <p className="font-mono text-xs">
-                n {sampleResult.size} · seed {sampleResult.seed} · first 12:{" "}
-                {sampleResult.values
-                  .slice(0, 12)
-                  .map((value) => value.toFixed(2))
-                  .join(", ")}
+                {fmtN(distributionStrings.sampleLineTemplate, [
+                  String(sampleResult.size),
+                  String(sampleResult.seed),
+                  sampleResult.values
+                    .slice(0, 12)
+                    .map((value) => value.toFixed(2))
+                    .join(", "),
+                ])}
                 {sampleResult.values.length > 12 ? ", …" : ""}
               </p>
               <p>
-                Sample mean {diagnostics.sample_mean.toFixed(4)} (population{" "}
-                {fmtNumber(diagnostics.population_mean)}) · sample std{" "}
-                {diagnostics.sample_std.toFixed(4)} (population{" "}
-                {fmtNumber(diagnostics.population_std)})
+                {fmtN(distributionStrings.sampleMomentsTemplate, [
+                  diagnostics.sample_mean.toFixed(4),
+                  fmtNumber(diagnostics.population_mean),
+                  diagnostics.sample_std.toFixed(4),
+                  fmtNumber(diagnostics.population_std),
+                ])}
               </p>
               <p data-verdict={diagnostics.test.verdict}>
-                Goodness of fit — {diagnostics.test.name}:{" "}
-                {diagnostics.test.statistic === null
-                  ? "no statistic"
-                  : diagnostics.test.statistic.toFixed(4)}
-                , p{" "}
-                {diagnostics.test.p_value === null
-                  ? "n/a"
-                  : diagnostics.test.p_value.toFixed(4)}
-                , verdict {diagnostics.test.verdict}
+                {fmtN(distributionStrings.goodnessOfFitTemplate, [
+                  diagnostics.test.name,
+                  diagnostics.test.statistic === null
+                    ? "no statistic"
+                    : diagnostics.test.statistic.toFixed(4),
+                  diagnostics.test.p_value === null
+                    ? "n/a"
+                    : diagnostics.test.p_value.toFixed(4),
+                  diagnostics.test.verdict,
+                ])}
                 {diagnostics.test.reason !== undefined
                   ? ` (${diagnostics.test.reason})`
                   : ""}

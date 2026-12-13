@@ -29,20 +29,24 @@ import {
   mlApi,
   type TopKReportView,
 } from "@/services/ml/client";
+import { fmtN, useTranslation } from "@/services/i18n";
 
 const SELECT_CLASS =
   "rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 text-sm";
 const INPUT_CLASS =
   "w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 text-sm";
 
+// the route's own method vocabulary (the request tokens ride the request
+// verbatim); the prose halves of the option labels ride the branch at the
+// render site below (the mlReinforcement option-label precedent)
 const METHODS = [
-  { value: "f_classif", label: "f_classif (supervised, fold-aware)" },
-  { value: "mutual_info", label: "mutual_info (supervised, fold-aware)" },
-  { value: "variance", label: "variance (unsupervised)" },
-  { value: "redundancy", label: "redundancy (unsupervised, |r| pruning)" },
+  "f_classif",
+  "mutual_info",
+  "variance",
+  "redundancy",
 ] as const;
 
-type MethodValue = (typeof METHODS)[number]["value"];
+type MethodValue = (typeof METHODS)[number];
 
 function describeError(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -60,19 +64,36 @@ export function FeatureSelectionLane({
   const [error, setError] = useState<string | null>(null);
   const [report, setReport] = useState<TopKReportView | null>(null);
 
+  // (part27 Phase 6, r535 — the thirty-rounds firing continuing) the ML
+  // page's Feature Selection annex lane rides the live locale through the
+  // ``mlFeatureSelection`` branch (the mlUnsupervised precedent — the
+  // component itself binds the dictionary, so the MLPage mount at the
+  // ``feature-selection`` stage needs no change): the card title with its
+  // policy note, the method options' prose halves, the cv control's prose
+  // half, the run button with its busy label, the client-side gating
+  // pointers, the report lead's template with its two scope phrases, the
+  // frequency table's headers, the never-fallback, and the
+  // no-predictive-relevance honesty claim localize; the feature family
+  // names, the request vocabulary (k, cv, the — method · k · cv · engine
+  // echo tail), the aria-labels, and every backend VALUE (the selected
+  // column names, the per-fold sets, the scores, the host's own
+  // selection note and fewer-than-k reason) stay machine verbatim.
+  const { t } = useTranslation();
+  const featureSelectionStrings = t.mlFeatureSelection;
+
   const run = useCallback(async () => {
     if (selected === null) {
-      setError("select a dataset first — the selection runs over the registered frame");
+      setError(featureSelectionStrings.needDataset);
       return;
     }
     const k = Number(kText.trim());
     if (!Number.isInteger(k) || k < 1) {
-      setError("k must be a positive integer (the backend validates, never clamps)");
+      setError(featureSelectionStrings.kInvalid);
       return;
     }
     const cv = Number(cvText.trim());
     if (!Number.isInteger(cv) || cv < 2 || cv > 10) {
-      setError("cv must be an integer in [2, 10] (the route's own bound)");
+      setError(featureSelectionStrings.cvInvalid);
       return;
     }
     setBusy(true);
@@ -103,31 +124,34 @@ export function FeatureSelectionLane({
       <CardHeader>
         <ListFilter aria-hidden className="h-5 w-5 text-[var(--color-primary)]" />
         <CardTitle className="text-base">
-          Feature selection — the leakage-safe Top-K lane
+          {featureSelectionStrings.title}
         </CardTitle>
         <CardDescription>
-          part25 Phase 3 over the registered dataset: supervised
-          methods select INSIDE each CV fold (the held-out rows never
-          influence the selection); unsupervised methods never claim
-          predictive relevance. The report carries the per-fold
-          selections, the frequency table and the engine version.
+          {featureSelectionStrings.headerNote}
         </CardDescription>
       </CardHeader>
       <CardContent className="grid gap-4">
         <div className="flex flex-wrap items-end gap-3">
           <label className="text-xs text-[var(--color-muted-foreground)]">
-            Method
+            {featureSelectionStrings.methodLabel}
             <select
               value={method}
               onChange={(event) => setMethod(event.target.value as MethodValue)}
               className={`ml-2 ${SELECT_CLASS}`}
               aria-label="The selection method"
             >
-              {METHODS.map((m) => (
-                <option key={m.value} value={m.value}>
-                  {m.label}
-                </option>
-              ))}
+              <option value="f_classif">
+                {featureSelectionStrings.methodOptionFClassif}
+              </option>
+              <option value="mutual_info">
+                {featureSelectionStrings.methodOptionMutualInfo}
+              </option>
+              <option value="variance">
+                {featureSelectionStrings.methodOptionVariance}
+              </option>
+              <option value="redundancy">
+                {featureSelectionStrings.methodOptionRedundancy}
+              </option>
             </select>
           </label>
           <label className="text-xs text-[var(--color-muted-foreground)]">
@@ -140,7 +164,7 @@ export function FeatureSelectionLane({
             />
           </label>
           <label className="text-xs text-[var(--color-muted-foreground)]">
-            cv (supervised only)
+            {featureSelectionStrings.cvLabel}
             <input
               value={cvText}
               onChange={(event) => setCvText(event.target.value)}
@@ -154,13 +178,14 @@ export function FeatureSelectionLane({
             onClick={() => void run()}
             disabled={busy || selected === null}
           >
-            {busy ? "Selecting…" : "Run the selection (sync)"}
+            {busy
+              ? featureSelectionStrings.selectingLabel
+              : featureSelectionStrings.runButton}
           </Button>
         </div>
         {selected === null ? (
           <p className="text-sm text-[var(--color-muted-foreground)]">
-            Select a dataset first — the selection runs over the
-            registered frame&rsquo;s numeric feature matrix.
+            {featureSelectionStrings.emptyState}
           </p>
         ) : null}
         {error !== null ? (
@@ -175,8 +200,12 @@ export function FeatureSelectionLane({
           <div className="grid gap-3">
             <p className="text-sm text-[var(--color-foreground)]">
               <span className="font-semibold">
-                {report.selectedColumns.length} column(s) selected in{" "}
-                {supervised ? "every fold" : "the full-frame pass"}
+                {fmtN(featureSelectionStrings.selectedCountTemplate, [
+                  String(report.selectedColumns.length),
+                  supervised
+                    ? featureSelectionStrings.selectedInEveryFold
+                    : featureSelectionStrings.selectedInFullFrame,
+                ])}
               </span>{" "}
               — method <span className="font-mono">{report.method}</span> · k{" "}
               {report.k}
@@ -196,8 +225,7 @@ export function FeatureSelectionLane({
               </div>
             ) : (
               <p className="text-sm text-[var(--color-muted-foreground)]">
-                No column survived every fold — the frequency table below
-                shows each column&rsquo;s own count.
+                {featureSelectionStrings.noColumnSurvived}
               </p>
             )}
             <div className="overflow-hidden rounded-lg border border-[var(--color-border)]">
@@ -209,14 +237,16 @@ export function FeatureSelectionLane({
                   <thead className="sticky top-0 bg-[var(--color-muted)] text-[var(--color-muted-foreground)]">
                     <tr>
                       <th scope="col" className="px-3 py-2 font-medium">
-                        Feature
+                        {featureSelectionStrings.headerFeature}
                       </th>
                       <th scope="col" className="px-3 py-2 font-medium">
-                        {supervised ? "Folds selected" : "Variance score"}
+                        {supervised
+                          ? featureSelectionStrings.headerFoldsSelected
+                          : featureSelectionStrings.headerVarianceScore}
                       </th>
                       {supervised ? (
                         <th scope="col" className="px-3 py-2 font-medium">
-                          Per-fold sets
+                          {featureSelectionStrings.headerPerFoldSets}
                         </th>
                       ) : null}
                     </tr>
@@ -235,7 +265,7 @@ export function FeatureSelectionLane({
                             {report.perFold
                               .filter((fold) => fold.selected.includes(row.feature))
                               .map((fold) => fold.fold)
-                              .join(", ") || "never"}
+                              .join(", ") || featureSelectionStrings.neverSelected}
                           </td>
                         ) : null}
                       </tr>
@@ -253,9 +283,7 @@ export function FeatureSelectionLane({
               ) : null}
               {report.claimsPredictiveRelevance ? null : (
                 <span className="mt-1 block">
-                  No predictive relevance is claimed for this method — a
-                  high-variance or non-redundant feature is not an
-                  informative one.
+                  {featureSelectionStrings.noPredictiveRelevance}
                 </span>
               )}
             </p>
