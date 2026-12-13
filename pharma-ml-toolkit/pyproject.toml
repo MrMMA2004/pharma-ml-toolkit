@@ -191,7 +191,7 @@ dev = [
     # A range let a developer resolve a newer 0.17 patch whose new
     # default rules flag code CI accepts (SIM102 was the first case), so
     # local lint disagreed with CI. An exact pin keeps the two equal.
-    "ruff==0.17.1",
+    "ruff==0.17.6",
 ]
 
 [project.scripts]
