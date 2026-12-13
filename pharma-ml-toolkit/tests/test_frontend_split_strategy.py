@@ -205,7 +205,10 @@ class TestPageAndParserContract:
     def test_ml_page_pins_the_leakage_verdict_and_the_group_gate(self):
         src = ML_PAGE.read_text(encoding="utf-8")
         assert "shared groups across the sides" in src  # the verdict line
-        assert "group labels are never guessed" in src  # the gate hint
+        # the r497 lane: the gate hint rides the live locale through the
+        # mlSplitCV branch (the page renders the lookup; the i18n guard
+        # freezes the English anchor verbatim)
+        assert "splitStrings.groupColumnRequiredNote" in src  # the gate hint lookup
         # the train button stays gated without a group column
         assert (
             'splitStrategy === "group" && splitGroupColumn === ""' in src

@@ -1,0 +1,88 @@
+........................................................................ [  6%]
+........................................................................ [ 13%]
+.........................................F.............................. [ 20%]
+........................................................................ [ 26%]
+.............ssssss..................................................... [ 33%]
+........................................................................ [ 40%]
+............................................F........................... [ 46%]
+........................................................................ [ 53%]
+........................................................................ [ 60%]
+........................................................................ [ 66%]
+..........................F............................................. [ 73%]
+........................................................................ [ 80%]
+........................................................................ [ 86%]
+........................................................................ [ 93%]
+....................................................................     [100%]
+=================================== FAILURES ===================================
+_____ TestItem69CoreReuse.test_core_stack_report_importable_with_versions ______
+tests/test_dependency_policy.py:84: in test_core_stack_report_importable_with_versions
+    assert finding["installed"], f"{key} must be importable"
+E   AssertionError: torch must be importable
+E   assert False
+_________________________ test_honesty_blocks_present __________________________
+tests/test_dl_workspace.py:426: in test_honesty_blocks_present
+    assert re.search(r"task mismatch", page) is not None, (
+E   AssertionError: the architecture catalog lost its task-mismatch gate
+E   assert None is not None
+E    +  where None = <function search at 0x7f4bc9419b20>('task mismatch', 'import { useCallback, useEffect, useMemo, useRef, useState } from "react";\nimport { ArrowDownToLine } from "lucide-r...ts) */}\n      <WorkflowArtifactsCard workflow="dl" title="Deep-learning workflow artifacts" />\n    </div>\n  );\n}\n')
+E    +    where <function search at 0x7f4bc9419b20> = re.search
+______ TestLedgerAgreement.test_worklog_newest_round_matches_the_counter _______
+tests/test_documentation_consistency.py:135: in test_worklog_newest_round_matches_the_counter
+    assert round_match, "counter lost its round annotation"
+E   AssertionError: counter lost its round annotation
+E   assert None
+=============================== warnings summary ===============================
+../../.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:64
+  /home/z/.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:64: PyparsingDeprecationWarning: 'oneOf' deprecated - use 'one_of'
+    prop = Group((name + Suppress("=") + comma_separated(value)) | oneOf(_CONSTANTS))
+
+../../.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:85
+../../.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:85
+../../.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:85
+../../.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:85
+../../.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:85
+../../.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:85
+  /home/z/.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:85: PyparsingDeprecationWarning: 'parseString' deprecated - use 'parse_string'
+    parse = parser.parseString(pattern)
+
+../../.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:89
+../../.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:89
+../../.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:89
+../../.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:89
+../../.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:89
+../../.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:89
+  /home/z/.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:89: PyparsingDeprecationWarning: 'resetCache' deprecated - use 'reset_cache'
+    parser.resetCache()
+
+../../.venv/lib/python3.12/site-packages/matplotlib/_mathtext.py:45
+  /home/z/.venv/lib/python3.12/site-packages/matplotlib/_mathtext.py:45: PyparsingDeprecationWarning: 'enablePackrat' deprecated - use 'enable_packrat'
+    ParserElement.enablePackrat()
+
+tests/test_data_provenance.py::TestDocsDataReferences::test_docs_references_in_builder_inventory
+tests/test_data_provenance.py::TestBuilderRoundTrip::test_check_mode_reports_no_drift
+tests/test_data_provenance.py::TestBuilderRoundTrip::test_check_mode_flags_planted_drift
+  /home/z/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/multiprocessing/popen_fork.py:66: DeprecationWarning: This process (pid=9922) is multi-threaded, use of fork() may lead to deadlocks in the child.
+    self.pid = os.fork()
+
+tests/test_docking_prep.py::TestProteinMeekoPipeline::test_broken_residue_raises_docking_error
+  /home/z/.venv/lib/python3.12/site-packages/meeko/polymer.py:1237: RuntimeWarning: Input residues {'A:1': 'XXX'} not in residue_templates
+  
+    warnings.warn(err, RuntimeWarning)
+
+tests/test_docking_prep.py::TestProteinMeekoPipeline::test_broken_residue_raises_docking_error
+  /home/z/.venv/lib/python3.12/site-packages/meeko/polymer.py:1238: RuntimeWarning: Trying to resolve unknown residues by building chemical templates... 
+    warnings.warn("Trying to resolve unknown residues by building chemical templates... ", RuntimeWarning)
+
+tests/test_evaluation_auc_integrity.py::test_single_class_has_no_auc_without_calling_proba
+tests/test_evaluation_auc_integrity.py::test_single_class_has_no_auc_without_calling_proba
+tests/test_evaluation_auc_integrity.py::test_single_class_has_no_auc_without_calling_proba
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/metrics/_classification.py:409: UserWarning: A single label was found in 'y_true' and 'y_pred'. For the confusion matrix to have the correct shape, use the 'labels' parameter to pass all known labels.
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_dependency_policy.py::TestItem69CoreReuse::test_core_stack_report_importable_with_versions
+FAILED tests/test_dl_workspace.py::test_honesty_blocks_present - AssertionErr...
+FAILED tests/test_documentation_consistency.py::TestLedgerAgreement::test_worklog_newest_round_matches_the_counter
+
+[gate] leg=d-e files=35 rc=1 duration=79s log=/home/z/my-project/scratch/p27_r496-499_gate_d-e.txt

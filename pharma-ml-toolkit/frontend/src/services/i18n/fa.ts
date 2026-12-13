@@ -998,4 +998,88 @@ export const fa: Dictionary = {
     checkboxLabel: "preprocess (جای‌گذاری + استانداردسازی درونِ خط‌لولهٔ برازش‌شده)",
     policyNote: "روشن، موتورِ آموزش برآوردگر را درونِ خط‌لولهٔ پیش‌پردازشِ خودش می‌پیچد (جای‌گذاریِ مقادیرِ گمشده و مقیاس‌بندی که فقط بر چینش‌های آموزش برازش می‌شود)؛ خاموش، ماتریسِ خامِ ویژگی‌های عددی مستقیم به برآوردگر می‌رود — هر دو حالت، سیاستِ خودِ train_model در پس‌پرده است.",
   },
+  /**
+   * Persian twin of ``dlPreprocess`` (a real translation; the machine
+   * tokens — POST /api/v1/dl/train, fit, torch — stay Latin inside
+   * the Persian prose, and the column-count VALUE rides the {0}
+   * slot machine).
+   */
+  dlPreprocess: {
+    emptyState: "یک مجموعه‌داده را از بالا برگزینید — ماتریسِ ویژگی‌های عددیِ آن همان چیزی است که شبکه بر آن آموزش می‌بیند.",
+    policyNoteTemplate: "روی این گذر هیچ اهرمِ پیش‌پردازشی وجود ندارد — این خودِ طراحیِ پس‌زمینه است که صادقانه بیان می‌شود: مسیرِ آموزشِ DL ‏(`POST /api/v1/dl/train`) ماتریسِ ویژگی‌های عددیِ مجموعه‌داده را مستقیم به برآوردگرِ torch می‌رساند که `fit`ِ خودِ آن به‌ازایِ هر ویژگی فقط بر ردیف‌های آموزش استاندارد می‌شود (و هدف‌های رگرسیون را نیز)، پس تقسیمِ اعتبارسنجی هرگز به مقیاس‌بندی نمی‌نشت — سیاستِ درونیِ برآوردگر است، نه نمایشی از سمتِ صفحه. ستون‌های غیرعددی پیش‌تر به‌دستِ بارگذار کنار گذاشته شده‌اند (شمارشِ مرحلهٔ 2)؛ ماتریسی که شبکه می‌بیند قابِ عددیِ {0}-ستونی است.",
+  },
+  /**
+   * Persian twin of ``mlSplitCV`` (a real translation; the machine
+   * tokens — n_jobs, cv_mean, cv_std, TrainRequest, ml/splits,
+   * Bemis–Murcko and the strategy vocabulary — stay Latin inside the
+   * Persian prose; the strategy option NAMES and the n_jobs field
+   * label are backend vocabulary and stay machine, page-local).
+   */
+  mlSplitCV: {
+    cvFoldsLabel: "چینش‌های اعتبارسنجیِ متقاطع",
+    cvFoldsExplanation: "اعتبارسنجیِ متقاطعِ K-چینه برآوردگر را k بار بازبرازش می‌کند و نمره‌های چینش‌های کنارگذاشته را میانگین می‌گیرد — cv_mean و cv_std تعمیم‌پذیری را برآورد می‌کنند.",
+    tuneLabel: "tune (جست‌وجوی ابرپارامتر)",
+    nJobsNote: "n_jobs: کارگرهای موازی برای آموزش. 1 (پیش‌فرضِ امن) ترتیبی آموزش می‌دهد — هر مدل همچنین کارگرهای درونیِ خودش را به همان شمار اجرا می‌کند و رشته‌های BLAS بودجه‌بندی می‌شوند تا لایه‌ها هرگز ماشین را بیش‌اشتراکی نکنند. -1 همهٔ هسته‌ها را می‌خواهد؛ یک نگهبانِ آگاه از حافظه ممکن است آن را بکاهد (در نتیجه گزارش می‌شود)، هرگز داده‌ها، چینش‌ها یا فضای جست‌وجوی شما را نه.",
+    randomSeedLabel: "بذرِ تصادفی",
+    randomSeedExplanation: "بذرِ RNG برای تقسیم و برآوردگر؛ ثابت‌کردنِ آن اجرا را بازتولیدپذیر می‌کند.",
+    splitStrategyLabel: "راهبردِ تقسیم",
+    strategyNone: "none (آموزشِ بر رویِ قابِ کامل)",
+    smilesColumnLabel: "ستونِ SMILES",
+    smilesAutoDetect: "یافتِ خودکار",
+    groupColumnLabel: "ستونِ گروه",
+    groupColumnSelect: "برگزینید…",
+    heldOutSizeLabel: "اندازهٔ کنارگذاشته",
+    heldOutSizeExplanation: "کسرِ کنارگذاشته که یک بار برای برآوردِ نهاییِ بدون‌سوگیری به‌کار می‌رود.",
+    groupColumnRequiredNote: "راهبردِ گروه به ستونِ گروهیِ صریح نیاز دارد — برچسب‌های گروه هرگز حدس زده نمی‌شوند.",
+    policyNote: "چینش‌های cv (2-10)، اهرمِ جست‌وجوی ابرپارامتر، شمارِ کارگرها (-1 = همهٔ هسته‌ها، پس‌زمینه آن را واژه‌به‌واژه پاس می‌کند) و بذر، واژه‌به‌واژه به پیکرِ TrainRequest می‌روند — خودِ تقسیم، ساختارِ اعتبارسنجیِ متقاطعِ خودِ پس‌زمینه بر قابِ ثبت‌شده است. راهبردی فراتر از \"none\" پیش از برازش یک سمتِ کنارگذاشتهٔ آگاه از راهبرد نیز می‌تراشد (همان موتورِ ml/splits که مرحلهٔ تقسیمِ فضای کاریِ مجموعه‌داده‌ها می‌راند): scaffold خانواده‌های Bemis–Murcko را کامل نگه می‌دارد، group دسته‌های برچسب‌دار را کامل نگه می‌دارد، kennard_stone فضای ویژگی را می‌گسترد و temporal به ترتیبِ داده می‌بُرد — تراش، سمت‌هایش و سرشماریِ گروهش در پاسخِ آموزش و رکوردِ اجرا می‌نشینند.",
+  },
+  /**
+   * Persian twin of ``dlArchitecture`` (a real translation; every VALUE
+   * — the network/class/task/engine/defaults vocabulary, the GPU
+   * classification and device parameter, the catalog notes, the
+   * hyperparameter key vocabulary — rides the template slots machine;
+   * the machine tokens — GPU, torch, 422 — stay Latin inside the
+   * Persian prose).
+   */
+  dlArchitecture: {
+    headerNetwork: "شبکه",
+    headerClass: "رده",
+    headerTask: "کار",
+    headerEngine: "موتور",
+    headerSignatureDefaults: "پیش‌فرض‌های امضا",
+    headerGpu: "GPU",
+    gpuCellTemplate: "GPU: {0} — {1}",
+    gpuNotStated: "GPU: این کاتالوگ چیزی نگفته است",
+    selectedMarker: "برگزیده",
+    mismatchCell: "ناسازگاریِ کار — 422ِ پس‌زمینه",
+    mismatchTitleTemplate: "شبکهٔ {0} یک خانوادهٔ {1} است اما کارِ مجموعه‌داده {2} است",
+    catalogFailedRow: "درخواستِ کاتالوگ در بالا شکست خورد",
+    catalogEmptyRow: "کاتالوگِ torch هیچ مدخلی نداشت",
+    tableNote: "چهار خانوادهٔ جدولیِ torch از کاتالوگِ زندهٔ پس‌زمینه — ستونِ پیش‌فرض‌ها از رویِ امضاهای کلاس سمتِ سرور خوانده می‌شود (یک منبعِ حقیقت، هرگز اینجا بازاعلام نمی‌شود). شبکه‌ای که کارش با مجموعه‌دادهٔ برگزیده فرق دارد، با دلیلِ ردِ خودِ پس‌زمینه ناتوان می‌مانَد.",
+    cardDescriptionTemplate: "{0} · موتورِ {1} · {2}",
+    gpuSupportTemplate: "پشتیبانیِ GPU: {0} — پارامترِ درخواستِ {1}. {2}",
+    gpuSupportNotStated: "پشتیبانیِ GPU: این مدخلِ کاتالوگ هیچ رده‌بندیِ GPU‌ای بیان نکرده است.",
+    signatureNoteTemplate: "پیش‌فرض‌های کاملِ امضا — «پیکربندیِ مدل» و «پیکربندیِ آموزش» در پایین از این‌ها آغاز می‌کنند؛ فقط بازنویسی‌هایی که صفحه می‌فرستد به درخواست می‌سوارند (کلیدِ ناشناخته، 422ِ صادقانهٔ خودِ پس‌زمینه است؛ واژگان {0} است).",
+  },
+  /**
+   * Persian twin of ``mlAlgorithm`` (a real translation; every VALUE —
+   * the entry names, the task vocabulary, the availability, the
+   * requires dependency names, the notes, the MEASURED compute note —
+   * stays machine; the machine tokens — classification / regression,
+   * list_models — stay Latin inside the Persian prose).
+   */
+  mlAlgorithm: {
+    emptyState: "مجموعه‌داده‌ای را برگزینید که کارش یکی از آن دو کارِ رجیستری باشد (classification / regression) — پالایهٔ کاتالوگ با کارِ خودِ مجموعه‌داده هم‌گام می‌شود.",
+    taskFilterTemplate: "پالایهٔ کار: {0}",
+    fetchingCatalog: " — در حالِ آوردنِ کاتالوگ…",
+    headerName: "نام",
+    headerTask: "کار",
+    headerAvailable: "در دسترس",
+    headerNotes: "یادداشت‌ها",
+    availableYes: "بله",
+    availableUnavailable: "ناموجود",
+    requiresTemplate: " (نیازمندِ {0})",
+    catalogEmptyRow: "کاتالوگِ رجیستری برای این کار هیچ مدخلی برنگرداند.",
+    tableNote: "یک منبعِ حقیقت: تصویرِ list_modelsِ خودِ پس‌زمینه (name, task, available, requires, notes). مدخل‌های ناموجود مرئی اما ناتوان می‌مانند — وابستگیِ اختیاری‌شان در این بستهٔ برون‌خط ساخته نشده و هیچ درخواستی برایشان شلیک نمی‌شود.",
+  },
 };

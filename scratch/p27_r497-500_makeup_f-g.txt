@@ -1,0 +1,63 @@
+........................................................................ [  5%]
+........................................................s............... [ 10%]
+........................................................................ [ 16%]
+........................................................................ [ 21%]
+........................................................................ [ 26%]
+........................................................................ [ 32%]
+........................................................................ [ 37%]
+........................................................................ [ 43%]
+........................................................................ [ 48%]
+........................................................................ [ 53%]
+........................................................................ [ 59%]
+........................................................................ [ 64%]
+........................................................................ [ 70%]
+........................................................................ [ 75%]
+........................................................................ [ 80%]
+........................................................................ [ 86%]
+........................................................................ [ 91%]
+........................................................................ [ 97%]
+......................................                                   [100%]
+=============================== warnings summary ===============================
+../../.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:64
+  /home/z/.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:64: PyparsingDeprecationWarning: 'oneOf' deprecated - use 'one_of'
+    prop = Group((name + Suppress("=") + comma_separated(value)) | oneOf(_CONSTANTS))
+
+../../.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:85
+../../.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:85
+../../.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:85
+../../.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:85
+../../.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:85
+../../.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:85
+  /home/z/.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:85: PyparsingDeprecationWarning: 'parseString' deprecated - use 'parse_string'
+    parse = parser.parseString(pattern)
+
+../../.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:89
+../../.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:89
+../../.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:89
+../../.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:89
+../../.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:89
+../../.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:89
+  /home/z/.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:89: PyparsingDeprecationWarning: 'resetCache' deprecated - use 'reset_cache'
+    parser.resetCache()
+
+tests/test_features.py::TestFilterLowVariance::test_inf_poisoned_column_is_cut
+tests/test_features.py::TestFilterLowVariance::test_inf_column_agrees_with_ranker_undefined
+tests/test_features.py::TestFilterLowVariance::test_inf_column_agrees_with_ranker_undefined
+  /home/z/.venv/lib/python3.12/site-packages/pandas/core/nanops.py:1016: RuntimeWarning: invalid value encountered in subtract
+    sqr = _ensure_numeric((avg - values) ** 2)
+
+tests/test_freeze_equivalent.py::TestSmokeDriver::test_full_unfrozen_run_verdict_pass
+  /home/z/.venv/lib/python3.12/site-packages/ddtrace/internal/module.py:313: PythonQtWarning: Selected binding 'pyqt5' could not be found; falling back to 'pyside6'
+    self.loader.exec_module(module)
+
+tests/test_freeze_equivalent.py::TestSmokeDriver::test_full_unfrozen_run_verdict_pass
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/base.py:486: UserWarning: X has feature names, but SelfTrainingClassifier was fitted without feature names
+    warnings.warn(
+
+tests/test_freeze_equivalent.py::TestSmokeDriver::test_full_unfrozen_run_verdict_pass
+  /home/z/.venv/lib/python3.12/site-packages/matplotlib/_mathtext.py:45: PyparsingDeprecationWarning: 'enablePackrat' deprecated - use 'enable_packrat'
+    ParserElement.enablePackrat()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+
+[makeup] leg=f-g files=77 rc=0 duration=95s log=/home/z/my-project/scratch/p27_r497-500_makeup_f-g.txt

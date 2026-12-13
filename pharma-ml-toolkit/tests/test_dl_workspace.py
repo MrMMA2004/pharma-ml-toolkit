@@ -414,17 +414,21 @@ def test_honesty_blocks_present() -> None:
     preprocess toggle), the no-CV note, the single prediction path
     note, the task-mismatch gate."""
     page = _read(FEATURES / "dl" / "DLPage.tsx")
-    assert "no preprocess toggle" in page, (
+    # the r496/r498 lanes: the internal-standardisation note and the
+    # task-mismatch gate ride the live locale through the dlPreprocess /
+    # dlArchitecture dictionary branches (the page renders the lookups;
+    # the i18n guards freeze the English anchors verbatim)
+    assert "t.dlPreprocess" in page and "preprocessStrings.policyNoteTemplate" in page, (
         "the Preprocess stage lost its honest internal-standardisation note"
+    )
+    assert "t.dlArchitecture" in page and "archStrings.mismatchCell" in page, (
+        "the architecture catalog lost its task-mismatch gate"
     )
     assert re.search(r"no CV scores|carries none — honest, not faked", page), (
         "the page lost its honest no-CV note"
     )
     assert re.search(r"SINGLE session prediction path", page) is not None, (
         "the Evaluate stage lost its single-prediction-path note"
-    )
-    assert re.search(r"task mismatch", page) is not None, (
-        "the architecture catalog lost its task-mismatch gate"
     )
     # the backend's own refusal reasons ride the catalog rows
     route_src = _route_module("dl.py")
