@@ -136,7 +136,7 @@ No CI change was needed for that lane.
 
 **4. The two alerts outside the toolkit.**
 - `scripts/verify_pat_288.py` is deleted. It was a developer script
-  with hard-coded `/home/z/...` paths; it read a PDF and a credential
+  with hard-coded absolute home paths; it read a PDF and a credential
   file that held a GitHub token. It is not part of the product.
   **Owner action:** if that token was ever real, rotate it.
 - `packaging_validation.py` now sends every PASS/FAIL label through
