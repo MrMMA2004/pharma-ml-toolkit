@@ -166,9 +166,11 @@ class VinaPose:
 
 # Cluster table lines look like:
 #   "   1 |     -11.5 |   2 |     -11.4 |  100 |"
+# Linear number form (a literal dot starts the fractional part), never
+# the ambiguous `\d+\.?\d*` that backtracks quadratically on long digits.
 _CLUSTER_ROW = re.compile(
-    r"^\s*(\d+)\s+\|\s+([-+]?\d+\.?\d*)\s+\|\s+\d+\s+\|"
-    r"\s+([-+]?\d+\.?\d*)\s+\|\s+(\d+)\s+\|"
+    r"^\s*(\d+)\s+\|\s+([-+]?\d+(?:\.\d*)?)\s+\|\s+\d+\s+\|"
+    r"\s+([-+]?\d+(?:\.\d*)?)\s+\|\s+(\d+)\s+\|"
 )
 #: longest log line matched by the row regexes (bounds backtracking)
 _MAX_PARSE_LINE = 512
@@ -178,8 +180,8 @@ _MAX_PARSE_LINE = 512
 # Affinity/RMSD groups accept optional scientific notation (some
 # post-processing pipelines normalise the tables that way).
 _VINA_ROW = re.compile(
-    r"^\s+(\d+)\s+([-+]?\d+\.?\d*(?:[eE][-+]?\d+)?)"
-    r"\s+(\d+\.?\d*(?:[eE][-+]?\d+)?)\s+(\d+\.?\d*(?:[eE][-+]?\d+)?)\s*$"
+    r"^\s+(\d+)\s+([-+]?\d+(?:\.\d*)?(?:[eE][-+]?\d+)?)"
+    r"\s+(\d+(?:\.\d*)?(?:[eE][-+]?\d+)?)\s+(\d+(?:\.\d*)?(?:[eE][-+]?\d+)?)\s*$"
 )
 
 

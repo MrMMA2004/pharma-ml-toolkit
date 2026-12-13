@@ -401,10 +401,14 @@ def et(*args: float, by: float | None = None, length_out: int | None = None,
 #: longest model line accepted (bounds the line regexes' backtracking)
 _MAX_MODEL_LINE = 4096
 
-_DD_LINE = re.compile(r"^d/dt\s*\(\s*([A-Za-z_]\w*)\s*\)\s*=\s*(.+?)\s*$")
-_INIT_LINE = re.compile(r"^([A-Za-z_]\w*)\s*\(\s*0\s*\)\s*=\s*(.+?)\s*$")
+# Linear forms only: the right-hand side starts with a non-space, so the
+# optional whitespace and the capture cannot consume the same character.
+# A line-length cap plus a linear pattern keeps the cost proportional to
+# the input (CodeQL py/polynomial-redos).
+_DD_LINE = re.compile(r"^d/dt\s*\(\s*([A-Za-z_]\w*)\s*\)\s*=\s*(\S.*)$")
+_INIT_LINE = re.compile(r"^([A-Za-z_]\w*)\s*\(\s*0\s*\)\s*=\s*(\S.*)$")
 _CMT_LINE = re.compile(r"^cmt\s*\(\s*([A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)*)\s*\)$")
-_ASSIGN_LINE = re.compile(r"^([A-Za-z_]\w*)\s*=\s*(.+?)\s*$")
+_ASSIGN_LINE = re.compile(r"^([A-Za-z_]\w*)\s*=\s*(\S.*)$")
 _IDENT = re.compile(r"[A-Za-z_]\w*")
 
 
