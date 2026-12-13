@@ -142,7 +142,7 @@ jobs:
 
       # ---- 5. the supported Python version ----------------------
       - name: "5. Set up Python (the pinned scientific stack's family)"
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
