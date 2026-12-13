@@ -8,10 +8,9 @@ name: security-scan
 # GitHub's runners only, on a weekly schedule plus manual dispatch.
 
 on:
-  # part28: a push to main runs the audit too, so a new advisory is seen
-  # the same day instead of at the next weekly slot.
-  push:
-    branches: [main]
+  # §17 pins this lane to the weekly slot plus manual dispatch: scanning
+  # may run in CI, but it must not become a per-push blocker of the
+  # ordinary CI lane (test_security_supply_chain.py enforces that).
   schedule:
     - cron: "30 3 * * 0"
   workflow_dispatch:
