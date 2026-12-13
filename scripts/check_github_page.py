@@ -22,6 +22,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 VERSION_FILE = ROOT / "pharma-ml-toolkit/VERSION"
 
+# The interface capture the landing page shows. Both the image and its label
+# move together when a newer browser capture replaces it.
+CAPTURE_ROUND = 460
+CAPTURE_PATH = (
+    f"pharma-ml-toolkit/docs/gui/screenshots/r{CAPTURE_ROUND}-introduction-desktop.png"
+)
+
 
 def fail(message: str) -> None:
     raise ValueError(message)
@@ -170,14 +177,16 @@ def main() -> None:
     if f"source%20version-{version}-" not in text:
         fail("README source-version badge does not match the checkout")
 
-    capture_path = "pharma-ml-toolkit/docs/gui/screenshots/r432-boot-introduction-desktop.png"
-    if capture_path not in text:
+    if CAPTURE_PATH not in text:
         fail("README must include the labeled PharmaML Studio interface capture")
-    if not re.search(r"round 432 browser capture", text, re.IGNORECASE):
-        fail("README must label the Studio screenshot as a round 432 browser capture")
+    if not re.search(rf"round {CAPTURE_ROUND} browser capture", text, re.IGNORECASE):
+        fail(
+            "README must label the Studio screenshot as a round "
+            f"{CAPTURE_ROUND} browser capture"
+        )
     if not re.search(r"not evidence of a packaged Windows launch", text, re.IGNORECASE):
         fail("README must distinguish the browser capture from packaged-install evidence")
-    screenshot = ROOT / capture_path
+    screenshot = ROOT / CAPTURE_PATH
     if not screenshot.is_file():
         fail(f"Studio capture is missing: {screenshot.relative_to(ROOT)}")
 

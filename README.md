@@ -10,11 +10,12 @@
 
 [![CI on main](https://github.com/MrMMA2004/pharma-ml-toolkit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MrMMA2004/pharma-ml-toolkit/actions/workflows/ci.yml)
 [![Nightly](https://github.com/MrMMA2004/pharma-ml-toolkit/actions/workflows/nightly.yml/badge.svg?branch=main)](https://github.com/MrMMA2004/pharma-ml-toolkit/actions/workflows/nightly.yml)
+[![Latest release](https://img.shields.io/github/v/release/MrMMA2004/pharma-ml-toolkit?label=latest%20release&color=087f6a)](https://github.com/MrMMA2004/pharma-ml-toolkit/releases/latest)
 [![Source version](https://img.shields.io/badge/source%20version-1.2.296-087f6a)](pharma-ml-toolkit/VERSION)
 [![Python 3.10–3.12](https://img.shields.io/badge/tested%20Python-3.10%E2%80%933.12-3776ab?logo=python&logoColor=white)](pharma-ml-toolkit/pyproject.toml)
 [![MIT License](https://img.shields.io/badge/license-MIT-526b66)](LICENSE)
 
-[Start here](#start-here) · [Research workflows](#research-workflows) · [Scientific use and limits](#scientific-use-and-limits) · [Interfaces](#choose-an-interface) · [How the project is checked](#how-the-project-is-checked) · [Documentation](#documentation)
+[Start here](#start-here) · [Research workflows](#research-workflows) · [Scientific use and limits](#scientific-use-and-limits) · [Interfaces](#choose-an-interface) · [Studio preview](#preview-the-studio-interface) · [How the project is checked](#how-the-project-is-checked) · [Documentation](#documentation)
 
 </div>
 
@@ -104,18 +105,20 @@ For supported checkpoint objectives and refusal behavior, see the [genetic check
 | Interface | What it is | How to begin |
 | :--- | :--- | :--- |
 | **Python package and CLI** | The core toolkit for scripts, notebooks, and local analysis. | Follow [Start here](#start-here), then run `pharmaml --help`. |
-| **PharmaML Studio** | A separate React + Tauri 2 desktop application with nine workspaces and a local FastAPI sidecar. It is not the retired PySide6 application. | Check [GitHub Releases](https://github.com/MrMMA2004/pharma-ml-toolkit/releases) for available installers. For development, see [`frontend/README.md`](pharma-ml-toolkit/frontend/README.md). The legacy launcher is archived in [`legacy/`](pharma-ml-toolkit/legacy/README.md) and is unsupported. |
+| **PharmaML Studio** | A separate React + Tauri 2 desktop application: ten workspaces (nine workflow workspaces and an Introduction start page) over a local FastAPI sidecar. It is not the retired PySide6 application. | Check [GitHub Releases](https://github.com/MrMMA2004/pharma-ml-toolkit/releases) for available installers. For development, see [`frontend/README.md`](pharma-ml-toolkit/frontend/README.md). The legacy launcher is archived in [`legacy/`](pharma-ml-toolkit/legacy/README.md) and is unsupported. |
 | **Web console** | A separate Next.js project site for code browsing, API reference, downloads, and a demonstration Playground. It is not the Python package or the desktop application. | Follow [web console development](CONTRIBUTING.md#web-console-development); the app runs separately from the toolkit. |
 
-<details>
-<summary><strong>Preview the Studio interface</strong></summary>
+## Preview the Studio interface
 
 <p align="center">
-  <img src="pharma-ml-toolkit/docs/gui/screenshots/r432-boot-introduction-desktop.png" width="960" alt="Round 432 browser capture of the PharmaML Studio React interface: the workspace navigation and the Introduction page.">
+  <img src="pharma-ml-toolkit/docs/gui/screenshots/r460-introduction-desktop.png" width="960" alt="Round 460 browser capture of PharmaML Studio: the header, the ten-workspace navigation bar, and the Introduction start page.">
 </p>
 
-<p><em>This is a browser-rendered interface snapshot from round 432 (the design-directions evidence card is captured separately <a href="pharma-ml-toolkit/docs/gui/screenshots/r432-design-directions-desktop.png">here</a>), not evidence of a packaged Windows launch or clean-machine installation. See the current <a href="pharma-ml-toolkit/frontend/README.md">frontend development notes</a> for the desktop app structure.</em></p>
-</details>
+<p align="center">
+  <img src="pharma-ml-toolkit/docs/gui/screenshots/r460-machine-learning-desktop.png" width="960" alt="Round 460 browser capture of the Machine Learning workspace: the 29 workflow stages and the Select Dataset table with the bundled QSAR classification demo loaded.">
+</p>
+
+<p><em>This is a round 460 browser capture: the Introduction start page, then the Machine Learning workspace with the bundled QSAR classification demo loaded (420 rows, 11 columns). It is not evidence of a packaged Windows launch or a clean-machine installation. The design-directions evidence card is captured separately <a href="pharma-ml-toolkit/docs/gui/screenshots/r432-design-directions-desktop.png">here</a>. See the current <a href="pharma-ml-toolkit/frontend/README.md">frontend development notes</a> for the desktop app structure.</em></p>
 
 ## Version and release evidence
 
