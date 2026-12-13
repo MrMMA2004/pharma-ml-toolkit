@@ -354,18 +354,22 @@ def test_dock_request_fields_mirror_the_backend() -> None:
         "the client's engine vocabulary drifted from the route's literal"
     )
     # the numeric bounds the page's labels mirror, straight off the route
+    # (the r544-547 lane moved the dock form labels into the
+    # dockingEngineDock branch — the page consumes the engineDockStrings
+    # lookups and the frozen anchors live in en.ts; the r498 truing
+    # class, the intent unchanged)
     label_bounds: dict[str, tuple[str, str, str]] = {}
-    for field, label, jsx_label in (
-        ("exhaustiveness", "exhaustiveness", "Exhaustiveness"),
-        ("num_modes", "num modes", "Num modes"),
-        ("workers", "workers", "Workers"),
+    for field, label, lookup in (
+        ("exhaustiveness", "exhaustiveness", "exhaustivenessLabel"),
+        ("num_modes", "num modes", "numModesLabel"),
+        ("workers", "workers", "workersLabel"),
     ):
         match = re.search(
             rf"{field}:\s*int\s*=\s*Field\(default=(\d+),\s*ge=(\d+),\s*le=(\d+)\)",
             route_src,
         )
         assert match is not None, f"the {field} bounds vanished from the route"
-        label_bounds[label] = (match.group(2), match.group(3), jsx_label)
+        label_bounds[label] = (match.group(2), match.group(3), lookup)
     timeout = re.search(
         r"timeout_s:\s*float\s*=\s*Field\(default=([\d.]+),\s*gt=([\d.]+),\s*le=([\d.]+)\)",
         route_src,
@@ -378,22 +382,30 @@ def test_dock_request_fields_mirror_the_backend() -> None:
     # gt=0 is exclusive: the smallest integer the form can send is 1 — the
     # part23 Stage D wiring mirrors that honestly (the old label's "0" was
     # the route's bound verbatim, but 0 was never a sendable value).
-    label_bounds["timeout s"] = ("1", timeout_le_label, "Timeout s")
+    label_bounds["timeout s"] = ("1", timeout_le_label, "timeoutLabel")
     # part23 Stage D §6.3: the dock form's numerics ride the shared
     # SuggestedValueInput; each wiring's min/max props must mirror the
     # route's ge/le verbatim (the page segment after the label carries
     # them, e.g. min={1} max={36}).
-    for label, (ge, le, jsx_label) in label_bounds.items():
-        anchor = page.find(f'label="{jsx_label}"')
+    for label, (ge, le, lookup) in label_bounds.items():
+        anchor = page.find(f"label={{engineDockStrings.{lookup}}}")
         assert anchor != -1, (
             f"the page's {label} field lost its SuggestedValueInput wiring "
-            f"(label=\"{jsx_label}\" not found)"
+            f"(label={{engineDockStrings.{lookup}}} not found)"
         )
         segment = page[anchor : anchor + 700]
         assert f"min={{{ge}}}" in segment and f"max={{{le}}}" in segment, (
             f"the page's {label} min/max drifted from the route's ge/le "
             f"({ge}/{le})"
         )
+    # the frozen label anchors live in en.ts
+    _en = (ROOT / "frontend" / "src" / "services" / "i18n" / "en.ts").read_text(
+        encoding="utf-8"
+    )
+    assert 'exhaustivenessLabel: "Exhaustiveness",' in _en
+    assert 'numModesLabel: "Num modes",' in _en
+    assert 'workersLabel: "Workers",' in _en
+    assert 'timeoutLabel: "Timeout s",' in _en
     # the box defaults the page's grid inputs carry, verbatim
     center = re.search(
         r"center:\s*list\[float\]\s*=\s*Field\(\s*default=\[([^\]]*)\]",
@@ -414,8 +426,15 @@ def test_dock_request_fields_mirror_the_backend() -> None:
     assert [v.strip() for v in size.group(1).split(",")] == [
         "22.5", "22.5", "22.5",
     ], "the route's size default moved (update this guard + the page)"
-    assert "center 0, 0, 0" in page and "size 22.5, 22.5, 22.5" in page, (
+    # (the r544-547 lane moved the box-defaults note into the
+    # dockingBindingSiteGrid branch's manualBoxDescription — the page
+    # consumes the lookup and the frozen anchor lives in en.ts; the
+    # r498 truing class, the intent unchanged)
+    assert "bindingSiteStrings.manualBoxDescription" in page, (
         "the page stopped stating the route's own box defaults"
+    )
+    assert "center 0, 0, 0" in _en and "size 22.5, 22.5, 22.5" in _en, (
+        "en.ts lost the route's own box defaults"
     )
     assert page.count("useState(0)") >= 3, (
         "the page's center inputs stopped mirroring the route default"

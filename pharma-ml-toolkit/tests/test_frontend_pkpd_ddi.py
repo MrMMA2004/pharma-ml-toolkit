@@ -89,17 +89,31 @@ def test_the_client_carries_the_lane() -> None:
 def test_the_page_carries_the_verdict_card() -> None:
     """The Diagnostics stage's DDI verdict card stays."""
     page = PAGE.read_text(encoding="utf-8")
-    assert "DDI risk assessment" in page, (
+    # (the r553-555 lane moved the DDI card's title, the four aria
+    # labels and the sample loader's button label into the
+    # pkpdDiagnostics branch — the page consumes the diagnosticsStrings
+    # lookups and the frozen anchors live in en.ts; the r498 truing
+    # class, the intent unchanged)
+    assert "diagnosticsStrings.ddiTitle" in page, (
         "the stage lost its PK-3 card title"
     )
-    assert 'aria-label="the DDI mode"' in page
-    assert 'aria-label="the DDI observed ratio list"' in page
-    assert 'aria-label="the DDI predicted ratio list"' in page
-    assert 'aria-label="the DDI include-network toggle"' in page
+    assert "aria-label={diagnosticsStrings.ddiModeAria}" in page
+    assert "aria-label={diagnosticsStrings.ddiObservedListAria}" in page
+    assert "aria-label={diagnosticsStrings.ddiPredictedListAria}" in page
+    assert "aria-label={diagnosticsStrings.ddiIncludeNetworkAria}" in page
+    _en = (REPO / "frontend" / "src" / "services" / "i18n" / "en.ts").read_text(
+        encoding="utf-8"
+    )
+    assert 'ddiTitle: "DDI risk assessment",' in _en
+    assert 'ddiModeAria: "the DDI mode",' in _en
+    assert 'ddiObservedListAria: "the DDI observed ratio list",' in _en
+    assert 'ddiPredictedListAria: "the DDI predicted ratio list",' in _en
+    assert 'ddiIncludeNetworkAria: "the DDI include-network toggle",' in _en
     # the qualification lane's own honest pre-flight parser
     assert "function parseRatioList(" in page
     # the strong-inhibition sample loader (ki 1 / [I] 10 / observed 11)
-    assert "Load the strong-inhibition sample" in page
+    assert "diagnosticsStrings.ddiSampleButton" in page
+    assert 'ddiSampleButton: "Load the strong-inhibition sample",' in _en
     # the verdict rendering rides the engine's own numbers
     assert "ddiResult.auc_ratio" in page
     assert "guest_limits" in page and "within_guest" in page

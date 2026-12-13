@@ -72,19 +72,32 @@ def test_the_client_carries_the_lane() -> None:
 def test_the_page_carries_the_model_card() -> None:
     """The Fit/Simulate stage's custom-compartmental-model card stays."""
     page = PAGE.read_text(encoding="utf-8")
-    assert "Custom compartmental model" in page, (
+    # (the r553-555 lane moved the ODE card's title, its three aria
+    # labels and the NCA readout lead into the pkpdFit branch — the
+    # page consumes the fitStrings lookups and the frozen anchors live
+    # in en.ts; the r498 truing class, the intent unchanged)
+    assert "fitStrings.odeTitle" in page, (
         "the stage lost its PK-2 card title"
     )
-    assert 'aria-label="the ODE model source"' in page
-    assert 'aria-label="the ODE dosing event list"' in page
-    assert 'aria-label="the ODE NCA column"' in page
+    assert "aria-label={fitStrings.odeModelAria}" in page
+    assert "aria-label={fitStrings.odeEventsAria}" in page
+    assert "aria-label={fitStrings.odeNcaAria}" in page
+    _en = (REPO / "frontend" / "src" / "services" / "i18n" / "en.ts").read_text(
+        encoding="utf-8"
+    )
+    assert 'odeTitle: "Custom compartmental model",' in _en
+    assert 'odeModelAria: "the ODE model source",' in _en
+    assert 'odeEventsAria: "the ODE dosing event list",' in _en
+    assert 'odeNcaAria: "the ODE NCA column",' in _en
     # the card's own honest event-list parser (the pre-flight)
     assert "function parseOdeEvents(" in page
     # the request rides the stage-4 grid + the NCA column
     assert "times: grid," in page
     assert "ncaColumn: odeNcaColumn.trim()" in page
-    # the answer's NCA readout
-    assert "NCA over {odeResult.nca.column}" in page
+    # the answer's NCA readout (the template's {0} slot carries the
+    # engine's own column)
+    assert "fitStrings.ncaLeadTemplate" in page
+    assert 'ncaLeadTemplate: "NCA over {0} — ",' in _en
 
 
 def test_roadmap_row_twenty_eight_is_marked_implemented() -> None:

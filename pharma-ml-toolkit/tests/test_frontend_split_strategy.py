@@ -183,8 +183,28 @@ class TestPageAndParserContract:
 
     def test_page_pins_the_leakage_verdict_and_the_group_gate(self):
         src = PAGE.read_text(encoding="utf-8")
-        assert "shared groups across sides" in src  # the verdict line
-        assert "group labels are never guessed" in src  # the gate hint
+        # (the r537-541 lane moved the group-strategy verdict lines and
+        # the gate hint into the datasetsSplitLeakageAudit branch — the
+        # page consumes the splitStrings lookups and the frozen anchors
+        # live in en.ts; the r498 truing class, the intent unchanged)
+        assert "splitStrings.sharedGroupsZeroLead" in src  # the 0 verdict
+        assert "splitStrings.sharedGroupsLeakTemplate" in src  # the verdict
+        assert "splitStrings.groupColumnRequiredNote" in src  # the gate hint
+        _en = (
+            REPO / "frontend" / "src" / "services" / "i18n" / "en.ts"
+        ).read_text(encoding="utf-8")
+        assert (
+            'sharedGroupsZeroLead: "0 shared groups across sides — the '
+            'honest holdout",'
+        ) in _en
+        assert (
+            'sharedGroupsLeakTemplate: "{0} shared groups across sides — a '
+            'leakage verdict, not a warning.",'
+        ) in _en
+        assert (
+            "groupColumnRequiredNote: \"The group strategy needs an explicit "
+            "group column — group labels are never guessed.\","
+        ) in _en
         # the run button stays gated without a group column
         assert 'splitStrategy === "group" && splitGroupColumn === ""' in src
         # the census readout renders per-side group counts

@@ -140,7 +140,16 @@ def test_the_page_carries_the_fourth_method_card() -> None:
     # the extension mode's input
     assert 'aria-label="the MCTS lane\'s prefix"' in src
     # the verdict card + the step curve through PlotlyFigure
-    assert "The tree search&apos;s verdict" in src
+    # (the r550-552 lane moved the verdict card's title into the
+    # generativeGenerate branch's mctsVerdictTitle — the page consumes
+    # the lookup and the frozen anchor lives in en.ts; the r498 truing
+    # class, the intent unchanged)
+    assert "generateStrings.mctsVerdictTitle" in src
+    assert (
+        'mctsVerdictTitle: "The tree search\'s verdict",'
+        in (REPO / "frontend" / "src" / "services" / "i18n" / "en.ts")
+        .read_text(encoding="utf-8")
+    )
     assert "mean score" in src and "best score" in src
     assert "unique molecules" in src
     assert "PlotlyFigure" in src

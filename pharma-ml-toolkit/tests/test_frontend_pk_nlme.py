@@ -146,10 +146,22 @@ def test_client_strict_narrowing() -> None:
 
 def test_page_carries_the_estimation_card() -> None:
     text = _page()
-    assert "nlme data source" in text
-    assert "nlme records paste" in text
-    assert "Run estimation" in text
+    # (the r553-555 lane moved the estimation card's two aria labels
+    # and the run button's label into the pkpdDiagnostics branch — the
+    # page consumes the diagnosticsStrings lookups and the frozen
+    # anchors live in en.ts; the r498 truing class, the intent
+    # unchanged)
+    assert "aria-label={diagnosticsStrings.nlmeSourceAria}" in text
+    assert "aria-label={diagnosticsStrings.nlmeRecordsAria}" in text
+    assert "diagnosticsStrings.nlmeRunButton" in text
+    _en = (REPO / "frontend" / "src" / "services" / "i18n" / "en.ts").read_text(
+        encoding="utf-8"
+    )
+    assert 'nlmeSourceAria: "nlme data source",' in _en
+    assert 'nlmeRecordsAria: "nlme records paste",' in _en
+    assert 'nlmeRunButton: "Run estimation",' in _en
     # the labeled 5-cell parser + the route's own minimum, both HERE
+    # (the pre-flight messages stayed page-local)
     assert "a records row needs 5 cells" in text
     assert "needs at least 6 rows (3 subjects x 2" in text
     # the verdict renders the recovery columns + the diagnostics line

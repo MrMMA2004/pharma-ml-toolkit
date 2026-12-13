@@ -169,14 +169,29 @@ def test_client_single_frame_pca_honest_null() -> None:
 def test_page_carries_the_file_lane() -> None:
     text = _page()
     assert '"synthetic" | "inline" | "file"' in text
-    assert "Trajectory file (MD-5)" in text
+    # (the r548-549 lane moved the file lane's label, the two inputs'
+    # aria labels and the honest-degrade note into the mdLoadTopology
+    # branch — the page consumes the loadStrings lookups and the frozen
+    # anchors live in en.ts; the r498 truing class, the intent
+    # unchanged)
+    assert "loadStrings.sourceFileLabel" in text
     assert "handleUploadTrajectory" in text
     assert "mdApi.loadTrajectory" in text
-    assert "the trajectory topology file" in text
-    assert "the trajectory coordinate file" in text
+    assert "aria-label={loadStrings.topologyFileAria}" in text
+    assert "aria-label={loadStrings.trajectoryFileAria}" in text
+    _en = (REPO / "frontend" / "src" / "services" / "i18n" / "en.ts").read_text(
+        encoding="utf-8"
+    )
+    assert 'sourceFileLabel: "Trajectory file (MD-5)",' in _en
+    assert 'topologyFileAria: "the trajectory topology file",' in _en
+    assert 'trajectoryFileAria: "the trajectory coordinate file",' in _en
     # the honest-degrade note states the contract (not imagined controls)
-    assert "POST /api/v1/md/load (MD-5)" in text
-    assert "MDAnalysis wheel" in text
+    # (the r548-549 lane moved the note into the mdLoadTopology branch's
+    # fileNote — the lookup pinned here, the frozen anchor in en.ts;
+    # the r498 truing class, the intent unchanged)
+    assert "loadStrings.fileNote" in text
+    assert "POST /api/v1/md/load (MD-5)" in _en
+    assert "MDAnalysis wheel" in _en
     # the session mapping: the file source rides the three lanes
     assert text.count('sourceKey === "file" ? "session" : sourceKey') == 3
     assert "upload and load a trajectory file first (stage one)" in text

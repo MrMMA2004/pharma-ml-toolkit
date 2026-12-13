@@ -128,7 +128,16 @@ def test_the_page_carries_the_third_method_card() -> None:
     # the prior select over the session registry
     assert 'aria-label="the RL lane\'s prior"' in src
     # the verdict card + the step curve through PlotlyFigure
-    assert "The RL run&apos;s verdict" in src
+    # (the r550-552 lane moved the verdict card's title into the
+    # generativeGenerate branch's rlVerdictTitle — the page consumes
+    # the lookup and the frozen anchor lives in en.ts; the r498 truing
+    # class, the intent unchanged)
+    assert "generateStrings.rlVerdictTitle" in src
+    assert (
+        'rlVerdictTitle: "The RL run\'s verdict",'
+        in (REPO / "frontend" / "src" / "services" / "i18n" / "en.ts")
+        .read_text(encoding="utf-8")
+    )
     assert "mean score" in src and "best score" in src
     assert "PlotlyFigure" in src
 

@@ -543,12 +543,24 @@ def test_honesty_blocks_present() -> None:
         "the report REST result stopped being narrowed at runtime"
     )
     # the compare pane is honest — only over what actually arrived
-    assert re.search(r"only the artifacts that\s*\*?\s*actually arrived", page) is not None, (
+    # (the r561 lane moved the note into the vizCompare branch's
+    # filterCompareDescription — the lookup pinned here, the frozen
+    # anchor in en.ts; the r498 truing class, the intent unchanged)
+    assert "compareStrings.filterCompareDescription" in page, (
         "the compare pane lost its only-what-arrived honesty note"
     )
+    _en = (ROOT / "frontend" / "src" / "services" / "i18n" / "en.ts").read_text(encoding="utf-8")
+    assert "only the artifacts that actually arrived" in _en, (
+        "the vizCompare branch lost the only-what-arrived anchor"
+    )
     # the stats are the backend's own verdicts, nothing invented
-    assert "Nothing is client-side imputed" in page, (
+    # (the r560 lane moved the note into the vizInspect branch's
+    # resultDescription)
+    assert "inspectStrings.resultDescription" in page, (
         "the inspect stage lost its nothing-imputed note"
+    )
+    assert "Nothing is client-side imputed" in _en, (
+        "the vizInspect branch lost the nothing-imputed anchor"
     )
 
 

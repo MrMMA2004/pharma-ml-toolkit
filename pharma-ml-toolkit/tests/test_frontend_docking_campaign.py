@@ -140,12 +140,29 @@ def test_the_page_carries_the_campaign_card() -> None:
         "the campaign card was removed from the Run Docking stage"
     )
     # the paste lane + its client pre-flight
-    assert 'aria-label="the campaign ligand PDBQT blocks"' in src
+    # (the r544-547 lane moved the paste lane's aria label into the
+    # dockingEngineDock branch — the page consumes the lookup
+    # expression and the frozen anchor lives in en.ts; the r498 truing
+    # class, the intent unchanged)
+    assert "aria-label={engineDockStrings.campaignLigandsAria}" in src
+    assert (
+        'campaignLigandsAria: "the campaign ligand PDBQT blocks",'
+        in (REPO / "frontend" / "src" / "services" / "i18n" / "en.ts")
+        .read_text(encoding="utf-8")
+    )
     assert "parseCampaignEntries" in src, (
         "the paste lane lost its pre-flight parser"
     )
     # the skip-existing toggle + the census read lane
-    assert "skip existing (the resume lane)" in src
+    # (the r544-547 lane moved the toggle's label into the
+    # dockingEngineDock branch — the lookup pinned here, the frozen
+    # anchor in en.ts; the r498 truing class, the intent unchanged)
+    assert "engineDockStrings.campaignSkipExistingCheck" in src
+    assert (
+        'campaignSkipExistingCheck: "skip existing (the resume lane)",'
+        in (REPO / "frontend" / "src" / "services" / "i18n" / "en.ts")
+        .read_text(encoding="utf-8")
+    )
     assert 'data-testid="campaign-census-read"' in src
     # the census view + the result view + the skipped-row highlight
     assert 'data-testid="campaign-census-view"' in src

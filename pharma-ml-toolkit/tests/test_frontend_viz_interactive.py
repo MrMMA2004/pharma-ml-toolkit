@@ -190,12 +190,22 @@ def test_the_page_serves_the_family_end_to_end() -> None:
     assert "Interactive figure (traces / express" in src, (
         "the interactive family chip left the Configure stage"
     )
-    assert "pasted traces (scatter / bar / heatmap)" in src, (
+    # the two source chips
+    # (the r559-561 lane moved the chips' labels into the vizVariables
+    # branch — the page consumes the variableStrings lookups and the
+    # frozen anchors live in en.ts; the r498 truing class, the intent
+    # unchanged)
+    assert "variableStrings.interactiveTracesOption" in src, (
         "the traces source chip left the family section"
     )
-    assert "express over a registered dataset" in src, (
+    assert "variableStrings.interactiveExpressOption" in src, (
         "the express source chip left the family section"
     )
+    _en = (REPO / "frontend" / "src" / "services" / "i18n" / "en.ts").read_text(
+        encoding="utf-8"
+    )
+    assert 'interactiveTracesOption: "pasted traces (scatter / bar / heatmap)",' in _en
+    assert 'interactiveExpressOption: "express over a registered dataset",' in _en
     # the traces JSON paste lane with its own labeled parser
     assert "function parseTracesJson(" in src, (
         "the page lost the traces JSON parser"
