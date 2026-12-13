@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""r532-561 firing gate (the standing part27 thirty-rounds-in-a-row
-re-fire, trace 1a270a3f237668a1): the nine letter legs then the api
-leg SOLO, DETACHED (the r492/r497-500/r531 pattern). State in
-/tmp/chunkgate_r532_561_state.txt with DONE; per-leg evidence in
-scratch/p27_r532_561_gate_<leg>.txt. Every leg must come back rc=0
-or the firing's close records the catch and flies the makeup."""
+"""r532_561 verification-pass gate (the r305 precedent -- the concurrent
+window's independent re-verification of the r501-530 close at the same
+tree 0150c738): the nine letter legs then the api leg SOLO, DETACHED
+(the r492/r497-500 pattern). State in /tmp/chunkgate_r532_561_state.txt
+with DONE; per-leg evidence in scratch/p27_r532_561_verify_gate_<leg>.txt.
+No tree change is expected; every leg must come back rc=0 or the
+verification FAILS and the honest ledger records it."""
 from __future__ import annotations
 
 import os
@@ -46,7 +47,7 @@ def run_leg(name: str, paths: list[Path]) -> int:
          "--no-header", "-rfE"],
         cwd=TOOLKIT, capture_output=True, text=True, check=False,
     )
-    ev = EVID / f"p27_r532_561_gate_{name}.txt"
+    ev = EVID / f"p27_r532_561_verify_gate_{name}.txt"
     ev.write_text((proc.stdout or "") + (proc.stderr or ""))
     tail = [l for l in (proc.stdout or "").strip().splitlines()
             if " passed" in l or " failed" in l or " error" in l]
@@ -65,13 +66,13 @@ def run_leg(name: str, paths: list[Path]) -> int:
 
 def main() -> int:
     if os.fork() > 0:
-        print("chunk-gate-r532-561: forked (grandchild reparents to PID 1)")
+        print("chunk-gate-r532_561-verify: forked (grandchild reparents to PID 1)")
         return 0
     os.setsid()
     if os.fork() > 0:
         os._exit(0)
     Path(STATE).write_text("")
-    log("GATE r532-561 START (the thirty-rounds firing close)")
+    log("GATE r532_561 VERIFY START (tree 0150c738, the aligned venv: pandas 2.3.3 / sklearn 1.7.2 / scipy 1.15.3)")
     rc = 0
     for name, lo, hi in (
         ("a-c", "a", "c"), ("d-e", "d", "e"), ("f-g", "f", "g"),
@@ -102,7 +103,7 @@ def main() -> int:
     else:
         log("LEG api START (solo, the r487 lesson)")
         rc |= run_leg("api", [api_probe])
-    log(f"GATE r532-561 rc={rc}")
+    log(f"GATE r532_561 VERIFY rc={rc}")
     log("DONE")
     return rc
 

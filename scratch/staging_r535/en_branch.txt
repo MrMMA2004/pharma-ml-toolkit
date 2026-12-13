@@ -1,0 +1,47 @@
+  /**
+   * part27 Phase 6 (flight 57 — the Feature Selection annex lane, the
+   * Machine Learning workspace continuing, round r535) — the stage's own
+   * prose rides the live locale through this branch: the card title with
+   * its policy note, the method options' prose halves, the cv control's
+   * prose half, the run button with its busy label, the three
+   * client-side gating pointers (dataset/k/cv), the empty state, the
+   * report lead's {0}/{1} template with its two scope phrases, the
+   * no-survivor note, the frequency table's three headers, the
+   * never-fallback, and the no-predictive-relevance honesty claim.
+   * Every VALUE stays machine — the method family tokens (f_classif,
+   * mutual_info, variance, redundancy), the request vocabulary (k, cv,
+   * the — method · k · cv · engine echo tail), the selected column
+   * names, the per-fold sets, the 5/5-style counts, the variance scores,
+   * and the host's own selection note and fewer-than-k reason stay
+   * page-local verbatim. The English values are byte-identical to the
+   * lane's pre-flight literals (the JSX &rsquo; entity rendered — the
+   * frozen anchors in the twin); the Persian is a real translation
+   * (Top-K, part25, f_classif, |r|, [2, 10], fold stay Latin inside the
+   * Persian prose).
+   */
+  mlFeatureSelection: {
+    title: "Feature selection — the leakage-safe Top-K lane",
+    headerNote: "part25 Phase 3 over the registered dataset: supervised methods select INSIDE each CV fold (the held-out rows never influence the selection); unsupervised methods never claim predictive relevance. The report carries the per-fold selections, the frequency table and the engine version.",
+    methodLabel: "Method",
+    methodOptionFClassif: "f_classif (supervised, fold-aware)",
+    methodOptionMutualInfo: "mutual_info (supervised, fold-aware)",
+    methodOptionVariance: "variance (unsupervised)",
+    methodOptionRedundancy: "redundancy (unsupervised, |r| pruning)",
+    cvLabel: "cv (supervised only)",
+    runButton: "Run the selection (sync)",
+    selectingLabel: "Selecting…",
+    needDataset: "select a dataset first — the selection runs over the registered frame",
+    kInvalid: "k must be a positive integer (the backend validates, never clamps)",
+    cvInvalid: "cv must be an integer in [2, 10] (the route's own bound)",
+    emptyState: "Select a dataset first — the selection runs over the registered frame’s numeric feature matrix.",
+    selectedCountTemplate: "{0} column(s) selected in {1}",
+    selectedInEveryFold: "every fold",
+    selectedInFullFrame: "the full-frame pass",
+    noColumnSurvived: "No column survived every fold — the frequency table below shows each column’s own count.",
+    headerFeature: "Feature",
+    headerFoldsSelected: "Folds selected",
+    headerVarianceScore: "Variance score",
+    headerPerFoldSets: "Per-fold sets",
+    neverSelected: "never",
+    noPredictiveRelevance: "No predictive relevance is claimed for this method — a high-variance or non-redundant feature is not an informative one.",
+  },

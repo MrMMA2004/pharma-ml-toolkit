@@ -1,0 +1,38 @@
+  /**
+   * Persian twin of ``mlAlgorithmCatalog`` (a real translation; the
+   * estimator family names, the estimator short names (the status
+   * vocabulary, the tags), the request vocabulary (the machine
+   * category keys, the typed query), and the card's own field prose
+   * stay machine in the lane source; the machine tokens — native /
+   * external / reference, name / task / engine / limitations,
+   * visualization, mode collapse — stay Latin inside the Persian
+   * prose).
+   */
+  mlAlgorithmCatalog: {
+    titleTemplate: "کاتالوگِ الگوریتم‌ها ({0} کارت)",
+    headerNote: "هر الگوریتمِ درخواست‌شده دسته‌بندی و کارت‌گذاری شده — هفت فیلدِ کارتِ مدل به‌علاوهٔ حسابرسیِ موتور (native / external / reference: کارتِ مرجع هیچ موتوری به‌همراه نمی‌آورد و همین را می‌گوید).",
+    catalogFailedTemplate: "کاتالوگ شکست خورد: {0}",
+    categorySupervisedClassification: "طبقه‌بندیِ نظارتی",
+    categorySupervisedRegression: "رگرسیونِ نظارتی",
+    categoryClustering: "خوشه‌بندی (بدون‌نظارت)",
+    categoryDimensionalityReduction: "کاهشِ ابعاد",
+    categoryAnomalyDetection: "آشکارسازیِ ناهنجاری",
+    categoryReinforcementLearning: "یادگیریِ تقویتی",
+    categoryEvolutionaryOptimization: "بهینه‌سازیِ تکاملی",
+    categoryNeuralArchitecture: "معماری‌های عصبی",
+    categoryFramework: "چارچوب‌ها",
+    searchPlaceholder: "جست‌وجو بر name، task، engine، limitations — مثلاً visualization، mode collapse",
+    searchButton: "جست‌وجو",
+    searchingLabel: "در حالِ جست‌وجو…",
+    clearButton: "پاک کردن",
+    needQuery: "عبارتِ جست‌وجو نباید خالی باشد",
+    loadingCategoryLabel: "در حالِ بارگذاریِ دسته…",
+    fieldTask: "کار:",
+    fieldSchema: "طرحواره:",
+    fieldHyperparameters: "ابرپارامترها",
+    fieldValidation: "اعتبارسنجی:",
+    fieldResources: "منابع:",
+    fieldLimitations: "محدودیت‌ها:",
+    fieldPersistence: "ماندگاری:",
+    fieldEngine: "موتور:",
+  },

@@ -1,0 +1,84 @@
+  /**
+   * part27 Phase 6 (r544 — the thirty-rounds firing continuing) — the
+   * Docking page-body's Define Binding Site/Grid stage lane rides the
+   * live locale through this branch: the manual grid box card's title
+   * + description, the six axis fields' label/explanation templates
+   * (the axis letter the machine {0} slot), the grid provenance
+   * readout's lead, the DOCKSTRING target box card (title,
+   * description, the search placeholder, the three table headers, the
+   * catalog's loading/failed/no-match empty states, the fetching note,
+   * the filled-grid template), the auto-grid card (title +
+   * description, the three source-input labels with the ligand
+   * placeholder, the margin/scan-step/max-pockets fields, the preview
+   * pair with its busy label, the needs-receptor note, the ambiguity
+   * and no-candidates templates, the apply pair with its aria
+   * template, the candidate dl terms, and the notes summary). The
+   * English values are byte-identical to the stage's pre-flight
+   * literals (the JSX entities normalized to the rendered characters
+   * — &apos; &ldquo; &rdquo; &lt; &gt; — the frozen anchors in the
+   * twin); every VALUE stays machine — the GRID_SITE_METHODS
+   * engine/grid vocabulary (the four-source picker's own labels and
+   * descriptions), the six numbers with their suggestions and units,
+   * the DOCKSTRING rows and the six-key config text, the provenance
+   * state (manual / dockstring_target / the applied candidate), the
+   * coverage / confidence / buried-cell numbers, the honesty notes,
+   * the request keys (receptor_pdbqt / method / ligand_text /
+   * ligand_coordinates / residues / padding / scan_step / max_pockets
+   * over the GridSiteRequest shape), and the backend's own route
+   * paths (GET /api/v1/docking/dockstring/targets, GET /api/v1/
+   * docking/dockstring/targets/{name} with its 422, POST /api/v1/
+   * docking/grid-site/preview) — so only the chrome localizes; the
+   * Persian is a real translation under the flight-1 rules (DOCKSTRING,
+   * PDB/PDBQT, HETATM, LIGSITE, x, y, z, <chain>:<number>, Å, Å³,
+   * GET, 422, apo stay Latin inside the Persian prose).
+   */
+  dockingBindingSiteGrid: {
+    manualBoxTitle: "Manual grid box",
+    manualBoxDescription: "The search space the engine explores: center the box on the pocket and size each edge to hold the ligand plus a few Å of padding — too tight and poses clip the wall, too loose and the search budget spreads over bulk solvent. The route declares no numeric bounds on either (any finite Å value is accepted); its defaults, verbatim, are center 0, 0, 0 and size 22.5, 22.5, 22.5.",
+    centerAxisLabelTemplate: "Center {0}",
+    centerAxisExplanationTemplate: "The search box's center along the receptor's {0} axis — set it to the pocket centroid; a DOCKSTRING pick or the 3D view below locates it.",
+    sizeAxisLabelTemplate: "Size {0}",
+    sizeAxisExplanationTemplate: "The search box's {0} edge length: it must enclose the ligand plus a few Å of padding — 18 Å focuses a small pocket, 30 Å is the DOCKSTRING standard.",
+    provenanceLead: "Grid provenance (rides the dock run):",
+    dockstringTitle: "DOCKSTRING target box",
+    dockstringDescription: "The 58-target catalog — picking a row loads its box + config text (a GET per target; the route's own 422 for unknown names).",
+    targetSearchPlaceholder: "search the target catalog…",
+    targetHeader: "Target",
+    targetCenterHeader: "Center (x, y, z)",
+    targetSizeHeader: "Size (x, y, z)",
+    targetCatalogLoading: "loading the target catalog…",
+    targetCatalogFailed: "the catalog failed to load — its error is surfaced above",
+    targetNoMatch: "no target matches the search",
+    targetFetchingBox: "fetching the target box…",
+    targetFilledTemplate: "{0} — the box filled the manual grid inputs above; the six-key config text below is the target's own:",
+    autoGridTitle: "Auto grid — the four valid sources",
+    autoGridDescription: "A previewable box with a real source and a scientific basis: the co-crystal ligand's experimental position, known ligand coordinates, curated site residues, or the documented pocket detector.  The protein centroid of an apo structure is never offered — it is a geometric average, not a pocket.",
+    referenceLigandLabel: "Co-crystal ligand records (PDB/PDBQT text)",
+    referenceLigandPlaceholder: "HETATM ... the reference ligand's own ATOM/HETATM records",
+    ligandCoordinatesLabel: "Known ligand coordinates — one “x, y, z” row per line (Å, the receptor's frame)",
+    siteResiduesLabel: "Site residues — <chain>:<number> ids, comma-separated",
+    marginLabel: "Margin (padding)",
+    marginExplanation: "The symmetric margin added around the source's bounding box on every axis (Å).",
+    scanStepLabel: "Scan step",
+    scanStepExplanation: "The pocket detector's lattice spacing (Å) — coarser is faster and blinder; 0.375-1 Å covers the useful range.",
+    maxPocketsLabel: "Max pockets",
+    maxPocketsExplanation: "The candidate cap — pockets are ranked by buried-cell volume, largest first.",
+    previewButton: "Preview the box",
+    detectingLabel: "Detecting…",
+    needsReceptorNote: "needs the receptor (stage 3) — the coverage census and the pocket scan read its atoms",
+    ambiguityNoteTemplate: "{0} candidate pockets were found — pick one to apply (the ambiguity is yours to resolve; the manual inputs stay editable either way).",
+    noCandidatesTemplate: "No candidates — {0}",
+    applyButton: "Apply",
+    appliedButton: "Applied",
+    applyAriaTemplate: "apply {0}",
+    candidateCenterTerm: "Center (Å)",
+    candidateSizeTerm: "Size x/y/z (Å)",
+    candidateMarginTerm: "Margin",
+    candidateChainTerm: "Chain",
+    candidateConfidenceTerm: "Confidence",
+    candidateAtomsInBoxTerm: "Atoms in box",
+    candidateLiningResiduesTerm: "Lining residues",
+    candidateBuriedCellsTerm: "Buried cells",
+    candidateCavityVolumeTerm: "Cavity volume (Å³)",
+    candidateNotesSummary: "the candidate's own notes (method, confidence derivation, limits)",
+  },

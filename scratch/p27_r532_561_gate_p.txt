@@ -1,0 +1,29 @@
+........................................................................ [ 18%]
+......................................................F.F............... [ 36%]
+........................................................................ [ 54%]
+.........................F.............................................. [ 72%]
+........................................................................ [ 90%]
+....................................                                     [100%]
+=================================== FAILURES ===================================
+_________________ test_the_page_states_the_units_on_every_axis _________________
+tests/test_pkpd_chart_contract.py:88: in test_the_page_states_the_units_on_every_axis
+    assert 'yLabel="C_plasma (mg/L)"' in src
+E   assert 'yLabel="C_plasma (mg/L)"' in 'import { useCallback, useEffect, useMemo, useRef, useState } from "react";\nimport { Button } from "@/components/ui/b...rtifactsCard workflow="pkpd" title="PK/PD workflow artifacts" />\n      </>\n      )}\n    </WorkflowShell>\n  );\n}\n'
+__________________ test_the_tornado_carries_the_zero_baseline __________________
+tests/test_pkpd_chart_contract.py:107: in test_the_tornado_carries_the_zero_baseline
+    assert "dimensionless" in src, (
+E   AssertionError: the elasticity axis stopped stating its dimensionlessness
+E   assert 'dimensionless' in 'import { useCallback, useEffect, useMemo, useRef, useState } from "react";\nimport { Button } from "@/components/ui/b...rtifactsCard workflow="pkpd" title="PK/PD workflow artifacts" />\n      </>\n      )}\n    </WorkflowShell>\n  );\n}\n'
+_________________________ test_honesty_blocks_present __________________________
+tests/test_pkpd_workspace.py:695: in test_honesty_blocks_present
+    assert re.search(r"is authoritative", page) is not None, (
+E   AssertionError: the job lane lost its REST-authoritative note
+E   assert None is not None
+E    +  where None = <function search at 0x7f94f4e4db20>('is authoritative', 'import { useCallback, useEffect, useMemo, useRef, useState } from "react";\nimport { Button } from "@/components/ui/b...rtifactsCard workflow="pkpd" title="PK/PD workflow artifacts" />\n      </>\n      )}\n    </WorkflowShell>\n  );\n}\n')
+E    +    where <function search at 0x7f94f4e4db20> = re.search
+=========================== short test summary info ============================
+FAILED tests/test_pkpd_chart_contract.py::test_the_page_states_the_units_on_every_axis
+FAILED tests/test_pkpd_chart_contract.py::test_the_tornado_carries_the_zero_baseline
+FAILED tests/test_pkpd_workspace.py::test_honesty_blocks_present - AssertionE...
+
+[gate] leg=p files=16 rc=1 duration=91s log=/home/z/my-project/scratch/p27_r532_561_gate_p.txt

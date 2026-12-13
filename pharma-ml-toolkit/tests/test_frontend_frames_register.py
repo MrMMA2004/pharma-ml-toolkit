@@ -168,7 +168,15 @@ class TestPageAndParserContract:
         assert "descriptors (the set picked above)" in src
         assert "fingerprints (the knobs picked above)" in src
         # the honest notes: no mutation, no silent drop
-        assert "the source dataset is never modified" in src
+        # (the r538 lane moved the no-mutation note into the
+        # datasetsClean branch's standardizeNote — the page consumes the
+        # lookup and the frozen anchor lives in en.ts; the r498 truing
+        # class, the intent unchanged)
+        assert "cleanStrings.standardizeNote" in src
+        assert "the source dataset is never modified" in (
+            (REPO / "frontend" / "src" / "services" / "i18n" / "en.ts")
+            .read_text(encoding="utf-8")
+        )
         assert "never silently dropped" in src
         # the report's readouts: counts + rejected + derived select
         assert "Select the derived dataset" in src

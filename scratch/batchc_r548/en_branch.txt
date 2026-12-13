@@ -1,0 +1,136 @@
+  /**
+   * part27 Phase 6 (r548 — the thirty-rounds firing continuing) — the
+   * Molecular Dynamics page-body's Select Analysis stage lane rides the
+   * live locale through this branch: the analysis catalog card (its
+   * title, its GET /api/v1/md/catalog description, the loading state,
+   * and the eight analysis-selection buttons), the enm/pca/study
+   * configuration bodies (the SuggestedValueInput labels with their
+   * schema-anchored explanations, the ENM coordinate paste
+   * placeholder, the study title label and the job/sync mode pair),
+   * the MD-1 H-bond / salt-bridge selections card (its description,
+   * the two timeline checkboxes with their labels and aria labels, the
+   * four typed-selection labels with their aria labels and "e.g."
+   * placeholders, the three cutoff fields, the demo-fixture note and
+   * the unchecked-verdict note), the MD-2 PLIF card, the MD-3 CV
+   * declarations card (its description split around the machine
+   * md/cv and plumed.dat code tokens, the plumed/structured mode
+   * pair, the definitions textarea's aria label and placeholder), and
+   * the MD-4 structure-selections card (its description split around
+   * the machine include/rdf/radial_distribution_function/dihedrals
+   * code tokens, the include checkboxes, the group/bins fields, the
+   * dihedral-quadruples paste, and the normalization note). The
+   * English values are byte-identical to the stage's pre-flight
+   * literals (the JSX `&apos;` entities normalized to the rendered
+   * apostrophe; the two code-interleaved descriptions split around
+   * their machine `<code>` tokens with each segment's own
+   * leading/trailing spaces — the frozen anchors in the twin); every
+   * VALUE stays machine — the analysis names (trajectory-metrics,
+   * xvg-stats, enm, pca, hbond, plif, cv, study), the trajectory
+   * vocabulary (the donor:hydrogen / index:TYPE / charged-atom
+   * selections, the cutoff numbers, the sample coordinate paste), the
+   * backend's own route paths (GET /api/v1/md/catalog, POST
+   * /api/v1/md/hbond, /plif, /cv, /analyze) and request keys (include,
+   * rdf, dihedrals, radial_distribution_function, md/cv, plumed.dat),
+   * the catalog's own group/routes/backend rows, the JSON spec
+   * example placeholder, and the backend error strings — so only the
+   * chrome localizes; the Persian is a real translation under the
+   * flight-1 rules (RMSD/RMSF/Rg/Q/PCA, `.xvg`, ANM, H-bond,
+   * salt-bridge, PLIF, PLUMED, CV, gmx hbond, donor:hydrogen,
+   * index:TYPE, HBD/HBA/HYD/POS/NEG/PI, g(r), r_max, Cα, kT/γ, Å,
+   * MD-1/MD-2/MD-3/MD-4 stay Latin inside the Persian prose).
+   */
+  mdSelectAnalysis: {
+    catalogTitle: "Analysis catalog",
+    catalogDescription: "GET /api/v1/md/catalog — six groups, each row naming the backend functions it wraps; the selection below only picks which of THOSE routes the Execute stage calls.",
+    catalogLoading: "loading the catalog…",
+    analysisTrajectoryMetricsLabel: "Trajectory metrics (RMSD/RMSF/Rg/Q/PCA)",
+    analysisXvgStatsLabel: "`.xvg` series stats + moving average",
+    analysisEnmLabel: "Elastic-network ANM fluctuations",
+    analysisPcaLabel: "Standalone trajectory PCA",
+    analysisHbondLabel: "H-bond / salt-bridge timeline (interactions)",
+    analysisPlifLabel: "Protein–ligand interaction fingerprint (PLIF)",
+    analysisCvLabel: "Collective variables (PLUMED-style)",
+    analysisStudyLabel: "Full study job (metrics + 2 figure artifacts)",
+    enmCoordsPlaceholder: "one x y z triple per line (a single frame)",
+    enmCutoffLabel: "Cutoff distance",
+    enmCutoffExplanation: "Cα pairs within this distance join the elastic network; 10 Å is the engine's ProDy-default constant, 13 Å the route default.",
+    enmGammaLabel: "Spring constant (gamma)",
+    enmGammaExplanation: "Uniform network spring constant; fluctuations are reported in kT/γ units, so γ rescales the amplitudes, not the mode shapes.",
+    pcaComponentsLabel: "Principal components",
+    pcaComponentsExplanation: "Components projected from the coordinate covariance; the PC1 × PC2 scatter needs at least two.",
+    studyTitleLabel: "title",
+    studyModeJobLabel: "Managed job (default)",
+    studyModeSyncLabel: "Synchronous",
+    hbondCardTitle: "H-bond / salt-bridge timeline",
+    hbondCardDescription: "POST /api/v1/md/hbond — the REAL `gmx hbond` criterion (the donor–acceptor distance + the angle at the hydrogen) per frame over the SAME trajectory source stage one loaded: the donor pairs as `donor:hydrogen`, the acceptor indices, the charged-atom lists for the salt lane (both or neither), and the three cutoffs at the engine's own defaults. The index ranges and the donor≠hydrogen rule stay the engine's own honest 422s — surfaced verbatim.",
+    hbondTimelineCheckLabel: "H-bond timeline",
+    hbondTimelineCheckAria: "the H-bond timeline checkbox",
+    saltTimelineCheckLabel: "Salt-bridge timeline",
+    saltTimelineCheckAria: "the salt-bridge timeline checkbox",
+    hbondDonorsLabel: "donor pairs (donor:hydrogen, comma/space separated)",
+    hbondDonorsAria: "the H-bond donor pairs",
+    hbondDonorsPlaceholder: "e.g. 0:1, 3:4",
+    hbondAcceptorsLabel: "acceptors (indices, comma/space separated)",
+    hbondAcceptorsAria: "the H-bond acceptor indices",
+    hbondAcceptorsPlaceholder: "e.g. 2, 5",
+    saltPositiveLabel: "positive charged atoms (the salt lane)",
+    saltPositiveAria: "the salt-bridge positive charged-atom indices",
+    saltPositivePlaceholder: "e.g. 6",
+    saltNegativeLabel: "negative charged atoms (the salt lane)",
+    saltNegativeAria: "the salt-bridge negative charged-atom indices",
+    saltNegativePlaceholder: "e.g. 7",
+    hbondDistanceCutoffLabel: "H-bond distance cutoff",
+    hbondDistanceCutoffExplanation: "Maximum donor–acceptor distance (the gmx hbond criterion); a frame counts only when the distance and angle criteria both hold.",
+    hbondAngleCutoffLabel: "H-bond angle cutoff",
+    hbondAngleCutoffExplanation: "Minimum donor–H···acceptor angle measured at the hydrogen; larger values demand more linear H-bonds.",
+    saltCutoffLabel: "Salt-bridge distance cutoff",
+    saltCutoffExplanation: "Maximum distance between oppositely charged atoms for the salt-bridge timeline; 4 Å is the classic criterion.",
+    hbondDemoButton: "Load the MD-1 demo fixture",
+    hbondDemoNote: "the roadmap's fail-first fixture rides the inline source: six frames of eight atoms — the persistent triple (0/1/2), the decaying triple (3/4/5), the salt pair (6/7); expected timeline [2, 2, 2, 1, 1, 1]",
+    hbondUncheckedNote: "an unchecked H-bond timeline sends an empty selection (the engine's own honest zero verdict); the salt lists ride the request only when the salt-bridge checkbox is on.",
+    plifCardTitle: "Protein–ligand interaction fingerprint",
+    plifCardDescription: "POST /api/v1/md/plif — the REAL ProLIF-style typed-geometry engine per frame over the SAME trajectory source stage one loaded: one selection row per interaction-capable atom (the index + its ProLIF type — HBD/HBA/HYD/POS/NEG/PI), the engine's own cutoffs (hydrophobic 4.5 Å, H-bond 3.5 Å, ionic 4.0 Å, π 5.5 Å). The selections must be non-empty, duplicate-free, in-range and disjoint — the route's own honest 422s, surfaced verbatim.",
+    plifLigandLabel: "ligand selection (index:TYPE, comma/space separated)",
+    plifLigandAria: "the PLIF ligand typed selection",
+    plifLigandPlaceholder: "e.g. 0:HBD, 1:PI, 2:POS",
+    plifProteinLabel: "protein selection (index:TYPE, comma/space separated)",
+    plifProteinAria: "the PLIF protein typed selection",
+    plifProteinPlaceholder: "e.g. 2:HBA, 3:PI, 5:NEG",
+    plifDemoButton: "Load the MD-2 demo fixture",
+    plifDemoNote: "the roadmap's fail-first fixture rides the inline source: six frames of eight atoms — the persistent H-bond (0/2), the π stack (1/3), the ionic pair (4/5), the far control (6/7); expected codes [0,1,0,1,1] then [0,0,0,1,0]",
+    plifAnswerNote: "the answer carries the per-frame fingerprint matrix (bits + counts in the engine's own order), the per-residue census (which selection row interacted with which, how long) and the frames-with-any totals; a zero row is the engine's own verdict, never an error.",
+    cvCardTitle: "Collective variables (PLUMED-style)",
+    cvDescriptionLead: "POST /api/v1/md/cv — the REAL ",
+    cvDescriptionMid: " engine over the SAME trajectory source stage one loaded: the CVs come EITHER as a pasted ",
+    cvDescriptionTail: "-style definitions text (1-based PLUMED atom numbering — the engine's own parser, its malformed-definition errors surfaced verbatim) OR as structured JSON spec rows (the toolkit's 0-based indices — an honest, documented difference). Both at once and neither are the route's own honest 422s.",
+    cvModePlumedLabel: "PLUMED definitions paste (1-based)",
+    cvModeStructuredLabel: "Structured specs JSON (0-based)",
+    cvDefinitionsAria: "the PLUMED CV definitions text",
+    cvDefinitionsPlaceholder: "label: ACTION KEY=VALUE ... (one per line)",
+    cvSpecsAria: "the structured CV spec rows as JSON",
+    cvDemoButton: "Load the MD-3 demo fixture",
+    cvDemoNote: "a distance + a radius-of-gyration CV over the seeded demo stack; the answer carries the engine's own CVTable (time + names + series), the per-CV stats, and the COLVAR text PLUMED's PRINT would have written",
+    structureCardTitle: "Structure selections (g(r) + dihedrals)",
+    structureDescriptionLead: "MD-4 — the ",
+    structureDescriptionMid1: " selections on POST /api/v1/md/analyze (and the study job): ",
+    structureDescriptionMid2: " adds the time-averaged g(r) curve over two atom groups (the REAL",
+    structureDescriptionMid3: " engine; the groups may overlap — a self g(r) is the gmx rdf default, its zero-distance self pairs honestly included),",
+    structureDescriptionTail: " the per-dihedral series + histogram (the REAL praxeolitic dihedral engine). Both unchecked keeps the answer byte-identical to the pre-MD-4 bundle — the roadmap's own regression clause.",
+    rdfIncludeCheckLabel: "g(r) curve (rdf)",
+    rdfIncludeCheckAria: "the g(r) include checkbox",
+    dihedralsIncludeCheckLabel: "dihedral distributions",
+    dihedralsIncludeCheckAria: "the dihedral-distributions include checkbox",
+    rdfGroupALabel: "g(r) group A (indices)",
+    rdfGroupAAria: "the g(r) group A indices",
+    rdfGroupBLabel: "g(r) group B (indices)",
+    rdfGroupBAria: "the g(r) group B indices",
+    rdfRMaxLabel: "g(r) r_max",
+    rdfRMaxExplanation: "Outer radius of the g(r) shells; keep it inside the system's linear extent so the pair counts stay meaningful.",
+    rdfBinsLabel: "g(r) bins",
+    rdfBinsExplanation: "Histogram bins over 0…r_max; more bins sharpen the curve but thin each bin's pair count.",
+    dihedralBinsLabel: "Dihedral bins",
+    dihedralBinsExplanation: "Histogram bins over the −180°…180° torsion range; 36 bins gives 10° per bin.",
+    dihedralQuadruplesLabel: "dihedral quadruples — one per line (four indices each)",
+    dihedralQuadruplesAria: "the dihedral quadruples",
+    rdfNormalizationNote: "the g(r) normalization is the engine's own finite-system convention (the r_max reference sphere, no periodic box) — a flat ideal-gas level rides V_sphere/V_box with the honest boundary decay at larger r.",
+  },

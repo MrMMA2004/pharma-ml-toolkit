@@ -91,8 +91,14 @@ def test_every_pinned_figure_lane_carries_its_workflow_tag() -> None:
 def test_the_tags_match_the_owning_cards_workflow_prop() -> None:
     for page_rel, workflow in OWNING_CARDS:
         page = _read(FEATURES / page_rel)
+        # (the r547 lane's multiline card mount — props on their own
+        # lines — needs the whitespace-tolerant form; the intent is
+        # unchanged: the card mounted with its owning workflow prop)
         assert (
-            f'<WorkflowArtifactsCard workflow="{workflow}"' in page
+            re.search(
+                rf'<WorkflowArtifactsCard\s+workflow="{workflow}"', page
+            )
+            is not None
         ), (
             f"{page_rel} stopped mounting the WorkflowArtifactsCard "
             f'with workflow="{workflow}" — the figure lanes tag their '

@@ -275,9 +275,17 @@ class TestDockingPageWiring:
         # pin anchors on the DOCKING_STAGES registry label and the
         # stage gates in rail order)
         assert 'label: "Visualize"' in source
-        assert 'title="Ligand structure (3D)"' in source
-        assert 'title="Receptor structure (3D)"' in source
-        assert "Load the prepared ligand in 3D" in source
+        # (the r547 lane moved the two 3D card titles + the load button
+        # label into the dockingResultsExport branch — the page consumes
+        # the lookups and the frozen anchors live in en.ts; the r498
+        # truing class, the intent unchanged)
+        assert "resultsExportStrings.ligand3dTitle" in source
+        assert "resultsExportStrings.receptor3dTitle" in source
+        assert "resultsExportStrings.ligand3dLoadButton" in source
+        _en = (ROOT / "frontend" / "src" / "services" / "i18n" / "en.ts").read_text(encoding="utf-8")
+        assert 'ligand3dTitle: "Ligand structure (3D)",' in _en
+        assert 'receptor3dTitle: "Receptor structure (3D)",' in _en
+        assert 'ligand3dLoadButton: "Load the prepared ligand in 3D",' in _en
         # the §11.5 stage order pins are unchanged: Visualize precedes Export
         visualize_at = source.index('{stage === "visualize" && (')
         export_at = source.index('{stage === "export" && (')
@@ -286,8 +294,12 @@ class TestDockingPageWiring:
     def test_no_pose_coordinate_fabrication(self) -> None:
         source = _read(FEATURES / "docking" / "DockingPage.tsx")
         # the never-before honesty: the 3D view draws only after the
-        # artifact is loaded, never from a guessed structure
-        assert "never before, and never from a guessed structure" in source
+        # artifact is loaded, never from a guessed structure (the r547
+        # lane moved the note into the dockingResultsExport branch —
+        # the lookup pinned here, the frozen anchor in en.ts)
+        assert "resultsExportStrings.ligand3dEmptyNote" in source
+        _en = (ROOT / "frontend" / "src" / "services" / "i18n" / "en.ts").read_text(encoding="utf-8")
+        assert "never before, and never from a guessed structure" in _en
 
 
 class TestMdPageWiring:

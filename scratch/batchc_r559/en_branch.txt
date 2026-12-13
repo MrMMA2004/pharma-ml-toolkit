@@ -1,0 +1,83 @@
+  /**
+   * part27 Phase 6 (r559 — the thirty-rounds firing continuing) — the
+   * Visualization page-body's Variables stage lane rides the live
+   * locale through this branch: the configuration card's title and
+   * description, the stat family's six §6.4 kind notes (the former
+   * module-level STAT_KIND_NOTES map — flattened into keyed lookups),
+   * the bins/whis/n_boot/seed/color scalar labels with their
+   * schema-anchored explanations, the interactive lane's source pair
+   * with its traces field and the express dataset/kind/column labels
+   * with the empty option, the four title labels, the template label,
+   * the x/y log toggles, the table filename label, the report
+   * title/subtitle/theme templates with the three section toggles and
+   * the two mode labels, and the registered-dataset column bridge card
+   * (title, description, the two aria labels, the two empty options,
+   * the three-slot option template, the empty state, the pull pair
+   * with its busy label, and the 500-row cap note). The English
+   * values are byte-identical to the stage's pre-flight literals (the
+   * JSX `&apos;`/`&quot;`/`&#8211;` entities normalized to the
+   * rendered characters — the frozen anchors in the twin); every VALUE
+   * stays machine — the chart kind vocabulary (box, histogram, ecdf,
+   * regression, clustermap, pairgrid, scatter, line, bar), the
+   * column names from the backend, the request keys (bins, whis,
+   * n_boot, seed, color, PNG/SVG, csv/tsv/xlsx/md/json/html,
+   * job/sync, the plotly template tokens), and the backend's own
+   * route paths — so only the chrome localizes; the Persian is a real
+   * translation under the flight-1 rules (the machine tokens stay
+   * Latin inside the Persian prose).
+   */
+  vizVariables: {
+    configTitle: "The configuration",
+    configDescription: "The scalar fields carry the route's own ranges (the StatRequest contract) with suggested starting points; an out-of-range entry is an honest error, never a silent discard, and the pre-flight mirrors the list bounds the page can see coming.",
+    statKindNoteBox: "Tukey five-number summary of one variable — median, hinges and whisker fences at q1/q3 ± whis·IQR; points beyond the fences are the outliers.",
+    statKindNoteHistogram: "Counts the values into bins to expose distribution shape (modality, skew, gaps); the bin rule sets the resolution.",
+    statKindNoteEcdf: "Plots the fraction of values below each point — the whole empirical distribution with no binning parameter.",
+    statKindNoteRegression: "Ordinary-least-squares line over the (x, y) pairs with a seeded percentile-bootstrap confidence band — the trend and its uncertainty at a glance.",
+    statKindNoteClustermap: "Hierarchically clusters the matrix rows and columns by similarity, drawn as a reordered heatmap with dendrograms.",
+    statKindNotePairgrid: "All pairwise scatter panels across the descriptor columns (with regression margins) — the correlation structure of the whole matrix in one figure.",
+    statBinsLabel: "bins (auto or int)",
+    statBinsExplanation: "Histogram bin count — an integer fixes the width; \"auto\" uses numpy's max(Freedman–Diaconis, Sturges) rule.",
+    statWhisLabel: "whis (whisker span)",
+    statWhisExplanation: "Box-kind Tukey fences at q1/q3 ± whis·IQR — 1.5 is the classic convention; must stay positive.",
+    statBootLabel: "n_boot (bootstrap replicates)",
+    statBootExplanation: "Resample count behind the regression kind's percentile-bootstrap confidence band — 0 disables the band.",
+    statSeedLabel: "seed",
+    statSeedExplanation: "Fixes the bootstrap's resampling so a figure and its stats dict reproduce exactly across runs.",
+    statColorLabel: "color (optional)",
+    statColorExplanation: "A matplotlib color for the figure elements — cosmetic, never a data transform.",
+    interactiveTracesOption: "pasted traces (scatter / bar / heatmap)",
+    interactiveExpressOption: "express over a registered dataset",
+    interactiveTracesFieldLabel: "traces (a JSON array — the engine validates each through its own constructors; hovertext per point)",
+    expressDatasetLabel: "dataset",
+    expressDatasetEmptyOption: "— pick a registered dataset —",
+    expressXColumnLabel: "x column",
+    expressYColumnLabel: "y column",
+    expressColorColumnLabel: "color column (optional)",
+    interactiveHtmlTitleLabel: "html page title",
+    interactiveLayoutTitleLabel: "layout title",
+    interactiveXTitleLabel: "x title",
+    interactiveYTitleLabel: "y title",
+    interactiveTemplateLabel: "template",
+    interactiveXLogLabel: "x log",
+    interactiveYLogLabel: "y log",
+    tableFilenameLabel: "filename",
+    reportTitleLabel: "title",
+    reportSubtitleLabel: "subtitle (optional)",
+    reportThemeLabelTemplate: "theme ({0})",
+    reportMetricsToggle: "metrics (from the last stat run)",
+    reportTablesToggle: "tables (the pasted series + values)",
+    reportStatToggle: "stat figure",
+    reportModeJobLabel: "Managed job (default)",
+    reportModeSyncLabel: "Synchronous",
+    bridgeTitle: "Registered dataset column bridge",
+    bridgeDescription: "A registered dataset's own numeric column — the same bounded column() bridge every other workspace rides (VIZ-1); the pull fills the values textarea verbatim so the stat request rides the paste lane's own parser (one code path, two entry points). A non-numeric column is the backend's own 422, surfaced verbatim; a null cell is a row-labeled error, never a silent zero.",
+    bridgeDatasetAriaLabel: "the registered dataset",
+    bridgeDatasetEmptyOption: "select a registered dataset…",
+    bridgeDatasetOptionTemplate: "{0} · {1} rows · {2} columns",
+    bridgeColumnAriaLabel: "the dataset column",
+    bridgeColumnEmptyOption: "select the column…",
+    bridgeEmptyState: "No datasets registered yet — import one in the Datasets workspace to plot its columns.",
+    bridgePullButton: "Pull column",
+    bridgePullingLabel: "Pulling column…",
+    bridgeCapNote: "the column rides the bounded bridge (the 500-row cap); the pulled values fill the values textarea below stage 1",
+  },

@@ -1,0 +1,24 @@
+  /**
+   * Persian twin of ``vizInspect`` (a real translation; the machine
+   * tokens — statplots, sha256, B, express, 5000, trace(s), trace
+   * and the stat kind that fills the summary's first slot — stay
+   * Latin inside the Persian prose; the stats dict's own keys and
+   * numbers, the trace_types, the traces/express source, the sha256
+   * fingerprint and byte count, the report's own title, stages and
+   * figure count, the request keys, and the backend's own route
+   * paths stay machine page-local; the numerals stay machine).
+   */
+  vizInspect: {
+    resultTitle: "نتیجه",
+    resultDescription: "هر عددِ زیر حکمِ خودِ پس‌زمینه است — دیکشنریِ آماره‌هایِ statplots (وابسته به نوع، مقید)، مرحله‌هایِ خودِ گزارش و شمارِ شکل‌هایش. هیچ چیز در سمتِ کلاینت جای‌گذاری نمی‌شود.",
+    statSummaryTemplate: "آماره‌هایِ {0} — {1} نقطه",
+    statEchoAriaTemplate: "آرایه‌هایِ خودِ شکلِ {0}، درون‌خطی",
+    interactiveSummaryTemplate: "شکلِ تعاملی — {0} trace(s) · {1} · گذرِ {2}",
+    interactiveDigestTemplate: "sha256 {0}… · {1} B — در درخواست‌هایِ یکسان بایت‌به‌بایت یکسان (سنجاقِ قطعیتِ موتور)",
+    rowCapNote: " · گذرِ express قاب را در 5000 ردیف محدود کرد",
+    interactiveExportAria: "traceهایِ خودِ شکلِ تعاملیِ برون‌ریزی‌شده، درون‌خطی",
+    tableSummaryTemplate: "جدول — {0} ردیف",
+    reportSummaryTemplate: "گزارش «{0}» · {1} شکل",
+    reportStagesTemplate: "مرحله‌ها: {0}",
+    emptyState: "پیش از هر چیز یک شکل تولید کنید (مرحلهٔ چهار)",
+  },
