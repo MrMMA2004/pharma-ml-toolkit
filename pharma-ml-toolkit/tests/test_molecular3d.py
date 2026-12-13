@@ -26,7 +26,7 @@ the frontend drifts:
 * the genuine-3D-only rule: ``three`` is imported by exactly ONE
   source file (the shared viewer) — the 2D lanes stay Plotly, and the
   pages never import three directly;
-* the package pin: ``three@^0.180.0`` declared and actually imported
+* the package pin: ``three@^0.187.0`` declared and actually imported
   (closing the installed-but-unused state this round found).
 """
 
@@ -388,7 +388,7 @@ class TestGenuine3dOnly:
 
     def test_package_pin_and_real_usage(self) -> None:
         manifest = json.loads((FRONTEND / "package.json").read_text(encoding="utf-8"))
-        assert manifest["dependencies"]["three"] == "^0.180.0"
+        assert manifest["dependencies"]["three"] == "^0.187.0"
         # and the dependency is actually used now (the installed-but-
         # unused state this round inherited is closed)
         viewer = _read(COMPONENTS / "Molecule3D.tsx")

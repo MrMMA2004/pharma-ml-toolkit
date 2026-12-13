@@ -34,6 +34,7 @@ import {
   reinforceApi,
   unsupervisedApi,
 } from "@/services/ml/unsupervised";
+import { fmtN, useTranslation } from "@/services/i18n";
 
 const SELECT_CLASS =
   "w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 text-sm";
@@ -107,11 +108,25 @@ export function UnsupervisedLearningLane({
   const [pcaError, setPcaError] = useState<string | null>(null);
   const [pcaBusy, setPcaBusy] = useState(false);
 
+  // (part27 Phase 6, flight 46 — the thirty-rounds firing continuing) the
+  // ML page-body's Unsupervised Learning lane rides the live locale through
+  // the ``mlUnsupervised`` branch (the FeatureChips precedent — the
+  // component itself binds the dictionary, so the MLPage mount at the
+  // ``unsupervised-learning`` stage needs no change): the card headers with
+  // their policy notes, the prose halves of the control labels, the buttons
+  // with their busy labels, the gating pointers, the report lines' chrome
+  // templates, and the table headers localize; the metric vocabulary (eps,
+  // inertia, silhouette, aic/bic, PC1…), the method/covariance/linkage
+  // option tokens, and every measured VALUE stay machine verbatim (the
+  // host's own summaries and honesty notes render as-is, never localized).
+  const { t } = useTranslation();
+  const unsupervisedStrings = t.mlUnsupervised;
+
   const datasetId = selected?.dataset_id ?? null;
 
   const runCluster = useCallback(async () => {
     if (!datasetId) {
-      setClusterError("select a dataset first (the unsupervised fit runs on its full numeric matrix)");
+      setClusterError(unsupervisedStrings.needDatasetCluster);
       return;
     }
     setClusterBusy(true);
@@ -133,7 +148,7 @@ export function UnsupervisedLearningLane({
     } else if (method === "spectral") {
       const nClusters = Number.parseInt(nClustersText, 10);
       if (!Number.isFinite(nClusters) || nClusters < 2) {
-        setClusterError("spectral clustering needs an explicit n_clusters >= 2");
+        setClusterError(unsupervisedStrings.needExplicitNClusters);
         setClusterBusy(false);
         return;
       }
@@ -164,7 +179,7 @@ export function UnsupervisedLearningLane({
       const answer = await unsupervisedApi.cluster(body);
       if (answer.job) {
         setClusterError(
-          `submitted as job ${answer.job.job_id} — watch the Job Center; sync mode re-runs inline`,
+          fmtN(unsupervisedStrings.jobSubmittedTemplate, [answer.job.job_id]),
         );
       } else if (answer.result) {
         setClusterResult(answer.result);
@@ -191,7 +206,7 @@ export function UnsupervisedLearningLane({
 
   const runAnomaly = useCallback(async () => {
     if (!datasetId) {
-      setAnomalyError("select a dataset first");
+      setAnomalyError(unsupervisedStrings.needDatasetAnomaly);
       return;
     }
     setAnomalyBusy(true);
@@ -208,7 +223,7 @@ export function UnsupervisedLearningLane({
       });
       if (answer.job) {
         setAnomalyError(
-          `submitted as job ${answer.job.job_id} — watch the Job Center; sync mode re-runs inline`,
+          fmtN(unsupervisedStrings.jobSubmittedTemplate, [answer.job.job_id]),
         );
       } else if (answer.result) {
         setAnomalyResult(answer.result);
@@ -225,7 +240,7 @@ export function UnsupervisedLearningLane({
   // explained-variance ladder + the loadings preview
   const runPca = useCallback(async () => {
     if (!datasetId) {
-      setPcaError("select a dataset first (PCA runs on the full numeric matrix)");
+      setPcaError(unsupervisedStrings.needDatasetPca);
       return;
     }
     setPcaBusy(true);
@@ -245,7 +260,7 @@ export function UnsupervisedLearningLane({
       const answer = await unsupervisedApi.pca(body);
       if (answer.job) {
         setPcaError(
-          `submitted as job ${answer.job.job_id} — watch the Job Center; sync mode re-runs inline`,
+          fmtN(unsupervisedStrings.jobSubmittedTemplate, [answer.job.job_id]),
         );
       } else if (answer.result) {
         setPcaResult(answer.result);
@@ -263,32 +278,25 @@ export function UnsupervisedLearningLane({
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Radar aria-hidden className="h-4 w-4" />
-            Unsupervised Learning (part18 §4.3 + §4.5)
+            {unsupervisedStrings.title}
           </CardTitle>
           <CardDescription>
-            density / mode-seeking / graph clustering and anomaly detection
-            over the REAL backend — no target column, no train/test split,
-            degenerate outcomes reported honestly (never fabricated scores)
+            {unsupervisedStrings.headerNote}
           </CardDescription>
         </CardHeader>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Clustering</CardTitle>
+          <CardTitle className="text-base">{unsupervisedStrings.clusteringTitle}</CardTitle>
           <CardDescription>
-            DBSCAN (epsilon + min-samples, first-class noise reporting) ·
-            Mean Shift (bandwidth-driven modes, no k) · Spectral (affinity +
-            explicit cluster count — the clustering, not the embedding) ·
-            k-means (elbow AND silhouette, blank k scans the engine's own
-            range) · GMM (AIC/BIC sweep, soft responsibilities) ·
-            hierarchical (agglomerative k-cut, four linkage rules)
+            {unsupervisedStrings.clusteringNote}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex flex-wrap items-end gap-3">
             <label className="text-sm">
-              <span className="mb-1 block font-medium text-[var(--color-foreground)]">Method</span>
+              <span className="mb-1 block font-medium text-[var(--color-foreground)]">{unsupervisedStrings.methodLabel}</span>
               <select
                 aria-label="the clustering method"
                 value={method}
@@ -307,7 +315,7 @@ export function UnsupervisedLearningLane({
               <>
                 <label className="text-sm">
                   <span className="mb-1 block font-medium text-[var(--color-foreground)]">
-                    eps (blank = k-distance estimate)
+                    {unsupervisedStrings.epsLabel}
                   </span>
                   <input
                     value={epsText}
@@ -332,7 +340,7 @@ export function UnsupervisedLearningLane({
             ) : method === "meanshift" ? (
               <label className="text-sm">
                 <span className="mb-1 block font-medium text-[var(--color-foreground)]">
-                  bandwidth (blank = estimate)
+                  {unsupervisedStrings.bandwidthLabel}
                 </span>
                 <input
                   value={bandwidthText}
@@ -345,7 +353,7 @@ export function UnsupervisedLearningLane({
             ) : method === "kmeans" ? (
               <label className="text-sm">
                 <span className="mb-1 block font-medium text-[var(--color-foreground)]">
-                  k (blank = the silhouette scan)
+                  {unsupervisedStrings.kLabel}
                 </span>
                 <input
                   aria-label="the k-means k"
@@ -360,7 +368,7 @@ export function UnsupervisedLearningLane({
               <>
                 <label className="text-sm">
                   <span className="mb-1 block font-medium text-[var(--color-foreground)]">
-                    components (blank = the BIC/AIC sweep)
+                    {unsupervisedStrings.componentsLabel}
                   </span>
                   <input
                     aria-label="the GMM components"
@@ -406,7 +414,7 @@ export function UnsupervisedLearningLane({
               <>
                 <label className="text-sm">
                   <span className="mb-1 block font-medium text-[var(--color-foreground)]">
-                    k (blank = the engine's own 3)
+                    {unsupervisedStrings.hierarchicalKLabel}
                   </span>
                   <input
                     value={nClustersText}
@@ -463,7 +471,7 @@ export function UnsupervisedLearningLane({
               </>
             )}
             <Button onClick={() => void runCluster()} disabled={clusterBusy}>
-              {clusterBusy ? "fitting…" : "Fit clustering"}
+              {clusterBusy ? unsupervisedStrings.fittingLabel : unsupervisedStrings.fitButton}
             </Button>
           </div>
           {clusterError && (
@@ -485,20 +493,33 @@ export function UnsupervisedLearningLane({
                 <li>
                   bandwidth {fmtNumber(clusterResult.bandwidth, 4)} (
                   {clusterResult.bandwidth_source ?? "—"}
-                  {clusterResult.n_modes !== null ? `, ${clusterResult.n_modes} modes` : ""})
+                  {clusterResult.n_modes !== null
+                    ? fmtN(unsupervisedStrings.modesSuffixTemplate, [
+                        String(clusterResult.n_modes),
+                      ])
+                    : ""}
+                  )
                 </li>
                 <li>
-                  labels: n={clusterResult.labels.n}, distinct clusters{" "}
-                  {clusterResult.labels.unique.filter((v) => v >= 0).length}
-                  {clusterResult.labels.unique.includes(-1) ? ", noise present" : ""}
+                  {fmtN(unsupervisedStrings.labelsLineTemplate, [
+                    String(clusterResult.labels.n),
+                    String(
+                      clusterResult.labels.unique.filter((v) => v >= 0).length,
+                    ),
+                  ])}
+                  {clusterResult.labels.unique.includes(-1)
+                    ? unsupervisedStrings.noisePresentSuffix
+                    : ""}
                 </li>
               </ul>
               <p className="text-xs text-[var(--color-muted-foreground)]">
-                diagnostics — silhouette {fmtNumber(clusterResult.diagnostics.silhouette)} ·
-                Davies–Bouldin {fmtNumber(clusterResult.diagnostics.davies_bouldin)} ·
-                Calinski–Harabasz {fmtNumber(clusterResult.diagnostics.calinski_harabasz, 1)} ·
-                noise {clusterResult.diagnostics.noise_count} (
-                {fmtPercent(clusterResult.diagnostics.noise_ratio)})
+                {fmtN(unsupervisedStrings.diagnosticsTemplate, [
+                  fmtNumber(clusterResult.diagnostics.silhouette),
+                  fmtNumber(clusterResult.diagnostics.davies_bouldin),
+                  fmtNumber(clusterResult.diagnostics.calinski_harabasz, 1),
+                  String(clusterResult.diagnostics.noise_count),
+                  fmtPercent(clusterResult.diagnostics.noise_ratio),
+                ])}
               </p>
               {clusterResult.method === "kmeans" ? (
                 <div className="space-y-1">
@@ -542,14 +563,17 @@ export function UnsupervisedLearningLane({
                     {clusterResult.n_components} components ({clusterResult.chosen_by} ·{" "}
                     {clusterResult.covariance_type}) · log-likelihood{" "}
                     {fmtNumber(clusterResult.log_likelihood)} ·{" "}
-                    {clusterResult.converged ? "EM converged" : "EM did not converge"}
+                    {clusterResult.converged
+                      ? unsupervisedStrings.emConverged
+                      : unsupervisedStrings.emNotConverged}
                   </p>
                   {clusterResult.weights !== null ? (
                     <p className="text-xs text-[var(--color-muted-foreground)]">
-                      mixing weights:{" "}
-                      {Object.entries(clusterResult.weights)
-                        .map(([name, weight]) => `${name} ${fmtNumber(weight, 2)}`)
-                        .join(" · ")}
+                      {fmtN(unsupervisedStrings.mixingWeightsTemplate, [
+                        Object.entries(clusterResult.weights)
+                          .map(([name, weight]) => `${name} ${fmtNumber(weight, 2)}`)
+                          .join(" · "),
+                      ])}
                     </p>
                   ) : null}
                   {clusterResult.bic_table.length > 0 ? (
@@ -584,10 +608,12 @@ export function UnsupervisedLearningLane({
               {clusterResult.method === "hierarchical" ? (
                 <p className="text-xs">
                   k {clusterResult.k} ({clusterResult.k_source}) · linkage{" "}
-                  {clusterResult.linkage} · inertia {fmtNumber(clusterResult.inertia)} ·
-                  merge heights [{clusterResult.merge_heights
-                    .map((height) => fmtNumber(height, 2))
-                    .join(", ")}]
+                  {clusterResult.linkage} · inertia {fmtNumber(clusterResult.inertia)} ·{" "}
+                  {fmtN(unsupervisedStrings.mergeHeightsTemplate, [
+                    clusterResult.merge_heights
+                      .map((height) => fmtNumber(height, 2))
+                      .join(", "),
+                  ])}
                 </p>
               ) : null}
             </div>
@@ -597,20 +623,16 @@ export function UnsupervisedLearningLane({
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">PCA (dimensionality reduction)</CardTitle>
+          <CardTitle className="text-base">{unsupervisedStrings.pcaTitle}</CardTitle>
           <CardDescription>
-            the first plot every chemist asks for on a descriptor matrix —
-            the real pca_reduce engine: the explained-variance ladder, the
-            cumulative share, and the loadings preview (the what-does-PC1-mean
-            table); components are axes of retained variance, not causal
-            directions
+            {unsupervisedStrings.pcaNote}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex flex-wrap items-end gap-3">
             <label className="text-sm">
               <span className="mb-1 block font-medium text-[var(--color-foreground)]">
-                n_components (blank = min(10, rows, features))
+                {unsupervisedStrings.nComponentsLabel}
               </span>
               <input
                 aria-label="the PCA components"
@@ -628,10 +650,10 @@ export function UnsupervisedLearningLane({
                 onChange={(event) => setPcaScale(event.target.checked)}
                 className="h-4 w-4"
               />
-              <span className="text-[var(--color-foreground)]">standardise columns first</span>
+              <span className="text-[var(--color-foreground)]">{unsupervisedStrings.standardiseLabel}</span>
             </label>
             <Button onClick={() => void runPca()} disabled={pcaBusy}>
-              {pcaBusy ? "reducing…" : "Reduce (PCA)"}
+              {pcaBusy ? unsupervisedStrings.reducingLabel : unsupervisedStrings.pcaButton}
             </Button>
           </div>
           {pcaError && (
@@ -645,9 +667,9 @@ export function UnsupervisedLearningLane({
               <table className="w-full text-xs">
                 <thead>
                   <tr className="text-[var(--color-muted-foreground)]">
-                    <th className="text-left font-medium">component</th>
-                    <th className="text-right font-medium">explained variance</th>
-                    <th className="text-right font-medium">cumulative</th>
+                    <th className="text-left font-medium">{unsupervisedStrings.headerComponent}</th>
+                    <th className="text-right font-medium">{unsupervisedStrings.headerExplainedVariance}</th>
+                    <th className="text-right font-medium">{unsupervisedStrings.headerCumulative}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -666,7 +688,7 @@ export function UnsupervisedLearningLane({
                 <table className="w-full text-xs">
                   <thead>
                     <tr className="text-[var(--color-muted-foreground)]">
-                      <th className="text-left font-medium">feature</th>
+                      <th className="text-left font-medium">{unsupervisedStrings.headerFeature}</th>
                       {pcaResult.column_names.slice(0, 6).map((_, index) => (
                         <th key={index} className="text-right font-medium">
                           PC{index + 1}
@@ -704,18 +726,16 @@ export function UnsupervisedLearningLane({
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Anomaly Detection (Isolation Forest)</CardTitle>
+          <CardTitle className="text-base">{unsupervisedStrings.anomalyTitle}</CardTitle>
           <CardDescription>
-            unsupervised outlier detection — contamination is an analyst prior
-            (a share, not a measured rate); scores follow sklearn&apos;s
-            decision_function convention (lower = more anomalous)
+            {unsupervisedStrings.anomalyNote}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex flex-wrap items-end gap-3">
             <label className="text-sm">
               <span className="mb-1 block font-medium text-[var(--color-foreground)]">
-                contamination (auto or 0.0–0.5)
+                {unsupervisedStrings.contaminationLabel}
               </span>
               <input
                 value={contamination}
@@ -726,7 +746,7 @@ export function UnsupervisedLearningLane({
               />
             </label>
             <Button onClick={() => void runAnomaly()} disabled={anomalyBusy}>
-              {anomalyBusy ? "fitting…" : "Detect anomalies"}
+              {anomalyBusy ? unsupervisedStrings.fittingLabel : unsupervisedStrings.detectButton}
             </Button>
           </div>
           {anomalyError && (
@@ -739,8 +759,9 @@ export function UnsupervisedLearningLane({
               </p>
               {anomalyResult.outlier_positions.length > 0 && (
                 <p className="text-xs">
-                  flagged rows (most anomalous first):{" "}
-                  {anomalyResult.outlier_positions.slice(0, 12).join(", ")}
+                  {fmtN(unsupervisedStrings.flaggedRowsTemplate, [
+                    anomalyResult.outlier_positions.slice(0, 12).join(", "),
+                  ])}
                   {anomalyResult.outlier_positions.length > 12 ? ", …" : ""}
                 </p>
               )}
@@ -748,10 +769,10 @@ export function UnsupervisedLearningLane({
                 <table className="w-full text-xs">
                   <thead>
                     <tr className="text-[var(--color-muted-foreground)]">
-                      <th className="text-left font-medium">feature</th>
-                      <th className="text-right font-medium">inlier mean</th>
-                      <th className="text-right font-medium">outlier mean</th>
-                      <th className="text-right font-medium">shift (σ)</th>
+                      <th className="text-left font-medium">{unsupervisedStrings.headerFeature}</th>
+                      <th className="text-right font-medium">{unsupervisedStrings.headerInlierMean}</th>
+                      <th className="text-right font-medium">{unsupervisedStrings.headerOutlierMean}</th>
+                      <th className="text-right font-medium">{unsupervisedStrings.headerShift}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -791,6 +812,19 @@ export function ReinforceLane() {
   const [rlError, setRlError] = useState<string | null>(null);
   const [rlBusy, setRlBusy] = useState(false);
 
+  // (part27 Phase 6, flight 46 — the thirty-rounds firing continuing) the
+  // ML page-body's Reinforcement Learning lane rides the live locale through
+  // the ``mlReinforcement`` branch (the FeatureChips precedent — the
+  // component itself binds the dictionary, so the MLPage mount at the
+  // ``reinforcement-learning`` stage needs no change): the header with its
+  // honesty note, the agent select's prose parentheticals, the episodes/seed
+  // labels, the Train button with its busy label, and the result lines'
+  // chrome templates localize; the algorithm names (Q-Learning, SARSA, DQN,
+  // REINFORCE, Actor-Critic), the env string, the machine notes, and every
+  // measured VALUE stay machine verbatim.
+  const { t } = useTranslation();
+  const reinforceStrings = t.mlReinforcement;
+
   const runTraining = useCallback(async () => {
     setRlBusy(true);
     setRlError(null);
@@ -806,7 +840,7 @@ export function ReinforceLane() {
       });
       if (answer.job) {
         setRlError(
-          `submitted as job ${answer.job.job_id} — watch the Job Center; sync mode re-runs inline`,
+          fmtN(reinforceStrings.jobSubmittedTemplate, [answer.job.job_id]),
         );
       } else if (answer.result) {
         setRunResult(answer.result);
@@ -824,34 +858,30 @@ export function ReinforceLane() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Sparkles aria-hidden className="h-4 w-4" />
-            Reinforcement Learning — experimental
+            {reinforceStrings.title}
           </CardTitle>
           <CardDescription>
-            part18 §6 lane over the REAL engine: Q-learning · SARSA · a
-            compact DQN (NumPy MLP + replay + frozen target) · REINFORCE ·
-            actor-critic on the deterministic grid world — NOT supervised
-            registry entries and NOT pharmaceutical models (the scientific
-            honesty the lane carries)
+            {reinforceStrings.headerNote}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex flex-wrap items-end gap-3">
             <label className="text-sm">
-              <span className="mb-1 block font-medium text-[var(--color-foreground)]">Agent</span>
+              <span className="mb-1 block font-medium text-[var(--color-foreground)]">{reinforceStrings.agentLabel}</span>
               <select
                 value={method}
                 onChange={(event) => setMethod(event.target.value as RlMethod)}
                 className={SELECT_CLASS}
               >
-                <option value="q_learning">Q-Learning (off-policy TD)</option>
-                <option value="sarsa">SARSA (on-policy TD)</option>
-                <option value="dqn">DQN (compact, NumPy)</option>
-                <option value="reinforce">REINFORCE (policy gradient)</option>
-                <option value="actor_critic">Actor-Critic (tabular)</option>
+                <option value="q_learning">{reinforceStrings.agentOptionQLearning}</option>
+                <option value="sarsa">{reinforceStrings.agentOptionSarsa}</option>
+                <option value="dqn">{reinforceStrings.agentOptionDqn}</option>
+                <option value="reinforce">{reinforceStrings.agentOptionReinforce}</option>
+                <option value="actor_critic">{reinforceStrings.agentOptionActorCritic}</option>
               </select>
             </label>
             <label className="text-sm">
-              <span className="mb-1 block font-medium text-[var(--color-foreground)]">Episodes</span>
+              <span className="mb-1 block font-medium text-[var(--color-foreground)]">{reinforceStrings.episodesLabel}</span>
               <input
                 value={episodes}
                 onChange={(event) =>
@@ -862,7 +892,7 @@ export function ReinforceLane() {
               />
             </label>
             <label className="text-sm">
-              <span className="mb-1 block font-medium text-[var(--color-foreground)]">Seed</span>
+              <span className="mb-1 block font-medium text-[var(--color-foreground)]">{reinforceStrings.seedLabel}</span>
               <input
                 value={seed}
                 onChange={(event) =>
@@ -873,7 +903,7 @@ export function ReinforceLane() {
               />
             </label>
             <Button onClick={() => void runTraining()} disabled={rlBusy}>
-              {rlBusy ? "training…" : "Train agent"}
+              {rlBusy ? reinforceStrings.trainingLabel : reinforceStrings.trainButton}
             </Button>
           </div>
           {rlError && (
@@ -883,24 +913,32 @@ export function ReinforceLane() {
             <div className="space-y-2 rounded-md border border-[var(--color-border)] p-4 text-sm">
               <p className="flex items-center gap-2 text-xs font-medium text-[var(--color-foreground)]">
                 <FlaskConical aria-hidden className="h-3 w-3" />
-                experimental result — {runResult.method} over {runResult.env}
+                {fmtN(reinforceStrings.experimentalResultTemplate, [
+                  runResult.method,
+                  runResult.env,
+                ])}
               </p>
               <p className="text-xs">
-                success rate {fmtPercent(runResult.success_rate)} · convergence
-                episode{" "}
-                {runResult.convergence_episode === null
-                  ? "never settled (reported honestly)"
-                  : runResult.convergence_episode}
+                {fmtN(reinforceStrings.successRateTemplate, [
+                  fmtPercent(runResult.success_rate),
+                  runResult.convergence_episode === null
+                    ? reinforceStrings.neverSettled
+                    : String(runResult.convergence_episode),
+                ])}
               </p>
               <p className="text-xs">
-                reward curve: {runResult.reward_curve.episodes} episodes ·
-                first-20 mean {fmtNumber(runResult.reward_curve.first_20_mean)} →
-                last-20 mean {fmtNumber(runResult.reward_curve.last_20_mean)} ·
-                max {fmtNumber(runResult.reward_curve.max)}
+                {fmtN(reinforceStrings.rewardCurveTemplate, [
+                  String(runResult.reward_curve.episodes),
+                  fmtNumber(runResult.reward_curve.first_20_mean),
+                  fmtNumber(runResult.reward_curve.last_20_mean),
+                  fmtNumber(runResult.reward_curve.max),
+                ])}
               </p>
               <p className="text-xs text-[var(--color-muted-foreground)]">
-                greedy policy over {Object.keys(runResult.policy).length} states;
-                actions {Array.from(new Set(Object.values(runResult.policy))).join("/")}
+                {fmtN(reinforceStrings.policyTemplate, [
+                  String(Object.keys(runResult.policy).length),
+                  Array.from(new Set(Object.values(runResult.policy))).join("/"),
+                ])}
               </p>
               {runResult.notes.length > 0 && (
                 <p className="text-xs text-[var(--color-muted-foreground)]">

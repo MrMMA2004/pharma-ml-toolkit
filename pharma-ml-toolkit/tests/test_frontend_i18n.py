@@ -3409,3 +3409,5029 @@ def test_the_ml_algorithm_ride_is_pinned() -> None:
         "Train the model",
     ):
         assert pin in twin, f"the twin lost the lane pin: {pin}"
+# ---------------------------------------------------------------------------
+# part27 Phase 6, flights 25/29/33/37/39 (rounds r502/r504/r506/r508/r510 —
+# the thirty-rounds firing continuing) — the ML page-body's five lanes:
+# the Configure Hyperparameters lane, the Train lane, the Evaluate lane,
+# the Compare lane, and the Applicability Domain stage's five analyze
+# cards ride the live locale through the ``mlHyperparameters``/
+# ``mlTrain``/``mlEvaluate``/``mlCompare``/``mlApplicabilityDomain``
+# branches. (Staged for the tests/test_frontend_i18n.py merge — the
+# constants _read/_ts_branch/I18N/ML_PAGE/FRONTEND are the main file's
+# own, defined near the top.)
+# ---------------------------------------------------------------------------
+
+
+def test_the_ml_hyperparameters_lane_consumes_the_dictionary() -> None:
+    """The ML page renders its Configure Hyperparameters lane through
+    the live ``mlHyperparameters`` branch: the model_params field's
+    label (the request key staying Latin inside the prose), the
+    textarea's placeholder (the machine JSON example riding verbatim),
+    and the closing policy note; the textarea's own VALUE and the
+    validation alert stay machine — a re-frozen English literal in the
+    page is a red test."""
+    src = _read(ML_PAGE)
+
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.mlHyperparameters" in src
+    assert "hyperparamStrings" in src
+    # the re-frozen-literal refusals (the pre-flight literals that moved)
+    assert "model_params (JSON object of estimator parameter overrides)" not in src, (
+        "the field label re-froze"
+    )
+    assert "or empty for the registry defaults" not in src, (
+        "the placeholder re-froze"
+    )
+    assert "Hyperparameter overrides pin the estimator" not in src, (
+        "the policy note re-froze"
+    )
+    # the lookup render sites
+    for pin in (
+        "hyperparamStrings.fieldLabel",
+        "hyperparamStrings.placeholderExample",
+        "hyperparamStrings.policyNote",
+    ):
+        assert pin in src, f"the lane lookup left the page: {pin}"
+    # the stage gating carries the ride
+    assert 'stage === "configure-hyperparameters"' in src
+    # the machine validation alert stays machine (rendered verbatim)
+    assert "{modelParamsError}" in src
+
+
+def test_the_ml_hyperparameters_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``mlHyperparameters`` branch with the
+    identical flat key inventory; the English values are the pre-flight
+    literals verbatim (the frozen anchors); the Persian is a real
+    translation with the machine tokens (model_params, the JSON example,
+    tune) kept Latin inside the Persian prose."""
+    en_branch = _ts_branch(I18N / "en.ts", "mlHyperparameters")
+    fa_branch = _ts_branch(I18N / "fa.ts", "mlHyperparameters")
+
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 3
+
+    # the English frozen anchors (the pre-flight literals verbatim —
+    # the normalized entities: the JSX &apos; renders the apostrophe)
+    assert en_branch["fieldLabel"] == (
+        "model_params (JSON object of estimator parameter overrides)"
+    )
+    assert en_branch["placeholderExample"] == (
+        '{"max_depth": 6} or empty for the registry defaults'
+    )
+    assert en_branch["policyNote"] == (
+        "Hyperparameter overrides pin the estimator's own capacity "
+        "knobs — tree depth, regularisation strength, iteration counts "
+        "— before the fit; empty leaves the registry's defaults in "
+        "force. Validated on submit: the text must parse as a JSON "
+        "object of parameter overrides, or stay empty — invalid JSON "
+        "never leaves the page. With tune on, the registry's own "
+        "hyperparameter search runs over its default grid; these "
+        "overrides pin the estimator's fixed parameters either way."
+    )
+
+    # the machine tokens stay Latin inside the Persian prose
+    assert "model_params" in fa_branch["fieldLabel"]
+    assert '{"max_depth": 6}' in fa_branch["placeholderExample"]
+    assert "tune" in fa_branch["policyNote"]
+
+    # the Persian branch is real Persian (every value carries
+    # Arabic-script characters)
+    for key, value in fa_branch.items():
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+
+def test_the_ml_hyperparameters_ride_is_pinned() -> None:
+    """The Configure Hyperparameters lane's vitest twin carries the
+    frozen-anchor, runtime-switch, machine-value, Persian-from-start,
+    and data-guard assertions so the ride cannot silently regress to
+    page-local literals."""
+    twin = _read(
+        FRONTEND / "src" / "features" / "ml" / "__tests__"
+        / "MLHyperparameters.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on
+    # a missing file)
+
+    for pin in (
+        "en.mlHyperparameters.fieldLabel",
+        "en.mlHyperparameters.policyNote",
+        "fa.mlHyperparameters.fieldLabel",
+        "fa.mlHyperparameters.placeholderExample",
+        "Object.keys(fa.mlHyperparameters)",
+        "بازنویسی‌های ابرپارامتر",
+        "model_params",
+        '{"max_depth": 6}',
+        "پیکربندیِ ابرپارامترها",
+        'getSettingsStore().update({ language: "fa" })',
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
+
+
+def test_the_ml_train_lane_consumes_the_dictionary() -> None:
+    """The ML page renders its Train lane through the live ``mlTrain``
+    branch: the Train button with its busy label, the result-relay note,
+    the split-carve readout templates (the summary line, the group
+    census suffix, the zero-shared carve verdict with its scaffold/
+    group suffixes and the cv tail, the leakage verdict, the carve-sizes
+    title), and the selection line's display fragments (inferred / on /
+    off / the two split suffixes); the selection line's request-key
+    lead itself stays machine, exactly the n_jobs precedent — a
+    re-frozen English literal in the page is a red test."""
+    src = _read(ML_PAGE)
+
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.mlTrain" in src
+    assert "mlTrainStrings" in src
+    # the re-frozen-literal refusals (the pre-flight literals that
+    # moved — the distinctive forms; the OTHER stages' own literals
+    # stay frozen until their lanes land)
+    assert 'task {selectedTask ?? "inferred"}' not in src, (
+        "the selection line's task fragment re-froze"
+    )
+    assert " · split full frame" not in src, "the full-frame suffix re-froze"
+    assert "Train the model" not in src, "the train button re-froze"
+    assert "The train job registers the fitted model" not in src, (
+        "the result-relay note re-froze"
+    )
+    assert "0 shared groups across the sides" not in src, (
+        "the honest-carve verdict re-froze"
+    )
+    assert "a leakage verdict, not a warning" not in src, (
+        "the leakage verdict re-froze"
+    )
+    assert "carve sizes — train versus held-out rows" not in src, (
+        "the carve-sizes title re-froze"
+    )
+    assert "Bemis–Murcko families kept whole" not in src, (
+        "the scaffold suffix re-froze"
+    )
+    assert "The cv scores below are computed over the carved" not in src, (
+        "the cv tail re-froze"
+    )
+    # the lookup render sites
+    for pin in (
+        "mlTrainStrings.taskInferred",
+        "mlTrainStrings.tuneOn",
+        "mlTrainStrings.tuneOff",
+        "mlTrainStrings.splitCarvedSuffixTemplate",
+        "mlTrainStrings.splitFullFrameSuffix",
+        "mlTrainStrings.trainButton",
+        "mlTrainStrings.submittingLabel",
+        "mlTrainStrings.resultRelayNote",
+        "mlTrainStrings.splitSummaryTemplate",
+        "mlTrainStrings.groupCensusSuffixTemplate",
+        "mlTrainStrings.carveZeroSharedLead",
+        "mlTrainStrings.carveScaffoldSuffixTemplate",
+        "mlTrainStrings.carveGroupSuffixTemplate",
+        "mlTrainStrings.carveCvNoteTail",
+        "mlTrainStrings.sharedGroupsLeakageTemplate",
+        "mlTrainStrings.carveSizesTitle",
+    ):
+        assert pin in src, f"the lane lookup left the page: {pin}"
+    # the stage gating carries the ride
+    assert 'stage === "train"' in src
+    # the machine slots ride fmtN (the VALUES stay machine)
+    assert "fmtN(mlTrainStrings.splitSummaryTemplate" in src
+    assert "fmtN(mlTrainStrings.sharedGroupsLeakageTemplate" in src
+    # the selection line's request-key lead stays machine page-local
+    assert "n_jobs {nJobs}" in src
+    # the JobRunCard's own result label stays machine
+    assert 'resultLabel="the trained model view"' in src
+
+
+def test_the_ml_train_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``mlTrain`` branch with the identical
+    flat key inventory; the English values are the pre-flight literals
+    verbatim (the frozen anchors); the Persian is a real translation
+    with the machine tokens (strategy=, seed, split, Bemis–Murcko, cv,
+    best_params, fit_seconds) kept Latin inside the Persian prose."""
+    en_branch = _ts_branch(I18N / "en.ts", "mlTrain")
+    fa_branch = _ts_branch(I18N / "fa.ts", "mlTrain")
+
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 16
+
+    # the English frozen anchors (the pre-flight literals verbatim —
+    # the normalized entities: the JSX &apos; renders the apostrophe)
+    assert en_branch["taskInferred"] == "inferred"
+    assert en_branch["tuneOn"] == "on"
+    assert en_branch["tuneOff"] == "off"
+    assert en_branch["splitCarvedSuffixTemplate"] == " · split {0} (held-out {1})"
+    assert en_branch["splitFullFrameSuffix"] == " · split full frame"
+    assert en_branch["trainButton"] == "Train the model"
+    assert en_branch["submittingLabel"] == "Submitting…"
+    assert en_branch["resultRelayNote"] == (
+        "The train job registers the fitted model in the session's "
+        "model store and relays its view — name, cv scores, "
+        "best_params, fit_seconds — through the authoritative REST "
+        "result."
+    )
+    assert en_branch["splitSummaryTemplate"] == (
+        "strategy={0} · held-out size {1} · seed {2} · train {3} of {4} "
+        "rows · held-out {5}"
+    )
+    assert en_branch["groupCensusSuffixTemplate"] == (
+        " · {0} train groups · {1} held-out groups"
+    )
+    assert en_branch["carveZeroSharedLead"] == (
+        "0 shared groups across the sides — the honest carve"
+    )
+    assert en_branch["carveScaffoldSuffixTemplate"] == (
+        " (Bemis–Murcko families kept whole over “{0}”)"
+    )
+    assert en_branch["carveGroupSuffixTemplate"] == " (cohorts kept whole over “{0}”)"
+    assert en_branch["carveCvNoteTail"] == (
+        ". The cv scores below are computed over the carved train side "
+        "only."
+    )
+    assert en_branch["sharedGroupsLeakageTemplate"] == (
+        "{0} shared groups across the sides — a leakage verdict, not a "
+        "warning."
+    )
+    assert en_branch["carveSizesTitle"] == (
+        "carve sizes — train versus held-out rows"
+    )
+
+    # the machine tokens stay Latin inside the Persian prose
+    assert "split" in fa_branch["splitCarvedSuffixTemplate"]
+    assert "split" in fa_branch["splitFullFrameSuffix"]
+    assert "best_params" in fa_branch["resultRelayNote"]
+    assert "fit_seconds" in fa_branch["resultRelayNote"]
+    assert "strategy=" in fa_branch["splitSummaryTemplate"]
+    assert "seed" in fa_branch["splitSummaryTemplate"]
+    assert "Bemis–Murcko" in fa_branch["carveScaffoldSuffixTemplate"]
+    assert "cv" in fa_branch["carveCvNoteTail"]
+
+    # the Persian branch is real Persian (every value carries
+    # Arabic-script characters)
+    for key, value in fa_branch.items():
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+
+def test_the_ml_train_ride_is_pinned() -> None:
+    """The Train lane's vitest twin carries the frozen-anchor,
+    machine-selection-line, runtime-switch, completed-relay (the carve
+    readout riding the templates), Persian-from-start, and data-guard
+    assertions so the ride cannot silently regress to page-local
+    literals."""
+    twin = _read(
+        FRONTEND / "src" / "features" / "ml" / "__tests__"
+        / "MLTrain.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on
+    # a missing file)
+
+    for pin in (
+        "en.mlTrain.trainButton",
+        "fa.mlTrain.trainButton",
+        "en.mlTrain.resultRelayNote",
+        "en.mlTrain.carveSizesTitle",
+        "fa.mlTrain.carveSizesTitle",
+        "Object.keys(fa.mlTrain)",
+        "فروشگاهِ مدلِ نشست",
+        "split قابِ کامل",
+        "تراشِ صادقانه",
+        "گروهِ آموزش",
+        "Bemis–Murcko",
+        "best_params",
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
+
+
+def test_the_ml_evaluate_lane_consumes_the_dictionary() -> None:
+    """The ML page renders its Evaluate lane through the live
+    ``mlEvaluate`` branch: the model-selector label with its select…
+    placeholder, the predict button with its busy label, the result
+    line, the two table headers (one per table), the rows-shown note,
+    the probabilities chrome (the title, the class chips, the rows
+    note), the no-probabilities note, and the empty-state pointer; the
+    bare predict_proba checkbox token and the p(cls) column heads stay
+    machine, page-local — a re-frozen English literal in the page is a
+    red test."""
+    src = _read(ML_PAGE)
+
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.mlEvaluate" in src
+    assert "mlEvalStrings" in src
+    # the re-frozen-literal refusals (the pre-flight literals that moved)
+    assert "Trained model" not in src, "the selector label re-froze"
+    assert 'value="">select…</option>' not in src, "the placeholder re-froze"
+    assert "Inspect predictions" not in src, "the predict button re-froze"
+    assert "rows predicted" not in src, "the result line re-froze"
+    assert "the backend keeps the authoritative prediction set" not in src, (
+        "the rows-shown note re-froze"
+    )
+    assert "Probabilities (predict_proba over the classes)" not in src, (
+        "the probabilities title re-froze"
+    )
+    assert "probability rows × first" not in src, (
+        "the probabilities rows note re-froze"
+    )
+    assert "does not expose predict_proba" not in src, (
+        "the no-probabilities note re-froze"
+    )
+    assert "the predict lane runs sync in dataset mode" not in src, (
+        "the empty-state pointer re-froze"
+    )
+    # the lookup render sites
+    for pin in (
+        "mlEvalStrings.modelSelectLabel",
+        "mlEvalStrings.modelSelectPlaceholder",
+        "mlEvalStrings.predictButton",
+        "mlEvalStrings.predictingLabel",
+        "mlEvalStrings.resultLineTemplate",
+        "mlEvalStrings.headerRow",
+        "mlEvalStrings.headerPrediction",
+        "mlEvalStrings.rowsShownNoteTemplate",
+        "mlEvalStrings.probabilitiesTitle",
+        "mlEvalStrings.classChipTemplate",
+        "mlEvalStrings.probabilitiesRowsNoteTemplate",
+        "mlEvalStrings.noProbabilitiesNote",
+        "mlEvalStrings.emptyState",
+    ):
+        assert pin in src, f"the lane lookup left the page: {pin}"
+    # the stage gating carries the ride
+    assert 'stage === "evaluate-predictions"' in src
+    # the machine slots ride fmtN (the VALUES stay machine)
+    assert "fmtN(mlEvalStrings.resultLineTemplate" in src
+    assert "fmtN(mlEvalStrings.probabilitiesRowsNoteTemplate" in src
+    # the bare request token + the payload's own column heads stay
+    # machine page-local (the n_jobs precedent)
+    assert "predict_proba" in src
+    assert "p({String(cls)})" in src
+
+
+def test_the_ml_evaluate_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``mlEvaluate`` branch with the
+    identical flat key inventory; the English values are the pre-flight
+    literals verbatim (the frozen anchors); the Persian is a real
+    translation with the machine token predict_proba kept Latin inside
+    the Persian prose."""
+    en_branch = _ts_branch(I18N / "en.ts", "mlEvaluate")
+    fa_branch = _ts_branch(I18N / "fa.ts", "mlEvaluate")
+
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 13
+
+    # the English frozen anchors (the pre-flight literals verbatim —
+    # the normalized entities: the JSX &apos; renders the apostrophe)
+    assert en_branch["modelSelectLabel"] == "Trained model"
+    assert en_branch["modelSelectPlaceholder"] == "select…"
+    assert en_branch["predictButton"] == "Inspect predictions"
+    assert en_branch["predictingLabel"] == "Predicting…"
+    assert en_branch["resultLineTemplate"] == (
+        "model {0} over dataset {1} · {2} rows predicted"
+    )
+    assert en_branch["headerRow"] == "row"
+    assert en_branch["headerPrediction"] == "prediction"
+    assert en_branch["rowsShownNoteTemplate"] == (
+        "20 of {0} rows shown — the backend keeps the authoritative "
+        "prediction set; the Export stage registers the full rows as "
+        "the table artifact."
+    )
+    assert en_branch["probabilitiesTitle"] == (
+        "Probabilities (predict_proba over the classes)"
+    )
+    assert en_branch["classChipTemplate"] == "class {0}"
+    assert en_branch["probabilitiesRowsNoteTemplate"] == (
+        "20 of {0} probability rows × first {1} of {2} classes shown — "
+        "the authoritative matrices stay in the prediction payload; "
+        "Export carries them."
+    )
+    assert en_branch["noProbabilitiesNote"] == (
+        "No probabilities block in this answer — either the toggle was "
+        "off, or the estimator does not expose predict_proba (the "
+        "backend refuses that combination with its own 422 detail)."
+    )
+    assert en_branch["emptyState"] == (
+        "The predict lane runs sync in dataset mode over the selected "
+        "dataset's feature matrix; a model without predict_proba "
+        "answers the backend's honest refusal verbatim in the error "
+        "banner above."
+    )
+
+    # the machine tokens stay Latin inside the Persian prose
+    assert "predict_proba" in fa_branch["probabilitiesTitle"]
+    assert "predict_proba" in fa_branch["noProbabilitiesNote"]
+    assert "422" in fa_branch["noProbabilitiesNote"]
+    assert "predict_proba" in fa_branch["emptyState"]
+
+    # the Persian branch is real Persian (every value carries
+    # Arabic-script characters)
+    for key, value in fa_branch.items():
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+
+def test_the_ml_evaluate_ride_is_pinned() -> None:
+    """The Evaluate lane's vitest twin carries the frozen-anchor,
+    machine-row, runtime-switch, toggle-drive, Persian-from-start, and
+    data-guard assertions so the ride cannot silently regress to
+    page-local literals."""
+    twin = _read(
+        FRONTEND / "src" / "features" / "ml" / "__tests__"
+        / "MLEvaluate.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on
+    # a missing file)
+
+    for pin in (
+        "en.mlEvaluate.modelSelectLabel",
+        "en.mlEvaluate.predictButton",
+        "en.mlEvaluate.probabilitiesTitle",
+        "fa.mlEvaluate.modelSelectLabel",
+        "fa.mlEvaluate.emptyState",
+        "Object.keys(fa.mlEvaluate)",
+        "24 ردیف پیش‌بینی شد",
+        "کلاس 0",
+        "20 از 24 ردیفِ احتمال",
+        "predict_proba",
+        "p(0)",
+        "predictProba: false",
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
+
+
+def test_the_ml_compare_lane_consumes_the_dictionary() -> None:
+    """The ML page renders its Compare lane through the live
+    ``mlCompare`` branch: the refresh button, the session count
+    template, the table's chrome column headers (Name / Task / Created
+    — the payload's own projection headers model_id, CV mean, CV std,
+    CV scores, fit s, train rows stay machine page-local), the empty
+    row, and the sort note — a re-frozen English literal in the page is
+    a red test."""
+    src = _read(ML_PAGE)
+
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.mlCompare" in src
+    assert "compareStrings" in src
+    # the re-frozen-literal refusals (the pre-flight literals that moved)
+    assert "Refresh the trained registry" not in src, (
+        "the refresh button re-froze"
+    )
+    assert "models trained this session" not in src, (
+        "the session count re-froze"
+    )
+    assert '"Name", "model_id", "Task"' not in src, (
+        "the header array re-froze"
+    )
+    assert "No trained models in this session yet" not in src, (
+        "the empty row re-froze"
+    )
+    assert "Sorted by CV mean over the session registry" not in src, (
+        "the sort note re-froze"
+    )
+    # the lookup render sites
+    for pin in (
+        "compareStrings.refreshButton",
+        "compareStrings.sessionCountTemplate",
+        "compareStrings.headerName",
+        "compareStrings.headerTask",
+        "compareStrings.headerCreated",
+        "compareStrings.emptyRow",
+        "compareStrings.sortNote",
+    ):
+        assert pin in src, f"the lane lookup left the page: {pin}"
+    # the stage gating carries the ride
+    assert 'stage === "compare"' in src
+    # the machine slot rides fmtN (the registry count stays machine)
+    assert "fmtN(compareStrings.sessionCountTemplate" in src
+    # the payload's own projection headers stay machine page-local,
+    # riding the REAL interleaved render line (the chrome lookups and
+    # the machine headers alternate inside the one array)
+    assert (
+        '[compareStrings.headerName, "model_id", compareStrings.headerTask,'
+        ' "CV mean", "CV std", "CV scores", "fit s", "train rows",'
+        " compareStrings.headerCreated]"
+        in src
+    )
+
+
+def test_the_ml_compare_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``mlCompare`` branch with the
+    identical flat key inventory; the English values are the pre-flight
+    literals verbatim (the frozen anchors); the Persian is a real
+    translation with the machine tokens (CV mean, tune) kept Latin
+    inside the Persian prose."""
+    en_branch = _ts_branch(I18N / "en.ts", "mlCompare")
+    fa_branch = _ts_branch(I18N / "fa.ts", "mlCompare")
+
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 7
+
+    # the English frozen anchors (the pre-flight literals verbatim —
+    # the normalized entities: the JSX &apos; renders the apostrophe)
+    assert en_branch["refreshButton"] == "Refresh the trained registry"
+    assert en_branch["sessionCountTemplate"] == (
+        "{0} models trained this session"
+    )
+    assert en_branch["headerName"] == "Name"
+    assert en_branch["headerTask"] == "Task"
+    assert en_branch["headerCreated"] == "Created"
+    assert en_branch["emptyRow"] == (
+        "No trained models in this session yet — train one in stage 7."
+    )
+    assert en_branch["sortNote"] == (
+        "Sorted by CV mean over the session registry's own CV columns — "
+        "models without CV (tune off, or the semi-supervised registry "
+        "entries) show — and sort last. Selecting a row arms the "
+        "Evaluate and Applicability Domain stages with that model's "
+        "view."
+    )
+
+    # the machine tokens stay Latin inside the Persian prose
+    assert "CV mean" in fa_branch["sortNote"]
+    assert "tune" in fa_branch["sortNote"]
+
+    # the Persian branch is real Persian (every value carries
+    # Arabic-script characters)
+    for key, value in fa_branch.items():
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+
+def test_the_ml_compare_ride_is_pinned() -> None:
+    """The Compare lane's vitest twin carries the frozen-anchor,
+    machine-row, runtime-switch, refresh/row-click drive, empty-registry,
+    and data-guard assertions so the ride cannot silently regress to
+    page-local literals."""
+    twin = _read(
+        FRONTEND / "src" / "features" / "ml" / "__tests__"
+        / "MLCompare.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on
+    # a missing file)
+
+    for pin in (
+        "en.mlCompare.refreshButton",
+        "fa.mlCompare.refreshButton",
+        "en.mlCompare.sortNote",
+        "fa.mlCompare.emptyRow",
+        "Object.keys(fa.mlCompare)",
+        "2 models trained this session",
+        "2 مدل در این نشست آموزش دیده است",
+        "مرتب‌شده با CV mean",
+        "0.9050",
+        "tm-cv",
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
+
+
+def test_the_ml_applicability_domain_lane_consumes_the_dictionary() -> None:
+    """The ML page renders its Applicability Domain stage's five analyze
+    cards through the live ``mlApplicabilityDomain`` branch: the
+    no-model empty-state pointer; the ensemble analyze card (the
+    assemble button, the model line, the assembly line with its
+    truncated/skipped suffixes, the two toggles, the analyze button
+    with its busy label, the analyze note with the {0} machine feature
+    cap); the leverage/Williams lane; the distance-only kNN lane (with
+    its verdict line and the inside/outside verdicts); the domain-box
+    check (with its bridge chrome and the not-checked/outside/below/
+    above verdicts); and the drift lane (its five labels with their
+    options, the thresholds vocabulary riding the note's {0} slot, the
+    headline templates, the chart title, the empty note, and the
+    reference line); the k/percentile/n_models/metric field labels, the
+    kNN frame's own column names, the drift table's payload headers, and
+    the plot aria chrome stay machine, page-local — a re-frozen English
+    literal in the page is a red test."""
+    src = _read(ML_PAGE)
+
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.mlApplicabilityDomain" in src
+    assert "adStrings" in src
+    # the re-frozen-literal refusals (the pre-flight literals that
+    # moved — the distinctive forms; the OTHER stages' own literals
+    # stay frozen until their lanes land)
+    assert "the AD analysis runs over that model" not in src, (
+        "the empty-state pointer re-froze"
+    )
+    assert "rows assembled from the first ≤500 rows per feature column" not in src, (
+        "the assembly line re-froze"
+    )
+    assert '"Assemble x_test"' not in src, "the assemble button re-froze"
+    assert '"bootstrap uncertainty"' not in src, "the uncertainty toggle re-froze"
+    assert '"figure artifact"' not in src, "the figure toggle re-froze"
+    assert "The analyze lane runs as a managed job" not in src, (
+        "the analyze note re-froze"
+    )
+    assert "Leverage / Williams lane" not in src, "the Williams header re-froze"
+    assert "no residual scale to standardize" not in src, (
+        "the not-regression note re-froze"
+    )
+    assert "The hat-matrix leverage" not in src, "the Williams note re-froze"
+    assert (
+        "the SAME assembled x_test (the query rows' leverage-only "
+        "extrapolation verdicts)"
+    ) not in src, "the over-x_test phrase re-froze"
+    assert "Distance-only AD (kNN)" not in src, "the kNN header re-froze"
+    assert "x_train (≥10 rows, one per line)" not in src, (
+        "the kNN train label re-froze"
+    )
+    assert "POST /api/v1/applicability-domain/knn — StandardScaler" not in src, (
+        "the kNN note re-froze"
+    )
+    assert "Domain-box check" not in src, "the box header re-froze"
+    assert "the persisted bundle's metadata JSON (the sidecar save_model" not in src, (
+        "the box metadata label re-froze"
+    )
+    assert "no dataset (paste the rows)" not in src, (
+        "the box none-option re-froze"
+    )
+    assert "A metadata block without a box answers" not in src, (
+        "the box note re-froze"
+    )
+    assert "Data-drift check (PSI + KS)" not in src, "the drift header re-froze"
+    assert '"score drift before you trust the metrics"' not in src, (
+        "the drift badge re-froze"
+    )
+    assert "the current batch (new dataset)" not in src, (
+        "the drift current label re-froze"
+    )
+    assert "Score the drift" not in src, "the drift button re-froze"
+    assert "the credit-risk verdicts (" not in src, (
+        "the drift note re-froze"
+    )
+    assert "PSI < 0.1" not in src, "the drift thresholds default re-froze"
+    assert "PSI by feature (worst first)" not in src, (
+        "the drift chart title re-froze"
+    )
+    assert "the honest empty answer, never a verdict" not in src, (
+        "the drift empty note re-froze"
+    )
+    # the lookup render sites
+    for pin in (
+        "adStrings.emptyState",
+        "adStrings.assembleButton",
+        "adStrings.modelLineTemplate",
+        "adStrings.assemblyLineTemplate",
+        "adStrings.assemblyTruncatedNote",
+        "adStrings.assemblySkippedSuffixTemplate",
+        "adStrings.uncertaintyToggleLabel",
+        "adStrings.figureToggleLabel",
+        "adStrings.analyzeButton",
+        "adStrings.submittingLabel",
+        "adStrings.analyzeNoteTemplate",
+        "adStrings.williamsHeader",
+        "adStrings.williamsBadge",
+        "adStrings.williamsNotRegressionNote",
+        "adStrings.residualLimitLabel",
+        "adStrings.williamsButton",
+        "adStrings.williamsNoteTemplate",
+        "adStrings.williamsOverXTest",
+        "adStrings.williamsOverTrainOnly",
+        "adStrings.knnHeader",
+        "adStrings.knnBadge",
+        "adStrings.knnTrainLabel",
+        "adStrings.knnTestLabel",
+        "adStrings.knnButton",
+        "adStrings.knnRunningLabel",
+        "adStrings.knnNote",
+        "adStrings.knnResultLineTemplate",
+        "adStrings.insideVerdict",
+        "adStrings.outsideVerdict",
+        "adStrings.boxHeader",
+        "adStrings.boxBadge",
+        "adStrings.boxMetadataLabel",
+        "adStrings.boxRowsLabel",
+        "adStrings.boxBridgeLabel",
+        "adStrings.boxBridgeNoneOption",
+        "adStrings.datasetOptionTemplate",
+        "adStrings.boxBridgeButton",
+        "adStrings.boxAssemblingLabel",
+        "adStrings.boxButton",
+        "adStrings.boxCheckingLabel",
+        "adStrings.boxNote",
+        "adStrings.boxNotCheckedTemplate",
+        "adStrings.boxOutsideTemplate",
+        "adStrings.boxBelowLead",
+        "adStrings.boxAboveLead",
+        "adStrings.driftHeader",
+        "adStrings.driftBadge",
+        "adStrings.driftReferenceLabel",
+        "adStrings.driftRefModelOption",
+        "adStrings.driftRefDatasetOption",
+        "adStrings.driftModelLabel",
+        "adStrings.driftNoModelOption",
+        "adStrings.driftDatasetLabel",
+        "adStrings.driftNoDatasetOption",
+        "adStrings.driftCurrentLabel",
+        "adStrings.driftButton",
+        "adStrings.driftScoringLabel",
+        "adStrings.driftNoteTemplate",
+        "adStrings.driftThresholdsDefault",
+        "adStrings.driftThresholdsTemplate",
+        "adStrings.driftShiftedTemplate",
+        "adStrings.driftShareSuffixTemplate",
+        "adStrings.driftNoSharedLead",
+        "adStrings.driftNoShiftLead",
+        "adStrings.driftPsiChartTitle",
+        "adStrings.driftEmptyNote",
+        "adStrings.driftRefModelPhraseTemplate",
+        "adStrings.driftRefDatasetPhraseTemplate",
+        "adStrings.driftReferenceLineTemplate",
+    ):
+        assert pin in src, f"the lane lookup left the page: {pin}"
+    # the stage gating carries the ride
+    assert 'stage === "applicability-domain"' in src
+    # the machine slots ride fmtN (the VALUES stay machine)
+    assert "fmtN(adStrings.modelLineTemplate" in src
+    assert "fmtN(adStrings.analyzeNoteTemplate" in src
+    assert "fmtN(adStrings.knnResultLineTemplate" in src
+    assert "fmtN(adStrings.datasetOptionTemplate" in src
+    assert "fmtN(adStrings.driftNoteTemplate" in src
+    assert "fmtN(adStrings.driftReferenceLineTemplate" in src
+    # the machine feature cap rides the {0} slot verbatim
+    assert "AD_MAX_FEATURES" in src
+    # the kNN frame's own column names + the aria chrome stay machine
+    assert "knn_distance" in src
+    assert 'aria-label="the x_train matrix"' in src
+    # the JobRunCard's own result labels stay machine
+    assert 'resultLabel="the applicability-domain analysis"' in src
+
+
+def test_the_ml_applicability_domain_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``mlApplicabilityDomain`` branch with
+    the identical flat key inventory; the English values are the
+    pre-flight literals verbatim (the frozen anchors); the Persian is a
+    real translation with the machine tokens (x_test, x_train, kNN,
+    StandardScaler, feature_ranges, checked: false, PSI + KS,
+    POST /api/v1/..., plot_applicability_domain, plot_williams,
+    n_models, h* = 3(p+1)/n) kept Latin inside the Persian prose."""
+    en_branch = _ts_branch(I18N / "en.ts", "mlApplicabilityDomain")
+    fa_branch = _ts_branch(I18N / "fa.ts", "mlApplicabilityDomain")
+
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 69
+
+    # the English frozen anchors (the pre-flight literals verbatim —
+    # the normalized entities: the JSX &apos; renders the apostrophe)
+    assert en_branch["emptyState"] == (
+        "Select a trained model in Evaluate or Compare — the AD "
+        "analysis runs over that model's own training dataset and its "
+        "feature list."
+    )
+    assert en_branch["assembleButton"] == "Assemble x_test"
+    assert en_branch["modelLineTemplate"] == (
+        "model {0} · {1} features · dataset {2}"
+    )
+    assert en_branch["assemblyLineTemplate"] == (
+        "{0} of {1} rows assembled from the first ≤500 rows per feature "
+        "column through the bounded column bridge"
+    )
+    assert en_branch["analyzeNoteTemplate"] == (
+        "The analyze lane runs as a managed job: the kNN distance "
+        "domain over standardized features, and — with bootstrap "
+        "uncertainty on — the n_models ensemble whose per-member fits "
+        "drive the live progress. The figure toggle registers the real "
+        "plot_applicability_domain artifact. The engine's own feature "
+        "cap is {0}; larger models are refused here honestly instead "
+        "of failing server-side."
+    )
+    assert en_branch["williamsNoteTemplate"] == (
+        "The hat-matrix leverage of every training row against the "
+        "warning cut-off h* = 3(p+1)/n, with the standardized-residual "
+        "±{0} band — over {1}. The figure toggle registers the real "
+        "plot_williams artifact."
+    )
+    assert en_branch["knnNote"] == (
+        "POST /api/v1/applicability-domain/knn — StandardScaler + the "
+        "kNN mean neighbour distance (each training point's own "
+        "self-match excluded), the threshold cut at the percentile of "
+        "the training rows' own distances; the same lane serves the "
+        "analyze stage's distance half without a trained model."
+    )
+    assert en_branch["knnResultLineTemplate"] == (
+        "k {0} · percentile {1} · threshold {2} · train mean {3} · "
+        "inside {4}/{5} of {6}+{7} rows"
+    )
+    assert en_branch["boxNote"] == (
+        "POST /api/v1/applicability-domain/domain-box — the bundle's "
+        "own per-feature min/max box (the metadata block every "
+        "save_model writes, `feature_ranges` inside) checked against "
+        "the rows: a row is out when any recorded feature falls below "
+        "its training minimum or above its maximum. A metadata block "
+        "without a box answers `checked: false` with its own reason — "
+        "never an implied verdict."
+    )
+    assert en_branch["boxBelowLead"] == "below the training minimum: "
+    assert en_branch["boxAboveLead"] == "above the training maximum: "
+    assert en_branch["driftNoteTemplate"] == (
+        "POST /api/v1/ml/drift — the batch-level companion the "
+        "applicability box cannot answer (a thousand rows can each sit "
+        "inside the box while the distribution moves): per-feature PSI "
+        "over the reference's own decile bins + the two-sample KS, the "
+        "credit-risk verdicts ({0}), the drifted list worst-first."
+    )
+    assert en_branch["driftThresholdsDefault"] == (
+        "PSI < 0.1 stable · 0.1–0.2 moderate · ≥ 0.2 shifted"
+    )
+    assert en_branch["driftThresholdsTemplate"] == (
+        "PSI < {0} stable · {1}–{2} moderate · ≥ {3} shifted"
+    )
+    assert en_branch["driftShiftedTemplate"] == "{0} of {1} feature(s) shifted"
+    assert en_branch["driftShareSuffixTemplate"] == " (share {0}%) — "
+    assert en_branch["driftNoSharedLead"] == "no shared numeric features — "
+    assert en_branch["driftNoShiftLead"] == "no feature shifted — "
+    assert en_branch["driftReferenceLineTemplate"] == (
+        "reference: {0} · current: {1} ({2} rows)"
+    )
+
+    # the machine tokens stay Latin inside the Persian prose
+    assert "x_test" in fa_branch["assembleButton"]
+    assert "plot_applicability_domain" in fa_branch["analyzeNoteTemplate"]
+    assert "kNN" in fa_branch["analyzeNoteTemplate"]
+    assert "n_models" in fa_branch["analyzeNoteTemplate"]
+    assert "Leverage" in fa_branch["williamsHeader"]
+    assert "h* = 3(p+1)/n" in fa_branch["williamsNoteTemplate"]
+    assert "x_test" in fa_branch["williamsOverTrainOnly"]
+    assert "kNN" in fa_branch["knnHeader"]
+    assert "x_train" in fa_branch["knnTrainLabel"]
+    assert "StandardScaler" in fa_branch["knnNote"]
+    assert "feature_ranges" in fa_branch["boxNote"]
+    assert "checked: false" in fa_branch["boxNote"]
+    assert "—" in fa_branch["boxNotCheckedTemplate"]
+    assert "PSI + KS" in fa_branch["driftHeader"]
+    assert "POST /api/v1/ml/drift" in fa_branch["driftNoteTemplate"]
+    assert "PSI" in fa_branch["driftThresholdsDefault"]
+    assert fa_branch["knnResultLineTemplate"].startswith("k ")
+
+    # the Persian branch is real Persian (every value carries
+    # Arabic-script characters)
+    for key, value in fa_branch.items():
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+
+def test_the_ml_applicability_domain_ride_is_pinned() -> None:
+    """The Applicability Domain stage's vitest twin carries the
+    frozen-anchor, runtime-switch, kNN-drive, trained-model-lanes,
+    box/drift-drive, Persian-from-start, and data-guard assertions so
+    the ride cannot silently regress to page-local literals."""
+    twin = _read(
+        FRONTEND / "src" / "features" / "ml" / "__tests__"
+        / "MLApplicabilityDomain.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on
+    # a missing file)
+
+    for pin in (
+        "en.mlApplicabilityDomain.emptyState",
+        "en.mlApplicabilityDomain.assembleButton",
+        "en.mlApplicabilityDomain.knnButton",
+        "en.mlApplicabilityDomain.williamsButton",
+        "en.mlApplicabilityDomain.boxButton",
+        "en.mlApplicabilityDomain.driftButton",
+        "fa.mlApplicabilityDomain.insideVerdict",
+        "fa.mlApplicabilityDomain.knnHeader",
+        "Object.keys(fa.mlApplicabilityDomain)",
+        "inside 2/3 of 12+3 rows",
+        "POST /api/v1/ml/drift",
+        "feature_ranges",
+        "1 of 3 feature(s) shifted",
+        "plot_applicability_domain",
+        "صدک 95",
+        "رانش یافت",
+        "share 33\\.3333%",
+        "سهم 33\\.3333",
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
+# ---------------------------------------------------------------------------
+# part27 Phase 6, rounds r501-r513 of the thirty-rounds firing — the DL
+# page-body's seven remaining workflow lanes (Configure Model, Configure
+# Training, Train, Monitor, Evaluate, Visualize, Save Checkpoint / Export):
+# each lane's own prose rides its live dictionary branch (dlConfigureModel /
+# dlConfigureTraining / dlTrain / dlMonitor / dlEvaluate / dlVisualize /
+# dlSaveCheckpoint), the machine VALUES (architecture keys, option tokens,
+# artifact ids, epoch counters, row caps) stay page-local or ride the fmtN
+# slots, and each lane's vitest twin carries the frozen anchors, the runtime
+# Persian switch, the machine-state drive, and the Persian-from-start drive.
+#
+# (staged block — to be appended to tests/test_frontend_i18n.py; the host
+# module's _read / SRC / I18N / _ts_branch are assumed in scope)
+
+
+# ---------------------------------------------------------------------------
+# round r501 — the DL page-body's Configure Model lane
+
+
+def test_the_dl_configure_model_lane_consumes_the_dictionary() -> None:
+    """The DL page renders its Configure Model lane — the hidden-layers
+    label with its placeholder, the batchnorm checkbox label, and the
+    ternary note that flips with the selected family — through the live
+    ``dlConfigureModel`` branch, with the architecture KEY labels
+    (d_model/heads/blocks/feedforward, dropout, activation) staying
+    machine in the page source — a re-frozen English literal in the page
+    is a red test."""
+    src = _read(SRC / "features" / "dl" / "DLPage.tsx")
+
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.dlConfigureModel" in src
+    assert "cfgModelStrings" in src
+    # the re-frozen-literal refusals (the pre-flight literals that moved)
+    assert "hidden layers (JSON list)" not in src, (
+        "the hidden-layers label re-froze"
+    )
+    assert "empty = the signature default" not in src, (
+        "the hidden-layers placeholder re-froze"
+    )
+    assert "batch normalisation" not in src, "the batchnorm label re-froze"
+    assert "rides the same tabular train lane" not in src, (
+        "the transformer note re-froze"
+    )
+    assert "The overrides validate BEFORE any request fires" not in src, (
+        "the MLP note re-froze"
+    )
+    # the lookup render sites (the labels, the placeholder, the note)
+    for pin in (
+        "cfgModelStrings.hiddenLayersLabel",
+        "cfgModelStrings.hiddenLayersPlaceholder",
+        "cfgModelStrings.batchnormLabel",
+        "cfgModelStrings.transformerNote",
+        "cfgModelStrings.mlpNote",
+    ):
+        assert pin in src, f"the lane lookup left the page: {pin}"
+    # the stage gating carries the ride; the ternary note flips on the
+    # selected family (no fmtN template on this lane — the note is whole)
+    assert 'stage === "configure-model"' in src
+    assert "? cfgModelStrings.transformerNote" in src
+    assert ": cfgModelStrings.mlpNote" in src
+    assert "isTransformerNetwork = selectedNetwork.startsWith" in src
+
+
+def test_the_dl_configure_model_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``dlConfigureModel`` branch with the
+    identical flat key inventory; the English values are the pre-flight
+    literals verbatim (the frozen anchors); the Persian is a real
+    translation with the machine tokens (relu, tanh, gelu, sigmoid,
+    dropout, d_model/heads/n_blocks/dim_feedforward, 422) kept Latin
+    inside the Persian prose."""
+    en_branch = _ts_branch(I18N / "en.ts", "dlConfigureModel")
+    fa_branch = _ts_branch(I18N / "fa.ts", "dlConfigureModel")
+
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 5
+
+    # the English frozen anchors (the pre-flight literals verbatim —
+    # the normalized entities: the JSX &apos; renders the apostrophe)
+    assert en_branch["hiddenLayersLabel"] == "hidden layers (JSON list)"
+    assert en_branch["hiddenLayersPlaceholder"] == (
+        "[64, 32] — empty = the signature default"
+    )
+    assert en_branch["batchnormLabel"] == "batch normalisation"
+    assert en_branch["transformerNote"].startswith(
+        "The tabular Transformer (part18 §5.4) rides the same tabular "
+        "train lane with its OWN architecture keys"
+    )
+    assert en_branch["mlpNote"].startswith(
+        "The overrides validate BEFORE any request fires"
+    )
+
+    # the machine tokens stay Latin inside the Persian prose
+    for token in ("d_model/heads/n_blocks/dim_feedforward", "422"):
+        assert token in fa_branch["transformerNote"], token
+    for token in ("`relu`", "`tanh`", "`gelu`", "`sigmoid`", "`dropout`"):
+        assert token in fa_branch["mlpNote"], token
+
+    # the Persian branch is real Persian (every value carries
+    # Arabic-script characters)
+    for key, value in fa_branch.items():
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+
+def test_the_dl_configure_model_ride_is_pinned() -> None:
+    """The DL Configure Model lane's vitest twin carries the
+    frozen-anchor, transformer-flip, runtime-switch, machine-key, and
+    Persian-from-start assertions so the ride cannot silently regress
+    to page-local literals."""
+    twin = _read(
+        SRC / "features" / "dl" / "__tests__"
+        / "DLConfigureModel.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on
+    # a missing file)
+
+    # the twin pins the lane both ways (the frozen anchors, the two
+    # catalog fixtures driving the ternary note flip, the machine KEY
+    # labels, the runtime switch, the Persian-from-start drive, the
+    # data guards)
+    for pin in (
+        "en.dlConfigureModel.hiddenLayersLabel",
+        "fa.dlConfigureModel.hiddenLayersLabel",
+        "Object.keys(fa.dlConfigureModel)",
+        "TRANSFORMER_CATALOG",
+        "tabular_transformer_classifier",
+        "d_model (divisible by heads)",
+        "isTransformerNetwork",
+        "بازنویسی‌ها پیش از شلیکِ هر درخواست",
+        "5 · پیکربندیِ مدل",
+        "hidden layers (JSON list)",
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
+
+
+# ---------------------------------------------------------------------------
+# round r503 — the DL page-body's Configure Training lane
+
+
+def test_the_dl_configure_training_lane_consumes_the_dictionary() -> None:
+    """The DL page renders its Configure Training lane — the three
+    SuggestedValueInput label/explanation pairs, the four knob labels,
+    the device selector's explanation with its measuring pending note,
+    and the closing training note — through the live
+    ``dlConfigureTraining`` branch; the `device` label stays machine
+    (page-local) — a re-frozen English literal in the page is a red
+    test."""
+    src = _read(SRC / "features" / "dl" / "DLPage.tsx")
+
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.dlConfigureTraining" in src
+    assert "cfgTrainStrings" in src
+    # the re-frozen-literal refusals (the pre-flight literals that moved)
+    assert "Full training passes over the dataset" not in src, (
+        "the epochs explanation re-froze"
+    )
+    assert "Samples per optimization step" not in src, (
+        "the batch-size explanation re-froze"
+    )
+    assert "The optimizer's step size" not in src, (
+        "the learning-rate explanation re-froze"
+    )
+    assert "patience (early stopping)" not in src, (
+        "the patience knob label re-froze"
+    )
+    assert "measuring the host's compute capability" not in src, (
+        "the device pending note re-froze"
+    )
+    assert "The minibatch Adam loop's own controls" not in src, (
+        "the training note re-froze"
+    )
+    # the lookup render sites (the labels, the explanations, the notes)
+    for pin in (
+        "cfgTrainStrings.epochsLabel",
+        "cfgTrainStrings.epochsExplanation",
+        "cfgTrainStrings.batchSizeLabel",
+        "cfgTrainStrings.batchSizeExplanation",
+        "cfgTrainStrings.learningRateLabel",
+        "cfgTrainStrings.learningRateExplanation",
+        "cfgTrainStrings.weightDecayLabel",
+        "cfgTrainStrings.patienceLabel",
+        "cfgTrainStrings.valSplitLabel",
+        "cfgTrainStrings.seedLabel",
+        "cfgTrainStrings.deviceExplanation",
+        "cfgTrainStrings.devicePendingNote",
+        "cfgTrainStrings.trainingNote",
+    ):
+        assert pin in src, f"the lane lookup left the page: {pin}"
+    # the stage gating carries the ride; the device label itself stays
+    # machine (the request's own token vocabulary, page-local)
+    assert 'stage === "configure-training"' in src
+    assert 'label="device"' in src
+
+
+def test_the_dl_configure_training_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``dlConfigureTraining`` branch with
+    the identical flat key inventory; the English values are the
+    pre-flight literals verbatim (the frozen anchors); the Persian is a
+    real translation with the machine tokens (`patience`,
+    `device_used`, `device`, torch, cuda, NumPy) kept Latin inside the
+    Persian prose."""
+    en_branch = _ts_branch(I18N / "en.ts", "dlConfigureTraining")
+    fa_branch = _ts_branch(I18N / "fa.ts", "dlConfigureTraining")
+
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 13
+
+    # the English frozen anchors (the pre-flight literals verbatim —
+    # the normalized entities: the JSX &apos; renders the apostrophe)
+    assert en_branch["devicePendingNote"] == (
+        "measuring the host's compute capability…"
+    )
+    assert en_branch["patienceLabel"] == "patience (early stopping)"
+    assert en_branch["epochsExplanation"].startswith(
+        "Full training passes over the dataset;"
+    )
+    assert en_branch["trainingNote"].startswith(
+        "The minibatch Adam loop's own controls"
+    )
+
+    # the machine tokens stay Latin inside the Persian prose
+    for token in ("torch", "`device`", "cuda"):
+        assert token in fa_branch["deviceExplanation"], token
+    for token in ("`patience`", "`device_used`", "torch", "NumPy"):
+        assert token in fa_branch["trainingNote"], token
+
+    # the Persian branch is real Persian (every value carries
+    # Arabic-script characters)
+    for key, value in fa_branch.items():
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+
+def test_the_dl_configure_training_ride_is_pinned() -> None:
+    """The DL Configure Training lane's vitest twin carries the
+    frozen-anchor, device-pending, machine-value, runtime-switch, and
+    Persian-from-start assertions so the ride cannot silently regress
+    to page-local literals."""
+    twin = _read(
+        SRC / "features" / "dl" / "__tests__"
+        / "DLConfigureTraining.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on
+    # a missing file)
+
+    # the twin pins the lane both ways (the frozen anchors, the honest
+    # pending note over a never-landing measurement, the machine
+    # option tokens, the machine values surviving the switch, the
+    # Persian-from-start drive, the data guards)
+    for pin in (
+        "en.dlConfigureTraining.epochsLabel",
+        "fa.dlConfigureTraining.epochsLabel",
+        "Object.keys(fa.dlConfigureTraining)",
+        "systemMocks.computeDevices",
+        "measuring the host's compute capability…",
+        'queryByRole("option", { name: "cuda" })',
+        'toHaveValue("40")',
+        "کنترل‌هایِ خودِ حلقهٔ Adamِ دسته‌کوچک",
+        "6 · پیکربندیِ آموزش",
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
+
+
+# ---------------------------------------------------------------------------
+# round r505 — the DL page-body's Train lane
+
+
+def test_the_dl_train_lane_consumes_the_dictionary() -> None:
+    """The DL page renders its Train lane — the tune toggle's label
+    with its DL-1 badge, the search block's label, the tune policy
+    note, the trials table's three chrome headers, the objective note,
+    the Train button with its busy label, the selection line's
+    template, and the closing job-mode note — through the live
+    ``dlTrain`` branch; the n_trials/sampler/seed labels and the option
+    tokens tpe/random stay machine (page-local) — a re-frozen English
+    literal in the page is a red test."""
+    src = _read(SRC / "features" / "dl" / "DLPage.tsx")
+
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.dlTrain" in src
+    assert "trainStrings" in src
+    # the re-frozen-literal refusals (the pre-flight literals that moved)
+    assert "search the hyperparameters instead of one fixed configuration" not in src, (
+        "the tune toggle label re-froze"
+    )
+    assert "DL-1 · the in-house TPE/Random engine" not in src, (
+        "the DL-1 badge re-froze"
+    )
+    assert "one JSON object; each key over" not in src, (
+        "the search block label re-froze"
+    )
+    assert "each candidate is built and fit on a seeded train side" not in src, (
+        "the tune note re-froze"
+    )
+    assert "the honest bigger-is-better verdict" not in src, (
+        "the objective note re-froze"
+    )
+    assert "Train the network" not in src, "the train button re-froze"
+    # the lookup render sites (the toggle, the badge, the notes, the button)
+    for pin in (
+        "trainStrings.tuneToggleLabel",
+        "trainStrings.tuneBadge",
+        "trainStrings.searchBlockLabel",
+        "trainStrings.tuneNote",
+        "trainStrings.headerParams",
+        "trainStrings.headerScore",
+        "trainStrings.headerObjective",
+        "trainStrings.objectiveNote",
+        "trainStrings.submittingLabel",
+        "trainStrings.trainButton",
+        "trainStrings.selectionTemplate",
+        "trainStrings.trainNote",
+    ):
+        assert pin in src, f"the lane lookup left the page: {pin}"
+    # the stage gating carries the ride; the machine values ride the
+    # selection template's fmtN slots (the network id, the dataset name)
+    assert 'stage === "train"' in src
+    assert "fmtN(trainStrings.selectionTemplate" in src
+    assert 'selectedEntry.network, selected?.name ?? "—"' in src
+
+
+def test_the_dl_train_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``dlTrain`` branch with the identical
+    flat key inventory; the English values are the pre-flight literals
+    verbatim (the frozen anchors); the Persian is a real translation
+    with the machine tokens (POST /api/v1/dl/train, `tune: true`,
+    `fit(X, y, on_epoch=…)`, accuracy / R², TPE/Random) kept Latin
+    inside the Persian prose."""
+    en_branch = _ts_branch(I18N / "en.ts", "dlTrain")
+    fa_branch = _ts_branch(I18N / "fa.ts", "dlTrain")
+
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 12
+
+    # the English frozen anchors (the pre-flight literals verbatim —
+    # the normalized entities: the JSX &apos; renders the apostrophe)
+    assert en_branch["trainButton"] == "Train the network"
+    assert en_branch["submittingLabel"] == "Submitting…"
+    assert en_branch["selectionTemplate"] == "{0} on {1} · job mode"
+    assert en_branch["tuneBadge"] == "DL-1 · the in-house TPE/Random engine"
+    assert en_branch["tuneNote"].startswith(
+        "`POST /api/v1/dl/train` with `tune: true`"
+    )
+
+    # the machine tokens stay Latin inside the Persian prose
+    for token in (
+        "`POST /api/v1/dl/train`",
+        "`tune: true`",
+        "accuracy / R²",
+    ):
+        assert token in fa_branch["tuneNote"], token
+    for token in ("`POST /api/v1/dl/train`", "`fit(X, y, on_epoch=…)`"):
+        assert token in fa_branch["trainNote"], token
+    assert "TPE/Random" in fa_branch["tuneBadge"], "TPE/Random"
+
+    # the Persian branch is real Persian (every value carries
+    # Arabic-script characters)
+    for key, value in fa_branch.items():
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+
+def test_the_dl_train_ride_is_pinned() -> None:
+    """The DL Train lane's vitest twin carries the frozen-anchor,
+    tune-toggle-flip, machine-JSON, runtime-switch, and
+    Persian-from-start assertions so the ride cannot silently regress
+    to page-local literals."""
+    twin = _read(
+        SRC / "features" / "dl" / "__tests__" / "DLTrain.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on
+    # a missing file)
+
+    # the twin pins the lane both ways (the frozen anchors, the tune
+    # toggle flip driving the search block + its machine JSON sample,
+    # the machine aria-label, the runtime switch with the machine
+    # values surviving the selection slots, the Persian-from-start
+    # drive, the data guards)
+    for pin in (
+        "en.dlTrain.tuneToggleLabel",
+        "fa.dlTrain.tuneToggleLabel",
+        "en.dlTrain.trainButton",
+        "Object.keys(fa.dlTrain)",
+        "arm the hyperparameter search",
+        "the tune search block",
+        "the tune sampler",
+        "deep_mlp_classifier on torch-fixture",
+        "deep_mlp_classifier رویِ torch-fixture",
+        "7 · آموزش",
+        "Train the network",
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
+
+
+# ---------------------------------------------------------------------------
+# round r507 — the DL page-body's Monitor lane
+
+
+def test_the_dl_monitor_lane_consumes_the_dictionary() -> None:
+    """The DL page renders its Monitor lane — the empty-state pointer,
+    the two legend entries, the live stats line as a four-slot template,
+    the telemetry table's five chrome headers, the no-telemetry note,
+    and the closing reading note — through the live ``dlMonitor``
+    branch; every VALUE (the epoch counters, the losses, the stale
+    counts) stays machine — a re-frozen English literal in the page is a
+    red test."""
+    src = _read(SRC / "features" / "dl" / "DLPage.tsx")
+
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.dlMonitor" in src
+    assert "monitorStrings" in src
+    # the re-frozen-literal refusals (the pre-flight literals that moved)
+    assert "the Monitor accumulates" not in src, (
+        "the empty-state pointer re-froze"
+    )
+    assert "stale (the early-stop counter)" not in src, (
+        "the stats template re-froze"
+    )
+    assert "No telemetry envelopes yet" not in src, (
+        "the no-telemetry note re-froze"
+    )
+    assert "Falling train loss with a flattening validation loss" not in src, (
+        "the reading note re-froze"
+    )
+    assert "one per epoch, with the train/val losses" not in src, (
+        "the empty-state pointer re-froze"
+    )
+    # the lookup render sites (the pointer, the legends, the template,
+    # the headers, the notes)
+    for pin in (
+        "monitorStrings.emptyState",
+        "monitorStrings.legendTrainLoss",
+        "monitorStrings.legendValLoss",
+        "monitorStrings.statsTemplate",
+        "monitorStrings.headerEpoch",
+        "monitorStrings.headerTrainLoss",
+        "monitorStrings.headerValLoss",
+        "monitorStrings.headerBestVal",
+        "monitorStrings.headerStale",
+        "monitorStrings.noTelemetryNote",
+        "monitorStrings.monitorNote",
+    ):
+        assert pin in src, f"the lane lookup left the page: {pin}"
+    # the stage gating carries the ride; the machine values ride the
+    # stats template's fmtN slots (the epochs, the losses, the stale)
+    assert 'stage === "monitor"' in src
+    assert "fmtN(monitorStrings.statsTemplate" in src
+    assert "String(monitorStats.epochsSeen)" in src
+    assert "formatLoss(monitorStats.bestVal)" in src
+
+
+def test_the_dl_monitor_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``dlMonitor`` branch with the
+    identical flat key inventory; the English values are the pre-flight
+    literals verbatim (the frozen anchors); the Persian is a real
+    translation with the machine token `training.metrics` kept Latin
+    inside the Persian prose."""
+    en_branch = _ts_branch(I18N / "en.ts", "dlMonitor")
+    fa_branch = _ts_branch(I18N / "fa.ts", "dlMonitor")
+
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 11
+
+    # the English frozen anchors (the pre-flight literals verbatim —
+    # the normalized entities: the JSX &apos; renders the apostrophe)
+    assert en_branch["statsTemplate"] == (
+        "{0} epochs seen · epoch {1}/{2} · best validation loss {3} · "
+        "{4} stale (the early-stop counter)"
+    )
+    assert en_branch["noTelemetryNote"] == (
+        "No telemetry envelopes yet — the per-epoch metrics arrive on "
+        "the WS bus as the epochs complete."
+    )
+    assert en_branch["headerStale"] == "stale"
+    assert en_branch["emptyState"].startswith("Train above first")
+
+    # the machine tokens stay Latin inside the Persian prose
+    for key in ("emptyState", "monitorNote"):
+        assert "`training.metrics`" in fa_branch[key], key
+
+    # the Persian branch is real Persian (every value carries
+    # Arabic-script characters)
+    for key, value in fa_branch.items():
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+
+def test_the_dl_monitor_ride_is_pinned() -> None:
+    """The DL Monitor lane's vitest twin carries the frozen-anchor,
+    running-branch, runtime-switch, and Persian-from-start assertions
+    so the ride cannot silently regress to page-local literals."""
+    twin = _read(
+        SRC / "features" / "dl" / "__tests__" / "DLMonitor.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on
+    # a missing file)
+
+    # the twin pins the lane both ways (the frozen anchors, the fired
+    # train job flipping the empty state into the running branch with
+    # the honest no-telemetry note, the runtime switch, the
+    # Persian-from-start drive, the data guards)
+    for pin in (
+        "en.dlMonitor.emptyState",
+        "fa.dlMonitor.emptyState",
+        "Object.keys(fa.dlMonitor)",
+        "Tracking job…",
+        "job-r507-monitor",
+        "en.dlMonitor.noTelemetryNote",
+        "en.dlMonitor.legendTrainLoss",
+        "`training.metrics`",
+        "8 · پایش",
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
+
+
+# ---------------------------------------------------------------------------
+# round r509 — the DL page-body's Evaluate lane
+
+
+def test_the_dl_evaluate_lane_consumes_the_dictionary() -> None:
+    """The DL page renders its Evaluate lane — the probabilities toggle
+    label, the Predict button with its busy label, the result summary
+    line as a template, the two chrome headers, and the empty-state
+    pointer — through the live ``dlEvaluate`` branch; the predictions,
+    the class probabilities, and the p(cls) column heads stay machine —
+    a re-frozen English literal in the page is a red test."""
+    src = _read(SRC / "features" / "dl" / "DLPage.tsx")
+
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.dlEvaluate" in src
+    assert "evaluateStrings" in src
+    # the re-frozen-literal refusals (the pre-flight literals that moved)
+    assert "probabilities (classifiers only)" not in src, (
+        "the probabilities label re-froze"
+    )
+    assert "Predict on the dataset" not in src, (
+        "the predict button re-froze"
+    )
+    assert "the model's own training dataset" not in src, (
+        "the result line template re-froze"
+    )
+    assert "the single session prediction path every trainer shares" not in src, (
+        "the empty-state pointer re-froze"
+    )
+    assert "422 — surfaced verbatim, no invented" not in src, (
+        "the empty-state pointer re-froze"
+    )
+    # the lookup render sites (the toggle, the button, the template,
+    # the headers, the pointer)
+    for pin in (
+        "evaluateStrings.probabilitiesLabel",
+        "evaluateStrings.predictingLabel",
+        "evaluateStrings.predictButton",
+        "evaluateStrings.resultLineTemplate",
+        "evaluateStrings.headerRow",
+        "evaluateStrings.headerPrediction",
+        "evaluateStrings.emptyState",
+    ):
+        assert pin in src, f"the lane lookup left the page: {pin}"
+    # the stage gating carries the ride; the machine values ride the
+    # result line's fmtN slots (the model id, the row count)
+    assert 'stage === "evaluate-predictions"' in src
+    assert "fmtN(evaluateStrings.resultLineTemplate" in src
+    assert "String(predictResult.n_rows)" in src
+
+
+def test_the_dl_evaluate_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``dlEvaluate`` branch with the
+    identical flat key inventory; the English values are the pre-flight
+    literals verbatim (the frozen anchors); the Persian is a real
+    translation with the machine tokens (POST /api/v1/ml/predict,
+    `predict_proba`, 422) kept Latin inside the Persian prose."""
+    en_branch = _ts_branch(I18N / "en.ts", "dlEvaluate")
+    fa_branch = _ts_branch(I18N / "fa.ts", "dlEvaluate")
+
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 7
+
+    # the English frozen anchors (the pre-flight literals verbatim —
+    # the normalized entities: the JSX &apos; renders the apostrophe)
+    assert en_branch["probabilitiesLabel"] == "probabilities (classifiers only)"
+    assert en_branch["resultLineTemplate"] == (
+        "model {0} · {1} rows · the model's own training dataset"
+    )
+    assert en_branch["predictingLabel"] == "Predicting…"
+    assert en_branch["emptyState"].startswith("Train above first")
+
+    # the machine tokens stay Latin inside the Persian prose
+    for token in ("`POST /api/v1/ml/predict`", "`predict_proba`", "422"):
+        assert token in fa_branch["emptyState"], token
+
+    # the Persian branch is real Persian (every value carries
+    # Arabic-script characters)
+    for key, value in fa_branch.items():
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+
+def test_the_dl_evaluate_ride_is_pinned() -> None:
+    """The DL Evaluate lane's vitest twin carries the frozen-anchor,
+    empty-state-drive, disabled-button, runtime-switch, and
+    Persian-from-start assertions so the ride cannot silently regress
+    to page-local literals."""
+    twin = _read(
+        SRC / "features" / "dl" / "__tests__" / "DLEvaluate.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on
+    # a missing file)
+
+    # the twin pins the lane both ways (the frozen anchors, the honest
+    # disabled button with the result line and the table headers down,
+    # the runtime switch with the tokens Latin, the Persian-from-start
+    # drive, the data guards)
+    for pin in (
+        "en.dlEvaluate.emptyState",
+        "fa.dlEvaluate.emptyState",
+        "Object.keys(fa.dlEvaluate)",
+        "en.dlEvaluate.predictButton",
+        "fa.dlEvaluate.predictButton",
+        "toBeDisabled",
+        "en.dlEvaluate.headerRow",
+        "`POST /api/v1/ml/predict`",
+        "`predict_proba`",
+        "9 · ارزیابی — بررسیِ پیش‌بینی‌ها",
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
+
+
+# ---------------------------------------------------------------------------
+# round r511 — the DL page-body's Visualize lane
+
+
+def test_the_dl_visualize_lane_consumes_the_dictionary() -> None:
+    """The DL page renders its Visualize lane — the format label, the
+    Register button with its busy label, the download button's
+    template, the publication figure note, and the artifact line as a
+    template — through the live ``dlVisualize`` branch; the format
+    OPTION names PNG/SVG/TIFF/JPEG stay machine (page-local) — a
+    re-frozen English literal in the page is a red test."""
+    src = _read(SRC / "features" / "dl" / "DLPage.tsx")
+
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.dlVisualize" in src
+    assert "visualizeStrings" in src
+    # the re-frozen-literal refusals (the pre-flight literals that moved)
+    assert "Register the loss-curve figure" not in src, (
+        "the register button re-froze"
+    )
+    assert "the fit's own diagnosis" not in src, (
+        "the figure note re-froze"
+    )
+    assert "built through the §17 four-format export stack" not in src, (
+        "the figure note re-froze"
+    )
+    assert "the download rides the token-header lane" not in src, (
+        "the artifact line template re-froze"
+    )
+    assert "then downloaded through the token-header lane" not in src, (
+        "the figure note re-froze"
+    )
+    # the lookup render sites (the label, the buttons, the templates,
+    # the note)
+    for pin in (
+        "visualizeStrings.formatLabel",
+        "visualizeStrings.registerButton",
+        "visualizeStrings.registeringLabel",
+        "visualizeStrings.downloadTemplate",
+        "visualizeStrings.figureNote",
+        "visualizeStrings.artifactLineTemplate",
+    ):
+        assert pin in src, f"the lane lookup left the page: {pin}"
+    # the stage gating carries the ride; the machine values ride the
+    # download + artifact-line fmtN slots (the filename, the artifact
+    # id/size/digest)
+    assert 'stage === "visualize"' in src
+    assert "fmtN(visualizeStrings.downloadTemplate" in src
+    assert "fmtN(visualizeStrings.artifactLineTemplate" in src
+    assert "figureArtifact.sha256.slice(0, 16)" in src
+
+
+def test_the_dl_visualize_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``dlVisualize`` branch with the
+    identical flat key inventory; the English values are the pre-flight
+    literals verbatim (the frozen anchors); the Persian is a real
+    translation with the machine tokens (POST /api/v1/artifacts/figure,
+    §17, sha256, TIFF) kept Latin inside the Persian prose."""
+    en_branch = _ts_branch(I18N / "en.ts", "dlVisualize")
+    fa_branch = _ts_branch(I18N / "fa.ts", "dlVisualize")
+
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 6
+
+    # the English frozen anchors (the pre-flight literals verbatim —
+    # the normalized entities: the JSX &apos; renders the apostrophe)
+    assert en_branch["registerButton"] == "Register the loss-curve figure"
+    assert en_branch["downloadTemplate"] == "Download {0}"
+    assert en_branch["artifactLineTemplate"] == (
+        "artifact {0} · {1} bytes · sha256 {2}… — the download rides the "
+        "token-header lane and verifies the served digest."
+    )
+    assert en_branch["figureNote"].startswith(
+        "The artifact preserves the fit's own diagnosis"
+    )
+
+    # the machine tokens stay Latin inside the Persian prose
+    for token in ("`POST /api/v1/artifacts/figure`", "§17", "TIFF"):
+        assert token in fa_branch["figureNote"], token
+    assert "sha256" in fa_branch["artifactLineTemplate"], "sha256"
+
+    # the Persian branch is real Persian (every value carries
+    # Arabic-script characters)
+    for key, value in fa_branch.items():
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+
+def test_the_dl_visualize_ride_is_pinned() -> None:
+    """The DL Visualize lane's vitest twin carries the frozen-anchor,
+    disabled-register, machine-option, runtime-switch, and
+    Persian-from-start assertions so the ride cannot silently regress
+    to page-local literals."""
+    twin = _read(
+        SRC / "features" / "dl" / "__tests__" / "DLVisualize.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on
+    # a missing file)
+
+    # the twin pins the lane both ways (the frozen anchors, the honest
+    # disabled register below two telemetry points with the artifact
+    # line down, the machine format OPTION names, the runtime switch,
+    # the Persian-from-start drive, the data guards)
+    for pin in (
+        "en.dlVisualize.formatLabel",
+        "fa.dlVisualize.formatLabel",
+        "Object.keys(fa.dlVisualize)",
+        "en.dlVisualize.registerButton",
+        "fa.dlVisualize.registerButton",
+        "toBeDisabled",
+        '"PNG"',
+        "`POST /api/v1/artifacts/figure`",
+        "10 · تجسم",
+        "artifact {0} · {1} bytes · sha256 {2}…",
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
+
+
+# ---------------------------------------------------------------------------
+# round r513 — the DL page-body's Save Checkpoint / Export lane
+
+
+def test_the_dl_save_checkpoint_lane_consumes_the_dictionary() -> None:
+    """The DL page renders its Save Checkpoint / Export lane — the three
+    sub-card headers, the three action buttons with their busy labels,
+    the source/format/mode/level/scope labels with the two
+    export-source option displays, the three policy notes, the
+    efficiency empty state, the download template, and the two
+    artifact-line templates — through the live ``dlSaveCheckpoint``
+    branch; the option tokens (predictions/evaluation, csv/tsv/xlsx,
+    quantize_int8/quantize_nf4/prune, local/global) stay machine — a
+    re-frozen English literal in the page is a red test."""
+    src = _read(SRC / "features" / "dl" / "DLPage.tsx")
+
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.dlSaveCheckpoint" in src
+    assert "saveStrings" in src
+    # the re-frozen-literal refusals (the pre-flight literals that moved)
+    assert "Checkpoint (model persistence)" not in src, (
+        "the checkpoint header re-froze"
+    )
+    assert "the standard joblib bundle with the full" not in src, (
+        "the checkpoint note re-froze"
+    )
+    assert "Export (the predictions table)" not in src, (
+        "the export header re-froze"
+    )
+    assert "Exports the LAST predictions block" not in src, (
+        "the export note re-froze"
+    )
+    assert "Efficiency lab (DL-3" not in src, "the efficiency header re-froze"
+    assert "the efficiency lab reads the trained model" not in src, (
+        "the efficiency empty state re-froze"
+    )
+    # the lookup render sites (the headers, the buttons, the labels, the
+    # option displays, the notes, the templates)
+    for pin in (
+        "saveStrings.checkpointHeader",
+        "saveStrings.saveButton",
+        "saveStrings.savingLabel",
+        "saveStrings.checkpointNote",
+        "saveStrings.exportHeader",
+        "saveStrings.exportButton",
+        "saveStrings.exportingLabel",
+        "saveStrings.sourceLabel",
+        "saveStrings.sourceOptionPredictions",
+        "saveStrings.sourceOptionEvaluation",
+        "saveStrings.exportFormatLabel",
+        "saveStrings.exportNote",
+        "saveStrings.efficiencyHeader",
+        "saveStrings.modeLabel",
+        "saveStrings.levelLabel",
+        "saveStrings.scopeLabel",
+        "saveStrings.efficiencyButton",
+        "saveStrings.measuringLabel",
+        "saveStrings.efficiencyNote",
+        "saveStrings.efficiencyEmptyState",
+        "saveStrings.downloadTemplate",
+        "saveStrings.checkpointArtifactTemplate",
+        "saveStrings.exportArtifactTemplate",
+        "saveStrings.headerLayer",
+        "saveStrings.headerRmse",
+    ):
+        assert pin in src, f"the lane lookup left the page: {pin}"
+    # the stage gating carries the ride; the machine values ride the
+    # fmtN slots (the filenames, the artifact id/size/kind/digest, the
+    # {0}-row cap)
+    assert 'stage === "save-checkpoint"' in src
+    assert "fmtN(saveStrings.downloadTemplate" in src
+    assert "fmtN(saveStrings.checkpointArtifactTemplate" in src
+    assert "fmtN(saveStrings.exportArtifactTemplate" in src
+    assert "fmtN(saveStrings.exportNote" in src
+    assert "String(TABLE_EXPORT_MAX_ROWS)" in src
+
+
+def test_the_dl_save_checkpoint_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``dlSaveCheckpoint`` branch with the
+    identical flat key inventory (32 keys — the three sub-cards' chrome
+    plus the efficiency table's nine headers); the English values are
+    the pre-flight literals verbatim (the frozen anchors); the Persian
+    is a real translation with the machine tokens (POST
+    /api/v1/artifacts/model, joblib, POST /api/v1/visualization/table,
+    POST /api/v1/dl/efficiency, int8, NF4, RMSE, local/global) kept
+    Latin inside the Persian prose — except the one canonical-Latin
+    rmse header, which keeps the Latin form in BOTH locales (the
+    backend's own token, an honest exemption, not a translation
+    miss)."""
+    en_branch = _ts_branch(I18N / "en.ts", "dlSaveCheckpoint")
+    fa_branch = _ts_branch(I18N / "fa.ts", "dlSaveCheckpoint")
+
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 32
+
+    # the English frozen anchors (the pre-flight literals verbatim —
+    # the normalized entities: the JSX &apos; renders the apostrophe)
+    assert en_branch["checkpointHeader"] == "Checkpoint (model persistence)"
+    assert en_branch["efficiencyEmptyState"] == (
+        "Train a network in stage 6 first — the efficiency lab reads "
+        "the trained model's own weight matrices."
+    )
+    assert en_branch["exportNote"].startswith(
+        "Exports the LAST predictions block from Evaluate"
+    )
+    assert en_branch["downloadTemplate"] == "Download {0}"
+
+    # the machine tokens stay Latin inside the Persian prose
+    for token in ("`POST /api/v1/artifacts/model`", "joblib"):
+        assert token in fa_branch["checkpointNote"], token
+    for token in (
+        "`POST /api/v1/dl/efficiency`",
+        "int8",
+        "NF4",
+        "RMSE",
+        "local/global",
+    ):
+        assert token in fa_branch["efficiencyNote"], token
+    assert "POST /api/v1/visualization/table" in fa_branch["exportNote"]
+
+    # the one canonical-Latin exception: the rmse header keeps the
+    # Latin form in BOTH locales (the backend's own token)
+    assert fa_branch["headerRmse"] == en_branch["headerRmse"] == "rmse"
+
+    # the Persian branch is real Persian (every OTHER value carries
+    # Arabic-script characters)
+    for key, value in fa_branch.items():
+        if key == "headerRmse":
+            continue
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+
+def test_the_dl_save_checkpoint_ride_is_pinned() -> None:
+    """The DL Save Checkpoint / Export lane's vitest twin carries the
+    frozen-anchor, efficiency-empty-state, option-display,
+    runtime-switch, and Persian-from-start assertions so the ride
+    cannot silently regress to page-local literals."""
+    twin = _read(
+        SRC / "features" / "dl" / "__tests__"
+        / "DLSaveCheckpoint.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on
+    # a missing file)
+
+    # the twin pins the lane both ways (the frozen anchors, the
+    # efficiency empty state with the option displays machine, the
+    # {0}-row cap slot machine, the runtime switch with the option
+    # VALUES machine, the Persian-from-start drive, the data guards
+    # with the honest canonical-Latin rmse exemption)
+    for pin in (
+        "en.dlSaveCheckpoint.checkpointHeader",
+        "fa.dlSaveCheckpoint.checkpointHeader",
+        "Object.keys(fa.dlSaveCheckpoint)",
+        "en.dlSaveCheckpoint.efficiencyEmptyState",
+        "fa.dlSaveCheckpoint.efficiencyEmptyState",
+        "en.dlSaveCheckpoint.sourceOptionPredictions",
+        "5000-row cap",
+        "5000-ردیفی",
+        "headerRmse",
+        "quantize_int8",
+        "POST /api/v1/visualization/table",
+        "11 · ذخیرهٔ نقطهٔ بازگشت / برون‌ریزی",
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
+
+
+# ---------------------------------------------------------------------------
+# part27 Phase 6, flights 27/31/35/41/43 (rounds r512/r514/r516/r518/r520/r522
+# — the thirty-rounds firing continuing) — the ML page-body's six
+# specialist lanes: the ADMET scorecard lane, the drug–target
+# interaction lane, the drug repurposing lane, the cancer cell-line
+# drug-response lane, the pharmacogenomics lane, and the multi-objective
+# optimization lane ride the live locale through the ``mlAdmet``/
+# ``mlDta``/``mlRepurposing``/``mlDrugResponse``/``mlPharmacogenomics``/
+# ``mlMultiobjective`` branches.
+# ---------------------------------------------------------------------------
+
+
+def test_the_ml_admet_lane_consumes_the_dictionary() -> None:
+    """The ML page renders its ADMET scorecard lane through the live
+    ``mlAdmet`` branch: the intro note, the registry line with the
+    backend's own endpoint/category counts riding the slots, the SMILES
+    label with the {0} machine batch cap, the Score button with its busy
+    label, and the valid/invalid verdict line; the SMILES payload, the
+    registry's own counts, the provenance tokens, and the backend's own
+    disclaimer stay machine — a re-frozen English literal in the page is
+    a red test."""
+    src = _read(ML_PAGE)
+
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.mlAdmet" in src
+    assert "admetStrings" in src
+    # the re-frozen-literal refusals (the pre-flight literals that
+    # moved — the distinctive forms; the OTHER stages' own literals
+    # stay frozen until their lanes land)
+    assert "The part13 §11.1 lane over the REAL vendored backend" not in src, (
+        "the intro note re-froze"
+    )
+    assert "endpoints below the vendor's 0.6 quality threshold" not in src, (
+        "the registry line re-froze"
+    )
+    assert "SMILES (one per line, up to" not in src, (
+        "the SMILES label re-froze"
+    )
+    assert '"Score ADMET"' not in src, "the score button re-froze"
+    assert '"Scoring…"' not in src, "the busy label re-froze"
+    assert "invalid rows report themselves" not in src, (
+        "the verdict line re-froze"
+    )
+    # the lookup render sites
+    for pin in (
+        "admetStrings.introNote",
+        "admetStrings.registryLineTemplate",
+        "admetStrings.smilesLabelTemplate",
+        "admetStrings.scoreButton",
+        "admetStrings.scoringLabel",
+        "admetStrings.resultLineTemplate",
+    ):
+        assert pin in src, f"the lane lookup left the page: {pin}"
+    # the stage gating carries the ride
+    assert 'stage === "admet-profile"' in src
+    # the machine slots ride fmtN (the VALUES stay machine)
+    assert "fmtN(admetStrings.registryLineTemplate" in src
+    assert "fmtN(admetStrings.smilesLabelTemplate" in src
+    assert "fmtN(admetStrings.resultLineTemplate" in src
+    assert "String(ADMET_MAX_SMILES)" in src
+    # the textarea's aria chrome + the backend's own disclaimer stay
+    # machine (rendered verbatim)
+    assert 'aria-label="ADMET SMILES batch"' in src
+    assert "{admetResult.provenance.disclaimer}" in src
+
+
+def test_the_ml_admet_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``mlAdmet`` branch with the identical
+    flat key inventory; the English values are the pre-flight literals
+    verbatim (the frozen anchors); the Persian is a real translation
+    with the machine tokens (ml/admet.py, swansonk14/admet_ai,
+    DrugBank, 0.6, provenance) kept Latin inside the Persian prose."""
+    en_branch = _ts_branch(I18N / "en.ts", "mlAdmet")
+    fa_branch = _ts_branch(I18N / "fa.ts", "mlAdmet")
+
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 6
+
+    # the English frozen anchors (the pre-flight literals verbatim —
+    # the normalized entities: the JSX &apos; renders the apostrophe)
+    assert en_branch["registryLineTemplate"] == (
+        "Registry: {0} endpoints across {1} categories ({2}); {3} "
+        "endpoints below the vendor's 0.6 quality threshold."
+    )
+    assert en_branch["smilesLabelTemplate"] == "SMILES (one per line, up to {0})"
+    assert en_branch["resultLineTemplate"] == (
+        "{0} valid · {1} invalid (invalid rows report themselves) · "
+        "provenance {2} — {3} shipped ensembles (the honest absence, "
+        "stated)"
+    )
+    assert en_branch["introNote"] == (
+        "The part13 §11.1 lane over the REAL vendored backend "
+        "(ml/admet.py — swansonk14/admet_ai's own registry): the "
+        "11-property physicochemical panel with the three "
+        "structural-alert counters, the five-axis radial summary on the "
+        "DrugBank percentile grid, and the low-confidence warnings. "
+        "Predicted values are model estimates, never experimental "
+        "facts; the 41 learned ensembles are not shipped — the radial "
+        "axes use the honest offline stand-ins."
+    )
+
+    # the machine tokens stay Latin inside the Persian prose
+    assert "ml/admet.py" in fa_branch["introNote"]
+    assert "swansonk14/admet_ai" in fa_branch["introNote"]
+    assert "0.6" in fa_branch["registryLineTemplate"]
+    assert "SMILES" in fa_branch["smilesLabelTemplate"]
+    assert "provenance" in fa_branch["resultLineTemplate"]
+
+    # the Persian branch is real Persian (every value carries
+    # Arabic-script characters)
+    for key, value in fa_branch.items():
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+
+def test_the_ml_admet_ride_is_pinned() -> None:
+    """The ADMET lane's vitest twin carries the frozen-anchor,
+    runtime-switch, score-drive, Persian-from-start, and data-guard
+    assertions so the ride cannot silently regress to page-local
+    literals."""
+    twin = _read(
+        FRONTEND / "src" / "features" / "ml" / "__tests__"
+        / "MLAdmet.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on
+    # a missing file)
+
+    for pin in (
+        "en.mlAdmet.introNote",
+        "en.mlAdmet.registryLineTemplate",
+        "en.mlAdmet.smilesLabelTemplate",
+        "en.mlAdmet.resultLineTemplate",
+        "fa.mlAdmet.scoreButton",
+        "fa.mlAdmet.smilesLabelTemplate",
+        "Object.keys(fa.mlAdmet)",
+        "1 valid · 1 invalid",
+        "52 endpoints across 6 categories",
+        "pharmaml.ml.admet",
+        "پروفایلِ ADMET",
+        'getSettingsStore().update({ language: "fa" })',
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
+
+
+def test_the_ml_dta_lane_consumes_the_dictionary() -> None:
+    """The ML page renders its drug–target interaction lane through the
+    live ``mlDta`` branch: the intro note, the registry line over the
+    backend's own alphabet/width counts, the pairs label with the {0}
+    machine pair cap, the dipeptide toggle, the Featurize button with
+    its busy label, the matrix line with its affinity/no-affinity
+    suffixes, the dropped-row line, and the provenance line; the pair
+    payloads, the dipeptide flag, and the backend's own disclaimer stay
+    machine — a re-frozen English literal in the page is a red test."""
+    src = _read(ML_PAGE)
+
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.mlDta" in src
+    assert "dtaStrings" in src
+    # the re-frozen-literal refusals (the pre-flight literals that
+    # moved — the distinctive forms)
+    assert "this route never invents affinity predictions" not in src, (
+        "the intro note re-froze"
+    )
+    assert "protein symbols" not in src, "the registry line re-froze"
+    assert "Pairs — SMILES,PROTEIN[,AFFINITY] (one per line, up to" not in src, (
+        "the pairs label re-froze"
+    )
+    assert "dipeptide panel (+401 columns)" not in src, (
+        "the dipeptide toggle re-froze"
+    )
+    assert '"Featurize pairs"' not in src, "the featurize button re-froze"
+    assert "no affinity column supplied" not in src, (
+        "the no-affinity suffix re-froze"
+    )
+    assert "row {drop.index + 1} ({drop.smiles}): {drop.reason}" not in src, (
+        "the dropped-row line re-froze"
+    )
+    # the lookup render sites
+    for pin in (
+        "dtaStrings.introNote",
+        "dtaStrings.registryLineTemplate",
+        "dtaStrings.pairsLabelTemplate",
+        "dtaStrings.dipeptideToggleLabel",
+        "dtaStrings.featurizeButton",
+        "dtaStrings.featurizingLabel",
+        "dtaStrings.resultLineTemplate",
+        "dtaStrings.affinitySuffixTemplate",
+        "dtaStrings.noAffinitySuffix",
+        "dtaStrings.droppedRowTemplate",
+        "dtaStrings.provenanceLineTemplate",
+    ):
+        assert pin in src, f"the lane lookup left the page: {pin}"
+    # the stage gating carries the ride
+    assert 'stage === "drug-target-interaction"' in src
+    # the machine slots ride fmtN (the VALUES stay machine)
+    assert "fmtN(dtaStrings.registryLineTemplate" in src
+    assert "fmtN(dtaStrings.pairsLabelTemplate" in src
+    assert "fmtN(dtaStrings.resultLineTemplate" in src
+    assert "fmtN(dtaStrings.affinitySuffixTemplate" in src
+    assert "fmtN(dtaStrings.droppedRowTemplate" in src
+    assert "fmtN(dtaStrings.provenanceLineTemplate" in src
+    assert "String(DTA_MAX_PAIRS)" in src
+    # the textarea's aria chrome + the dipeptide VALUE stay machine
+    assert 'aria-label="DTA pairs batch"' in src
+    assert "{dtaDipeptides}" in src
+
+
+def test_the_ml_dta_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``mlDta`` branch with the identical
+    flat key inventory; the English values are the pre-flight literals
+    verbatim (the frozen anchors); the Persian is a real translation
+    with the machine tokens (ml/dta.py, DeepDTA, DeepPurpose/
+    DGL-LifeSci/TorchDrug, SMILES,PROTEIN[,AFFINITY], ECFP, AAC,
+    provenance) kept Latin inside the Persian prose."""
+    en_branch = _ts_branch(I18N / "en.ts", "mlDta")
+    fa_branch = _ts_branch(I18N / "fa.ts", "mlDta")
+
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 11
+
+    # the English frozen anchors (the pre-flight literals verbatim —
+    # the normalized entities: the JSX &apos; renders the apostrophe)
+    assert en_branch["pairsLabelTemplate"] == (
+        "Pairs — SMILES,PROTEIN[,AFFINITY] (one per line, up to {0})"
+    )
+    assert en_branch["dipeptideToggleLabel"] == "dipeptide panel (+401 columns)"
+    assert en_branch["resultLineTemplate"] == (
+        "{0} pairs → {1} kept · {2} dropped (invalid rows report "
+        "themselves) · the matrix: {3} features = {4} ECFP + {5} "
+        "protein columns"
+    )
+    assert en_branch["affinitySuffixTemplate"] == (
+        " · affinity {0} kept values, {1}–{2} (mean {3})"
+    )
+    assert en_branch["droppedRowTemplate"] == "row {0} ({1}): {2}"
+    assert en_branch["provenanceLineTemplate"] == (
+        "provenance {0} — {1} shipped checkpoints (the honest absence, "
+        "stated) · {2}"
+    )
+    assert en_branch["registryLineTemplate"] == (
+        "Alphabets: {0} protein symbols · {1} isomeric / {2} canonical "
+        "SMILES symbols; the {3}-bit ECFP + {4} AAC columns → {5} "
+        "features (with the dipeptide lane: {6})."
+    )
+
+    # the machine tokens stay Latin inside the Persian prose
+    assert "ml/dta.py" in fa_branch["introNote"]
+    assert "DeepDTA" in fa_branch["introNote"]
+    assert "SMILES,PROTEIN[,AFFINITY]" in fa_branch["pairsLabelTemplate"]
+    assert "+401" in fa_branch["dipeptideToggleLabel"]
+    assert "ECFP" in fa_branch["resultLineTemplate"]
+    assert "AAC" in fa_branch["registryLineTemplate"]
+    assert "provenance" in fa_branch["provenanceLineTemplate"]
+
+    # the Persian branch is real Persian (every value carries
+    # Arabic-script characters)
+    for key, value in fa_branch.items():
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+
+def test_the_ml_dta_ride_is_pinned() -> None:
+    """The drug–target interaction lane's vitest twin carries the
+    frozen-anchor, runtime-switch, featurization-drive,
+    Persian-from-start, and data-guard assertions so the ride cannot
+    silently regress to page-local literals."""
+    twin = _read(
+        FRONTEND / "src" / "features" / "ml" / "__tests__"
+        / "MLDta.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on
+    # a missing file)
+
+    for pin in (
+        "en.mlDta.introNote",
+        "en.mlDta.pairsLabelTemplate",
+        "en.mlDta.resultLineTemplate",
+        "en.mlDta.affinitySuffixTemplate",
+        "en.mlDta.droppedRowTemplate",
+        "fa.mlDta.featurizeButton",
+        "fa.mlDta.pairsLabelTemplate",
+        "Object.keys(fa.mlDta)",
+        "3 pairs → 2 kept · 1 dropped",
+        "2048 ECFP + 23 protein columns",
+        "برهم‌کنشِ دارو–هدف",
+        'getSettingsStore().update({ language: "fa" })',
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
+
+
+def test_the_ml_repurposing_lane_consumes_the_dictionary() -> None:
+    """The ML page renders its drug repurposing lane through the live
+    ``mlRepurposing`` branch: the intro note, the registry line over the
+    backend's own strategy/metric/schema vocabulary, the eleven
+    SuggestedValueInput field labels with their one-line explanations,
+    the Run-the-screen button with its busy label, the result line with
+    the {0}-slot machine telemetry and the stopped-early suffix, the
+    per-profile header, the three table headers, and the provenance
+    line; the request's parameter block, the screen telemetry, and the
+    backend's own screen label + disclaimer stay machine — a re-frozen
+    English literal in the page is a red test."""
+    src = _read(ML_PAGE)
+
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.mlRepurposing" in src
+    assert "repurposingStrings" in src
+    # the re-frozen-literal refusals (the pre-flight literals that
+    # moved — the distinctive forms)
+    assert "The SELFormer/CNN/FiLM hybrid is NOT" not in src, (
+        "the intro note re-froze"
+    )
+    assert "the metric contract: {rpRegistry.metrics.keys.length}" not in src, (
+        "the registry line re-froze"
+    )
+    assert '"Run the screen"' not in src, "the run button re-froze"
+    assert "stopped before diverging" not in src, (
+        "the stopped-early suffix re-froze"
+    )
+    assert "lowest predicted IC50 =" not in src, (
+        "the profile header re-froze"
+    )
+    assert "predicted IC50 (model estimate)" not in src, (
+        "the table header re-froze"
+    )
+    assert 'label: "Cell lines"' not in src, "the field label re-froze"
+    assert 'explanation:\n      "Rows of the synthetic screen — each cell line' not in src, (
+        "the field explanation re-froze"
+    )
+    # the lookup render sites
+    for pin in (
+        "repurposingStrings.introNote",
+        "repurposingStrings.registryLineTemplate",
+        "repurposingStrings.runScreenButton",
+        "repurposingStrings.fittingLabel",
+        "repurposingStrings.resultLineTemplate",
+        "repurposingStrings.stoppedEarlySuffix",
+        "repurposingStrings.profileHeaderTemplate",
+        "repurposingStrings.headerRank",
+        "repurposingStrings.headerDrug",
+        "repurposingStrings.headerPredicted",
+        "repurposingStrings.provenanceLineTemplate",
+        "repurposingStrings[field.labelKey]",
+        "repurposingStrings[field.explanationKey]",
+    ):
+        assert pin in src, f"the lane lookup left the page: {pin}"
+    # the stage gating carries the ride
+    assert 'stage === "drug-repurposing"' in src
+    # the machine slots ride fmtN (the VALUES stay machine)
+    assert "fmtN(repurposingStrings.registryLineTemplate" in src
+    assert "fmtN(repurposingStrings.resultLineTemplate" in src
+    assert "fmtN(repurposingStrings.profileHeaderTemplate" in src
+    assert "fmtN(repurposingStrings.provenanceLineTemplate" in src
+    # the machine parameter state rides the FIELDS map (page-local)
+    assert "value={rpParams[field.key]}" in src
+    assert "updateRpParam(field.key" in src
+
+
+def test_the_ml_repurposing_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``mlRepurposing`` branch with the
+    identical flat key inventory (the eleven field label/explanation
+    pairs plus the section chrome); the English values are the
+    pre-flight literals verbatim (the frozen anchors); the Persian is a
+    real translation with the machine tokens (ml/response_model.py,
+    CaDRReS, DeepResponse, RepurposingInferenceEngine, SELFormer/CNN/
+    FiLM, SYNTHETIC, IC50, rmse, accuracy, f=10, provenance) kept
+    Latin inside the Persian prose."""
+    en_branch = _ts_branch(I18N / "en.ts", "mlRepurposing")
+    fa_branch = _ts_branch(I18N / "fa.ts", "mlRepurposing")
+
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 33
+
+    # the English frozen anchors (the pre-flight literals verbatim —
+    # the normalized entities: the JSX &apos; renders the apostrophe)
+    assert en_branch["nCellsLabel"] == "Cell lines"
+    assert en_branch["nCellsExplanation"] == (
+        "Rows of the synthetic screen — each cell line contributes one "
+        "genomic profile and one IC50 entry per drug."
+    )
+    assert en_branch["nFactorsExplanation"] == (
+        "Dimension of the shared cell–drug latent space the "
+        "factorisation learns (the CaDRReS paper's f=10 runs sit at the "
+        "cap)."
+    )
+    assert en_branch["learningRateExplanation"] == (
+        "Step size of the matrix-factorisation gradient updates; the "
+        "paper's runs used 0.01."
+    )
+    assert en_branch["resultLineTemplate"] == (
+        "{0}×{1} screen (SYNTHETIC) · {2}/{3} observed entries ({4}%) · "
+        "the fit: {5}/{6} epochs (observed RMSE {7}{8}) · rmse {9} · "
+        "accuracy {10}"
+    )
+    assert en_branch["stoppedEarlySuffix"] == ", stopped before diverging"
+    assert en_branch["profileHeaderTemplate"] == (
+        "{0} — top {1} of {2} (lowest predicted IC50 = rank 1)"
+    )
+    assert en_branch["headerPredicted"] == "predicted IC50 (model estimate)"
+    assert en_branch["provenanceLineTemplate"] == (
+        "provenance {0} — {1} shipped checkpoints (the honest absence, "
+        "stated) · the served screen: {2} · {3}"
+    )
+
+    # the machine tokens stay Latin inside the Persian prose
+    assert "CaDRReS" in fa_branch["introNote"]
+    assert "RepurposingInferenceEngine" in fa_branch["introNote"]
+    assert "f=10" in fa_branch["nFactorsExplanation"]
+    assert "SYNTHETIC" in fa_branch["resultLineTemplate"]
+    assert "rmse" in fa_branch["resultLineTemplate"]
+    assert "IC50" in fa_branch["headerPredicted"]
+    assert "provenance" in fa_branch["provenanceLineTemplate"]
+
+    # the Persian branch is real Persian (every value carries
+    # Arabic-script characters)
+    for key, value in fa_branch.items():
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+
+def test_the_ml_repurposing_ride_is_pinned() -> None:
+    """The drug repurposing lane's vitest twin carries the
+    frozen-anchor, runtime-switch, screen-drive, Persian-from-start,
+    and data-guard assertions so the ride cannot silently regress to
+    page-local literals."""
+    twin = _read(
+        FRONTEND / "src" / "features" / "ml" / "__tests__"
+        / "MLRepurposing.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on
+    # a missing file)
+
+    for pin in (
+        "en.mlRepurposing.introNote",
+        "en.mlRepurposing.nCellsLabel",
+        "en.mlRepurposing.resultLineTemplate",
+        "en.mlRepurposing.profileHeaderTemplate",
+        "fa.mlRepurposing.runScreenButton",
+        "fa.mlRepurposing.headerPredicted",
+        "Object.keys(fa.mlRepurposing)",
+        "12×8 screen (SYNTHETIC)",
+        "77/96 observed entries (80%)",
+        "rmse 0.512 · accuracy 0.900",
+        "بازکاربردِ دارو",
+        'getSettingsStore().update({ language: "fa" })',
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
+
+
+def test_the_ml_drug_response_lane_consumes_the_dictionary() -> None:
+    """The ML page renders its cancer cell-line drug-response lane
+    through the live ``mlDrugResponse`` branch: the intro note, the
+    registry line over the backend's own metric/schema/rule
+    vocabulary, the twelve SuggestedValueInput field labels with their
+    one-line explanations, the Run-the-analysis button with its busy
+    label, the result line with the {0}-slot machine telemetry, the
+    per-cell profile header, the ranking headers, the biomarker header
+    with its two headers, and the provenance line; the request's
+    parameter block, the screen telemetry, and the backend's own
+    screen label + disclaimer stay machine — a re-frozen English
+    literal in the page is a red test."""
+    src = _read(ML_PAGE)
+
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.mlDrugResponse" in src
+    assert "drugResponseStrings" in src
+    # the re-frozen-literal refusals (the pre-flight literals that
+    # moved — the distinctive forms)
+    assert "No pretrained checkpoints ship" not in src, (
+        "the intro note re-froze"
+    )
+    assert "The metric contract: {drRegistry.metrics.keys.length}" not in src, (
+        "the registry line re-froze"
+    )
+    assert '"Run the analysis"' not in src, "the run button re-froze"
+    assert "cross-cell-line CV: {drResult.cross_validation.n_folds}" not in src, (
+        "the result line re-froze"
+    )
+    assert "biomarker weights (the composed W w_d readout)" not in src, (
+        "the biomarker header re-froze"
+    )
+    assert "weight (logit contribution)" not in src, (
+        "the weight header re-froze"
+    )
+    assert "highest predicted score =" not in src, (
+        "the profile header re-froze"
+    )
+    # the lookup render sites
+    for pin in (
+        "drugResponseStrings.introNote",
+        "drugResponseStrings.registryLineTemplate",
+        "drugResponseStrings.runAnalysisButton",
+        "drugResponseStrings.fittingLabel",
+        "drugResponseStrings.resultLineTemplate",
+        "drugResponseStrings.profileHeaderTemplate",
+        "drugResponseStrings.headerRank",
+        "drugResponseStrings.headerDrug",
+        "drugResponseStrings.headerPredicted",
+        "drugResponseStrings.biomarkerHeaderTemplate",
+        "drugResponseStrings.headerFeature",
+        "drugResponseStrings.headerWeight",
+        "drugResponseStrings.provenanceLineTemplate",
+        "drugResponseStrings[field.labelKey]",
+        "drugResponseStrings[field.explanationKey]",
+    ):
+        assert pin in src, f"the lane lookup left the page: {pin}"
+    # the stage gating carries the ride
+    assert 'stage === "drug-response"' in src
+    # the machine slots ride fmtN (the VALUES stay machine)
+    assert "fmtN(drugResponseStrings.registryLineTemplate" in src
+    assert "fmtN(drugResponseStrings.resultLineTemplate" in src
+    assert "fmtN(drugResponseStrings.profileHeaderTemplate" in src
+    assert "fmtN(drugResponseStrings.biomarkerHeaderTemplate" in src
+    assert "fmtN(drugResponseStrings.provenanceLineTemplate" in src
+    # the machine parameter state rides the FIELDS map (page-local)
+    assert "value={drParams[field.key]}" in src
+    assert "updateDrParam(field.key" in src
+
+
+def test_the_ml_drug_response_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``mlDrugResponse`` branch with the
+    identical flat key inventory (the twelve field label/explanation
+    pairs plus the section chrome); the English values are the
+    pre-flight literals verbatim (the frozen anchors); the Persian is a
+    real translation with the machine tokens (ml/drugresponse.py,
+    CaDRReS, W w_d, SYNTHETIC, pearson r, rmse, logit, provenance) kept
+    Latin inside the Persian prose."""
+    en_branch = _ts_branch(I18N / "en.ts", "mlDrugResponse")
+    fa_branch = _ts_branch(I18N / "fa.ts", "mlDrugResponse")
+
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 39
+
+    # the English frozen anchors (the pre-flight literals verbatim —
+    # the normalized entities: the JSX &apos; renders the apostrophe)
+    assert en_branch["ridgePenaltyLabel"] == "L2 penalty"
+    assert en_branch["ridgePenaltyExplanation"] == (
+        "Ridge shrinkage on the factor weights — larger values trade "
+        "fit for stability."
+    )
+    assert en_branch["cvFoldsExplanation"] == (
+        "Cross-cell-line folds behind the generalization RMSE — folds "
+        "split cell lines, so folds may not exceed the cell count."
+    )
+    assert en_branch["resultLineTemplate"] == (
+        "{0}×{1} screen (SYNTHETIC) · {2}/{3} observed entries ({4}%) · "
+        "the fit: {5}/{6} epochs (final loss {7}, pearson r {8}) · rmse "
+        "{9} · cross-cell-line CV: {10} folds, mean rmse {11}"
+    )
+    assert en_branch["profileHeaderTemplate"] == (
+        "{0} — top {1} of {2} (highest predicted score = rank 1)"
+    )
+    assert en_branch["biomarkerHeaderTemplate"] == (
+        "{0} — top {1} biomarker weights (the composed W w_d readout)"
+    )
+    assert en_branch["headerWeight"] == "weight (logit contribution)"
+    assert en_branch["provenanceLineTemplate"] == (
+        "provenance {0} — {1} shipped checkpoints (the honest absence, "
+        "stated) · the served screen: {2} · {3}"
+    )
+
+    # the machine tokens stay Latin inside the Persian prose
+    assert "ml/drugresponse.py" in fa_branch["introNote"]
+    assert "W w_d" in fa_branch["introNote"]
+    assert "SYNTHETIC" in fa_branch["resultLineTemplate"]
+    assert "pearson r" in fa_branch["resultLineTemplate"]
+    assert "rmse" in fa_branch["resultLineTemplate"]
+    assert "W w_d" in fa_branch["biomarkerHeaderTemplate"]
+    assert "logit" in fa_branch["headerWeight"]
+    assert "provenance" in fa_branch["provenanceLineTemplate"]
+
+    # the Persian branch is real Persian (every value carries
+    # Arabic-script characters)
+    for key, value in fa_branch.items():
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+
+def test_the_ml_drug_response_ride_is_pinned() -> None:
+    """The cancer cell-line drug-response lane's vitest twin carries
+    the frozen-anchor, runtime-switch, analyze-drive,
+    Persian-from-start, and data-guard assertions so the ride cannot
+    silently regress to page-local literals."""
+    twin = _read(
+        FRONTEND / "src" / "features" / "ml" / "__tests__"
+        / "MLDrugResponse.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on
+    # a missing file)
+
+    for pin in (
+        "en.mlDrugResponse.introNote",
+        "en.mlDrugResponse.resultLineTemplate",
+        "en.mlDrugResponse.ridgePenaltyLabel",
+        "en.mlDrugResponse.cvFoldsExplanation",
+        "fa.mlDrugResponse.runAnalysisButton",
+        "fa.mlDrugResponse.headerWeight",
+        "Object.keys(fa.mlDrugResponse)",
+        "12×4 screen (SYNTHETIC)",
+        "cross-cell-line CV: 3 folds, mean rmse 0.112",
+        "biomarker weights (the composed W w_d readout)",
+        "پاسخِ داروییِ ردهٔ سلولیِ سرطان",
+        'getSettingsStore().update({ language: "fa" })',
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
+
+
+def test_the_ml_pharmacogenomics_lane_consumes_the_dictionary() -> None:
+    """The ML page renders its pharmacogenomics lane through the live
+    ``mlPharmacogenomics`` branch: the intro note, the
+    feasibility-gates registry line with the backend's own
+    percent-convention riding the {0} slot, the two
+    SuggestedValueInput field labels with their one-line explanations,
+    the Run-the-ANOVA button with its busy label, the result line with
+    the {0}-slot machine screen and volcano counts, the
+    top-associations title, the nine table headers, the mean-effects
+    ruler line, and the provenance line; the seed/top_k values, the
+    association statistics, and the backend's own reports stay machine
+    — a re-frozen English literal in the page is a red test."""
+    src = _read(ML_PAGE)
+
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.mlPharmacogenomics" in src
+    assert "pgxStrings" in src
+    # the re-frozen-literal refusals (the pre-flight literals that
+    # moved — the distinctive forms)
+    assert "No real GDSC/CCLE/CTRP/DepMap table ships" not in src, (
+        "the intro note re-froze"
+    )
+    assert "The feasibility gates: a drug needs" not in src, (
+        "the registry line re-froze"
+    )
+    assert '"Run the ANOVA"' not in src, "the run button re-froze"
+    assert "Top {pgResult.associations.top.length} associations" not in src, (
+        "the top title re-froze"
+    )
+    assert "the mean-effects ruler (guarded pearson" not in src, (
+        "the ruler line re-froze"
+    )
+    assert "Δ mean (ln µM)" not in src, "the delta header re-froze"
+    assert 'label: "Top associations"' not in src, "the field label re-froze"
+    # the lookup render sites
+    for pin in (
+        "pgxStrings.introNote",
+        "pgxStrings.registryLineTemplate",
+        "pgxStrings.runAnovaButton",
+        "pgxStrings.analyzingLabel",
+        "pgxStrings.resultLineTemplate",
+        "pgxStrings.topTitleTemplate",
+        "pgxStrings.headerDrug",
+        "pgxStrings.headerFeature",
+        "pgxStrings.headerCounts",
+        "pgxStrings.headerDelta",
+        "pgxStrings.headerSignedD",
+        "pgxStrings.headerP",
+        "pgxStrings.headerQ",
+        "pgxStrings.headerFdr",
+        "pgxStrings.headerVerdict",
+        "pgxStrings.rulerLineTemplate",
+        "pgxStrings.provenanceLineTemplate",
+        "pgxStrings[field.labelKey]",
+        "pgxStrings[field.explanationKey]",
+    ):
+        assert pin in src, f"the lane lookup left the page: {pin}"
+    # the stage gating carries the ride
+    assert 'stage === "pharmacogenomics"' in src
+    # the machine slots ride fmtN (the VALUES stay machine); the
+    # backend's own percent-convention rides the {0} slot verbatim
+    assert "fmtN(pgxStrings.registryLineTemplate" in src
+    assert "fmtN(pgxStrings.resultLineTemplate" in src
+    assert "fmtN(pgxStrings.topTitleTemplate" in src
+    assert "fmtN(pgxStrings.rulerLineTemplate" in src
+    assert "fmtN(pgxStrings.provenanceLineTemplate" in src
+    assert "pgRegistry.multiple_testing.percent_convention" in src
+    # the machine parameter state rides the FIELDS map (page-local)
+    assert "value={pgParams[field.key]}" in src
+    assert "updatePgParam(field.key" in src
+
+
+def test_the_ml_pharmacogenomics_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``mlPharmacogenomics`` branch with
+    the identical flat key inventory; the English values are the
+    pre-flight literals verbatim (the frozen anchors); the Persian is a
+    real translation with the machine tokens (GDSC, ANOVA,
+    Storey-Tibshirani, IC50, SYNTHETIC, pearson, provenance) kept Latin
+    inside the Persian prose — except the four canonical-Latin
+    statistical headers (n+ / n−, p, q, FDR %) which keep the backend's
+    own tokens in BOTH locales, an honest exemption, not a translation
+    miss."""
+    en_branch = _ts_branch(I18N / "en.ts", "mlPharmacogenomics")
+    fa_branch = _ts_branch(I18N / "fa.ts", "mlPharmacogenomics")
+
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 21
+
+    # the English frozen anchors (the pre-flight literals verbatim —
+    # the normalized entities: the JSX &apos; renders the apostrophe)
+    assert en_branch["registryLineTemplate"] == (
+        "The feasibility gates: a drug needs ≥ 6 non-NA IC50s, a "
+        "feature ≥ 3 positives AND ≥ 3 negatives; {0}."
+    )
+    assert en_branch["resultLineTemplate"] == (
+        "{0}×{1} screen (SYNTHETIC) · {2}/{3} observed entries ({4}%) · "
+        "{5} associations over {6} drugs × {7} features · volcano: {8} "
+        "sensitive / {9} resistant / {10} not significant"
+    )
+    assert en_branch["topTitleTemplate"] == (
+        "Top {0} associations (statistic over the synthetic screen, "
+        "sorted by p)"
+    )
+    assert en_branch["headerCounts"] == "n+ / n−"
+    assert en_branch["headerDelta"] == "Δ mean (ln µM)"
+    assert en_branch["rulerLineTemplate"] == (
+        "the mean-effects ruler (guarded pearson {0} · spearman {1} · "
+        "kendall {2}); normalized beyond the naive drug-mean ruler "
+        "(pearson {3})"
+    )
+    assert en_branch["provenanceLineTemplate"] == (
+        "provenance {0} — {1} shipped tables, {2} shipped checkpoints "
+        "(the honest absence, stated) · the served screen: {3} · {4}"
+    )
+
+    # the machine tokens stay Latin inside the Persian prose
+    assert "GDSC" in fa_branch["introNote"]
+    assert "Storey-Tibshirani" in fa_branch["introNote"]
+    assert "IC50" in fa_branch["registryLineTemplate"]
+    assert "SYNTHETIC" in fa_branch["resultLineTemplate"]
+    assert "pearson" in fa_branch["rulerLineTemplate"]
+    assert "provenance" in fa_branch["provenanceLineTemplate"]
+
+    # the four canonical-Latin exceptions: the statistical headers keep
+    # the backend's own tokens in BOTH locales
+    for key in ("headerCounts", "headerP", "headerQ", "headerFdr"):
+        assert fa_branch[key] == en_branch[key], key
+
+    # the Persian branch is real Persian (every OTHER value carries
+    # Arabic-script characters)
+    for key, value in fa_branch.items():
+        if key in ("headerCounts", "headerP", "headerQ", "headerFdr"):
+            continue
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+
+def test_the_ml_pharmacogenomics_ride_is_pinned() -> None:
+    """The pharmacogenomics lane's vitest twin carries the
+    frozen-anchor, runtime-switch, ANOVA-drive, Persian-from-start,
+    and data-guard assertions (with the honest canonical-Latin header
+    exemptions) so the ride cannot silently regress to page-local
+    literals."""
+    twin = _read(
+        FRONTEND / "src" / "features" / "ml" / "__tests__"
+        / "MLPharmacogenomics.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on
+    # a missing file)
+
+    for pin in (
+        "en.mlPharmacogenomics.introNote",
+        "en.mlPharmacogenomics.resultLineTemplate",
+        "en.mlPharmacogenomics.headerCounts",
+        "en.mlPharmacogenomics.rulerLineTemplate",
+        "fa.mlPharmacogenomics.runAnovaButton",
+        "fa.mlPharmacogenomics.headerVerdict",
+        "Object.keys(fa.mlPharmacogenomics)",
+        "40×12 screen (SYNTHETIC)",
+        "11 sensitive / 2 resistant / 95 not significant",
+        "gdsctools' convention: FDR_THRESHOLD = 25 means 25 %",
+        "داروژنومیک",
+        'getSettingsStore().update({ language: "fa" })',
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
+
+
+def test_the_ml_multiobjective_lane_consumes_the_dictionary() -> None:
+    """The ML page renders its multi-objective optimization lane
+    through the live ``mlMultiobjective`` branch: the intro note, the
+    registry line over the tunable-objective ledger, the model label,
+    the nine SuggestedValueInput field labels with their one-line
+    explanations, the Run-the-study button with its busy label, the
+    result line with the {0}-slot machine telemetry and the under-ref
+    suffix, the front title, the corners title, the best-for line, the
+    shortlist title, and the provenance line; the task/sampler/weights
+    bare request-key labels (the n_jobs precedent), the objective ids,
+    the option values, the trial params, and the backends' own reports
+    stay machine — a re-frozen English literal in the page is a red
+    test."""
+    src = _read(ML_PAGE)
+
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.mlMultiobjective" in src
+    assert "mooStrings" in src
+    # the re-frozen-literal refusals (the pre-flight literals that
+    # moved — the distinctive forms)
+    assert "The part13 §12 lane over the REAL in-tree backend" not in src, (
+        "the intro note re-froze"
+    )
+    assert "Every objective is minimized" not in src, (
+        "the registry line re-froze"
+    )
+    assert "model (any sklearn registry name)" not in src, (
+        "the model label re-froze"
+    )
+    assert '"Run the study"' not in src, "the run button re-froze"
+    assert "The non-dominated front ({moResult.front.length}" not in src, (
+        "the front title re-froze"
+    )
+    assert "Trade-off corners (the front member minimizing each" not in src, (
+        "the corners title re-froze"
+    )
+    assert "best {name}: trial #{row.number}" not in src, (
+        "the best-for line re-froze"
+    )
+    assert "Shortlist — keep {moResult.shortlist.keep}" not in src, (
+        "the shortlist title re-froze"
+    )
+    assert 'label: "Trials"' not in src, "the field label re-froze"
+    # the lookup render sites
+    for pin in (
+        "mooStrings.introNote",
+        "mooStrings.registryLineTemplate",
+        "mooStrings.modelLabel",
+        "mooStrings.runStudyButton",
+        "mooStrings.optimizingLabel",
+        "mooStrings.resultLineTemplate",
+        "mooStrings.refSuffixTemplate",
+        "mooStrings.frontTitleTemplate",
+        "mooStrings.cornersTitle",
+        "mooStrings.bestForLineTemplate",
+        "mooStrings.shortlistTitleTemplate",
+        "mooStrings.provenanceLineTemplate",
+        "mooStrings[field.labelKey]",
+        "mooStrings[field.explanationKey]",
+    ):
+        assert pin in src, f"the lane lookup left the page: {pin}"
+    # the stage gating carries the ride
+    assert 'stage === "multiobjective-optimization"' in src
+    # the machine slots ride fmtN (the VALUES stay machine)
+    assert "fmtN(mooStrings.registryLineTemplate" in src
+    assert "fmtN(mooStrings.resultLineTemplate" in src
+    assert "fmtN(mooStrings.refSuffixTemplate" in src
+    assert "fmtN(mooStrings.frontTitleTemplate" in src
+    assert "fmtN(mooStrings.bestForLineTemplate" in src
+    assert "fmtN(mooStrings.shortlistTitleTemplate" in src
+    assert "fmtN(mooStrings.provenanceLineTemplate" in src
+    # the bare request-key labels + the objective ids + the aria
+    # chrome stay machine (the n_jobs precedent)
+    assert 'aria-label="multiobjective model"' in src
+    assert 'aria-label="multiobjective sampler"' in src
+    assert 'aria-label="multiobjective weight_mode"' in src
+    assert "MO_OBJECTIVES" in src
+    # the machine parameter state rides the FIELDS map (page-local)
+    assert "value={moParams[field.key]}" in src
+    assert "updateMoParam(field.key" in src
+
+
+def test_the_ml_multiobjective_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``mlMultiobjective`` branch with the
+    identical flat key inventory (the nine field label/explanation
+    pairs plus the section chrome); the English values are the
+    pre-flight literals verbatim (the frozen anchors); the Persian is a
+    real translation with the machine tokens (ml/multiobjective.py,
+    optuna, NSGA-II, MOEA/D, Tchebycheff, sklearn, SYNTHETIC,
+    hypervolume, n_estimators, max_depth, provenance) kept Latin inside
+    the Persian prose."""
+    en_branch = _ts_branch(I18N / "en.ts", "mlMultiobjective")
+    fa_branch = _ts_branch(I18N / "fa.ts", "mlMultiobjective")
+
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 30
+
+    # the English frozen anchors (the pre-flight literals verbatim —
+    # the normalized entities: the JSX &apos; renders the apostrophe)
+    assert en_branch["registryLineTemplate"] == (
+        "Every objective is minimized — 'score' rides the negated mean "
+        "CV score; the tunable ledger: {0}."
+    )
+    assert en_branch["modelLabel"] == "model (any sklearn registry name)"
+    assert en_branch["nEstimatorsLowLabel"] == "n_estimators low"
+    assert en_branch["nEstimatorsLowExplanation"] == (
+        "Inclusive lower bound of the n_estimators search dimension "
+        "(integral, low < high)."
+    )
+    assert en_branch["resultLineTemplate"] == (
+        "{0} trials over {1}×{2} (SYNTHETIC) · front {3} · {4} · sampler "
+        "{5} ({6} weights) · hypervolume {7}{8} · curve {9} points"
+    )
+    assert en_branch["refSuffixTemplate"] == " under ref [{0}]"
+    assert en_branch["frontTitleTemplate"] == (
+        "The non-dominated front ({0} members — every objective value a "
+        "labelled statistic over the synthetic frame)"
+    )
+    assert en_branch["cornersTitle"] == (
+        "Trade-off corners (the front member minimizing each objective)"
+    )
+    assert en_branch["bestForLineTemplate"] == "best {0}: trial #{1} ( {2} ) — {3}"
+    assert en_branch["shortlistTitleTemplate"] == (
+        "Shortlist — keep {0} by full-front crowding ( {1} rows)"
+    )
+    assert en_branch["provenanceLineTemplate"] == (
+        "provenance {0} — {1} shipped checkpoints (the honest absence, "
+        "stated) · the served dataset: {2} · {3}"
+    )
+
+    # the machine tokens stay Latin inside the Persian prose
+    assert "optuna" in fa_branch["introNote"]
+    assert "NSGA-II" in fa_branch["introNote"]
+    assert "«score»" in fa_branch["registryLineTemplate"]
+    assert "sklearn" in fa_branch["modelLabel"]
+    assert "n_estimators" in fa_branch["nEstimatorsLowLabel"]
+    assert "SYNTHETIC" in fa_branch["resultLineTemplate"]
+    assert "hypervolume" in fa_branch["resultLineTemplate"]
+    assert "provenance" in fa_branch["provenanceLineTemplate"]
+
+    # the Persian branch is real Persian (every value carries
+    # Arabic-script characters)
+    for key, value in fa_branch.items():
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+
+def test_the_ml_multiobjective_ride_is_pinned() -> None:
+    """The multi-objective optimization lane's vitest twin carries the
+    frozen-anchor, runtime-switch, study-drive, Persian-from-start, and
+    data-guard assertions so the ride cannot silently regress to
+    page-local literals."""
+    twin = _read(
+        FRONTEND / "src" / "features" / "ml" / "__tests__"
+        / "MLMultiobjective.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on
+    # a missing file)
+
+    for pin in (
+        "en.mlMultiobjective.introNote",
+        "en.mlMultiobjective.modelLabel",
+        "en.mlMultiobjective.resultLineTemplate",
+        "en.mlMultiobjective.refSuffixTemplate",
+        "en.mlMultiobjective.frontTitleTemplate",
+        "fa.mlMultiobjective.runStudyButton",
+        "fa.mlMultiobjective.bestForLineTemplate",
+        "Object.keys(fa.mlMultiobjective)",
+        "20 trials over 80×6",
+        "under ref [-0.500, 0.360]",
+        "بهینه‌سازیِ چندهدفه",
+        'getSettingsStore().update({ language: "fa" })',
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
+"""STAGED BLOCK (task R-AB) — the DL-annex + ML-component i18n-lane guards.
+
+This file is a STAGING copy ONLY: the eight lanes below landed on the
+frontend, but their Python guards were lost in a sandbox rollback.  The
+block below follows the exact house pattern of
+``tests/test_frontend_i18n.py`` (the ``test_the_dl_architecture_*``
+trio): it expects the file's existing ``_read``, ``_ts_branch``, ROOT,
+FRONTEND, SRC, I18N and ML_PAGE helpers to be in scope, and adds one
+new constant (``UNSUPERVISED_LANE``) for the component lanes.
+
+The four DL annex lanes (``dlGnn`` / ``dlMpnn`` / ``dlSequence`` /
+``dlAutoencoder``) ride the live dictionary through the bindings in
+``DLPage.tsx`` (``gnnStrings`` / ``mpnnStrings`` / ``seqStrings`` /
+``aeStrings``); the two ML component lanes (``mlUnsupervised`` /
+``mlReinforcement``) ride through the component's OWN bindings in
+``UnsupervisedLearningLane.tsx`` (``unsupervisedStrings`` /
+``reinforceStrings`` — the FeatureChips precedent, so the MLPage
+mount needs no dictionary wiring of its own).
+"""
+
+UNSUPERVISED_LANE = SRC / "features" / "ml" / "UnsupervisedLearningLane.tsx"
+
+
+# ---------------------------------------------------------------------------
+# part27 Phase 6 (flight 38 — the DL page's GNN-annex lane, the
+# thirty-rounds firing continuing) — the graph lane's three cards (the
+# graph train card, the predict-on-graphs card, the edge-attribution
+# card) ride the live ``dlGnn`` branch.
+
+
+def test_the_dl_gnn_lane_consumes_the_dictionary() -> None:
+    """The DL page renders its GNN annex lane through the live
+    ``dlGnn`` branch: the lineage note, the train card's header and
+    description, the source/motif/weight-decay knob chrome with the
+    option display names, the inline-block label with its validation
+    note, the buttons with their busy labels, the fixture line as a
+    two-slot template, the predict result template with its table
+    headers, the empty-state pointers, and the explain card's
+    header/labels/templates/note — a re-frozen English literal in the
+    page is a red test."""
+    src = _read(SRC / "features" / "dl" / "DLPage.tsx")
+
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.dlGnn" in src
+    assert "gnnStrings" in src
+    # the re-frozen-literal refusals (the pre-flight literals that moved)
+    assert "Train a graph model" not in src, "the train header re-froze"
+    assert "synthetic motifs" not in src, "the source option re-froze"
+    assert "inline graphs + labels" not in src, "the inline block re-froze"
+    assert "a malformed block never leaves the page" not in src, (
+        "the inline validation note re-froze"
+    )
+    assert "Train above first — a mismatched node-feature width" not in src, (
+        "the predict empty state re-froze"
+    )
+    assert "the REAL gnnxai engine" not in src, "the explain card re-froze"
+    assert "job mode, stage-level telemetry" not in src, (
+        "the train description re-froze"
+    )
+    assert "weight decay" not in src, "the weight-decay knob re-froze"
+    assert "motif count (10–500)" not in src, "the motif knob re-froze"
+    assert "engine default" not in src, "the iters placeholder re-froze"
+    # the lookup render sites (the headers, the knobs, the notes)
+    for pin in (
+        "gnnStrings.lineageNote",
+        "gnnStrings.trainHeader",
+        "gnnStrings.trainDescription",
+        "gnnStrings.sourceLabel",
+        "gnnStrings.sourceOptionSynthetic",
+        "gnnStrings.sourceOptionInline",
+        "gnnStrings.motifCountLabel",
+        "gnnStrings.weightDecayLabel",
+        "gnnStrings.inlineBlockLabel",
+        "gnnStrings.inlineValidationNote",
+        "gnnStrings.submittingLabel",
+        "gnnStrings.syntheticFixtureTemplate",
+        "gnnStrings.inlineFixtureNote",
+        "gnnStrings.trainNote",
+        "gnnStrings.predictHeader",
+        "gnnStrings.predictDescription",
+        "gnnStrings.predictResultTemplate",
+        "gnnStrings.headerGraph",
+        "gnnStrings.headerPrediction",
+        "gnnStrings.predictEmptyState",
+    ):
+        assert pin in src, f"the lane lookup left the page: {pin}"
+    # the stage gating carries the ride (the annex's own stage id)
+    assert 'stage === "graph-neural-network"' in src
+    # the machine rows stay machine — the route's own knob labels, the
+    # conv/pool catalog fallbacks, the aria-labels, and the job result
+    # label never localize
+    assert 'aria-label="gnn source"' in src
+    assert 'aria-label="gnn conv"' in src
+    assert 'aria-label="gnn pool"' in src
+    assert 'aria-label="the explain method"' in src
+    assert 'resultLabel="the trained GNN model view"' in src
+    assert "heads (gat)" in src and "ratio (topk/sag)" in src
+    assert '"gcn", "sage", "gin", "gat", "edge"' in src
+    assert '"mean", "sum", "max", "topk", "sag"' in src
+    assert 'parseGnnTrainResult(result, "dl gnn-train result")' in src
+    assert "parseGnnInlineGraphs" in src
+    # the machine slots ride fmtN (the VALUES stay machine)
+    assert "fmtN(gnnStrings.syntheticFixtureTemplate" in src
+    assert "fmtN(gnnStrings.predictResultTemplate" in src
+    assert "fmtN(gnnStrings.explainSelectionTemplate" in src
+    assert "fmtN(gnnStrings.explainResultTemplate" in src
+
+
+def test_the_dl_gnn_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``dlGnn`` branch with the identical
+    flat key inventory; the English values are the pre-flight literals
+    verbatim (the frozen anchors); the Persian is a real translation
+    with the machine tokens (POST /api/v1/dl/gnn-train, torch,
+    loss_history_, GraphClassifier, gnn.convs/gnn.pools) kept Latin
+    inside the Persian prose."""
+    en_branch = _ts_branch(I18N / "en.ts", "dlGnn")
+    fa_branch = _ts_branch(I18N / "fa.ts", "dlGnn")
+
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 36
+
+    # the English frozen anchors (the pre-flight literals verbatim —
+    # the normalized entities: the JSX &apos; renders the apostrophe)
+    assert en_branch["trainHeader"] == "Train a graph model"
+    assert en_branch["syntheticFixtureTemplate"] == (
+        "synthetic motif fixture · {0} graphs · seed {1}"
+    )
+    assert en_branch["explainResultTemplate"] == (
+        "{0} graph(s) explained · top_k {1} · seed {2}"
+    )
+    assert en_branch["itersPlaceholder"] == "engine default"
+
+    # the machine tokens stay Latin inside the Persian prose
+    for token in (
+        "POST /api/v1/dl/gnn-train",
+        "torch",
+        "loss_history_",
+        "GraphClassifier",
+    ):
+        assert token in fa_branch["trainNote"], token
+    assert "gnn.convs" in fa_branch["trainNote"]
+    assert "gnn.pools" in fa_branch["trainNote"]
+    for token in ("/api/v1/dl/gnn-explain", "gnnxai"):
+        assert token in fa_branch["explainDescription"], token
+    for token in ("fidelity_plus/minus", "pgexplainer", "GAT"):
+        assert token in fa_branch["explainNote"], token
+    assert "GraphClassifier" in fa_branch["lineageNote"]
+
+    # the Persian branch is real Persian (every value carries
+    # Arabic-script characters)
+    for key, value in fa_branch.items():
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+
+def test_the_dl_gnn_ride_is_pinned() -> None:
+    """The GNN annex lane's vitest twin carries the frozen-anchor, the
+    fixture-slot, the machine-row, the runtime-switch, the Persian-
+    from-start, and the data-guard assertions so the ride cannot
+    silently regress to page-local literals."""
+    twin = _read(
+        SRC / "features" / "dl" / "__tests__" / "DLGnn.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on
+    # a missing file)
+
+    # the twin pins the lane both ways (the frozen anchors, the
+    # fixture slots, the machine rows, the runtime switch, the
+    # Persian-from-start drive, the data guards)
+    for pin in (
+        "en.dlGnn.lineageNote",
+        "en.dlGnn.trainHeader",
+        "fa.dlGnn.explainEmptyState",
+        "Object.keys(fa.dlGnn)",
+        "synthetic motif fixture · 18 graphs · seed 11",
+        "POST /api/v1/dl/gnn-train",
+        "loss_history_",
+        "برازشِ واقعیِ",
+        "fidelity_plus/minus",
+        "مسیرِ گراف",
+        "Every row validates BEFORE any request fires",
+        'getSettingsStore().update({ language: "fa" })',
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
+
+
+# ---------------------------------------------------------------------------
+# part27 Phase 6 (flight 40 — the DL page's molecular-annex lane) — the
+# D-MPNN annex's two cards (the train-over-a-SMILES-column card, the
+# predict-on-molecules card) ride the live ``dlMpnn`` branch.
+
+
+def test_the_dl_mpnn_lane_consumes_the_dictionary() -> None:
+    """The DL page renders its D-MPNN annex lane through the live
+    ``dlMpnn`` branch: the lineage note, the train card's header and
+    description, the dataset and SMILES-column selects with their
+    placeholder displays, the train button with its busy label, the
+    task-gate template, the policy note, the predict card's chrome
+    with the result template and the three table headers, and the
+    rejected-cell template — a re-frozen English literal in the page
+    is a red test."""
+    src = _read(SRC / "features" / "dl" / "DLPage.tsx")
+
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.dlMpnn" in src
+    assert "mpnnStrings" in src
+    # the re-frozen-literal refusals (the pre-flight literals that moved)
+    assert "Train over a SMILES column" not in src, "the train header re-froze"
+    assert "— pick a dataset —" not in src, "the dataset placeholder re-froze"
+    assert "the D-MPNN is a regressor" not in src, "the task gate re-froze"
+    assert "train a molecular model above first" not in src, (
+        "the unarmed predict note re-froze"
+    )
+    assert "the seeded held-out carve" not in src, (
+        "the train description re-froze"
+    )
+    assert "re-read server-side" not in src, "the re-read note re-froze"
+    assert "rejected: {0}" not in src, "the rejected cell re-froze"
+    assert "SMILES (one per line)" not in src, "the predict label re-froze"
+    # the lookup render sites (the headers, the selects, the templates)
+    for pin in (
+        "mpnnStrings.lineageNote",
+        "mpnnStrings.trainHeader",
+        "mpnnStrings.trainDescription",
+        "mpnnStrings.datasetLabel",
+        "mpnnStrings.datasetOptionPlaceholder",
+        "mpnnStrings.smilesColumnLabel",
+        "mpnnStrings.smilesOptionPlaceholder",
+        "mpnnStrings.submittingLabel",
+        "mpnnStrings.taskGateTemplate",
+        "mpnnStrings.trainNote",
+        "mpnnStrings.predictHeader",
+        "mpnnStrings.predictDescription",
+        "mpnnStrings.smilesInputLabel",
+        "mpnnStrings.predictEmptyNote",
+        "mpnnStrings.predictResultTemplate",
+        "mpnnStrings.headerRow",
+        "mpnnStrings.headerSmiles",
+        "mpnnStrings.headerPrediction",
+        "mpnnStrings.rejectedCellTemplate",
+    ):
+        assert pin in src, f"the lane lookup left the page: {pin}"
+    # the stage gating carries the ride (the annex's own stage id)
+    assert 'stage === "directed-mpnn"' in src
+    # the machine rows stay machine — the aria-labels, the job result
+    # label, the route's own knob labels, and the honest task gate
+    assert 'aria-label="the molecular lane\'s dataset"' in src
+    assert 'aria-label="the SMILES column"' in src
+    assert 'aria-label="the SMILES to predict"' in src
+    assert 'resultLabel="the trained D-MPNN model view"' in src
+    assert 'mpnnView.task !== "regression"' in src
+    assert 'parseMpnnTrainResult(result, "dl mpnn-train result")' in src
+    # the machine slots ride fmtN (the VALUES stay machine)
+    assert "fmtN(mpnnStrings.taskGateTemplate" in src
+    assert "fmtN(mpnnStrings.predictResultTemplate" in src
+    assert "fmtN(mpnnStrings.rejectedCellTemplate" in src
+
+
+def test_the_dl_mpnn_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``dlMpnn`` branch with the identical
+    flat key inventory; the English values are the pre-flight literals
+    verbatim (the frozen anchors); the Persian is a real translation
+    with the machine tokens (POST /api/v1/dl/mpnn-train, DMPNN,
+    chemprop, SMILES) kept Latin inside the Persian prose — except the
+    one canonical-token key (the SMILES table header) which keeps the
+    canonical Latin form in BOTH locales (the SMILES vocabulary never
+    translates)."""
+    en_branch = _ts_branch(I18N / "en.ts", "dlMpnn")
+    fa_branch = _ts_branch(I18N / "fa.ts", "dlMpnn")
+
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 22
+
+    # the English frozen anchors (the pre-flight literals verbatim —
+    # the normalized entities: the JSX &apos; renders the apostrophe)
+    assert en_branch["trainHeader"] == "Train over a SMILES column"
+    assert en_branch["datasetOptionPlaceholder"] == "— pick a dataset —"
+    assert en_branch["taskGateTemplate"] == (
+        "this dataset's task is {0} — the D-MPNN is a regressor; "
+        "the lane needs a regression target (the route's own refusal)"
+    )
+    assert en_branch["predictResultTemplate"] == "{0} prediction(s) · {1} rejected"
+
+    # the machine tokens stay Latin inside the Persian prose
+    for token in ("POST /api/v1/dl/mpnn-train", "DMPNN", "chemprop"):
+        assert token in fa_branch["trainNote"], token
+    assert "/api/v1/dl/mpnn-predict" in fa_branch["predictDescription"]
+    assert "SMILES" in fa_branch["smilesInputLabel"]
+
+    # the canonical-token key keeps the Latin form in BOTH locales
+    assert fa_branch["headerSmiles"] == en_branch["headerSmiles"] == "SMILES"
+
+    # the Persian branch is real Persian (every OTHER value carries
+    # Arabic-script characters)
+    canonical = {"headerSmiles"}
+    for key, value in fa_branch.items():
+        if key in canonical:
+            continue
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+
+def test_the_dl_mpnn_ride_is_pinned() -> None:
+    """The D-MPNN annex lane's vitest twin carries the frozen-anchor,
+    the task-gate, the machine-row, the runtime-switch, the Persian-
+    from-start, and the canonical-header assertions so the ride cannot
+    silently regress to page-local literals."""
+    twin = _read(
+        SRC / "features" / "dl" / "__tests__" / "DLMpnn.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on
+    # a missing file)
+
+    # the twin pins the lane both ways (the frozen anchors, the task
+    # gate, the machine rows, the runtime switch, the Persian-from-start
+    # drive, the data guards)
+    for pin in (
+        "en.dlMpnn.lineageNote",
+        "en.dlMpnn.trainHeader",
+        "fa.dlMpnn.predictEmptyNote",
+        "Object.keys(fa.dlMpnn)",
+        "the D-MPNN is a regressor",
+        "POST /api/v1/dl/mpnn-train",
+        "chemprop",
+        "مسیرِ مولکولی",
+        "— pick a dataset —",
+        "rejected: {0}",
+        "fa.dlMpnn.headerSmiles",
+        "the molecular lane's dataset",
+        'getSettingsStore().update({ language: "fa" })',
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
+
+
+# ---------------------------------------------------------------------------
+# part27 Phase 6 (flight 42 — the DL page's convolutional-annex lane) —
+# the sequence-CNN annex's two cards (the train-a-sequence-model card,
+# the predict-on-sequences card) ride the live ``dlSequence`` branch.
+
+
+def test_the_dl_sequence_lane_consumes_the_dictionary() -> None:
+    """The DL page renders its sequence-CNN annex lane through the live
+    ``dlSequence`` branch: the lineage note, the train card's header
+    and description, the source/motif knob chrome with the option
+    display names, the inline-block label with its validation note,
+    the buttons with their busy labels, the fixture line as a two-slot
+    template, the predict result/classes templates, the two table
+    headers, and the empty-state pointer — a re-frozen English literal
+    in the page is a red test."""
+    src = _read(SRC / "features" / "dl" / "DLPage.tsx")
+
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.dlSequence" in src
+    assert "seqStrings" in src
+    # the re-frozen-literal refusals (the pre-flight literals that moved)
+    assert "Train a sequence model" not in src, "the train header re-froze"
+    assert "inline sequences + labels" not in src, "the inline block re-froze"
+    assert "rectangular step lists" not in src, (
+        "the inline validation note re-froze"
+    )
+    assert "never a fake image reshape" not in src, "the reshape refusal re-froze"
+    assert "Train above first — a mismatched channel width" not in src, (
+        "the predict empty state re-froze"
+    )
+    assert "no-fake-images" not in src, "the no-fake-images rule re-froze"
+    assert "inline sequences · job mode" not in src, "the fixture note re-froze"
+    assert " · classes {0}" not in src, "the classes template re-froze"
+    # the lookup render sites (the headers, the knobs, the notes)
+    for pin in (
+        "seqStrings.lineageNote",
+        "seqStrings.trainHeader",
+        "seqStrings.trainDescription",
+        "seqStrings.sourceLabel",
+        "seqStrings.sourceOptionSynthetic",
+        "seqStrings.sourceOptionInline",
+        "seqStrings.motifCountLabel",
+        "seqStrings.inlineBlockLabel",
+        "seqStrings.inlineValidationNote",
+        "seqStrings.submittingLabel",
+        "seqStrings.syntheticFixtureTemplate",
+        "seqStrings.inlineFixtureNote",
+        "seqStrings.trainNote",
+        "seqStrings.predictHeader",
+        "seqStrings.predictDescription",
+        "seqStrings.predictResultTemplate",
+        "seqStrings.predictClassesTemplate",
+        "seqStrings.headerSequence",
+        "seqStrings.headerPrediction",
+        "seqStrings.predictEmptyState",
+    ):
+        assert pin in src, f"the lane lookup left the page: {pin}"
+    # the stage gating carries the ride (the annex's own stage id)
+    assert 'stage === "sequence-cnn"' in src
+    # the machine rows stay machine — the aria-labels, the job result
+    # label, the route's own knob labels, and the task option tokens
+    assert 'aria-label="cnn source"' in src
+    assert 'aria-label="cnn task"' in src
+    assert 'resultLabel="the trained sequence model view"' in src
+    assert "kernel (odd)" in src
+    assert '<option value="classification">classification</option>' in src
+    assert '<option value="regression">regression</option>' in src
+    assert 'parseCnnTrainResult(result, "dl cnn-train result")' in src
+    # the machine slots ride fmtN (the VALUES stay machine)
+    assert "fmtN(seqStrings.syntheticFixtureTemplate" in src
+    assert "fmtN(seqStrings.predictResultTemplate" in src
+    assert "fmtN(seqStrings.predictClassesTemplate" in src
+
+
+def test_the_dl_sequence_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``dlSequence`` branch with the
+    identical flat key inventory; the English values are the pre-flight
+    literals verbatim (the frozen anchors); the Persian is a real
+    translation with the machine tokens (POST /api/v1/dl/cnn-train,
+    SequenceCNN, training.metrics, on_epoch, 422) kept Latin inside
+    the Persian prose."""
+    en_branch = _ts_branch(I18N / "en.ts", "dlSequence")
+    fa_branch = _ts_branch(I18N / "fa.ts", "dlSequence")
+
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 25
+
+    # the English frozen anchors (the pre-flight literals verbatim —
+    # the normalized entities: the JSX &apos; renders the apostrophe)
+    assert en_branch["trainHeader"] == "Train a sequence model"
+    assert en_branch["inlineBlockLabel"] == "inline sequences + labels (JSON)"
+    assert en_branch["syntheticFixtureTemplate"] == (
+        "synthetic motif fixture · {0} sequences · seed {1}"
+    )
+    assert en_branch["predictClassesTemplate"] == " · classes {0}"
+
+    # the machine tokens stay Latin inside the Persian prose
+    for token in ("POST /api/v1/dl/cnn-train", "SequenceCNN", "training.metrics"):
+        assert token in fa_branch["trainNote"], token
+    assert "/api/v1/dl/cnn-predict" in fa_branch["predictDescription"]
+    for token in ("422", "DeepMLP"):
+        assert token in fa_branch["inlineValidationNote"], token
+
+    # the Persian branch is real Persian (every value carries
+    # Arabic-script characters)
+    for key, value in fa_branch.items():
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+
+def test_the_dl_sequence_ride_is_pinned() -> None:
+    """The sequence-CNN annex lane's vitest twin carries the frozen-
+    anchor, the fixture-slot, the machine-row, the runtime-switch, the
+    Persian-from-start, and the data-guard assertions so the ride
+    cannot silently regress to page-local literals."""
+    twin = _read(
+        SRC / "features" / "dl" / "__tests__" / "DLSequence.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on
+    # a missing file)
+
+    # the twin pins the lane both ways (the frozen anchors, the
+    # fixture slots, the machine rows, the runtime switch, the
+    # Persian-from-start drive, the data guards)
+    for pin in (
+        "en.dlSequence.lineageNote",
+        "en.dlSequence.trainHeader",
+        "fa.dlSequence.trainHeader",
+        "Object.keys(fa.dlSequence)",
+        "synthetic motif fixture · 40 sequences · seed 0",
+        "POST /api/v1/dl/cnn-train",
+        "SequenceCNN",
+        "cnn source",
+        "کانولوشنی",
+        " · classes {0}",
+        "Every row validates BEFORE any request fires",
+        'getSettingsStore().update({ language: "fa" })',
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
+
+
+# ---------------------------------------------------------------------------
+# part27 Phase 6 (flight 44 — the DL page's representation-annex lane) —
+# the tabular-autoencoder annex card rides the live ``dlAutoencoder``
+# branch.
+
+
+def test_the_dl_autoencoder_lane_consumes_the_dictionary() -> None:
+    """The DL page renders its tabular-autoencoder annex lane through
+    the live ``dlAutoencoder`` branch: the lineage note, the card's
+    header and description, the latent-dim and hidden-stack knob
+    labels with the hidden placeholder, the train button with its busy
+    label, the selection line as a two-slot template, the unarmed
+    pointer, the encode button with its busy label and its companion
+    note, the heuristic note template, and the closing policy note — a
+    re-frozen English literal in the page is a red test."""
+    src = _read(SRC / "features" / "dl" / "DLPage.tsx")
+
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.dlAutoencoder" in src
+    assert "aeStrings" in src
+    # the re-frozen-literal refusals (the pre-flight literals that moved)
+    assert "Train an autoencoder" not in src, "the train header re-froze"
+    assert "the bottleneck width" not in src, "the train description re-froze"
+    assert "hidden (JSON list)" not in src, "the hidden label re-froze"
+    assert "the encoder stack, the decoder mirrors" not in src, (
+        "the hidden placeholder re-froze"
+    )
+    assert "select a dataset above" not in src, "the unarmed pointer re-froze"
+    assert "the reconstruction error is a heuristic ranking" not in src, (
+        "the heuristic note re-froze"
+    )
+    assert "one path per model class, never two" not in src, (
+        "the closing note re-froze"
+    )
+    assert "the honest outlier ranking" not in src, "the companion note re-froze"
+    # the lookup render sites (the knobs, the buttons, the notes)
+    for pin in (
+        "aeStrings.lineageNote",
+        "aeStrings.trainHeader",
+        "aeStrings.trainDescription",
+        "aeStrings.latentDimLabel",
+        "aeStrings.hiddenLabel",
+        "aeStrings.hiddenPlaceholder",
+        "aeStrings.submittingLabel",
+        "aeStrings.trainButton",
+        "aeStrings.selectionTemplate",
+        "aeStrings.selectDatasetNote",
+        "aeStrings.encodeButton",
+        "aeStrings.encodingLabel",
+        "aeStrings.encodeCompanionNote",
+        "aeStrings.heuristicNoteTemplate",
+        "aeStrings.trainNote",
+    ):
+        assert pin in src, f"the lane lookup left the page: {pin}"
+    # the stage gating carries the ride (the annex's own stage id)
+    assert 'stage === "tabular-autoencoder"' in src
+    # the machine rows stay machine — the aria-label, the job result
+    # label, the epochs knob (the route's own vocabulary), and the
+    # result-card report lines
+    assert 'aria-label="autoencoder latent dim"' in src
+    assert 'resultLabel="the trained autoencoder view"' in src
+    assert 'parseAutoencoderTrainResult(result, "dl autoencoder-train result")' in src
+    assert "aeTrainResult.model.model_id" in src
+    assert "mean reconstruction error" in src
+    # the machine slots ride fmtN (the VALUES stay machine)
+    assert "fmtN(aeStrings.selectionTemplate" in src
+    assert "fmtN(aeStrings.heuristicNoteTemplate" in src
+
+
+def test_the_dl_autoencoder_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``dlAutoencoder`` branch with the
+    identical flat key inventory; the English values are the pre-flight
+    literals verbatim (the frozen anchors); the Persian is a real
+    translation with the machine tokens (POST
+    /api/v1/dl/autoencoder-train, POST /api/v1/dl/autoencoder-encode,
+    unsupervised, Isolation Forest) kept Latin inside the Persian
+    prose."""
+    en_branch = _ts_branch(I18N / "en.ts", "dlAutoencoder")
+    fa_branch = _ts_branch(I18N / "fa.ts", "dlAutoencoder")
+
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 15
+
+    # the English frozen anchors (the pre-flight literals verbatim —
+    # the normalized entities: the JSX &apos; renders the apostrophe)
+    assert en_branch["trainHeader"] == "Train an autoencoder"
+    assert en_branch["hiddenPlaceholder"] == (
+        "[16] — the encoder stack, the decoder mirrors"
+    )
+    assert en_branch["selectionTemplate"] == "dataset {0} · {1} features"
+    assert en_branch["selectDatasetNote"] == "select a dataset above"
+
+    # the machine tokens stay Latin inside the Persian prose
+    for token in (
+        "POST /api/v1/dl/autoencoder-train",
+        "POST /api/v1/dl/autoencoder-encode",
+        "unsupervised",
+    ):
+        assert token in fa_branch["trainNote"], token
+    assert "/api/v1/ml/predict" in fa_branch["trainNote"]
+    assert "Isolation Forest" in fa_branch["heuristicNoteTemplate"]
+
+    # the Persian branch is real Persian (every value carries
+    # Arabic-script characters)
+    for key, value in fa_branch.items():
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+
+def test_the_dl_autoencoder_ride_is_pinned() -> None:
+    """The tabular-autoencoder annex lane's vitest twin carries the
+    frozen-anchor, the selection-slot, the machine-row, the runtime-
+    switch, the Persian-from-start, and the data-guard assertions so
+    the ride cannot silently regress to page-local literals."""
+    twin = _read(
+        SRC / "features" / "dl" / "__tests__" / "DLAutoencoder.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on
+    # a missing file)
+
+    # the twin pins the lane both ways (the frozen anchors, the
+    # selection slots, the machine rows, the runtime switch, the
+    # Persian-from-start drive, the data guards)
+    for pin in (
+        "en.dlAutoencoder.lineageNote",
+        "en.dlAutoencoder.trainHeader",
+        "fa.dlAutoencoder.trainHeader",
+        "fa.dlAutoencoder.selectDatasetNote",
+        "Object.keys(fa.dlAutoencoder)",
+        "dataset ds-1 · 2 features",
+        "POST /api/v1/dl/autoencoder-train",
+        "one path per model class, never two",
+        "Isolation Forest",
+        "خودرمزگذارِ جدولی",
+        "the scatter-plotable projection",
+        'getSettingsStore().update({ language: "fa" })',
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
+
+
+# ---------------------------------------------------------------------------
+# part27 Phase 6 (flight 46 — the ML page-body's Unsupervised Learning
+# lane, the thirty-rounds firing continuing) — the lane rides the live
+# locale through the ``mlUnsupervised`` branch (the FeatureChips
+# precedent: the component itself binds the dictionary, so the MLPage
+# mount at the ``unsupervised-learning`` stage needs no change).
+
+
+def test_the_ml_unsupervised_lane_consumes_the_dictionary() -> None:
+    """The ML page's Unsupervised Learning lane — the clustering card
+    with the PCA sibling and the anomaly card — rides the live
+    dictionary through the component's OWN ``mlUnsupervised`` binding
+    (the FeatureChips precedent): the titles with their policy notes,
+    the control labels' prose halves, the buttons with their busy
+    labels, the gating pointers, the report lines' chrome templates,
+    and the table headers localize while the metric vocabulary, the
+    method option tokens, and every measured VALUE stay machine — a
+    re-frozen English literal in the component is a red test."""
+    src = _read(UNSUPERVISED_LANE)
+    page = _read(ML_PAGE)
+
+    assert "useTranslation" in src, "the component left the binding"
+    assert "t.mlUnsupervised" in src
+    assert "unsupervisedStrings" in src
+    # the re-frozen-literal refusals (the pre-flight literals that moved)
+    assert "Unsupervised Learning (part18 §4.3 + §4.5)" not in src, (
+        "the lane title re-froze"
+    )
+    assert "density / mode-seeking / graph clustering" not in src, (
+        "the header note re-froze"
+    )
+    assert "DBSCAN (epsilon + min-samples" not in src, (
+        "the clustering note re-froze"
+    )
+    assert "select a dataset first (the unsupervised fit runs on its full numeric matrix)" not in src, (
+        "the gating pointer re-froze"
+    )
+    assert "spectral clustering needs an explicit n_clusters >= 2" not in src, (
+        "the spectral gate re-froze"
+    )
+    assert "watch the Job Center" not in src, "the job template re-froze"
+    assert "the first plot every chemist asks for" not in src, (
+        "the PCA note re-froze"
+    )
+    assert "Anomaly Detection (Isolation Forest)" not in src, (
+        "the anomaly title re-froze"
+    )
+    assert "contamination is an analyst prior" not in src, (
+        "the anomaly note re-froze"
+    )
+    # the lookup render sites (the titles, the labels, the templates)
+    for pin in (
+        "unsupervisedStrings.title",
+        "unsupervisedStrings.headerNote",
+        "unsupervisedStrings.clusteringTitle",
+        "unsupervisedStrings.clusteringNote",
+        "unsupervisedStrings.fitButton",
+        "unsupervisedStrings.needDatasetCluster",
+        "unsupervisedStrings.needExplicitNClusters",
+        "unsupervisedStrings.jobSubmittedTemplate",
+        "unsupervisedStrings.labelsLineTemplate",
+        "unsupervisedStrings.noisePresentSuffix",
+        "unsupervisedStrings.diagnosticsTemplate",
+        "unsupervisedStrings.emConverged",
+        "unsupervisedStrings.emNotConverged",
+        "unsupervisedStrings.pcaTitle",
+        "unsupervisedStrings.nComponentsLabel",
+        "unsupervisedStrings.pcaButton",
+        "unsupervisedStrings.anomalyTitle",
+        "unsupervisedStrings.anomalyNote",
+        "unsupervisedStrings.detectButton",
+        "unsupervisedStrings.flaggedRowsTemplate",
+    ):
+        assert pin in src, f"the lane lookup left the component: {pin}"
+    # the ML page still mounts the lane at its own stage (the component
+    # itself owns the dictionary ride — the page needs no wiring)
+    assert "<UnsupervisedLearningLane selected={selected} />" in page
+    assert 'stage === "unsupervised-learning"' in page
+    # the machine rows stay machine — the method option tokens, the
+    # request vocabulary, the aria-labels, and the host's own reports
+    assert '<option value="dbscan">DBSCAN</option>' in src
+    assert '<option value="meanshift">Mean Shift</option>' in src
+    assert '<option value="kmeans">k-means</option>' in src
+    assert 'aria-label="the clustering method"' in src
+    assert 'aria-label="the PCA components"' in src
+    assert "min_samples" in src
+    assert '"n/a"' in src
+    assert "clusterResult.summary" in src
+    assert "pcaResult.honesty_note" in src
+    assert "anomalyResult.honesty_note" in src
+    assert "unsupervisedApi.cluster" in src
+    assert "unsupervisedApi.pca" in src
+    assert "unsupervisedApi.anomaly" in src
+    # the machine slots ride fmtN (the VALUES stay machine)
+    assert "fmtN(unsupervisedStrings.jobSubmittedTemplate" in src
+    assert "fmtN(unsupervisedStrings.labelsLineTemplate" in src
+    assert "fmtN(unsupervisedStrings.diagnosticsTemplate" in src
+    assert "fmtN(unsupervisedStrings.modesSuffixTemplate" in src
+    assert "fmtN(unsupervisedStrings.mixingWeightsTemplate" in src
+    assert "fmtN(unsupervisedStrings.mergeHeightsTemplate" in src
+    assert "fmtN(unsupervisedStrings.flaggedRowsTemplate" in src
+
+
+def test_the_ml_unsupervised_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``mlUnsupervised`` branch with the
+    identical flat key inventory; the English values are the pre-flight
+    literals verbatim (the frozen anchors); the Persian is a real
+    translation with the machine tokens (part18 §4.3 + §4.5, DBSCAN,
+    Mean Shift, Spectral, k-means, GMM, AIC/BIC, silhouette,
+    Davies–Bouldin, Calinski–Harabasz, PCA, pca_reduce, n_clusters,
+    Isolation Forest, contamination) kept Latin inside the Persian
+    prose."""
+    en_branch = _ts_branch(I18N / "en.ts", "mlUnsupervised")
+    fa_branch = _ts_branch(I18N / "fa.ts", "mlUnsupervised")
+
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 43
+
+    # the English frozen anchors (the pre-flight literals verbatim —
+    # the normalized entities: the JSX &apos; renders the apostrophe)
+    assert en_branch["title"] == "Unsupervised Learning (part18 §4.3 + §4.5)"
+    assert en_branch["jobSubmittedTemplate"] == (
+        "submitted as job {0} — watch the Job Center; sync mode re-runs inline"
+    )
+    assert en_branch["diagnosticsTemplate"] == (
+        "diagnostics — silhouette {0} · Davies–Bouldin {1} · "
+        "Calinski–Harabasz {2} · noise {3} ({4})"
+    )
+    assert en_branch["contaminationLabel"] == "contamination (auto or 0.0–0.5)"
+
+    # the machine tokens stay Latin inside the Persian prose
+    assert "part18 §4.3 + §4.5" in fa_branch["title"]
+    for token in ("DBSCAN", "Mean Shift", "Spectral", "k-means", "GMM"):
+        assert token in fa_branch["clusteringNote"], token
+    for token in ("silhouette", "Davies–Bouldin", "Calinski–Harabasz"):
+        assert token in fa_branch["diagnosticsTemplate"], token
+    assert "PCA" in fa_branch["pcaTitle"]
+    for token in ("pca_reduce", "PC1"):
+        assert token in fa_branch["pcaNote"], token
+    assert "n_clusters" in fa_branch["needExplicitNClusters"]
+    assert "eps" in fa_branch["epsLabel"]
+    assert "Isolation Forest" in fa_branch["anomalyTitle"]
+    for token in ("contamination", "decision_function", "sklearn"):
+        assert token in fa_branch["anomalyNote"], token
+
+    # the Persian branch is real Persian (every value carries
+    # Arabic-script characters)
+    for key, value in fa_branch.items():
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+
+def test_the_ml_unsupervised_ride_is_pinned() -> None:
+    """The Unsupervised Learning lane's vitest twin carries the frozen-
+    anchor, the fixture-value, the gating-pointer, the runtime-switch,
+    the Persian-from-start, and the data-guard assertions so the ride
+    cannot silently regress to component-local literals."""
+    twin = _read(
+        SRC / "features" / "ml" / "__tests__" / "MLUnsupervised.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on
+    # a missing file)
+
+    # the twin pins the lane both ways (the frozen anchors, the
+    # fixture values, the gating pointers, the runtime switch, the
+    # Persian-from-start drive, the data guards)
+    for pin in (
+        "en.mlUnsupervised.title",
+        "en.mlUnsupervised.clusteringNote",
+        "fa.mlUnsupervised.clusteringTitle",
+        "Object.keys(fa.mlUnsupervised)",
+        "DBSCAN -- eps=1",
+        "submitted as job job-unsup-9",
+        "labels: n=163, distinct clusters 2, noise present",
+        "the components are the axes of maximum retained variance",
+        "تشخیص‌ها — silhouette",
+        "anomaly labels are contamination-threshold verdicts",
+        "fa.mlUnsupervised.headerComponent",
+        'getSettingsStore().update({ language: "fa" })',
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
+
+
+# ---------------------------------------------------------------------------
+# part27 Phase 6 (flight 46 — the ML page-body's Reinforcement Learning
+# lane, the Machine Learning workspace continuing) — the EXPERIMENTAL
+# lane rides the live locale through the ``mlReinforcement`` branch
+# (the FeatureChips precedent: the component itself binds the
+# dictionary, so the MLPage mount at the ``reinforcement-learning``
+# stage needs no change).
+
+
+def test_the_ml_reinforcement_lane_consumes_the_dictionary() -> None:
+    """The ML page's EXPERIMENTAL Reinforcement Learning lane rides the
+    live dictionary through the component's OWN ``mlReinforcement``
+    binding (the FeatureChips precedent): the experimental header with
+    its scientific-honesty note, the agent select's prose
+    parentheticals, the episodes/seed labels, the Train button with
+    its busy label, and the result lines' chrome templates localize
+    while the canonical algorithm names, the env string, the request
+    vocabulary, and every measured VALUE stay machine — a re-frozen
+    English literal in the component is a red test."""
+    src = _read(UNSUPERVISED_LANE)
+    page = _read(ML_PAGE)
+
+    assert "useTranslation" in src, "the component left the binding"
+    assert "t.mlReinforcement" in src
+    assert "reinforceStrings" in src
+    # the re-frozen-literal refusals (the pre-flight literals that moved)
+    assert "Reinforcement Learning — experimental" not in src, (
+        "the lane title re-froze"
+    )
+    assert "NOT supervised registry entries and NOT pharmaceutical models" not in src, (
+        "the honesty note re-froze"
+    )
+    assert "Q-Learning (off-policy TD)" not in src, "the agent option re-froze"
+    assert "never settled (reported honestly)" not in src, (
+        "the honest verdict re-froze"
+    )
+    assert "Train agent" not in src, "the train button re-froze"
+    assert "reward curve: {0} episodes" not in src, "the reward template re-froze"
+    assert "greedy policy over {0} states" not in src, "the policy template re-froze"
+    assert "submitted as job {0} — watch the Job Center" not in src, (
+        "the job template re-froze"
+    )
+    # the lookup render sites (the labels, the options, the templates)
+    for pin in (
+        "reinforceStrings.title",
+        "reinforceStrings.headerNote",
+        "reinforceStrings.agentLabel",
+        "reinforceStrings.agentOptionQLearning",
+        "reinforceStrings.agentOptionSarsa",
+        "reinforceStrings.agentOptionDqn",
+        "reinforceStrings.agentOptionReinforce",
+        "reinforceStrings.agentOptionActorCritic",
+        "reinforceStrings.episodesLabel",
+        "reinforceStrings.seedLabel",
+        "reinforceStrings.trainButton",
+        "reinforceStrings.trainingLabel",
+        "reinforceStrings.jobSubmittedTemplate",
+        "reinforceStrings.experimentalResultTemplate",
+        "reinforceStrings.successRateTemplate",
+        "reinforceStrings.neverSettled",
+        "reinforceStrings.rewardCurveTemplate",
+        "reinforceStrings.policyTemplate",
+    ):
+        assert pin in src, f"the lane lookup left the component: {pin}"
+    # the ML page still mounts the lane at its own stage (the component
+    # itself owns the dictionary ride — the page needs no wiring)
+    assert "<ReinforceLane />" in page
+    assert 'stage === "reinforcement-learning"' in page
+    # the machine rows stay machine — the request vocabulary, the
+    # policy report, the engine's own notes, and the aria landmark
+    assert 'aria-labelledby="reinforce-lane"' in src
+    assert "reinforceApi.train" in src
+    assert 'mode: "sync"' in src
+    assert "rows: 4" in src
+    assert "cols: 5" in src
+    assert "Object.keys(runResult.policy)" in src
+    assert 'runResult.notes.join("; ")' in src
+    assert '"n/a"' in src
+    # the machine slots ride fmtN (the VALUES stay machine)
+    assert "fmtN(reinforceStrings.jobSubmittedTemplate" in src
+    assert "fmtN(reinforceStrings.experimentalResultTemplate" in src
+    assert "fmtN(reinforceStrings.successRateTemplate" in src
+    assert "fmtN(reinforceStrings.rewardCurveTemplate" in src
+    assert "fmtN(reinforceStrings.policyTemplate" in src
+
+
+def test_the_ml_reinforcement_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``mlReinforcement`` branch with the
+    identical flat key inventory; the English values are the pre-flight
+    literals verbatim (the frozen anchors); the Persian is a real
+    translation with the machine tokens (Q-learning, SARSA, DQN,
+    REINFORCE, Actor-Critic, NumPy, part18 §6) kept Latin inside the
+    Persian prose."""
+    en_branch = _ts_branch(I18N / "en.ts", "mlReinforcement")
+    fa_branch = _ts_branch(I18N / "fa.ts", "mlReinforcement")
+
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 18
+
+    # the English frozen anchors (the pre-flight literals verbatim —
+    # the normalized entities: the JSX &apos; renders the apostrophe)
+    assert en_branch["title"] == "Reinforcement Learning — experimental"
+    assert en_branch["agentOptionQLearning"] == "Q-Learning (off-policy TD)"
+    assert en_branch["rewardCurveTemplate"] == (
+        "reward curve: {0} episodes · first-20 mean {1} → last-20 mean "
+        "{2} · max {3}"
+    )
+    assert en_branch["policyTemplate"] == "greedy policy over {0} states; actions {1}"
+
+    # the machine tokens stay Latin inside the Persian prose
+    for token in ("Q-learning", "SARSA", "DQN", "NumPy", "REINFORCE"):
+        assert token in fa_branch["headerNote"], token
+    assert "Q-Learning" in fa_branch["agentOptionQLearning"]
+    assert "SARSA" in fa_branch["agentOptionSarsa"]
+    assert "NumPy" in fa_branch["agentOptionDqn"]
+    assert "REINFORCE" in fa_branch["agentOptionReinforce"]
+    assert "Actor-Critic" in fa_branch["agentOptionActorCritic"]
+
+    # the Persian branch is real Persian (every value carries
+    # Arabic-script characters)
+    for key, value in fa_branch.items():
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+
+def test_the_ml_reinforcement_ride_is_pinned() -> None:
+    """The Reinforcement Learning lane's vitest twin carries the
+    frozen-anchor, the fixture-value, the never-settled verdict, the
+    runtime-switch, the Persian-from-start, and the data-guard
+    assertions so the ride cannot silently regress to component-local
+    literals."""
+    twin = _read(
+        SRC / "features" / "ml" / "__tests__" / "MLReinforcement.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on
+    # a missing file)
+
+    # the twin pins the lane both ways (the frozen anchors, the
+    # fixture values, the honest verdict, the runtime switch, the
+    # Persian-from-start drive, the data guards)
+    for pin in (
+        "en.mlReinforcement.title",
+        "en.mlReinforcement.headerNote",
+        "fa.mlReinforcement.title",
+        "Object.keys(fa.mlReinforcement)",
+        "experimental result — q_learning over GridWorldEnv",
+        "convergence episode 95",
+        "never settled (reported honestly)",
+        "tabular q_learning, deterministic grid world",
+        "reward curve: 150 episodes",
+        'method: "q_learning"',
+        "REINFORCE (گرادیانِ سیاست)",
+        'getSettingsStore().update({ language: "fa" })',
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
+
+
+# ---------------------------------------------------------------------------
+# part27 Phase 6 (the c3 batch completion — flights r523-r528, the
+# thirty-rounds firing continuing) — the ML page-body's LAST six lanes
+# (the workflow builder, the semi-supervised twin cards, the
+# explainability + conformal cards, the multi-response regression lane,
+# the experimental-design (RSM) lane, and the export lane) ride the live
+# dictionary through their own branches (``mlWorkflowBuilder`` /
+# ``mlSemiSupervised`` / ``mlExplainability`` / ``mlMultiresponse`` /
+# ``mlExperimentalDesign`` / ``mlExport``) with the bindings in
+# ``MLPage.tsx`` (``builderStrings`` / ``semiStrings`` / ``xaiStrings``
+# / ``mrsStrings`` / ``doeStrings`` / ``exportStrings``).
+
+
+def test_the_ml_workflow_builder_lane_consumes_the_dictionary() -> None:
+    """The ML page renders its workflow-builder lane through the live
+    ``mlWorkflowBuilder`` branch: the intro note, the registry line
+    over the §8 engine's own step/port-kind vocabulary, the synthetic
+    note, the template line with the honest leakage suffix, the
+    template/mode/spec field labels with the seed and records bounds,
+    the Validate/Run/Ledger buttons with their busy labels, the
+    valid/invalid and topological-order lines, the run line, both
+    tables' headers, the reproducibility line, and the ledger title;
+    the spec/template/run payloads, the digests, the node ids and
+    states, and the sync/job request tokens stay machine — a re-frozen
+    English literal in the page is a red test."""
+    src = _read(ML_PAGE)
+
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.mlWorkflowBuilder" in src
+    assert "builderStrings" in src
+    # the re-frozen-literal refusals (the pre-flight literals that
+    # moved — the distinctive forms)
+    assert "The part13 §8 lane over the REAL in-tree engine" not in src, (
+        "the intro note re-froze"
+    )
+    assert "two ports compatible only when their kinds are EQUAL" not in src, (
+        "the registry line re-froze"
+    )
+    assert "the honest leakage reorder" not in src, (
+        "the leakage suffix re-froze"
+    )
+    assert "the construct canvas — edit the nodes, wiring" not in src, (
+        "the spec label re-froze"
+    )
+    assert "the gates fire client-side before any request" not in src, (
+        "the run bounds re-froze"
+    )
+    assert "the canonical digest is the spec's identity" not in src, (
+        "the topological line re-froze"
+    )
+    assert "select a row for the full record" not in src, (
+        "the ledger title re-froze"
+    )
+    # the lookup render sites
+    for pin in (
+        "builderStrings.introNote",
+        "builderStrings.registryLineTemplate",
+        "builderStrings.syntheticNote",
+        "builderStrings.templateLineTemplate",
+        "builderStrings.leakageSuffix",
+        "builderStrings.templateLabel",
+        "builderStrings.syncOptionLabel",
+        "builderStrings.jobOptionLabel",
+        "builderStrings.seedLabelTemplate",
+        "builderStrings.recordsLabelTemplate",
+        "builderStrings.specLabel",
+        "builderStrings.runBoundsTemplate",
+        "builderStrings.validateButton",
+        "builderStrings.validatingLabel",
+        "builderStrings.runButton",
+        "builderStrings.runningLabel",
+        "builderStrings.validLineTemplate",
+        "builderStrings.invalidLineTemplate",
+        "builderStrings.topologicalLineTemplate",
+        "builderStrings.runLineTemplate",
+        "builderStrings.headerNode",
+        "builderStrings.headerStep",
+        "builderStrings.headerState",
+        "builderStrings.headerErrorReason",
+        "builderStrings.headerArtifacts",
+        "builderStrings.reproducibilityTemplate",
+        "builderStrings.ledgerButton",
+        "builderStrings.ledgerReadingLabel",
+        "builderStrings.ledgerTitleTemplate",
+        "builderStrings.headerRun",
+        "builderStrings.headerWorkflow",
+        "builderStrings.headerSeed",
+        "builderStrings.headerNodes",
+    ):
+        assert pin in src, f"the lane lookup left the page: {pin}"
+    # the stage gating carries the ride
+    assert 'stage === "workflow-builder"' in src
+    # the machine slots ride fmtN (the VALUES stay machine)
+    for pin in (
+        "fmtN(builderStrings.registryLineTemplate",
+        "fmtN(builderStrings.templateLineTemplate",
+        "fmtN(builderStrings.seedLabelTemplate",
+        "fmtN(builderStrings.recordsLabelTemplate",
+        "fmtN(builderStrings.runBoundsTemplate",
+        "fmtN(builderStrings.validLineTemplate",
+        "fmtN(builderStrings.invalidLineTemplate",
+        "fmtN(builderStrings.topologicalLineTemplate",
+        "fmtN(builderStrings.runLineTemplate",
+        "fmtN(builderStrings.reproducibilityTemplate",
+        "fmtN(builderStrings.ledgerTitleTemplate",
+    ):
+        assert pin in src, f"the template lookup left the page: {pin}"
+    # the machine knobs stay machine — the aria-labelled editor chrome,
+    # the sync/job option values, and the spec parser's own validation
+    # strings (page-local, never dictionary chrome)
+    for pin in (
+        'aria-label="workflow template"',
+        'aria-label="workflow run mode"',
+        'aria-label="workflow seed"',
+        'aria-label="workflow synthetic records"',
+        'aria-label="workflow spec"',
+        '<option value="sync">',
+        '<option value="job">',
+        "the spec is empty — load a template or paste a spec",
+        "the spec must be a JSON object (the route's own shape)",
+    ):
+        assert pin in src, f"the machine pin left the page: {pin}"
+
+
+def test_the_ml_workflow_builder_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``mlWorkflowBuilder`` branch with the
+    identical flat key inventory; the English values are the pre-flight
+    literals verbatim (the frozen anchors); the Persian is a real
+    translation with the machine tokens (pharmaml.workflow, JobManager,
+    SQLite, SYNTHETIC, sync/job, digest, digest_kind) kept Latin inside
+    the Persian prose — except the job-mode option label, the machine
+    token plus the engine's own name verbatim, an honest exemption, not
+    a translation miss."""
+    en_branch = _ts_branch(I18N / "en.ts", "mlWorkflowBuilder")
+    fa_branch = _ts_branch(I18N / "fa.ts", "mlWorkflowBuilder")
+
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 33
+
+    # the English frozen anchors (the pre-flight literals verbatim)
+    assert en_branch["registryLineTemplate"] == (
+        "The registry: {0} steps · {1} port kinds ({2}) — two ports "
+        "compatible only when their kinds are EQUAL, never an implicit "
+        "conversion."
+    )
+    assert en_branch["templateLabel"] == "template (the saved chains)"
+    assert en_branch["syncOptionLabel"] == "sync (bounded)"
+    assert en_branch["seedLabelTemplate"] == "seed (0–{0})"
+    assert en_branch["recordsLabelTemplate"] == (
+        "records ({0}–{1}, SYNTHETIC stand-in)"
+    )
+    assert en_branch["runLineTemplate"] == (
+        "run {0} · {1} · {2} · seed {3} · {4} completed / {5} failed / "
+        "{6} skipped / {7} cancelled"
+    )
+    assert en_branch["headerArtifacts"] == (
+        "artifacts (kind · digest_kind · lineage)"
+    )
+    assert en_branch["reproducibilityTemplate"] == (
+        "reproducibility — toolkit {0} · python {1} ({2}) · {3} · spec "
+        "digest {4}… · {5}"
+    )
+    assert en_branch["ledgerTitleTemplate"] == (
+        "The execution history ({0} runs — {1}) — select a row for the "
+        "full record"
+    )
+
+    # the machine tokens stay Latin inside the Persian prose
+    assert "pharmaml.workflow" in fa_branch["introNote"]
+    assert "JobManager" in fa_branch["introNote"]
+    assert "SQLite" in fa_branch["introNote"]
+    assert "SYNTHETIC" in fa_branch["syntheticNote"]
+    assert "sync" in fa_branch["runBoundsTemplate"]
+    assert "job" in fa_branch["runBoundsTemplate"]
+    assert "digest" in fa_branch["validLineTemplate"]
+    assert "digest_kind" in fa_branch["headerArtifacts"]
+
+    # the genuinely-Latin canonical value: the job-mode option label
+    # stays the machine token + the engine's own name, Latin in BOTH
+    # locales (the Persian drops the article — still no Arabic script)
+    assert fa_branch["jobOptionLabel"] == "job (JobManager)"
+
+    # the Persian branch is real Persian (every OTHER value carries
+    # Arabic-script characters)
+    for key, value in fa_branch.items():
+        if key == "jobOptionLabel":
+            continue
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+
+def test_the_ml_workflow_builder_ride_is_pinned() -> None:
+    """The workflow-builder lane's vitest twin carries the
+    frozen-anchor, the registry/template/result-line templates, the
+    run+ledger drives, the Persian-from-start drive, and the
+    data-guard assertions so the ride cannot silently regress to
+    page-local literals."""
+    twin = _read(
+        FRONTEND / "src" / "features" / "ml" / "__tests__"
+        / "MLWorkflowBuilder.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on
+    # a missing file)
+
+    for pin in (
+        "en.mlWorkflowBuilder.introNote",
+        "en.mlWorkflowBuilder.runButton",
+        "en.mlWorkflowBuilder.ledgerTitleTemplate",
+        "fa.mlWorkflowBuilder.templateLabel",
+        "fa.mlWorkflowBuilder.runBoundsTemplate",
+        "Object.keys(fa.mlWorkflowBuilder)",
+        "guided-qsar · COMPLETED · seed 42",
+        "3 completed / 0 failed / 0 skipped / 0 cancelled",
+        "reproducibility — toolkit 1",
+        "spec digest 3f2a3f2a3f2a3f2a…",
+        "سازندهٔ جریان‌کار",
+        'getSettingsStore().update({ language: "fa" })',
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
+
+
+def test_the_ml_semi_supervised_lane_consumes_the_dictionary() -> None:
+    """The ML page renders its semi-supervised lane (the classification
+    card + the part26 R21 regression card) through the live
+    ``mlSemiSupervised`` branch: the select-first notes, the
+    classification-only refusal note, the method/base-estimator labels
+    with their option display names, the Train buttons with their busy
+    labels, the intro notes, the labels preview, the held-out
+    evaluation card (the title, the engine badge, the spec note, the
+    button, the note, the four metric labels, the repeats label, the
+    negative-delta note), the regression lane's title, intro,
+    labeled-rows/stopping/fit/holdout lines, both tables' headers, and
+    the audit/baseline captions; the mask_fraction/k_best/max_iter
+    bare request-key labels (the n_jobs precedent), the method select
+    values, the JobRunCard labels, and the mask-fraction machine
+    validations stay machine — a re-frozen English literal in the page
+    is a red test."""
+    src = _read(ML_PAGE)
+
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.mlSemiSupervised" in src
+    assert "semiStrings" in src
+    # the re-frozen-literal refusals (the pre-flight literals that
+    # moved — the distinctive forms)
+    assert "the semi-supervised lane runs over the registered frame" not in src, (
+        "the select-first note re-froze"
+    )
+    assert "semi-supervised training is a classification surface" not in src, (
+        "the backend's own 422 message re-froze"
+    )
+    assert "the per-iteration pseudo-label audit" not in src, (
+        "the audit caption re-froze"
+    )
+    assert "the supervised-baseline comparison on the same holdout" not in src, (
+        "the baseline caption re-froze"
+    )
+    assert "a negative delta is a result, not a failure" not in src, (
+        "the negative-delta note re-froze"
+    )
+    assert "its ensemble-agreement self-training fits CONTINUOUS targets only" not in src, (
+        "the regression refusal re-froze"
+    )
+    assert "the comparison is the deliverable, never a promise" not in src, (
+        "the regression intro re-froze"
+    )
+    assert "never a request the backend will 422" not in src, (
+        "the regression refusal closer re-froze"
+    )
+    # the lookup render sites
+    for pin in (
+        "semiStrings.selectFirstNote",
+        "semiStrings.classificationOnlyNoteTemplate",
+        "semiStrings.methodSelfTrainingOption",
+        "semiStrings.methodLabelSpreadingOption",
+        "semiStrings.methodLabelPropagationOption",
+        "semiStrings.baseEstimatorLabel",
+        "semiStrings.baseDefaultOption",
+        "semiStrings.trainButton",
+        "semiStrings.introNote",
+        "semiStrings.labelsPreviewTemplate",
+        "semiStrings.registeredSuffixTemplate",
+        "semiStrings.noModelSuffix",
+        "semiStrings.heldoutTitle",
+        "semiStrings.engineBadge",
+        "semiStrings.evalSpecNoteTemplate",
+        "semiStrings.evaluateButton",
+        "semiStrings.evaluatingLabel",
+        "semiStrings.evalNote",
+        "semiStrings.heldoutAccuracyLabel",
+        "semiStrings.deltaVsBaselineLabel",
+        "semiStrings.repeatsLabel",
+        "semiStrings.negativeDeltaNote",
+        "semiStrings.selectFirstRegressionNote",
+        "semiStrings.regressionRefusalNoteTemplate",
+        "semiStrings.regressionTitle",
+        "semiStrings.regressionBaseDefaultOption",
+        "semiStrings.regressionTrainButton",
+        "semiStrings.regressionIntroNote",
+        "semiStrings.labeledRowsTemplate",
+        "semiStrings.stoppingTemplate",
+        "semiStrings.holdoutRowsTemplate",
+        "semiStrings.auditCaption",
+        "semiStrings.headerIter",
+        "semiStrings.headerCandidates",
+        "semiStrings.headerAccepted",
+        "semiStrings.headerRejected",
+        "semiStrings.headerMeanSigma",
+        "semiStrings.headerThreshold",
+        "semiStrings.baselineCaption",
+        "semiStrings.headerModel",
+        "semiStrings.rowSupervisedBaseline",
+        "semiStrings.rowSemiSupervisedRow",
+    ):
+        assert pin in src, f"the lane lookup left the page: {pin}"
+    # the stage gating carries the ride
+    assert 'stage === "semi-supervised-learning"' in src
+    # the machine slots ride fmtN (the VALUES stay machine)
+    for pin in (
+        "fmtN(semiStrings.classificationOnlyNoteTemplate",
+        "fmtN(semiStrings.evalSpecNoteTemplate",
+        "fmtN(semiStrings.labelsPreviewTemplate",
+        "fmtN(semiStrings.registeredSuffixTemplate",
+        "fmtN(semiStrings.regressionRefusalNoteTemplate",
+        "fmtN(semiStrings.labeledRowsTemplate",
+        "fmtN(semiStrings.stoppingTemplate",
+        "fmtN(semiStrings.holdoutRowsTemplate",
+    ):
+        assert pin in src, f"the template lookup left the page: {pin}"
+    # the machine knobs stay machine — the bare request-key label
+    # nodes (the n_jobs precedent), the regression card's aria-labelled
+    # editor, the JobRunCard result labels, and the mask-fraction
+    # machine validations
+    for pin in (
+        "                    method",
+        "                    mask_fraction",
+        "                    threshold",
+        "                    k_best",
+        "                    max_iter",
+        "                    kernel",
+        "                    gamma",
+        "                    ensemble_size",
+        "                    accept_quantile",
+        "                    holdout_fraction",
+        'aria-label="the semi-supervised regression base estimator"',
+        'aria-label="the semi-supervised regression mask fraction"',
+        'aria-label="the semi-supervised regression ensemble size"',
+        'aria-label="the semi-supervised regression accept quantile"',
+        'aria-label="the semi-supervised regression max iterations"',
+        'aria-label="the semi-supervised regression holdout fraction"',
+        'aria-label="the semi-supervised regression random state"',
+        'resultLabel="the semi-supervised fit"',
+        'resultLabel="the held-out semi-supervised evaluation"',
+        (
+            "mask_fraction must be a fraction in [0.05, 0.9], or empty "
+            "when the target column already carries the unlabeled marker"
+        ),
+    ):
+        assert pin in src, f"the machine pin left the page: {pin}"
+
+
+def test_the_ml_semi_supervised_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``mlSemiSupervised`` branch with the
+    identical flat key inventory; the English values are the pre-flight
+    literals verbatim (the frozen anchors); the Persian is a real
+    translation with the machine tokens (mask_fraction,
+    /api/v1/ml/predict, LogisticRegression, evaluate_semi_supervised,
+    scikit-learn, part26 R21, ridge) kept Latin inside the Persian
+    prose — except the three canonical-Latin statistical headers
+    (MAE / RMSE / R²) which keep the backend's own tokens in BOTH
+    locales, an honest exemption, not a translation miss."""
+    en_branch = _ts_branch(I18N / "en.ts", "mlSemiSupervised")
+    fa_branch = _ts_branch(I18N / "fa.ts", "mlSemiSupervised")
+
+    # the flat parser's letter-only key pattern drops the three
+    # digit-keyed values (heldoutF1Label / baselineF1Label / headerR2)
+    # — 47 letter-keyed entries stand, identical in both locales
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 47
+
+    # the English frozen anchors (the pre-flight literals verbatim)
+    assert en_branch["trainButton"] == "Train semi-supervised"
+    assert en_branch["engineBadge"] == "the real evaluate_semi_supervised engine"
+    assert en_branch["labeledRowsTemplate"] == "labeled rows: {0} → {1} (+{2} pseudo)"
+    assert en_branch["auditCaption"] == "the per-iteration pseudo-label audit"
+    assert en_branch["headerMeanSigma"] == "mean σ"
+    assert en_branch["baselineCaption"] == (
+        "the supervised-baseline comparison on the same holdout"
+    )
+    assert en_branch["rowSupervisedBaseline"] == "supervised baseline"
+    assert en_branch["regressionTitle"] == "Semi-supervised regression (part26 R21)"
+
+    # the machine tokens stay Latin inside the Persian prose
+    assert "mask_fraction" in fa_branch["introNote"]
+    assert "/api/v1/ml/predict" in fa_branch["introNote"]
+    assert "LogisticRegression" in fa_branch["baseDefaultOption"]
+    assert "evaluate_semi_supervised" in fa_branch["engineBadge"]
+    assert "test_size 0.25" in fa_branch["evalSpecNoteTemplate"]
+    assert "random_state 42" in fa_branch["evalSpecNoteTemplate"]
+    assert "scikit-learn" in fa_branch["noModelSuffix"]
+    assert "part26 R21" in fa_branch["regressionTitle"]
+    assert "ridge" in fa_branch["regressionBaseDefaultOption"]
+
+    # the three digit-keyed values the flat parser drops: the EN raw
+    # lines pinned verbatim; the FA keys present with headerR2 keeping
+    # the canonical Latin token while the two F1 labels translate
+    for raw_pin in (
+        '    heldoutF1Label: "held-out F1 (macro):",',
+        '    baselineF1Label: "baseline F1 (macro):",',
+    ):
+        assert raw_pin in _read(I18N / "en.ts"), raw_pin
+    for key_pin in (
+        '    heldoutF1Label: "',
+        '    baselineF1Label: "',
+    ):
+        assert key_pin in _read(I18N / "fa.ts"), key_pin
+    assert '    headerR2: "R²",' in _read(I18N / "fa.ts")
+
+    # the Persian branch is real Persian (every OTHER value carries
+    # Arabic-script characters)
+    for key, value in fa_branch.items():
+        if key in ("headerMae", "headerRmse"):
+            continue
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+
+def test_the_ml_semi_supervised_ride_is_pinned() -> None:
+    """The semi-supervised lane's vitest twin carries the
+    frozen-anchor, the classification-card chrome, the regression drive
+    with the machine telemetry, the Persian-from-start drive, and the
+    data-guard assertions so the ride cannot silently regress to
+    page-local literals."""
+    twin = _read(
+        FRONTEND / "src" / "features" / "ml" / "__tests__"
+        / "MLSemiSupervised.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on
+    # a missing file)
+
+    for pin in (
+        "en.mlSemiSupervised.baseEstimatorLabel",
+        "en.mlSemiSupervised.heldoutTitle",
+        "fa.mlSemiSupervised.baseDefaultOption",
+        "fa.mlSemiSupervised.heldoutTitle",
+        "Object.keys(fa.mlSemiSupervised)",
+        "method self_training · 3 seeded repeats",
+        "labeled rows: 40 → 47 (+7 pseudo)",
+        "backend default (ridge)",
+        "ردیف‌های برچسب‌دار: 40 → 47",
+        "یادگیریِ نیمه‌نظارتی",
+        'getSettingsStore().update({ language: "fa" })',
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
+
+
+def test_the_ml_explainability_lane_consumes_the_dictionary() -> None:
+    """The ML page renders its explainability lane (the SHAP card + the
+    conformal calibration card) through the live ``mlExplainability``
+    branch: the select-first notes, the max-rows and figure-artifacts
+    labels, the explain button with its busy label, the model/dataset
+    line, the intro note, the workflow-artifacts title, the conformal
+    card's title + description + labels + options + button + intro,
+    and the catalog-error/slice/result-line templates with the
+    interval/label-set tables' headers; the conditional-mode vocabulary
+    and the aria-labelled editor stay machine — a re-frozen English
+    literal in the page is a red test."""
+    src = _read(ML_PAGE)
+
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.mlExplainability" in src
+    assert "xaiStrings" in src
+    # the re-frozen-literal refusals (the pre-flight literals that
+    # moved — the distinctive forms)
+    assert "the SHAP explanation runs over that model's own training dataset's feature matrix" not in src, (
+        "the select-first note re-froze"
+    )
+    assert "the tree-family SHAP lane" not in src, "the intro re-froze"
+    assert "naming the permutation-importance sibling" not in src, (
+        "the refusal note re-froze"
+    )
+    assert "the finite-sample guarantee needs exchangeable held-out rows" not in src, (
+        "the conformal intro re-froze"
+    )
+    assert "no actual points are drawn; the empirical coverage line" not in src, (
+        "the per-row note re-froze"
+    )
+    assert "label sets are categorical — no numeric lower/upper per row" not in src, (
+        "the no-plot note re-froze"
+    )
+    assert "the family catalog could not be fetched" not in src, (
+        "the catalog-error template re-froze"
+    )
+    # the lookup render sites
+    for pin in (
+        "xaiStrings.selectFirstNote",
+        "xaiStrings.maxRowsLabel",
+        "xaiStrings.figureArtifactsLabel",
+        "xaiStrings.explainButton",
+        "xaiStrings.explainingLabel",
+        "xaiStrings.modelDatasetLineTemplate",
+        "xaiStrings.introNote",
+        "xaiStrings.workflowArtifactsTitle",
+        "xaiStrings.conformalTitle",
+        "xaiStrings.conformalDescription",
+        "xaiStrings.conformalSelectFirstNote",
+        "xaiStrings.alphaLabel",
+        "xaiStrings.calibrationRowsLabel",
+        "xaiStrings.testRowsLabel",
+        "xaiStrings.smilesColumnLabel",
+        "xaiStrings.smilesNoneOption",
+        "xaiStrings.conditionalLabel",
+        "xaiStrings.conditionalSplitOption",
+        "xaiStrings.conditionalLabelOption",
+        "xaiStrings.conformalButton",
+        "xaiStrings.calibratingLabel",
+        "xaiStrings.conformalIntroNote",
+        "xaiStrings.catalogErrorTemplate",
+        "xaiStrings.sliceLineTemplate",
+        "xaiStrings.sliceTruncatedSuffix",
+        "xaiStrings.sliceSmilesSuffixTemplate",
+        "xaiStrings.regLineTemplate",
+        "xaiStrings.intervalPlotTitle",
+        "xaiStrings.noIntervalsNote",
+        "xaiStrings.perRowNote",
+        "xaiStrings.headerRow",
+        "xaiStrings.headerPrediction",
+        "xaiStrings.headerLower",
+        "xaiStrings.headerUpper",
+        "xaiStrings.empiricalCoverageTemplate",
+        "xaiStrings.headerScaffoldGroup",
+        "xaiStrings.headerCoverage",
+        "xaiStrings.headerMeanSize",
+        "xaiStrings.clsLineTemplate",
+        "xaiStrings.thresholdSuffixTemplate",
+        "xaiStrings.labelThresholdsTemplate",
+        "xaiStrings.headerCovered",
+        "xaiStrings.clsNoPlotNote",
+        "xaiStrings.clsEmpiricalTemplate",
+        "xaiStrings.headerClass",
+    ):
+        assert pin in src, f"the lane lookup left the page: {pin}"
+    # the stage gating carries the ride
+    assert 'stage === "explainability"' in src
+    # the machine slots ride fmtN (the VALUES stay machine)
+    for pin in (
+        "fmtN(xaiStrings.modelDatasetLineTemplate",
+        "fmtN(xaiStrings.catalogErrorTemplate",
+        "fmtN(xaiStrings.sliceLineTemplate",
+        "fmtN(xaiStrings.sliceSmilesSuffixTemplate",
+        "fmtN(xaiStrings.regLineTemplate",
+        "fmtN(xaiStrings.empiricalCoverageTemplate",
+        "fmtN(xaiStrings.clsLineTemplate",
+        "fmtN(xaiStrings.thresholdSuffixTemplate",
+        "fmtN(xaiStrings.labelThresholdsTemplate",
+        "fmtN(xaiStrings.clsEmpiricalTemplate",
+    ):
+        assert pin in src, f"the template lookup left the page: {pin}"
+    # the machine knobs stay machine — the conformal editor's
+    # aria-labelled chrome, the shared model-evaluation conditional
+    # vocabulary, and the client-side bounds validations
+    for pin in (
+        'aria-label="conformal alpha"',
+        'aria-label="conformal calibration rows"',
+        'aria-label="conformal test rows"',
+        'aria-label="conformal smiles column"',
+        'aria-label="conformal conditional mode"',
+        'aria-label="conformal interval rows"',
+        'aria-label="conformal coverage table"',
+        'aria-label="conformal label-set rows"',
+        'aria-label="conformal per-class coverage table"',
+        "MODEL_EVALUATION_CONDITIONAL_LITERALS",
+        "max_rows must be an integer in [1",
+        "the calibration slice needs at least 2 rows and the test slice at least 1",
+        "alpha must be strictly between 0 and 1",
+        "the trained model's view carries no feature list",
+    ):
+        assert pin in src, f"the machine pin left the page: {pin}"
+
+
+def test_the_ml_explainability_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``mlExplainability`` branch with the
+    identical flat key inventory; the English values are the pre-flight
+    literals verbatim (the frozen anchors); the Persian is a real
+    translation with the machine tokens (SHAP, /api/v1/ml/explain,
+    shap_summary, beeswarm, permutation-importance, prediction_sd,
+    uncertainty_threshold, conformal-regression,
+    conformal-classification, SMILES, Split/CV) kept Latin inside the
+    Persian prose — except the four canonical-Latin payload column
+    names (n_test / n_covered / prediction_set / set_size) which keep
+    the backend's own tokens in BOTH locales, an honest exemption, not
+    a translation miss."""
+    en_branch = _ts_branch(I18N / "en.ts", "mlExplainability")
+    fa_branch = _ts_branch(I18N / "fa.ts", "mlExplainability")
+
+    # the flat parser's letter-only key pattern drops the two
+    # digit-keyed templates (first20IntervalsTemplate /
+    # first20LabelSetsTemplate) — 49 letter-keyed entries stand,
+    # identical in both locales
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 49
+
+    # the English frozen anchors (the pre-flight literals verbatim)
+    assert en_branch["maxRowsLabel"] == "max rows"
+    assert en_branch["conformalTitle"] == "Conformal calibration"
+    assert en_branch["smilesNoneOption"] == "(none — no coverage table)"
+    assert en_branch["conditionalSplitOption"] == "split (marginal)"
+    assert en_branch["regLineTemplate"] == (
+        "split-conformal intervals — alpha {0} · radius {1} · mean width "
+        "{2} · {3} calibration rows · rank {4}"
+    )
+    assert en_branch["clsEmpiricalTemplate"] == (
+        "empirical coverage (never the guarantee): {0}{1} covered{2} · "
+        "mean set size {3}"
+    )
+    assert en_branch["headerPredictionSet"] == "prediction_set"
+
+    # the machine tokens stay Latin inside the Persian prose
+    assert "POST /api/v1/ml/explain" in fa_branch["introNote"]
+    assert "shap_summary" in fa_branch["introNote"]
+    assert "beeswarm" in fa_branch["introNote"]
+    assert "permutation-importance" in fa_branch["introNote"]
+    assert "prediction_sd" in fa_branch["introNote"]
+    assert "uncertainty_threshold" in fa_branch["introNote"]
+    assert "conformal-regression" in fa_branch["conformalDescription"]
+    assert "conformal-classification" in fa_branch["conformalDescription"]
+    assert "Split/CV" in fa_branch["conformalIntroNote"]
+    assert "SMILES" in fa_branch["smilesColumnLabel"]
+    assert "alpha {0}" in fa_branch["regLineTemplate"]
+
+    # the four canonical-Latin exceptions: the payload column names
+    # keep the backend's own tokens in BOTH locales (the digit-keyed
+    # first-20 templates translate — their keys pinned against the raw
+    # sources below)
+    for key in ("headerNTest", "headerNCovered", "headerPredictionSet", "headerSetSize"):
+        assert fa_branch[key] == en_branch[key], key
+    assert (
+        '    first20IntervalsTemplate: "first 20 of {0} interval rows rendered",'
+        in _read(I18N / "en.ts")
+    )
+    for key_pin in (
+        '    first20IntervalsTemplate: "',
+        '    first20LabelSetsTemplate: "',
+    ):
+        assert key_pin in _read(I18N / "fa.ts"), key_pin
+
+    # the Persian branch is real Persian (every OTHER value carries
+    # Arabic-script characters)
+    for key, value in fa_branch.items():
+        if key in ("headerNTest", "headerNCovered", "headerPredictionSet", "headerSetSize"):
+            continue
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+
+def test_the_ml_explainability_ride_is_pinned() -> None:
+    """The explainability lane's vitest twin carries the frozen-anchor,
+    the twin-card chrome, the explain drive with the engine's own
+    report, the Persian-from-start drive, and the data-guard
+    assertions so the ride cannot silently regress to page-local
+    literals."""
+    twin = _read(
+        FRONTEND / "src" / "features" / "ml" / "__tests__"
+        / "MLExplainability.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on
+    # a missing file)
+
+    for pin in (
+        "en.mlExplainability.explainButton",
+        "en.mlExplainability.conformalTitle",
+        "fa.mlExplainability.conformalTitle",
+        "fa.mlExplainability.conditionalLabel",
+        "Object.keys(fa.mlExplainability)",
+        "engine: shap_summary",
+        "explained 24 of 24 rows",
+        "shap-importance.png",
+        "تفسیرپذیری و عدم‌قطعیت",
+        'getSettingsStore().update({ language: "fa" })',
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
+
+
+def test_the_ml_multiresponse_lane_consumes_the_dictionary() -> None:
+    """The ML page renders its multi-response regression lane through
+    the live ``mlMultiresponse`` branch: the intro note, the
+    strategy/base-estimator/missing-strategy labels with their option
+    display names, the dataset label with its demo option, the CV and
+    split knobs, the group/target-weights labels, the two toggles, the
+    columns templates, the Train button with its busy label, the
+    mechanism line, the provenance phrases, the meta line, the
+    aggregates line with its suffix, the correlation and residuals
+    titles, the residual sample, the export button with its artifact
+    line, the predictions block, and the models-list table headers;
+    the strategy/missing option values, the session's target names,
+    and the multi-response machine validations stay machine — a
+    re-frozen English literal in the page is a red test."""
+    src = _read(ML_PAGE)
+
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.mlMultiresponse" in src
+    assert "mrsStrings" in src
+    # the re-frozen-literal refusals (the pre-flight literals that
+    # moved — the distinctive forms)
+    assert "the generic multi-target supervised pipeline the domain lanes" not in src, (
+        "the intro note re-froze"
+    )
+    assert "the only honest route for SVR/GBR" not in src, (
+        "the wrapper mechanism note re-froze"
+    )
+    assert "never hidden behind the uniform/weighted aggregates reported alongside" not in src, (
+        "the per-target honesty note re-froze"
+    )
+    assert "the aggregate rides alongside, never instead" not in src, (
+        "the aggregates suffix re-froze"
+    )
+    assert "a weak target cannot hide" not in src, (
+        "the aggregates suffix re-froze"
+    )
+    assert "the stable order is the selection order" not in src, (
+        "the target-columns template re-froze"
+    )
+    assert "the comparison surface (per-target R2 side by side)" not in src, (
+        "the models-list title re-froze"
+    )
+    # the lookup render sites
+    for pin in (
+        "mrsStrings.introNote",
+        "mrsStrings.baseEstimatorLabel",
+        "mrsStrings.missingStrategyLabel",
+        "mrsStrings.completeCaseOption",
+        "mrsStrings.perTargetOption",
+        "mrsStrings.datasetLabel",
+        "mrsStrings.demoOption",
+        "mrsStrings.cvFoldsLabel",
+        "mrsStrings.testSizeLabel",
+        "mrsStrings.randomSeedLabel",
+        "mrsStrings.groupColumnLabel",
+        "mrsStrings.groupColumnPlaceholder",
+        "mrsStrings.targetWeightsLabel",
+        "mrsStrings.targetWeightsPlaceholder",
+        "mrsStrings.featurePreprocessLabel",
+        "mrsStrings.targetScalingLabel",
+        "mrsStrings.featureColumnsTemplate",
+        "mrsStrings.targetColumnsTemplate",
+        "mrsStrings.trainButton",
+        "mrsStrings.trainingLabel",
+        "mrsStrings.mechanismLineTemplate",
+        "mrsStrings.sampleWeightsSupportedPhrase",
+        "mrsStrings.noSampleWeightsPhrase",
+        "mrsStrings.registryLoadingPhrase",
+        "mrsStrings.demoProvenancePhrase",
+        "mrsStrings.datasetProvenanceTemplate",
+        "mrsStrings.metaLineTemplate",
+        "mrsStrings.mseLabel",
+        "mrsStrings.explainedVarLabel",
+        "mrsStrings.testRowsSuffixTemplate",
+        "mrsStrings.aggregatesLineTemplate",
+        "mrsStrings.aggregatesSuffix",
+        "mrsStrings.correlationTitle",
+        "mrsStrings.residualsTitle",
+        "mrsStrings.residualSampleTemplate",
+        "mrsStrings.exportButton",
+        "mrsStrings.exportArtifactTemplate",
+        "mrsStrings.predictionsTitle",
+        "mrsStrings.predictModelIdPlaceholder",
+        "mrsStrings.predictButton",
+        "mrsStrings.predictingLabel",
+        "mrsStrings.modelsListTitle",
+        "mrsStrings.headerModel",
+        "mrsStrings.headerStrategy",
+        "mrsStrings.headerTargets",
+        "mrsStrings.headerUniformR2",
+    ):
+        assert pin in src, f"the lane lookup left the page: {pin}"
+    # the stage gating carries the ride
+    assert 'stage === "multiresponse-regression"' in src
+    # the machine slots ride fmtN (the VALUES stay machine)
+    for pin in (
+        "fmtN(mrsStrings.featureColumnsTemplate",
+        "fmtN(mrsStrings.targetColumnsTemplate",
+        "fmtN(mrsStrings.mechanismLineTemplate",
+        "fmtN(mrsStrings.metaLineTemplate",
+        "fmtN(mrsStrings.testRowsSuffixTemplate",
+        "fmtN(mrsStrings.aggregatesLineTemplate",
+        "fmtN(mrsStrings.residualSampleTemplate",
+        "fmtN(mrsStrings.exportArtifactTemplate",
+        "fmtN(mrsStrings.datasetProvenanceTemplate",
+    ):
+        assert pin in src, f"the template lookup left the page: {pin}"
+    # the machine knobs stay machine — the aria-labelled editor, the
+    # per-target R2 column header (the digit-keyed lookup), and the
+    # multi-response machine validations
+    for pin in (
+        'aria-label="multiresponse strategy"',
+        'aria-label="multiresponse base estimator"',
+        'aria-label="multiresponse missing strategy"',
+        'aria-label="multiresponse dataset"',
+        'aria-label="multiresponse cv folds"',
+        'aria-label="multiresponse test size"',
+        'aria-label="multiresponse random seed"',
+        'aria-label="multiresponse group column"',
+        'aria-label="multiresponse target weights"',
+        'aria-label="multiresponse preprocess"',
+        'aria-label="multiresponse target scaling"',
+        'aria-label="multiresponse residual target"',
+        'aria-label="multiresponse predict rows"',
+        'aria-label="multiresponse predict model id"',
+        "select at least one feature column (the route's own bound)",
+        "multi-response training needs at least 2 target columns (the route's own bound)",
+        "give a model id (a train above fills it) and rows as a JSON array",
+        "the rows must parse as JSON (an array of row objects)",
+    ):
+        assert pin in src, f"the machine pin left the page: {pin}"
+
+
+def test_the_ml_multiresponse_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``mlMultiresponse`` branch with the
+    identical flat key inventory; the English values are the pre-flight
+    literals verbatim (the frozen anchors); the Persian is a real
+    translation with the machine tokens (ml/multiresponse.py,
+    MultiOutputRegressor, RegressorChain, SVR/GBR, per_target,
+    SYNTHETIC, joblib, R2) kept Latin inside the Persian prose —
+    except the MSE metric name which keeps the backend's own token in
+    BOTH locales, an honest exemption, not a translation miss."""
+    en_branch = _ts_branch(I18N / "en.ts", "mlMultiresponse")
+    fa_branch = _ts_branch(I18N / "fa.ts", "mlMultiresponse")
+
+    # the flat parser's letter-only key pattern drops the two
+    # digit-keyed headers (headerPerTargetR2 / headerUniformR2) — 45
+    # letter-keyed entries stand, identical in both locales
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 45
+
+    # the English frozen anchors (the pre-flight literals verbatim)
+    assert en_branch["demoOption"] == "demo (synthetic, 240x5+3)"
+    assert en_branch["groupColumnPlaceholder"] == "e.g. batch"
+    assert en_branch["targetWeightsPlaceholder"] == "e.g. 3, 1, 1"
+    assert en_branch["mechanismLineTemplate"] == "mechanism {0} · {1}"
+    assert en_branch["metaLineTemplate"] == (
+        "· split {0} ({1} train / {2} test) · usable rows per target {3} · "
+        "fit {4}s · model {5} · run {6}"
+    )
+    assert en_branch["residualSampleTemplate"] == (
+        "{0}: {1} of {2} test rows sampled (the bound is {3}, reported — "
+        "never silent)"
+    )
+    assert en_branch["aggregatesSuffix"] == (
+        " (the aggregate rides alongside, never instead — a weak target "
+        "cannot hide)"
+    )
+    assert en_branch["exportArtifactTemplate"] == (
+        "artifact {0} · {1} · {2} bytes (digest-verified download below)"
+    )
+
+    # the machine tokens stay Latin inside the Persian prose
+    assert "ml/multiresponse.py" in fa_branch["introNote"]
+    assert "MultiOutputRegressor" in fa_branch["introNote"]
+    assert "RegressorChain" in fa_branch["introNote"]
+    assert "SVR/GBR" in fa_branch["introNote"]
+    assert "per_target" in fa_branch["introNote"]
+    assert "complete_case" in fa_branch["completeCaseOption"]
+    assert "per_target" in fa_branch["perTargetOption"]
+    assert "SYNTHETIC" in fa_branch["demoProvenancePhrase"]
+    assert "joblib" in fa_branch["exportButton"]
+    assert "R2 {0} RMSE {1}" in fa_branch["aggregatesLineTemplate"]
+
+    # the canonical-Latin exception: the MSE metric name keeps the
+    # backend's own token in BOTH locales (the digit-keyed per-target
+    # R2 headers translate — their keys pinned against the raw sources
+    # below)
+    assert fa_branch["mseLabel"] == en_branch["mseLabel"]
+    for raw_pin in (
+        '    headerPerTargetR2: "per-target R2",',
+        '    headerUniformR2: "uniform R2",',
+    ):
+        assert raw_pin in _read(I18N / "en.ts"), raw_pin
+    for key_pin in (
+        '    headerPerTargetR2: "',
+        '    headerUniformR2: "',
+    ):
+        assert key_pin in _read(I18N / "fa.ts"), key_pin
+
+    # the Persian branch is real Persian (every OTHER value carries
+    # Arabic-script characters)
+    for key, value in fa_branch.items():
+        if key == "mseLabel":
+            continue
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+
+def test_the_ml_multiresponse_ride_is_pinned() -> None:
+    """The multi-response regression lane's vitest twin carries the
+    frozen-anchor, the demo train drive with the machine telemetry,
+    the Persian-from-start drive, and the data-guard assertions so the
+    ride cannot silently regress to page-local literals."""
+    twin = _read(
+        FRONTEND / "src" / "features" / "ml" / "__tests__"
+        / "MLMultiresponse.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on
+    # a missing file)
+
+    for pin in (
+        "en.mlMultiresponse.trainButton",
+        "en.mlMultiresponse.correlationTitle",
+        "fa.mlMultiresponse.datasetLabel",
+        "fa.mlMultiresponse.demoProvenancePhrase",
+        "Object.keys(fa.mlMultiresponse)",
+        "mechanism native · sample weights supported",
+        "mresp-test000001",
+        "60 test rows",
+        "رگرسیونِ چندپاسخی",
+        'getSettingsStore().update({ language: "fa" })',
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
+
+
+def test_the_ml_experimental_design_lane_consumes_the_dictionary() -> None:
+    """The ML page renders its experimental-design (RSM) lane through
+    the live ``mlExperimentalDesign`` branch: the intro note, the
+    registry line, the factor editor (the headers, the remove button,
+    the add-factor button), the design configuration (the alpha-type
+    label with its options, the center-points/seed labels, the
+    randomize/blocks toggles, the Generate button), the fit
+    configuration (the observed-results label with its demo option,
+    the confidence label, the Fit/Export-bundle buttons), the
+    prediction lane, the contour lane, the desirability goals table,
+    and every result template; the factor names/ranges/units, the
+    design and run-type vocabulary, the run tables, the coefficient
+    tables, and the rsm editor's aria-labelled chrome stay machine —
+    a re-frozen English literal in the page is a red test."""
+    src = _read(ML_PAGE)
+
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.mlExperimentalDesign" in src
+    assert "doeStrings" in src
+    # the re-frozen-literal refusals (the pre-flight literals that
+    # moved — the distinctive forms)
+    assert "nulls elsewhere, never invented" not in src, (
+        "the intro note re-froze"
+    )
+    assert "it cannot extrapolate by construction" not in src, (
+        "the optimiser note re-froze"
+    )
+    assert "the declared ranges drive the coded transform" not in src, (
+        "the factors title re-froze"
+    )
+    assert "the seeded SYNTHETIC demo experiment" not in src, (
+        "the observed-results label re-froze"
+    )
+    assert "the factor columns must ALSO be present in the dataset" not in src, (
+        "the response-columns template re-froze"
+    )
+    assert "the bounds fall back to the OBSERVED design min/max" not in src, (
+        "the goals title re-froze"
+    )
+    assert "nulls where the data cannot support the test" not in src, (
+        "the ANOVA line re-froze"
+    )
+    # the lookup render sites
+    for pin in (
+        "doeStrings.introNote",
+        "doeStrings.registryLineTemplate",
+        "doeStrings.factorsTitle",
+        "doeStrings.headerName",
+        "doeStrings.headerLow",
+        "doeStrings.headerHigh",
+        "doeStrings.headerUnit",
+        "doeStrings.removeButton",
+        "doeStrings.addFactorButton",
+        "doeStrings.alphaTypeLabel",
+        "doeStrings.alphaRotatableOption",
+        "doeStrings.alphaFacedOption",
+        "doeStrings.alphaCustomOption",
+        "doeStrings.centerPointsLabel",
+        "doeStrings.seedLabel",
+        "doeStrings.randomizeLabel",
+        "doeStrings.blocksLabel",
+        "doeStrings.generateButton",
+        "doeStrings.generatingLabel",
+        "doeStrings.designLineTemplate",
+        "doeStrings.blocksYesPhrase",
+        "doeStrings.blocksNoPhrase",
+        "doeStrings.alphaSuffixTemplate",
+        "doeStrings.censusSuffixTemplate",
+        "doeStrings.headerOrder",
+        "doeStrings.headerRun",
+        "doeStrings.headerType",
+        "doeStrings.headerBlock",
+        "doeStrings.observedLabel",
+        "doeStrings.demoExperimentOption",
+        "doeStrings.confidenceLabel",
+        "doeStrings.responseColumnsTemplate",
+        "doeStrings.fitButton",
+        "doeStrings.fittingLabel",
+        "doeStrings.exportBundleButton",
+        "doeStrings.artifactLineTemplate",
+        "doeStrings.fitLineTemplate",
+        "doeStrings.droppedSuffixTemplate",
+        "doeStrings.syntheticDemoPhrase",
+        "doeStrings.datasetPhraseTemplate",
+        "doeStrings.aliasingTemplate",
+        "doeStrings.responseStatsTemplate",
+        "doeStrings.headerTerm",
+        "doeStrings.headerEstimate",
+        "doeStrings.headerStdError",
+        "doeStrings.headerT",
+        "doeStrings.headerP",
+        "doeStrings.headerCi95",
+        "doeStrings.anovaLineTemplate",
+        "doeStrings.pureErrorNullPhrase",
+        "doeStrings.lackOfFitNullPhrase",
+        "doeStrings.presentPhrase",
+        "doeStrings.diagnosticsLineTemplate",
+        "doeStrings.headerModel",
+        "doeStrings.headerFactors",
+        "doeStrings.headerResponses",
+        "doeStrings.headerRuns",
+        "doeStrings.headerRank",
+        "doeStrings.predictModelIdLabel",
+        "doeStrings.pointsLabel",
+        "doeStrings.predictSurfaceButton",
+        "doeStrings.predictingSurfaceLabel",
+        "doeStrings.headerZone",
+        "doeStrings.extrapolationTemplate",
+        "doeStrings.factorXLabel",
+        "doeStrings.factorYLabel",
+        "doeStrings.responseSurfaceOption",
+        "doeStrings.desirabilityOverlayOption",
+        "doeStrings.gridPointsLabel",
+        "doeStrings.contourResponseLabel",
+        "doeStrings.exploreButton",
+        "doeStrings.griddingLabel",
+        "doeStrings.fixedFactorsTemplate",
+        "doeStrings.goalsTitle",
+        "doeStrings.headerResponse",
+        "doeStrings.headerGoal",
+        "doeStrings.headerTarget",
+        "doeStrings.headerWeight",
+        "doeStrings.goalMaximizeOption",
+        "doeStrings.goalMinimizeOption",
+        "doeStrings.goalTargetOption",
+        "doeStrings.goalRangeOption",
+        "doeStrings.optimiseButton",
+        "doeStrings.optimisingLabel",
+        "doeStrings.combinedDesirabilityTemplate",
+        "doeStrings.headerPrediction",
+        "doeStrings.headerD",
+        "doeStrings.headerBounds",
+        "doeStrings.sensitivityTemplate",
+        "doeStrings.headerAlternative",
+        "doeStrings.headerSettings",
+        "doeStrings.headerPredictions",
+    ):
+        assert pin in src, f"the lane lookup left the page: {pin}"
+    # the stage gating carries the ride
+    assert 'stage === "experimental-design"' in src
+    # the machine slots ride fmtN (the VALUES stay machine)
+    for pin in (
+        "fmtN(doeStrings.registryLineTemplate",
+        "fmtN(doeStrings.designLineTemplate",
+        "fmtN(doeStrings.alphaSuffixTemplate",
+        "fmtN(doeStrings.censusSuffixTemplate",
+        "fmtN(doeStrings.responseColumnsTemplate",
+        "fmtN(doeStrings.artifactLineTemplate",
+        "fmtN(doeStrings.fitLineTemplate",
+        "fmtN(doeStrings.droppedSuffixTemplate",
+        "fmtN(doeStrings.datasetPhraseTemplate",
+        "fmtN(doeStrings.aliasingTemplate",
+        "fmtN(doeStrings.responseStatsTemplate",
+        "fmtN(doeStrings.anovaLineTemplate",
+        "fmtN(doeStrings.diagnosticsLineTemplate",
+        "fmtN(doeStrings.extrapolationTemplate",
+        "fmtN(doeStrings.fixedFactorsTemplate",
+        "fmtN(doeStrings.combinedDesirabilityTemplate",
+        "fmtN(doeStrings.sensitivityTemplate",
+    ):
+        assert pin in src, f"the template lookup left the page: {pin}"
+    # the machine knobs stay machine — the bare ``design``/``mode``
+    # request-key labels (the n_jobs precedent), the design/alpha/goal
+    # option values, the rsm editor's aria-labelled chrome, and the
+    # client-side bounds validations (page-local, never dictionary
+    # chrome)
+    for pin in (
+        "                design\n",
+        "                mode\n",
+        '<option value="rotatable">',
+        '<option value="faced">',
+        '<option value="custom">',
+        '<option value="maximize">',
+        '<option value="range">',
+        '<option value="response">',
+        '<option value="desirability">',
+        'aria-label="rsm design"',
+        'aria-label="rsm alpha type"',
+        'aria-label="rsm center points"',
+        'aria-label="rsm seed"',
+        'aria-label="rsm randomize"',
+        'aria-label="rsm blocks"',
+        'aria-label="rsm dataset"',
+        'aria-label="rsm confidence"',
+        'aria-label="rsm predict model id"',
+        'aria-label="rsm predict points"',
+        'aria-label="rsm contour factor x"',
+        'aria-label="rsm contour factor y"',
+        'aria-label="rsm contour mode"',
+        'aria-label="rsm contour grid"',
+        'aria-label="rsm contour response"',
+        "aria-label={`rsm factor ${i + 1} name`}",
+        "aria-label={`rsm remove factor ${i + 1}`}",
+        "aria-label={`rsm response column ${col}`}",
+        "aria-label={`rsm goal for ${r}`}",
+        "the design needs at least 2 valid factors",
+        "every factor needs low < high (the route's own rule)",
+        "the fit needs at least 2 valid declared factors",
+        "a dataset fit needs at least one response column selected",
+        "give a model id (a fit above fills it) and points as a JSON array of factor rows",
+        "the points must parse as JSON (an array of row objects)",
+        "the points must be a non-empty JSON array of row objects",
+        "fit a surface first (the contour lane rides a fitted model)",
+        "the pair needs two DIFFERENT factors (the route's own rule)",
+        "the response mode needs the response name",
+        "fit a surface first (the optimiser rides a fitted model)",
+    ):
+        assert pin in src, f"the machine pin left the page: {pin}"
+    # the comment strings stay (the honest catch on the registry fetch)
+    assert (
+        "the registry line stays absent — never a fabricated summary" in src
+    )
+
+
+def test_the_ml_experimental_design_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``mlExperimentalDesign`` branch with
+    the identical flat key inventory; the English values are the
+    pre-flight literals verbatim (the frozen anchors); the Persian is a
+    real translation with the machine tokens (ml/rsm.py, CCD,
+    Box-Behnken, Derringer-Suich, joblib, SYNTHETIC, R2, RMSE, PRESS,
+    ANOVA, (2k)^(1/4)) kept Latin inside the Persian prose — except
+    the canonical-Latin display names (the two alpha-type options and
+    the bare statistical header tokens t / p / CI (95%) / d / D) which
+    keep the backend's own tokens in BOTH locales, an honest exemption,
+    not a translation miss."""
+    en_branch = _ts_branch(I18N / "en.ts", "mlExperimentalDesign")
+    fa_branch = _ts_branch(I18N / "fa.ts", "mlExperimentalDesign")
+
+    # the flat parser's letter-only key pattern drops the digit-keyed
+    # CI header (headerCi95) — 92 letter-keyed entries stand, identical
+    # in both locales
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 92
+
+    # the English frozen anchors (the pre-flight literals verbatim)
+    assert en_branch["registryLineTemplate"] == (
+        "registry: {0} — goals: {1} · the demo frame: {2} ({3} runs, "
+        "{4}, synthetic)"
+    )
+    assert en_branch["factorsTitle"] == (
+        "factors (the declared ranges drive the coded transform)"
+    )
+    assert en_branch["designLineTemplate"] == (
+        "{0} · {1} runs · centers {2} · replicates {3} · blocks {4}"
+    )
+    assert en_branch["observedLabel"] == (
+        "observed results (empty = the seeded SYNTHETIC demo experiment)"
+    )
+    assert en_branch["fitLineTemplate"] == (
+        "{0} → {1} · {2} runs{3} · {4} terms · df {5} · {6}"
+    )
+    assert en_branch["syntheticDemoPhrase"] == "SYNTHETIC demo (labelled)"
+    assert en_branch["responseStatsTemplate"] == (
+        "{0} (R2 {1} · adj {2} · pred {3} · RMSE {4} · outliers {5} · "
+        "influential {6})"
+    )
+    assert en_branch["anovaLineTemplate"] == (
+        "ANOVA — regression F {0} · pure error {1} · lack-of-fit {2} "
+        "(nulls where the data cannot support the test — never invented)"
+    )
+    assert en_branch["pureErrorNullPhrase"] == "null (no replicates)"
+    assert en_branch["diagnosticsLineTemplate"] == (
+        "fitted-vs-observed: {0} rows — the first residual {1} · "
+        "leverage {2} · Cook's {3}"
+    )
+    assert en_branch["goalsTitle"] == (
+        "desirability goals (one per response — the bounds fall back to "
+        "the OBSERVED design min/max when left empty, stated per goal)"
+    )
+    assert en_branch["extrapolationTemplate"] == (
+        "extrapolation flagged on {0} point(s) — {1}"
+    )
+
+    # the machine tokens stay Latin inside the Persian prose
+    for token in ("ml/rsm.py", "CCD", "Box-Behnken", "Derringer-Suich", "joblib", "SYNTHETIC", "PRESS", "ANOVA"):
+        assert token in fa_branch["introNote"], token
+    assert "joblib" in fa_branch["exportBundleButton"]
+    assert "SYNTHETIC" in fa_branch["syntheticDemoPhrase"]
+    assert "digest" in fa_branch["artifactLineTemplate"]
+    assert "R2 {1}" in fa_branch["responseStatsTemplate"]
+    assert "RMSE" in fa_branch["responseStatsTemplate"]
+    assert "ANOVA" in fa_branch["anovaLineTemplate"]
+    assert "Cook" in fa_branch["diagnosticsLineTemplate"]
+    assert "JSON" in fa_branch["pointsLabel"]
+    assert "(2k)^(1/4)" in fa_branch["alphaRotatableOption"]
+
+    # the canonical-Latin exceptions: the alpha-type option display
+    # names and the bare statistical header tokens keep the backend's
+    # own tokens in BOTH locales (the digit-keyed CI header is pinned
+    # against the raw source below)
+    for key in ("alphaRotatableOption", "alphaFacedOption", "headerT", "headerP", "headerD", "headerDAlternative"):
+        assert fa_branch[key] == en_branch[key], key
+    assert '    headerCi95: "CI (95%)",' in _read(I18N / "en.ts")
+    assert '    headerCi95: "CI (95%)",' in _read(I18N / "fa.ts")
+
+    # the Persian branch is real Persian (every OTHER value carries
+    # Arabic-script characters)
+    for key, value in fa_branch.items():
+        if key in ("alphaRotatableOption", "alphaFacedOption", "headerT", "headerP", "headerD", "headerDAlternative"):
+            continue
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+
+def test_the_ml_experimental_design_ride_is_pinned() -> None:
+    """The experimental-design (RSM) lane's vitest twin carries the
+    frozen-anchor, the design/fit/bundle drives with the machine
+    telemetry, the Persian templates with the machine values, the
+    Persian-from-start drive, and the data-guard assertions so the
+    ride cannot silently regress to page-local literals."""
+    twin = _read(
+        FRONTEND / "src" / "features" / "ml" / "__tests__"
+        / "MLExperimentalDesign.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on
+    # a missing file)
+
+    for pin in (
+        "en.mlExperimentalDesign.factorsTitle",
+        "en.mlExperimentalDesign.exportBundleButton",
+        "fa.mlExperimentalDesign.generateButton",
+        "fa.mlExperimentalDesign.goalsTitle",
+        "Object.keys(fa.mlExperimentalDesign)",
+        "ccd · 17 runs · centers 3 · replicates 1",
+        "census factorial: 8 · axial: 6 · center: 3",
+        "SYNTHETIC demo (labelled)",
+        "rsm-test000001",
+        "rsm-rsm-test000001.joblib",
+        "طراحیِ آزمایش و سطحِ پاسخ",
+        'getSettingsStore().update({ language: "fa" })',
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
+
+
+def test_the_ml_export_lane_consumes_the_dictionary() -> None:
+    """The ML page renders its export lane through the live
+    ``mlExport`` branch: the Export button with its busy label, the
+    download button with its {0}-slot machine filename, the export note
+    naming the table-artifact route, and the artifact line; the bare
+    ``format`` request-key label (the n_jobs precedent), the CSV/TSV/
+    XLSX option values, the machine filename, the table route, and
+    the export machine validations stay machine — a re-frozen English
+    literal in the page is a red test."""
+    src = _read(ML_PAGE)
+
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.mlExport" in src
+    assert "exportStrings" in src
+    # the re-frozen-literal refusals (the pre-flight literals that
+    # moved — the distinctive forms)
+    assert "the LAST predictions block from Evaluate" not in src, (
+        "the export note re-froze"
+    )
+    assert "the prediction column plus one probability column per class" not in src, (
+        "the export note re-froze"
+    )
+    assert "the download rides the token-header lane and verifies the served digest" not in src, (
+        "the artifact line re-froze"
+    )
+    # the lookup render sites
+    for pin in (
+        "exportStrings.exportButton",
+        "exportStrings.exportingLabel",
+        "exportStrings.downloadButtonTemplate",
+        "exportStrings.exportNote",
+        "exportStrings.artifactLineTemplate",
+    ):
+        assert pin in src, f"the lane lookup left the page: {pin}"
+    # the stage gating carries the ride
+    assert 'stage === "export"' in src
+    # the machine slots ride fmtN (the VALUES stay machine)
+    assert "fmtN(exportStrings.downloadButtonTemplate" in src
+    assert "fmtN(exportStrings.artifactLineTemplate" in src
+    # the machine knobs stay machine — the format select's own state,
+    # the CSV/TSV/XLSX option values, the machine route + filename,
+    # and the export lane's client-side validations (page-local, never
+    # dictionary chrome)
+    for pin in (
+        "value={exportFormat}",
+        '<option value="csv">',
+        '<option value="tsv">',
+        '<option value="xlsx">',
+        '"/api/v1/visualization/table"',
+        '"ml-predictions"',
+        "the prediction block carries no rows to export",
+        "the table export route's own cap is",
+    ):
+        assert pin in src, f"the machine pin left the page: {pin}"
+
+
+def test_the_ml_export_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``mlExport`` branch with the
+    identical flat key inventory; the English values are the pre-flight
+    literals verbatim (the frozen anchors); the Persian is a real
+    translation with the machine tokens (POST
+    /api/v1/visualization/table, Evaluate, sha256, digest) kept Latin
+    inside the Persian prose."""
+    en_branch = _ts_branch(I18N / "en.ts", "mlExport")
+    fa_branch = _ts_branch(I18N / "fa.ts", "mlExport")
+
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 5
+
+    # the English frozen anchors (the pre-flight literals verbatim)
+    assert en_branch["exportButton"] == "Export the predictions"
+    assert en_branch["exportingLabel"] == "Exporting…"
+    assert en_branch["downloadButtonTemplate"] == "Download {0}"
+    assert en_branch["exportNote"] == (
+        "Exports the LAST predictions block from Evaluate — the "
+        "prediction column plus one probability column per class — as a "
+        "real registered table artifact (POST "
+        "/api/v1/visualization/table), then downloads it through the "
+        "token-header lane with the served digest verified."
+    )
+    assert en_branch["artifactLineTemplate"] == (
+        "artifact {0} · {1} bytes · sha256 {2}… — the download rides the "
+        "token-header lane and verifies the served digest."
+    )
+
+    # the machine tokens stay Latin inside the Persian prose
+    assert "POST /api/v1/visualization/table" in fa_branch["exportNote"]
+    assert "Evaluate" in fa_branch["exportNote"]
+    assert "sha256" in fa_branch["artifactLineTemplate"]
+    assert "digest" in fa_branch["artifactLineTemplate"]
+
+    # the placeholder parity — every slot the English template carries
+    # renders in BOTH locales
+    assert "{0}" in en_branch["downloadButtonTemplate"]
+    assert "{0}" in fa_branch["downloadButtonTemplate"]
+    assert "{2}" in en_branch["artifactLineTemplate"]
+    assert "{2}" in fa_branch["artifactLineTemplate"]
+
+    # the Persian branch is real Persian (every value carries
+    # Arabic-script characters)
+    for key, value in fa_branch.items():
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+
+def test_the_ml_export_ride_is_pinned() -> None:
+    """The export lane's vitest twin carries the frozen-anchor, the
+    evaluate-armed export drive with the machine rows, the
+    digest-verified download drive, the Persian-from-start drive, and
+    the data-guard assertions so the ride cannot silently regress to
+    page-local literals."""
+    twin = _read(
+        FRONTEND / "src" / "features" / "ml" / "__tests__"
+        / "MLExport.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on
+    # a missing file)
+
+    for pin in (
+        "en.mlExport.exportButton",
+        "en.mlExport.exportNote",
+        "fa.mlExport.exportButton",
+        "fa.mlExport.exportNote",
+        "Object.keys(fa.mlExport)",
+        "probability_0",
+        "artifact art-export-1 · 4321 bytes",
+        "digest verified: ab12cd34ef56ab12…",
+        "برون‌ریزی",
+        'getSettingsStore().update({ language: "fa" })',
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"

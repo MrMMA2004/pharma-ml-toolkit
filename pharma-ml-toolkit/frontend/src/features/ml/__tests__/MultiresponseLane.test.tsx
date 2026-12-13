@@ -957,10 +957,18 @@ describe("the Multi-Response regression lane of the Machine Learning workspace",
   .find(Boolean) as HTMLElement;
     expect(within(cardA).getAllByText(/0\.997/).length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText(/60 test rows/).length).toBeGreaterThanOrEqual(3);
-    // the aggregate rides alongside, never instead
-    expect(screen.getByText(/aggregates — uniform:/)).toBeInTheDocument();
+    // the aggregate rides alongside, never instead — the
+    // ``mlMultiresponse`` localization moved the line's literals into
+    // the dictionary, so BOTH the uniform and the weighted machine
+    // values now ride the composed aggregatesLineTemplate (never a
+    // standalone cell)
+    const aggregatesLine = screen.getByText(/aggregates — uniform:/);
+    expect(aggregatesLine.textContent ?? "").toContain(
+      "aggregates — uniform: R2 0.995 RMSE 0.124 · weighted: R2 0.996 RMSE 0.117",
+    );
+    // the uniform aggregate still rides the models comparison table's
+    // own machine cell
     expect(screen.getAllByText("0.995").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText("0.996").length).toBeGreaterThanOrEqual(1);
     // the CV per-target mean ± std
     expect(
       screen.getByText(/response_a: 0\.997±0\.001/),

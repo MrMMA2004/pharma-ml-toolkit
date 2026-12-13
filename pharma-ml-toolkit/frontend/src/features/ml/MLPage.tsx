@@ -48,6 +48,7 @@ import {
 import { useJob } from "@/hooks/useJobTracking";
 import { jobsApi } from "@/services/jobs/client";
 import { fmtN, useTranslation } from "@/services/i18n";
+import type { Dictionary } from "@/services/i18n";
 import { api, ApiError } from "@/services/api/client";
 import { getSettingsStore } from "@/services/settings/store";
 import { systemApi } from "@/services/system/client";
@@ -222,10 +223,16 @@ const REPURPOSING_DEFAULTS: RepurposingParams = {
  * explanation (§6.4), suggestion set, and the range mirrored from the
  * route's own pydantic schema (never invented here).
  */
-type ParamSpec<K extends string> = {
+type ParamSpec<K extends string, B extends object> = {
   readonly key: K;
-  readonly label: string;
-  readonly explanation: string;
+  // (part27 Phase 6, r512-r522) the label/explanation prose rides the
+  // live locale through the lane's own dictionary branch (the
+  // ``mlSplitCV`` precedent): each field names its two branch keys,
+  // and the render site resolves them through the lane binding. The
+  // machine contract below (bounds, suggestions, defaults) stays
+  // page-local exactly as it shipped.
+  readonly labelKey: keyof B;
+  readonly explanationKey: keyof B;
   /** Suggested starting values — every one inside the mirrored range. */
   readonly suggestions: readonly number[];
   readonly step: number;
@@ -249,12 +256,14 @@ type ParamSpec<K extends string> = {
  * CaDRReS paper's runs (lr=0.01, f=10, 500 epochs — the registry's
  * own note); the discrete ones anchor on the schema's endpoints.
  */
-const RP_FIELDS: readonly ParamSpec<keyof RepurposingParams>[] = [
+const RP_FIELDS: readonly ParamSpec<
+  keyof RepurposingParams,
+  Dictionary["mlRepurposing"]
+>[] = [
   {
     key: "n_cells",
-    label: "Cell lines",
-    explanation:
-      "Rows of the synthetic screen — each cell line contributes one genomic profile and one IC50 entry per drug.",
+    labelKey: "nCellsLabel",
+    explanationKey: "nCellsExplanation",
     suggestions: [8, 12, 24, 40],
     step: 1,
     min: 4,
@@ -264,9 +273,8 @@ const RP_FIELDS: readonly ParamSpec<keyof RepurposingParams>[] = [
   },
   {
     key: "n_drugs",
-    label: "Drugs",
-    explanation:
-      "Columns of the synthetic cell × drug IC50 matrix the recommender factorises.",
+    labelKey: "nDrugsLabel",
+    explanationKey: "nDrugsExplanation",
     suggestions: [4, 8, 16, 30],
     step: 1,
     min: 3,
@@ -276,9 +284,8 @@ const RP_FIELDS: readonly ParamSpec<keyof RepurposingParams>[] = [
   },
   {
     key: "n_features",
-    label: "Genomic features",
-    explanation:
-      "Baseline feature columns per cell line that drive the recommender's feature side.",
+    labelKey: "nFeaturesLabel",
+    explanationKey: "nFeaturesExplanation",
     suggestions: [4, 6, 12, 20],
     step: 1,
     min: 2,
@@ -288,9 +295,8 @@ const RP_FIELDS: readonly ParamSpec<keyof RepurposingParams>[] = [
   },
   {
     key: "n_factors",
-    label: "Latent factors",
-    explanation:
-      "Dimension of the shared cell–drug latent space the factorisation learns (the CaDRReS paper's f=10 runs sit at the cap).",
+    labelKey: "nFactorsLabel",
+    explanationKey: "nFactorsExplanation",
     suggestions: [3, 5, 10],
     step: 1,
     min: 1,
@@ -300,9 +306,8 @@ const RP_FIELDS: readonly ParamSpec<keyof RepurposingParams>[] = [
   },
   {
     key: "lr",
-    label: "Learning rate",
-    explanation:
-      "Step size of the matrix-factorisation gradient updates; the paper's runs used 0.01.",
+    labelKey: "learningRateLabel",
+    explanationKey: "learningRateExplanation",
     suggestions: [0.001, 0.01, 0.05, 0.1],
     step: 0.001,
     min: 0.001,
@@ -311,9 +316,8 @@ const RP_FIELDS: readonly ParamSpec<keyof RepurposingParams>[] = [
   },
   {
     key: "max_epochs",
-    label: "Max epochs",
-    explanation:
-      "Pass ceiling of the fit — training stops early once the observed RMSE stops improving.",
+    labelKey: "maxEpochsLabel",
+    explanationKey: "maxEpochsExplanation",
     suggestions: [50, 100, 200, 500, 1000],
     step: 10,
     min: 1,
@@ -323,9 +327,8 @@ const RP_FIELDS: readonly ParamSpec<keyof RepurposingParams>[] = [
   },
   {
     key: "noise",
-    label: "Noise scale",
-    explanation:
-      "Standard deviation of the Gaussian noise mixed into the synthetic IC50 values — higher noise makes the recovery harder.",
+    labelKey: "noiseScaleLabel",
+    explanationKey: "noiseScaleExplanation",
     suggestions: [0, 0.1, 0.3, 0.5, 1],
     step: 0.05,
     min: 0,
@@ -334,9 +337,8 @@ const RP_FIELDS: readonly ParamSpec<keyof RepurposingParams>[] = [
   },
   {
     key: "observed",
-    label: "Observed share",
-    explanation:
-      "Fraction of cell–drug entries the fit sees; the rest are held out and predicted.",
+    labelKey: "observedShareLabel",
+    explanationKey: "observedShareExplanation",
     suggestions: [0.3, 0.5, 0.8, 1],
     step: 0.05,
     min: 0.3,
@@ -345,9 +347,8 @@ const RP_FIELDS: readonly ParamSpec<keyof RepurposingParams>[] = [
   },
   {
     key: "seed",
-    label: "Seed",
-    explanation:
-      "Fixes the screen's RNG so the same geometry and the same fit reproduce.",
+    labelKey: "seedLabel",
+    explanationKey: "seedExplanation",
     suggestions: [0, 42, 123, 2024],
     step: 1,
     min: 0,
@@ -357,9 +358,8 @@ const RP_FIELDS: readonly ParamSpec<keyof RepurposingParams>[] = [
   },
   {
     key: "top_k",
-    label: "Top-k per profile",
-    explanation:
-      "Ranked candidates returned per cell profile, most sensitive (lowest predicted IC50) first.",
+    labelKey: "topKPerProfileLabel",
+    explanationKey: "topKPerProfileExplanation",
     suggestions: [1, 5, 10],
     step: 1,
     min: 1,
@@ -369,9 +369,8 @@ const RP_FIELDS: readonly ParamSpec<keyof RepurposingParams>[] = [
   },
   {
     key: "profiles",
-    label: "Profiles",
-    explanation:
-      "How many cell-line profiles get a ranked candidate table in the answer.",
+    labelKey: "profilesLabel",
+    explanationKey: "profilesExplanation",
     suggestions: [1, 3, 8],
     step: 1,
     min: 1,
@@ -425,12 +424,14 @@ const DRUG_RESPONSE_DEFAULTS: DrugResponseParams = {
  * The continuous knobs (lr, l2) carry log-spaced suggestion sets
  * anchored on the schema's own defaults.
  */
-const DR_FIELDS: readonly ParamSpec<keyof DrugResponseParams>[] = [
+const DR_FIELDS: readonly ParamSpec<
+  keyof DrugResponseParams,
+  Dictionary["mlDrugResponse"]
+>[] = [
   {
     key: "n_cells",
-    label: "Cell lines",
-    explanation:
-      "Rows of the synthetic screen — the bilinear model pools them through shared cell factors.",
+    labelKey: "nCellsLabel",
+    explanationKey: "nCellsExplanation",
     suggestions: [8, 12, 24, 40],
     step: 1,
     min: 4,
@@ -440,9 +441,8 @@ const DR_FIELDS: readonly ParamSpec<keyof DrugResponseParams>[] = [
   },
   {
     key: "n_drugs",
-    label: "Drugs",
-    explanation:
-      "Columns of the synthetic cell × drug response-score matrix.",
+    labelKey: "nDrugsLabel",
+    explanationKey: "nDrugsExplanation",
     suggestions: [2, 4, 12, 30],
     step: 1,
     min: 2,
@@ -452,9 +452,8 @@ const DR_FIELDS: readonly ParamSpec<keyof DrugResponseParams>[] = [
   },
   {
     key: "n_features",
-    label: "Genomic features",
-    explanation:
-      "Feature columns composing the biomarker readout (the composed W w_d weights).",
+    labelKey: "nFeaturesLabel",
+    explanationKey: "nFeaturesExplanation",
     suggestions: [4, 8, 12, 20],
     step: 1,
     min: 2,
@@ -464,9 +463,8 @@ const DR_FIELDS: readonly ParamSpec<keyof DrugResponseParams>[] = [
   },
   {
     key: "n_factors",
-    label: "Latent factors",
-    explanation:
-      "Rank of the bilinear cell–drug factorisation — the dimension of the shared latent space.",
+    labelKey: "nFactorsLabel",
+    explanationKey: "nFactorsExplanation",
     suggestions: [3, 5, 10],
     step: 1,
     min: 1,
@@ -476,9 +474,8 @@ const DR_FIELDS: readonly ParamSpec<keyof DrugResponseParams>[] = [
   },
   {
     key: "lr",
-    label: "Learning rate",
-    explanation:
-      "Step size of the gradient updates over the observed entries.",
+    labelKey: "learningRateLabel",
+    explanationKey: "learningRateExplanation",
     suggestions: [0.001, 0.01, 0.05, 0.1],
     step: 0.001,
     min: 0.001,
@@ -487,9 +484,8 @@ const DR_FIELDS: readonly ParamSpec<keyof DrugResponseParams>[] = [
   },
   {
     key: "epochs",
-    label: "Epochs",
-    explanation:
-      "Full passes of the fit over the observed entries.",
+    labelKey: "epochsLabel",
+    explanationKey: "epochsExplanation",
     suggestions: [50, 100, 200, 500, 1000],
     step: 10,
     min: 1,
@@ -499,9 +495,8 @@ const DR_FIELDS: readonly ParamSpec<keyof DrugResponseParams>[] = [
   },
   {
     key: "l2",
-    label: "L2 penalty",
-    explanation:
-      "Ridge shrinkage on the factor weights — larger values trade fit for stability.",
+    labelKey: "ridgePenaltyLabel",
+    explanationKey: "ridgePenaltyExplanation",
     suggestions: [0, 0.0001, 0.001, 0.01, 0.1],
     step: 0.001,
     min: 0,
@@ -510,9 +505,8 @@ const DR_FIELDS: readonly ParamSpec<keyof DrugResponseParams>[] = [
   },
   {
     key: "noise",
-    label: "Noise scale",
-    explanation:
-      "Standard deviation of the Gaussian noise mixed into the synthetic response scores.",
+    labelKey: "noiseScaleLabel",
+    explanationKey: "noiseScaleExplanation",
     suggestions: [0, 0.05, 0.1, 0.25, 0.5],
     step: 0.01,
     min: 0,
@@ -521,9 +515,8 @@ const DR_FIELDS: readonly ParamSpec<keyof DrugResponseParams>[] = [
   },
   {
     key: "observed",
-    label: "Observed share",
-    explanation:
-      "Fraction of cell–drug entries the fit sees — the rest are held out and predicted.",
+    labelKey: "observedShareLabel",
+    explanationKey: "observedShareExplanation",
     suggestions: [0.5, 0.75, 0.85, 1],
     step: 0.05,
     min: 0.5,
@@ -532,9 +525,8 @@ const DR_FIELDS: readonly ParamSpec<keyof DrugResponseParams>[] = [
   },
   {
     key: "seed",
-    label: "Seed",
-    explanation:
-      "Fixes the synthetic screen and the fit's RNG so the run reproduces.",
+    labelKey: "seedLabel",
+    explanationKey: "seedExplanation",
     suggestions: [0, 42, 123, 2024],
     step: 1,
     min: 0,
@@ -544,9 +536,8 @@ const DR_FIELDS: readonly ParamSpec<keyof DrugResponseParams>[] = [
   },
   {
     key: "top_k",
-    label: "Top-k per profile",
-    explanation:
-      "Ranked drugs returned per cell profile, highest predicted sensitivity score first.",
+    labelKey: "topKPerProfileLabel",
+    explanationKey: "topKPerProfileExplanation",
     suggestions: [1, 5, 10],
     step: 1,
     min: 1,
@@ -556,9 +547,8 @@ const DR_FIELDS: readonly ParamSpec<keyof DrugResponseParams>[] = [
   },
   {
     key: "profiles",
-    label: "Profiles",
-    explanation:
-      "Cell profiles whose ranked drug tables are returned in the answer.",
+    labelKey: "profilesLabel",
+    explanationKey: "profilesExplanation",
     suggestions: [1, 3, 8],
     step: 1,
     min: 1,
@@ -568,9 +558,8 @@ const DR_FIELDS: readonly ParamSpec<keyof DrugResponseParams>[] = [
   },
   {
     key: "n_folds",
-    label: "CV folds",
-    explanation:
-      "Cross-cell-line folds behind the generalization RMSE — folds split cell lines, so folds may not exceed the cell count.",
+    labelKey: "cvFoldsLabel",
+    explanationKey: "cvFoldsExplanation",
     suggestions: [2, 3, 5],
     step: 1,
     min: 2,
@@ -596,12 +585,14 @@ const PHARMACOGENOMICS_DEFAULTS: PharmacogenomicsParams = {
  * routes/pharmacogenomics.py PharmacogenomicsAnalyzeRequest: seed
  * `ge=0, le=_MAX_SEED(2147483647)`, top_k `ge=1, le=_MAX_TOP_K(20)`.
  */
-const PG_FIELDS: readonly ParamSpec<keyof PharmacogenomicsParams>[] = [
+const PG_FIELDS: readonly ParamSpec<
+  keyof PharmacogenomicsParams,
+  Dictionary["mlPharmacogenomics"]
+>[] = [
   {
     key: "seed",
-    label: "Seed",
-    explanation:
-      "Fixes the synthetic screen the ANOVA runs over, so the association table reproduces.",
+    labelKey: "seedLabel",
+    explanationKey: "seedExplanation",
     suggestions: [0, 42, 123, 2024],
     step: 1,
     min: 0,
@@ -611,9 +602,8 @@ const PG_FIELDS: readonly ParamSpec<keyof PharmacogenomicsParams>[] = [
   },
   {
     key: "top_k",
-    label: "Top associations",
-    explanation:
-      "Rows carried into the top-associations table, sorted by p-value.",
+    labelKey: "topAssociationsLabel",
+    explanationKey: "topAssociationsExplanation",
     suggestions: [5, 10, 20],
     step: 1,
     min: 1,
@@ -684,12 +674,14 @@ type MultiobjectiveNumberKey =
  * none is invented; the suggestions anchor on the schema's own
  * default dimensions (n_estimators 10..80, max_depth 2..10).
  */
-const MO_FIELDS: readonly ParamSpec<MultiobjectiveNumberKey>[] = [
+const MO_FIELDS: readonly ParamSpec<
+  MultiobjectiveNumberKey,
+  Dictionary["mlMultiobjective"]
+>[] = [
   {
     key: "n_trials",
-    label: "Trials",
-    explanation:
-      "Candidate configurations the study evaluates — each is scored by its cross-validated objectives.",
+    labelKey: "trialsLabel",
+    explanationKey: "trialsExplanation",
     suggestions: [10, 20, 40, 60],
     step: 1,
     min: 1,
@@ -699,9 +691,8 @@ const MO_FIELDS: readonly ParamSpec<MultiobjectiveNumberKey>[] = [
   },
   {
     key: "cv",
-    label: "CV folds",
-    explanation:
-      "Folds behind every trial's cross-validated objective values.",
+    labelKey: "cvFoldsLabel",
+    explanationKey: "cvFoldsExplanation",
     suggestions: [2, 3, 5],
     step: 1,
     min: 2,
@@ -711,9 +702,8 @@ const MO_FIELDS: readonly ParamSpec<MultiobjectiveNumberKey>[] = [
   },
   {
     key: "seed",
-    label: "Seed",
-    explanation:
-      "Fixes the synthetic frame and the sampler's draws so the front reproduces.",
+    labelKey: "seedLabel",
+    explanationKey: "seedExplanation",
     suggestions: [0, 42, 123, 2024],
     step: 1,
     min: 0,
@@ -723,9 +713,8 @@ const MO_FIELDS: readonly ParamSpec<MultiobjectiveNumberKey>[] = [
   },
   {
     key: "n_weight_vectors",
-    label: "Weight vectors",
-    explanation:
-      "MOEA/D simplex weights that spread the search across the objectives.",
+    labelKey: "weightVectorsLabel",
+    explanationKey: "weightVectorsExplanation",
     suggestions: [4, 8, 16, 32],
     step: 1,
     min: 2,
@@ -735,9 +724,8 @@ const MO_FIELDS: readonly ParamSpec<MultiobjectiveNumberKey>[] = [
   },
   {
     key: "shortlist_keep",
-    label: "Shortlist keep",
-    explanation:
-      "Front members kept after the crowding-distance prune — the sparse, well-spread corners.",
+    labelKey: "shortlistKeepLabel",
+    explanationKey: "shortlistKeepExplanation",
     suggestions: [1, 3, 5, 10],
     step: 1,
     min: 1,
@@ -747,9 +735,8 @@ const MO_FIELDS: readonly ParamSpec<MultiobjectiveNumberKey>[] = [
   },
   {
     key: "n_estimators_low",
-    label: "n_estimators low",
-    explanation:
-      "Inclusive lower bound of the n_estimators search dimension (integral, low < high).",
+    labelKey: "nEstimatorsLowLabel",
+    explanationKey: "nEstimatorsLowExplanation",
     suggestions: [10, 25, 50],
     step: 1,
     integer: true,
@@ -757,9 +744,8 @@ const MO_FIELDS: readonly ParamSpec<MultiobjectiveNumberKey>[] = [
   },
   {
     key: "n_estimators_high",
-    label: "n_estimators high",
-    explanation:
-      "Inclusive upper bound of the n_estimators search dimension (integral, low < high).",
+    labelKey: "nEstimatorsHighLabel",
+    explanationKey: "nEstimatorsHighExplanation",
     suggestions: [50, 80, 200],
     step: 1,
     integer: true,
@@ -767,9 +753,8 @@ const MO_FIELDS: readonly ParamSpec<MultiobjectiveNumberKey>[] = [
   },
   {
     key: "max_depth_low",
-    label: "max_depth low",
-    explanation:
-      "Inclusive lower bound of the max_depth search dimension (integral, low < high).",
+    labelKey: "maxDepthLowLabel",
+    explanationKey: "maxDepthLowExplanation",
     suggestions: [2, 3, 5],
     step: 1,
     integer: true,
@@ -777,9 +762,8 @@ const MO_FIELDS: readonly ParamSpec<MultiobjectiveNumberKey>[] = [
   },
   {
     key: "max_depth_high",
-    label: "max_depth high",
-    explanation:
-      "Inclusive upper bound of the max_depth search dimension (integral, low < high).",
+    labelKey: "maxDepthHighLabel",
+    explanationKey: "maxDepthHighExplanation",
     suggestions: [6, 10, 20],
     step: 1,
     integer: true,
@@ -1572,6 +1556,119 @@ export function MLPage({
   // compute note (the host's own report, rendered verbatim, never
   // localized).
   const algorithmStrings = t.mlAlgorithm;
+  // (part27 Phase 6, flights 25/29/33/37/39 — the thirty-rounds firing
+  //  continuing) the ML page-body's five lanes ride the live locale
+  //  through their own branches
+  //  (``mlHyperparameters``/``mlTrain``/``mlEvaluate``/``mlCompare``/
+  //  ``mlApplicabilityDomain``): the Configure Hyperparameters lane's
+  //  field label + placeholder + policy note; the Train lane's button
+  //  + busy label, the selection line's display fragments (inferred /
+  //  on / off / the split suffixes — the request-key lead stays
+  //  machine), the split-carve readout templates, the leakage
+  //  verdicts, the carve-sizes title, and the result-relay note; the
+  //  Evaluate lane's model-selector label + placeholder, the predict
+  //  button + its busy label, the result line, the two table headers,
+  //  the probabilities chrome, the rows-shown notes, and the
+  //  empty-state pointer; the Compare lane's refresh button, the
+  //  session count, the chrome column headers, the empty row, and the
+  //  sort note; and the Applicability Domain stage's five analyze
+  //  cards (the ensemble analyze lane, the leverage/Williams lane,
+  //  the distance-only kNN lane, the domain-box check, and the drift
+  //  lane). Every VALUE stays machine — the request ids/tokens
+  //  (model_params, k, percentile, n_models, predict_proba, x_test,
+  //  model_id, the metric option names, the kNN frame's own column
+  //  names, the drift table's payload headers), the backend's own
+  //  reports rendered verbatim (the drift summary's first line, the
+  //  box reason, the compose-at-runtime notes, the MEASURED compute
+  //  note), the JobRunCard result labels, and the plot aria/hover
+  //  chrome ride page-local, never dictionary chrome.
+  const hyperparamStrings = t.mlHyperparameters;
+  const mlTrainStrings = t.mlTrain;
+  const mlEvalStrings = t.mlEvaluate;
+  const compareStrings = t.mlCompare;
+  const adStrings = t.mlApplicabilityDomain;
+  // (part27 Phase 6, flights 27/31/35/41/43 — the thirty-rounds firing
+  //  continuing) the ML page-body's six specialist lanes ride the live
+  //  locale through their own branches
+  //  (``mlAdmet``/``mlDta``/``mlRepurposing``/``mlDrugResponse``/
+  //  ``mlPharmacogenomics``/``mlMultiobjective``): the ADMET
+  //  scorecard's intro note, registry line, SMILES label with its
+  //  {0} batch cap, the Score button + its busy label, and the verdict
+  //  line; the DTA lane's intro note, registry line, pairs label with
+  //  its {0} pair cap, the dipeptide toggle, the Featurize button +
+  //  its busy label, the matrix line with its affinity/no-affinity
+  //  suffixes, the dropped-row line, and the provenance line; the
+  //  repurposing, drug-response, pharmacogenomics and multiobjective
+  //  lanes' intro notes, registry lines, the eleven/twelve/two/nine
+  //  SuggestedValueInput field labels with their one-line explanations,
+  //  the run buttons + their busy labels, the result lines with the
+  //  {0}-slot machine telemetry, the table headers, and the provenance
+  //  lines. Every VALUE stays machine — the SMILES/protein payloads,
+  //  the screen geometries and counts, the epochs/RMSE/loss/rmse/
+  //  accuracy telemetry, the objective names and trial params, the
+  //  dipeptide flag, the option tokens (classification/regression,
+  //  tpe/random, spread/random, the objective ids), the task/sampler/
+  //  weights bare request-key labels (the n_jobs precedent), the
+  //  backends' own disclaimers and percent-convention reports rendered
+  //  verbatim, and the aria-labels ride page-local, never dictionary
+  //  chrome.
+  const admetStrings = t.mlAdmet;
+  const dtaStrings = t.mlDta;
+  const repurposingStrings = t.mlRepurposing;
+  const drugResponseStrings = t.mlDrugResponse;
+  const pgxStrings = t.mlPharmacogenomics;
+  const mooStrings = t.mlMultiobjective;
+  // (part27 Phase 6, flights 45/47/49/51/53 — the thirty-rounds firing
+  //  continuing) the ML page-body's last six lanes ride the live locale
+  //  through their own branches
+  //  (``mlWorkflowBuilder``/``mlSemiSupervised``/``mlExplainability``/
+  //  ``mlMultiresponse``/``mlExperimentalDesign``/``mlExport``): the
+  //  workflow-builder's intro/registry/synthetic notes, template line +
+  //  leakage suffix, the field labels with their run bounds, the
+  //  validate/run/ledger buttons with their busy labels, the
+  //  valid/invalid/topological lines, the run line, both tables'
+  //  headers, the reproducibility line, and the ledger title; the
+  //  semi-supervised twin cards' select-first notes, task-refusal
+  //  notes with their {0} task slot, the option display names, the
+  //  train/evaluate buttons with their busy labels, the intro notes,
+  //  the held-out evaluation chrome with its metric badge labels and
+  //  the negative-delta note, the regression result lines, and both
+  //  audit/baseline tables' headers + captions; the explainability
+  //  card's select-first note, field labels, the explain button + busy
+  //  label, the model/dataset line, the intro note, and the conformal
+  //  card's header, description, labels, option display names, buttons,
+  //  intro note, the catalog-error/slice/result-line templates, and
+  //  the interval/label-set tables' headers; the multiresponse lane's
+  //  intro note, field labels + placeholders, the option display
+  //  names, the train/predict/export buttons with their busy labels,
+  //  the mechanism line, the meta/aggregates/residual templates, the
+  //  predictions + models-list titles, and the session table's
+  //  headers; the experimental-design lane's intro note, registry line,
+  //  factor table headers, the option display names, the
+  //  generate/fit/predict/explore/optimise buttons with their busy
+  //  labels, the design/fit/ANOVA/diagnostics templates, the
+  //  coefficient/goal/candidate/alternative tables' headers, the
+  //  extrapolation/sensitivity/fixed-factors templates, and the
+  //  desirability goals title; and the export lane's button + busy
+  //  label, download template, note, and artifact line. Every VALUE
+  //  stays machine — the spec/template/run payloads, the digests, node
+  //  counts and node_ids, the seeds/records/factors/runs, the task
+  //  tokens and method ids, the option tokens (sync/job,
+  //  complete_case/per_target, rotatable/faced/custom, the goal ids),
+  //  the bare request-key labels (mode, method, strategy, design,
+  //  format, mask_fraction, threshold, k_best, max_iter, kernel,
+  //  n_neighbors, gamma, ensemble_size, accept_quantile,
+  //  holdout_fraction, cv folds, test size), the measured metric
+  //  numbers, the backends' own assumptions/notes/disclaimers
+  //  rendered verbatim, the HelpTerm metric names, the plot
+  //  aria/hover chrome, and the JobRunCard result labels ride
+  //  page-local, never dictionary chrome.
+  const builderStrings = t.mlWorkflowBuilder;
+  const semiStrings = t.mlSemiSupervised;
+  const xaiStrings = t.mlExplainability;
+  const mrsStrings = t.mlMultiresponse;
+  const doeStrings = t.mlExperimentalDesign;
+  const exportStrings = t.mlExport;
   const [stage, setStage] = useState<MLStageId>("overview");
 
   // part27 Phase 5 (r446) — the global subsection search's
@@ -5002,12 +5099,12 @@ export function MLPage({
           <CardContent>
             <label className="block text-sm">
               <span className="mb-1 block font-medium text-[var(--color-foreground)]">
-                model_params (JSON object of estimator parameter overrides)
+                {hyperparamStrings.fieldLabel}
               </span>
               <textarea
                 value={modelParamsText}
                 onChange={(event) => setModelParamsText(event.target.value)}
-                placeholder='{"max_depth": 6} or empty for the registry defaults'
+                placeholder={hyperparamStrings.placeholderExample}
                 rows={4}
                 spellCheck={false}
                 className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 font-mono text-xs"
@@ -5019,15 +5116,7 @@ export function MLPage({
               </p>
             ) : null}
             <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-              Hyperparameter overrides pin the estimator&apos;s own
-              capacity knobs — tree depth, regularisation strength,
-              iteration counts — before the fit; empty leaves the
-              registry&apos;s defaults in force. Validated on submit: the
-              text must parse as a JSON object of parameter overrides,
-              or stay empty — invalid JSON never leaves the page.
-              With tune on, the registry&apos;s own hyperparameter
-              search runs over its default grid; these overrides pin
-              the estimator&apos;s fixed parameters either way.
+              {hyperparamStrings.policyNote}
             </p>
           </CardContent>
         </Card>
@@ -5041,11 +5130,14 @@ export function MLPage({
             <div className="flex flex-wrap items-center gap-3">
               <span className="text-xs text-[var(--color-muted-foreground)]">
                 dataset {selectedId ?? "—"} · model {selectedModel || "—"} ·
-                task {selectedTask ?? "inferred"} · cv {cv} · tune{" "}
-                {tune ? "on" : "off"} · n_jobs {nJobs} · seed {randomState}
+                task {selectedTask ?? mlTrainStrings.taskInferred} · cv {cv} · tune{" "}
+                {tune ? mlTrainStrings.tuneOn : mlTrainStrings.tuneOff} · n_jobs {nJobs} · seed {randomState}
                 {splitStrategy !== "none"
-                  ? ` · split ${splitStrategy} (held-out ${splitTestSize})`
-                  : " · split full frame"}
+                  ? fmtN(mlTrainStrings.splitCarvedSuffixTemplate, [
+                      splitStrategy,
+                      String(splitTestSize),
+                    ])
+                  : mlTrainStrings.splitFullFrameSuffix}
               </span>
               <Button
                 size="sm"
@@ -5059,7 +5151,7 @@ export function MLPage({
                 onClick={() => void handleTrain()}
               >
                 <Brain aria-hidden className="h-4 w-4" />
-                {trainBusy ? "Submitting…" : "Train the model"}
+                {trainBusy ? mlTrainStrings.submittingLabel : mlTrainStrings.trainButton}
               </Button>
             </div>
             {trainError !== null ? <div className="mt-3"><ErrorBanner message={trainError} /></div> : null}
@@ -5072,42 +5164,51 @@ export function MLPage({
               <TrainedModelCard model={trainedModel} />
             ) : (
               <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                The train job registers the fitted model in the
-                session&apos;s model store and relays its view — name,
-                cv scores, best_params, fit_seconds — through the
-                authoritative REST result.
+                {mlTrainStrings.resultRelayNote}
               </p>
             )}
             {trainedSplit !== null ? (
               <div className="mt-3 rounded-lg border border-[var(--color-border)] p-3">
                 <p className="text-xs text-[var(--color-muted-foreground)]">
-                  strategy={trainedSplit.strategy} · held-out size{" "}
-                  {trainedSplit.test_size} · seed {trainedSplit.random_state} ·{" "}
-                  train {trainedSplit.sides.train.rows} of {trainedSplit.n_rows}{" "}
-                  rows · held-out {trainedSplit.sides.heldout.rows}
+                  {fmtN(mlTrainStrings.splitSummaryTemplate, [
+                    trainedSplit.strategy,
+                    String(trainedSplit.test_size),
+                    String(trainedSplit.random_state),
+                    String(trainedSplit.sides.train.rows),
+                    String(trainedSplit.n_rows),
+                    String(trainedSplit.sides.heldout.rows),
+                  ])}
                   {trainedSplit.group_census !== null
-                    ? ` · ${trainedSplit.group_census.train.n_groups} train groups · ${trainedSplit.group_census.heldout.n_groups} held-out groups`
+                    ? fmtN(mlTrainStrings.groupCensusSuffixTemplate, [
+                        String(trainedSplit.group_census.train.n_groups),
+                        String(trainedSplit.group_census.heldout.n_groups),
+                      ])
                     : ""}
                 </p>
                 {trainedSplit.group_census !== null ? (
                   trainedSplit.group_census.shared_groups.length === 0 ? (
                     <p className="mt-1 text-xs font-medium text-[var(--color-foreground)]">
-                      0 shared groups across the sides — the honest carve
+                      {mlTrainStrings.carveZeroSharedLead}
                       {trainedSplit.strategy === "scaffold" &&
                       trainedSplit.smiles_column !== null
-                        ? ` (Bemis–Murcko families kept whole over “${trainedSplit.smiles_column}”)`
+                        ? fmtN(mlTrainStrings.carveScaffoldSuffixTemplate, [
+                            trainedSplit.smiles_column,
+                          ])
                         : trainedSplit.strategy === "group" &&
                             trainedSplit.group_column !== null
-                          ? ` (cohorts kept whole over “${trainedSplit.group_column}”)`
+                          ? fmtN(mlTrainStrings.carveGroupSuffixTemplate, [
+                              trainedSplit.group_column,
+                            ])
                           : ""}
-                      . The cv scores below are computed over the carved
-                      train side only.
+                      {mlTrainStrings.carveCvNoteTail}
                     </p>
                   ) : (
                     <p className="mt-1 text-xs font-medium text-destructive">
-                      {trainedSplit.group_census.shared_groups.length} shared
-                      groups across the sides — a leakage verdict, not a
-                      warning.
+                      {fmtN(mlTrainStrings.sharedGroupsLeakageTemplate, [
+                        String(
+                          trainedSplit.group_census.shared_groups.length,
+                        ),
+                      ])}
                     </p>
                   )
                 ) : null}
@@ -5116,7 +5217,7 @@ export function MLPage({
                     exists in this schema, so none is drawn) */}
                 <div className="mt-2">
                   <p className="mb-1 text-xs font-medium text-[var(--color-foreground)]">
-                    carve sizes — train versus held-out rows
+                    {mlTrainStrings.carveSizesTitle}
                   </p>
                   <PlotlyFigure
                     ariaLabel={`the carve's split sizes: ${trainedSplit.sides.train.rows} train rows and ${trainedSplit.sides.heldout.rows} held-out rows`}
@@ -5177,7 +5278,7 @@ export function MLPage({
           <CardContent>
             <div className="flex flex-wrap items-end gap-3">
               <label className="text-sm">
-                <span className="mb-1 block font-medium text-[var(--color-foreground)]">Trained model</span>
+                <span className="mb-1 block font-medium text-[var(--color-foreground)]">{mlEvalStrings.modelSelectLabel}</span>
                 <select
                   value={selectedTrainedId ?? ""}
                   onChange={(event) => {
@@ -5188,7 +5289,7 @@ export function MLPage({
                   }}
                   className="w-56 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 text-sm"
                 >
-                  <option value="">select…</option>
+                  <option value="">{mlEvalStrings.modelSelectPlaceholder}</option>
                   {trainedModels.map((model) => (
                     <option key={model.model_id} value={model.model_id}>
                       {model.name} · {model.model_id}
@@ -5215,23 +5316,26 @@ export function MLPage({
                 onClick={() => void handlePredict()}
               >
                 <ClipboardCheck aria-hidden className="h-4 w-4" />
-                {predictBusy ? "Predicting…" : "Inspect predictions"}
+                {predictBusy ? mlEvalStrings.predictingLabel : mlEvalStrings.predictButton}
               </Button>
             </div>
             {predictError !== null ? <div className="mt-3"><ErrorBanner message={predictError} /></div> : null}
             {predictResult !== null ? (
               <div className="mt-4">
                 <p className="text-xs text-[var(--color-muted-foreground)]">
-                  model {predictResult.model_id} over dataset{" "}
-                  {selectedId ?? "—"} · {predictResult.n_rows} rows predicted
+                  {fmtN(mlEvalStrings.resultLineTemplate, [
+                    predictResult.model_id,
+                    selectedId ?? "—",
+                    String(predictResult.n_rows),
+                  ])}
                 </p>
                 <div className="mt-2 overflow-hidden rounded-lg border border-[var(--color-border)]">
                   <div className="max-h-72 overflow-auto">
                     <table className="w-full border-collapse text-xs">
                       <thead className="sticky top-0 bg-[var(--color-muted)]">
                         <tr>
-                          <th scope="col" className="whitespace-nowrap px-3 py-2 text-left font-semibold text-[var(--color-foreground)]">row</th>
-                          <th scope="col" className="whitespace-nowrap px-3 py-2 text-left font-semibold text-[var(--color-foreground)]">prediction</th>
+                          <th scope="col" className="whitespace-nowrap px-3 py-2 text-left font-semibold text-[var(--color-foreground)]">{mlEvalStrings.headerRow}</th>
+                          <th scope="col" className="whitespace-nowrap px-3 py-2 text-left font-semibold text-[var(--color-foreground)]">{mlEvalStrings.headerPrediction}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -5246,9 +5350,9 @@ export function MLPage({
                   </div>
                 </div>
                 <p className="border-t border-transparent px-0 py-2 text-[11px] text-[var(--color-muted-foreground)]">
-                  20 of {predictResult.n_rows} rows shown — the backend
-                  keeps the authoritative prediction set; the Export
-                  stage registers the full rows as the table artifact.
+                  {fmtN(mlEvalStrings.rowsShownNoteTemplate, [
+                    String(predictResult.n_rows),
+                  ])}
                 </p>
                 <EvaluationCharts
                   result={predictResult}
@@ -5258,12 +5362,12 @@ export function MLPage({
                 {predictResult.probabilities !== null ? (
                   <div className="mt-3">
                     <p className="text-xs font-medium text-[var(--color-foreground)]">
-                      Probabilities (predict_proba over the classes)
+                      {mlEvalStrings.probabilitiesTitle}
                     </p>
                     <div className="mt-2 flex flex-wrap gap-1">
                       {predictResult.probabilities.classes.map((cls, i) => (
                         <span key={i} className="rounded bg-[var(--color-muted)] px-1.5 py-0.5 text-[10px] text-[var(--color-muted-foreground)]">
-                          class {String(cls)}
+                          {fmtN(mlEvalStrings.classChipTemplate, [String(cls)])}
                         </span>
                       ))}
                     </div>
@@ -5272,7 +5376,7 @@ export function MLPage({
                         <table className="w-full border-collapse text-[11px]">
                           <thead className="sticky top-0 bg-[var(--color-muted)]">
                             <tr>
-                              <th scope="col" className="whitespace-nowrap px-2 py-1 text-left font-semibold">row</th>
+                              <th scope="col" className="whitespace-nowrap px-2 py-1 text-left font-semibold">{mlEvalStrings.headerRow}</th>
                               {predictResult.probabilities.classes.slice(0, 6).map((cls, i) => (
                                 <th key={i} scope="col" className="whitespace-nowrap px-2 py-1 text-left font-semibold">
                                   p({String(cls)})
@@ -5296,29 +5400,27 @@ export function MLPage({
                       </div>
                     </div>
                     <p className="mt-1 text-[11px] text-[var(--color-muted-foreground)]">
-                      20 of {predictResult.probabilities.rows.length} probability
-                      rows × first{" "}
-                      {Math.min(6, predictResult.probabilities.classes.length)}{" "}
-                      of {predictResult.probabilities.classes.length} classes
-                      shown — the authoritative matrices stay in the
-                      prediction payload; Export carries them.
+                      {fmtN(mlEvalStrings.probabilitiesRowsNoteTemplate, [
+                        String(predictResult.probabilities.rows.length),
+                        String(
+                          Math.min(
+                            6,
+                            predictResult.probabilities.classes.length,
+                          ),
+                        ),
+                        String(predictResult.probabilities.classes.length),
+                      ])}
                     </p>
                   </div>
                 ) : (
                   <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                    No probabilities block in this answer — either the
-                    toggle was off, or the estimator does not expose
-                    predict_proba (the backend refuses that combination
-                    with its own 422 detail).
+                    {mlEvalStrings.noProbabilitiesNote}
                   </p>
                 )}
               </div>
             ) : (
               <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                The predict lane runs sync in dataset mode over the
-                selected dataset&apos;s feature matrix; a model without
-                predict_proba answers the backend&apos;s honest refusal
-                verbatim in the error banner above.
+                {mlEvalStrings.emptyState}
               </p>
             )}
           </CardContent>
@@ -5333,10 +5435,12 @@ export function MLPage({
             <div className="flex items-center gap-3">
               <Button size="sm" variant="outline" onClick={() => void refreshTrained()}>
                 <GitCompare aria-hidden className="h-4 w-4" />
-                Refresh the trained registry
+                {compareStrings.refreshButton}
               </Button>
               <span className="text-xs text-[var(--color-muted-foreground)]">
-                {trainedModels.length} models trained this session
+                {fmtN(compareStrings.sessionCountTemplate, [
+                  String(trainedModels.length),
+                ])}
               </span>
             </div>
             {trainedListError !== null ? <div className="mt-3"><ErrorBanner message={trainedListError} /></div> : null}
@@ -5345,7 +5449,7 @@ export function MLPage({
                 <table className="w-full border-collapse text-xs">
                   <thead className="sticky top-0 bg-[var(--color-muted)]">
                     <tr>
-                      {["Name", "model_id", "Task", "CV mean", "CV std", "CV scores", "fit s", "train rows", "Created"].map((header) => (
+                      {[compareStrings.headerName, "model_id", compareStrings.headerTask, "CV mean", "CV std", "CV scores", "fit s", "train rows", compareStrings.headerCreated].map((header) => (
                         <th key={header} scope="col" className="whitespace-nowrap px-3 py-2 text-left font-semibold text-[var(--color-foreground)]">
                           {header}
                         </th>
@@ -5385,7 +5489,7 @@ export function MLPage({
                     {compareModels.length === 0 ? (
                       <tr>
                         <td colSpan={9} className="px-3 py-4 text-center text-[var(--color-muted-foreground)]">
-                          No trained models in this session yet — train one in stage 7.
+                          {compareStrings.emptyRow}
                         </td>
                       </tr>
                     ) : null}
@@ -5394,11 +5498,7 @@ export function MLPage({
               </div>
             </div>
             <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-              Sorted by CV mean over the session registry&apos;s own CV
-              columns — models without CV (tune off, or the
-              semi-supervised registry entries) show — and sort last.
-              Selecting a row arms the Evaluate and Applicability Domain
-              stages with that model&apos;s view.
+              {compareStrings.sortNote}
             </p>
           </CardContent>
         </Card>
@@ -5413,9 +5513,7 @@ export function MLPage({
           <CardContent>
             {selectedTrained === null ? (
               <p className="text-sm text-[var(--color-muted-foreground)]">
-                Select a trained model in Evaluate or Compare — the AD
-                analysis runs over that model&apos;s own training dataset
-                and its feature list.
+                {adStrings.emptyState}
               </p>
             ) : (
               <>
@@ -5425,19 +5523,27 @@ export function MLPage({
                     variant="outline"
                     onClick={() => void handleAssembleXTest()}
                   >
-                    Assemble x_test
+                    {adStrings.assembleButton}
                   </Button>
                   <span className="text-xs text-[var(--color-muted-foreground)]">
-                    model {selectedTrained.name} · {selectedTrained.features.length}{" "}
-                    features · dataset {selectedTrained.dataset_id}
+                    {fmtN(adStrings.modelLineTemplate, [
+                      selectedTrained.name,
+                      String(selectedTrained.features.length),
+                      selectedTrained.dataset_id,
+                    ])}
                   </span>
                   {adAssembly !== null ? (
                     <span className="text-xs text-[var(--color-muted-foreground)]">
-                      {adAssembly.rows} of {adAssembly.datasetRows} rows
-                      assembled from the first ≤500 rows per feature
-                      column through the bounded column bridge
-                      {adAssembly.truncated ? " (the bridge clipped the dataset's full height)" : ""}
-                      {adAssembly.skipped > 0 ? ` · ${adAssembly.skipped} rows skipped for non-numeric values` : ""}
+                      {fmtN(adStrings.assemblyLineTemplate, [
+                        String(adAssembly.rows),
+                        String(adAssembly.datasetRows),
+                      ])}
+                      {adAssembly.truncated ? adStrings.assemblyTruncatedNote : ""}
+                      {adAssembly.skipped > 0
+                        ? fmtN(adStrings.assemblySkippedSuffixTemplate, [
+                            String(adAssembly.skipped),
+                          ])
+                        : ""}
                     </span>
                   ) : null}
                 </div>
@@ -5485,7 +5591,7 @@ export function MLPage({
                       onChange={(event) => setAdUncertainty(event.target.checked)}
                       className="h-4 w-4"
                     />
-                    bootstrap uncertainty
+                    {adStrings.uncertaintyToggleLabel}
                   </label>
                   <label className="flex items-center gap-2 text-xs text-[var(--color-muted-foreground)]">
                     <input
@@ -5494,7 +5600,7 @@ export function MLPage({
                       onChange={(event) => setAdFigure(event.target.checked)}
                       className="h-4 w-4"
                     />
-                    figure artifact
+                    {adStrings.figureToggleLabel}
                   </label>
                   <Button
                     size="sm"
@@ -5502,18 +5608,11 @@ export function MLPage({
                     onClick={() => void handleAnalyze()}
                   >
                     <Radar aria-hidden className="h-4 w-4" />
-                    {adBusy ? "Submitting…" : "Run the AD analysis"}
+                    {adBusy ? adStrings.submittingLabel : adStrings.analyzeButton}
                   </Button>
                 </div>
                 <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                  The analyze lane runs as a managed job: the kNN
-                  distance domain over standardized features, and — with
-                  bootstrap uncertainty on — the n_models ensemble whose
-                  per-member fits drive the live progress. The figure
-                  toggle registers the real plot_applicability_domain
-                  artifact. The engine&apos;s own feature cap is{" "}
-                  {AD_MAX_FEATURES}; larger models are refused here
-                  honestly instead of failing server-side.
+                  {fmtN(adStrings.analyzeNoteTemplate, [String(AD_MAX_FEATURES)])}
                 </p>
                 {adError !== null ? <div className="mt-3"><ErrorBanner message={adError} /></div> : null}
                 {adJobId !== null ? (
@@ -5533,24 +5632,21 @@ export function MLPage({
                 <div className="mt-4 rounded-lg border border-[var(--color-border)] p-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-sm font-semibold text-[var(--color-foreground)]">
-                      Leverage / Williams lane
+                      {adStrings.williamsHeader}
                     </span>
                     <span className="rounded-md bg-[var(--color-muted)] px-2 py-0.5 text-[11px] text-[var(--color-muted-foreground)]">
-                      regression models only
+                      {adStrings.williamsBadge}
                     </span>
                   </div>
                   {!isRegressionModel ? (
                     <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                      The backend refuses this lane honestly for a
-                      classification model — a classifier&apos;s labels have
-                      no residual scale to standardize (the route 422s).
-                      Train or select a regression model to arm it.
+                      {adStrings.williamsNotRegressionNote}
                     </p>
                   ) : (
                     <>
                       <div className="mt-3 flex flex-wrap items-end gap-3">
                         <label className="text-xs text-[var(--color-muted-foreground)]">
-                          residual_limit (± band)
+                          {adStrings.residualLimitLabel}
                           <input
                             type="number"
                             min={0.5}
@@ -5568,7 +5664,7 @@ export function MLPage({
                             onChange={(event) => setWilliamsFigure(event.target.checked)}
                             className="h-4 w-4"
                           />
-                          figure artifact
+                          {adStrings.figureToggleLabel}
                         </label>
                         <Button
                           size="sm"
@@ -5576,19 +5672,16 @@ export function MLPage({
                           disabled={williamsBusy}
                           onClick={() => void handleWilliams()}
                         >
-                          {williamsBusy ? "Submitting…" : "Run the Williams analysis"}
+                          {williamsBusy ? adStrings.submittingLabel : adStrings.williamsButton}
                         </Button>
                       </div>
                       <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                        The hat-matrix leverage of every training row
-                        against the warning cut-off h* = 3(p+1)/n, with the
-                        standardized-residual ±{williamsResidualLimit} band —
-                        over{" "}
-                        {adXTest !== null
-                          ? "the SAME assembled x_test (the query rows' leverage-only extrapolation verdicts)"
-                          : "the training set only (assemble x_test above to add the query extrapolation view)"}
-                        . The figure toggle registers the real plot_williams
-                        artifact.
+                        {fmtN(adStrings.williamsNoteTemplate, [
+                          String(williamsResidualLimit),
+                          adXTest !== null
+                            ? adStrings.williamsOverXTest
+                            : adStrings.williamsOverTrainOnly,
+                        ])}
                       </p>
                       {williamsError !== null ? <div className="mt-3"><ErrorBanner message={williamsError} /></div> : null}
                       {williamsJobId !== null ? (
@@ -5616,15 +5709,15 @@ export function MLPage({
             <div className="mt-4 rounded-lg border border-[var(--color-border)] p-3">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-sm font-semibold text-[var(--color-foreground)]">
-                  Distance-only AD (kNN)
+                  {adStrings.knnHeader}
                 </span>
                 <span className="rounded-md bg-[var(--color-muted)] px-2 py-0.5 text-[11px] text-[var(--color-muted-foreground)]">
-                  no trained model required
+                  {adStrings.knnBadge}
                 </span>
               </div>
               <div className="mt-3 grid gap-3 md:grid-cols-2">
                 <label className="text-xs text-[var(--color-muted-foreground)]">
-                  x_train (≥10 rows, one per line)
+                  {adStrings.knnTrainLabel}
                   <textarea
                     aria-label="the x_train matrix"
                     value={knnTrainText}
@@ -5635,7 +5728,7 @@ export function MLPage({
                   />
                 </label>
                 <label className="text-xs text-[var(--color-muted-foreground)]">
-                  x_test (the query rows)
+                  {adStrings.knnTestLabel}
                   <textarea
                     aria-label="the x_test matrix"
                     value={knnTestText}
@@ -5689,25 +5782,26 @@ export function MLPage({
                   disabled={knnBusy}
                   onClick={() => void handleKnnDomain()}
                 >
-                  {knnBusy ? "Running…" : "Run the distance-only AD"}
+                  {knnBusy ? adStrings.knnRunningLabel : adStrings.knnButton}
                 </Button>
               </div>
               <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                POST /api/v1/applicability-domain/knn — StandardScaler +
-                the kNN mean neighbour distance (each training point&apos;s
-                own self-match excluded), the threshold cut at the
-                percentile of the training rows&apos; own distances; the
-                same lane serves the analyze stage&apos;s distance half
-                without a trained model.
+                {adStrings.knnNote}
               </p>
               {knnError !== null ? <div className="mt-3"><ErrorBanner message={knnError} /></div> : null}
               {knnResult !== null ? (
                 <div className="mt-3">
                   <p className="text-xs text-[var(--color-foreground)]">
-                    k {knnResult.k} · percentile {formatValue(knnResult.percentile)} ·
-                    threshold {formatValue(knnResult.distance_threshold)} · train
-                    mean {formatValue(knnResult.train_knn_mean)} · inside{" "}
-                    {knnResult.n_inside}/{knnResult.n_test} of {knnResult.n_train}+{knnResult.n_test} rows
+                    {fmtN(adStrings.knnResultLineTemplate, [
+                      String(knnResult.k),
+                      formatValue(knnResult.percentile),
+                      formatValue(knnResult.distance_threshold),
+                      formatValue(knnResult.train_knn_mean),
+                      String(knnResult.n_inside),
+                      String(knnResult.n_test),
+                      String(knnResult.n_train),
+                      String(knnResult.n_test),
+                    ])}
                   </p>
                   <div className="mt-2 max-h-48 overflow-auto rounded-md border border-[var(--color-border)]">
                     <table className="w-full border-collapse text-[11px]">
@@ -5723,7 +5817,7 @@ export function MLPage({
                           <tr key={i} className="odd:bg-[var(--color-muted)]/40">
                             <td className="px-2 py-0.5">{row.name}</td>
                             <td className="px-2 py-0.5 text-right font-mono">{formatValue(row.knn_distance)}</td>
-                            <td className="px-2 py-0.5">{row.inside_ad ? "inside" : "outside"}</td>
+                            <td className="px-2 py-0.5">{row.inside_ad ? adStrings.insideVerdict : adStrings.outsideVerdict}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -5740,15 +5834,15 @@ export function MLPage({
             <div className="mt-4 rounded-lg border border-[var(--color-border)] p-3">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-sm font-semibold text-[var(--color-foreground)]">
-                  Domain-box check
+                  {adStrings.boxHeader}
                 </span>
                 <span className="rounded-md bg-[var(--color-muted)] px-2 py-0.5 text-[11px] text-[var(--color-muted-foreground)]">
-                  the persisted feature ranges
+                  {adStrings.boxBadge}
                 </span>
               </div>
               <div className="mt-3 grid gap-3 md:grid-cols-2">
                 <label className="text-xs text-[var(--color-muted-foreground)]">
-                  the persisted bundle&apos;s metadata JSON (the sidecar save_model writes)
+                  {adStrings.boxMetadataLabel}
                   <textarea
                     aria-label="the persisted bundle's metadata JSON"
                     value={boxMetadataText}
@@ -5759,7 +5853,7 @@ export function MLPage({
                   />
                 </label>
                 <label className="text-xs text-[var(--color-muted-foreground)]">
-                  the rows to check (one JSON object per line)
+                  {adStrings.boxRowsLabel}
                   <textarea
                     aria-label="the rows to check"
                     value={boxRowsText}
@@ -5772,17 +5866,20 @@ export function MLPage({
               </div>
               <div className="mt-3 flex flex-wrap items-end gap-3">
                 <label className="text-xs text-[var(--color-muted-foreground)]">
-                  bridge the rows from a registered dataset
+                  {adStrings.boxBridgeLabel}
                   <select
                     aria-label="the box-bridge dataset"
                     value={boxBridgeDatasetId}
                     onChange={(event) => setBoxBridgeDatasetId(event.target.value)}
                     className="mt-1 block w-56 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
                   >
-                    <option value="">no dataset (paste the rows)</option>
+                    <option value="">{adStrings.boxBridgeNoneOption}</option>
                     {datasets.map((entry) => (
                       <option key={entry.dataset_id} value={entry.dataset_id}>
-                        {entry.name} · {entry.shape[0]} rows
+                        {fmtN(adStrings.datasetOptionTemplate, [
+                          entry.name,
+                          String(entry.shape[0]),
+                        ])}
                       </option>
                     ))}
                   </select>
@@ -5793,7 +5890,7 @@ export function MLPage({
                   disabled={boxBridgeBusy || boxBridgeDatasetId === ""}
                   onClick={() => void handleBoxBridgeRows()}
                 >
-                  {boxBridgeBusy ? "Assembling…" : "Assemble rows from dataset"}
+                  {boxBridgeBusy ? adStrings.boxAssemblingLabel : adStrings.boxBridgeButton}
                 </Button>
                 <Button
                   size="sm"
@@ -5801,18 +5898,11 @@ export function MLPage({
                   disabled={boxBusy}
                   onClick={() => void handleBoxCheck()}
                 >
-                  {boxBusy ? "Checking…" : "Check the domain box"}
+                  {boxBusy ? adStrings.boxCheckingLabel : adStrings.boxButton}
                 </Button>
               </div>
               <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                POST /api/v1/applicability-domain/domain-box — the
-                bundle&apos;s own per-feature min/max box (the metadata
-                block every save_model writes, `feature_ranges` inside)
-                checked against the rows: a row is out when any recorded
-                feature falls below its training minimum or above its
-                maximum. A metadata block without a box answers
-                `checked: false` with its own reason — never an implied
-                verdict.
+                {adStrings.boxNote}
               </p>
               {boxNote !== null ? (
                 <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
@@ -5824,19 +5914,24 @@ export function MLPage({
                 <div className="mt-3">
                   {!boxResult.checked ? (
                     <p className="text-xs text-[var(--color-foreground)]">
-                      not checked — {boxResult.reason} ({boxResult.n_rows} rows
-                      submitted)
+                      {fmtN(adStrings.boxNotCheckedTemplate, [
+                        String(boxResult.reason ?? ""),
+                        String(boxResult.n_rows),
+                      ])}
                     </p>
                   ) : (
                     <div className="text-xs text-[var(--color-foreground)]">
                       <p>
-                        {boxResult.n_out} of {boxResult.n_rows} rows outside the
-                        box ({formatValue((boxResult.fraction_out ?? 0) * 100)}%)
+                        {fmtN(adStrings.boxOutsideTemplate, [
+                          String(boxResult.n_out),
+                          String(boxResult.n_rows),
+                          formatValue((boxResult.fraction_out ?? 0) * 100),
+                        ])}
                       </p>
                       {boxResult.below !== null &&
                       Object.keys(boxResult.below).length > 0 ? (
                         <p className="mt-1 text-[var(--color-muted-foreground)]">
-                          below the training minimum:{" "}
+                          {adStrings.boxBelowLead}
                           {Object.entries(boxResult.below)
                             .map(([name, count]) => `${name} ×${count}`)
                             .join(" · ")}
@@ -5845,7 +5940,7 @@ export function MLPage({
                       {boxResult.above !== null &&
                       Object.keys(boxResult.above).length > 0 ? (
                         <p className="mt-1 text-[var(--color-muted-foreground)]">
-                          above the training maximum:{" "}
+                          {adStrings.boxAboveLead}
                           {Object.entries(boxResult.above)
                             .map(([name, count]) => `${name} ×${count}`)
                             .join(" · ")}
@@ -5865,15 +5960,15 @@ export function MLPage({
             <div className="mt-4 rounded-lg border border-[var(--color-border)] p-3">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-sm font-semibold text-[var(--color-foreground)]">
-                  Data-drift check (PSI + KS)
+                  {adStrings.driftHeader}
                 </span>
                 <span className="rounded-md bg-[var(--color-muted)] px-2 py-0.5 text-[11px] text-[var(--color-muted-foreground)]">
-                  score drift before you trust the metrics
+                  {adStrings.driftBadge}
                 </span>
               </div>
               <div className="mt-3 flex flex-wrap items-end gap-3">
                 <label className="text-xs text-[var(--color-muted-foreground)]">
-                  the reference
+                  {adStrings.driftReferenceLabel}
                   <select
                     aria-label="the drift reference kind"
                     value={driftRefKind}
@@ -5882,57 +5977,66 @@ export function MLPage({
                     }
                     className="mt-1 block w-40 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
                   >
-                    <option value="model">a trained model&apos;s training dataset</option>
-                    <option value="dataset">a registered dataset</option>
+                    <option value="model">{adStrings.driftRefModelOption}</option>
+                    <option value="dataset">{adStrings.driftRefDatasetOption}</option>
                   </select>
                 </label>
                 {driftRefKind === "model" ? (
                   <label className="text-xs text-[var(--color-muted-foreground)]">
-                    the model
+                    {adStrings.driftModelLabel}
                     <select
                       aria-label="the drift reference model"
                       value={driftModelId}
                       onChange={(event) => setDriftModelId(event.target.value)}
                       className="mt-1 block w-56 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
                     >
-                      <option value="">no model selected</option>
+                      <option value="">{adStrings.driftNoModelOption}</option>
                       {trainedModels.map((model) => (
                         <option key={model.model_id} value={model.model_id}>
-                          {model.name} · {model.n_train_rows} rows
+                          {fmtN(adStrings.datasetOptionTemplate, [
+                            model.name,
+                            String(model.n_train_rows),
+                          ])}
                         </option>
                       ))}
                     </select>
                   </label>
                 ) : (
                   <label className="text-xs text-[var(--color-muted-foreground)]">
-                    the dataset
+                    {adStrings.driftDatasetLabel}
                     <select
                       aria-label="the drift reference dataset"
                       value={driftDatasetId}
                       onChange={(event) => setDriftDatasetId(event.target.value)}
                       className="mt-1 block w-56 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
                     >
-                      <option value="">no dataset selected</option>
+                      <option value="">{adStrings.driftNoDatasetOption}</option>
                       {datasets.map((entry) => (
                         <option key={entry.dataset_id} value={entry.dataset_id}>
-                          {entry.name} · {entry.shape[0]} rows
+                          {fmtN(adStrings.datasetOptionTemplate, [
+                            entry.name,
+                            String(entry.shape[0]),
+                          ])}
                         </option>
                       ))}
                     </select>
                   </label>
                 )}
                 <label className="text-xs text-[var(--color-muted-foreground)]">
-                  the current batch (new dataset)
+                  {adStrings.driftCurrentLabel}
                   <select
                     aria-label="the drift current dataset"
                     value={driftCurrentDatasetId}
                     onChange={(event) => setDriftCurrentDatasetId(event.target.value)}
                     className="mt-1 block w-56 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
                   >
-                    <option value="">no dataset selected</option>
+                    <option value="">{adStrings.driftNoDatasetOption}</option>
                     {datasets.map((entry) => (
                       <option key={entry.dataset_id} value={entry.dataset_id}>
-                        {entry.name} · {entry.shape[0]} rows
+                        {fmtN(adStrings.datasetOptionTemplate, [
+                          entry.name,
+                          String(entry.shape[0]),
+                        ])}
                       </option>
                     ))}
                   </select>
@@ -5943,17 +6047,20 @@ export function MLPage({
                   disabled={driftBusy}
                   onClick={() => void handleDrift()}
                 >
-                  {driftBusy ? "Scoring…" : "Score the drift"}
+                  {driftBusy ? adStrings.driftScoringLabel : adStrings.driftButton}
                 </Button>
               </div>
               <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                POST /api/v1/ml/drift — the batch-level companion the
-                applicability box cannot answer (a thousand rows can each
-                sit inside the box while the distribution moves): per-feature
-                PSI over the reference&apos;s own decile bins + the two-sample
-                KS, the credit-risk verdicts (
-                {driftResult === null ? "PSI < 0.1 stable · 0.1–0.2 moderate · ≥ 0.2 shifted" : `PSI < ${formatValue(driftResult.warn_psi)} stable · ${formatValue(driftResult.warn_psi)}–${formatValue(driftResult.shift_psi)} moderate · ≥ ${formatValue(driftResult.shift_psi)} shifted`}
-                ), the drifted list worst-first.
+                {fmtN(adStrings.driftNoteTemplate, [
+                  driftResult === null
+                    ? adStrings.driftThresholdsDefault
+                    : fmtN(adStrings.driftThresholdsTemplate, [
+                        formatValue(driftResult.warn_psi),
+                        formatValue(driftResult.warn_psi),
+                        formatValue(driftResult.shift_psi),
+                        formatValue(driftResult.shift_psi),
+                      ]),
+                ])}
               </p>
               {driftError !== null ? (
                 <div className="mt-3"><ErrorBanner message={driftError} /></div>
@@ -5964,15 +6071,19 @@ export function MLPage({
                     {driftResult.n_drifted > 0 ? (
                       <>
                         <span className="font-semibold">
-                          {driftResult.n_drifted} of {driftResult.n_features}{" "}
-                          feature(s) shifted
-                        </span>{" "}
-                        (share {formatValue(driftResult.drift_share * 100)}%) —{" "}
+                          {fmtN(adStrings.driftShiftedTemplate, [
+                            String(driftResult.n_drifted),
+                            String(driftResult.n_features),
+                          ])}
+                        </span>
+                        {fmtN(adStrings.driftShareSuffixTemplate, [
+                          formatValue(driftResult.drift_share * 100),
+                        ])}
                       </>
                     ) : driftResult.n_features === 0 ? (
-                      "no shared numeric features — "
+                      adStrings.driftNoSharedLead
                     ) : (
-                      "no feature shifted — "
+                      adStrings.driftNoShiftLead
                     )}
                     {driftResult.summary.split("\n")[0]}
                   </p>
@@ -5980,8 +6091,7 @@ export function MLPage({
                     <>
                       <div className="mt-2">
                         <p className="mb-1 text-xs font-medium text-[var(--color-foreground)]">
-                          PSI by feature (worst first) — the shape view;
-                          the table below stays the precise one
+                          {adStrings.driftPsiChartTitle}
                         </p>
                         <PlotlyFigure
                           ariaLabel={`the per-feature PSI horizontal bars over ${driftResult.features.length} shared numeric features`}
@@ -6044,17 +6154,23 @@ export function MLPage({
                     </>
                   ) : (
                     <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                      the current frame shares no numeric feature with the
-                      reference — the honest empty answer, never a verdict
+                      {adStrings.driftEmptyNote}
                     </p>
                   )}
                   <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                    reference:{" "}
-                    {driftResult.reference.kind === "model"
-                      ? `model ${driftResult.reference.name} (${driftResult.reference.n_reference_rows} training rows)`
-                      : `dataset ${driftResult.reference.name} (${driftResult.reference.n_reference_rows} rows)`}{" "}
-                    · current: {driftResult.current.name} (
-                    {driftResult.current.n_rows} rows)
+                    {fmtN(adStrings.driftReferenceLineTemplate, [
+                      driftResult.reference.kind === "model"
+                        ? fmtN(adStrings.driftRefModelPhraseTemplate, [
+                            String(driftResult.reference.name ?? ""),
+                            String(driftResult.reference.n_reference_rows),
+                          ])
+                        : fmtN(adStrings.driftRefDatasetPhraseTemplate, [
+                            String(driftResult.reference.name ?? ""),
+                            String(driftResult.reference.n_reference_rows),
+                          ]),
+                      String(driftResult.current.name ?? ""),
+                      String(driftResult.current.n_rows),
+                    ])}
                   </p>
                 </div>
               ) : null}
@@ -6069,30 +6185,24 @@ export function MLPage({
         <Card>
           <CardContent>
             <p className="text-xs leading-relaxed text-[var(--color-muted-foreground)]">
-              The part13 §11.1 lane over the REAL vendored backend
-              (ml/admet.py — swansonk14/admet_ai&apos;s own registry): the
-              11-property physicochemical panel with the three
-              structural-alert counters, the five-axis radial summary on
-              the DrugBank percentile grid, and the low-confidence
-              warnings. Predicted values are model estimates, never
-              experimental facts; the 41 learned ensembles are not
-              shipped — the radial axes use the honest offline
-              stand-ins.
+              {admetStrings.introNote}
               {admetRegistry !== null ? (
                 <>
-                  {" "}Registry: {admetRegistry.endpoints.length}{" "}
-                  endpoints across {admetRegistry.categories.length}{" "}
-                  categories ({admetRegistry.categories.join(" · ")});
                   {" "}
-                  {admetRegistry.low_confidence_endpoints.length}{" "}
-                  endpoints below the vendor&apos;s 0.6 quality
-                  threshold.
+                  {fmtN(admetStrings.registryLineTemplate, [
+                    String(admetRegistry.endpoints.length),
+                    String(admetRegistry.categories.length),
+                    admetRegistry.categories.join(" · "),
+                    String(admetRegistry.low_confidence_endpoints.length),
+                  ])}
                 </>
               ) : null}
             </p>
             <div className="mt-4 grid gap-3 md:grid-cols-[1fr_auto]">
               <label className="text-xs text-[var(--color-muted-foreground)]">
-                SMILES (one per line, up to {ADMET_MAX_SMILES})
+                {fmtN(admetStrings.smilesLabelTemplate, [
+                  String(ADMET_MAX_SMILES),
+                ])}
                 <textarea
                   value={admetSmilesText}
                   onChange={(event) => setAdmetSmilesText(event.target.value)}
@@ -6108,7 +6218,9 @@ export function MLPage({
                   onClick={() => void handleAdmetScore()}
                   disabled={admetBusy}
                 >
-                  {admetBusy ? "Scoring…" : "Score ADMET"}
+                  {admetBusy
+                    ? admetStrings.scoringLabel
+                    : admetStrings.scoreButton}
                 </Button>
               </div>
             </div>
@@ -6120,11 +6232,12 @@ export function MLPage({
             {admetResult !== null ? (
               <>
                 <p className="mt-4 text-xs text-[var(--color-foreground)]">
-                  {admetResult.n_valid} valid · {admetResult.n_invalid}{" "}
-                  invalid (invalid rows report themselves) · provenance{" "}
-                  {admetResult.provenance.backend} —{" "}
-                  {admetResult.provenance.shipped_ensembles} shipped
-                  ensembles (the honest absence, stated)
+                  {fmtN(admetStrings.resultLineTemplate, [
+                    String(admetResult.n_valid),
+                    String(admetResult.n_invalid),
+                    admetResult.provenance.backend,
+                    String(admetResult.provenance.shipped_ensembles),
+                  ])}
                 </p>
                 {admetResult.molecules.map((row) => (
                   <AdmetMoleculeCard key={row.smiles} row={row} />
@@ -6144,33 +6257,27 @@ export function MLPage({
         <Card>
           <CardContent>
             <p className="text-xs leading-relaxed text-[var(--color-muted-foreground)]">
-              The part13 Phase-5 lane over the REAL in-tree backend
-              (ml/dta.py — DeepDTA&apos;s own alphabets and rm2 metric,
-              the toolkit&apos;s 2048-bit ECFP pairing): the per-pair
-              protein composition cards, the kept/dropped row accounting,
-              and the ordinary feature matrix any in-tree regressor can
-              train on. The DeepDTA CNN and the DeepPurpose/DGL-LifeSci/
-              TorchDrug checkpoints are NOT shipped — this route never
-              invents affinity predictions.
+              {dtaStrings.introNote}
               {dtaRegistry !== null ? (
                 <>
-                  {" "}Alphabets: {dtaRegistry.alphabets.protein.n_symbols}{" "}
-                  protein symbols ·{" "}
-                  {dtaRegistry.alphabets.smiles_isomeric.n_symbols}{" "}
-                  isomeric /{" "}
-                  {dtaRegistry.alphabets.smiles_canonical.n_symbols}{" "}
-                  canonical SMILES symbols; the{" "}
-                  {dtaRegistry.ligand_features.n_bits}-bit ECFP +{" "}
-                  {dtaRegistry.protein_features.n_base} AAC columns →{" "}
-                  {dtaRegistry.paired_width.base} features (with the
-                  dipeptide lane: {dtaRegistry.paired_width.with_dipeptides}).
+                  {" "}
+                  {fmtN(dtaStrings.registryLineTemplate, [
+                    String(dtaRegistry.alphabets.protein.n_symbols),
+                    String(dtaRegistry.alphabets.smiles_isomeric.n_symbols),
+                    String(dtaRegistry.alphabets.smiles_canonical.n_symbols),
+                    String(dtaRegistry.ligand_features.n_bits),
+                    String(dtaRegistry.protein_features.n_base),
+                    String(dtaRegistry.paired_width.base),
+                    String(dtaRegistry.paired_width.with_dipeptides),
+                  ])}
                 </>
               ) : null}
             </p>
             <div className="mt-4 grid gap-3 md:grid-cols-[1fr_auto]">
               <label className="text-xs text-[var(--color-muted-foreground)]">
-                Pairs — SMILES,PROTEIN[,AFFINITY] (one per line, up to{" "}
-                {DTA_MAX_PAIRS})
+                {fmtN(dtaStrings.pairsLabelTemplate, [
+                  String(DTA_MAX_PAIRS),
+                ])}
                 <textarea
                   value={dtaPairsText}
                   onChange={(event) => setDtaPairsText(event.target.value)}
@@ -6187,14 +6294,16 @@ export function MLPage({
                     checked={dtaDipeptides}
                     onChange={(event) => setDtaDipeptides(event.target.checked)}
                   />
-                  dipeptide panel (+401 columns)
+                  {dtaStrings.dipeptideToggleLabel}
                 </label>
                 <Button
                   size="sm"
                   onClick={() => void handleDtaFeatures()}
                   disabled={dtaBusy}
                 >
-                  {dtaBusy ? "Featurizing…" : "Featurize pairs"}
+                  {dtaBusy
+                    ? dtaStrings.featurizingLabel
+                    : dtaStrings.featurizeButton}
                 </Button>
               </div>
             </div>
@@ -6206,14 +6315,22 @@ export function MLPage({
             {dtaResult !== null ? (
               <>
                 <p className="mt-4 text-xs text-[var(--color-foreground)]">
-                  {dtaResult.n_pairs} pairs → {dtaResult.n_kept} kept ·{" "}
-                  {dtaResult.n_dropped} dropped (invalid rows report
-                  themselves) · the matrix: {dtaResult.n_features} features ={" "}
-                  {dtaResult.n_ligand_features} ECFP +{" "}
-                  {dtaResult.n_protein_features} protein columns
+                  {fmtN(dtaStrings.resultLineTemplate, [
+                    String(dtaResult.n_pairs),
+                    String(dtaResult.n_kept),
+                    String(dtaResult.n_dropped),
+                    String(dtaResult.n_features),
+                    String(dtaResult.n_ligand_features),
+                    String(dtaResult.n_protein_features),
+                  ])}
                   {dtaResult.affinity !== null
-                    ? ` · affinity ${dtaResult.affinity.n} kept values, ${dtaResult.affinity.min}–${dtaResult.affinity.max} (mean ${dtaResult.affinity.mean.toFixed(2)})`
-                    : " · no affinity column supplied"}
+                    ? fmtN(dtaStrings.affinitySuffixTemplate, [
+                        String(dtaResult.affinity.n),
+                        String(dtaResult.affinity.min),
+                        String(dtaResult.affinity.max),
+                        dtaResult.affinity.mean.toFixed(2),
+                      ])
+                    : dtaStrings.noAffinitySuffix}
                 </p>
                 {dtaResult.rows.map((row) => (
                   <DtaPairCardView
@@ -6226,14 +6343,19 @@ export function MLPage({
                     key={`dropped-${drop.index}`}
                     className="mt-1 text-xs text-[var(--color-muted-foreground)]"
                   >
-                    row {drop.index + 1} ({drop.smiles}): {drop.reason}
+                    {fmtN(dtaStrings.droppedRowTemplate, [
+                      String(drop.index + 1),
+                      drop.smiles,
+                      drop.reason,
+                    ])}
                   </p>
                 ))}
                 <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                  provenance {dtaResult.provenance.backend} —{" "}
-                  {dtaResult.provenance.shipped_checkpoints} shipped
-                  checkpoints (the honest absence, stated) ·{" "}
-                  {dtaResult.provenance.disclaimer}
+                  {fmtN(dtaStrings.provenanceLineTemplate, [
+                    dtaResult.provenance.backend,
+                    String(dtaResult.provenance.shipped_checkpoints),
+                    dtaResult.provenance.disclaimer,
+                  ])}
                 </p>
               </>
             ) : null}
@@ -6247,23 +6369,17 @@ export function MLPage({
         <Card>
           <CardContent>
             <p className="text-xs leading-relaxed text-[var(--color-muted-foreground)]">
-              The part13 Phase-5 lane over the REAL in-tree backend
-              (ml/response_model.py — CaDRReS&apos;s matrix-factorisation
-              recommender with the paper&apos;s update order and
-              stop-before-diverging guard, DeepResponse&apos;s metric contract
-              and RepurposingInferenceEngine ranking): the seeded screen,
-              the fit, the predicted IC50 matrix, and the ranked
-              candidates per profile. The SELFormer/CNN/FiLM hybrid is NOT
-              shipped; the screen is SYNTHETIC — never real pharmacology,
-              never a clinical recommendation.
+              {repurposingStrings.introNote}
               {rpRegistry !== null ? (
                 <>
-                  {" "}Strategies:{" "}
-                  {rpRegistry.split_strategies.within_table.join(" · ")};
-                  the metric contract: {rpRegistry.metrics.keys.length} keys
-                  at threshold {rpRegistry.metrics.threshold}; the candidate
-                  schema {rpRegistry.repurposing.schema.join(" / ")} —{" "}
-                  {rpRegistry.repurposing.ordering}.
+                  {" "}
+                  {fmtN(repurposingStrings.registryLineTemplate, [
+                    rpRegistry.split_strategies.within_table.join(" · "),
+                    String(rpRegistry.metrics.keys.length),
+                    String(rpRegistry.metrics.threshold),
+                    rpRegistry.repurposing.schema.join(" / "),
+                    rpRegistry.repurposing.ordering,
+                  ])}
                 </>
               ) : null}
             </p>
@@ -6279,8 +6395,8 @@ export function MLPage({
               {RP_FIELDS.map((field) => (
                 <SuggestedValueInput
                   key={field.key}
-                  label={field.label}
-                  explanation={field.explanation}
+                  label={repurposingStrings[field.labelKey]}
+                  explanation={repurposingStrings[field.explanationKey]}
                   value={rpParams[field.key]}
                   onChange={(value) => updateRpParam(field.key, value)}
                   suggestions={field.suggestions}
@@ -6298,7 +6414,9 @@ export function MLPage({
                 onClick={() => void handleRepurposingScreen()}
                 disabled={rpBusy}
               >
-                {rpBusy ? "Fitting…" : "Run the screen"}
+                {rpBusy
+                  ? repurposingStrings.fittingLabel
+                  : repurposingStrings.runScreenButton}
               </Button>
             </div>
             {rpError !== null ? (
@@ -6309,34 +6427,43 @@ export function MLPage({
             {rpResult !== null ? (
               <>
                 <p className="mt-4 text-xs text-[var(--color-foreground)]">
-                  {rpResult.screen.n_cells}×{rpResult.screen.n_drugs} screen
-                  (SYNTHETIC) · {rpResult.screen.n_observed}/
-                  {rpResult.screen.n_entries} observed entries (
-                  {(rpResult.screen.observed_fraction * 100).toFixed(0)}%) ·
-                  the fit: {rpResult.training.epochs_run}/
-                  {rpResult.training.max_epochs} epochs (observed RMSE{" "}
-                  {rpResult.training.observed_rmse?.toFixed(3) ?? "n/a"}
-                  {rpResult.training.stopped_early
-                    ? ", stopped before diverging"
-                    : ""}
-                  ) · rmse {rpResult.metrics.rmse?.toFixed(3) ?? "null"} ·
-                  accuracy {rpResult.metrics.accuracy?.toFixed(3) ?? "null"}
+                  {fmtN(repurposingStrings.resultLineTemplate, [
+                    String(rpResult.screen.n_cells),
+                    String(rpResult.screen.n_drugs),
+                    String(rpResult.screen.n_observed),
+                    String(rpResult.screen.n_entries),
+                    (rpResult.screen.observed_fraction * 100).toFixed(0),
+                    String(rpResult.training.epochs_run),
+                    String(rpResult.training.max_epochs),
+                    rpResult.training.observed_rmse?.toFixed(3) ?? "n/a",
+                    rpResult.training.stopped_early
+                      ? repurposingStrings.stoppedEarlySuffix
+                      : "",
+                    rpResult.metrics.rmse?.toFixed(3) ?? "null",
+                    rpResult.metrics.accuracy?.toFixed(3) ?? "null",
+                  ])}
                 </p>
                 {Object.entries(rpResult.candidates.per_profile).map(
                   ([cellLine, rows]) => (
                     <div key={cellLine} className="mt-3">
                       <p className="text-xs font-medium text-[var(--color-foreground)]">
-                        {cellLine} — top {rows.length} of{" "}
-                        {rpResult.screen.n_drugs} (lowest predicted IC50 =
-                        rank 1)
+                        {fmtN(repurposingStrings.profileHeaderTemplate, [
+                          cellLine,
+                          String(rows.length),
+                          String(rpResult.screen.n_drugs),
+                        ])}
                       </p>
                       <table className="mt-1 w-full text-xs">
                         <thead>
                           <tr className="text-[var(--color-muted-foreground)]">
-                            <th className="py-1 text-left font-normal">rank</th>
-                            <th className="text-left font-normal">drug</th>
+                            <th className="py-1 text-left font-normal">
+                              {repurposingStrings.headerRank}
+                            </th>
+                            <th className="text-left font-normal">
+                              {repurposingStrings.headerDrug}
+                            </th>
                             <th className="text-right font-normal">
-                              predicted IC50 (model estimate)
+                              {repurposingStrings.headerPredicted}
                             </th>
                           </tr>
                         </thead>
@@ -6359,11 +6486,12 @@ export function MLPage({
                   ),
                 )}
                 <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                  provenance {rpResult.provenance.backend} —{" "}
-                  {rpResult.provenance.shipped_checkpoints} shipped
-                  checkpoints (the honest absence, stated) · the served
-                  screen: {rpResult.provenance.screen} ·{" "}
-                  {rpResult.provenance.disclaimer}
+                  {fmtN(repurposingStrings.provenanceLineTemplate, [
+                    rpResult.provenance.backend,
+                    String(rpResult.provenance.shipped_checkpoints),
+                    rpResult.provenance.screen,
+                    rpResult.provenance.disclaimer,
+                  ])}
                 </p>
               </>
             ) : null}
@@ -6377,23 +6505,16 @@ export function MLPage({
         <Card>
           <CardContent>
             <p className="text-xs leading-relaxed text-[var(--color-muted-foreground)]">
-              The part13 Phase-5 lane over the REAL in-tree backend
-              (ml/drugresponse.py — the CaDRReS-style bilinear
-              factorisation with its sigmoid link, the per-cell
-              sensitivity ranking, the composed W w_d biomarker readout,
-              and the cross-cell-line validation folds): the seeded
-              screen, the fit, the predicted response-score matrix, the
-              metric contract on the observed entries, and the ranked
-              drugs per cell profile. No pretrained checkpoints ship;
-              the screen is SYNTHETIC — one response scale only, never
-              real pharmacology, never a clinical recommendation.
+              {drugResponseStrings.introNote}
               {drRegistry !== null ? (
                 <>
-                  {" "}The metric contract: {drRegistry.metrics.keys.length}{" "}
-                  keys; the ranking schema{" "}
-                  {drRegistry.sensitivity_ranking.schema.join(" / ")} —{" "}
-                  {drRegistry.sensitivity_ranking.ordering};{" "}
-                  {drRegistry.cross_validation.rule}.
+                  {" "}
+                  {fmtN(drugResponseStrings.registryLineTemplate, [
+                    String(drRegistry.metrics.keys.length),
+                    drRegistry.sensitivity_ranking.schema.join(" / "),
+                    drRegistry.sensitivity_ranking.ordering,
+                    drRegistry.cross_validation.rule,
+                  ])}
                 </>
               ) : null}
             </p>
@@ -6404,8 +6525,8 @@ export function MLPage({
               {DR_FIELDS.map((field) => (
                 <SuggestedValueInput
                   key={field.key}
-                  label={field.label}
-                  explanation={field.explanation}
+                  label={drugResponseStrings[field.labelKey]}
+                  explanation={drugResponseStrings[field.explanationKey]}
                   value={drParams[field.key]}
                   onChange={(value) => updateDrParam(field.key, value)}
                   suggestions={field.suggestions}
@@ -6423,7 +6544,9 @@ export function MLPage({
                 onClick={() => void handleDrugResponseAnalyze()}
                 disabled={drBusy}
               >
-                {drBusy ? "Fitting…" : "Run the analysis"}
+                {drBusy
+                  ? drugResponseStrings.fittingLabel
+                  : drugResponseStrings.runAnalysisButton}
               </Button>
             </div>
             {drError !== null ? (
@@ -6434,35 +6557,43 @@ export function MLPage({
             {drResult !== null ? (
               <>
                 <p className="mt-4 text-xs text-[var(--color-foreground)]">
-                  {drResult.screen.n_cells}×{drResult.screen.n_drugs} screen
-                  (SYNTHETIC) · {drResult.screen.n_observed}/
-                  {drResult.screen.n_entries} observed entries (
-                  {(drResult.screen.observed_fraction * 100).toFixed(0)}%) ·
-                  the fit: {drResult.training.epochs_run}/
-                  {drResult.training.max_epochs} epochs (final loss{" "}
-                  {drResult.training.final_loss?.toFixed(4) ?? "n/a"}, pearson
-                  r {drResult.training.pearson_r?.toFixed(3) ?? "null"}) · rmse{" "}
-                  {drResult.metrics.rmse?.toFixed(3) ?? "null"} ·
-                  cross-cell-line CV: {drResult.cross_validation.n_folds}{" "}
-                  folds, mean rmse{" "}
-                  {drResult.cross_validation.summary.rmse?.toFixed(3) ??
-                    "null"}
+                  {fmtN(drugResponseStrings.resultLineTemplate, [
+                    String(drResult.screen.n_cells),
+                    String(drResult.screen.n_drugs),
+                    String(drResult.screen.n_observed),
+                    String(drResult.screen.n_entries),
+                    (drResult.screen.observed_fraction * 100).toFixed(0),
+                    String(drResult.training.epochs_run),
+                    String(drResult.training.max_epochs),
+                    drResult.training.final_loss?.toFixed(4) ?? "n/a",
+                    drResult.training.pearson_r?.toFixed(3) ?? "null",
+                    drResult.metrics.rmse?.toFixed(3) ?? "null",
+                    String(drResult.cross_validation.n_folds),
+                    drResult.cross_validation.summary.rmse?.toFixed(3) ??
+                      "null",
+                  ])}
                 </p>
                 {Object.entries(drResult.ranking.per_cell).map(
                   ([cellLine, rows]) => (
                     <div key={cellLine} className="mt-3">
                       <p className="text-xs font-medium text-[var(--color-foreground)]">
-                        {cellLine} — top {rows.length} of{" "}
-                        {drResult.screen.n_drugs} (highest predicted score =
-                        rank 1)
+                        {fmtN(drugResponseStrings.profileHeaderTemplate, [
+                          cellLine,
+                          String(rows.length),
+                          String(drResult.screen.n_drugs),
+                        ])}
                       </p>
                       <table className="mt-1 w-full text-xs">
                         <thead>
                           <tr className="text-[var(--color-muted-foreground)]">
-                            <th className="py-1 text-left font-normal">rank</th>
-                            <th className="text-left font-normal">drug</th>
+                            <th className="py-1 text-left font-normal">
+                              {drugResponseStrings.headerRank}
+                            </th>
+                            <th className="text-left font-normal">
+                              {drugResponseStrings.headerDrug}
+                            </th>
                             <th className="text-right font-normal">
-                              predicted score (model estimate)
+                              {drugResponseStrings.headerPredicted}
                             </th>
                           </tr>
                         </thead>
@@ -6488,17 +6619,19 @@ export function MLPage({
                   ([drug, rows]) => (
                     <div key={drug} className="mt-3">
                       <p className="text-xs font-medium text-[var(--color-foreground)]">
-                        {drug} — top {rows.length} biomarker weights (the
-                        composed W w_d readout)
+                        {fmtN(drugResponseStrings.biomarkerHeaderTemplate, [
+                          drug,
+                          String(rows.length),
+                        ])}
                       </p>
                       <table className="mt-1 w-full text-xs">
                         <thead>
                           <tr className="text-[var(--color-muted-foreground)]">
                             <th className="py-1 text-left font-normal">
-                              feature
+                              {drugResponseStrings.headerFeature}
                             </th>
                             <th className="text-right font-normal">
-                              weight (logit contribution)
+                              {drugResponseStrings.headerWeight}
                             </th>
                           </tr>
                         </thead>
@@ -6520,11 +6653,12 @@ export function MLPage({
                   ),
                 )}
                 <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                  provenance {drResult.provenance.backend} —{" "}
-                  {drResult.provenance.shipped_checkpoints} shipped
-                  checkpoints (the honest absence, stated) · the served
-                  screen: {drResult.provenance.screen} ·{" "}
-                  {drResult.provenance.disclaimer}
+                  {fmtN(drugResponseStrings.provenanceLineTemplate, [
+                    drResult.provenance.backend,
+                    String(drResult.provenance.shipped_checkpoints),
+                    drResult.provenance.screen,
+                    drResult.provenance.disclaimer,
+                  ])}
                 </p>
               </>
             ) : null}
@@ -6538,23 +6672,13 @@ export function MLPage({
         <Card>
           <CardContent>
             <p className="text-xs leading-relaxed text-[var(--color-muted-foreground)]">
-              The part13 Phase-5 lane over the REAL in-tree backend
-              (ml/pharmacogenomics.py — the classic GDSC ANOVA with
-              its design matrix and feasibility gates, the
-              Storey-Tibshirani q-values, the volcano verdicts, the
-              guarded metric family and the additive mean-effects
-              ruler): the seeded screen, the full association table,
-              the top drug × feature rows, and the ruler&apos;s
-              guarded + normalized scores. No real
-              GDSC/CCLE/CTRP/DepMap table ships; the screen is
-              SYNTHETIC — one response scale only (the natural-log µM
-              scale), never real pharmacology, never a clinical
-              recommendation.
+              {pgxStrings.introNote}
               {pgRegistry !== null ? (
                 <>
-                  {" "}The feasibility gates: a drug needs ≥ 6 non-NA
-                  IC50s, a feature ≥ 3 positives AND ≥ 3 negatives;{" "}
-                  {pgRegistry.multiple_testing.percent_convention}.
+                  {" "}
+                  {fmtN(pgxStrings.registryLineTemplate, [
+                    pgRegistry.multiple_testing.percent_convention,
+                  ])}
                 </>
               ) : null}
             </p>
@@ -6564,8 +6688,8 @@ export function MLPage({
               {PG_FIELDS.map((field) => (
                 <SuggestedValueInput
                   key={field.key}
-                  label={field.label}
-                  explanation={field.explanation}
+                  label={pgxStrings[field.labelKey]}
+                  explanation={pgxStrings[field.explanationKey]}
                   value={pgParams[field.key]}
                   onChange={(value) => updatePgParam(field.key, value)}
                   suggestions={field.suggestions}
@@ -6583,7 +6707,9 @@ export function MLPage({
                 onClick={() => void handlePharmacogenomicsAnalyze()}
                 disabled={pgBusy}
               >
-                {pgBusy ? "Analyzing…" : "Run the ANOVA"}
+                {pgBusy
+                  ? pgxStrings.analyzingLabel
+                  : pgxStrings.runAnovaButton}
               </Button>
             </div>
             {pgError !== null ? (
@@ -6594,36 +6720,56 @@ export function MLPage({
             {pgResult !== null ? (
               <>
                 <p className="mt-4 text-xs text-[var(--color-foreground)]">
-                  {pgResult.screen.n_cells}×{pgResult.screen.n_drugs} screen
-                  (SYNTHETIC) · {pgResult.screen.n_observed}/
-                  {pgResult.screen.n_entries} observed entries (
-                  {(pgResult.screen.observed_fraction * 100).toFixed(0)}%) ·{" "}
-                  {pgResult.associations.n_rows} associations over{" "}
-                  {pgResult.associations.n_drugs_tested} drugs ×{" "}
-                  {pgResult.associations.n_features_tested} features ·
-                  volcano: {pgResult.volcano.n_sensitive} sensitive /{" "}
-                  {pgResult.volcano.n_resistant} resistant /{" "}
-                  {pgResult.volcano.n_not_significant} not significant
+                  {fmtN(pgxStrings.resultLineTemplate, [
+                    String(pgResult.screen.n_cells),
+                    String(pgResult.screen.n_drugs),
+                    String(pgResult.screen.n_observed),
+                    String(pgResult.screen.n_entries),
+                    (pgResult.screen.observed_fraction * 100).toFixed(0),
+                    String(pgResult.associations.n_rows),
+                    String(pgResult.associations.n_drugs_tested),
+                    String(pgResult.associations.n_features_tested),
+                    String(pgResult.volcano.n_sensitive),
+                    String(pgResult.volcano.n_resistant),
+                    String(pgResult.volcano.n_not_significant),
+                  ])}
                 </p>
                 <div className="mt-3">
                   <p className="text-xs font-medium text-[var(--color-foreground)]">
-                    Top {pgResult.associations.top.length} associations
-                    (statistic over the synthetic screen, sorted by p)
+                    {fmtN(pgxStrings.topTitleTemplate, [
+                      String(pgResult.associations.top.length),
+                    ])}
                   </p>
                   <table className="mt-1 w-full text-xs">
                     <thead>
                       <tr className="text-[var(--color-muted-foreground)]">
-                        <th className="py-1 text-left font-normal">drug</th>
-                        <th className="text-left font-normal">feature</th>
-                        <th className="text-right font-normal">n+ / n−</th>
-                        <th className="text-right font-normal">
-                          Δ mean (ln µM)
+                        <th className="py-1 text-left font-normal">
+                          {pgxStrings.headerDrug}
                         </th>
-                        <th className="text-right font-normal">signed d</th>
-                        <th className="text-right font-normal">p</th>
-                        <th className="text-right font-normal">q</th>
-                        <th className="text-right font-normal">FDR %</th>
-                        <th className="text-right font-normal">verdict</th>
+                        <th className="text-left font-normal">
+                          {pgxStrings.headerFeature}
+                        </th>
+                        <th className="text-right font-normal">
+                          {pgxStrings.headerCounts}
+                        </th>
+                        <th className="text-right font-normal">
+                          {pgxStrings.headerDelta}
+                        </th>
+                        <th className="text-right font-normal">
+                          {pgxStrings.headerSignedD}
+                        </th>
+                        <th className="text-right font-normal">
+                          {pgxStrings.headerP}
+                        </th>
+                        <th className="text-right font-normal">
+                          {pgxStrings.headerQ}
+                        </th>
+                        <th className="text-right font-normal">
+                          {pgxStrings.headerFdr}
+                        </th>
+                        <th className="text-right font-normal">
+                          {pgxStrings.headerVerdict}
+                        </th>
                       </tr>
                     </thead>
                     <tbody>
@@ -6659,27 +6805,23 @@ export function MLPage({
                   </table>
                 </div>
                 <p className="mt-3 text-xs text-[var(--color-foreground)]">
-                  the mean-effects ruler (guarded pearson{" "}
-                  {pgResult.evaluation.guarded.pearson?.toFixed(3) ?? "null"}{" "}
-                  · spearman{" "}
-                  {pgResult.evaluation.guarded.spearman?.toFixed(3) ?? "null"}{" "}
-                  · kendall{" "}
-                  {pgResult.evaluation.guarded.kendall?.toFixed(3) ?? "null"});
-                  normalized beyond the naive drug-mean ruler (pearson{" "}
-                  {
+                  {fmtN(pgxStrings.rulerLineTemplate, [
+                    pgResult.evaluation.guarded.pearson?.toFixed(3) ?? "null",
+                    pgResult.evaluation.guarded.spearman?.toFixed(3) ?? "null",
+                    pgResult.evaluation.guarded.kendall?.toFixed(3) ?? "null",
                     pgResult.evaluation.normalized_beyond_drug_mean.pearson?.toFixed(
                       3,
-                    ) ?? "null"
-                  }
-                  )
+                    ) ?? "null",
+                  ])}
                 </p>
                 <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                  provenance {pgResult.provenance.backend} —{" "}
-                  {pgResult.provenance.shipped_tables} shipped tables,{" "}
-                  {pgResult.provenance.shipped_checkpoints} shipped
-                  checkpoints (the honest absence, stated) · the served
-                  screen: {pgResult.provenance.screen} ·{" "}
-                  {pgResult.provenance.disclaimer}
+                  {fmtN(pgxStrings.provenanceLineTemplate, [
+                    pgResult.provenance.backend,
+                    String(pgResult.provenance.shipped_tables),
+                    String(pgResult.provenance.shipped_checkpoints),
+                    pgResult.provenance.screen,
+                    pgResult.provenance.disclaimer,
+                  ])}
                 </p>
               </>
             ) : null}
@@ -6693,32 +6835,21 @@ export function MLPage({
         <Card>
           <CardContent>
             <p className="text-xs leading-relaxed text-[var(--color-muted-foreground)]">
-              The part13 §12 lane over the REAL in-tree backend
-              (ml/multiobjective.py — the optuna minimize convention
-              and the Pareto order, the exact 2-D hypervolume
-              staircase, NSGA-II&apos;s crowding, the MOEA/D Tchebycheff
-              decomposition driving both samplers): the seeded 80×6
-              SYNTHETIC frame, the cross-validated study over the
-              sklearn registry model, the non-dominated front with its
-              aligned crowding, the per-objective trade-off corners
-              and the crowding-pruned shortlist. No real dataset ships
-              with this route; every objective value is a
-              cross-validated statistic — front members are model
-              estimates for triage, never experimental facts.
+              {mooStrings.introNote}
               {moRegistry !== null ? (
                 <>
-                  {" "}Every objective is minimized — &apos;score&apos; rides
-                  the negated mean CV score; the tunable ledger:{" "}
-                  {Object.keys(moRegistry.tunable_objectives.ledger).join(
-                    " · ",
-                  )}
-                  .
+                  {" "}
+                  {fmtN(mooStrings.registryLineTemplate, [
+                    Object.keys(moRegistry.tunable_objectives.ledger).join(
+                      " · ",
+                    ),
+                  ])}
                 </>
               ) : null}
             </p>
             <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
               <label className="text-xs text-[var(--color-muted-foreground)]">
-                model (any sklearn registry name)
+                {mooStrings.modelLabel}
                 <input
                   type="text"
                   value={moParams.model}
@@ -6811,8 +6942,8 @@ export function MLPage({
               {MO_FIELDS.map((field) => (
                 <SuggestedValueInput
                   key={field.key}
-                  label={field.label}
-                  explanation={field.explanation}
+                  label={mooStrings[field.labelKey]}
+                  explanation={mooStrings[field.explanationKey]}
                   value={moParams[field.key]}
                   onChange={(value) => updateMoParam(field.key, value)}
                   suggestions={field.suggestions}
@@ -6830,7 +6961,9 @@ export function MLPage({
                 onClick={() => void handleMultiobjectiveOptimize()}
                 disabled={moBusy}
               >
-                {moBusy ? "Optimizing…" : "Run the study"}
+                {moBusy
+                  ? mooStrings.optimizingLabel
+                  : mooStrings.runStudyButton}
               </Button>
             </div>
             {moError !== null ? (
@@ -6841,28 +6974,31 @@ export function MLPage({
             {moResult !== null ? (
               <>
                 <p className="mt-4 text-xs text-[var(--color-foreground)]">
-                  {moResult.study.n_trials} trials over{" "}
-                  {moResult.dataset.n_samples}×
-                  {moResult.dataset.n_features} (SYNTHETIC) · front{" "}
-                  {moResult.study.n_front} ·{" "}
-                  {moResult.study.objective_names.join(" vs ")} · sampler{" "}
-                  {moResult.study.sampler} ({moResult.study.weight_mode}{" "}
-                  weights) · hypervolume{" "}
-                  {moResult.indicator.hypervolume?.toFixed(4) ?? "null"}
-                  {moResult.indicator.ref !== null
-                    ? ` under ref [${moResult.indicator.ref
-                        .map((v) => v.toFixed(3))
-                        .join(", ")}]`
-                    : ""}{" "}
-                  · curve {moResult.indicator.hypervolume_curve.length}{" "}
-                  points
+                  {fmtN(mooStrings.resultLineTemplate, [
+                    String(moResult.study.n_trials),
+                    String(moResult.dataset.n_samples),
+                    String(moResult.dataset.n_features),
+                    String(moResult.study.n_front),
+                    moResult.study.objective_names.join(" vs "),
+                    moResult.study.sampler,
+                    moResult.study.weight_mode,
+                    moResult.indicator.hypervolume?.toFixed(4) ?? "null",
+                    moResult.indicator.ref !== null
+                      ? fmtN(mooStrings.refSuffixTemplate, [
+                          moResult.indicator.ref
+                            .map((v) => v.toFixed(3))
+                            .join(", "),
+                        ])
+                      : "",
+                    String(moResult.indicator.hypervolume_curve.length),
+                  ])}
                 </p>
                 {moResult.front.length > 0 ? (
                   <div className="mt-3">
                     <p className="text-xs font-medium text-[var(--color-foreground)]">
-                      The non-dominated front ({moResult.front.length}{" "}
-                      members — every objective value a labelled
-                      statistic over the synthetic frame)
+                      {fmtN(mooStrings.frontTitleTemplate, [
+                        String(moResult.front.length),
+                      ])}
                     </p>
                     <MoTrialTable
                       rows={moResult.front}
@@ -6872,29 +7008,31 @@ export function MLPage({
                 ) : null}
                 <div className="mt-3">
                   <p className="text-xs font-medium text-[var(--color-foreground)]">
-                    Trade-off corners (the front member minimizing each
-                    objective)
+                    {mooStrings.cornersTitle}
                   </p>
                   {Object.entries(moResult.best_for).map(([name, row]) => (
                     <p
                       key={name}
                       className="mt-1 text-xs text-[var(--color-foreground)]"
                     >
-                      best {name}: trial #{row.number} ({" "}
-                      {Object.entries(row.params)
-                        .map(([k, v]) => `${k}=${v}`)
-                        .join(", ")}
-                      ) —{" "}
-                      {row.values.map((v) => v.toFixed(3)).join(" / ")}
+                      {fmtN(mooStrings.bestForLineTemplate, [
+                        name,
+                        String(row.number),
+                        Object.entries(row.params)
+                          .map(([k, v]) => `${k}=${v}`)
+                          .join(", "),
+                        row.values.map((v) => v.toFixed(3)).join(" / "),
+                      ])}
                     </p>
                   ))}
                 </div>
                 {moResult.shortlist.trials.length > 0 ? (
                   <div className="mt-3">
                     <p className="text-xs font-medium text-[var(--color-foreground)]">
-                      Shortlist — keep {moResult.shortlist.keep} by
-                      full-front crowding ({" "}
-                      {moResult.shortlist.trials.length} rows)
+                      {fmtN(mooStrings.shortlistTitleTemplate, [
+                        String(moResult.shortlist.keep),
+                        String(moResult.shortlist.trials.length),
+                      ])}
                     </p>
                     <MoTrialTable
                       rows={moResult.shortlist.trials}
@@ -6903,11 +7041,12 @@ export function MLPage({
                   </div>
                 ) : null}
                 <p className="mt-3 text-xs text-[var(--color-muted-foreground)]">
-                  provenance {moResult.provenance.backend} —{" "}
-                  {moResult.provenance.shipped_checkpoints} shipped
-                  checkpoints (the honest absence, stated) · the
-                  served dataset: {moResult.dataset.label} ·{" "}
-                  {moResult.provenance.disclaimer}
+                  {fmtN(mooStrings.provenanceLineTemplate, [
+                    moResult.provenance.backend,
+                    String(moResult.provenance.shipped_checkpoints),
+                    moResult.dataset.label,
+                    moResult.provenance.disclaimer,
+                  ])}
                 </p>
               </>
             ) : null}
@@ -6921,31 +7060,28 @@ export function MLPage({
         <Card>
           <CardContent>
             <p className="text-xs leading-relaxed text-[var(--color-muted-foreground)]">
-              The part13 §8 lane over the REAL in-tree engine
-              (pharmaml.workflow — the lightweight layer the §8
-              assessment itself ordered: no external engine adopted,
-              every step delegating to a REAL backend that already
-              existed, zero new dependencies; job-mode runs ride the
-              EXISTING JobManager for progress, cooperative
-              cancellation between nodes, and the SQLite history).
+              {builderStrings.introNote}
               {wfSteps !== null ? (
                 <>
-                  {" "}The registry: {wfSteps.steps.length} steps ·{" "}
-                  {wfSteps.engine.port_kinds.length} port kinds (
-                  {wfSteps.engine.port_kinds.join(" · ")}) — two ports
-                  compatible only when their kinds are EQUAL, never an
-                  implicit conversion.
+                  {" "}
+                  {fmtN(builderStrings.registryLineTemplate, [
+                    String(wfSteps.steps.length),
+                    String(wfSteps.engine.port_kinds.length),
+                    wfSteps.engine.port_kinds.join(" · "),
+                  ])}
                 </>
               ) : null}
-              {" "}The default dataset is the route&apos;s own seeded
-              SYNTHETIC stand-in — every metric a statistic over it,
-              never an experimental fact.
+              {" "}
+              {builderStrings.syntheticNote}
             </p>
             {wfTemplate !== null ? (
               <div className="mt-3">
                 <p className="text-xs font-medium text-[var(--color-foreground)]">
-                  {wfTemplate.name} — {wfTemplate.node_count} nodes (
-                  {wfTemplate.nodes.map((n) => n.node_id).join(" → ")})
+                  {fmtN(builderStrings.templateLineTemplate, [
+                    wfTemplate.name,
+                    String(wfTemplate.node_count),
+                    wfTemplate.nodes.map((n) => n.node_id).join(" → "),
+                  ])}
                 </p>
                 <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
                   {wfTemplate.nodes
@@ -6958,11 +7094,8 @@ export function MLPage({
                     .join(" → ")}
                   {typeof wfTemplate.metadata["leakage_note"] === "string" ? (
                     <>
-                      {" "}· the honest leakage reorder: the split runs
-                      BEFORE feature selection (the toolkit&apos;s own
-                      rule, stated in the template&apos;s metadata —
-                      §8&apos;s illustrative order lists selection
-                      first, the leakage contract wins)
+                      {" "}
+                      {builderStrings.leakageSuffix}
                     </>
                   ) : null}
                 </p>
@@ -6970,7 +7103,7 @@ export function MLPage({
             ) : null}
             <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
               <label className="text-xs text-[var(--color-muted-foreground)]">
-                template (the saved chains)
+                {builderStrings.templateLabel}
                 <select
                   value={wfTemplateId}
                   onChange={(event) =>
@@ -6996,12 +7129,14 @@ export function MLPage({
                   aria-label="workflow run mode"
                   className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-1 text-xs"
                 >
-                  <option value="sync">sync (bounded)</option>
-                  <option value="job">job (the JobManager)</option>
+                  <option value="sync">{builderStrings.syncOptionLabel}</option>
+                  <option value="job">{builderStrings.jobOptionLabel}</option>
                 </select>
               </label>
               <label className="text-xs text-[var(--color-muted-foreground)]">
-                seed (0–{WORKFLOW_MAX_SEED})
+                {fmtN(builderStrings.seedLabelTemplate, [
+                  String(WORKFLOW_MAX_SEED),
+                ])}
                 <input
                   type="number"
                   value={wfSeed}
@@ -7011,8 +7146,10 @@ export function MLPage({
                 />
               </label>
               <label className="text-xs text-[var(--color-muted-foreground)]">
-                records ({WORKFLOW_MIN_SYNTHETIC}–{WORKFLOW_MAX_SYNTHETIC},{" "}
-                SYNTHETIC stand-in)
+                {fmtN(builderStrings.recordsLabelTemplate, [
+                  String(WORKFLOW_MIN_SYNTHETIC),
+                  String(WORKFLOW_MAX_SYNTHETIC),
+                ])}
                 <input
                   type="number"
                   value={wfNSynthetic}
@@ -7025,9 +7162,7 @@ export function MLPage({
               </label>
             </div>
             <label className="mt-3 block text-xs text-[var(--color-muted-foreground)]">
-              the workflow spec (the construct canvas — edit the
-              nodes, wiring, and per-node params as JSON; the run
-              executes the spec as edited)
+              {builderStrings.specLabel}
               <textarea
                 value={wfSpecText}
                 onChange={(event) => setWfSpecText(event.target.value)}
@@ -7038,12 +7173,10 @@ export function MLPage({
               />
             </label>
             <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-              the run bounds (the route&apos;s own): sync ≤{" "}
-              {WORKFLOW_SYNC_MAX_NODES} nodes · job ≤{" "}
-              {WORKFLOW_JOB_MAX_NODES} nodes — the gates fire
-              client-side before any request; the records ride the
-              route&apos;s own seeded SYNTHETIC stand-in (never a
-              server-side file read)
+              {fmtN(builderStrings.runBoundsTemplate, [
+                String(WORKFLOW_SYNC_MAX_NODES),
+                String(WORKFLOW_JOB_MAX_NODES),
+              ])}
             </p>
             <div className="mt-3 flex flex-wrap justify-end gap-2">
               <Button
@@ -7052,14 +7185,14 @@ export function MLPage({
                 onClick={() => void handleWorkflowValidate()}
                 disabled={wfBusy}
               >
-                {wfBusy ? "Working…" : "Validate the spec"}
+                {wfBusy ? builderStrings.validatingLabel : builderStrings.validateButton}
               </Button>
               <Button
                 size="sm"
                 onClick={() => void handleWorkflowRun()}
                 disabled={wfBusy}
               >
-                {wfBusy ? "Running…" : "Run the workflow"}
+                {wfBusy ? builderStrings.runningLabel : builderStrings.runButton}
               </Button>
             </div>
             {wfError !== null ? (
@@ -7071,16 +7204,19 @@ export function MLPage({
               <div className="mt-3">
                 <p className="text-xs font-medium text-[var(--color-foreground)]">
                   {wfValidate.valid
-                    ? `valid — ${wfValidate.node_count} nodes · digest ${wfValidate.spec_digest.slice(0, 16)}…`
-                    : `invalid — ${wfValidate.errors.length} finding(s)`}
+                    ? fmtN(builderStrings.validLineTemplate, [
+                        String(wfValidate.node_count),
+                        wfValidate.spec_digest.slice(0, 16),
+                      ])
+                    : fmtN(builderStrings.invalidLineTemplate, [
+                        String(wfValidate.errors.length),
+                      ])}
                 </p>
                 {wfValidate.topological_order !== null ? (
                   <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
-                    the executor&apos;s order:{" "}
-                    {wfValidate.topological_order.join(" → ")} · the
-                    canonical digest is the spec&apos;s identity — the
-                    reproduce anchor that rides every run&apos;s
-                    reproducibility block
+                    {fmtN(builderStrings.topologicalLineTemplate, [
+                      wfValidate.topological_order.join(" → "),
+                    ])}
                   </p>
                 ) : null}
                 {wfValidate.errors.length > 0 ? (
@@ -7106,25 +7242,29 @@ export function MLPage({
             {wfRun !== null ? (
               <>
                 <p className="mt-4 text-xs text-[var(--color-foreground)]">
-                  run {wfRun.run_id} · {wfRun.workflow_name} ·{" "}
-                  {wfRun.state} · seed {wfRun.seed} ·{" "}
-                  {wfRun.node_counts["COMPLETED"] ?? 0} completed /{" "}
-                  {wfRun.node_counts["FAILED"] ?? 0} failed /{" "}
-                  {wfRun.node_counts["SKIPPED"] ?? 0} skipped /{" "}
-                  {wfRun.node_counts["CANCELLED"] ?? 0} cancelled
+                  {fmtN(builderStrings.runLineTemplate, [
+                    wfRun.run_id,
+                    wfRun.workflow_name,
+                    wfRun.state,
+                    String(wfRun.seed),
+                    String(wfRun.node_counts["COMPLETED"] ?? 0),
+                    String(wfRun.node_counts["FAILED"] ?? 0),
+                    String(wfRun.node_counts["SKIPPED"] ?? 0),
+                    String(wfRun.node_counts["CANCELLED"] ?? 0),
+                  ])}
                 </p>
                 <div className="mt-2 max-h-72 overflow-y-auto">
                   <table className="w-full text-xs">
                     <thead>
                       <tr className="text-[var(--color-muted-foreground)]">
-                        <th className="py-1 text-left font-normal">node</th>
-                        <th className="text-left font-normal">step</th>
-                        <th className="text-left font-normal">state</th>
+                        <th className="py-1 text-left font-normal">{builderStrings.headerNode}</th>
+                        <th className="text-left font-normal">{builderStrings.headerStep}</th>
+                        <th className="text-left font-normal">{builderStrings.headerState}</th>
                         <th className="text-left font-normal">
-                          error / reason
+                          {builderStrings.headerErrorReason}
                         </th>
                         <th className="text-left font-normal">
-                          artifacts (kind · digest_kind · lineage)
+                          {builderStrings.headerArtifacts}
                         </th>
                       </tr>
                     </thead>
@@ -7158,13 +7298,14 @@ export function MLPage({
                   </table>
                 </div>
                 <p className="mt-3 text-xs text-[var(--color-muted-foreground)]">
-                  reproducibility — toolkit{" "}
-                  {wfRun.reproducibility.toolkit_version} · python{" "}
-                  {wfRun.reproducibility.python} (
-                  {wfRun.reproducibility.implementation}) ·{" "}
-                  {wfRun.reproducibility.platform} · spec digest{" "}
-                  {wfRun.reproducibility.spec_digest.slice(0, 16)}… ·{" "}
-                  {wfRun.reproducibility.determinism_note}
+                  {fmtN(builderStrings.reproducibilityTemplate, [
+                    wfRun.reproducibility.toolkit_version,
+                    wfRun.reproducibility.python,
+                    wfRun.reproducibility.implementation,
+                    wfRun.reproducibility.platform,
+                    wfRun.reproducibility.spec_digest.slice(0, 16),
+                    wfRun.reproducibility.determinism_note,
+                  ])}
                 </p>
               </>
             ) : null}
@@ -7175,24 +7316,26 @@ export function MLPage({
                 onClick={() => void handleWorkflowRunsLedger()}
                 disabled={wfLedgerBusy}
               >
-                {wfLedgerBusy ? "Reading…" : "Refresh the runs ledger"}
+                {wfLedgerBusy ? builderStrings.ledgerReadingLabel : builderStrings.ledgerButton}
               </Button>
             </div>
             {wfRuns !== null ? (
               <div className="mt-3">
                 <p className="text-xs font-medium text-[var(--color-foreground)]">
-                  The execution history ({wfRuns.runs.length} runs —{" "}
-                  {wfRuns.note}) — select a row for the full record
+                  {fmtN(builderStrings.ledgerTitleTemplate, [
+                    String(wfRuns.runs.length),
+                    wfRuns.note,
+                  ])}
                 </p>
                 {wfRuns.runs.length > 0 ? (
                   <table className="mt-1 w-full text-xs">
                     <thead>
                       <tr className="text-[var(--color-muted-foreground)]">
-                        <th className="py-1 text-left font-normal">run</th>
-                        <th className="text-left font-normal">workflow</th>
-                        <th className="text-left font-normal">state</th>
-                        <th className="text-left font-normal">seed</th>
-                        <th className="text-left font-normal">nodes</th>
+                        <th className="py-1 text-left font-normal">{builderStrings.headerRun}</th>
+                        <th className="text-left font-normal">{builderStrings.headerWorkflow}</th>
+                        <th className="text-left font-normal">{builderStrings.headerState}</th>
+                        <th className="text-left font-normal">{builderStrings.headerSeed}</th>
+                        <th className="text-left font-normal">{builderStrings.headerNodes}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -7247,17 +7390,13 @@ export function MLPage({
           <CardContent>
             {selected === null ? (
               <p className="text-sm text-[var(--color-muted-foreground)]">
-                Select a dataset first — the semi-supervised lane runs
-                over the registered frame.
+                {semiStrings.selectFirstNote}
               </p>
             ) : !isClassification ? (
               <p className="text-sm text-[var(--color-muted-foreground)]">
-                The backend limits semi-supervised training to
-                classification datasets and refuses others with its own
-                422 (&quot;semi-supervised training is a classification
-                surface&quot;); this dataset&apos;s task is{" "}
-                {selected.task ?? "inferred"} — the card stays disabled
-                rather than firing a request the backend will refuse.
+                {fmtN(semiStrings.classificationOnlyNoteTemplate, [
+                  selected.task ?? "inferred",
+                ])}
               </p>
             ) : (
               <>
@@ -7269,19 +7408,19 @@ export function MLPage({
                       onChange={(event) => setSsMethod(event.target.value as typeof ssMethod)}
                       className="mt-1 w-44 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
                     >
-                      <option value="self_training">self-training</option>
-                      <option value="label_spreading">label spreading</option>
-                      <option value="label_propagation">label propagation</option>
+                      <option value="self_training">{semiStrings.methodSelfTrainingOption}</option>
+                      <option value="label_spreading">{semiStrings.methodLabelSpreadingOption}</option>
+                      <option value="label_propagation">{semiStrings.methodLabelPropagationOption}</option>
                     </select>
                   </label>
                   <label className="text-xs text-[var(--color-muted-foreground)]">
-                    base estimator
+                    {semiStrings.baseEstimatorLabel}
                     <select
                       value={ssBaseEstimator}
                       onChange={(event) => setSsBaseEstimator(event.target.value)}
                       className="mt-1 w-44 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
                     >
-                      <option value="">backend default (LogisticRegression)</option>
+                      <option value="">{semiStrings.baseDefaultOption}</option>
                       {classificationCatalog.map((entry) => (
                         <option key={entry.name} value={entry.name}>{entry.name}</option>
                       ))}
@@ -7378,18 +7517,11 @@ export function MLPage({
                   </label>
                   <Button size="sm" onClick={() => void handleSemiTrain()}>
                     <Network aria-hidden className="h-4 w-4" />
-                    Train semi-supervised
+                    {semiStrings.trainButton}
                   </Button>
                 </div>
                 <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                  The unlabeled pool arrives the way the backend
-                  understands it: leave mask_fraction empty when the
-                  target column already carries the unlabeled marker
-                  (-1), or carve a seeded fraction of labels out. The
-                  fitted model registers in the session&apos;s model
-                  store (task classification), so its predictions run
-                  through the single /api/v1/ml/predict path — select
-                  it in Evaluate.
+                  {semiStrings.introNote}
                 </p>
                 {ssError !== null ? <div className="mt-3"><ErrorBanner message={ssError} /></div> : null}
                 {ssJobId !== null ? (
@@ -7447,12 +7579,16 @@ export function MLPage({
                       </div>
                     ) : null}
                     <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                      labels preview (first {ssResult.labels_preview.length} of{" "}
-                      {ssResult.n_labels}):{" "}
-                      {ssResult.labels_preview.map((label) => formatValue(label)).join(", ")}
+                      {fmtN(semiStrings.labelsPreviewTemplate, [
+                        String(ssResult.labels_preview.length),
+                        String(ssResult.n_labels),
+                        ssResult.labels_preview.map((label) => formatValue(label)).join(", "),
+                      ])}
                       {ssResult.model_id !== null
-                        ? ` — registered as ${ssResult.model_id}; predictions run through /api/v1/ml/predict`
-                        : " — this method fits without a scikit-learn predict surface; no model registered"}
+                        ? fmtN(semiStrings.registeredSuffixTemplate, [
+                            ssResult.model_id,
+                          ])
+                        : semiStrings.noModelSuffix}
                     </p>
                   </div>
                 ) : null}
@@ -7463,16 +7599,15 @@ export function MLPage({
                 <div className="mt-4 rounded-lg border border-[var(--color-border)] p-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-sm font-semibold text-[var(--color-foreground)]">
-                      Held-out evaluation
+                      {semiStrings.heldoutTitle}
                     </span>
                     <span className="rounded-md bg-[var(--color-muted)] px-2 py-0.5 text-[11px] text-[var(--color-muted-foreground)]">
-                      the real evaluate_semi_supervised engine
+                      {semiStrings.engineBadge}
                     </span>
                   </div>
                   <div className="mt-3 flex flex-wrap items-center gap-3">
                     <span className="text-xs text-[var(--color-muted-foreground)]">
-                      method {ssMethod} · 3 seeded repeats · test_size 0.25
-                      · random_state 42
+                      {fmtN(semiStrings.evalSpecNoteTemplate, [ssMethod])}
                     </span>
                     <Button
                       size="sm"
@@ -7480,14 +7615,11 @@ export function MLPage({
                       disabled={ssEvalBusy}
                       onClick={() => void handleSemiEvaluate()}
                     >
-                      {ssEvalBusy ? "Submitting…" : "Evaluate vs the labelled-only baseline"}
+                      {ssEvalBusy ? semiStrings.evaluatingLabel : semiStrings.evaluateButton}
                     </Button>
                   </div>
                   <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                    The semi-supervised method&apos;s held-out accuracy/F1
-                    against the labelled-only baseline over seeded
-                    repeats of a test split — the honest evidence the
-                    unlabeled pool helped or did not.
+                    {semiStrings.evalNote}
                   </p>
                   {ssEvalError !== null ? <div className="mt-3"><ErrorBanner message={ssEvalError} /></div> : null}
                   {ssEvalJobId !== null ? (
@@ -7499,37 +7631,35 @@ export function MLPage({
                     <div className="mt-3">
                       <div className="flex flex-wrap gap-2">
                         <span className="rounded-md bg-[var(--color-muted)] px-2 py-1 text-[11px] text-[var(--color-muted-foreground)]">
-                          held-out accuracy:{" "}
+                          {semiStrings.heldoutAccuracyLabel}{" "}
                           {ssEvalResult.heldout_accuracy === null ? "—" : ssEvalResult.heldout_accuracy.toFixed(4)}
                         </span>
                         <span className="rounded-md bg-[var(--color-muted)] px-2 py-1 text-[11px] text-[var(--color-muted-foreground)]">
-                          held-out F1 (macro):{" "}
+                          {semiStrings.heldoutF1Label}{" "}
                           {ssEvalResult.heldout_f1_macro === null ? "—" : ssEvalResult.heldout_f1_macro.toFixed(4)}
                         </span>
                         <span className="rounded-md bg-[var(--color-muted)] px-2 py-1 text-[11px] text-[var(--color-muted-foreground)]">
-                          baseline accuracy:{" "}
+                          {semiStrings.baselineAccuracyLabel}{" "}
                           {ssEvalResult.baseline_accuracy === null ? "—" : ssEvalResult.baseline_accuracy.toFixed(4)}
                         </span>
                         <span className="rounded-md bg-[var(--color-muted)] px-2 py-1 text-[11px] text-[var(--color-muted-foreground)]">
-                          baseline F1 (macro):{" "}
+                          {semiStrings.baselineF1Label}{" "}
                           {ssEvalResult.baseline_f1_macro === null ? "—" : ssEvalResult.baseline_f1_macro.toFixed(4)}
                         </span>
                         <span className="rounded-md bg-[var(--color-muted)] px-2 py-1 text-[11px] text-[var(--color-muted-foreground)]">
-                          delta vs baseline:{" "}
+                          {semiStrings.deltaVsBaselineLabel}{" "}
                           {ssEvalResult.delta_vs_baseline === null
                             ? "—"
                             : `${ssEvalResult.delta_vs_baseline >= 0 ? "+" : ""}${ssEvalResult.delta_vs_baseline.toFixed(4)}`}
                         </span>
                         <span className="rounded-md bg-[var(--color-muted)] px-2 py-1 text-[11px] text-[var(--color-muted-foreground)]">
-                          repeats: {ssEvalResult.n_repeats}
+                          {semiStrings.repeatsLabel}{" "}
+                          {ssEvalResult.n_repeats}
                         </span>
                       </div>
                       {ssEvalResult.delta_vs_baseline !== null && ssEvalResult.delta_vs_baseline < 0 ? (
                         <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                          A negative delta is a result, not a failure — the
-                          unlabeled pool did not help this method on this
-                          split; the seeded repeats make the number
-                          reproducible, not a promise.
+                          {semiStrings.negativeDeltaNote}
                         </p>
                       ) : null}
                     </div>
@@ -7548,33 +7678,29 @@ export function MLPage({
           <CardContent>
             {selected === null ? (
               <p className="text-sm text-[var(--color-muted-foreground)]">
-                Select a dataset first — the semi-supervised regression lane
-                runs over the registered frame.
+                {semiStrings.selectFirstRegressionNote}
               </p>
             ) : !isRegression ? (
               <p className="text-sm text-[var(--color-muted-foreground)]">
-                The part26 R21 regression lane refuses classification datasets
-                by design — its ensemble-agreement self-training fits
-                CONTINUOUS targets only; this dataset&apos;s task is{" "}
-                {selected.task ?? "inferred"} — the classification card above
-                is the one for it (each surface refuses the other&apos;s
-                datasets, never a request the backend will 422).
+                {fmtN(semiStrings.regressionRefusalNoteTemplate, [
+                  selected.task ?? "inferred",
+                ])}
               </p>
             ) : (
               <>
                 <p className="text-sm font-semibold text-[var(--color-foreground)]">
-                  Semi-supervised regression (part26 R21)
+                  {semiStrings.regressionTitle}
                 </p>
                 <div className="mt-3 flex flex-wrap items-end gap-3">
                   <label className="text-xs text-[var(--color-muted-foreground)]">
-                    base estimator
+                    {semiStrings.baseEstimatorLabel}
                     <select
                       aria-label="the semi-supervised regression base estimator"
                       value={ssrBaseEstimator}
                       onChange={(event) => setSsrBaseEstimator(event.target.value)}
                       className="mt-1 w-44 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
                     >
-                      <option value="">backend default (ridge)</option>
+                      <option value="">{semiStrings.regressionBaseDefaultOption}</option>
                       {regressionCatalog.map((entry) => (
                         <option key={entry.name} value={entry.name}>{entry.name}</option>
                       ))}
@@ -7660,19 +7786,11 @@ export function MLPage({
                     disabled={ssrBusy}
                   >
                     <Network aria-hidden className="h-4 w-4" />
-                    {ssrBusy ? "training…" : "Train semi-supervised regression"}
+                    {ssrBusy ? semiStrings.regressionTrainingLabel : semiStrings.regressionTrainButton}
                   </Button>
                 </div>
                 <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                  Bootstrap clones vote per unlabeled row; a row joins the
-                  labeled pool only when the ensemble&apos;s per-row standard
-                  deviation falls under the quantile threshold (the
-                  ensemble-mean becomes its pseudo-label). The holdout carves
-                  from the LABELED pool BEFORE pseudo-labeling and the answer
-                  reports MAE/RMSE/R2 for BOTH the supervised baseline and
-                  the semi-supervised fit on the same rows — the comparison
-                  is the deliverable, never a promise the unlabeled pool
-                  helps.
+                  {semiStrings.regressionIntroNote}
                 </p>
                 {ssrError !== null ? (
                   <div className="mt-3">
@@ -7683,30 +7801,40 @@ export function MLPage({
                   <div className="mt-4">
                     <div className="flex flex-wrap gap-2">
                       <span className="rounded-md bg-[var(--color-muted)] px-2 py-1 text-[11px] text-[var(--color-muted-foreground)]">
-                        labeled rows: {ssrResult.nLabeledStart} → {ssrResult.nLabeledEnd} (+{ssrResult.nPseudoLabeled} pseudo)
+                        {fmtN(semiStrings.labeledRowsTemplate, [
+                          String(ssrResult.nLabeledStart),
+                          String(ssrResult.nLabeledEnd),
+                          String(ssrResult.nPseudoLabeled),
+                        ])}
                       </span>
                       <span className="rounded-md bg-[var(--color-muted)] px-2 py-1 text-[11px] text-[var(--color-muted-foreground)]">
-                        stopping: {ssrResult.stoppingReason}
+                        {fmtN(semiStrings.stoppingTemplate, [
+                          ssrResult.stoppingReason,
+                        ])}
                       </span>
                       <span className="rounded-md bg-[var(--color-muted)] px-2 py-1 text-[11px] text-[var(--color-muted-foreground)]">
-                        fit: {ssrResult.fitSeconds.toFixed(2)}s
+                        {fmtN(semiStrings.fitSecondsTemplate, [
+                          ssrResult.fitSeconds.toFixed(2),
+                        ])}
                       </span>
                       <span className="rounded-md bg-[var(--color-muted)] px-2 py-1 text-[11px] text-[var(--color-muted-foreground)]">
-                        holdout: {ssrResult.baselineComparison.holdoutSize} rows
+                        {fmtN(semiStrings.holdoutRowsTemplate, [
+                          String(ssrResult.baselineComparison.holdoutSize),
+                        ])}
                       </span>
                     </div>
                     <table className="mt-3 w-full text-xs">
                       <caption className="sr-only">
-                        the per-iteration pseudo-label audit
+                        {semiStrings.auditCaption}
                       </caption>
                       <thead>
                         <tr className="border-b border-[var(--color-border)] text-left text-[var(--color-muted-foreground)]">
-                          <th scope="col" className="px-2 py-1">iter</th>
-                          <th scope="col" className="px-2 py-1">candidates</th>
-                          <th scope="col" className="px-2 py-1">accepted</th>
-                          <th scope="col" className="px-2 py-1">rejected</th>
-                          <th scope="col" className="px-2 py-1">mean σ</th>
-                          <th scope="col" className="px-2 py-1">threshold</th>
+                          <th scope="col" className="px-2 py-1">{semiStrings.headerIter}</th>
+                          <th scope="col" className="px-2 py-1">{semiStrings.headerCandidates}</th>
+                          <th scope="col" className="px-2 py-1">{semiStrings.headerAccepted}</th>
+                          <th scope="col" className="px-2 py-1">{semiStrings.headerRejected}</th>
+                          <th scope="col" className="px-2 py-1">{semiStrings.headerMeanSigma}</th>
+                          <th scope="col" className="px-2 py-1">{semiStrings.headerThreshold}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -7724,25 +7852,25 @@ export function MLPage({
                     </table>
                     <table className="mt-3 w-full text-xs">
                       <caption className="sr-only">
-                        the supervised-baseline comparison on the same holdout
+                        {semiStrings.baselineCaption}
                       </caption>
                       <thead>
                         <tr className="border-b border-[var(--color-border)] text-left text-[var(--color-muted-foreground)]">
-                          <th scope="col" className="px-2 py-1">model</th>
-                          <th scope="col" className="px-2 py-1">MAE</th>
-                          <th scope="col" className="px-2 py-1">RMSE</th>
-                          <th scope="col" className="px-2 py-1">R²</th>
+                          <th scope="col" className="px-2 py-1">{semiStrings.headerModel}</th>
+                          <th scope="col" className="px-2 py-1">{semiStrings.headerMae}</th>
+                          <th scope="col" className="px-2 py-1">{semiStrings.headerRmse}</th>
+                          <th scope="col" className="px-2 py-1">{semiStrings.headerR2}</th>
                         </tr>
                       </thead>
                       <tbody>
                         <tr className="border-b border-[var(--color-border)]">
-                          <td className="px-2 py-1">supervised baseline</td>
+                          <td className="px-2 py-1">{semiStrings.rowSupervisedBaseline}</td>
                           <td className="px-2 py-1">{ssrResult.baselineComparison.supervised.mae.toFixed(4)}</td>
                           <td className="px-2 py-1">{ssrResult.baselineComparison.supervised.rmse.toFixed(4)}</td>
                           <td className="px-2 py-1">{ssrResult.baselineComparison.supervised.r2.toFixed(4)}</td>
                         </tr>
                         <tr className="border-b border-[var(--color-border)]">
-                          <td className="px-2 py-1">semi-supervised</td>
+                          <td className="px-2 py-1">{semiStrings.rowSemiSupervisedRow}</td>
                           <td className="px-2 py-1">{ssrResult.baselineComparison.semiSupervised.mae.toFixed(4)}</td>
                           <td className="px-2 py-1">{ssrResult.baselineComparison.semiSupervised.rmse.toFixed(4)}</td>
                           <td className="px-2 py-1">{ssrResult.baselineComparison.semiSupervised.r2.toFixed(4)}</td>
@@ -7764,16 +7892,13 @@ export function MLPage({
           <CardContent>
             {selectedTrained === null ? (
               <p className="text-sm text-[var(--color-muted-foreground)]">
-                Select a trained model in Evaluate or Compare — the SHAP
-                explanation runs over that model&apos;s own training
-                dataset&apos;s feature matrix (a bounded, explicitly
-                reported sample).
+                {xaiStrings.selectFirstNote}
               </p>
             ) : (
               <>
                 <div className="flex flex-wrap items-end gap-3">
                   <label className="text-xs text-[var(--color-muted-foreground)]">
-                    max rows
+                    {xaiStrings.maxRowsLabel}
                     <input
                       type="number"
                       min={1}
@@ -7790,7 +7915,7 @@ export function MLPage({
                       onChange={(event) => setExFigure(event.target.checked)}
                       className="h-4 w-4"
                     />
-                    figure artifacts
+                    {xaiStrings.figureArtifactsLabel}
                   </label>
                   <Button
                     size="sm"
@@ -7798,27 +7923,17 @@ export function MLPage({
                     onClick={() => void handleExplain()}
                   >
                     <Info aria-hidden className="h-4 w-4" />
-                    {exBusy ? "Explaining…" : "Run the SHAP explanation"}
+                    {exBusy ? xaiStrings.explainingLabel : xaiStrings.explainButton}
                   </Button>
                   <span className="text-xs text-[var(--color-muted-foreground)]">
-                    model {selectedTrained.name} · dataset{" "}
-                    {selectedTrained.dataset_id}
+                    {fmtN(xaiStrings.modelDatasetLineTemplate, [
+                      selectedTrained.name,
+                      selectedTrained.dataset_id,
+                    ])}
                   </span>
                 </div>
                 <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                  The explain lane rides POST /api/v1/ml/explain — the
-                  real pharmaml.ml.explain.shap_summary engine (the
-                  tree-family SHAP lane) over the first max_rows rows of
-                  the model&apos;s dataset: the per-feature mean |SHAP|
-                  ranking, the bounded beeswarm preview, and the
-                  optional importance + beeswarm figure artifacts
-                  (digest-verified downloads below). Non-tree
-                  estimators are refused honestly with the engine&apos;s
-                  own message naming the permutation-importance
-                  sibling. The uncertainty surface that also runs today
-                  is the Applicability Domain stage&apos;s bootstrap
-                  ensemble (stage 10): per-row prediction_sd, the
-                  uncertainty_threshold cut and the reliable verdict.
+                  {xaiStrings.introNote}
                 </p>
                 {exError !== null ? <div className="mt-3"><ErrorBanner message={exError} /></div> : null}
                 {exResult !== null ? (
@@ -7831,7 +7946,7 @@ export function MLPage({
                           under the workflow (the ownership rule: this
                           card, not the generic Visualization, owns the
                           ml-tagged outputs) */
-                      <WorkflowArtifactsCard workflow="ml" title="ML workflow artifacts" />
+                      <WorkflowArtifactsCard workflow="ml" title={xaiStrings.workflowArtifactsTitle} />
                     }
                   />
                 ) : null}
@@ -7846,25 +7961,21 @@ export function MLPage({
             stage's own lane), the honest caveat renders beside it. */}
         <Card className="mt-4">
           <CardHeader>
-            <CardTitle className="text-base">Conformal calibration</CardTitle>
+            <CardTitle className="text-base">{xaiStrings.conformalTitle}</CardTitle>
             <CardDescription>
-              the distribution-free interval / label-set lane over the
-              selected trained model — the model-evaluation family&apos;s
-              conformal-regression and conformal-classification routes
+              {xaiStrings.conformalDescription}
             </CardDescription>
           </CardHeader>
           <CardContent>
             {selectedTrained === null ? (
               <p className="text-sm text-[var(--color-muted-foreground)]">
-                Select a trained model in Evaluate or Compare — the
-                conformal lane calibrates that model&apos;s own intervals
-                or label sets over a bounded slice of its dataset.
+                {xaiStrings.conformalSelectFirstNote}
               </p>
             ) : (
               <>
                 <div className="flex flex-wrap items-end gap-3">
                   <label className="text-xs text-[var(--color-muted-foreground)]">
-                    alpha
+                    {xaiStrings.alphaLabel}
                     <input
                       type="number"
                       step={0.05}
@@ -7879,7 +7990,7 @@ export function MLPage({
                     />
                   </label>
                   <label className="text-xs text-[var(--color-muted-foreground)]">
-                    calibration rows
+                    {xaiStrings.calibrationRowsLabel}
                     <input
                       type="number"
                       min={2}
@@ -7893,7 +8004,7 @@ export function MLPage({
                     />
                   </label>
                   <label className="text-xs text-[var(--color-muted-foreground)]">
-                    test rows
+                    {xaiStrings.testRowsLabel}
                     <input
                       type="number"
                       min={1}
@@ -7908,7 +8019,7 @@ export function MLPage({
                   </label>
                   {selectedTrained.task === "regression" ? (
                     <label className="text-xs text-[var(--color-muted-foreground)]">
-                      SMILES column (scaffold coverage)
+                      {xaiStrings.smilesColumnLabel}
                       <select
                         value={cfSmilesColumn}
                         aria-label="conformal smiles column"
@@ -7917,7 +8028,7 @@ export function MLPage({
                         }
                         className="mt-1 w-40 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-1 text-xs"
                       >
-                        <option value="">(none — no coverage table)</option>
+                        <option value="">{xaiStrings.smilesNoneOption}</option>
                         {(selected?.columns ?? []).map((name) => (
                           <option key={name} value={name}>{name}</option>
                         ))}
@@ -7925,7 +8036,7 @@ export function MLPage({
                     </label>
                   ) : (
                     <label className="text-xs text-[var(--color-muted-foreground)]">
-                      conditional mode
+                      {xaiStrings.conditionalLabel}
                       <select
                         value={cfConditional}
                         aria-label="conformal conditional mode"
@@ -7940,8 +8051,8 @@ export function MLPage({
                           (mode) => (
                             <option key={mode} value={mode}>
                               {mode === "split"
-                                ? "split (marginal)"
-                                : "label (label-conditional)"}
+                                ? xaiStrings.conditionalSplitOption
+                                : xaiStrings.conditionalLabelOption}
                             </option>
                           ),
                         )}
@@ -7953,26 +8064,18 @@ export function MLPage({
                     disabled={cfBusy}
                     onClick={() => void handleConformalRun()}
                   >
-                    {cfBusy ? "Calibrating…" : "Run the conformal calibration"}
+                    {cfBusy ? xaiStrings.calibratingLabel : xaiStrings.conformalButton}
                   </Button>
                 </div>
                 <p className="mt-2 text-xs leading-relaxed text-[var(--color-muted-foreground)]">
-                  The calibration and test slices ride the bounded column
-                  bridge over the model&apos;s own dataset (the AD
-                  stage&apos;s lane — the first N rows calibrate, the
-                  next M score). Honest caveat: when the model trained
-                  on the full frame these rows overlapped training — the
-                  finite-sample guarantee needs exchangeable held-out
-                  rows; train with a split carve (the Configure Split/CV
-                  stage) and calibrate on rows the model never saw.
+                  {xaiStrings.conformalIntroNote}
                   {cfCatalog !== null && cfCatalog.notes.length > 0
                     ? ` ${cfCatalog.notes.join(" ")}`
                     : ""}
                 </p>
                 {cfCatalogError !== null ? (
                   <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                    the family catalog could not be fetched:{" "}
-                    {cfCatalogError}
+                    {fmtN(xaiStrings.catalogErrorTemplate, [cfCatalogError])}
                   </p>
                 ) : null}
                 {cfError !== null ? (
@@ -7982,30 +8085,35 @@ export function MLPage({
                 ) : null}
                 {cfSlice !== null ? (
                   <p className="mt-3 text-xs text-[var(--color-muted-foreground)]">
-                    slice assembled: {cfSlice.cal} calibration rows ·{" "}
-                    {cfSlice.test} test rows · skipped{" "}
-                    {cfSlice.skipped} non-numeric/label-less rows ·{" "}
-                    dataset {cfSlice.datasetRows} rows
-                    {cfSlice.truncated ? " (column fetches truncated)" : ""}
+                    {fmtN(xaiStrings.sliceLineTemplate, [
+                      String(cfSlice.cal),
+                      String(cfSlice.test),
+                      String(cfSlice.skipped),
+                      String(cfSlice.datasetRows),
+                    ])}
+                    {cfSlice.truncated ? xaiStrings.sliceTruncatedSuffix : ""}
                     {cfSlice.smilesColumn !== null
-                      ? ` · SMILES column "${cfSlice.smilesColumn}"`
+                      ? fmtN(xaiStrings.sliceSmilesSuffixTemplate, [
+                          cfSlice.smilesColumn,
+                        ])
                       : ""}
                   </p>
                 ) : null}
                 {cfRegResult !== null ? (
                   <div className="mt-4 space-y-3">
                     <p className="text-xs text-[var(--color-foreground)]">
-                      split-conformal intervals — alpha {cfRegResult.alpha} ·
-                      radius {formatValue(cfRegResult.radius)} · mean width{" "}
-                      {formatValue(cfRegResult.mean_width)} ·{" "}
-                      {cfRegResult.n_calibration} calibration rows ·
-                      rank {cfRegResult.rank}
+                      {fmtN(xaiStrings.regLineTemplate, [
+                        String(cfRegResult.alpha),
+                        formatValue(cfRegResult.radius),
+                        formatValue(cfRegResult.mean_width),
+                        String(cfRegResult.n_calibration),
+                        String(cfRegResult.rank),
+                      ])}
                     </p>
                     {cfRegResult.intervals !== null ? (
                       <div>
                         <p className="text-xs font-medium text-[var(--color-foreground)]">
-                          interval plot — the prediction per test row with
-                          the conformal lower/upper bounds
+                          {xaiStrings.intervalPlotTitle}
                         </p>
                         <PlotlyFigure
                           ariaLabel={`the split-conformal interval plot over ${cfRegResult.intervals.length} test rows`}
@@ -8020,17 +8128,12 @@ export function MLPage({
                           }}
                         />
                         <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
-                          the response carries per-row lower/prediction/upper
-                          but no per-row actual labels — no actual points are
-                          drawn; the empirical coverage line below stays the
-                          aggregate answer, never a per-row verdict
+                          {xaiStrings.perRowNote}
                         </p>
                       </div>
                     ) : (
                       <p className="text-xs text-[var(--color-muted-foreground)]">
-                        the answer carries no per-row intervals — no interval
-                        plot is possible; the aggregate blocks below stay the
-                        honest summary
+                        {xaiStrings.noIntervalsNote}
                       </p>
                     )}
                     {cfRegResult.intervals !== null ? (
@@ -8039,7 +8142,7 @@ export function MLPage({
                           <table className="w-full border-collapse text-xs" aria-label="conformal interval rows">
                             <thead className="sticky top-0 bg-[var(--color-muted)]">
                               <tr>
-                                {["row", "prediction", "lower", "upper"].map((header) => (
+                                {[xaiStrings.headerRow, xaiStrings.headerPrediction, xaiStrings.headerLower, xaiStrings.headerUpper].map((header) => (
                                   <th key={header} scope="col" className="whitespace-nowrap px-3 py-2 text-left font-semibold text-[var(--color-foreground)]">
                                     {header}
                                   </th>
@@ -8063,20 +8166,22 @@ export function MLPage({
                     {cfRegResult.intervals !== null &&
                     cfRegResult.intervals.length > 20 ? (
                       <p className="text-xs text-[var(--color-muted-foreground)]">
-                        first 20 of {cfRegResult.intervals.length} interval
-                        rows rendered
+                        {fmtN(xaiStrings.first20IntervalsTemplate, [
+                          String(cfRegResult.intervals.length),
+                        ])}
                       </p>
                     ) : null}
                     {cfRegResult.empirical !== null ? (
                       <p className="text-xs text-[var(--color-foreground)]">
-                        empirical coverage (never the guarantee):{" "}
-                        {cfRegResult.empirical.n_covered !== null
-                          ? `${cfRegResult.empirical.n_covered}/`
-                          : ""}
-                        {cfRegResult.empirical.n_test} covered
-                        {cfRegResult.empirical.coverage !== null
-                          ? ` · ${formatValue(cfRegResult.empirical.coverage * 100)}%`
-                          : ""}
+                        {fmtN(xaiStrings.empiricalCoverageTemplate, [
+                          cfRegResult.empirical.n_covered !== null
+                            ? `${cfRegResult.empirical.n_covered}/`
+                            : "",
+                          String(cfRegResult.empirical.n_test),
+                          cfRegResult.empirical.coverage !== null
+                            ? ` · ${formatValue(cfRegResult.empirical.coverage * 100)}%`
+                            : "",
+                        ])}
                       </p>
                     ) : null}
                     {cfRegResult.coverage_diagnostics !== null ? (
@@ -8085,7 +8190,7 @@ export function MLPage({
                           <table className="w-full border-collapse text-xs" aria-label="conformal coverage table">
                             <thead className="sticky top-0 bg-[var(--color-muted)]">
                               <tr>
-                                {["scaffold/group", "n_test", "n_covered", "coverage", "lower", "upper", "mean size"].map((header) => (
+                                {[xaiStrings.headerScaffoldGroup, xaiStrings.headerNTest, xaiStrings.headerNCovered, xaiStrings.headerCoverage, xaiStrings.headerLower, xaiStrings.headerUpper, xaiStrings.headerMeanSize].map((header) => (
                                   <th key={header} scope="col" className="whitespace-nowrap px-3 py-2 text-left font-semibold text-[var(--color-foreground)]">
                                     {header}
                                   </th>
@@ -8117,24 +8222,28 @@ export function MLPage({
                 {cfClsResult !== null ? (
                   <div className="mt-4 space-y-3">
                     <p className="text-xs text-[var(--color-foreground)]">
-                      conformal label sets — alpha {cfClsResult.alpha} ·
-                      conditional {cfClsResult.conditional} ·{" "}
-                      {cfClsResult.n_calibration} calibration rows ·
-                      classes{" "}
-                      {cfClsResult.classes.map((c) => String(c)).join(" / ")}
-                      {cfClsResult.threshold !== null
-                        ? ` · threshold ${formatValue(cfClsResult.threshold)}`
-                        : ""}
+                      {fmtN(xaiStrings.clsLineTemplate, [
+                        String(cfClsResult.alpha),
+                        cfClsResult.conditional,
+                        String(cfClsResult.n_calibration),
+                        cfClsResult.classes.map((c) => String(c)).join(" / "),
+                        cfClsResult.threshold !== null
+                          ? fmtN(xaiStrings.thresholdSuffixTemplate, [
+                              formatValue(cfClsResult.threshold),
+                            ])
+                          : "",
+                      ])}
                     </p>
                     {cfClsResult.class_thresholds !== null ? (
                       <p className="text-xs text-[var(--color-muted-foreground)]">
-                        label-conditional thresholds:{" "}
-                        {Object.entries(cfClsResult.class_thresholds)
-                          .map(
-                            ([label, threshold]) =>
-                              `${label} = ${formatValue(threshold)}`,
-                          )
-                          .join(" · ")}
+                        {fmtN(xaiStrings.labelThresholdsTemplate, [
+                          Object.entries(cfClsResult.class_thresholds)
+                            .map(
+                              ([label, threshold]) =>
+                                `${label} = ${formatValue(threshold)}`,
+                            )
+                            .join(" · "),
+                        ])}
                       </p>
                     ) : null}
                     {cfClsResult.sets !== null ? (
@@ -8143,7 +8252,7 @@ export function MLPage({
                           <table className="w-full border-collapse text-xs" aria-label="conformal label-set rows">
                             <thead className="sticky top-0 bg-[var(--color-muted)]">
                               <tr>
-                                {["row", "prediction_set", "set_size", "covered"].map((header) => (
+                                {[xaiStrings.headerRow, xaiStrings.headerPredictionSet, xaiStrings.headerSetSize, xaiStrings.headerCovered].map((header) => (
                                   <th key={header} scope="col" className="whitespace-nowrap px-3 py-2 text-left font-semibold text-[var(--color-foreground)]">
                                     {header}
                                   </th>
@@ -8176,28 +8285,26 @@ export function MLPage({
                     ) : null}
                     {cfClsResult.sets !== null && cfClsResult.sets.length > 20 ? (
                       <p className="text-xs text-[var(--color-muted-foreground)]">
-                        first 20 of {cfClsResult.sets.length} label-set rows
-                        rendered
+                        {fmtN(xaiStrings.first20LabelSetsTemplate, [
+                          String(cfClsResult.sets.length),
+                        ])}
                       </p>
                     ) : null}
                     <p className="text-xs text-[var(--color-muted-foreground)]">
-                      label sets are categorical — no numeric lower/upper per
-                      row, so no interval plot exists for this lane; the
-                      empirical coverage line and the per-class table stay
-                      the honest summary
+                      {xaiStrings.clsNoPlotNote}
                     </p>
                     {cfClsResult.empirical !== null ? (
                       <p className="text-xs text-[var(--color-foreground)]">
-                        empirical coverage (never the guarantee):{" "}
-                        {cfClsResult.empirical.n_covered !== null
-                          ? `${cfClsResult.empirical.n_covered}/`
-                          : ""}
-                        {cfClsResult.empirical.n_test} covered
-                        {cfClsResult.empirical.coverage !== null
-                          ? ` · ${formatValue(cfClsResult.empirical.coverage * 100)}%`
-                          : ""}{" "}
-                        · mean set size{" "}
-                        {formatValue(cfClsResult.empirical.mean_set_size)}
+                        {fmtN(xaiStrings.clsEmpiricalTemplate, [
+                          cfClsResult.empirical.n_covered !== null
+                            ? `${cfClsResult.empirical.n_covered}/`
+                            : "",
+                          String(cfClsResult.empirical.n_test),
+                          cfClsResult.empirical.coverage !== null
+                            ? ` · ${formatValue(cfClsResult.empirical.coverage * 100)}%`
+                            : "",
+                          formatValue(cfClsResult.empirical.mean_set_size),
+                        ])}
                       </p>
                     ) : null}
                     {cfClsResult.per_class !== null ? (
@@ -8206,7 +8313,7 @@ export function MLPage({
                           <table className="w-full border-collapse text-xs" aria-label="conformal per-class coverage table">
                             <thead className="sticky top-0 bg-[var(--color-muted)]">
                               <tr>
-                                {["class", "n_test", "n_covered", "coverage", "lower", "upper", "mean size"].map((header) => (
+                                {[xaiStrings.headerClass, xaiStrings.headerNTest, xaiStrings.headerNCovered, xaiStrings.headerCoverage, xaiStrings.headerLower, xaiStrings.headerUpper, xaiStrings.headerMeanSize].map((header) => (
                                   <th key={header} scope="col" className="whitespace-nowrap px-3 py-2 text-left font-semibold text-[var(--color-foreground)]">
                                     {header}
                                   </th>
@@ -8247,28 +8354,7 @@ export function MLPage({
         <Card>
           <CardContent>
             <p className="text-xs leading-relaxed text-[var(--color-muted-foreground)]">
-              The part17 §5 (M1) lane over the REAL in-tree backend
-              (ml/multiresponse.py): the generic multi-target supervised
-              pipeline the domain lanes (drug-response, response models,
-              multi-objective HPO) never were — the strategy registry
-              with each mechanism STATED (native 2-D Y: PLS2 /
-              MultiTaskElasticNet / Ridge / KNN / trees / MLP; wrapper:
-              MultiOutputRegressor per-target clones — the only honest
-              route for SVR/GBR; chain: RegressorChain&apos;s
-              predicted-target feed), the split-first leakage-safe
-              trainer (feature preprocessing and per-target scalars fit
-              on the train partition only), the per-target evaluation
-              surface (R2 / RMSE / MAE / MSE / explained variance per
-              target — never hidden behind the uniform/weighted
-              aggregates reported alongside), the bounded residual
-              samples, the target correlation matrix, k-fold CV over the
-              same full procedure, the §5.6 persistence contract
-              riding every model, ordered multi-column predictions with
-              per-target inverse scaling, and the joblib export through
-              the REAL save_model lane. The per_target missing lane
-              rides the wrapper mechanism only — the masked multi-task
-              approach, implemented and tested; the seeded demo frame is
-              SYNTHETIC and labelled so wherever it travels.
+              {mrsStrings.introNote}
             </p>
             <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <label className="text-xs text-[var(--color-muted-foreground)]">
@@ -8290,7 +8376,7 @@ export function MLPage({
               (mrSelectedStrategy.mechanism === "wrapper" ||
                 mrSelectedStrategy.mechanism === "chain") ? (
                 <label className="text-xs text-[var(--color-muted-foreground)]">
-                  base estimator (per-target clone source)
+                  {mrsStrings.baseEstimatorLabel}
                   <select
                     value={mrBase}
                     onChange={(event) => setMrBase(event.target.value)}
@@ -8306,7 +8392,7 @@ export function MLPage({
                 </label>
               ) : null}
               <label className="text-xs text-[var(--color-muted-foreground)]">
-                missing-value strategy
+                {mrsStrings.missingStrategyLabel}
                 <select
                   value={mrMissing}
                   onChange={(event) =>
@@ -8320,15 +8406,15 @@ export function MLPage({
                   className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-1 text-xs"
                 >
                   <option value="complete_case">
-                    complete_case (drop rows missing any target)
+                    {mrsStrings.completeCaseOption}
                   </option>
                   <option value="per_target">
-                    per_target (masked multi-task, wrapper only)
+                    {mrsStrings.perTargetOption}
                   </option>
                 </select>
               </label>
               <label className="text-xs text-[var(--color-muted-foreground)]">
-                dataset (empty = the seeded SYNTHETIC demo frame)
+                {mrsStrings.datasetLabel}
                 <select
                   value={mrDatasetId ?? ""}
                   onChange={(event) => {
@@ -8340,7 +8426,7 @@ export function MLPage({
                   aria-label="multiresponse dataset"
                   className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-1 text-xs"
                 >
-                  <option value="">demo (synthetic, 240x5+3)</option>
+                  <option value="">{mrsStrings.demoOption}</option>
                   {datasets.map((d) => (
                     <option key={d.dataset_id} value={d.dataset_id}>
                       {d.name}
@@ -8349,7 +8435,7 @@ export function MLPage({
                 </select>
               </label>
               <label className="text-xs text-[var(--color-muted-foreground)]">
-                cv folds
+                {mrsStrings.cvFoldsLabel}
                 <input
                   type="number"
                   min={2}
@@ -8361,7 +8447,7 @@ export function MLPage({
                 />
               </label>
               <label className="text-xs text-[var(--color-muted-foreground)]">
-                test size
+                {mrsStrings.testSizeLabel}
                 <input
                   type="number"
                   min={0.05}
@@ -8374,7 +8460,7 @@ export function MLPage({
                 />
               </label>
               <label className="text-xs text-[var(--color-muted-foreground)]">
-                random seed
+                {mrsStrings.randomSeedLabel}
                 <input
                   type="number"
                   min={0}
@@ -8386,23 +8472,23 @@ export function MLPage({
                 />
               </label>
               <label className="text-xs text-[var(--color-muted-foreground)]">
-                group column (optional — group-aware split)
+                {mrsStrings.groupColumnLabel}
                 <input
                   type="text"
                   value={mrGroupColumn}
                   onChange={(event) => setMrGroupColumn(event.target.value)}
-                  placeholder="e.g. batch"
+                  placeholder={mrsStrings.groupColumnPlaceholder}
                   aria-label="multiresponse group column"
                   className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-1 font-mono text-xs"
                 />
               </label>
               <label className="text-xs text-[var(--color-muted-foreground)]">
-                target weights (optional, comma-separated, one per target)
+                {mrsStrings.targetWeightsLabel}
                 <input
                   type="text"
                   value={mrWeightsText}
                   onChange={(event) => setMrWeightsText(event.target.value)}
-                  placeholder="e.g. 3, 1, 1"
+                  placeholder={mrsStrings.targetWeightsPlaceholder}
                   aria-label="multiresponse target weights"
                   className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-1 font-mono text-xs"
                 />
@@ -8415,7 +8501,7 @@ export function MLPage({
                   className="h-4 w-4"
                   aria-label="multiresponse preprocess"
                 />
-                feature preprocessing (impute + scale)
+                {mrsStrings.featurePreprocessLabel}
               </label>
               <label className="flex items-center gap-2 text-xs text-[var(--color-muted-foreground)]">
                 <input
@@ -8425,14 +8511,15 @@ export function MLPage({
                   className="h-4 w-4"
                   aria-label="multiresponse target scaling"
                 />
-                per-target scaling (train-fit, inverse on predict)
+                {mrsStrings.targetScalingLabel}
               </label>
             </div>
             <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
               <div>
                 <p className="text-xs font-medium text-[var(--color-muted-foreground)]">
-                  feature columns (
-                  {mrFeatureColumns.length} selected)
+                  {fmtN(mrsStrings.featureColumnsTemplate, [
+                    String(mrFeatureColumns.length),
+                  ])}
                 </p>
                 <div className="mt-2 max-h-40 overflow-y-auto rounded-md border border-[var(--color-border)] p-2">
                   {(mrDatasetId === null
@@ -8462,9 +8549,9 @@ export function MLPage({
               </div>
               <div>
                 <p className="text-xs font-medium text-[var(--color-muted-foreground)]">
-                  target columns (
-                  {mrTargetColumns.length} selected, ≥ 2 required — the
-                  stable order is the selection order)
+                  {fmtN(mrsStrings.targetColumnsTemplate, [
+                    String(mrTargetColumns.length),
+                  ])}
                 </p>
                 <div className="mt-2 max-h-40 overflow-y-auto rounded-md border border-[var(--color-border)] p-2">
                   {(mrDatasetId === null
@@ -8500,16 +8587,17 @@ export function MLPage({
                 onClick={() => void handleMrTrain()}
               >
                 <Sparkles aria-hidden className="h-4 w-4" />
-                {mrBusy ? "Training…" : "Train the multi-response model"}
+                {mrBusy ? mrsStrings.trainingLabel : mrsStrings.trainButton}
               </Button>
               <span className="text-xs text-[var(--color-muted-foreground)]">
                 {mrSelectedStrategy !== null
-                  ? `mechanism ${mrSelectedStrategy.mechanism} · ${
+                  ? fmtN(mrsStrings.mechanismLineTemplate, [
+                      mrSelectedStrategy.mechanism,
                       mrSelectedStrategy.sample_weight_support
-                        ? "sample weights supported"
-                        : "no sample weights in its fit"
-                    }`
-                  : "the registry loads on mount"}
+                        ? mrsStrings.sampleWeightsSupportedPhrase
+                        : mrsStrings.noSampleWeightsPhrase,
+                    ])
+                  : mrsStrings.registryLoadingPhrase}
               </span>
             </div>
             {mrError !== null ? (
@@ -8521,17 +8609,21 @@ export function MLPage({
               <div className="mt-4 space-y-4">
                 <p className="text-xs text-[var(--color-muted-foreground)]">
                   {mrResult.provenance.source === "demo"
-                    ? "the seeded SYNTHETIC demo frame — every number is a model estimate over generated data, never an experimental fact"
-                    : `dataset ${mrResult.provenance.dataset_name}`}{" "}
-                  · split {mrResult.data.split.strategy} (
-                  {mrResult.data.split.train_rows} train /{" "}
-                  {mrResult.data.split.test_rows} test) · usable rows per
-                  target{" "}
-                  {Object.entries(mrResult.data.usable_rows_per_target)
-                    .map(([t, n]) => `${t}: ${n}`)
-                    .join(" · ")}{" "}
-                  · fit {mrResult.fit_seconds.toFixed(2)}s · model{" "}
-                  {mrResult.model.model_id} · run {mrResult.run_id}
+                    ? mrsStrings.demoProvenancePhrase
+                    : fmtN(mrsStrings.datasetProvenanceTemplate, [
+                        mrResult.provenance.dataset_name,
+                      ])}{" "}
+                  {fmtN(mrsStrings.metaLineTemplate, [
+                    mrResult.data.split.strategy,
+                    String(mrResult.data.split.train_rows),
+                    String(mrResult.data.split.test_rows),
+                    Object.entries(mrResult.data.usable_rows_per_target)
+                      .map(([t, n]) => `${t}: ${n}`)
+                      .join(" · "),
+                    mrResult.fit_seconds.toFixed(2),
+                    mrResult.model.model_id,
+                    mrResult.run_id,
+                  ])}
                 </p>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
                   {Object.entries(mrResult.per_target_metrics).map(
@@ -8558,50 +8650,40 @@ export function MLPage({
                           </span>
                         </p>
                         <p className="text-xs">
-                          MSE{" "}
+                          {mrsStrings.mseLabel}{" "}
                           <span className="font-mono">
                             {m.mse.toFixed(3)}
                           </span>{" "}
-                          · explained var{" "}
+                          · {mrsStrings.explainedVarLabel}{" "}
                           <span className="font-mono">
                             {m.explained_variance.toFixed(3)}
                           </span>{" "}
-                          · {m.n_test_rows} test rows
+                          · {fmtN(mrsStrings.testRowsSuffixTemplate, [
+                            String(m.n_test_rows),
+                          ])}
                         </p>
                       </div>
                     ),
                   )}
                 </div>
                 <p className="text-xs text-[var(--color-muted-foreground)]">
-                  aggregates — uniform: R2{" "}
-                  <span className="font-mono">
-                    {mrResult.aggregate_metrics.uniform.r2?.toFixed(3)}
-                  </span>{" "}
-                  RMSE{" "}
-                  <span className="font-mono">
-                    {mrResult.aggregate_metrics.uniform.rmse?.toFixed(3)}
-                  </span>{" "}
-                  · weighted: R2{" "}
-                  <span className="font-mono">
-                    {mrResult.aggregate_metrics.weighted.r2?.toFixed(3)}
-                  </span>{" "}
-                  RMSE{" "}
-                  <span className="font-mono">
-                    {mrResult.aggregate_metrics.weighted.rmse?.toFixed(3)}
-                  </span>{" "}
-                  · CV{" "}
-                  {Object.entries(mrResult.cv.per_target)
-                    .map(
-                      ([t, c]) =>
-                        `${t}: ${c.r2_mean.toFixed(3)}±${c.r2_std.toFixed(3)}`,
-                    )
-                    .join(" · ")}{" "}
-                  (the aggregate rides alongside, never instead — a weak
-                  target cannot hide)
+                  {fmtN(mrsStrings.aggregatesLineTemplate, [
+                    mrResult.aggregate_metrics.uniform.r2?.toFixed(3) ?? "",
+                    mrResult.aggregate_metrics.uniform.rmse?.toFixed(3) ?? "",
+                    mrResult.aggregate_metrics.weighted.r2?.toFixed(3) ?? "",
+                    mrResult.aggregate_metrics.weighted.rmse?.toFixed(3) ?? "",
+                    Object.entries(mrResult.cv.per_target)
+                      .map(
+                        ([t, c]) =>
+                          `${t}: ${c.r2_mean.toFixed(3)}±${c.r2_std.toFixed(3)}`,
+                      )
+                      .join(" · "),
+                  ])}
+                  {mrsStrings.aggregatesSuffix}
                 </p>
                 <div>
                   <p className="text-xs font-medium text-[var(--color-muted-foreground)]">
-                    target correlation matrix (complete-case Pearson)
+                    {mrsStrings.correlationTitle}
                   </p>
                   <MrCorrelationHeatmap
                     matrix={mrResult.target_correlation_matrix}
@@ -8638,7 +8720,7 @@ export function MLPage({
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="text-xs font-medium text-[var(--color-muted-foreground)]">
-                      predicted vs actual (residual analysis, per target)
+                      {mrsStrings.residualsTitle}
                     </p>
                     <select
                       value={mrResidualTarget ?? ""}
@@ -8712,28 +8794,39 @@ export function MLPage({
                     {mrResidualTarget !== null &&
                     mrResult.residuals.per_target[mrResidualTarget] !==
                       undefined
-                      ? `${mrResidualTarget}: ${mrResult.residuals.per_target[mrResidualTarget].n_sampled} of ${mrResult.residuals.per_target[mrResidualTarget].n_rows} test rows sampled (the bound is ${mrResult.residuals.max_rows}, reported — never silent)`
+                      ? fmtN(mrsStrings.residualSampleTemplate, [
+                          mrResidualTarget,
+                          String(
+                            mrResult.residuals.per_target[mrResidualTarget]
+                              .n_sampled,
+                          ),
+                          String(
+                            mrResult.residuals.per_target[mrResidualTarget]
+                              .n_rows,
+                          ),
+                          String(mrResult.residuals.max_rows),
+                        ])
                       : null}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
                   <Button size="sm" variant="outline" onClick={() => void handleMrExport()}>
                     <ArrowDownToLine aria-hidden className="h-4 w-4" />
-                    Export the model (joblib artifact)
+                    {mrsStrings.exportButton}
                   </Button>
                   {mrExportArtifact !== null ? (
                     <span className="text-xs text-[var(--color-muted-foreground)]">
-                      artifact {mrExportArtifact.artifact_id} ·{" "}
-                      {mrExportArtifact.filename} ·{" "}
-                      {mrExportArtifact.size_bytes.toLocaleString()} bytes
-                      (digest-verified download below)
+                      {fmtN(mrsStrings.exportArtifactTemplate, [
+                        mrExportArtifact.artifact_id,
+                        mrExportArtifact.filename,
+                        mrExportArtifact.size_bytes.toLocaleString(),
+                      ])}
                     </span>
                   ) : null}
                 </div>
                 <div>
                   <p className="text-xs font-medium text-[var(--color-muted-foreground)]">
-                    predictions (the STABLE contract target order, raw
-                    units) — rows as a JSON array
+                    {mrsStrings.predictionsTitle}
                   </p>
                   <textarea
                     value={mrPredictRowsText}
@@ -8763,7 +8856,7 @@ export function MLPage({
                         setMrPredictModelId(event.target.value)
                       }
                       aria-label="multiresponse predict model id"
-                      placeholder="model id (a train above fills it)"
+                      placeholder={mrsStrings.predictModelIdPlaceholder}
                       className="w-56 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-1 font-mono text-xs"
                     />
                     <Button
@@ -8771,7 +8864,7 @@ export function MLPage({
                       disabled={mrPredictBusy}
                       onClick={() => void handleMrPredict()}
                     >
-                      {mrPredictBusy ? "Predicting…" : "Predict"}
+                      {mrPredictBusy ? mrsStrings.predictingLabel : mrsStrings.predictButton}
                     </Button>
                   </div>
                   {mrPredictError !== null ? (
@@ -8817,20 +8910,19 @@ export function MLPage({
             {mrModels.length > 0 ? (
               <div className="mt-4">
                 <p className="text-xs font-medium text-[var(--color-muted-foreground)]">
-                  the session&apos;s multi-response models — the
-                  comparison surface (per-target R2 side by side)
+                  {mrsStrings.modelsListTitle}
                 </p>
                 <div className="mt-1 max-h-48 overflow-y-auto">
                   <table className="w-full text-xs">
                     <thead>
                       <tr>
-                        <th className="text-left font-medium">model</th>
-                        <th className="text-left font-medium">strategy</th>
-                        <th className="text-left font-medium">targets</th>
+                        <th className="text-left font-medium">{mrsStrings.headerModel}</th>
+                        <th className="text-left font-medium">{mrsStrings.headerStrategy}</th>
+                        <th className="text-left font-medium">{mrsStrings.headerTargets}</th>
                         <th className="text-left font-medium">
-                          per-target R2
+                          {mrsStrings.headerPerTargetR2}
                         </th>
-                        <th className="text-left font-medium">uniform R2</th>
+                        <th className="text-left font-medium">{mrsStrings.headerUniformR2}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -8878,33 +8970,17 @@ export function MLPage({
         <Card>
           <CardContent>
             <p className="text-xs leading-relaxed text-[var(--color-muted-foreground)]">
-              The part17 §6 (R1) lane over the REAL in-tree backend
-              (ml/rsm.py): the design generators (the CCD with its
-              rotatable alpha disclosed — the axial runs sit OUTSIDE the
-              declared ranges, stated never hidden; Box-Behnken; the
-              full 2^k factorial), the coded/actual run tables with
-              blocks and seeded randomisation, the second-order fit with
-              its ANOVA partition (pure error / lack-of-fit only where
-              replicated design points exist — nulls elsewhere, never
-              invented), the diagnostics (R2 / adj R2 / pred R2 / PRESS
-              / leverage / studentised residuals / Cook&apos;s distance
-              with STATED thresholds), hierarchy notes (flagged, never
-              auto-removed), the aliasing disclosure, the contour and
-              desirability grids, the Derringer-Suich multi-response
-              optimiser (confined to the declared ranges — it cannot
-              extrapolate by construction), and the joblib export
-              through the REAL save_model lane. The seeded demo
-              experiment is SYNTHETIC with KNOWN noise-free surfaces —
-              labelled so wherever it travels.
+              {doeStrings.introNote}
             </p>
             {rsmRegistry !== null ? (
               <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                registry: {rsmRegistry.designs.map((d) => d.label).join(" · ")}
-                {" — "}
-                goals: {rsmRegistry.goals.join(" / ")} · the demo frame:{" "}
-                {rsmRegistry.demo_dataset.name} (
-                {rsmRegistry.demo_dataset.runs} runs,{" "}
-                {rsmRegistry.demo_dataset.responses.join(" + ")}, synthetic)
+                {fmtN(doeStrings.registryLineTemplate, [
+                  rsmRegistry.designs.map((d) => d.label).join(" · "),
+                  rsmRegistry.goals.join(" / "),
+                  rsmRegistry.demo_dataset.name,
+                  String(rsmRegistry.demo_dataset.runs),
+                  rsmRegistry.demo_dataset.responses.join(" + "),
+                ])}
               </p>
             ) : null}
 
@@ -8912,16 +8988,16 @@ export function MLPage({
                 Ranges — the declared ranges drive the coding) */}
             <div className="mt-4">
               <p className="text-xs font-medium text-[var(--color-muted-foreground)]">
-                factors (the declared ranges drive the coded transform)
+                {doeStrings.factorsTitle}
               </p>
               <div className="mt-2 overflow-hidden rounded-md border border-[var(--color-border)]">
                 <table className="w-full text-xs">
                   <thead>
                     <tr className="bg-[var(--color-muted)] text-left">
-                      <th className="px-2 py-1 font-medium">name</th>
-                      <th className="px-2 py-1 font-medium">low</th>
-                      <th className="px-2 py-1 font-medium">high</th>
-                      <th className="px-2 py-1 font-medium">unit</th>
+                      <th className="px-2 py-1 font-medium">{doeStrings.headerName}</th>
+                      <th className="px-2 py-1 font-medium">{doeStrings.headerLow}</th>
+                      <th className="px-2 py-1 font-medium">{doeStrings.headerHigh}</th>
+                      <th className="px-2 py-1 font-medium">{doeStrings.headerUnit}</th>
                       <th className="px-2 py-1" />
                     </tr>
                   </thead>
@@ -8998,7 +9074,7 @@ export function MLPage({
                               setRsmFactorRows((prev) => prev.filter((_, j) => j !== i));
                             }}
                           >
-                            remove
+                            {doeStrings.removeButton}
                           </Button>
                         </td>
                       </tr>
@@ -9018,7 +9094,7 @@ export function MLPage({
                   ]);
                 }}
               >
-                add factor
+                {doeStrings.addFactorButton}
               </Button>
             </div>
 
@@ -9048,7 +9124,7 @@ export function MLPage({
                 </select>
               </label>
               <label className="text-xs text-[var(--color-muted-foreground)]">
-                alpha type (CCD)
+                {doeStrings.alphaTypeLabel}
                 <select
                   value={rsmAlphaType}
                   onChange={(event) =>
@@ -9059,13 +9135,13 @@ export function MLPage({
                   aria-label="rsm alpha type"
                   className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-1 text-xs"
                 >
-                  <option value="rotatable">rotatable — (2k)^(1/4)</option>
-                  <option value="faced">faced — alpha = 1</option>
-                  <option value="custom">custom</option>
+                  <option value="rotatable">{doeStrings.alphaRotatableOption}</option>
+                  <option value="faced">{doeStrings.alphaFacedOption}</option>
+                  <option value="custom">{doeStrings.alphaCustomOption}</option>
                 </select>
               </label>
               <label className="text-xs text-[var(--color-muted-foreground)]">
-                center points
+                {doeStrings.centerPointsLabel}
                 <input
                   type="number"
                   min={0}
@@ -9077,7 +9153,7 @@ export function MLPage({
                 />
               </label>
               <label className="text-xs text-[var(--color-muted-foreground)]">
-                seed
+                {doeStrings.seedLabel}
                 <input
                   type="number"
                   min={0}
@@ -9096,7 +9172,7 @@ export function MLPage({
                   className="h-4 w-4"
                   aria-label="rsm randomize"
                 />
-                randomize within blocks
+                {doeStrings.randomizeLabel}
               </label>
               <label className="flex items-center gap-2 text-xs text-[var(--color-muted-foreground)]">
                 <input
@@ -9106,12 +9182,12 @@ export function MLPage({
                   className="h-4 w-4"
                   aria-label="rsm blocks"
                 />
-                two-block CCD split
+                {doeStrings.blocksLabel}
               </label>
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-3">
               <Button size="sm" disabled={rsmDesignBusy} onClick={() => void handleRsmDesign()}>
-                {rsmDesignBusy ? "Generating…" : "Generate design"}
+                {rsmDesignBusy ? doeStrings.generatingLabel : doeStrings.generateButton}
               </Button>
               {rsmDesignError !== null ? (
                 <p className="text-xs text-[var(--color-destructive-foreground)]">
@@ -9123,27 +9199,34 @@ export function MLPage({
             {rsmDesignResult !== null ? (
               <div className="mt-4">
                 <p className="text-xs text-[var(--color-muted-foreground)]">
-                  {rsmDesignResult.design.type} ·{" "}
-                  {rsmDesignResult.design.runs} runs · centers{" "}
-                  {rsmDesignResult.design.center_points} · replicates{" "}
-                  {rsmDesignResult.design.replicates} · blocks{" "}
-                  {rsmDesignResult.design.blocks ? "yes (2)" : "no"}
+                  {fmtN(doeStrings.designLineTemplate, [
+                    rsmDesignResult.design.type,
+                    String(rsmDesignResult.design.runs),
+                    String(rsmDesignResult.design.center_points),
+                    String(rsmDesignResult.design.replicates),
+                    rsmDesignResult.design.blocks
+                      ? doeStrings.blocksYesPhrase
+                      : doeStrings.blocksNoPhrase,
+                  ])}
                   {rsmDesignResult.design.alpha !== null
-                    ? ` · alpha ${rsmDesignResult.design.alpha.toFixed(3)}`
+                    ? fmtN(doeStrings.alphaSuffixTemplate, [
+                        rsmDesignResult.design.alpha.toFixed(3),
+                      ])
                     : ""}{" "}
-                  · census{" "}
-                  {Object.entries(rsmDesignResult.run_type_counts)
-                    .map(([k, v]) => `${k}: ${v}`)
-                    .join(" · ")}
+                  {fmtN(doeStrings.censusSuffixTemplate, [
+                    Object.entries(rsmDesignResult.run_type_counts)
+                      .map(([k, v]) => `${k}: ${v}`)
+                      .join(" · "),
+                  ])}
                 </p>
                 <div className="mt-2 max-h-56 overflow-y-auto rounded-md border border-[var(--color-border)]">
                   <table className="w-full text-xs">
                     <thead className="sticky top-0 bg-[var(--color-muted)] text-left">
                       <tr>
-                        <th className="px-2 py-1 font-medium">order</th>
-                        <th className="px-2 py-1 font-medium">run</th>
-                        <th className="px-2 py-1 font-medium">type</th>
-                        <th className="px-2 py-1 font-medium">block</th>
+                        <th className="px-2 py-1 font-medium">{doeStrings.headerOrder}</th>
+                        <th className="px-2 py-1 font-medium">{doeStrings.headerRun}</th>
+                        <th className="px-2 py-1 font-medium">{doeStrings.headerType}</th>
+                        <th className="px-2 py-1 font-medium">{doeStrings.headerBlock}</th>
                         {rsmDesignResult.factors.map((f) => (
                           <th key={f.name} className="px-2 py-1 font-medium">
                             {f.name}
@@ -9193,7 +9276,7 @@ export function MLPage({
                 Experimental Results / Fit Response Surface) */}
             <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <label className="text-xs text-[var(--color-muted-foreground)]">
-                observed results (empty = the seeded SYNTHETIC demo experiment)
+                {doeStrings.observedLabel}
                 <select
                   value={rsmDatasetId ?? ""}
                   onChange={(event) => {
@@ -9206,7 +9289,7 @@ export function MLPage({
                   className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-1 text-xs"
                 >
                   <option value="">
-                    demo (synthetic, 17 runs, KNOWN surfaces)
+                    {doeStrings.demoExperimentOption}
                   </option>
                   {datasets.map((d) => (
                     <option key={d.dataset_id} value={d.dataset_id}>
@@ -9216,7 +9299,7 @@ export function MLPage({
                 </select>
               </label>
               <label className="text-xs text-[var(--color-muted-foreground)]">
-                confidence
+                {doeStrings.confidenceLabel}
                 <input
                   type="number"
                   min={0.5}
@@ -9232,8 +9315,9 @@ export function MLPage({
             {rsmDatasetId !== null ? (
               <div className="mt-2 max-h-32 overflow-y-auto rounded-md border border-[var(--color-border)] p-2">
                 <p className="text-xs text-[var(--color-muted-foreground)]">
-                  response columns ({rsmResponseColumns.length} selected —
-                  the factor columns must ALSO be present in the dataset)
+                  {fmtN(doeStrings.responseColumnsTemplate, [
+                    String(rsmResponseColumns.length),
+                  ])}
                 </p>
                 {(datasets.find((d) => d.dataset_id === rsmDatasetId)?.columns ?? [])
                   .filter((col) => !rsmFactorRows.some((f) => f.name === col))
@@ -9262,7 +9346,7 @@ export function MLPage({
             ) : null}
             <div className="mt-3 flex flex-wrap items-center gap-3">
               <Button size="sm" disabled={rsmFitBusy} onClick={() => void handleRsmFit()}>
-                {rsmFitBusy ? "Fitting…" : "Fit response surface"}
+                {rsmFitBusy ? doeStrings.fittingLabel : doeStrings.fitButton}
               </Button>
               <Button
                 size="sm"
@@ -9270,7 +9354,7 @@ export function MLPage({
                 disabled={rsmFitResult === null}
                 onClick={() => void handleRsmExport()}
               >
-                Export the bundle (joblib)
+                {doeStrings.exportBundleButton}
               </Button>
               {rsmFitError !== null ? (
                 <p className="text-xs text-[var(--color-destructive-foreground)]">
@@ -9280,30 +9364,40 @@ export function MLPage({
             </div>
             {rsmExportArtifact !== null ? (
               <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
-                artifact {rsmExportArtifact.filename} ·{" "}
-                {rsmExportArtifact.size_bytes} B · digest{" "}
-                {rsmExportArtifact.sha256.slice(0, 16)}…
+                {fmtN(doeStrings.artifactLineTemplate, [
+                  rsmExportArtifact.filename,
+                  String(rsmExportArtifact.size_bytes),
+                  rsmExportArtifact.sha256.slice(0, 16),
+                ])}
               </p>
             ) : null}
 
             {rsmFitResult !== null ? (
               <div className="mt-4 space-y-4">
                 <p className="text-xs text-[var(--color-muted-foreground)]">
-                  {rsmFitResult.model.rsm.factors.join(" · ")} →{" "}
-                  {rsmFitResult.model.rsm.responses.join(" · ")} ·{" "}
-                  {rsmFitResult.data.n_runs} runs
-                  {rsmFitResult.data.dropped_rows > 0
-                    ? ` · ${rsmFitResult.data.dropped_rows} dropped (complete-case, reported)`
-                    : ""}{" "}
-                  · {rsmFitResult.model.rsm.n_terms} terms · df{" "}
-                  {rsmFitResult.model.rsm.df_residual} ·{" "}
-                  {rsmFitResult.provenance.synthetic
-                    ? "SYNTHETIC demo (labelled)"
-                    : `dataset ${rsmFitResult.provenance.dataset_name}`}
+                  {fmtN(doeStrings.fitLineTemplate, [
+                    rsmFitResult.model.rsm.factors.join(" · "),
+                    rsmFitResult.model.rsm.responses.join(" · "),
+                    String(rsmFitResult.data.n_runs),
+                    rsmFitResult.data.dropped_rows > 0
+                      ? fmtN(doeStrings.droppedSuffixTemplate, [
+                          String(rsmFitResult.data.dropped_rows),
+                        ])
+                      : "",
+                    String(rsmFitResult.model.rsm.n_terms),
+                    String(rsmFitResult.model.rsm.df_residual),
+                    rsmFitResult.provenance.synthetic
+                      ? doeStrings.syntheticDemoPhrase
+                      : fmtN(doeStrings.datasetPhraseTemplate, [
+                          rsmFitResult.provenance.dataset_name,
+                        ]),
+                  ])}
                 </p>
                 {rsmFitResult.data.aliasing !== null ? (
                   <p className="rounded-md border border-[var(--color-border)] bg-[var(--color-muted)] p-2 text-xs text-[var(--color-muted-foreground)]">
-                    aliasing disclosure: {rsmFitResult.data.aliasing.note}
+                    {fmtN(doeStrings.aliasingTemplate, [
+                      rsmFitResult.data.aliasing.note,
+                    ])}
                   </p>
                 ) : null}
                 {rsmFitResult.data.hierarchy_notes.length > 0 ? (
@@ -9344,15 +9438,15 @@ export function MLPage({
                       className="rounded-md border border-[var(--color-border)] p-3"
                     >
                       <p className="text-sm font-medium">
-                        {response}{" "}
-                        <span className="text-xs text-[var(--color-muted-foreground)]">
-                          (R2 {stats.r2.toFixed(4)} · adj{" "}
-                          {stats.adj_r2.toFixed(4)} · pred{" "}
-                          {stats.pred_r2.toFixed(4)} · RMSE{" "}
-                          {stats.rmse.toPrecision(3)} · outliers{" "}
-                          {stats.outliers_flagged} · influential{" "}
-                          {stats.influential_flagged})
-                        </span>
+                        {fmtN(doeStrings.responseStatsTemplate, [
+                          response,
+                          stats.r2.toFixed(4),
+                          stats.adj_r2.toFixed(4),
+                          stats.pred_r2.toFixed(4),
+                          stats.rmse.toPrecision(3),
+                          String(stats.outliers_flagged),
+                          String(stats.influential_flagged),
+                        ])}
                       </p>
                       {stats.diagnostics_note !== null ? (
                         <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
@@ -9363,12 +9457,12 @@ export function MLPage({
                         <table className="w-full text-xs">
                           <thead className="sticky top-0 bg-[var(--color-muted)] text-left">
                             <tr>
-                              <th className="px-2 py-1 font-medium">term</th>
-                              <th className="px-2 py-1 font-medium">estimate</th>
-                              <th className="px-2 py-1 font-medium">std error</th>
-                              <th className="px-2 py-1 font-medium">t</th>
-                              <th className="px-2 py-1 font-medium">p</th>
-                              <th className="px-2 py-1 font-medium">CI (95%)</th>
+                              <th className="px-2 py-1 font-medium">{doeStrings.headerTerm}</th>
+                              <th className="px-2 py-1 font-medium">{doeStrings.headerEstimate}</th>
+                              <th className="px-2 py-1 font-medium">{doeStrings.headerStdError}</th>
+                              <th className="px-2 py-1 font-medium">{doeStrings.headerT}</th>
+                              <th className="px-2 py-1 font-medium">{doeStrings.headerP}</th>
+                              <th className="px-2 py-1 font-medium">{doeStrings.headerCi95}</th>
                             </tr>
                           </thead>
                           <tbody>
@@ -9407,37 +9501,35 @@ export function MLPage({
                         </table>
                       </div>
                       <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
-                        ANOVA — regression F{" "}
-                        {anova["regression"] !== undefined &&
-                        (anova["regression"] as Record<string, unknown>)["f"] !==
-                          null
-                          ? String(
-                              (anova["regression"] as Record<string, unknown>)["f"],
-                            ).slice(0, 8)
-                          : "—"}{" "}
-                        · pure error{" "}
-                        {anova["pure_error"] === null ? "null (no replicates)" : "present"}{" "}
-                        · lack-of-fit{" "}
-                        {anova["lack_of_fit"] === null
-                          ? "null (no replicated design points)"
-                          : "present"}{" "}
-                        (nulls where the data cannot support the test —
-                        never invented)
+                        {fmtN(doeStrings.anovaLineTemplate, [
+                          anova["regression"] !== undefined &&
+                          (anova["regression"] as Record<string, unknown>)["f"] !==
+                            null
+                            ? String(
+                                (anova["regression"] as Record<string, unknown>)["f"],
+                              ).slice(0, 8)
+                            : "—",
+                          anova["pure_error"] === null
+                            ? doeStrings.pureErrorNullPhrase
+                            : doeStrings.presentPhrase,
+                          anova["lack_of_fit"] === null
+                            ? doeStrings.lackOfFitNullPhrase
+                            : doeStrings.presentPhrase,
+                        ])}
                       </p>
                       <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
-                        fitted-vs-observed: {diagnostics.length} rows — the
-                        first residual{" "}
-                        {diagnostics.length > 0
-                          ? diagnostics[0]?.residual.toPrecision(3) ?? "—"
-                          : "—"}{" "}
-                        · leverage{" "}
-                        {diagnostics.length > 0
-                          ? diagnostics[0]?.leverage.toFixed(3) ?? "—"
-                          : "—"}{" "}
-                        · Cook&apos;s{" "}
-                        {diagnostics.length > 0
-                          ? diagnostics[0]?.cooks_distance.toPrecision(3) ?? "—"
-                          : "—"}
+                        {fmtN(doeStrings.diagnosticsLineTemplate, [
+                          String(diagnostics.length),
+                          diagnostics.length > 0
+                            ? diagnostics[0]?.residual.toPrecision(3) ?? "—"
+                            : "—",
+                          diagnostics.length > 0
+                            ? diagnostics[0]?.leverage.toFixed(3) ?? "—"
+                            : "—",
+                          diagnostics.length > 0
+                            ? diagnostics[0]?.cooks_distance.toPrecision(3) ?? "—"
+                            : "—",
+                        ])}
                       </p>
                     </div>
                   );
@@ -9449,11 +9541,11 @@ export function MLPage({
                     <table className="w-full text-xs">
                       <thead className="sticky top-0 bg-[var(--color-muted)] text-left">
                         <tr>
-                          <th className="px-2 py-1 font-medium">model</th>
-                          <th className="px-2 py-1 font-medium">factors</th>
-                          <th className="px-2 py-1 font-medium">responses</th>
-                          <th className="px-2 py-1 font-medium">runs</th>
-                          <th className="px-2 py-1 font-medium">rank</th>
+                          <th className="px-2 py-1 font-medium">{doeStrings.headerModel}</th>
+                          <th className="px-2 py-1 font-medium">{doeStrings.headerFactors}</th>
+                          <th className="px-2 py-1 font-medium">{doeStrings.headerResponses}</th>
+                          <th className="px-2 py-1 font-medium">{doeStrings.headerRuns}</th>
+                          <th className="px-2 py-1 font-medium">{doeStrings.headerRank}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -9490,7 +9582,7 @@ export function MLPage({
             <div className="mt-4 grid grid-cols-1 gap-3 lg:grid-cols-2">
               <div>
                 <label className="text-xs text-[var(--color-muted-foreground)]">
-                  model id (a fit above fills it)
+                  {doeStrings.predictModelIdLabel}
                   <input
                     type="text"
                     value={rsmPredictModelId}
@@ -9500,7 +9592,7 @@ export function MLPage({
                   />
                 </label>
                 <label className="mt-2 block text-xs text-[var(--color-muted-foreground)]">
-                  points (JSON array of factor rows, ACTUAL units)
+                  {doeStrings.pointsLabel}
                   <textarea
                     value={rsmPredictText}
                     onChange={(event) => setRsmPredictText(event.target.value)}
@@ -9516,7 +9608,7 @@ export function MLPage({
                   disabled={rsmPredictBusy}
                   onClick={() => void handleRsmPredict()}
                 >
-                  {rsmPredictBusy ? "Predicting the surface…" : "Predict the surface"}
+                  {rsmPredictBusy ? doeStrings.predictingSurfaceLabel : doeStrings.predictSurfaceButton}
                 </Button>
                 {rsmPredictError !== null ? (
                   <p className="mt-1 text-xs text-[var(--color-destructive-foreground)]">
@@ -9530,7 +9622,7 @@ export function MLPage({
                     <thead className="sticky top-0 bg-[var(--color-muted)] text-left">
                       <tr>
                         <th className="px-2 py-1 font-medium">#</th>
-                        <th className="px-2 py-1 font-medium">zone</th>
+                        <th className="px-2 py-1 font-medium">{doeStrings.headerZone}</th>
                         {rsmPredictResult.responses.map((r) => (
                           <th key={r} className="px-2 py-1 font-medium">
                             {r} (PI {Math.round(rsmPredictResult.confidence * 100)}%)
@@ -9570,9 +9662,10 @@ export function MLPage({
                   </table>
                   {rsmPredictResult.extrapolation.count > 0 ? (
                     <p className="border-t border-[var(--color-border)] px-2 py-1 text-xs text-[var(--color-destructive-foreground)]">
-                      extrapolation flagged on{" "}
-                      {rsmPredictResult.extrapolation.count} point(s) —{" "}
-                      {rsmPredictResult.extrapolation.runs.join(", ")}
+                      {fmtN(doeStrings.extrapolationTemplate, [
+                        String(rsmPredictResult.extrapolation.count),
+                        rsmPredictResult.extrapolation.runs.join(", "),
+                      ])}
                     </p>
                   ) : null}
                 </div>
@@ -9583,7 +9676,7 @@ export function MLPage({
                 3D Surfaces — the Plotly lane) */}
             <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <label className="text-xs text-[var(--color-muted-foreground)]">
-                factor x
+                {doeStrings.factorXLabel}
                 <select
                   value={rsmContourPairX ?? ""}
                   onChange={(event) => setRsmContourPairX(event.target.value)}
@@ -9600,7 +9693,7 @@ export function MLPage({
                 </select>
               </label>
               <label className="text-xs text-[var(--color-muted-foreground)]">
-                factor y
+                {doeStrings.factorYLabel}
                 <select
                   value={rsmContourPairY ?? ""}
                   onChange={(event) => setRsmContourPairY(event.target.value)}
@@ -9628,14 +9721,14 @@ export function MLPage({
                   aria-label="rsm contour mode"
                   className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-1 text-xs"
                 >
-                  <option value="response">one response&apos;s surface</option>
+                  <option value="response">{doeStrings.responseSurfaceOption}</option>
                   <option value="desirability">
-                    combined desirability overlay
+                    {doeStrings.desirabilityOverlayOption}
                   </option>
                 </select>
               </label>
               <label className="text-xs text-[var(--color-muted-foreground)]">
-                grid points
+                {doeStrings.gridPointsLabel}
                 <input
                   type="number"
                   min={5}
@@ -9650,7 +9743,7 @@ export function MLPage({
               </label>
               {rsmContourMode === "response" ? (
                 <label className="text-xs text-[var(--color-muted-foreground)]">
-                  response
+                  {doeStrings.contourResponseLabel}
                   <select
                     value={rsmContourResponse ?? ""}
                     onChange={(event) =>
@@ -9676,7 +9769,7 @@ export function MLPage({
               disabled={rsmContourBusy}
               onClick={() => void handleRsmContour()}
             >
-              {rsmContourBusy ? "Gridding…" : "Explore the surface"}
+              {rsmContourBusy ? doeStrings.griddingLabel : doeStrings.exploreButton}
             </Button>
             {rsmContourError !== null ? (
               <p className="mt-1 text-xs text-[var(--color-destructive-foreground)]">
@@ -9734,13 +9827,14 @@ export function MLPage({
                 </p>
                 {Object.keys(rsmContourResult.fixed).length > 0 ? (
                   <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
-                    other factors held fixed:{" "}
-                    {Object.entries(rsmContourResult.fixed)
-                      .map(
-                        ([name, v]) =>
-                          `${name}=${v.actual} (coded ${v.coded})`,
-                      )
-                      .join(" · ")}
+                    {fmtN(doeStrings.fixedFactorsTemplate, [
+                      Object.entries(rsmContourResult.fixed)
+                        .map(
+                          ([name, v]) =>
+                            `${name}=${v.actual} (coded ${v.coded})`,
+                        )
+                        .join(" · "),
+                    ])}
                   </p>
                 ) : null}
               </div>
@@ -9752,20 +9846,18 @@ export function MLPage({
             0 ? (
               <div className="mt-4">
                 <p className="text-xs font-medium text-[var(--color-muted-foreground)]">
-                  desirability goals (one per response — the bounds fall
-                  back to the OBSERVED design min/max when left empty,
-                  stated per goal)
+                  {doeStrings.goalsTitle}
                 </p>
                 <div className="mt-2 overflow-hidden rounded-md border border-[var(--color-border)]">
                   <table className="w-full text-xs">
                     <thead className="bg-[var(--color-muted)] text-left">
                       <tr>
-                        <th className="px-2 py-1 font-medium">response</th>
-                        <th className="px-2 py-1 font-medium">goal</th>
-                        <th className="px-2 py-1 font-medium">low</th>
-                        <th className="px-2 py-1 font-medium">high</th>
-                        <th className="px-2 py-1 font-medium">target</th>
-                        <th className="px-2 py-1 font-medium">weight</th>
+                        <th className="px-2 py-1 font-medium">{doeStrings.headerResponse}</th>
+                        <th className="px-2 py-1 font-medium">{doeStrings.headerGoal}</th>
+                        <th className="px-2 py-1 font-medium">{doeStrings.headerLow}</th>
+                        <th className="px-2 py-1 font-medium">{doeStrings.headerHigh}</th>
+                        <th className="px-2 py-1 font-medium">{doeStrings.headerTarget}</th>
+                        <th className="px-2 py-1 font-medium">{doeStrings.headerWeight}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -9798,10 +9890,10 @@ export function MLPage({
                                 aria-label={`rsm goal for ${r}`}
                                 className="rounded border border-[var(--color-border)] bg-[var(--color-background)] px-1 py-0.5 text-xs"
                               >
-                                <option value="maximize">maximize</option>
-                                <option value="minimize">minimize</option>
-                                <option value="target">target</option>
-                                <option value="range">in range</option>
+                                <option value="maximize">{doeStrings.goalMaximizeOption}</option>
+                                <option value="minimize">{doeStrings.goalMinimizeOption}</option>
+                                <option value="target">{doeStrings.goalTargetOption}</option>
+                                <option value="range">{doeStrings.goalRangeOption}</option>
                               </select>
                             </td>
                             <td className="px-2 py-1">
@@ -9881,7 +9973,7 @@ export function MLPage({
                   disabled={rsmOptimizeBusy}
                   onClick={() => void handleRsmOptimize()}
                 >
-                  {rsmOptimizeBusy ? "Optimising…" : "Optimise the responses"}
+                  {rsmOptimizeBusy ? doeStrings.optimisingLabel : doeStrings.optimiseButton}
                 </Button>
                 {rsmOptimizeError !== null ? (
                   <p className="mt-1 text-xs text-[var(--color-destructive-foreground)]">
@@ -9892,10 +9984,11 @@ export function MLPage({
                   <div className="mt-3 space-y-3">
                     <div className="rounded-md border border-[var(--color-border)] p-3">
                       <p className="text-sm font-medium">
-                        combined desirability{" "}
-                        {rsmOptimizeResult.candidate.combined_desirability.toFixed(
-                          6,
-                        )}
+                        {fmtN(doeStrings.combinedDesirabilityTemplate, [
+                          rsmOptimizeResult.candidate.combined_desirability.toFixed(
+                            6,
+                          ),
+                        ])}
                       </p>
                       <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
                         {Object.entries(rsmOptimizeResult.candidate.x_actual)
@@ -9906,11 +9999,11 @@ export function MLPage({
                         <table className="w-full text-xs">
                           <thead className="sticky top-0 bg-[var(--color-muted)] text-left">
                             <tr>
-                              <th className="px-2 py-1 font-medium">response</th>
-                              <th className="px-2 py-1 font-medium">goal</th>
-                              <th className="px-2 py-1 font-medium">prediction</th>
-                              <th className="px-2 py-1 font-medium">d</th>
-                              <th className="px-2 py-1 font-medium">bounds</th>
+                              <th className="px-2 py-1 font-medium">{doeStrings.headerResponse}</th>
+                              <th className="px-2 py-1 font-medium">{doeStrings.headerGoal}</th>
+                              <th className="px-2 py-1 font-medium">{doeStrings.headerPrediction}</th>
+                              <th className="px-2 py-1 font-medium">{doeStrings.headerD}</th>
+                              <th className="px-2 py-1 font-medium">{doeStrings.headerBounds}</th>
                             </tr>
                           </thead>
                           <tbody>
@@ -9941,23 +10034,24 @@ export function MLPage({
                         </table>
                       </div>
                       <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
-                        sensitivity:{" "}
-                        {rsmOptimizeResult.sensitivity
-                          .map(
-                            (s) =>
-                              `${s.factor}: ΔD ${s.low.delta.toFixed(4)} / ${s.high.delta.toFixed(4)}`,
-                          )
-                          .join(" · ")}
+                        {fmtN(doeStrings.sensitivityTemplate, [
+                          rsmOptimizeResult.sensitivity
+                            .map(
+                              (s) =>
+                                `${s.factor}: ΔD ${s.low.delta.toFixed(4)} / ${s.high.delta.toFixed(4)}`,
+                            )
+                            .join(" · "),
+                        ])}
                       </p>
                     </div>
                     <div className="max-h-48 overflow-y-auto rounded-md border border-[var(--color-border)]">
                       <table className="w-full text-xs">
                         <thead className="sticky top-0 bg-[var(--color-muted)] text-left">
                           <tr>
-                            <th className="px-2 py-1 font-medium">alternative</th>
-                            <th className="px-2 py-1 font-medium">D</th>
-                            <th className="px-2 py-1 font-medium">settings</th>
-                            <th className="px-2 py-1 font-medium">predictions</th>
+                            <th className="px-2 py-1 font-medium">{doeStrings.headerAlternative}</th>
+                            <th className="px-2 py-1 font-medium">{doeStrings.headerDAlternative}</th>
+                            <th className="px-2 py-1 font-medium">{doeStrings.headerSettings}</th>
+                            <th className="px-2 py-1 font-medium">{doeStrings.headerPredictions}</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -10021,30 +10115,28 @@ export function MLPage({
                 </select>
               </label>
               <Button size="sm" disabled={predictResult === null || exportBusy} onClick={() => void handleExport()}>
-                {exportBusy ? "Exporting…" : "Export the predictions"}
+                {exportBusy ? exportStrings.exportingLabel : exportStrings.exportButton}
               </Button>
               {exportArtifact !== null ? (
                 <Button size="sm" variant="outline" onClick={() => void handleDownload()}>
                   <ArrowDownToLine aria-hidden className="h-4 w-4" />
-                  Download {exportArtifact.filename}
+                  {fmtN(exportStrings.downloadButtonTemplate, [
+                    exportArtifact.filename,
+                  ])}
                 </Button>
               ) : null}
             </div>
             <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-              Exports the LAST predictions block from Evaluate — the
-              prediction column plus one probability column per class —
-              as a real registered table artifact (POST
-              /api/v1/visualization/table), then downloads it through
-              the token-header lane with the served digest verified.
+              {exportStrings.exportNote}
             </p>
             {exportError !== null ? <div className="mt-3"><ErrorBanner message={exportError} /></div> : null}
             {exportArtifact !== null ? (
               <p className="mt-3 text-xs text-[var(--color-muted-foreground)]">
-                artifact {exportArtifact.artifact_id} ·{" "}
-                {exportArtifact.size_bytes} bytes · sha256{" "}
-                {exportArtifact.sha256.slice(0, 16)}… — the download
-                rides the token-header lane and verifies the served
-                digest.
+                {fmtN(exportStrings.artifactLineTemplate, [
+                  exportArtifact.artifact_id,
+                  String(exportArtifact.size_bytes),
+                  exportArtifact.sha256.slice(0, 16),
+                ])}
               </p>
             ) : null}
             {digestStatus !== null ? (
