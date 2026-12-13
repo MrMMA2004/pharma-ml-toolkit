@@ -3746,7 +3746,6 @@ worklog R399 entry; every future move batch must do the same:
 | `scripts/docking_rescore_bridge.py` | py | 7,443 | tooling/env | dev-only | keep (dev-only, never shipped) | Stdin -> stdout JSON bridge for the Next.js ``/api/docking/rescore`` route. |
 | `scripts/drugresponse_bridge.py` | py | 19,730 | tooling/env | dev-only | keep (dev-only, never shipped) | Stdin -> stdout JSON bridge for the Next.js ``/api/ml/drugresponse`` route. |
 | `scripts/extract_part12_redacted.py` | py | 1,437 | tooling/env | dev-only | keep (dev-only, never shipped) | Extract MASTER_PROMPT part12 text with token redaction. |
-| `scripts/extract_pat.py` | py | 1,819 | tooling/env | dev-only | keep (dev-only, never shipped) | Reconstruct the GitHub PAT from upload/MASTER_PROMPT.pdf text dump. |
 | `scripts/fetch_frontend_log_r334.py` | py | 1,378 | tooling/env | dev-only | keep (dev-only, never shipped) | Fetch the failing Studio frontend job log (redirect-safe: drop auth on redirect).""" |
 | `scripts/ff_merge_collision_check.py` | py | 2,571 | tooling/env | dev-only | keep (dev-only, never shipped) | Check untracked working-tree files that origin/main also tracks. |
 | `scripts/ff_sync_main.py` | py | 2,621 | tooling/env | dev-only | keep (dev-only, never shipped) | Complete the ff-only sync: remove untracked files that are byte-identical |
@@ -3771,8 +3770,6 @@ worklog R399 entry; every future move batch must do the same:
 | `scripts/r404_web_evidence.sh` | sh | 1,540 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
 | `scripts/r405_icons.py` | py | 3,736 | tooling/env | dev-only | keep (dev-only, never shipped) | part23 Stage D §7.2 — regenerate the desktop/installer icon assets from |
 | `scripts/r405_stage_d_evidence.sh` | sh | 2,985 | tooling/env | dev-only | keep (dev-only, never shipped) | - |
-| `scripts/recover_pat.py` | py | 3,483 | tooling/env | dev-only | keep (dev-only, never shipped) | Recover the GitHub PAT from upload/MASTER_PROMPT.pdf. |
-| `scripts/recover_pat_r308.py` | py | 2,520 | tooling/env | dev-only | keep (dev-only, never shipped) | Recover the GitHub PAT from upload/MASTER_PROMPT.pdf (two-line splice, 93 chars). |
 | `scripts/reexecute_notebooks_213.py` | py | 4,437 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 213: re-execute the 8 notebooks at 1.2.127 (foreground) + regenerate the 7 no-output twins |
 | `scripts/reexecute_notebooks_214.py` | py | 4,437 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 214: re-execute the 8 notebooks at 1.2.128 (foreground) + regenerate the 7 no-output twins |
 | `scripts/reexecute_notebooks_225.py` | py | 4,437 | tooling/env | dev-only | keep (dev-only, never shipped) | Round 225: re-execute the 8 notebooks at 1.2.138 (foreground) + regenerate the 7 no-output twins |

@@ -1,5 +1,8 @@
 # Worklog — PharmaML Toolkit Upgrade & Codebase Explorer
 
+> This file is append-only and very long. Read the newest entries with
+> `tail -n 120 worklog.md`, or see `docs/WORKLOG_GUIDE.md`.
+
 ---
 Task ID: 1
 Agent: Main orchestrator (Z.ai Code)

@@ -458,6 +458,13 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
+          # part28: this job spends about 15.6 min, and most of the fixed
+          # cost is the pip download. Cache the wheels from the same pin
+          # files the install step reads.
+          cache: pip
+          cache-dependency-path: |
+            pharma-ml-toolkit/pyproject.toml
+            pharma-ml-toolkit/requirements.txt
 
       # No other job ran tests/api, so the dev-environment gaps in the
       # API lanes stayed hidden (the psutil gap: declared only in the

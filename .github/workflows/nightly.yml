@@ -293,6 +293,13 @@ jobs:
           # The floor is a ratchet: raise it when the total rises, never
           # lower it to make a red run green.
           python -m coverage report --skip-covered --skip-empty --fail-under=70
+          # part28: per-module ratchets for the security-sensitive
+          # parsers. Each floor sits well under today's measured value
+          # (io 92%, parsing 98%, odesim 53% on the focused lanes), so
+          # the check only fires on a real regression.
+          python -m coverage report --include="*/pharmaml/utils/io.py" --fail-under=85
+          python -m coverage report --include="*/pharmaml/docking/parsing.py" --fail-under=90
+          python -m coverage report --include="*/pharmaml/pharma/odesim.py" --fail-under=45
           python -m coverage xml -o /tmp/coverage.xml
 
       - name: Keep the combined report
