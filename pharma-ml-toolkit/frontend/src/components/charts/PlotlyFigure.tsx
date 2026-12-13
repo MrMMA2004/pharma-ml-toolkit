@@ -336,11 +336,17 @@ export function PlotlyFigure({
   });
 
   // the click/hover handlers ride refs: a new closure must not
-  // re-mount the whole plot
+  // re-mount the whole plot (the latest-ref pattern, render-safe:
+  // the assignments ride effects, never the render pass — the
+  // react-compiler's refs rule)
   const selectRef = useRef(onPointSelect);
-  selectRef.current = onPointSelect;
+  useEffect(() => {
+    selectRef.current = onPointSelect;
+  }, [onPointSelect]);
   const hoverRef = useRef(onPointHover);
-  hoverRef.current = onPointHover;
+  useEffect(() => {
+    hoverRef.current = onPointHover;
+  }, [onPointHover]);
 
   // §23 — purge the plotly DOM/listener surface on unmount (the
   // later-declared effect cleans up last, after the render effect's

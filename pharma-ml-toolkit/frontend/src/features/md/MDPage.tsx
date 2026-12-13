@@ -1457,6 +1457,10 @@ export function MDPage({  stageRequest = null,
   const [loadResult, setLoadResult] = useState<TrajectoryLoadResponse | null>(
     null,
   );
+  // hoisted above the upload handler (the react-compiler's
+  // access-before-declaration finding: the handler resets the metric
+  // bundle too)
+  const [bundle, setBundle] = useState<MetricBundleView | null>(null);
 
   const handleUploadTrajectory = useCallback(async () => {
     if (topologyFile === null && trajectoryFile === null) {
@@ -1538,10 +1542,10 @@ export function MDPage({  stageRequest = null,
     "trajectory-metrics",
   );
 
-  // stage 4: the executed lanes
+  // stage 4: the executed lanes (the bundle declaration hoisted above
+  // the upload handler that resets it)
   const [busy, setBusy] = useState(false);
   const [runError, setRunError] = useState<string | null>(null);
-  const [bundle, setBundle] = useState<MetricBundleView | null>(null);
   const [xvgResult, setXvgResult] = useState<XvgResponse | null>(null);
   const [enmResult, setEnmResult] = useState<EnmResponse | null>(null);
   const [pcaResult, setPcaResult] = useState<PcaResponse | null>(null);
@@ -1739,7 +1743,9 @@ export function MDPage({  stageRequest = null,
     synFlexible,
   ]);
 
-  const clearRunResults = useCallback(() => {
+  // a plain handler (the react-compiler's memoization-preservation
+  // advisory: the setter-only body needs no hand memo)
+  const clearRunResults = () => {
     setBundle(null);
     setXvgResult(null);
     setEnmResult(null);
@@ -1753,7 +1759,7 @@ export function MDPage({  stageRequest = null,
     setRunError(null);
     setMdSeries(null);
     setFigureDigests({});
-  }, []);
+  };
 
   // stage 4: the executed lane's result relay for the study job
   const handleStudyResult = useCallback((result: unknown) => {

@@ -2647,6 +2647,12 @@ export function MlPlayground() {
   const [shapResult, setShapResult] = useState<MLShapResponse | null>(null);
   const [shapError, setShapError] = useState<string | null>(null);
   const lastTrainBodyRef = useRef<MLTrainRequest | null>(null);
+  // the render-visible mirror of the ref (the react-compiler's refs
+  // rule: the render reads the STATE, never the mutable ref; the
+  // handler-side reads keep the ref)
+  const [lastTrainBody, setLastTrainBody] = useState<MLTrainRequest | null>(
+    null,
+  );
   const [maxTrials, setMaxTrials] = useState<string>("12");
   const [searcher, setSearcher] = useState<"random" | "hyperband">("random");
   const [etaSel, setEtaSel] = useState<string>("3");
@@ -2978,6 +2984,7 @@ export function MlPlayground() {
      * the AD route re-runs this split (content-hashed seed), so its
      * verdict names the very rows this run's parity chart drew. */
     lastTrainBodyRef.current = body;
+    setLastTrainBody(body);
 
     try {
       const res = await fetch("/api/ml/train", {
@@ -5904,7 +5911,7 @@ export function MlPlayground() {
                 result={shapResult}
                 error={shapError}
                 onRun={runShap}
-                hasRun={!!lastTrainBodyRef.current}
+                hasRun={lastTrainBody !== null}
               />
             </div>
           </>
@@ -6261,7 +6268,7 @@ export function MlPlayground() {
                 <Button
                   size="sm"
                   onClick={runAd}
-                  disabled={adStatus === "running" || !lastTrainBodyRef.current?.csv}
+                  disabled={adStatus === "running" || !lastTrainBody?.csv}
                   className="h-8"
                 >
                   {adStatus === "running" ? (
@@ -6274,7 +6281,7 @@ export function MlPlayground() {
                     </>
                   )}
                 </Button>
-                {!lastTrainBodyRef.current?.csv ? (
+                {!lastTrainBody?.csv ? (
                   <p className="text-[11px] text-muted-foreground">
                     Train on a loaded CSV first — the analysis judges that run&rsquo;s held-out
                     rows.
