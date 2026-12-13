@@ -1109,6 +1109,48 @@ export const en = {
     orientationHonesty: "State, honestly: the train lane runs as a managed background job whose REAL per-epoch `training.metrics` telemetry drives the Monitor stage; predictions ride the SINGLE session prediction path `/api/v1/ml/predict` (a DL-trained model registers in the same model store — never a second path); the checkpoint is the estimator's own joblib bundle with the full provenance metadata sidecar. The DL train route carries no preprocess toggle and no CV scores — both stated plainly in their own stages below. No feature on this page is a claim that was not executed.",
     emptyRegistry: "No datasets registered yet — import one in the Datasets workspace.",
   },
+  /**
+   * part27 Phase 6 (flight 18 — the DL page-body's Validate lane, the
+   * FIRST workspace of the standing two-workspaces directive
+   * continuing) — the stage's own prose rides the live locale through
+   * this branch: the empty-state pointer, the shape/dropped/
+   * categorical chip templates, the task-mismatch warning, and the
+   * loader-policy note. The target/task/numeric-features chips ride
+   * the SHARED ``mlTargetFeatures`` branch (the r492 lane's own
+   * vocabulary, read cross-page so the chip chrome can never fork
+   * between the ML/DL pages). Every VALUE stays machine — the shapes,
+   * the counts, the backend's target/task vocabulary — so only the
+   * chrome localizes. The English values are byte-identical to the
+   * page's pre-flight literals (the JSX &apos; entity normalized to
+   * the rendered apostrophe — the frozen anchors in the twin); the
+   * Persian is a real translation under the flight-1 rules (the
+   * machine tokens — torch, classification / regression, 422, JSON,
+   * §17.1 — stay Latin inside the Persian prose).
+   */
+  dlValidate: {
+    emptyState: "Select a dataset above to see its validation view.",
+    shapeTemplate: "{0} rows × {1} columns",
+    droppedChipTemplate: "{0} dropped",
+    categoricalChipTemplate: "{0} categorical",
+    taskMismatch: "The dataset's task is not one of the two the torch families serve (classification / regression) — the DL train route would refuse it with its own 422; no network below is selectable until a suited dataset is.",
+    loaderPolicy: "The validation view comes from the registered dataset's own loader policy — target auto-detection, task inference, non-numeric column dropping — this frame does not re-derive or override any of it; the training matrix itself never crosses the JSON boundary (§17.1's control-plane rule).",
+  },
+  /**
+   * part27 Phase 6 (flight 19 — the ML page-body's Preprocess lane,
+   * the SECOND workspace of the standing two-workspaces directive
+   * continuing) — the stage's own prose rides the live locale through
+   * this branch: the preprocess toggle's label and the policy note.
+   * The English values are byte-identical to the page's pre-flight
+   * literals (the JSX &apos; entity normalized to the rendered
+   * apostrophe — the frozen anchors in the twin); the Persian is a
+   * real translation under the flight-1 rules (the machine tokens —
+   * preprocess, train_model — stay Latin inside the Persian prose,
+   * and the toggle's VALUE stays machine).
+   */
+  mlPreprocess: {
+    checkboxLabel: "preprocess (imputation + standardization inside the fitted pipeline)",
+    policyNote: "On, the train engine wraps the estimator in its own preprocessing pipeline (missing-value imputation and scaling fitted on the training folds only); off, the raw numeric feature matrix goes straight to the estimator — the backend's own train_model policy either way.",
+  },
 } as const;
 
 /**

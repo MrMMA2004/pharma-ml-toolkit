@@ -1540,6 +1540,13 @@ export function MLPage({
   // slots (the target/task vocabulary, the n_features count, the
   // feature column names) stay machine — only the chrome localizes.
   const targetStrings = t.mlTargetFeatures;
+  // (part27 Phase 6, flight 19 — the second workspace of the standing
+  // two-workspaces directive continuing) the ML page-body's Preprocess
+  // lane rides the live locale through the ``mlPreprocess`` branch:
+  // the preprocess toggle's label and the policy note. The machine
+  // tokens (preprocess, train_model) stay Latin inside the Persian
+  // prose; the toggle's VALUE stays machine.
+  const preprocessStrings = t.mlPreprocess;
   const [stage, setStage] = useState<MLStageId>("overview");
 
   // part27 Phase 5 (r446) — the global subsection search's
@@ -4713,15 +4720,10 @@ export function MLPage({
                 onChange={(event) => setPreprocess(event.target.checked)}
                 className="h-4 w-4"
               />
-              preprocess (imputation + standardization inside the
-              fitted pipeline)
+              {preprocessStrings.checkboxLabel}
             </label>
             <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-              On, the train engine wraps the estimator in its own
-              preprocessing pipeline (missing-value imputation and
-              scaling fitted on the training folds only); off, the raw
-              numeric feature matrix goes straight to the estimator —
-              the backend&apos;s own train_model policy either way.
+              {preprocessStrings.policyNote}
             </p>
           </CardContent>
         </Card>

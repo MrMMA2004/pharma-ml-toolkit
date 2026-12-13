@@ -974,4 +974,28 @@ export const fa: Dictionary = {
     orientationHonesty: "وضعیت، با صداقت: خطِ آموزش به‌عنوانِ کاریِ پس‌زمینهٔ مدیریت‌شده می‌رود که تله‌متریِ واقعیِ per-epoch از `training.metrics` مرحلهٔ Monitor را می‌راند؛ پیش‌بینی‌ها از تنها مسیرِ پیش‌بینیِ نشستِ `/api/v1/ml/predict` می‌گذرند (مدلِ DL آموزش‌دیده در همان فروشگاهِ مدل ثبت می‌شود — هرگز مسیرِ دومی نیست)؛ نقطهٔ بازیابی خودِ باندلِ joblib برآوردگر است همراه با sidecarِ کاملِ فرادادهٔ خاستگاه. مسیرِ آموزشِ DL نه کلیدِ پیش‌پردازش دارد و نه نمره‌های CV — هر دو صریحاً در مرحله‌های خودشان در پایین گفته شده‌اند. هیچ ویژگیِ این صفحه ادعایی نیست که اجرا نشده باشد.",
     emptyRegistry: "هنوز هیچ مجموعه‌داده‌ای ثبت نشده — یکی را در فضای کاریِ مجموعه‌داده‌ها درون‌ریزی کنید.",
   },
+  /**
+   * Persian twin of ``dlValidate`` (a real translation; the machine
+   * tokens — torch, classification / regression, 422, JSON, §17.1 —
+   * stay Latin inside the Persian prose, and the target/task/
+   * numeric-features chips ride the shared ``mlTargetFeatures``
+   * Persian twin, the r492 lane's own vocabulary).
+   */
+  dlValidate: {
+    emptyState: "برای دیدنِ نمایِ اعتبارسنجیِ آن، یک مجموعه‌داده را از بالا برگزینید.",
+    shapeTemplate: "{0} ردیف × {1} ستون",
+    droppedChipTemplate: "{0} حذف‌شده",
+    categoricalChipTemplate: "{0} دسته‌ای",
+    taskMismatch: "کارِ این مجموعه‌داده یکی از آن دو کاری نیست که خانواده‌های torch پاسخ می‌دهند (classification / regression) — مسیرِ آموزشِ DL آن را با 422ِ خودش رد می‌کند؛ تا مجموعه‌داده‌ای متناسب برگزیده شود، هیچ شبکه‌ای در پایین گزینش‌پذیر نیست.",
+    loaderPolicy: "نمایِ اعتبارسنجی از سیاستِ بارگذاریِ خودِ مجموعه‌دادهٔ ثبت‌شده می‌آید — یافتِ خودکارِ هدف، استنباطِ کار، کنارگذاشتنِ ستون‌های غیرعددی — این قاب هیچ‌یک را بازاشتقاق یا بازنویسی نمی‌کند؛ خودِ ماتریسِ آموزش هرگز از مرزِ JSON عبور نمی‌کند (قاعدهٔ صفحهٔ کنترلِ §17.1).",
+  },
+  /**
+   * Persian twin of ``mlPreprocess`` (a real translation; the machine
+   * tokens — preprocess, train_model — stay Latin inside the Persian
+   * prose, and the toggle's VALUE stays machine).
+   */
+  mlPreprocess: {
+    checkboxLabel: "preprocess (جای‌گذاری + استانداردسازی درونِ خط‌لولهٔ برازش‌شده)",
+    policyNote: "روشن، موتورِ آموزش برآوردگر را درونِ خط‌لولهٔ پیش‌پردازشِ خودش می‌پیچد (جای‌گذاریِ مقادیرِ گمشده و مقیاس‌بندی که فقط بر چینش‌های آموزش برازش می‌شود)؛ خاموش، ماتریسِ خامِ ویژگی‌های عددی مستقیم به برآوردگر می‌رود — هر دو حالت، سیاستِ خودِ train_model در پس‌پرده است.",
+  },
 };

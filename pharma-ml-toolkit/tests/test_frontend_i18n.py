@@ -2593,3 +2593,264 @@ def test_the_dl_select_dataset_shared_branch_ride_is_pinned() -> None:
     ):
         assert pin in twin, f"the twin lost the lane pin: {pin}"
 
+
+# ---------------------------------------------------------------------------
+# part27 Phase 6 (flight 18 — the DL page-body's Validate lane, the
+# first workspace of the standing two-workspaces directive continuing):
+# the stage's own prose — the empty-state pointer, the shape/dropped/
+# categorical chip templates, the task-mismatch warning, the
+# loader-policy note — rides the ``dlValidate`` branch, and the
+# target/task/numeric-features chips ride the SHARED
+# ``mlTargetFeatures`` branch (the r492 lane's own vocabulary, read
+# cross-page so the chip chrome can never fork between the ML/DL
+# pages).
+
+
+def test_the_dl_validate_lane_consumes_the_dictionary() -> None:
+    """The DL page renders its Validate lane — the empty state, the
+    six chips, the task-mismatch warning, the loader-policy note —
+    through the live ``dlValidate`` branch and the SHARED
+    ``mlTargetFeatures`` chip branch: a re-frozen English literal in
+    the page is a red test."""
+    src = _read(SRC / "features" / "dl" / "DLPage.tsx")
+
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.dlValidate" in src
+    assert "t.mlTargetFeatures" in src
+    assert "validateStrings" in src
+    assert "chipStrings" in src
+    # the re-frozen-literal refusals (the pre-flight literals that moved)
+    assert "Select a dataset above to see its validation view" not in src, (
+        "the empty-state pointer re-froze"
+    )
+    assert "{selected.shape[0]} rows ×" not in src, (
+        "the shape chip re-froze"
+    )
+    assert 'selected.target ?? "none (auto-detected)"' not in src, (
+        "the target-chip fallback re-froze"
+    )
+    assert "{selected.n_features} numeric features" not in src, (
+        "the numeric-features chip re-froze"
+    )
+    assert "The dataset's task is not one of the two" not in src, (
+        "the task-mismatch warning re-froze"
+    )
+    assert "The validation view comes from the registered" not in src, (
+        "the loader-policy note re-froze"
+    )
+    # the lookup render sites (the stage's own prose + the chip
+    # templates, own and shared)
+    for pin in (
+        "validateStrings.emptyState",
+        "fmtN(validateStrings.shapeTemplate",
+        "fmtN(validateStrings.droppedChipTemplate",
+        "fmtN(validateStrings.categoricalChipTemplate",
+        "validateStrings.taskMismatch",
+        "validateStrings.loaderPolicy",
+        "fmtN(chipStrings.targetChipTemplate",
+        "fmtN(chipStrings.taskChipTemplate",
+        "fmtN(chipStrings.numericFeaturesTemplate",
+        "chipStrings.targetFallback",
+        "chipStrings.taskFallback",
+    ):
+        assert pin in src, f"the lane lookup left the page: {pin}"
+    # the stage gating carries the ride
+    assert 'stage === "validate"' in src
+    # the machine values stay machine (the chip slots)
+    assert "selected.shape[0]" in src
+    assert "selected.n_features" in src
+    assert "selected.dropped_columns.length" in src
+    assert "selected.categorical_columns.length" in src
+
+
+def test_the_dl_validate_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``dlValidate`` branch with the
+    identical flat key inventory; the English values are the pre-flight
+    literals verbatim (the frozen anchors); the Persian is a real
+    translation with the machine tokens (torch, classification /
+    regression, 422, JSON, §17.1) kept Latin inside the Persian prose."""
+    en_branch = _ts_branch(I18N / "en.ts", "dlValidate")
+    fa_branch = _ts_branch(I18N / "fa.ts", "dlValidate")
+
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 6
+
+    # the English frozen anchors (the pre-flight literals verbatim —
+    # the normalized entities: the JSX &apos; renders the apostrophe)
+    assert en_branch["emptyState"] == (
+        "Select a dataset above to see its validation view."
+    )
+    assert en_branch["shapeTemplate"] == "{0} rows × {1} columns"
+    assert en_branch["droppedChipTemplate"] == "{0} dropped"
+    assert en_branch["categoricalChipTemplate"] == "{0} categorical"
+    assert en_branch["taskMismatch"] == (
+        "The dataset's task is not one of the two the torch families "
+        "serve (classification / regression) — the DL train route "
+        "would refuse it with its own 422; no network below is "
+        "selectable until a suited dataset is."
+    )
+    assert en_branch["loaderPolicy"] == (
+        "The validation view comes from the registered dataset's own "
+        "loader policy — target auto-detection, task inference, "
+        "non-numeric column dropping — this frame does not re-derive "
+        "or override any of it; the training matrix itself never "
+        "crosses the JSON boundary (§17.1's control-plane rule)."
+    )
+
+    # the machine tokens stay Latin inside the Persian prose
+    for token in ("classification / regression", "422", "torch"):
+        assert token in fa_branch["taskMismatch"], token
+    for token in ("JSON", "§17.1"):
+        assert token in fa_branch["loaderPolicy"], token
+
+    # the Persian branch is real Persian (every value carries
+    # Arabic-script characters)
+    for key, value in fa_branch.items():
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+
+def test_the_dl_validate_shared_chip_ride_is_pinned() -> None:
+    """The DL Validate stage's target/task/numeric-features chips ride
+    the SHARED ``mlTargetFeatures`` branch (the r492 lane's own
+    vocabulary — the r491/r493 shared-branch precedent carried to the
+    chip vocabulary) and the vitest twin pins the shared chips, the
+    machine slots, and the Persian switch so the cross-page chip chrome
+    can never fork."""
+    src = _read(SRC / "features" / "dl" / "DLPage.tsx")
+    twin = _read(
+        SRC / "features" / "dl" / "__tests__" / "DLValidate.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on
+    # a missing file)
+
+    # the page reads the SHARED branch (the chip vocabulary pinned
+    # structurally: no DL-local copies of the chip keys)
+    for pin in (
+        "chipStrings.targetChipTemplate",
+        "chipStrings.numericFeaturesTemplate",
+    ):
+        assert pin in src, f"the shared-branch pin left the page: {pin}"
+    assert "dlValidate.targetChipTemplate" not in src, (
+        "the DL page forked the chip vocabulary"
+    )
+    assert "dlValidate.numericFeaturesTemplate" not in src, (
+        "the DL page forked the chip vocabulary"
+    )
+
+    # the twin pins the ride both ways (the shared chips render, the
+    # Persian twin follows, the machine slots survive)
+    for pin in (
+        "en.dlValidate.taskMismatch",
+        "fa.dlValidate.emptyState",
+        "Object.keys(fa.dlValidate)",
+        '"24 rows × 3 columns"',
+        '"24 ردیف × 3 ستون"',
+        '"target: y"',
+        '"هدف: y"',
+        '"task: classification"',
+        '"وظیفه: classification"',
+        '"classification / regression"',
+        '"422"',
+        '"§17.1"',
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
+
+
+# ---------------------------------------------------------------------------
+# part27 Phase 6 (flight 19 — the ML page-body's Preprocess lane, the
+# second workspace of the standing two-workspaces directive continuing):
+# the stage's own prose — the preprocess toggle's label and the policy
+# note — rides the ``mlPreprocess`` branch.
+
+
+def test_the_ml_preprocess_lane_consumes_the_dictionary() -> None:
+    """The ML page renders its Preprocess lane — the toggle's label
+    and the policy note — through the live ``mlPreprocess`` branch:
+    the toggle's VALUE (the checked state, the payload the route will
+    receive) stays machine — a re-frozen English literal in the page is
+    a red test."""
+    src = _read(ML_PAGE)
+
+    assert "useTranslation" in src, "the page left the binding"
+    assert "t.mlPreprocess" in src
+    assert "preprocessStrings" in src
+    # the re-frozen-literal refusals (the pre-flight literals that moved)
+    assert "preprocess (imputation + standardization inside the" not in src, (
+        "the toggle's label re-froze"
+    )
+    assert "On, the train engine wraps the estimator in its own" not in src, (
+        "the policy note re-froze"
+    )
+    # the lookup render sites (the label + the note)
+    for pin in (
+        "preprocessStrings.checkboxLabel",
+        "preprocessStrings.policyNote",
+    ):
+        assert pin in src, f"the lane lookup left the page: {pin}"
+    # the stage gating carries the ride
+    assert 'stage === "preprocess"' in src
+    # the toggle's VALUE stays machine (the checked state binding)
+    assert "checked={preprocess}" in src
+    assert "setPreprocess(event.target.checked)" in src
+
+
+def test_the_ml_preprocess_branch_is_bilingual() -> None:
+    """Both dictionaries carry the ``mlPreprocess`` branch with the
+    identical flat key inventory; the English values are the pre-flight
+    literals verbatim (the frozen anchors); the Persian is a real
+    translation with the machine tokens (preprocess, train_model) kept
+    Latin inside the Persian prose."""
+    en_branch = _ts_branch(I18N / "en.ts", "mlPreprocess")
+    fa_branch = _ts_branch(I18N / "fa.ts", "mlPreprocess")
+
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 2
+
+    # the English frozen anchors (the pre-flight literals verbatim —
+    # the normalized entities: the JSX &apos; renders the apostrophe)
+    assert en_branch["checkboxLabel"] == (
+        "preprocess (imputation + standardization inside the fitted "
+        "pipeline)"
+    )
+    assert en_branch["policyNote"] == (
+        "On, the train engine wraps the estimator in its own "
+        "preprocessing pipeline (missing-value imputation and scaling "
+        "fitted on the training folds only); off, the raw numeric "
+        "feature matrix goes straight to the estimator — the backend's "
+        "own train_model policy either way."
+    )
+
+    # the machine tokens stay Latin inside the Persian prose
+    assert "preprocess" in fa_branch["checkboxLabel"], "preprocess"
+    assert "train_model" in fa_branch["policyNote"], "train_model"
+
+    # the Persian branch is real Persian (every value carries
+    # Arabic-script characters)
+    for key, value in fa_branch.items():
+        assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
+
+
+def test_the_ml_preprocess_ride_is_pinned() -> None:
+    """The ML Preprocess lane's vitest twin carries the frozen-anchor,
+    runtime-switch, Persian-from-start, and machine-toggle assertions
+    so the ride cannot silently regress to page-local literals."""
+    twin = _read(
+        FRONTEND / "src" / "features" / "ml" / "__tests__"
+        / "MLPreprocess.i18n.test.tsx"
+    )
+    # (the twin read above IS the existence proof — _read raises on
+    # a missing file)
+
+    # the twin pins the lane both ways (the frozen anchors, the
+    # runtime switch with the tokens Latin, the Persian-from-start
+    # drive, the machine toggle)
+    for pin in (
+        "en.mlPreprocess.checkboxLabel",
+        "en.mlPreprocess.policyNote",
+        "fa.mlPreprocess.checkboxLabel",
+        "fa.mlPreprocess.policyNote",
+        "Object.keys(fa.mlPreprocess)",
+        "getByRole(\"checkbox\")",
+        "(box as HTMLInputElement).checked",
+        "پیش‌پردازش",
+    ):
+        assert pin in twin, f"the twin lost the lane pin: {pin}"
+

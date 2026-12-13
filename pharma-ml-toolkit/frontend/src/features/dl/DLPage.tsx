@@ -38,7 +38,7 @@ import {
 } from "@/services/system/compute";
 import { DeviceSelector } from "@/components/inputs/DeviceSelector";
 import { getEventStream } from "@/services/websocket/client";
-import { useTranslation } from "@/services/i18n";
+import { fmtN, useTranslation } from "@/services/i18n";
 import { LossCurveChart } from "@/components/training/LossCurveChart";
 import {
   EvaluationCharts,
@@ -1055,6 +1055,20 @@ export function DLPage({
   // VALUE stays machine — only the chrome localizes.
   const dlStrings = t.dlSelectDataset;
   const registryStrings = t.datasetsInspect;
+  // (part27 Phase 6, flight 18 — the first workspace of the standing
+  // two-workspaces directive continuing) the DL page-body's Validate
+  // lane rides the live locale through the ``dlValidate`` branch: the
+  // empty-state pointer, the shape/dropped/categorical chip templates,
+  // the task-mismatch warning, and the loader-policy note. The
+  // target/task/numeric-features chips ride the SHARED
+  // ``mlTargetFeatures`` branch (the r492 lane's own vocabulary, read
+  // cross-page so the chip chrome can never fork between the ML/DL
+  // pages — the r491/r493 shared-branch precedent carried to the chip
+  // vocabulary). Every VALUE stays machine — the shapes, the counts,
+  // the backend's target/task vocabulary — so only the chrome
+  // localizes.
+  const validateStrings = t.dlValidate;
+  const chipStrings = t.mlTargetFeatures;
   const [stage, setStage] = useState<DLStageId>("overview");
 
   // part27 Phase 5 (r447) — the global subsection search's
@@ -2423,45 +2437,50 @@ export function DLPage({
           <CardContent>
             {selected === null ? (
               <p className="text-sm text-[var(--color-muted-foreground)]">
-                Select a dataset above to see its validation view.
+                {validateStrings.emptyState}
               </p>
             ) : (
               <div>
                 <div className="flex flex-wrap gap-2">
                   <span className="rounded-md bg-[var(--color-muted)] px-2 py-1 text-[11px] text-[var(--color-muted-foreground)]">
-                    {selected.shape[0]} rows × {selected.shape[1]} columns
+                    {fmtN(validateStrings.shapeTemplate, [
+                      String(selected.shape[0]),
+                      String(selected.shape[1]),
+                    ])}
                   </span>
                   <span className="rounded-md bg-[var(--color-muted)] px-2 py-1 text-[11px] text-[var(--color-muted-foreground)]">
-                    target: {selected.target ?? "none (auto-detected)"}
+                    {fmtN(chipStrings.targetChipTemplate, [
+                      selected.target ?? chipStrings.targetFallback,
+                    ])}
                   </span>
                   <span className="rounded-md bg-[var(--color-muted)] px-2 py-1 text-[11px] text-[var(--color-muted-foreground)]">
-                    task: {selected.task ?? "inferred"}
+                    {fmtN(chipStrings.taskChipTemplate, [
+                      selected.task ?? chipStrings.taskFallback,
+                    ])}
                   </span>
                   <span className="rounded-md bg-[var(--color-muted)] px-2 py-1 text-[11px] text-[var(--color-muted-foreground)]">
-                    {selected.n_features} numeric features
+                    {fmtN(chipStrings.numericFeaturesTemplate, [
+                      String(selected.n_features),
+                    ])}
                   </span>
                   <span className="rounded-md bg-[var(--color-muted)] px-2 py-1 text-[11px] text-[var(--color-muted-foreground)]">
-                    {selected.dropped_columns.length} dropped
+                    {fmtN(validateStrings.droppedChipTemplate, [
+                      String(selected.dropped_columns.length),
+                    ])}
                   </span>
                   <span className="rounded-md bg-[var(--color-muted)] px-2 py-1 text-[11px] text-[var(--color-muted-foreground)]">
-                    {selected.categorical_columns.length} categorical
+                    {fmtN(validateStrings.categoricalChipTemplate, [
+                      String(selected.categorical_columns.length),
+                    ])}
                   </span>
                 </div>
                 {selectedTask === null ? (
                   <p className="mt-3 text-xs text-[var(--color-destructive)]">
-                    The dataset&apos;s task is not one of the two the torch
-                    families serve (classification / regression) — the DL
-                    train route would refuse it with its own 422; no
-                    network below is selectable until a suited dataset is.
+                    {validateStrings.taskMismatch}
                   </p>
                 ) : null}
                 <p className="mt-3 text-xs text-[var(--color-muted-foreground)]">
-                  The validation view comes from the registered
-                  dataset&apos;s own loader policy — target auto-detection,
-                  task inference, non-numeric column dropping — this frame
-                  does not re-derive or override any of it; the training
-                  matrix itself never crosses the JSON boundary (§17.1&apos;s
-                  control-plane rule).
+                  {validateStrings.loaderPolicy}
                 </p>
               </div>
             )}
