@@ -74,9 +74,13 @@ cp /home/z/my-project/pharma-ml-toolkit/legacy/ui/native/libEGL.so.1 \
 
 # 6c. the part10 FastAPI service stack (r275: src/pharmaml/api needs
 #     it — without these pins a repair would drop the api package's
-#     deps and tests/api would stop importing). Versions = the live
-#     venv at r275; pydantic wheels are numpy-neutral (1.26.4 safe).
-$P install fastapi==0.128.0 uvicorn==0.44.0 pydantic==2.12.5 \
+#     deps and tests/api would stop importing). Versions = the
+#     INSTALLER SET (the r562-591 close's alignment: the regenerated
+#     contracts/openapi.json under fastapi 0.166.0 is what the
+#     contract-parity guard pins — the older 0.128.0 repair pins made
+#     tests/api red after a repair; the requirements.txt commented
+#     pins carry the same three versions).
+$P install fastapi==0.166.0 uvicorn==0.56.0 python-multipart==0.0.34 pydantic==2.12.5 \
     httpx==0.28.1 \
     -c /tmp/constraint.txt 2>&1 | tail -1
 
