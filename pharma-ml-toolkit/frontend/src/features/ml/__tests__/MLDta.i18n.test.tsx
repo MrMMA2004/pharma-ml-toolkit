@@ -237,7 +237,7 @@ describe("the ML drug–target interaction lane under the live locale (r514)", (
 
     // the pairs label rides the template with the machine cap; the
     // textarea keeps its machine payload; the toggle + button ride
-    const area = screen.getByLabelText("DTA pairs batch") as HTMLTextAreaElement;
+    const area = screen.getByLabelText(en.mlDta.pairsBatchAria) as HTMLTextAreaElement;
     expect(area.value).toContain("CCO,MKTAYIAKQRQISFVKSHFSRQ");
     expect(
       screen.getByText(en.mlDta.pairsLabelTemplate.replace("{0}", "100")),
@@ -269,11 +269,11 @@ describe("the ML drug–target interaction lane under the live locale (r514)", (
     expect(screen.queryByText(/The part13 Phase-5 lane/)).not.toBeInTheDocument();
 
     // the pairs label follows with the machine cap; the aria chrome
-    // stays machine page-local
+    // follows the locale too (the r562-591 aria long-tail class)
     expect(
       screen.getByText(fa.mlDta.pairsLabelTemplate.replace("{0}", "100")),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText("DTA pairs batch")).toBeInTheDocument();
+    expect(screen.getByLabelText(fa.mlDta.pairsBatchAria)).toBeInTheDocument();
     expect(screen.getByText(fa.mlDta.dipeptideToggleLabel)).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: fa.mlDta.featurizeButton }),
@@ -356,7 +356,7 @@ describe("the ML drug–target interaction lane under the live locale (r514)", (
     expect(
       screen.getByRole("button", { name: fa.mlDta.featurizeButton }),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText("DTA pairs batch")).toBeInTheDocument();
+    expect(screen.getByLabelText(fa.mlDta.pairsBatchAria)).toBeInTheDocument();
     expect(screen.queryByText(/The part13 Phase-5 lane/)).not.toBeInTheDocument();
   });
 

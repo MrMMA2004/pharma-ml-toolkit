@@ -4,7 +4,7 @@ import { renderAtStage } from "./mlStageNav";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { DatasetView } from "@/services/datasets/client";
-import { en, fa } from "@/services/i18n";
+import { en, fa, fmt } from "@/services/i18n";
 import { getSettingsStore } from "@/services/settings/store";
 
 /**
@@ -617,8 +617,8 @@ describe("the ML experimental-design (RSM) lane under the live locale (r527)", (
 
     // the factor editor follows with the machine inputs surviving
     expect(screen.getByText(fa.mlExperimentalDesign.factorsTitle)).toBeInTheDocument();
-    expect(screen.getByLabelText("rsm factor 1 name")).toHaveValue("temperature_c");
-    expect(screen.getByLabelText("rsm factor 1 low")).toHaveValue(50);
+    expect(screen.getByLabelText(fmt(fa.mlExperimentalDesign.factorNameAriaTemplate, "1"))).toHaveValue("temperature_c");
+    expect(screen.getByLabelText(fmt(fa.mlExperimentalDesign.factorLowAriaTemplate, "1"))).toHaveValue(50);
     expect(
       screen.getAllByText(fa.mlExperimentalDesign.removeButton).length,
     ).toBe(3);
@@ -629,8 +629,8 @@ describe("the ML experimental-design (RSM) lane under the live locale (r527)", (
     expect(screen.getByText(fa.mlExperimentalDesign.alphaTypeLabel)).toBeInTheDocument();
     expect(screen.getByText(fa.mlExperimentalDesign.seedLabel)).toBeInTheDocument();
     expect(screen.getByText("بذر")).toBeInTheDocument();
-    expect(screen.getByLabelText("rsm seed")).toHaveValue(42);
-    expect(screen.getByLabelText("rsm center points")).toHaveValue(3);
+    expect(screen.getByLabelText(fa.mlExperimentalDesign.seedAria)).toHaveValue(42);
+    expect(screen.getByLabelText(fa.mlExperimentalDesign.centerPointsAria)).toHaveValue(3);
     expect(
       screen.getByRole("button", { name: fa.mlExperimentalDesign.generateButton }),
     ).toBeInTheDocument();
@@ -649,9 +649,9 @@ describe("the ML experimental-design (RSM) lane under the live locale (r527)", (
     expect(screen.getByText(fa.mlExperimentalDesign.factorYLabel)).toBeInTheDocument();
     expect(screen.getByText("mode")).toBeInTheDocument();
     expect(screen.getByText(fa.mlExperimentalDesign.gridPointsLabel)).toBeInTheDocument();
-    expect(screen.getByLabelText("rsm contour grid")).toHaveValue(21);
+    expect(screen.getByLabelText(fa.mlExperimentalDesign.contourGridAria)).toHaveValue(21);
     expect(screen.getByText(fa.mlExperimentalDesign.goalsTitle)).toBeInTheDocument();
-    const goalSelect = screen.getByLabelText("rsm goal for yield_pct") as HTMLSelectElement;
+    const goalSelect = screen.getByLabelText(fmt(fa.mlExperimentalDesign.goalForAriaTemplate, "yield_pct")) as HTMLSelectElement;
     expect(goalSelect.value).toBe("maximize");
     expect(
       screen.getAllByRole("option", { name: fa.mlExperimentalDesign.goalMaximizeOption }).length,

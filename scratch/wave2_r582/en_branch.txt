@@ -1,0 +1,80 @@
+  /**
+   * part27 Phase 6 (r582 — the shared-cards lane, the thirty-rounds
+   * firing r562-r591 continuing): the shared Data Quality card (the
+   * §15.4 surface over one registered dataset) rides the live locale
+   * through this branch: the card title and description, the scan
+   * button with its aria and busy label, the no-dataset note, the
+   * "Scan failed:" prefix over the machine backend error, the report
+   * chrome (the rows × columns chip template, the target/SMILES
+   * labels, the clean state, the executed-checks summary template
+   * with the machine count, the not-scanned-yet pre-scan state, the
+   * finding row's columns label). Every MEASURED VALUE stays machine
+   * — the severity vocabulary and counts (the plural morphology rides
+   * countedNoun with the machine severity word as the noun slot),
+   * the pinned rule codes, the finding messages and categories, the
+   * affected columns, the executed-check labels and details, the
+   * advisory line, the rows/columns/target/smiles values, the
+   * backend error string — so only the chrome localizes; the Persian
+   * is a real translation under the flight-1 rules (the machine
+   * tokens §15.4, SMILES stay Latin inside the Persian prose).
+   */
+  dataQualityCard: {
+    title: "Data Quality — Scientific Validation",
+    description: "The §15.4 read-only scan: SMILES/structure validation, duplicate detection, the leakage family, class imbalance, the pinned unit ranges.",
+    scanAria: "Run the data-quality scan",
+    scanning: "Scanning…",
+    scanButton: "Run data-quality scan",
+    selectDatasetFirst: "Select a dataset first.",
+    scanFailedPrefix: "Scan failed:",
+    rowsColumnsTemplate: "{0} rows × {1} columns",
+    targetLabel: "target:",
+    smilesLabel: "SMILES:",
+    cleanState: "No issues detected — every executed §15.4 check returned clean.",
+    executedChecksTemplate: "The executed §15.4 checks ({0})",
+    notScannedYet: "Not scanned yet — run the scan to see the §15.4 report.",
+    columnsLabel: "columns:",
+  },
+
+  /**
+   * part27 Phase 6 (r582 — the shared-cards lane, the thirty-rounds
+   * firing r562-r591 continuing): the Manual Grid Box's synchronized
+   * 3D viewer (the shared card) rides the live locale through this
+   * branch: the card title and description, the four visibility
+   * toggles with the none-arrived suffix, the WebGL-unavailable
+   * fallback title and note, the scene-failure title with the
+   * non-Error construction fallback, the malformed-config note and
+   * the SVG projection aria inside the fallback diagram, the center/
+   * size/volume readout templates, the in-box atom census templates,
+   * the no-receptor status note, and the parse-diagnostic templates.
+   * Every 3D-scene VALUE stays machine — the config numbers and their
+   * formatCoord/boxVolume/countAtomsInBox computations, the validation
+   * warning messages, the parse diagnostics, the X/Y/Z axis labels
+   * with the Å units, and the pinned REFERENCE_FRAME_NOTE / UNIT_NOTE
+   * / spacing note (the service's own drift-guarded literals) — so
+   * only the chrome localizes; the Persian is a real translation
+   * under the flight-1 rules (the machine tokens WebGL, Å, Å³, 3D,
+   * Phase 9 stay Latin inside the Persian prose).
+   */
+  gridBoxViewer: {
+    title: "Grid box 3D view",
+    description: "The synchronized protein + box + ligand visualization (Phase 9) — orbit / zoom / pan; the numeric inputs stay the one mutation surface.",
+    toggleProtein: "Protein",
+    noneArrivedSuffix: " (none arrived)",
+    toggleGridBox: "Grid box",
+    toggleLigand: "Ligand",
+    toggleBindingSite: "Binding-site highlight",
+    webglUnavailable: "WebGL unavailable — the 2D box projection below stands in.",
+    webglFallbackNote: "The numeric grid-box lane remains the scientific authority; this fallback draws the real box geometry rather than a blank canvas.",
+    sceneFailed: "The grid-box scene failed to construct.",
+    sceneErrorFallback: "the grid-box scene could not be constructed",
+    centerTemplate: "center ({0}, {1}, {2}) Å",
+    sizeTemplate: "size {0} × {1} × {2} Å",
+    volumeTemplate: "volume {0} Å³",
+    receptorCensusTemplate: "receptor atoms in box: {0} / {1}",
+    ligandCensusTemplate: "ligand atoms in box: {0} / {1}",
+    noReceptorNote: "No receptor atoms arrived yet — the box still renders from the numeric configuration; protein and ligand draw only when their atoms actually arrive, never an imagined structure.",
+    receptorParseTemplate: "receptor parse: {0}",
+    ligandParseTemplate: "ligand parse: {0}",
+    malformedNote: "The box dimensions are malformed — nothing can be projected. The validation chips below state exactly why.",
+    projectionAriaTemplate: "Grid box projection — center ({0}, {1}, {2}) Å, size {3} × {4} × {5} Å",
+  },

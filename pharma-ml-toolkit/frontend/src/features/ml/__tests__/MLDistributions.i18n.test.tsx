@@ -361,7 +361,7 @@ describe("the ML statistical Distributions lane under the live locale (phase 6 r
     getSettingsStore().update({ language: "fa" });
     const persian = render(<DistributionsLane />);
     await screen.findByRole("option", { name: "normal" });
-    await userEvent.clear(screen.getByLabelText("Evaluation points"));
+    await userEvent.clear(screen.getByLabelText(fa.mlDistributions.pointsLabel));
     await userEvent.click(
       screen.getByRole("button", { name: fa.mlDistributions.evaluateButton }),
     );

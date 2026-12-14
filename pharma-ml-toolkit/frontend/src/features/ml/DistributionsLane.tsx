@@ -289,7 +289,7 @@ export function DistributionsLane() {
               className={SELECT_CLASS}
               value={kind}
               onChange={(event) => onKindChange(event.target.value)}
-              aria-label="Distribution kind"
+              aria-label={distributionStrings.familyKindAria}
             >
               <optgroup label={distributionStrings.continuousGroupLabel}>
                 {continuousKinds.map((entry) => (
@@ -366,7 +366,7 @@ export function DistributionsLane() {
                 className={INPUT_CLASS}
                 value={pointsText}
                 onChange={(event) => setPointsText(event.target.value)}
-                aria-label="Evaluation points"
+                aria-label={distributionStrings.evaluationPointsAria}
               />
             </label>
             <Button
@@ -432,7 +432,7 @@ export function DistributionsLane() {
                 className={INPUT_CLASS}
                 value={probsText}
                 onChange={(event) => setProbsText(event.target.value)}
-                aria-label="Quantile probabilities"
+                aria-label={distributionStrings.quantileProbabilitiesAria}
               />
             </label>
             <Button
@@ -474,7 +474,7 @@ export function DistributionsLane() {
                 onChange={(event) =>
                   setSize(Number(event.target.value) || 0)
                 }
-                aria-label="Sample size"
+                aria-label={distributionStrings.sampleSizeAria}
               />
             </label>
             <label className="space-y-1 text-sm">
@@ -486,7 +486,7 @@ export function DistributionsLane() {
                 inputMode="numeric"
                 value={String(seed)}
                 onChange={(event) => setSeed(Number(event.target.value) || 0)}
-                aria-label="Random seed"
+                aria-label={distributionStrings.randomSeedAria}
               />
             </label>
             <Button

@@ -211,7 +211,7 @@ export function AlgorithmCatalogLane() {
   );
 
   return (
-    <section aria-label="Algorithm catalog (part25 Phase 15)">
+    <section aria-label={algorithmCatalogStrings.laneSectionAria}>
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
@@ -254,7 +254,7 @@ export function AlgorithmCatalogLane() {
 
           <div className="flex gap-2">
             <input
-              aria-label="Search algorithms"
+              aria-label={algorithmCatalogStrings.searchInputAria}
               className={INPUT_CLASS}
               placeholder={algorithmCatalogStrings.searchPlaceholder}
               value={query}

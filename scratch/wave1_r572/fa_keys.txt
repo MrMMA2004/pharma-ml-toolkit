@@ -1,0 +1,9 @@
+# branch: dlSaveCheckpoint
+    exportSourceAria: "منبعِ صادرات",
+    efficiencyModeAria: "حالتِ کارایی",
+    pruningScopeAria: "دامنهٔ هرس",
+
+# branch: dlGnn
+    gnnSourceAria: "منبعِ GNN",
+    gnnConvAria: "convِ GNN",
+    gnnPoolAria: "poolِ GNN",

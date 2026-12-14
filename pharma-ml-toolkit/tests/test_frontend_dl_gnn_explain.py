@@ -104,8 +104,9 @@ def test_the_page_carries_the_edge_attribution_card() -> None:
     )
     # (r501-530 lanes, the r498 truing class: the title's literal moved to
     # the ``dlGnn`` branch -- the lookup pin, intent unchanged)
-    assert 'aria-label="the explain method"' in src
-    assert 'aria-label="the graphs to explain"' in src
+    # # (r562-591, the aria long-tail class: the literal moved to the branch -- the lookup pin, intent unchanged)
+    assert 'aria-label={gnnStrings.explainMethodAria}' in src
+    assert 'aria-label={gnnStrings.graphsToExplainAria}' in src
     # the edge table's top rows highlight with the verdict attribute
     assert 'data-top={isTop ? "true" : undefined}' in src
     # the sized-edge scatter rides the backend's own layout positions

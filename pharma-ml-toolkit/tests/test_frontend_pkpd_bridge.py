@@ -60,9 +60,11 @@ def test_page_carries_the_bridge_card_and_the_column_pair_selects() -> None:
         "the PK/PD Import stage lost its bridge card title"
     )
     for label in (
-        '"the registered dataset"',
-        '"the times column"',
-        '"the concentration column"',
+        # (r562-591, the aria long-tail class: the literals moved to
+        # the ``pkpdDiagnostics`` branch -- the lookup pins)
+        '{diagnosticsStrings.bridgeDatasetAria}',
+        '{diagnosticsStrings.bridgeTimeColumnAria}',
+        '{diagnosticsStrings.bridgeConcColumnAria}',
     ):
         assert f'aria-label={label}' in src, (
             f"the bridge lost its aria-labelled select {label}"

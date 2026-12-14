@@ -44,6 +44,7 @@ import {
   type TrainedModelView,
 } from "@/services/ml/client";
 import type { ArtifactView } from "@/services/artifacts/client";
+import { useTranslation } from "@/services/i18n";
 import { ApiError } from "@/services/api/client";
 
 function describeError(error: unknown): string {
@@ -152,6 +153,8 @@ export function ResultExplainabilityLane({
   readonly model: TrainedModelView;
   readonly onDownloadArtifact: (artifact: ArtifactView) => Promise<string>;
 }) {
+  const { t } = useTranslation();
+  const xaiStrings = t.mlExplainability;
   const [maxRows, setMaxRows] = useState(200);
   const [figure, setFigure] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -257,7 +260,7 @@ export function ResultExplainabilityLane({
                 min={1}
                 max={EXPLAIN_MAX_ROWS}
                 value={maxRows}
-                aria-label="SHAP max rows"
+                aria-label={xaiStrings.maxRowsAria}
                 onChange={(event) => setMaxRows(Number(event.target.value))}
                 className="mt-1 w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
               />
@@ -266,7 +269,7 @@ export function ResultExplainabilityLane({
               <input
                 type="checkbox"
                 checked={figure}
-                aria-label="SHAP figure artifacts"
+                aria-label={xaiStrings.figureArtifactsAria}
                 onChange={(event) => setFigure(event.target.checked)}
                 className="h-4 w-4"
               />

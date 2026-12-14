@@ -168,7 +168,9 @@ def test_the_version_column_is_derived_and_stated_as_derived() -> None:
     assert "created_at.localeCompare" in card, (
         "the derivation rides the registry's own created_at order"
     )
-    assert "derived from the created_at order" in card, (
+    # (r562-591, the aria long-tail class: the footnote prose moved to
+    # the ``modelRegistry`` branch -- the lookup pin, intent unchanged)
+    assert "strings.trainedFootnoteTemplate" in card, (
         "the version column must be stated as derived, never invented"
     )
 

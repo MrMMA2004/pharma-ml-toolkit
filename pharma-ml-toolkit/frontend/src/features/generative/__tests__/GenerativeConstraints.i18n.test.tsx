@@ -649,9 +649,10 @@ describe("the Configure Constraints/Objectives stage lane under the live locale 
     // the prior-name field stays machine under the Persian chrome
     expect(screen.getByLabelText("name")).toHaveValue("smiles-prior");
     // the registry's own option text stays machine; the empty option
-    // rides the Persian
+    // rides the Persian; the select's aria chrome follows the locale
+    // (the r562-591 aria long-tail class)
     const registrySelect = screen.getByLabelText(
-      "the session registry's prior",
+      fa.generativeConstraints.registryPriorAria,
     );
     expect(
       within(registrySelect).getByText(
@@ -724,8 +725,10 @@ describe("the Configure Constraints/Objectives stage lane under the live locale 
     expect(screen.getByLabelText(fa.generativeConstraints.topNLabel)).toHaveValue(
       "10",
     );
-    // the objective-kind options stay the catalog's own machine rows
-    const objectiveSelect = screen.getByLabelText("the objective kind");
+    // the objective-kind options stay the catalog's own machine rows;
+    // the select's aria chrome follows the locale (the r562-591 aria
+    // long-tail class)
+    const objectiveSelect = screen.getByLabelText(fa.generativeConstraints.objectiveKindAria);
     expect(objectiveSelect).toHaveValue("qed");
     for (const kind of ["sas", "similarity", "multi"]) {
       expect(
@@ -739,9 +742,10 @@ describe("the Configure Constraints/Objectives stage lane under the live locale 
     expect(screen.getByText(/spec:/)).toHaveTextContent('"kind":"qed"');
 
     // the operator-mode selects: Persian visible labels + glosses
-    // (the mode values stay Latin inside), machine aria-labels and
-    // machine option values
-    const mutationSelect = screen.getByLabelText("ga mutation mode");
+    // (the mode values stay Latin inside), the aria chrome following
+    // the locale (the r562-591 aria long-tail class) and machine
+    // option values
+    const mutationSelect = screen.getByLabelText(fa.generativeConstraints.gaMutationModeAria);
     expect(
       screen.getByText(fa.generativeConstraints.mutationModeLabel),
     ).toBeInTheDocument();
@@ -797,7 +801,7 @@ describe("the r551 dictionaries (the data guards)", () => {
     expect(Object.keys(fa.generativeConstraints).sort()).toEqual(
       Object.keys(en.generativeConstraints).sort(),
     );
-    expect(Object.keys(en.generativeConstraints)).toHaveLength(58);
+    expect(Object.keys(en.generativeConstraints)).toHaveLength(62);
 
     // the frozen English anchors (the LIVE en values, exact string
     // equality — the pre-flight literals verbatim, the JSX entities

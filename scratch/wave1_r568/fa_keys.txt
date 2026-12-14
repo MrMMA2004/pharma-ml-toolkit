@@ -1,0 +1,21 @@
+# branch: mlMultiresponse — the r568 aria-label lane (wave 1)
+#
+# The Persian twin of the r568 key-appends (real Persian; the CV machine
+# token stays Latin inside the Persian cv-folds aria). Spliced inside
+# the ``mlMultiresponse`` branch of fa.ts.
+    strategyAria: "راهبردِ چندپاسخی",
+    baseEstimatorAria: "برآوردگرِ پایهٔ چندپاسخی",
+    missingStrategyAria: "راهبردِ مقدارِ گمشدهٔ چندپاسخی",
+    datasetAria: "مجموعه‌دادهٔ چندپاسخی",
+    cvFoldsAria: "لایه‌های CVِ چندپاسخی",
+    testSizeAria: "اندازهٔ آزمونِ چندپاسخی",
+    randomSeedAria: "بذرِ تصادفیِ چندپاسخی",
+    groupColumnAria: "ستونِ گروهِ چندپاسخی",
+    targetWeightsAria: "وزن‌های هدفِ چندپاسخی",
+    preprocessAria: "پیش‌پردازشِ چندپاسخی",
+    targetScalingAria: "مقیاسِ هدفِ چندپاسخی",
+    residualTargetAria: "هدفِ باقی‌ماندهٔ چندپاسخی",
+    predictRowsAria: "ردیف‌های پیش‌بینیِ چندپاسخی",
+    predictModelIdAria: "شناسهٔ مدلِ پیش‌بینیِ چندپاسخی",
+    featureColumnAriaTemplate: "ستونِ ویژگی {0}",
+    targetColumnAriaTemplate: "ستونِ هدف {0}",

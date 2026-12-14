@@ -564,6 +564,15 @@ export function DatasetsPage({
   // loader-policy chip titles + the load_dataset policy paragraph)
   // rides ``datasetsFeatureSelection`` — still mounted inside the
   // clean stage, its prose localized, the page not restructured.
+  // (r591 — the thirty-rounds firing's closing lane) the
+  // descriptor-generation stage's two surviving SuggestedValueInput
+  // label residuals ride the SAME ``datasetsDescriptorGeneration``
+  // branch the stage already owns: the fingerprint card's Morgan
+  // radius pair and Fingerprint bits pair (the label with its
+  // schema-anchored §6.4 explanation — the hillLabel/hillExplanation
+  // house pattern), while every VALUE stays machine (the Morgan
+  // engine token, the ECFP4 convention, the kind option tokens, the
+  // suggestion numbers, and the route's own bounds).
   const { locale, t } = useTranslation();
   const strings = t.datasetsImport;
   const inspectStrings = t.datasetsInspect;
@@ -2794,8 +2803,8 @@ export function DatasetsPage({
                         FramesRegisterRequest: radius ge=0 le=6,
                         n_bits gt=32 le=16384). */}
                     <SuggestedValueInput
-                      label="Morgan radius"
-                      explanation="The connectivity diameter (in bonds) of each atom environment the Morgan bits encode — radius 2 is the ECFP4 convention; larger radii see rarer substructures. Only the Morgan kind reads it (the other kinds take the width alone)."
+                      label={descriptorStrings.morganRadiusLabel}
+                      explanation={descriptorStrings.morganRadiusExplanation}
                       value={radius}
                       onChange={(value) => {
                         if (value !== null) {
@@ -2809,8 +2818,8 @@ export function DatasetsPage({
                       defaultValue={2}
                     />
                     <SuggestedValueInput
-                      label="Fingerprint bits"
-                      explanation="The vector width — wider vectors collide fewer distinct substructures onto the same bit, at a linear memory cost."
+                      label={descriptorStrings.fingerprintBitsLabel}
+                      explanation={descriptorStrings.fingerprintBitsExplanation}
                       value={nBits}
                       onChange={(value) => {
                         if (value !== null) {

@@ -1,0 +1,9 @@
+# branch: dlSaveCheckpoint
+    exportSourceAria: "export source",
+    efficiencyModeAria: "the efficiency mode",
+    pruningScopeAria: "the pruning scope",
+
+# branch: dlGnn
+    gnnSourceAria: "gnn source",
+    gnnConvAria: "gnn conv",
+    gnnPoolAria: "gnn pool",

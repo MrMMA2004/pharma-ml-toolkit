@@ -134,11 +134,12 @@ def test_the_page_carries_the_fourth_method_card() -> None:
     )
     assert "MCTS designer (ChemTSv2-style)" in src
     # the tree-policy select over the session registry
+    # (r562-591, the aria long-tail class: the literal moved to the branch -- the lookup pin, intent unchanged)
     assert (
-        'aria-label="the MCTS lane\'s prior (the tree policy)"' in src
+        'aria-label={generateStrings.mctsPriorAria}' in src
     ), "the tree-policy select lost its accessible label"
     # the extension mode's input
-    assert 'aria-label="the MCTS lane\'s prefix"' in src
+    assert 'aria-label={generateStrings.mctsPrefixAria}' in src
     # the verdict card + the step curve through PlotlyFigure
     # (the r550-552 lane moved the verdict card's title into the
     # generativeGenerate branch's mctsVerdictTitle — the page consumes

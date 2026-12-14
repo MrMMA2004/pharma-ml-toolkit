@@ -686,12 +686,18 @@ export const en = {
       colDetail: "Detail",
       loading: "Reading the audit tail…",
       ringNote: "The in-memory ring keeps the newest 500 rows (an audit ring, not a ledger with legal-retention guarantees); the durable mode additionally writes every row to the local database — this table renders the route's own answer either way.",
+      subjectIdPlaceholder: "e.g. ds-abc123",
+      eventTypePlaceholder: "e.g. artifact.download",
     },
     startupRecovery: {
       recoveredTemplate: "last session recovered: {0}",
       droppedSingular: "{0} persisted row honestly dropped (version drift or corruption — reported, never silently skipped)",
       droppedPlural: "{0} persisted rows honestly dropped (version drift or corruption — reported, never silently skipped)",
       fullReport: "the full recovery report",
+    },
+    studioDatabase: {
+      sectionAria: "Studio database",
+      restoreIdPlaceholder: "backup artifact id",
     },
   },
   /**
@@ -1051,6 +1057,7 @@ export const en = {
     orientationHonesty: "State, honestly: the train and semi-supervised lanes run as managed background jobs with the authoritative REST result relay; the predict lane runs sync over the registered dataset's own feature matrix (its evaluation block now plots through the interactive Plotly lanes — the parity scatter with per-click sample metadata, the confusion heatmap, the AD query-distance view, the mean-|SHAP| bar); the applicability-domain stage assembles x_test through the bounded column bridge; the explainability stage runs the real shap_summary engine sync over a bounded sample (job mode available) and refuses non-tree estimators honestly. No feature on this page is a claim that was not executed.",
     emptyRegistry: "No datasets registered yet — import one in the Datasets workspace.",
     controlPlaneNote: "The registered dataset's own view — the training, prediction and applicability-domain lanes below all reference this dataset_id; the authoritative frame stays server-side (§17.1's control-plane rule).",
+    requestFailedPrefix: "Request failed:",
   },
   /**
    * part27 Phase 6 (flight 16 — the ML page-body's Target & Features
@@ -1108,6 +1115,7 @@ export const en = {
     orientationWorkflow: "The complete sequential workflow — select dataset, validate, preprocess, select the torch architecture, configure the model and the training, train, monitor the live loss and validation curves, evaluate, inspect predictions, visualize, save the checkpoint, export — every step runs the real Python backend through the local API.",
     orientationHonesty: "State, honestly: the train lane runs as a managed background job whose REAL per-epoch `training.metrics` telemetry drives the Monitor stage; predictions ride the SINGLE session prediction path `/api/v1/ml/predict` (a DL-trained model registers in the same model store — never a second path); the checkpoint is the estimator's own joblib bundle with the full provenance metadata sidecar. The DL train route carries no preprocess toggle and no CV scores — both stated plainly in their own stages below. No feature on this page is a claim that was not executed.",
     emptyRegistry: "No datasets registered yet — import one in the Datasets workspace.",
+    requestFailedPrefix: "Request failed:",
   },
   /**
    * part27 Phase 6 (flight 18 — the DL page-body's Validate lane, the
@@ -1301,6 +1309,10 @@ export const en = {
     batchnormLabel: "batch normalisation",
     transformerNote: "The tabular Transformer (part18 §5.4) rides the same tabular train lane with its OWN architecture keys — d_model/heads/n_blocks/dim_feedforward compose the request; the MLP-only keys never ride it (the backend validates per-network and 422s an unknown key honestly). From scratch, every time: no pretrained molecular transformer is claimed anywhere.",
     mlpNote: "The overrides validate BEFORE any request fires — an invalid body never leaves the page. The activation tokens are the backend's own accepted vocabulary (`relu`, `tanh`, `gelu`, `sigmoid`); the estimator validates `dropout` in [0, 1) with its own actionable error — surfaced verbatim, never pre-faked.",
+    transformerDModelAria: "transformer d_model",
+    transformerHeadsAria: "transformer heads",
+    transformerBlocksAria: "transformer blocks",
+    transformerFeedforwardAria: "transformer feedforward",
   },
   /**
    * part27 Phase 6 (flight 26 — the DL page-body's Configure Training
@@ -1358,6 +1370,9 @@ export const en = {
     submittingLabel: "Submitting…",
     selectionTemplate: "{0} on {1} · job mode",
     trainNote: "The train lane rides `POST /api/v1/dl/train` in job mode — the torch network's own `fit(X, y, on_epoch=…)` with the per-epoch telemetry hook; the COMPLETED result (the registered model view) is relayed by the authoritative REST lane above, never the WS event payload alone.",
+    tuneToggleAria: "arm the hyperparameter search",
+    searchBlockAria: "the tune search block",
+    tuneSamplerAria: "the tune sampler",
   },
   /**
    * part27 Phase 6 (flight 30 — the DL page-body's Monitor lane, the
@@ -1477,6 +1492,9 @@ export const en = {
     headerBitsPerWeight: "bits/w",
     headerRmse: "rmse",
     headerRelErr: "rel err",
+    exportSourceAria: "export source",
+    efficiencyModeAria: "the efficiency mode",
+    pruningScopeAria: "the pruning scope",
   },
   dlGnn: {
     lineageNote: "part13 Phase 5 · the REAL GraphClassifier (conv stack → pool → linear head) over inline graphs or the synthetic motif fixture",
@@ -1515,6 +1533,13 @@ export const en = {
     explainSelectionTemplate: "model {0} · sync · method {1} · masked forward passes",
     explainResultTemplate: "{0} graph(s) explained · top_k {1} · seed {2}",
     explainNote: "The lane rides `POST /api/v1/dl/gnn-explain` — the gnnxai engine’s per-edge scores aligned with each graph’s own edge_index columns, the fidelity_plus/minus drops, and the deterministic circular layout (the sized-edge scatter’s canvas). The `pgexplainer` lane trains its parametric scorer over the request’s own labeled graphs (one label per graph); the `attention` lane needs a GAT model (the engine’s own honest refusal otherwise).",
+    gnnSourceAria: "gnn source",
+    gnnConvAria: "gnn conv",
+    gnnPoolAria: "gnn pool",
+    explainMethodAria: "the explain method",
+    graphsToExplainAria: "the graphs to explain",
+    itersLabel: "iters (optimizer methods)",
+    labelsInputLabel: "labels (pgexplainer only — JSON list)",
   },
   dlMpnn: {
     lineageNote: "DL-4 · the REAL numpy chemprop-style directed message passing — SMILES in, property out",
@@ -1539,6 +1564,9 @@ export const en = {
     headerSmiles: "SMILES",
     headerPrediction: "prediction",
     rejectedCellTemplate: "rejected: {0}",
+    molecularDatasetAria: "the molecular lane's dataset",
+    smilesColumnAria: "the SMILES column",
+    smilesPredictAria: "the SMILES to predict",
   },
   dlSequence: {
     lineageNote: "part18 §5.2 · the REAL 1-D temporal conv (kernel → batch-norm → ReLU, avg+max pool) over 3-D sequences or the motif fixture",
@@ -1566,6 +1594,9 @@ export const en = {
     headerSequence: "sequence",
     headerPrediction: "prediction",
     predictEmptyState: "Train above first — a mismatched channel width surfaces the backend's own 422 verbatim, never a silent failure.",
+    cnnSourceAria: "cnn source",
+    cnnTaskAria: "cnn task",
+    workflowArtifactsTitle: "Deep-learning workflow artifacts",
   },
   dlAutoencoder: {
     lineageNote: "part18 §5.5 · the REAL encoder/decoder pair — latent representation, reconstruction, dimensionality reduction, anomaly ranking by reconstruction error",
@@ -1583,6 +1614,7 @@ export const en = {
     encodeCompanionNote: "latent coordinates + per-row reconstruction errors + the honest outlier ranking",
     heuristicNoteTemplate: "{0} — the reconstruction error is a heuristic ranking, never ground truth (the dedicated anomaly lane owns Isolation Forest).",
     trainNote: "The lane rides `POST /api/v1/dl/autoencoder-train` + `POST /api/v1/dl/autoencoder-encode` — unsupervised, the model registers with task `unsupervised` and its own encode URL; the supervised `/api/v1/ml/predict` refuses it up front (one path per model class, never two).",
+    latentDimAria: "autoencoder latent dim",
   },
   mlUnsupervised: {
     title: "Unsupervised Learning (part18 §4.3 + §4.5)",
@@ -1628,6 +1660,13 @@ export const en = {
     headerInlierMean: "inlier mean",
     headerOutlierMean: "outlier mean",
     headerShift: "shift (σ)",
+    clusteringMethodAria: "the clustering method",
+    kmeansKAria: "the k-means k",
+    gmmComponentsAria: "the GMM components",
+    gmmCovarianceTypeAria: "the GMM covariance type",
+    gmmCriterionAria: "the GMM criterion",
+    hierarchicalLinkageAria: "the hierarchical linkage",
+    pcaComponentsAria: "the PCA components",
   },
   mlReinforcement: {
     title: "Reinforcement Learning — experimental",
@@ -1770,6 +1809,16 @@ export const en = {
     driftRefModelPhraseTemplate: "model {0} ({1} training rows)",
     driftRefDatasetPhraseTemplate: "dataset {0} ({1} rows)",
     driftReferenceLineTemplate: "reference: {0} · current: {1} ({2} rows)",
+    knnTrainMatrixAria: "the x_train matrix",
+    knnTestMatrixAria: "the x_test matrix",
+    knnMetricAria: "the kNN metric",
+    boxMetadataAria: "the persisted bundle's metadata JSON",
+    boxRowsAria: "the rows to check",
+    boxBridgeDatasetAria: "the box-bridge dataset",
+    driftReferenceKindAria: "the drift reference kind",
+    driftReferenceModelAria: "the drift reference model",
+    driftReferenceDatasetAria: "the drift reference dataset",
+    driftCurrentDatasetAria: "the drift current dataset",
   },
 
   // (part27 Phase 6, flights 27/31/35/41/43 — the thirty-rounds firing
@@ -1784,6 +1833,7 @@ export const en = {
     scoreButton: "Score ADMET",
     scoringLabel: "Scoring…",
     resultLineTemplate: "{0} valid · {1} invalid (invalid rows report themselves) · provenance {2} — {3} shipped ensembles (the honest absence, stated)",
+    smilesBatchAria: "ADMET SMILES batch",
   },
 
   mlDta: {
@@ -1798,6 +1848,7 @@ export const en = {
     noAffinitySuffix: " · no affinity column supplied",
     droppedRowTemplate: "row {0} ({1}): {2}",
     provenanceLineTemplate: "provenance {0} — {1} shipped checkpoints (the honest absence, stated) · {2}",
+    pairsBatchAria: "DTA pairs batch",
   },
 
   mlRepurposing: {
@@ -1933,6 +1984,11 @@ export const en = {
     bestForLineTemplate: "best {0}: trial #{1} ( {2} ) — {3}",
     shortlistTitleTemplate: "Shortlist — keep {0} by full-front crowding ( {1} rows)",
     provenanceLineTemplate: "provenance {0} — {1} shipped checkpoints (the honest absence, stated) · the served dataset: {2} · {3}",
+    modelAria: "multiobjective model",
+    taskAria: "multiobjective task",
+    samplerAria: "multiobjective sampler",
+    weightModeAria: "multiobjective weight_mode",
+    objectiveAriaTemplate: "multiobjective objective {0}",
   },
 
   // (part27 Phase 6, flights 45/47/49/51/53 — the thirty-rounds firing
@@ -1977,6 +2033,13 @@ export const en = {
     headerWorkflow: "workflow",
     headerSeed: "seed",
     headerNodes: "nodes",
+    templateAria: "workflow template",
+    runModeAria: "workflow run mode",
+    seedAria: "workflow seed",
+    syntheticRecordsAria: "workflow synthetic records",
+    specAria: "workflow spec",
+    runAriaTemplate: "workflow run {0}",
+    runNodeRecordsAria: "The run's node records",
   },
 
   mlSemiSupervised: {
@@ -2030,6 +2093,13 @@ export const en = {
     headerR2: "R²",
     rowSupervisedBaseline: "supervised baseline",
     rowSemiSupervisedRow: "semi-supervised",
+    regressionBaseEstimatorAria: "the semi-supervised regression base estimator",
+    regressionMaskFractionAria: "the semi-supervised regression mask fraction",
+    regressionEnsembleSizeAria: "the semi-supervised regression ensemble size",
+    regressionAcceptQuantileAria: "the semi-supervised regression accept quantile",
+    regressionMaxIterationsAria: "the semi-supervised regression max iterations",
+    regressionHoldoutFractionAria: "the semi-supervised regression holdout fraction",
+    regressionRandomStateAria: "the semi-supervised regression random state",
   },
 
   mlExplainability: {
@@ -2084,6 +2154,17 @@ export const en = {
     clsNoPlotNote: "label sets are categorical — no numeric lower/upper per row, so no interval plot exists for this lane; the empirical coverage line and the per-class table stay the honest summary",
     clsEmpiricalTemplate: "empirical coverage (never the guarantee): {0}{1} covered{2} · mean set size {3}",
     headerClass: "class",
+    alphaAria: "conformal alpha",
+    calibrationRowsAria: "conformal calibration rows",
+    testRowsAria: "conformal test rows",
+    smilesColumnAria: "conformal smiles column",
+    conditionalModeAria: "conformal conditional mode",
+    intervalRowsAria: "conformal interval rows",
+    coverageTableAria: "conformal coverage table",
+    labelSetRowsAria: "conformal label-set rows",
+    perClassCoverageTableAria: "conformal per-class coverage table",
+    maxRowsAria: "SHAP max rows",
+    figureArtifactsAria: "SHAP figure artifacts",
   },
 
   mlMultiresponse: {
@@ -2134,6 +2215,22 @@ export const en = {
     headerTargets: "targets",
     headerPerTargetR2: "per-target R2",
     headerUniformR2: "uniform R2",
+    strategyAria: "multiresponse strategy",
+    baseEstimatorAria: "multiresponse base estimator",
+    missingStrategyAria: "multiresponse missing strategy",
+    datasetAria: "multiresponse dataset",
+    cvFoldsAria: "multiresponse cv folds",
+    testSizeAria: "multiresponse test size",
+    randomSeedAria: "multiresponse random seed",
+    groupColumnAria: "multiresponse group column",
+    targetWeightsAria: "multiresponse target weights",
+    preprocessAria: "multiresponse preprocess",
+    targetScalingAria: "multiresponse target scaling",
+    residualTargetAria: "multiresponse residual target",
+    predictRowsAria: "multiresponse predict rows",
+    predictModelIdAria: "multiresponse predict model id",
+    featureColumnAriaTemplate: "feature column {0}",
+    targetColumnAriaTemplate: "target column {0}",
   },
 
   mlExperimentalDesign: {
@@ -2230,6 +2327,32 @@ export const en = {
     headerDAlternative: "D",
     headerSettings: "settings",
     headerPredictions: "predictions",
+    designAria: "rsm design",
+    alphaTypeAria: "rsm alpha type",
+    centerPointsAria: "rsm center points",
+    seedAria: "rsm seed",
+    randomizeAria: "rsm randomize",
+    blocksAria: "rsm blocks",
+    datasetAria: "rsm dataset",
+    confidenceAria: "rsm confidence",
+    predictModelIdAria: "rsm predict model id",
+    predictPointsAria: "rsm predict points",
+    contourFactorXAria: "rsm contour factor x",
+    contourFactorYAria: "rsm contour factor y",
+    contourModeAria: "rsm contour mode",
+    contourGridAria: "rsm contour grid",
+    contourResponseAria: "rsm contour response",
+    factorNameAriaTemplate: "rsm factor {0} name",
+    factorLowAriaTemplate: "rsm factor {0} low",
+    factorHighAriaTemplate: "rsm factor {0} high",
+    factorUnitAriaTemplate: "rsm factor {0} unit",
+    removeFactorAriaTemplate: "rsm remove factor {0}",
+    responseColumnAriaTemplate: "rsm response column {0}",
+    goalForAriaTemplate: "rsm goal for {0}",
+    lowForAriaTemplate: "rsm low for {0}",
+    highForAriaTemplate: "rsm high for {0}",
+    targetForAriaTemplate: "rsm target for {0}",
+    weightForAriaTemplate: "rsm weight for {0}",
   },
 
   mlExport: {
@@ -2290,6 +2413,11 @@ export const en = {
     sampleLineTemplate: "n {0} · seed {1} · first 12: {2}",
     sampleMomentsTemplate: "Sample mean {0} (population {1}) · sample std {2} (population {3})",
     goodnessOfFitTemplate: "Goodness of fit — {0}: {1}, p {2}, verdict {3}",
+    familyKindAria: "Distribution kind",
+    evaluationPointsAria: "Evaluation points",
+    quantileProbabilitiesAria: "Quantile probabilities",
+    sampleSizeAria: "Sample size",
+    randomSeedAria: "Random seed",
   },
   /**
    * part27 Phase 6 (flight 55 — the Data Cleaning & Sampling annex lane,
@@ -2363,6 +2491,7 @@ export const en = {
     nonProbabilityDesignWord: "non-probability design",
     inclusionLead: "inclusion probabilities:",
     weightsLead: "weights:",
+    laneSectionAria: "Data cleaning and sampling (part25 Phase 14)",
   },
   /**
    * part27 Phase 6 (flight 56 — the Algorithm Catalog annex lane, the
@@ -2408,6 +2537,8 @@ export const en = {
     fieldLimitations: "Limitations:",
     fieldPersistence: "Persistence:",
     fieldEngine: "Engine:",
+    laneSectionAria: "Algorithm catalog (part25 Phase 15)",
+    searchInputAria: "Search algorithms",
   },
   /**
    * part27 Phase 6 (flight 57 — the Feature Selection annex lane, the
@@ -2455,6 +2586,10 @@ export const en = {
     headerPerFoldSets: "Per-fold sets",
     neverSelected: "never",
     noPredictiveRelevance: "No predictive relevance is claimed for this method — a high-variance or non-redundant feature is not an informative one.",
+    selectionMethodAria: "The selection method",
+    topKAria: "The top-k bound",
+    cvFoldsAria: "The cross-validation fold count",
+    frequencyTableAria: "The selection frequency table",
   },
   /**
    * part27 Phase 6 (flight 58 — the AD-method catalog annex lane, the
@@ -2661,6 +2796,10 @@ export const en = {
     exactColumnNote: "Exact-column compute accepts RDKit 2D descriptor ids only — the fingerprint/Mordred families ride their own compute lanes.",
     applyIdleButton: "Apply selected columns",
     applyCountTemplate: "Apply {0} selected columns",
+    morganRadiusLabel: "Morgan radius",
+    morganRadiusExplanation: "The connectivity diameter (in bonds) of each atom environment the Morgan bits encode — radius 2 is the ECFP4 convention; larger radii see rarer substructures. Only the Morgan kind reads it (the other kinds take the width alone).",
+    fingerprintBitsLabel: "Fingerprint bits",
+    fingerprintBitsExplanation: "The vector width — wider vectors collide fewer distinct substructures onto the same bit, at a linear memory cost.",
   },
   /**
    * part27 Phase 6 (flight 63 — the Split / Leakage Audit stage lane,
@@ -2962,6 +3101,8 @@ export const en = {
     candidateBuriedCellsTerm: "Buried cells",
     candidateCavityVolumeTerm: "Cavity volume (Å³)",
     candidateNotesSummary: "the candidate's own notes (method, confidence derivation, limits)",
+    gridProvenanceAria: "grid provenance",
+    autoGridSourceAria: "auto grid source",
   },
   /**
    * part27 Phase 6 (flight 68 — the Configure Engine + Run Docking
@@ -3178,6 +3319,7 @@ export const en = {
     exportRouteTemplate: "POST /api/v1/visualization/table — {0} rows · the backend's own 5000-row cap mirrored client-side",
     exportEmptyNote: "The export rides the stage-7 pose table (or the stage-6 dock rows) — the artifact downloads through the token-header lane with digest verification.",
     artifactsCardTitle: "Docking workflow artifacts",
+    consensusWeightsPlaceholder: "e.g. 1, 1",
   },
 
   /**
@@ -3255,6 +3397,7 @@ export const en = {
     studyRdfTitleTemplate: "the study's g(r) (MD-4 include, {0} frames averaged)",
     studyDihedralTitle: "the study's dihedral histograms (MD-4 include)",
     emptyState: "run an analysis first (stage four)",
+    artifactsCardTitle: "Molecular-dynamics workflow artifacts",
   },
 
   /**
@@ -3350,6 +3493,12 @@ export const en = {
     gaProgressPendingNote: "the optimizer's own progress callback drives one iteration.update envelope per generation",
     gaVerdictTitle: "The evolution's verdict",
     workingSetTemplate: "Working set: {0} — continue to Validate below.",
+    rlPriorAria: "the RL lane's prior",
+    mctsPriorAria: "the MCTS lane's prior (the tree policy)",
+    mctsPrefixAria: "the MCTS lane's prefix",
+    mctsTreePolicyRuleAria: "the MCTS tree policy rule",
+    requestFailedPrefix: "Request failed:",
+    artifactsCardTitle: "Generative workflow artifacts",
   },
 
   /**
@@ -3501,6 +3650,9 @@ export const en = {
     poppkComputedLead: "computed: ",
     poppkEtaSuffixTemplate: " · η-shrinkage {0}",
     poppkEpsilonSuffixTemplate: " · ε-shrinkage {0}%",
+    bridgeDatasetAria: "the registered dataset",
+    bridgeTimeColumnAria: "the times column",
+    bridgeConcColumnAria: "the concentration column",
   },
 
   /**
@@ -3938,6 +4090,10 @@ export const en = {
     evolutionSeedExplanation: "The RNG seed behind sampling and operator draws — fixing it makes the evolution reproducible.",
     topNLabel: "Top n",
     topNExplanation: "How many of the ranked working set survive to the verdict table and the export lanes.",
+    registryPriorAria: "the session registry's prior",
+    objectiveKindAria: "the objective kind",
+    gaMutationModeAria: "ga mutation mode",
+    gaCrossoverModeAria: "ga crossover mode",
   },
 
   /**
@@ -4036,6 +4192,11 @@ export const en = {
     registryHeaderDisplayName: "displayName",
     registryHeaderMode: "mode",
     registryHeaderDimension: "dimension",
+    ssTauLabel: "Dosing interval (tau)",
+    ssTauExplanation: "The fixed dosing interval the steady-state interval extrapolates — q8h, q12h, and once-daily are the standard regimens.",
+    clintLabel: "CLint (L/h)",
+    sensClLabel: "CL (L/h)",
+    sensVLabel: "V (L)",
   },
 
   /**
@@ -4174,6 +4335,7 @@ export const en = {
     loadValidateButton: "Load & validate",
     loadSamplesButton: "Load samples",
     loadedTemplate: "loaded: {0}",
+    trajectory3dTitle: "Trajectory playback (3D)",
   },
 
   /**
@@ -4244,6 +4406,13 @@ export const en = {
     referenceLead: "the reference:",
     referenceNoneNote: "none supplied — novelty and the reference means are honestly not measured (the engine's own null, never a fake 1.0)",
     metricsEmptyState: "The metrics card rides the working set from Generate — validity confirmed against the parse verdict, uniqueness, novelty vs your reference corpus, the internal diversity and the property-shift table.",
+    referenceSourceAria: "metrics reference source",
+    headlineMetricsAria: "moses headline metrics",
+    propertyShiftsTableAria: "moses property shifts",
+    selfiesDatasetAria: "the SELFIES robustness dataset",
+    selfiesSmilesColumnAria: "the SELFIES robustness smiles column",
+    lowerBoundPlaceholder: "no lower bound",
+    upperBoundPlaceholder: "no upper bound",
   },
 
   /**
@@ -4332,6 +4501,7 @@ export const en = {
     odeOutputsSuffixTemplate: " · outputs {0}",
     odePointsSuffixTemplate: "· {0} points · POST /api/v1/pkpd/ode",
     ncaLeadTemplate: "NCA over {0} — ",
+    artifactsCardTitle: "PK/PD workflow artifacts",
   },
 
   /**
@@ -4518,6 +4688,592 @@ export const en = {
     reportSummaryTemplate: "report “{0}” · {1} figures",
     reportStagesTemplate: "stages: {0}",
     emptyState: "generate a figure first (stage four)",
+  },
+
+  /**
+   * part27 Phase 6 (r577 — the thirty-rounds firing, wave 2, the
+   * artifacts-card lane) — the workflow result card's chrome rides the
+   * live locale through this NEW top-level component branch (the
+   * BulkActionBar r490 binding precedent): the title/description
+   * templates with the machine workflow token in the title slot, the
+   * refresh button with its aria, the loading/unavailable status
+   * words, the error template with the machine payload verbatim, the
+   * busy/empty states, the summary template with the counted artifact
+   * noun (countedNoun pluralizes the en morphology; the fa numeral
+   * takes the singular noun), the table's sr-only caption with the
+   * four column headers and the sr-only Actions, the provenance ref
+   * templates with the machine run/job/dataset/model ids in the
+   * slots, the per-row save-lane statuses (the verifying label, the
+   * cancellation, the digest verified/unverified notes, the
+   * saved/downloaded lines, the DIGEST MISMATCH refusal — the
+   * machine pieces live in component state and the wording composes
+   * at render time, the r485 stale-closure lesson), the download/view
+   * aria templates with the machine filenames, the View/Hide labels,
+   * and the metadata disclosure labels. The English values are
+   * byte-identical to the card's pre-flight literals (the multi-line
+   * JSX prose normalized to the rendered characters — the frozen
+   * anchors in the twin); every VALUE stays machine — the artifact
+   * filenames, kinds, MIME, sizes, sha256s, timestamps, the run/job +
+   * dataset/model ids, the workflow token, the download routes, the
+   * backend's error payload — so only the chrome localizes; the
+   * Persian is a real translation under the flight-1 rules (the
+   * machine tokens stay Latin inside the Persian prose).
+   */
+  workflowArtifactsCard: {
+    titleTemplate: "Workflow artifacts — {0}",
+    description: "Every artifact this workflow produced, with its run/job + dataset/model provenance, digest-verified downloads and metadata.",
+    loadingStatus: "loading…",
+    unavailableStatus: "unavailable",
+    refreshAria: "Refresh the workflow artifacts",
+    refreshButton: "Refresh",
+    errorTemplate: "the workflow artifacts could not be loaded: {0}",
+    busyLine: "loading the workflow's artifacts…",
+    emptyState: "no artifacts recorded under this workflow yet — run a calculation and its outputs (charts, tables, exports) will appear here.",
+    summaryTemplate: "{0} {1} · {2}",
+    artifactNoun: "artifact",
+    captionTemplate: "The artifacts produced by the {0} workflow",
+    headerFile: "File",
+    headerKind: "Kind",
+    headerSize: "Size",
+    headerCreated: "Created",
+    headerActions: "Actions",
+    runRefTemplate: "run {0}",
+    jobRefTemplate: "job {0}",
+    datasetRefTemplate: "dataset {0}",
+    modelRefTemplate: "model {0}",
+    unowned: "unowned",
+    verifyingSavingLabel: "verifying + saving…",
+    cancelledMessage: "save cancelled (the dialog was closed)",
+    digestVerifiedTemplate: "digest verified {0}…",
+    digestUnverifiedNote: "route digest received; local re-computation unavailable",
+    savedTauriTemplate: "saved {0} -> {1} ({2})",
+    downloadedBrowserTemplate: "downloaded {0} ({1}, {2})",
+    digestMismatchMessage: "DIGEST MISMATCH — the bytes differ from the registry's promise; the save was REFUSED",
+    downloadButton: "Download",
+    downloadAriaTemplate: "Download {0}",
+    viewButton: "View",
+    hideButton: "Hide",
+    viewMetadataAriaTemplate: "View metadata for {0}",
+    shaLabel: "sha256:",
+    suggestedNameLabel: "suggested name:",
+    downloadLabel: "download:",
+  },
+  /**
+   * part27 Phase 6 (r578 — the thirty-rounds firing continuing, the
+   * wave-2 registry lane) — the Model registry COMPONENT rides the
+   * live locale through this branch: the card's title and
+   * description, the catalog heading/count/filter chrome with the
+   * show-unavailable toggle, the two tables' aria-labels with their
+   * twelve column headers, the availability badges with the honest
+   * requires template, the detail record's three section arias with
+   * their labels and the best_params heading, the four row action
+   * aria templates with the version cell template, the busy/empty
+   * states, the delete-confirm label, the error banner prefix, the
+   * export/report/queued/evicted status templates with the digest
+   * verdict pair, and the two footnotes. The English values are
+   * byte-identical to the component's pre-flight literals (the JSX
+   * `&apos;` entities and the multi-line prose normalized to the
+   * rendered characters — the frozen anchors in the twin); every
+   * VALUE stays machine — the model ids and names, the backend's task
+   * vocabulary, the requires tokens, the notes, the metrics, the
+   * timestamps, the dataset ids, the filenames, the digest verdict
+   * slots, the store bound, and the backend's own error strings — so
+   * only the chrome localizes (the action status lines compose at
+   * render time from the MACHINE payload state, the r488 lesson);
+   * the Persian is a real translation under the flight-1 rules (the
+   * machine tokens — GET /api/v1/ml/models, best_params, joblib, CV,
+   * std, PDF, X-Artifact-SHA256, digest, v — stay Latin inside the
+   * Persian prose).
+   */
+  modelRegistry: {
+    requestFailedPrefix: "Request failed:",
+    title: "Model registry",
+    description: "The registry joined in one view — the catalog of trainable models with their availability, and the session's trained models with the derived versions, the on-demand record, the joblib export and the evict lane.",
+    trainedCountAria: "trained model count",
+    refreshAria: "refresh the model registry",
+    trainedSectionAria: "Trained model registry",
+    trainedHeading: "Trained models",
+    trainedBoundAria: "trained count against the store bound",
+    trainedTableAria: "Trained models",
+    trainedBusyState: "loading the trained-model registry…",
+    trainedEmptyState: "No trained models in this session yet — train one in stage 7 and the registry holds it here.",
+    recordBusyState: "loading the registry record…",
+    confirmButton: "Confirm",
+    catalogSectionAria: "Registry catalog",
+    catalogHeading: "Catalog",
+    catalogCountAria: "catalog entry count",
+    catalogFilterAria: "catalog task filter",
+    showUnavailableAria: "include unavailable catalog entries",
+    showUnavailableLabel: "show unavailable",
+    catalogBusyState: "loading the registry catalog…",
+    catalogTableAria: "Model registry catalog",
+    catalogEmptyState: "No catalog entries under this filter.",
+    availableBadge: "available",
+    optionalBackendMissingTitle: "optional backend missing",
+    catalogFootnote: "The catalog is the backend registry's own projection — one source of truth (`GET /api/v1/ml/models`); the unavailable entries carry their missing dependency, never a silent omission.",
+    filterAll: "All",
+    filterClassification: "Classification",
+    filterRegression: "Regression",
+    filterDualTask: "Dual-task",
+    headerModel: "Model",
+    headerTask: "Task",
+    headerAvailable: "Available",
+    headerNotes: "Notes",
+    headerVersion: "Version",
+    headerDataset: "Dataset",
+    headerCvMeanStd: "CV mean ± std",
+    headerTrainRows: "Train rows",
+    headerCreated: "Created",
+    headerActions: "Actions",
+    identitySectionAria: "registry identity",
+    identityHeading: "Identity",
+    detailDatasetLabel: "Dataset",
+    detailTargetLabel: "Target",
+    detailTrainRowsLabel: "Train rows",
+    detailFitSecondsLabel: "Fit seconds",
+    detailCreatedLabel: "Created",
+    evaluationSectionAria: "registry evaluation",
+    evaluationHeading: "Evaluation",
+    detailCvMeanLabel: "CV mean",
+    detailCvStdLabel: "CV std",
+    detailCvScoresLabel: "CV scores",
+    detailFeaturesLabel: "Features",
+    configurationSectionAria: "registry configuration",
+    configurationHeading: "Training configuration (best_params)",
+    digestLocalUnavailable: "local digest unavailable (insecure context) — the route's X-Artifact-SHA256 was received",
+    digestMismatch: "DIGEST MISMATCH — the downloaded bytes differ from the route's promise",
+    catalogCountTemplate: "{0} of {1}",
+    trainedCountTemplate: "{0} of {1}",
+    requiresTemplate: "requires {0}",
+    trainedRowAriaTemplate: "trained model {0}",
+    reportAriaTemplate: "generate the PDF report for {0}",
+    exportAriaTemplate: "export {0} as a joblib artifact",
+    deleteAriaTemplate: "delete {0} from the session registry",
+    versionCellTemplate: "v{0} of {1}",
+    exportStatusTemplate: "exported {0} ({1} B) — {2}",
+    reportStatusTemplate: "report {0} ({1} B) — {2}",
+    digestVerifiedTemplate: "digest verified: {0}…",
+    reportQueuedTemplate: "the report for {0} was submitted as job {1} — its artifact lands in the workflow artifacts card",
+    evictedStatusTemplate: "evicted {0} ({1}) — {2} remaining in the session registry",
+    trainedFootnoteTemplate: "The trained registry is the backend store's own projection — the newest {0} held, the oldest evicted first (the store's bound, not a UI choice). The version column is derived from the created_at order within each model+dataset identity; the export writes the toolkit's own backward-compatible joblib format (an independent copy that outlives the row); the delete evicts the session row only — the experiment lineage and the exported artifacts survive it.",
+  },
+  /**
+   * part27 Phase 6 (r579 — the thirty-rounds firing continuing, the
+   * runs lineage's own lane) — the Experiment log card (part16 §15.2,
+   * the Compare stage's query surface over the run store) rides the
+   * live locale through this NEW top-level branch: the card header
+   * (the title, the description, the counted-noun count phrase with
+   * the run-count aria, the refresh aria), the lineage table (the
+   * table aria, the sr-only bulk column + its visible twin, the seven
+   * column headers, the row-aria and the checkbox-aria templates, the
+   * busy/empty states, the note), the §15.2 record's nine section
+   * titles and their row labels with the boolean words and the
+   * n_jobs template and the honest no-artifact state, the G-9
+   * environment-card lane (the title, the route-bearing description,
+   * the read-button aria template, the busy/idle pair), the G-7
+   * comparison lane (the note template, the button + aria, the busy
+   * label, the table aria, the two summary templates + the two word
+   * templates, the best-cv chip, the five column headers), the trash
+   * lane (the heading template + the counted noun, the description,
+   * the two mode buttons, the trash checkbox aria), and the error
+   * banner's prefix. The English values are byte-identical to the
+   * card's pre-flight literals (the JSX entities — &apos;, &#123;,
+   * &#125;, &rsquo; — normalized to the rendered characters — the
+   * frozen anchors in the twin); every VALUE stays machine — the run
+   * ids, states, modes, timestamps and metric numbers, the backend's
+   * error payloads, notices and comparison rows verbatim, the
+   * record's own lowercase field-name labels (requested, best_params,
+   * n_jobs, model_id), the sync-mode and unclamped fallback
+   * vocabularies, the counts that fill the templates' slots, and the
+   * whole G-9 environment card's own field vocabulary (its dt labels
+   * and its "— (not captured)" honest-absence markers) — so only the
+   * chrome localizes; the Persian is a real translation under the
+   * flight-1 rules (the machine tokens — G-7, G-9, CV, Python, RUN,
+   * the backend's route — stay Latin inside the Persian prose).
+   */
+  runLineage: {
+    requestFailedPrefix: "Request failed:",
+    cardTitle: "Experiment log",
+    cardDescription: "Every training run's lineage record — the dataset, the configuration, the environment and the model artifact joined per run (the record writes itself when a model trains).",
+    runCountAria: "run count",
+    runsCountNoun: "run",
+    refreshAria: "refresh the experiment log",
+    loadingLogState: "loading the experiment log…",
+    loadingRecordState: "loading the run record…",
+    emptyState: "No runs recorded yet — train a model in stage 7 and the lineage records itself.",
+    tableAria: "Experiment runs",
+    selectBulkColumnSr: "Select for bulk actions",
+    bulkColumn: "Bulk",
+    headerStatus: "Status",
+    headerModel: "Model",
+    headerDataset: "Dataset",
+    headerCvMean: "CV mean",
+    headerMode: "Mode",
+    headerSeed: "Seed",
+    headerCreated: "Created",
+    runRowAriaTemplate: "run {0}",
+    selectRunAriaTemplate: "Select run {0} for bulk actions",
+    tableNote: "The lineage table (newest first) — select a row for the run's full record; failed runs carry their typed error, and the fit-only fields stay honestly absent.",
+    datasetLineageTitle: "Dataset lineage",
+    algorithmTitle: "Algorithm",
+    preprocessingTitle: "Preprocessing",
+    hyperparametersTitle: "Hyperparameters",
+    crossValidationTitle: "Cross-validation",
+    evaluationTitle: "Evaluation",
+    modelArtifactTitle: "Model artifact",
+    environmentTitle: "Environment",
+    jobReferenceTitle: "Job reference",
+    labelName: "Name",
+    labelShape: "Shape",
+    labelTarget: "Target",
+    labelSourceFile: "Source file",
+    labelSize: "Size",
+    labelFeatures: "Features",
+    labelCreated: "Created",
+    labelTask: "Task",
+    labelToolkit: "Toolkit",
+    labelEnabled: "Enabled",
+    labelTuned: "Tuned",
+    labelRandomSeed: "Random seed",
+    labelFolds: "Folds",
+    labelTuning: "Tuning",
+    labelParallelism: "Parallelism",
+    labelCvMean: "CV mean",
+    labelCvStd: "CV std",
+    labelCvScores: "CV scores",
+    labelPrimaryMetric: "Primary metric",
+    labelTrainRows: "Train rows",
+    labelFitSeconds: "Fit seconds",
+    labelFetch: "Fetch",
+    labelPython: "Python",
+    labelPlatform: "Platform",
+    labelMachine: "Machine",
+    labelJob: "Job",
+    labelHistory: "History",
+    onWord: "on",
+    offWord: "off",
+    yesWord: "yes",
+    noWord: "no",
+    nJobsTemplate: "{0} requested → {1} effective",
+    noArtifactState: "No model artifact — the run never produced one (never invented).",
+    envCardTitle: "The G-9 environment card",
+    envCardDescription: "GET /api/v1/runs/{run_id}/environment-card — provenance built FROM the stored record (the environment captured at training time, the seed, the hashed configuration echo): a card read years later describes the RUN’s environment, not the reader’s.",
+    readEnvCardAriaTemplate: "Read the environment card for run {0}",
+    readEnvCardButton: "Read the card",
+    readingEnvCardLabel: "Reading…",
+    compareSelectedNoteTemplate: "Compare the selected ({0}/8) — the G-7 cross-workflow comparison",
+    compareButtonAria: "Compare the selected runs through the G-7 lane",
+    compareButton: "Compare the selected",
+    comparingLabel: "Comparing…",
+    comparisonTableAria: "The G-7 run comparison",
+    comparisonSummaryTemplate: "{0} — {1} runs · task {2} · metric {3}",
+    comparisonDatasetPrefixTemplate: "dataset {0}",
+    comparisonDatasetTargetTemplate: "target {0}",
+    bestCvMeanChip: "best cv mean",
+    comparisonHeaderRun: "run",
+    comparisonHeaderModel: "model",
+    comparisonHeaderCvMeanStd: "cv mean ± std",
+    comparisonHeaderSeed: "seed",
+    comparisonHeaderTuned: "tuned",
+    trashHeadingTemplate: "Trash — {0} {1}",
+    analysisResultNoun: "analysis result",
+    trashDescription: "Bulk-deleted runs stay here, restorable; the permanent purge never touches the model artifact, the job history or the dataset they reference.",
+    restoreModeButton: "Restore mode",
+    purgeModeButton: "Permanently-delete mode",
+    selectTrashRunAriaTemplate: "Select trashed run {0}",
+  },
+
+  /**
+   * part27 Phase 6 (r580 — the thirty-rounds firing continuing, the
+   * chart-family chrome lane) — the four SHARED chart-family
+   * components (the EvaluationCharts wrapper, the LossCurveChart, the
+   * Molecule3D viewer, the ShapResultViews) ride the live locale
+   * through this one branch: the shared vocabulary is the point — the
+   * same chart-panel title conventions, the same legend/axis words, the
+   * same explanatory-state voice. The branch carries the six
+   * ChartPanel titles with the composed heading and the sample-bound
+   * templates, the residual summary template and the explanatory
+   * states; the live-curve default aria, the two legend trace names,
+   * the axis titles, the under-two-epochs note and the clicked-point
+   * detail template with its best-val suffix; the no-atoms note, the
+   * default description, the scene-failure title and fallback and the
+   * Play/Pause buttons; and the SHAP ranking caption/aria/axis, the
+   * beeswarm aria and caption, the ranking table headers, the
+   * all-features note's singular/plural column forms, the download
+   * button and the bytes/sha256 line. The six SHAP provenance badges
+   * (engine:/model:/task:/explained-rows/features:/base value:) stay
+   * MACHINE — the r525 explainability twin's adjudication ("the
+   * shared result card renders the engine's own answer verbatim
+   * (machine report lines, never dictionary chrome)", pinned under
+   * the fa locale). The English
+   * values are byte-identical to the components' pre-flight literals
+   * (the JSX `&apos;` entities and the multi-line prose normalized to
+   * the rendered characters — the frozen anchors in the twin); every
+   * VALUE stays machine — the task word, the row counts, the residual
+   * stats, the class labels, the epochs and losses, the feature names
+   * and mean-|SHAP| figures, the engine/model/task identities, the
+   * sha256 prefixes and byte counts, the caller-supplied labels (the
+   * LossCurveChart aria prop, the Molecule3D title/description/
+   * bond-note props, the artifact-status strings), the Plotly
+   * hovertemplates (the %{…} substitution payloads), and the 3D
+   * lane's own pinned machine chrome (the WebGL-unavailable card, the
+   * trajectory-frame aria and frame counter, the atom/bond metadata
+   * strip — the tests/test_molecular3d.py source pins) — so only the
+   * chrome localizes; the Persian is a real translation under the
+   * flight-1 rules (Plotly, SHAP, ROC, PR, Q–Q, sha256,
+   * training.metrics, best_val, Ball-and-stick stay Latin inside the
+   * Persian prose).
+   */
+  chartChrome: {
+    noEvaluationNote: "No evaluation block in this answer — inline-row predictions carry no aligned actuals to chart (the dataset-mode lane plots them).",
+    sharedHeadingTemplate: "Shared evaluation charts (Plotly) — {0}",
+    regressionDiagnosticsWord: "regression diagnostics",
+    classificationDiagnosticsWord: "classification diagnostics",
+    noPlottablePairsWord: "no plottable pairs",
+    boundSampleTemplate: " · {0} of {1} rows plotted (the route's own sample bound)",
+    boundAllTemplate: " · {0} rows plotted",
+    residualDistributionTitle: "Residual distribution (the sample's own residuals)",
+    qqTitle: "Normal Q–Q of the residuals",
+    residualSummaryTemplate: "Residual summary — mean {0} · median {1} · std {2} · range [{3}, {4}] over {5} numeric residuals",
+    perClassMetricsTitle: "Per-class metrics over the sample",
+    rocCurvesTitle: "ROC curves (one-vs-rest, per class)",
+    prCurvesTitle: "Precision–Recall curves (one-vs-rest, per class)",
+    calibrationTitle: "Reliability diagram (positive class)",
+    noCurvesNote: "No ROC/PR/calibration charts — this answer carried no probability block (ask for probabilities on the predict call; the curves need the real class scores).",
+    noPairsEmptyState: "No plottable numeric pairs in the evaluation sample — the parity lane needs numeric actual/predicted values.",
+    liveCurveAria: "the live train and validation loss per epoch",
+    legendTrainLoss: "train loss",
+    legendValLoss: "validation loss",
+    epochAxisTitle: "epoch",
+    lossAxisTitle: "loss",
+    tooFewPointsNote: "Waiting for at least two epochs of telemetry — the backend publishes one `training.metrics` envelope per epoch.",
+    epochDetailTemplate: "epoch {0} · train loss {1} · val loss {2}",
+    bestValNoteTemplate: " · best validation loss so far (the envelope's own best_val)",
+    emptyStateNote: "Nothing to render yet — the 3D view draws only structures that actually arrived.",
+    defaultDescription: "Ball-and-stick, interactive orbit / zoom / pan — click an atom to inspect it.",
+    sceneFailedTitle: "The 3D scene failed to construct.",
+    sceneFailedFallbackMessage: "the 3D scene could not be constructed",
+    playButton: "Play",
+    pauseButton: "Pause",
+    rankingCaptionTemplate: "Mean |SHAP| ranking (Plotly) — top {0} of {1} features",
+    rankingBarAriaTemplate: "the mean absolute SHAP value bar chart over the top {0} of {1} ranked features",
+    rankingBarAxisTitle: "mean |SHAP|",
+    beeswarmAria: "SHAP beeswarm preview: one dot per explained sample per top feature",
+    beeswarmCaptionTemplate: "beeswarm preview: the top {0} features, one dot per explained sample (x = the SHAP value normalized per strip; colour = the feature's own value, amber = low → teal = high). The beeswarm artifact carries the true figure.",
+    rankingHeaderFeature: "feature",
+    rankingHeaderMeanAbsShap: "mean |SHAP|",
+    rankingNoteOneColumnTemplate: "All {0} features ranked (descending mean |SHAP|) — the preview matrices below carry only the top {1} column (the route's own {2}-column bound)",
+    rankingNoteColumnsTemplate: "All {0} features ranked (descending mean |SHAP|) — the preview matrices below carry only the top {1} columns (the route's own {2}-column bound)",
+    downloadButtonTemplate: "Download {0}",
+    artifactMetaTemplate: "{0} bytes · sha256 {1}…",
+  },
+  /**
+   * part27 Phase 6 (r581 — the shared-cards lane, the thirty-rounds
+   * firing r562-r591 continuing): the shared Demo Data section (the
+   * shared card the r532-r561 close's honest ledger named "a shared
+   * lane for a future flight" — this is that flight) rides the live
+   * locale through this branch: the heading default (the caller's
+   * heading override stays caller-owned), the split description
+   * around the machine examples/data code token, the refresh aria,
+   * the catalog busy/failure/empty lines, the per-row kind labels,
+   * the target micro-label template, the preview gate (the
+   * Preview/Hide toggle, the busy label, the confirm note per payload
+   * kind), the text/frame preview note templates with the +N more
+   * header template, the per-kind load-result templates, the copy
+   * button and its clipboard fallback, and the honest empty state.
+   * The English values are byte-identical to the component's
+   * pre-flight literals (the JSX whitespace normalized to the
+   * rendered characters — the frozen anchors in the twin); every
+   * VALUE stays machine — the catalog's own titles/filenames/
+   * descriptions/targets/cleanup notes, the sample ids, the kind ids,
+   * the shapes and row counts, the SMILES payloads, the raw preview
+   * columns/rows/lines, the backend error strings, the byte units
+   * (B/KiB/MiB) — so only the chrome localizes; the Persian is a
+   * real translation under the flight-1 rules (the machine tokens
+   * PK/PD, SMILES, sha256, examples/data stay Latin inside the
+   * Persian prose; the numerals stay machine).
+   */
+  demoDataSection: {
+    headingDefault: "Demo data",
+    descriptionA: "Sample data shipped with the application (the backend's own ",
+    descriptionB: " files) — preview first, then load one into this workflow. Nothing user-owned is ever replaced.",
+    refreshAria: "refresh the demo catalog",
+    catalogFailedTemplate: "catalog failed: {0}",
+    loadingCatalog: "loading the demo catalog…",
+    noDemoData: "no demo data",
+    emptyWorkspace: "no sample data applies to this workspace yet",
+    previewButton: "Preview",
+    hidePreview: "Hide preview",
+    loadingBusy: "loading…",
+    confirmLoad: "Confirm load",
+    cancelAria: "cancel the demo load",
+    cancel: "Cancel",
+    loadDemo: "Load demo",
+    unavailable: "Unavailable",
+    kindTabular: "table → dataset",
+    kindSeries: "series → PK/PD arrays",
+    kindLibrary: "library → SMILES list",
+    kindTextFile: "file → content",
+    targetTemplate: " · target {0}",
+    confirmTabular: "Imports this file as a NEW dataset record through the backend's own import engine — nothing you own is replaced; loaded demo datasets are removable in the Datasets workspace.",
+    confirmSeries: "Delivers the file's two numeric columns as the times/concentration arrays this workflow's forms take — nothing is registered or replaced.",
+    confirmLibrary: "Delivers the file's name + SMILES columns as the list this workflow's inputs take — nothing is registered or replaced.",
+    confirmTextFile: "Delivers the file's content verbatim (sha256-pinned) for this workflow's paste lanes — nothing is registered or replaced.",
+    loadFailedTemplate: "load failed: {0}",
+    previewFailedTemplate: "preview failed: {0}",
+    resultTabularTemplate: "registered dataset {0}",
+    resultSeriesTemplate: "delivered {0} time/concentration points",
+    resultLibraryTemplate: "delivered {0} compounds (name + SMILES)",
+    resultTextFileTemplate: "delivered {0} of {1} content ({2} lines)",
+    copied: "copied",
+    copyContent: "copy content to clipboard",
+    clipboardUnavailable: "clipboard unavailable — select the text manually",
+    loadingPreview: "loading the raw preview…",
+    textPreviewTemplate: "{0} lines total; first {1}:",
+    textPreviewTruncatedTemplate: "{0} lines total; first {1} (truncated):",
+    framePreviewTemplate: "{0} rows × {1} columns — raw head:",
+    framePreviewTruncatedTemplate: "{0} rows × {1} columns — raw head (first {2}):",
+    moreColumnsTemplate: "+{0} more",
+  },
+  dataQualityCard: {
+    title: "Data Quality — Scientific Validation",
+    description: "The §15.4 read-only scan: SMILES/structure validation, duplicate detection, the leakage family, class imbalance, the pinned unit ranges.",
+    scanAria: "Run the data-quality scan",
+    scanning: "Scanning…",
+    scanButton: "Run data-quality scan",
+    selectDatasetFirst: "Select a dataset first.",
+    scanFailedPrefix: "Scan failed:",
+    rowsColumnsTemplate: "{0} rows × {1} columns",
+    targetLabel: "target:",
+    smilesLabel: "SMILES:",
+    cleanState: "No issues detected — every executed §15.4 check returned clean.",
+    executedChecksTemplate: "The executed §15.4 checks ({0})",
+    notScannedYet: "Not scanned yet — run the scan to see the §15.4 report.",
+    columnsLabel: "columns:",
+  },
+  gridBoxViewer: {
+    title: "Grid box 3D view",
+    description: "The synchronized protein + box + ligand visualization (Phase 9) — orbit / zoom / pan; the numeric inputs stay the one mutation surface.",
+    toggleProtein: "Protein",
+    noneArrivedSuffix: " (none arrived)",
+    toggleGridBox: "Grid box",
+    toggleLigand: "Ligand",
+    toggleBindingSite: "Binding-site highlight",
+    webglUnavailable: "WebGL unavailable — the 2D box projection below stands in.",
+    webglFallbackNote: "The numeric grid-box lane remains the scientific authority; this fallback draws the real box geometry rather than a blank canvas.",
+    sceneFailed: "The grid-box scene failed to construct.",
+    sceneErrorFallback: "the grid-box scene could not be constructed",
+    centerTemplate: "center ({0}, {1}, {2}) Å",
+    sizeTemplate: "size {0} × {1} × {2} Å",
+    volumeTemplate: "volume {0} Å³",
+    receptorCensusTemplate: "receptor atoms in box: {0} / {1}",
+    ligandCensusTemplate: "ligand atoms in box: {0} / {1}",
+    noReceptorNote: "No receptor atoms arrived yet — the box still renders from the numeric configuration; protein and ligand draw only when their atoms actually arrive, never an imagined structure.",
+    receptorParseTemplate: "receptor parse: {0}",
+    ligandParseTemplate: "ligand parse: {0}",
+    malformedNote: "The box dimensions are malformed — nothing can be projected. The validation chips below state exactly why.",
+    projectionAriaTemplate: "Grid box projection — center ({0}, {1}, {2}) Å, size {3} × {4} × {5} Å",
+  },
+  amrEpidemiology: {
+    antibiogramCaption: "Antibiogram rows",
+    antibiogramOrganismHeader: "Organism",
+    antibiogramAgentHeader: "Agent",
+    antibiogramTestedHeader: "n tested",
+    antibiogramSusceptibleCountHeader: "S (n)",
+    antibiogramSusceptiblePercentHeader: "S %",
+    antibiogramCiHeader: "Wilson 95% CI",
+    antibiogramEmpty: "No tested organism × agent cells in the current session.",
+    auditLoadingLabel: "Running the workspace audit…",
+    auditBoardCaption: "The items 93–102 audit board",
+    auditItemHeader: "Item",
+    auditVerdictHeader: "Verdict",
+    auditFindingHeader: "Finding",
+    auditBoardEmpty: "No findings — the audit lane returned nothing.",
+    providerTablesCaption: "Provider tables",
+    providerHeader: "Provider",
+    providerVersionHeader: "Version",
+    providerRowsHeader: "Rows (demo)",
+    providerWindowHeader: "Effective window",
+    providerLicenseHeader: "License",
+    providerTablesEmpty: "No provider tables loaded.",
+    surveillanceCsvLabel: "The aggregate surveillance CSV",
+    surveillanceRecordsCaption: "Imported surveillance records",
+    surveillanceSourceHeader: "Source",
+    surveillanceRegionHeader: "Region",
+    surveillancePeriodHeader: "Period",
+    surveillanceOrganismHeader: "Organism",
+    surveillanceAgentHeader: "Agent",
+    surveillanceTestedHeader: "n tested",
+    surveillanceNsHeader: "n NS",
+    surveillanceAggregationHeader: "Aggregation",
+    surveillanceRecordsEmpty: "No rows parsed.",
+    importHistoryCaption: "Import history",
+    importIndexHeader: "#",
+    importSourceHeader: "Source",
+    importRowsHeader: "Rows",
+    importRejectedHeader: "Rejected",
+    importConflictsHeader: "Conflicts",
+    importLicenseHeader: "License",
+    importHistoryEmpty: "No imports yet.",
+  },
+  vizChoose: {
+    title: "The plot families",
+    description: "The backend's own inventory, each row naming the module it wraps — never a client-side guess. The selection below offers this workspace's general-purpose families only (part23 phase 5.1); the workflow-specific rows — chem-figures, pharma-figures, md-series — render in the workspaces that own them (Datasets, PK/PD, MD).",
+    headerFamily: "family",
+    headerKindsFormats: "kinds / formats",
+    headerBackend: "backend",
+    catalogNoteTemplate: "palette: {0} · export formats: {1} · report themes: {2}",
+    loadingLabel: "loading the catalog…",
+    familyStatOption: "Statplots (box / histogram / ecdf / regression / clustermap / pairgrid)",
+    familyInteractiveOption: "Interactive figure (traces / express → offline HTML)",
+    familyTableOption: "Table export",
+    familyReportOption: "HTML report (managed job)",
+    familyNoteStat: "Descriptive-statistics figures (the matplotlib statplots engine) over pasted values, a pasted matrix or a registered dataset column; the computed stats dict echoes beside the figure.",
+    familyNoteInteractive: "A self-contained offline HTML figure (Plotly) built from pasted traces or a registered dataset — hover, zoom and pan keep working outside the app.",
+    familyNoteTable: "Writes the pasted x/y series as a real table artifact (CSV / TSV / XLSX / Markdown / JSON / HTML), registered like every other output.",
+    familyNoteReport: "Assembles the session's metrics, tables and the stat figure into one self-contained HTML report — the reproducible record of a run.",
+  },
+  amrIsolates: {
+    moduleBoardLoadingLabel: "Loading the module status board…",
+    moduleBoardCaption: "The AMR module status board",
+    moduleHeader: "Module",
+    stateHeader: "State",
+    scopeHeader: "Scope",
+    moduleBoardEmpty: "No modules reported.",
+    isolatesLoadingLabel: "Loading the isolate registry…",
+    isolatesCaptionTemplate: "Isolate registry — {0} isolate(s)",
+    isolateIdHeader: "Isolate ID",
+    taxIdHeader: "TaxID",
+    specimenHeader: "Specimen",
+    subjectHeader: "Subject",
+    collectedHeader: "Collected",
+    isolatesEmpty: "No isolates registered yet — load the demo cohort or register isolates through the API.",
+    antibioticsLoadingLabel: "Loading the antibiotic catalog…",
+    antibioticsCaptionTemplate: "Antibiotic catalog — {0} agent(s)",
+    agentHeader: "Agent",
+    classHeader: "Class",
+    mechanismHeader: "Mechanism",
+    awareHeader: "AWaRe",
+    ruleCategoriesHeader: "Rule categories",
+    antibioticsEmpty: "The catalog is empty.",
+    interpretingLabel: "Interpreting…",
+    runDemoPanelButton: "Run the demo panel (EUCAST 16.1)",
+    interpretedCaption: "Interpreted observations",
+    astIsolateHeader: "Isolate",
+    astAgentHeader: "Agent",
+    reportedHeader: "Reported",
+    categoryHeader: "Category",
+    standardHeader: "Standard",
+    rowHeader: "Row",
+    explanationHeader: "Explanation",
+    interpretedEmptyNoIsolates: "No isolates yet — load the demo cohort first (Isolates stage).",
+    interpretedEmpty: "Run the demo panel to interpret a batch of raw observations.",
+    phenotypeCallsCaption: "Resistance phenotype calls",
+    phenotypeHeader: "Phenotype",
+    statusHeader: "Status",
+    coverageHeader: "Coverage",
+    evidenceHeader: "Evidence",
+    phenotypeCallsEmpty: "Run the classifier to see the honest calls with their evidence.",
   },
 } as const;
 

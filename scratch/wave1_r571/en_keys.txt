@@ -1,0 +1,10 @@
+# branch: dlConfigureModel
+    transformerDModelAria: "transformer d_model",
+    transformerHeadsAria: "transformer heads",
+    transformerBlocksAria: "transformer blocks",
+    transformerFeedforwardAria: "transformer feedforward",
+
+# branch: dlTrain
+    tuneToggleAria: "arm the hyperparameter search",
+    searchBlockAria: "the tune search block",
+    tuneSamplerAria: "the tune sampler",

@@ -574,9 +574,11 @@ function SamplingDesigner() {
 // ---------------------------------------------------------------------------
 
 export function CleaningSamplingLane() {
+  const { t } = useTranslation();
+  const cleaningSamplingStrings = t.mlCleaningSampling;
   return (
     <section
-      aria-label="Data cleaning and sampling (part25 Phase 14)"
+      aria-label={cleaningSamplingStrings.laneSectionAria}
       className="space-y-4"
     >
       <CleaningWorkbench />

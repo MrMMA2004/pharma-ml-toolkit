@@ -28,6 +28,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, ClipboardCopy, FlaskConical, LoaderCircle, RotateCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { fmtN, useTranslation } from "@/services/i18n";
 import {
   samplesApi,
   type SampleLoadResponse,
@@ -55,17 +56,15 @@ function formatBytes(size: number | null): string {
   return `${(size / (1024 * 1024)).toFixed(2)} MiB`;
 }
 
-const KIND_LABEL: Record<SampleView["kind"], string> = {
-  tabular: "table → dataset",
-  series: "series → PK/PD arrays",
-  library: "library → SMILES list",
-  text_file: "file → content",
-};
+// (r581 — the shared-cards lane) the per-kind row labels ride the live
+// ``demoDataSection`` branch (the kind ids themselves stay machine —
+// the backend's own taxonomy); the record is built per render inside
+// SampleRow from the live dictionary.
 
 export interface DemoDataSectionProps {
   /** The workspace tag (filters the catalog); omit for the global list. */
   workflow?: string;
-  /** A heading override (defaults to "Demo data"). */
+  /** A heading override (the default rides the locale's own heading). */
   heading?: string;
   /** Fires after a tabular sample registers a dataset record. */
   onDatasetLoaded?: () => void;
@@ -78,6 +77,12 @@ export interface DemoDataSectionProps {
 }
 
 function PreviewBlock({ sampleId }: { sampleId: string }) {
+  // (r581) the preview gate's chrome — the busy line, the failure
+  // template, the text/frame note templates and the +N more header
+  // — rides the ``demoDataSection`` branch; the raw preview
+  // columns/rows/lines and every count VALUE stay machine
+  const { t } = useTranslation();
+  const demoStrings = t.demoDataSection;
   const [preview, setPreview] = useState<SamplePreview | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -105,14 +110,14 @@ function PreviewBlock({ sampleId }: { sampleId: string }) {
     return (
       <p className="text-xs text-[var(--color-muted-foreground)]">
         <LoaderCircle aria-hidden className="mr-1 inline h-3 w-3 animate-spin" />
-        loading the raw preview…
+        {demoStrings.loadingPreview}
       </p>
     );
   }
   if (error !== null) {
     return (
       <p className="text-xs text-[var(--color-destructive)]" role="alert">
-        preview failed: {error}
+        {fmtN(demoStrings.previewFailedTemplate, [error])}
       </p>
     );
   }
@@ -123,8 +128,15 @@ function PreviewBlock({ sampleId }: { sampleId: string }) {
     return (
       <div>
         <p className="text-xs text-[var(--color-muted-foreground)]">
-          {preview.n_rows} lines total; first {preview.returned}
-          {preview.truncated ? " (truncated)" : ""}:
+          {preview.truncated
+            ? fmtN(demoStrings.textPreviewTruncatedTemplate, [
+                String(preview.n_rows),
+                String(preview.returned),
+              ])
+            : fmtN(demoStrings.textPreviewTemplate, [
+                String(preview.n_rows),
+                String(preview.returned),
+              ])}
         </p>
         <pre className="mt-1 max-h-40 overflow-auto rounded-md border border-[var(--color-border)] bg-[var(--color-muted)] p-2 font-mono text-[11px] leading-snug text-[var(--color-foreground)]">
           {(preview.lines ?? []).join("\n")}
@@ -135,8 +147,16 @@ function PreviewBlock({ sampleId }: { sampleId: string }) {
   return (
     <div>
       <p className="text-xs text-[var(--color-muted-foreground)]">
-        {preview.n_rows} rows × {preview.columns.length} columns — raw head
-        {preview.truncated ? ` (first ${preview.returned})` : ""}:
+        {preview.truncated
+          ? fmtN(demoStrings.framePreviewTruncatedTemplate, [
+              String(preview.n_rows),
+              String(preview.columns.length),
+              String(preview.returned),
+            ])
+          : fmtN(demoStrings.framePreviewTemplate, [
+              String(preview.n_rows),
+              String(preview.columns.length),
+            ])}
       </p>
       <div className="mt-1 max-h-48 overflow-auto rounded-md border border-[var(--color-border)]">
         <table className="w-full text-left font-mono text-[11px]">
@@ -149,7 +169,9 @@ function PreviewBlock({ sampleId }: { sampleId: string }) {
               ))}
               {preview.columns.length > 6 ? (
                 <th className="px-2 py-1 font-semibold">
-                  +{preview.columns.length - 6} more
+                  {fmtN(demoStrings.moreColumnsTemplate, [
+                    String(preview.columns.length - 6),
+                  ])}
                 </th>
               ) : null}
             </tr>
@@ -178,6 +200,22 @@ function SampleRow({
   sample: SampleView;
   onLoaded: (payload: SampleLoadResponse) => void;
 }) {
+  // (r581) the row chrome — the locale kind label, the target
+  // micro-label, the Preview/Hide toggle, the Load/Confirm/Cancel gate
+  // with its per-kind confirm notes and result templates, the copy
+  // button with its clipboard fallback, and the load-failure template
+  // — rides the ``demoDataSection`` branch; the catalog's own VALUES
+  // (title, filename, size, description, target), the sample ids,
+  // the kind ids, the byte units and the backend error strings stay
+  // machine
+  const { t } = useTranslation();
+  const demoStrings = t.demoDataSection;
+  const kindLabels: Record<SampleView["kind"], string> = {
+    tabular: demoStrings.kindTabular,
+    series: demoStrings.kindSeries,
+    library: demoStrings.kindLibrary,
+    text_file: demoStrings.kindTextFile,
+  };
   const [open, setOpen] = useState(false);
   const [armed, setArmed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -206,9 +244,9 @@ function SampleRow({
       }
       copyTimer.current = setTimeout(() => setCopied(false), 2000);
     } catch {
-      setError("clipboard unavailable — select the text manually");
+      setError(demoStrings.clipboardUnavailable);
     }
-  }, [result]);
+  }, [result, demoStrings.clipboardUnavailable]);
 
   const runLoad = useCallback(async () => {
     setBusy(true);
@@ -234,8 +272,10 @@ function SampleRow({
           </p>
           <p className="text-xs text-[var(--color-muted-foreground)]">
             {sample.filename} · {formatBytes(sample.size_bytes)} ·{" "}
-            {KIND_LABEL[sample.kind]}
-            {sample.target !== null ? ` · target ${sample.target}` : ""}
+            {kindLabels[sample.kind]}
+            {sample.target !== null
+              ? fmtN(demoStrings.targetTemplate, [sample.target])
+              : ""}
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
@@ -245,7 +285,7 @@ function SampleRow({
             aria-expanded={open}
             onClick={() => setOpen((value) => !value)}
           >
-            {open ? "Hide preview" : "Preview"}
+            {open ? demoStrings.hidePreview : demoStrings.previewButton}
           </Button>
           {armed ? (
             <>
@@ -253,19 +293,19 @@ function SampleRow({
                 {busy ? (
                   <>
                     <LoaderCircle aria-hidden className="h-3.5 w-3.5 animate-spin" />
-                    loading…
+                    {demoStrings.loadingBusy}
                   </>
                 ) : (
-                  "Confirm load"
+                  demoStrings.confirmLoad
                 )}
               </Button>
               <Button
                 size="sm"
                 variant="outline"
                 onClick={() => setArmed(false)}
-                aria-label="cancel the demo load"
+                aria-label={demoStrings.cancelAria}
               >
-                Cancel
+                {demoStrings.cancel}
               </Button>
             </>
           ) : (
@@ -279,7 +319,7 @@ function SampleRow({
               }}
             >
               <FlaskConical aria-hidden className="h-3.5 w-3.5" />
-              {sample.available ? "Load demo" : "Unavailable"}
+              {sample.available ? demoStrings.loadDemo : demoStrings.unavailable}
             </Button>
           )}
         </div>
@@ -295,17 +335,17 @@ function SampleRow({
       {armed ? (
         <p className="mt-2 rounded-md border border-[var(--color-border)] bg-[var(--color-muted)] px-3 py-2 text-xs leading-relaxed text-[var(--color-muted-foreground)]">
           {sample.kind === "tabular"
-            ? "Imports this file as a NEW dataset record through the backend's own import engine — nothing you own is replaced; loaded demo datasets are removable in the Datasets workspace."
+            ? demoStrings.confirmTabular
             : sample.kind === "series"
-              ? "Delivers the file's two numeric columns as the times/concentration arrays this workflow's forms take — nothing is registered or replaced."
+              ? demoStrings.confirmSeries
               : sample.kind === "library"
-                ? "Delivers the file's name + SMILES columns as the list this workflow's inputs take — nothing is registered or replaced."
-                : "Delivers the file's content verbatim (sha256-pinned) for this workflow's paste lanes — nothing is registered or replaced."}
+                ? demoStrings.confirmLibrary
+                : demoStrings.confirmTextFile}
         </p>
       ) : null}
       {error !== null ? (
         <p className="mt-2 rounded-md border border-[var(--color-destructive)] bg-[var(--color-destructive)]/10 px-3 py-2 text-xs text-[var(--color-foreground)]" role="alert">
-          load failed: {error}
+          {fmtN(demoStrings.loadFailedTemplate, [error])}
         </p>
       ) : null}
       {result !== null ? (
@@ -313,12 +353,22 @@ function SampleRow({
           <p className="font-medium">
             <Check aria-hidden className="mr-1 inline h-3 w-3 text-[var(--color-primary)]" />
             {result.kind === "tabular"
-              ? `registered dataset ${(result.dataset as { dataset_id?: string }).dataset_id ?? ""}`
+              ? fmtN(demoStrings.resultTabularTemplate, [
+                  (result.dataset as { dataset_id?: string }).dataset_id ?? "",
+                ])
               : result.kind === "series"
-                ? `delivered ${result.n_points} time/concentration points`
+                ? fmtN(demoStrings.resultSeriesTemplate, [
+                    String(result.n_points),
+                  ])
                 : result.kind === "library"
-                  ? `delivered ${result.n_molecules} compounds (name + SMILES)`
-                  : `delivered ${formatBytes(result.size_bytes)} of ${result.file_type} content (${result.n_lines} lines)`}
+                  ? fmtN(demoStrings.resultLibraryTemplate, [
+                      String(result.n_molecules),
+                    ])
+                  : fmtN(demoStrings.resultTextFileTemplate, [
+                      formatBytes(result.size_bytes),
+                      result.file_type,
+                      String(result.n_lines),
+                    ])}
           </p>
           {result.kind === "text_file" ? (
             <button
@@ -327,7 +377,7 @@ function SampleRow({
               className="mt-1 inline-flex items-center gap-1 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1 text-[11px] font-medium"
             >
               <ClipboardCopy aria-hidden className="h-3 w-3" />
-              {copied ? "copied" : "copy content to clipboard"}
+              {copied ? demoStrings.copied : demoStrings.copyContent}
             </button>
           ) : null}
         </div>
@@ -338,12 +388,22 @@ function SampleRow({
 
 export function DemoDataSection({
   workflow,
-  heading = "Demo data",
+  heading,
   onDatasetLoaded,
   onSeriesLoaded,
   onLibraryLoaded,
   onTextLoaded,
 }: DemoDataSectionProps) {
+  // (part27 Phase 6, r581 — the shared-cards lane) the shared Demo
+  // Data section rides the live locale through the
+  // ``demoDataSection`` branch: the heading default (the caller's
+  // heading override stays caller-owned), the split description
+  // around the machine examples/data code token, the refresh aria,
+  // and the catalog busy/failure/empty lines localize; the catalog's
+  // own VALUES — titles, filenames, sizes, descriptions, targets —
+  // and the backend error strings stay machine.
+  const { t } = useTranslation();
+  const demoStrings = t.demoDataSection;
   const [samples, setSamples] = useState<readonly SampleView[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -385,38 +445,37 @@ export function DemoDataSection({
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
           <FlaskConical aria-hidden className="h-4 w-4 text-[var(--color-primary)]" />
-          {heading}
+          {heading ?? demoStrings.headingDefault}
           <Button
             size="sm"
             variant="outline"
             onClick={() => void refresh()}
             disabled={busy}
-            aria-label="refresh the demo catalog"
+            aria-label={demoStrings.refreshAria}
             className="ml-auto"
           >
             <RotateCw aria-hidden className="h-3.5 w-3.5" />
           </Button>
         </CardTitle>
         <CardDescription>
-          Sample data shipped with the application (the backend's own{" "}
-          <code className="font-mono">examples/data</code> files) — preview
-          first, then load one into this workflow. Nothing user-owned is
-          ever replaced.
+          {demoStrings.descriptionA}
+          <code className="font-mono">examples/data</code>
+          {demoStrings.descriptionB}
         </CardDescription>
       </CardHeader>
       <CardContent>
         {error !== null ? (
           <p className="text-sm text-[var(--color-destructive)]" role="alert">
-            catalog failed: {error}
+            {fmtN(demoStrings.catalogFailedTemplate, [error])}
           </p>
         ) : null}
         {samples === null ? (
           <p className="text-sm text-[var(--color-muted-foreground)]">
-            {busy ? "loading the demo catalog…" : "no demo data"}
+            {busy ? demoStrings.loadingCatalog : demoStrings.noDemoData}
           </p>
         ) : samples.length === 0 ? (
           <p className="text-sm text-[var(--color-muted-foreground)]">
-            no sample data applies to this workspace yet
+            {demoStrings.emptyWorkspace}
           </p>
         ) : (
           <ul className="max-h-96 overflow-y-auto rounded-lg border border-[var(--color-border)]">

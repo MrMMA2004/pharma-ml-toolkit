@@ -1,0 +1,96 @@
+# branch: pkpdDiagnostics — the r583 import-bridge aria key-append (wave 3)
+#
+# part27 Phase 6 (r583 — the thirty-rounds firing continuing, the
+# wave-3 page-tails lane over PK/PD + MD + Generative): the PK/PD
+# page's Import-stage registered-dataset bridge rides its three select
+# arias through the live locale — the dataset select, the
+# times-column select, the concentration-column select (the PK-1
+# bounded-column bridge whose imported series feeds the NCA lane the
+# diagnostics branch owns; the binding rides the page's first-bound
+# entry lane — the r573 page-wide-banner entry-lane precedent). The
+# Import stage region carries NO strings binding of its own (the
+# page's localized branches cover the Configure/Fit/Diagnostics
+# stages only), so the arias ride the already-bound page-level
+# ``diagnosticsStrings`` variable. English values byte-identical to
+# the page's pre-flight aria literals; the Persian matches the
+# ``vizVariables`` bridgeDatasetAriaLabel voice for the shared "the
+# registered dataset" aria. The registry's own rows (dataset name ·
+# shape · columns), the dataset's own column names (time / conc /
+# dose) and the bridge's neighboring prose stay UN-RIDDEN in this
+# tail — the lane rides ONLY the three arias (a later round owns the
+# rest). The main session splices these three keys INSIDE the
+# ``pkpdDiagnostics`` branch of en.ts (103 flat keys pre-splice, 106
+# post-splice — the old r553 bilingual guard's count needs the truing
+# to 106).
+    bridgeDatasetAria: "the registered dataset",
+    bridgeTimeColumnAria: "the times column",
+    bridgeConcColumnAria: "the concentration column",
+
+# branch: pkpdFit — the r583 artifacts-card title key-append (wave 3)
+#
+# part27 Phase 6 (r583, the wave-3 page-tails lane): the PK/PD page's
+# Export-stage WorkflowArtifactsCard title prop rides the live locale
+# through the ``pkpdFit`` branch — the export lane exports the fit
+# stage's curve rows / PBPK frame / PD table (three of the export
+# card's four sources are the fit stage's outputs), so the override
+# follows the locale (the ML page's xaiStrings.workflowArtifactsTitle
+# precedent; the docking page's artifactsCardTitle naming). The
+# Export stage region carries no strings binding of its own, so the
+# page-level ``fitStrings`` variable carries the lookup. The main
+# session splices this key INSIDE the ``pkpdFit`` branch of en.ts (45
+# keys pre-splice — 43 letter-only under the flat extractor plus the
+# two digit-keyed entries; 46 post-splice, 44 letter-only — the old
+# r555 bilingual guard's letter-only count needs the truing to 44).
+    artifactsCardTitle: "PK/PD workflow artifacts",
+
+# branch: mdLoadTopology — the r583 trajectory-playback title key-append (wave 3)
+#
+# part27 Phase 6 (r583, the wave-3 page-tails lane): the Molecular
+# Dynamics page's Validate-stage Molecule3D mount rides its title prop
+# through the ``mdLoadTopology`` branch — the stage-one lane whose
+# loaded inline stack the playback view renders frame by frame (the
+# r573 CnnModelCard precedent: the result view rides the stage that
+# owns the data; the Validate stage region carries no strings binding
+# of its own, so the page-level ``loadStrings`` variable carries the
+# lookup). The key name carries a digit — the docking lane's
+# ligand3dTitle/receptor3dTitle precedent — so the shared flat-line
+# extractor stops before it: the bilingual guard pins it through a
+# direct source-line pin, and the old r549 mdLoadTopology bilingual
+# count (32) stays TRUE through the splice (the extractor never sees
+# this key). The neighboring caller-owned description and bond-note
+# props stay exactly as they were (the empty-state CardTitle twin at
+# the region's tail stays page-local too — this lane rides ONLY the
+# Molecule3D title prop).
+    trajectory3dTitle: "Trajectory playback (3D)",
+
+# branch: mdInspect — the r583 artifacts-card title key-append (wave 3)
+#
+# part27 Phase 6 (r583, the wave-3 page-tails lane): the Molecular
+# Dynamics page's Export-stage WorkflowArtifactsCard title prop rides
+# the live locale through the ``mdInspect`` branch — the export lane
+# exports the Inspect stage's analysis rows (the per-frame metrics,
+# the `.xvg` points, the ENM fluctuations, the PCA projections), so
+# the override follows the locale (the docking artifactsCardTitle
+# precedent). The Export stage region carries no strings binding of
+# its own, so the page-level ``inspectStrings`` variable carries the
+# lookup. The main session splices this key INSIDE the ``mdInspect``
+# branch of en.ts (44 flat keys pre-splice, 45 post-splice — the old
+# r547 bilingual guard's count needs the truing to 45).
+    artifactsCardTitle: "Molecular-dynamics workflow artifacts",
+
+# branch: generativeGenerate — the r583 artifacts-card title key-append (wave 3)
+#
+# part27 Phase 6 (r583, the wave-3 page-tails lane): the Generative
+# page's FeatureSampleCard (the GAN/diffusion sample view in the
+# feature-space annex) rides its WorkflowArtifactsCard title prop
+# through the ``generativeGenerate`` branch — the feature-space
+# counterpart of the generate lane's sampler verdicts (the r573
+# CnnModelCard precedent on the DL page: the nested result-card
+# component binds its own ``const { t } = useTranslation();`` and
+# rides the stage's branch; the feature-generative region carries no
+# strings binding of its own). The main session splices this key
+# INSIDE the ``generativeGenerate`` branch of en.ts (64 flat keys
+# pre-splice — the r575 lane's five-key append already trued the old
+# r550 guard's assert to 64; 65 post-splice — both the r550 and the
+# r575 bilingual guards' counts need the truing to 65).
+    artifactsCardTitle: "Generative workflow artifacts",

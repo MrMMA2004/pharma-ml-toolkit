@@ -1,0 +1,37 @@
+# branch: mlSelectDataset — the r570 residual aria lane (wave 1)
+#
+# The Persian twin of the r570 key-append (real Persian; the same
+# translation the datasetsImport precedent carries). Spliced inside the
+# ``mlSelectDataset`` branch of fa.ts.
+    requestFailedPrefix: "درخواست شکست خورد:",
+
+# branch: mlWorkflowBuilder — the r570 residual aria lane (wave 1)
+#
+# The Persian twin of the r570 builder key-appends (real Persian).
+# Spliced inside the ``mlWorkflowBuilder`` branch of fa.ts.
+    runAriaTemplate: "اجرای جریان‌کار {0}",
+    runNodeRecordsAria: "رکوردهای گره‌های اجرا",
+
+# branch: mlMultiobjective — the r570 residual aria sweep (wave 1)
+#
+# The Persian twin of the r570 multiobjective sweep key (real Persian).
+# Spliced inside the ``mlMultiobjective`` branch of fa.ts.
+    objectiveAriaTemplate: "هدفِ چندهدفهٔ {0}",
+
+# branch: mlExperimentalDesign — the r570 residual aria sweep (wave 1)
+#
+# The Persian twin of the r570 RSM sweep keys (real Persian; the rsm
+# machine token stays Latin inside the Persian prose; the machine
+# indices, column names, and response names ride the {0} slots).
+# Spliced inside the ``mlExperimentalDesign`` branch of fa.ts.
+    factorNameAriaTemplate: "نامِ فاکتورِ rsm {0}",
+    factorLowAriaTemplate: "کرانِ پایینِ فاکتورِ rsm {0}",
+    factorHighAriaTemplate: "کرانِ بالایِ فاکتورِ rsm {0}",
+    factorUnitAriaTemplate: "یکایِ فاکتورِ rsm {0}",
+    removeFactorAriaTemplate: "حذفِ فاکتورِ rsm {0}",
+    responseColumnAriaTemplate: "ستونِ پاسخِ rsm {0}",
+    goalForAriaTemplate: "هدفِ rsm برایِ {0}",
+    lowForAriaTemplate: "کرانِ پایینِ rsm برایِ {0}",
+    highForAriaTemplate: "کرانِ بالایِ rsm برایِ {0}",
+    targetForAriaTemplate: "نقطهٔ هدفِ rsm برایِ {0}",
+    weightForAriaTemplate: "وزنِ rsm برایِ {0}",

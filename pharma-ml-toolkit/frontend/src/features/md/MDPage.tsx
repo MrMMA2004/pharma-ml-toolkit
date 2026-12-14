@@ -2848,7 +2848,7 @@ export function MDPage({  stageRequest = null,
             bundled or launched). */}
         {trajectory3d !== null ? (
           <Molecule3D
-            title="Trajectory playback (3D)"
+            title={loadStrings.trajectory3dTitle}
             description="The validated inline stack rendered frame by frame — play or step through the frames that actually arrived; click an atom to inspect its position in the current frame."
             atoms={trajectory3d.atoms}
             bonds={trajectory3d.bonds}
@@ -4356,7 +4356,7 @@ export function MDPage({  stageRequest = null,
       {/* part25 Phase 8 — the workflow's own artifacts under the
           workflow (the ownership rule: this card, not the generic
           Visualization, owns the md-tagged outputs) */}
-      <WorkflowArtifactsCard workflow="md" title="Molecular-dynamics workflow artifacts" />
+      <WorkflowArtifactsCard workflow="md" title={inspectStrings.artifactsCardTitle} />
         </>
       )}
     </WorkflowShell>

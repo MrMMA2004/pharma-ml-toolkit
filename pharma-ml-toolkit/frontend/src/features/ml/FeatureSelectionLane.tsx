@@ -138,7 +138,7 @@ export function FeatureSelectionLane({
               value={method}
               onChange={(event) => setMethod(event.target.value as MethodValue)}
               className={`ml-2 ${SELECT_CLASS}`}
-              aria-label="The selection method"
+              aria-label={featureSelectionStrings.selectionMethodAria}
             >
               <option value="f_classif">
                 {featureSelectionStrings.methodOptionFClassif}
@@ -160,7 +160,7 @@ export function FeatureSelectionLane({
               value={kText}
               onChange={(event) => setKText(event.target.value)}
               className={`ml-2 ${INPUT_CLASS}`}
-              aria-label="The top-k bound"
+              aria-label={featureSelectionStrings.topKAria}
             />
           </label>
           <label className="text-xs text-[var(--color-muted-foreground)]">
@@ -170,7 +170,7 @@ export function FeatureSelectionLane({
               onChange={(event) => setCvText(event.target.value)}
               disabled={!supervised}
               className={`ml-2 ${INPUT_CLASS} disabled:opacity-50`}
-              aria-label="The cross-validation fold count"
+              aria-label={featureSelectionStrings.cvFoldsAria}
             />
           </label>
           <Button
@@ -232,7 +232,7 @@ export function FeatureSelectionLane({
               <div className="max-h-64 overflow-auto">
                 <table
                   className="w-full text-left text-xs"
-                  aria-label="The selection frequency table"
+                  aria-label={featureSelectionStrings.frequencyTableAria}
                 >
                   <thead className="sticky top-0 bg-[var(--color-muted)] text-[var(--color-muted-foreground)]">
                     <tr>

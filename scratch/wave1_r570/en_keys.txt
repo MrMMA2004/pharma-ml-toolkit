@@ -1,0 +1,52 @@
+# branch: mlSelectDataset — the r570 residual aria lane (wave 1)
+#
+# part27 Phase 6 (r570 — the aria-label long tail, the thirty-rounds
+# firing closing): the page-global ErrorBanner's "Request failed:"
+# prefix rides the live locale through the page's first stage branch
+# (the datasetsImport precedent — the banner is module-global, so the
+# useTranslation hook lives inside the banner component; the message
+# itself stays the machine error string, verbatim). English value
+# byte-identical to the page's pre-flight literal. Spliced inside the
+# ``mlSelectDataset`` branch of en.ts (4 keys pre-splice, 5
+# post-splice).
+    requestFailedPrefix: "Request failed:",
+
+# branch: mlWorkflowBuilder — the r570 residual aria lane (wave 1)
+#
+# The Workflow Builder ledger's drill-down block (the runs ledger's own
+# detail row) rides its aria chrome through the region's own branch:
+# the node-record table's aria plus the r570 sweep's run-row template
+# aria (the machine run ids ride the {0} slots). Spliced inside the
+# ``mlWorkflowBuilder`` branch of en.ts (38 keys after r565; 40 after
+# these two).
+    runAriaTemplate: "workflow run {0}",
+    runNodeRecordsAria: "The run's node records",
+
+# branch: mlMultiobjective — the r570 residual aria sweep (wave 1)
+#
+# The r570 sweep binds the page's remaining hard-coded aria template
+# literals outside the named lanes: the multi-objective stage's
+# per-objective checkbox template (the machine objective ids ride the
+# {0} slots). Spliced inside the ``mlMultiobjective`` branch of en.ts
+# (34 keys after r564; 35 after this one).
+    objectiveAriaTemplate: "multiobjective objective {0}",
+
+# branch: mlExperimentalDesign — the r570 residual aria sweep (wave 1)
+#
+# The same sweep's RSM region: the factor editor's four per-field
+# templates + the remove-factor template + the response-column template
+# + the five desirability-goal templates (the machine factor indices,
+# column names, and response names ride the {0} slots). Spliced inside
+# the ``mlExperimentalDesign`` branch of en.ts (107 keys after r569;
+# 118 after these eleven).
+    factorNameAriaTemplate: "rsm factor {0} name",
+    factorLowAriaTemplate: "rsm factor {0} low",
+    factorHighAriaTemplate: "rsm factor {0} high",
+    factorUnitAriaTemplate: "rsm factor {0} unit",
+    removeFactorAriaTemplate: "rsm remove factor {0}",
+    responseColumnAriaTemplate: "rsm response column {0}",
+    goalForAriaTemplate: "rsm goal for {0}",
+    lowForAriaTemplate: "rsm low for {0}",
+    highForAriaTemplate: "rsm high for {0}",
+    targetForAriaTemplate: "rsm target for {0}",
+    weightForAriaTemplate: "rsm weight for {0}",

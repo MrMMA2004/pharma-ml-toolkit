@@ -1,0 +1,11 @@
+# branch: generativeConstraints — the r574 aria-label lane (wave 1)
+#
+# The Persian twin of the r574 key-append (same key inventory as
+# en_keys.txt): real Persian, the machine token GA kept Latin inside
+# the Persian prose, the ezafe riding the kasra the way the branch's
+# own register does. Spliced inside the ``generativeConstraints``
+# branch of fa.ts.
+    registryPriorAria: "پیشینِ رجیستریِ نشست",
+    objectiveKindAria: "نوعِ هدف",
+    gaMutationModeAria: "حالتِ جهشِ GA",
+    gaCrossoverModeAria: "حالتِ تقاطعِ GA",

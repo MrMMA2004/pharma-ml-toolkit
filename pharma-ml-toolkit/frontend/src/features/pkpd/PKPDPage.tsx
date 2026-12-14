@@ -858,6 +858,17 @@ export function PKPDPage({
   // cumulative-0.9, ±10%, d ln(PK)/d ln(p), COMPLETED, REST, 422 and
   // POST /api/v1/pkpd/sensitivity stay Latin inside the Persian
   // prose).
+  // (r591 — the thirty-rounds firing's closing lane) the page's four
+  // surviving label residuals ride the SAME branch: the steady-state
+  // card's dosing-interval label with its regimen explanation (the
+  // tau parameter's own vocabulary — the superposition tauLabel's
+  // steady-state echo, bound from the Inspect stage the card renders
+  // in), the PBPK physiology set's CLint label, and the sensitivity
+  // card's CL/V pair — each of those three a genuinely-Latin
+  // canonical value (the parameter key with its unit), Latin in BOTH
+  // locales the way the r556 jobOptionLabel class pinned, while the
+  // dosing-interval pair translates its English prose with the tau
+  // token kept Latin.
   const configureStrings = t.pkpdConfigure;
 
   // part27 Phase 6 (r555 — the thirty-rounds firing continuing) — the
@@ -2256,7 +2267,7 @@ export function PKPDPage({
           </CardHeader>
           <CardContent>
             <select
-              aria-label="the registered dataset"
+              aria-label={diagnosticsStrings.bridgeDatasetAria}
               value={bridgeDataset?.dataset_id ?? ""}
               onChange={(event) => void selectBridgeDataset(event.target.value)}
               className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 text-sm"
@@ -2283,7 +2294,7 @@ export function PKPDPage({
                 <label className="flex flex-col gap-1 text-xs text-[var(--color-muted-foreground)]">
                   times column
                   <select
-                    aria-label="the times column"
+                    aria-label={diagnosticsStrings.bridgeTimeColumnAria}
                     value={bridgeTimeColumn}
                     onChange={(event) => setBridgeTimeColumn(event.target.value)}
                     className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 text-sm text-[var(--color-foreground)]"
@@ -2299,7 +2310,7 @@ export function PKPDPage({
                 <label className="flex flex-col gap-1 text-xs text-[var(--color-muted-foreground)]">
                   concentration column
                   <select
-                    aria-label="the concentration column"
+                    aria-label={diagnosticsStrings.bridgeConcColumnAria}
                     value={bridgeConcColumn}
                     onChange={(event) => setBridgeConcColumn(event.target.value)}
                     className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 text-sm text-[var(--color-foreground)]"
@@ -2476,8 +2487,8 @@ export function PKPDPage({
                   regimen suggestions, the route's own open-lower/
                   closed-upper bounds. */}
               <SuggestedValueInput
-                label="Dosing interval (tau)"
-                explanation="The fixed dosing interval the steady-state interval extrapolates — q8h, q12h, and once-daily are the standard regimens."
+                label={configureStrings.ssTauLabel}
+                explanation={configureStrings.ssTauExplanation}
                 value={ssTau}
                 onChange={(value) => {
                   if (value !== null) {
@@ -2675,7 +2686,7 @@ export function PKPDPage({
                 <ParamInput label={configureStrings.kaOralLabel} value={pbKa} onChange={setPbKa} min={0.001} />
                 <ParamInput label={configureStrings.fBioavailabilityLabel} value={pbF} onChange={setPbF} min={0.01} max={1} />
                 <ParamInput label="bw (kg)" value={pbBw} onChange={setPbBw} min={0.1} />
-                <ParamInput label="CLint (L/h)" value={pbClink} onChange={setPbClink} min={0.01} />
+                <ParamInput label={configureStrings.clintLabel} value={pbClink} onChange={setPbClink} min={0.01} />
                 <ParamInput label={configureStrings.fuLabel} value={pbFu} onChange={setPbFu} min={0.01} max={1} />
                 <ParamInput label={configureStrings.bpLabel} value={pbBp} onChange={setPbBp} min={0.01} />
                 <ParamInput label={configureStrings.kpLungLabel} value={pbKpLung} onChange={setPbKpLung} min={0.01} />
@@ -2804,8 +2815,8 @@ export function PKPDPage({
               <ParamInput label="dose" value={sensDose} onChange={setSensDose} min={0.01} />
             </div>
             <div className="mt-3 grid gap-3 sm:grid-cols-4">
-              <ParamInput label="CL (L/h)" value={sensCl} onChange={setSensCl} min={0.001} />
-              <ParamInput label="V (L)" value={sensV} onChange={setSensV} min={0.001} />
+              <ParamInput label={configureStrings.sensClLabel} value={sensCl} onChange={setSensCl} min={0.001} />
+              <ParamInput label={configureStrings.sensVLabel} value={sensV} onChange={setSensV} min={0.001} />
               {sensModel === "bateman" ? (
                 <>
                   <ParamInput label="ka (1/h, bateman)" value={sensKa} onChange={setSensKa} min={0.001} />
@@ -4201,7 +4212,7 @@ export function PKPDPage({
         {/* part25 Phase 8 — the workflow's own artifacts under the
             workflow (the ownership rule: this card, not the generic
             Visualization, owns the pkpd-tagged outputs) */}
-        <WorkflowArtifactsCard workflow="pkpd" title="PK/PD workflow artifacts" />
+        <WorkflowArtifactsCard workflow="pkpd" title={fitStrings.artifactsCardTitle} />
       </>
       )}
     </WorkflowShell>

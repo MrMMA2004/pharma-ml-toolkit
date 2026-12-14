@@ -1,0 +1,17 @@
+# branch: mlAdmet — the r563 aria-label lane (wave 1)
+#
+# part27 Phase 6 (r563 — the aria-label long tail, the thirty-rounds
+# firing continuing): the ADMET scorecard's SMILES batch textarea rides
+# the live locale. English value byte-identical to the page's
+# pre-flight aria literal; the Persian is a real translation (ADMET and
+# SMILES stay Latin inside the Persian prose). Spliced inside the
+# ``mlAdmet`` branch of en.ts (6 keys pre-splice, 7 post-splice).
+    smilesBatchAria: "ADMET SMILES batch",
+
+# branch: mlDta — the r563 aria-label lane (wave 1)
+#
+# The same round's drug–target interaction lane: the pairs batch
+# textarea rides the live locale through the ``mlDta`` branch. Spliced
+# inside the ``mlDta`` branch of en.ts (11 keys pre-splice, 12
+# post-splice).
+    pairsBatchAria: "DTA pairs batch",

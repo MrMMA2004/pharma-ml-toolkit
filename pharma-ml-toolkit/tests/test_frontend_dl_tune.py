@@ -139,9 +139,10 @@ def test_the_page_carries_the_search_panel() -> None:
     )
     # (r501-530 lanes, the r498 truing class: the arming checkbox's label
     # moved to the ``dlTrain`` branch -- the lookup pin, intent unchanged)
-    assert 'aria-label="the tune search block"' in src
-    assert 'aria-label="the tune sampler"' in src
-    assert 'aria-label="arm the hyperparameter search"' in src
+    # # (r562-591, the aria long-tail class: the literal moved to the branch -- the lookup pin, intent unchanged)
+    assert 'aria-label={trainStrings.searchBlockAria}' in src
+    assert 'aria-label={trainStrings.tuneSamplerAria}' in src
+    assert 'aria-label={trainStrings.tuneToggleAria}' in src
     # the trial table rides the payload's own values (the argmin row
     # IS the best, computed from the payload -- never re-encoded)
     assert "data-best" in src

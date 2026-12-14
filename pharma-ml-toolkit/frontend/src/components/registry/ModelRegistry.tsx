@@ -57,6 +57,8 @@ import type {
   ModelCatalogEntry,
   TrainedModelView,
 } from "@/services/ml/client";
+import { fmt, fmt2, fmtN, useTranslation } from "@/services/i18n";
+import type { Dictionary } from "@/services/i18n";
 
 /** The store's own bound (routes consume `MAX_TRAINED_MODELS` = 16). */
 const TRAINED_STORE_BOUND = 16;
@@ -67,12 +69,15 @@ function describeError(error: unknown): string {
 
 /** A dismissible-free error banner — MLPage's own markup, inline. */
 function ErrorBanner({ message }: { message: string }) {
+  // (r578) the banner's prefix rides the live locale; the machine
+  // payload behind ``message`` stays verbatim.
+  const { t } = useTranslation();
   return (
     <div
       role="alert"
       className="rounded-md border border-[var(--color-destructive)] bg-[var(--color-destructive)]/10 px-3 py-2 text-sm text-[var(--color-foreground)]"
     >
-      <span className="font-medium">Request failed:</span>{" "}
+      <span className="font-medium">{t.modelRegistry.requestFailedPrefix}</span>{" "}
       <span className="text-[var(--color-muted-foreground)]">{message}</span>
     </div>
   );
@@ -82,12 +87,16 @@ type CatalogFilter = "all" | "classification" | "regression" | "both";
 
 const CATALOG_FILTERS: ReadonlyArray<{
   readonly key: CatalogFilter;
-  readonly label: string;
+  readonly labelKey:
+    | "filterAll"
+    | "filterClassification"
+    | "filterRegression"
+    | "filterDualTask";
 }> = [
-  { key: "all", label: "All" },
-  { key: "classification", label: "Classification" },
-  { key: "regression", label: "Regression" },
-  { key: "both", label: "Dual-task" },
+  { key: "all", labelKey: "filterAll" },
+  { key: "classification", labelKey: "filterClassification" },
+  { key: "regression", labelKey: "filterRegression" },
+  { key: "both", labelKey: "filterDualTask" },
 ];
 
 function entryMatchesFilter(
@@ -124,6 +133,12 @@ function CatalogSection({
   availableOnly: boolean;
   onAvailableOnly: (value: boolean) => void;
 }) {
+  // (r578) the catalog chrome rides the live locale through the
+  // ``modelRegistry`` branch; the entries' own vocabulary (the
+  // names, the backend's task words, the requires tokens, the
+  // notes) stays machine.
+  const { t } = useTranslation();
+  const strings = t.modelRegistry;
   const visible = useMemo(
     () =>
       (entries ?? []).filter((entry) =>
@@ -133,23 +148,29 @@ function CatalogSection({
   );
   const total = entries?.length ?? 0;
   return (
-    <section aria-label="Registry catalog" className="min-w-0">
+    <section aria-label={strings.catalogSectionAria} className="min-w-0">
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <span className="text-xs font-semibold text-[var(--color-foreground)]">
-          Catalog
+          {strings.catalogHeading}
         </span>
         <span
           className="rounded border border-[var(--color-border)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--color-muted-foreground)]"
-          aria-label="catalog entry count"
+          aria-label={strings.catalogCountAria}
         >
-          {busy && entries === null ? "…" : `${visible.length} of ${total}`}
+          {busy && entries === null
+            ? "…"
+            : fmt2(
+                strings.catalogCountTemplate,
+                String(visible.length),
+                String(total),
+              )}
         </span>
         <div
           className="flex flex-wrap gap-1"
           role="group"
-          aria-label="catalog task filter"
+          aria-label={strings.catalogFilterAria}
         >
-          {CATALOG_FILTERS.map(({ key, label }) => (
+          {CATALOG_FILTERS.map(({ key, labelKey }) => (
             <Button
               key={key}
               size="sm"
@@ -158,7 +179,7 @@ function CatalogSection({
               aria-pressed={filter === key}
               className="h-6 px-2 text-[11px]"
             >
-              {label}
+              {strings[labelKey]}
             </Button>
           ))}
         </div>
@@ -167,9 +188,9 @@ function CatalogSection({
             type="checkbox"
             checked={!availableOnly}
             onChange={(event) => onAvailableOnly(!event.target.checked)}
-            aria-label="include unavailable catalog entries"
+            aria-label={strings.showUnavailableAria}
           />
-          show unavailable
+          {strings.showUnavailableLabel}
         </label>
       </div>
       {error !== null ? <ErrorBanner message={error} /> : null}
@@ -177,7 +198,7 @@ function CatalogSection({
         busy ? (
           <p className="text-sm text-[var(--color-muted-foreground)]">
             <LoaderCircle aria-hidden className="mr-1 inline h-3.5 w-3.5 animate-spin" />
-            loading the registry catalog…
+            {strings.catalogBusyState}
           </p>
         ) : null
       ) : (
@@ -185,17 +206,24 @@ function CatalogSection({
           <div className="max-h-72 overflow-auto">
             <table
               className="w-full border-collapse text-xs"
-              aria-label="Model registry catalog"
+              aria-label={strings.catalogTableAria}
             >
               <thead className="sticky top-0 bg-[var(--color-muted)]">
                 <tr>
-                  {["Model", "Task", "Available", "Notes"].map((header) => (
+                  {(
+                    [
+                      "headerModel",
+                      "headerTask",
+                      "headerAvailable",
+                      "headerNotes",
+                    ] as const
+                  ).map((headerKey) => (
                     <th
-                      key={header}
+                      key={headerKey}
                       scope="col"
                       className="whitespace-nowrap px-3 py-2 text-left font-semibold text-[var(--color-foreground)]"
                     >
-                      {header}
+                      {strings[headerKey]}
                     </th>
                   ))}
                 </tr>
@@ -215,18 +243,18 @@ function CatalogSection({
                     <td className="whitespace-nowrap px-3 py-1.5">
                       {entry.available ? (
                         <span className="rounded-full border border-[var(--color-primary)]/40 bg-[var(--color-primary)]/10 px-1.5 py-0.5 text-[10px] font-semibold text-[var(--color-primary)]">
-                          available
+                          {strings.availableBadge}
                         </span>
                       ) : (
                         <span
                           className="rounded-full border border-[var(--color-border)] bg-[var(--color-muted)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--color-muted-foreground)]"
                           title={
                             entry.requires === null
-                              ? "optional backend missing"
-                              : `requires ${entry.requires}`
+                              ? strings.optionalBackendMissingTitle
+                              : fmt(strings.requiresTemplate, entry.requires)
                           }
                         >
-                          requires {entry.requires ?? "—"}
+                          {fmt(strings.requiresTemplate, entry.requires ?? "—")}
                         </span>
                       )}
                     </td>
@@ -241,7 +269,7 @@ function CatalogSection({
                       colSpan={4}
                       className="px-3 py-4 text-center text-[var(--color-muted-foreground)]"
                     >
-                      No catalog entries under this filter.
+                      {strings.catalogEmptyState}
                     </td>
                   </tr>
                 ) : null}
@@ -251,9 +279,7 @@ function CatalogSection({
         </div>
       )}
       <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-        The catalog is the backend registry&apos;s own projection — one source
-        of truth (`GET /api/v1/ml/models`); the unavailable entries carry
-        their missing dependency, never a silent omission.
+        {strings.catalogFootnote}
       </p>
     </section>
   );
@@ -299,44 +325,48 @@ function DetailRow({ label, value }: { label: string; value: ReactNode }) {
 
 /** One trained model's expanded registry record. */
 function TrainedDetail({ model }: { model: TrainedModelView }) {
+  // (r578) the record's chrome rides the live locale; the machine
+  // ``model_id`` label and every machine value stay verbatim.
+  const { t } = useTranslation();
+  const strings = t.modelRegistry;
   return (
     <div className="grid gap-x-6 gap-y-3 rounded-md border border-[var(--color-border)] bg-[var(--color-muted)]/30 p-3 md:grid-cols-2">
-      <div aria-label="registry identity" className="min-w-0">
+      <div aria-label={strings.identitySectionAria} className="min-w-0">
         <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--color-muted-foreground)]">
-          Identity
+          {strings.identityHeading}
         </div>
         <DetailRow label="model_id" value={model.model_id} />
-        <DetailRow label="Dataset" value={model.dataset_id || "—"} />
-        <DetailRow label="Target" value={model.target || "—"} />
-        <DetailRow label="Train rows" value={model.n_train_rows} />
-        <DetailRow label="Fit seconds" value={model.fit_seconds.toFixed(2)} />
-        <DetailRow label="Created" value={model.created_at} />
+        <DetailRow label={strings.detailDatasetLabel} value={model.dataset_id || "—"} />
+        <DetailRow label={strings.detailTargetLabel} value={model.target || "—"} />
+        <DetailRow label={strings.detailTrainRowsLabel} value={model.n_train_rows} />
+        <DetailRow label={strings.detailFitSecondsLabel} value={model.fit_seconds.toFixed(2)} />
+        <DetailRow label={strings.detailCreatedLabel} value={model.created_at} />
       </div>
-      <div aria-label="registry evaluation" className="min-w-0">
+      <div aria-label={strings.evaluationSectionAria} className="min-w-0">
         <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--color-muted-foreground)]">
-          Evaluation
+          {strings.evaluationHeading}
         </div>
         <DetailRow
-          label="CV mean"
+          label={strings.detailCvMeanLabel}
           value={model.cv_mean === null ? "—" : model.cv_mean.toFixed(4)}
         />
         <DetailRow
-          label="CV std"
+          label={strings.detailCvStdLabel}
           value={model.cv_std === null ? "—" : model.cv_std.toFixed(4)}
         />
         <DetailRow
-          label="CV scores"
+          label={strings.detailCvScoresLabel}
           value={
             model.cv_scores === null
               ? "—"
               : model.cv_scores.map((score) => score.toFixed(3)).join(", ")
           }
         />
-        <DetailRow label="Features" value={`${model.features.length}`} />
+        <DetailRow label={strings.detailFeaturesLabel} value={`${model.features.length}`} />
       </div>
-      <div aria-label="registry configuration" className="min-w-0 md:col-span-2">
+      <div aria-label={strings.configurationSectionAria} className="min-w-0 md:col-span-2">
         <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--color-muted-foreground)]">
-          Training configuration (best_params)
+          {strings.configurationHeading}
         </div>
         <JsonBlock value={model.best_params} />
         {model.features.length > 0 ? (
@@ -354,7 +384,86 @@ export interface ModelRegistryProps {
   readonly className?: string;
 }
 
+/** The download digest verdict — the machine half held in state. */
+interface DigestNote {
+  readonly verified: boolean | null;
+  readonly prefix: string;
+}
+
+/**
+ * The action lane's pending answer — part27 Phase 6 (r578): the
+ * MACHINE payload pieces (the filename, the byte figure, the digest
+ * verdict, the job id, the evicted ids, the remaining count) live
+ * here in component state and the wording composes at render time
+ * from the live dictionary (the r488 lesson — a locale switch
+ * re-renders the existing status line without re-running the action).
+ */
+type ActionStatus =
+  | { readonly kind: "queued"; readonly name: string; readonly jobId: string }
+  | {
+      readonly kind: "exported" | "reported";
+      readonly filename: string;
+      readonly sizeBytes: number;
+      readonly digest: DigestNote;
+    }
+  | {
+      readonly kind: "evicted";
+      readonly name: string;
+      readonly evictedId: string;
+      readonly remaining: number;
+    };
+
+/** The digest verdict's wording — composed from the live branch. */
+function digestNoteText(
+  digest: DigestNote,
+  strings: Dictionary["modelRegistry"],
+): string {
+  if (digest.verified === true) {
+    return fmt(strings.digestVerifiedTemplate, digest.prefix);
+  }
+  return digest.verified === null
+    ? strings.digestLocalUnavailable
+    : strings.digestMismatch;
+}
+
+/** The action status line's wording — composed at render time. */
+function actionStatusText(
+  status: ActionStatus,
+  strings: Dictionary["modelRegistry"],
+): string {
+  switch (status.kind) {
+    case "queued":
+      return fmt2(strings.reportQueuedTemplate, status.name, status.jobId);
+    case "exported":
+      return fmtN(strings.exportStatusTemplate, [
+        status.filename,
+        String(status.sizeBytes),
+        digestNoteText(status.digest, strings),
+      ]);
+    case "reported":
+      return fmtN(strings.reportStatusTemplate, [
+        status.filename,
+        String(status.sizeBytes),
+        digestNoteText(status.digest, strings),
+      ]);
+    case "evicted":
+      return fmtN(strings.evictedStatusTemplate, [
+        status.name,
+        status.evictedId,
+        String(status.remaining),
+      ]);
+  }
+}
+
 export function ModelRegistry({ className }: ModelRegistryProps) {
+  // part27 Phase 6 (r578) — the card's chrome rides the live locale
+  // through the ``modelRegistry`` branch; every machine VALUE (the
+  // model ids/names, the backend's task vocabulary, the requires
+  // tokens, the notes, the metrics, the timestamps, the dataset ids,
+  // the filenames, the store bound, the backend's error strings)
+  // stays machine.
+  const { t } = useTranslation();
+  const strings = t.modelRegistry;
   // the catalog (one full fetch — the filters derive over it)
   const [catalog, setCatalog] = useState<readonly ModelCatalogEntry[] | null>(
     null,
@@ -380,7 +489,7 @@ export function ModelRegistry({ className }: ModelRegistryProps) {
   // the export / delete action lanes (per-model status lines)
   const [actionBusyId, setActionBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [actionStatus, setActionStatus] = useState<string | null>(null);
+  const [actionStatus, setActionStatus] = useState<ActionStatus | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
@@ -448,15 +557,15 @@ export function ModelRegistry({ className }: ModelRegistryProps) {
       anchor.download = download.filename;
       anchor.click();
       URL.revokeObjectURL(url);
-      setActionStatus(
-        `exported ${download.filename} (${artifact.size_bytes} B) — ${
-          download.digest_verified === true
-            ? `digest verified: ${download.actual_sha256?.slice(0, 16)}…`
-            : download.digest_verified === null
-              ? "local digest unavailable (insecure context) — the route's X-Artifact-SHA256 was received"
-              : "DIGEST MISMATCH — the downloaded bytes differ from the route's promise"
-        }`,
-      );
+      setActionStatus({
+        kind: "exported",
+        filename: download.filename,
+        sizeBytes: artifact.size_bytes,
+        digest: {
+          verified: download.digest_verified,
+          prefix: download.actual_sha256?.slice(0, 16) ?? "",
+        },
+      });
     } catch (err) {
       setActionError(describeError(err));
     } finally {
@@ -479,9 +588,11 @@ export function ModelRegistry({ className }: ModelRegistryProps) {
         mode: "sync",
       });
       if (response.mode !== "sync") {
-        setActionStatus(
-          `the report for ${model.name} was submitted as job ${response.job.job_id} — its artifact lands in the workflow artifacts card`,
-        );
+        setActionStatus({
+          kind: "queued",
+          name: model.name,
+          jobId: response.job.job_id,
+        });
         return;
       }
       const download = await artifactsApi.download(
@@ -493,15 +604,15 @@ export function ModelRegistry({ className }: ModelRegistryProps) {
       anchor.download = download.filename;
       anchor.click();
       URL.revokeObjectURL(url);
-      setActionStatus(
-        `report ${download.filename} (${response.artifact.size_bytes} B) — ${
-          download.digest_verified === true
-            ? `digest verified: ${download.actual_sha256?.slice(0, 16)}…`
-            : download.digest_verified === null
-              ? "local digest unavailable (insecure context) — the route's X-Artifact-SHA256 was received"
-              : "DIGEST MISMATCH — the downloaded bytes differ from the route's promise"
-        }`,
-      );
+      setActionStatus({
+        kind: "reported",
+        filename: download.filename,
+        sizeBytes: response.artifact.size_bytes,
+        digest: {
+          verified: download.digest_verified,
+          prefix: download.actual_sha256?.slice(0, 16) ?? "",
+        },
+      });
     } catch (err) {
       setActionError(describeError(err));
     } finally {
@@ -523,9 +634,12 @@ export function ModelRegistry({ className }: ModelRegistryProps) {
             : prev.filter((m) => m.model_id !== model.model_id),
         );
         setOpenModelId((prev) => (prev === model.model_id ? null : prev));
-        setActionStatus(
-          `evicted ${model.name} (${answer.evicted}) — ${answer.remaining} remaining in the session registry`,
-        );
+        setActionStatus({
+          kind: "evicted",
+          name: model.name,
+          evictedId: answer.evicted,
+          remaining: answer.remaining,
+        });
       } catch (err) {
         // a raced eviction (the id already gone) refreshes honestly
         setActionError(describeError(err));
@@ -548,7 +662,7 @@ export function ModelRegistry({ className }: ModelRegistryProps) {
       return (
         <p className="text-xs text-[var(--color-muted-foreground)]">
           <LoaderCircle aria-hidden className="mr-1 inline h-3.5 w-3.5 animate-spin" />
-          loading the registry record…
+          {strings.recordBusyState}
         </p>
       );
     }
@@ -566,10 +680,10 @@ export function ModelRegistry({ className }: ModelRegistryProps) {
       <CardHeader>
         <CardTitle className="flex flex-wrap items-center gap-2 text-base">
           <Boxes aria-hidden className="h-4 w-4 text-[var(--color-primary)]" />
-          Model registry
+          {strings.title}
           <span
             className="rounded border border-[var(--color-border)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--color-muted-foreground)]"
-            aria-label="trained model count"
+            aria-label={strings.trainedCountAria}
           >
             {trainedBusy
               ? "…"
@@ -580,17 +694,14 @@ export function ModelRegistry({ className }: ModelRegistryProps) {
             variant="outline"
             onClick={() => void refresh()}
             disabled={catalogBusy || trainedBusy}
-            aria-label="refresh the model registry"
+            aria-label={strings.refreshAria}
             className="ml-auto"
           >
             <RotateCw aria-hidden className="h-3.5 w-3.5" />
           </Button>
         </CardTitle>
         <CardDescription>
-          The registry joined in one view — the catalog of trainable models
-          with their availability, and the session&apos;s trained models with
-          the derived versions, the on-demand record, the joblib export and
-          the evict lane.
+          {strings.description}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
@@ -604,16 +715,22 @@ export function ModelRegistry({ className }: ModelRegistryProps) {
           onAvailableOnly={setAvailableOnly}
         />
 
-        <section aria-label="Trained model registry" className="min-w-0">
+        <section aria-label={strings.trainedSectionAria} className="min-w-0">
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <span className="text-xs font-semibold text-[var(--color-foreground)]">
-              Trained models
+              {strings.trainedHeading}
             </span>
             <span
               className="rounded border border-[var(--color-border)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--color-muted-foreground)]"
-              aria-label="trained count against the store bound"
+              aria-label={strings.trainedBoundAria}
             >
-              {trained === null ? "…" : `${trained.length} of ${TRAINED_STORE_BOUND}`}
+              {trained === null
+                ? "…"
+                : fmt2(
+                    strings.trainedCountTemplate,
+                    String(trained.length),
+                    String(TRAINED_STORE_BOUND),
+                  )}
             </span>
           </div>
           {trainedError !== null ? <ErrorBanner message={trainedError} /> : null}
@@ -623,44 +740,45 @@ export function ModelRegistry({ className }: ModelRegistryProps) {
               role="status"
               className="mb-2 rounded-md border border-[var(--color-border)] bg-[var(--color-muted)]/40 px-3 py-1.5 text-xs text-[var(--color-foreground)]"
             >
-              {actionStatus}
+              {actionStatusText(actionStatus, strings)}
             </p>
           ) : null}
           {trained === null ? (
             <p className="text-sm text-[var(--color-muted-foreground)]">
               <LoaderCircle aria-hidden className="mr-1 inline h-3.5 w-3.5 animate-spin" />
-              loading the trained-model registry…
+              {strings.trainedBusyState}
             </p>
           ) : trainedNewestFirst.length === 0 ? (
             <p className="text-sm text-[var(--color-muted-foreground)]">
-              No trained models in this session yet — train one in stage 7
-              and the registry holds it here.
+              {strings.trainedEmptyState}
             </p>
           ) : (
             <div className="overflow-hidden rounded-lg border border-[var(--color-border)]">
               <div className="max-h-96 overflow-auto">
                 <table
                   className="w-full border-collapse text-xs"
-                  aria-label="Trained models"
+                  aria-label={strings.trainedTableAria}
                 >
                   <thead className="sticky top-0 bg-[var(--color-muted)]">
                     <tr>
-                      {[
-                        "Version",
-                        "Model",
-                        "Task",
-                        "Dataset",
-                        "CV mean ± std",
-                        "Train rows",
-                        "Created",
-                        "Actions",
-                      ].map((header) => (
+                      {(
+                        [
+                          "headerVersion",
+                          "headerModel",
+                          "headerTask",
+                          "headerDataset",
+                          "headerCvMeanStd",
+                          "headerTrainRows",
+                          "headerCreated",
+                          "headerActions",
+                        ] as const
+                      ).map((headerKey) => (
                         <th
-                          key={header}
+                          key={headerKey}
                           scope="col"
                           className="whitespace-nowrap px-3 py-2 text-left font-semibold text-[var(--color-foreground)]"
                         >
-                          {header}
+                          {strings[headerKey]}
                         </th>
                       ))}
                     </tr>
@@ -683,7 +801,10 @@ export function ModelRegistry({ className }: ModelRegistryProps) {
                               }
                             }}
                             tabIndex={0}
-                            aria-label={`trained model ${model.model_id}`}
+                            aria-label={fmt(
+                              strings.trainedRowAriaTemplate,
+                              model.model_id,
+                            )}
                             className={`cursor-pointer border-t border-[var(--color-border)] focus:outline-none focus-visible:bg-[var(--color-accent)] ${
                               openModelId === model.model_id
                                 ? "bg-[var(--color-accent)]"
@@ -691,7 +812,11 @@ export function ModelRegistry({ className }: ModelRegistryProps) {
                             }`}
                           >
                             <td className="whitespace-nowrap px-3 py-1.5 text-[var(--color-muted-foreground)]">
-                              v{version} of {total}
+                              {fmt2(
+                                strings.versionCellTemplate,
+                                String(version),
+                                String(total),
+                              )}
                             </td>
                             <td className="whitespace-nowrap px-3 py-1.5 font-medium text-[var(--color-foreground)]">
                               {model.name}
@@ -723,7 +848,10 @@ export function ModelRegistry({ className }: ModelRegistryProps) {
                                   size="sm"
                                   variant="outline"
                                   disabled={busy}
-                                  aria-label={`generate the PDF report for ${model.name}`}
+                                  aria-label={fmt(
+                                    strings.reportAriaTemplate,
+                                    model.name,
+                                  )}
                                   onClick={(event) => {
                                     event.stopPropagation();
                                     void generateReport(model);
@@ -736,7 +864,10 @@ export function ModelRegistry({ className }: ModelRegistryProps) {
                                   size="sm"
                                   variant="outline"
                                   disabled={busy}
-                                  aria-label={`export ${model.name} as a joblib artifact`}
+                                  aria-label={fmt(
+                                    strings.exportAriaTemplate,
+                                    model.name,
+                                  )}
                                   onClick={(event) => {
                                     event.stopPropagation();
                                     void exportModel(model);
@@ -753,7 +884,10 @@ export function ModelRegistry({ className }: ModelRegistryProps) {
                                       : "outline"
                                   }
                                   disabled={busy}
-                                  aria-label={`delete ${model.name} from the session registry`}
+                                  aria-label={fmt(
+                                    strings.deleteAriaTemplate,
+                                    model.name,
+                                  )}
                                   onClick={(event) => {
                                     event.stopPropagation();
                                     if (confirmDeleteId === model.model_id) {
@@ -766,7 +900,7 @@ export function ModelRegistry({ className }: ModelRegistryProps) {
                                 >
                                   <Trash2 aria-hidden className="h-3.5 w-3.5" />
                                   {confirmDeleteId === model.model_id
-                                    ? "Confirm"
+                                    ? strings.confirmButton
                                     : ""}
                                 </Button>
                               </span>
@@ -788,14 +922,10 @@ export function ModelRegistry({ className }: ModelRegistryProps) {
             </div>
           )}
           <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-            The trained registry is the backend store&apos;s own projection —
-            the newest {TRAINED_STORE_BOUND} held, the oldest evicted first
-            (the store&apos;s bound, not a UI choice). The version column is
-            derived from the created_at order within each model+dataset
-            identity; the export writes the toolkit&apos;s own
-            backward-compatible joblib format (an independent copy that
-            outlives the row); the delete evicts the session row only — the
-            experiment lineage and the exported artifacts survive it.
+            {fmt(
+              strings.trainedFootnoteTemplate,
+              String(TRAINED_STORE_BOUND),
+            )}
           </p>
         </section>
       </CardContent>

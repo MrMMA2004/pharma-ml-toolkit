@@ -3303,7 +3303,7 @@ export function DockingPage({  stageRequest = null,
                   label (the numbers are then the hand-set ones). */}
               <p
                 className="mt-3 rounded-md border border-[var(--color-border)] bg-[var(--color-muted)] px-3 py-2 text-[11px] text-[var(--color-muted-foreground)]"
-                aria-label="grid provenance"
+                aria-label={bindingSiteStrings.gridProvenanceAria}
               >
                 <span className="font-semibold text-[var(--color-foreground)]">
                   {bindingSiteStrings.provenanceLead}
@@ -3447,7 +3447,7 @@ export function DockingPage({  stageRequest = null,
             <div
               className="mt-1 grid gap-2 sm:grid-cols-2 xl:grid-cols-4"
               role="radiogroup"
-              aria-label="auto grid source"
+              aria-label={bindingSiteStrings.autoGridSourceAria}
             >
               {GRID_SITE_METHODS.map((entry) => (
                 <button
@@ -5273,7 +5273,7 @@ export function DockingPage({  stageRequest = null,
                   onChange={(event) =>
                     setConsensusWeightsText(event.target.value)
                   }
-                  placeholder="e.g. 1, 1"
+                  placeholder={resultsExportStrings.consensusWeightsPlaceholder}
                   className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
                 />
               </label>

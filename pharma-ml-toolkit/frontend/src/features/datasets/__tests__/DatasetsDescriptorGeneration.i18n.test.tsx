@@ -908,11 +908,11 @@ describe("the Descriptor / Fingerprint Generation stage lane under the live loca
 });
 
 describe("the r540 dictionaries (the data guards)", () => {
-  it("carries the identical fifty-key inventory in both locales", () => {
+  it("carries the identical fifty-four-key inventory in both locales", () => {
     expect(Object.keys(fa.datasetsDescriptorGeneration).sort()).toEqual(
       Object.keys(en.datasetsDescriptorGeneration).sort(),
     );
-    expect(Object.keys(en.datasetsDescriptorGeneration).length).toBe(50);
+    expect(Object.keys(en.datasetsDescriptorGeneration).length).toBe(54);
   });
 
   it("keeps the frozen English anchors and the Latin machine tokens inside the Persian", () => {

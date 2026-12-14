@@ -1,0 +1,13 @@
+# branch: generativeGenerate — the r575 aria-label lane (wave 1)
+#
+# The Persian twin of the r575 key-append (same key inventory as
+# en_keys.txt): real Persian, the machine tokens RL / MCTS kept Latin
+# inside the Persian prose, the ezafe riding the kasra the way the
+# branch's own register does, and the banner prefix carrying the
+# datasetsImport precedent's own Persian value. Spliced inside the
+# ``generativeGenerate`` branch of fa.ts.
+    rlPriorAria: "پیشینِ لاینِ RL",
+    mctsPriorAria: "پیشینِ لاینِ MCTS (سیاستِ درخت)",
+    mctsPrefixAria: "پیشوندِ لاینِ MCTS",
+    mctsTreePolicyRuleAria: "قاعدهٔ سیاستِ درختِ MCTS",
+    requestFailedPrefix: "درخواست شکست خورد:",

@@ -295,8 +295,8 @@ describe("the ML Feature Selection lane under the live locale (phase 6, r535)", 
     // under Persian: the k pointer rides the branch on the re-click
     getSettingsStore().update({ language: "fa" });
     const persian = render(<FeatureSelectionLane selected={DATASET} />);
-    await userEvent.clear(screen.getByLabelText("The top-k bound"));
-    await userEvent.type(screen.getByLabelText("The top-k bound"), "0");
+    await userEvent.clear(screen.getByLabelText(fa.mlFeatureSelection.topKAria));
+    await userEvent.type(screen.getByLabelText(fa.mlFeatureSelection.topKAria), "0");
     await userEvent.click(
       screen.getByRole("button", { name: fa.mlFeatureSelection.runButton }),
     );
@@ -342,7 +342,7 @@ describe("the ML Feature Selection lane under the live locale (phase 6, r535)", 
     // the redundancy round trip: the method select carries the Persian
     // option label with the machine family name standing
     await userEvent.selectOptions(
-      screen.getByLabelText("The selection method"),
+      screen.getByLabelText(fa.mlFeatureSelection.selectionMethodAria),
       "redundancy",
     );
     await userEvent.click(

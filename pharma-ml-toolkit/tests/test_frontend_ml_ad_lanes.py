@@ -94,16 +94,21 @@ def test_page_carries_both_sub_lane_cards() -> None:
     # the ``mlApplicabilityDomain`` branch -- the lookup pins, intent
     # unchanged)
     for label in (
-        '"the x_train matrix"',
-        '"the x_test matrix"',
-        '"the kNN metric"',
-        '"the persisted bundle\'s metadata JSON"',
-        '"the rows to check"',
-        '"the box-bridge dataset"',
+        '{adStrings.knnTrainMatrixAria}',
+        '{adStrings.knnTestMatrixAria}',
+        '{adStrings.knnMetricAria}',
+        # (r562-591, the aria long-tail class: the literals moved to
+        # the ``mlApplicabilityDomain`` branch -- the lookup pins)
+        '{adStrings.boxBridgeDatasetAria}',
     ):
         assert f'aria-label={label}' in src, (
             f"the ML-2 sub-lane lost its aria-labelled control {label}"
         )
+    # the box sub-lane's visible label lookups (the r562-591 truing:
+    # the labels render as text inside the wrapping <label> elements,
+    # so the accessible name rides the text content, not aria-label)
+    assert "adStrings.boxMetadataLabel" in src
+    assert "adStrings.boxRowsLabel" in src
     assert "adStrings.knnButton" in src, (
         "the kNN sub-lane lost its run button lookup"
     )

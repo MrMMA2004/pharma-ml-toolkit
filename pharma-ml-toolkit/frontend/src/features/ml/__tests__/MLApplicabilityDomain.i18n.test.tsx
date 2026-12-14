@@ -418,15 +418,17 @@ describe("the ML Applicability Domain lane under the live locale (phase 6 flight
     ).not.toBeInTheDocument();
 
     // the machine field labels survive page-local (the bare request
-    // tokens, never dictionary chrome) and the aria-labelled selects
-    // keep their machine accessible names
+    // tokens, never dictionary chrome); the aria-labelled selects now
+    // follow the locale too (the r562-591 aria long-tail class)
     expect(screen.getByText("k")).toBeInTheDocument();
     expect(screen.getByText("percentile")).toBeInTheDocument();
     expect(screen.getByText("metric")).toBeInTheDocument();
     expect(
-      screen.getByLabelText("the drift reference kind"),
+      screen.getByLabelText(fa.mlApplicabilityDomain.driftReferenceKindAria),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText("the x_train matrix")).toBeInTheDocument();
+    expect(
+      screen.getByLabelText(fa.mlApplicabilityDomain.knnTrainMatrixAria),
+    ).toBeInTheDocument();
 
     // the seeded machine matrices survive the switch
     const trainArea = screen.getByLabelText(

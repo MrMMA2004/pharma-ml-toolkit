@@ -362,13 +362,14 @@ describe("the ML workflow-builder lane under the live locale (r523)", () => {
     expect(screen.queryByText(/The part13 §8 lane/)).not.toBeInTheDocument();
 
     // the labels + bounds follow; the machine inputs + the mode
-    // select's token values survive
+    // select's token values survive; the aria chrome follows the
+    // locale too (the r562-591 aria long-tail class)
     expect(screen.getByText(fa.mlWorkflowBuilder.templateLabel)).toBeInTheDocument();
     expect(screen.getByText("mode")).toBeInTheDocument();
     expect(screen.getByText("بذر (0–2147483647)")).toBeInTheDocument();
     expect(screen.getByText("ردیف‌ها (12–30، جانشینِ SYNTHETIC)")).toBeInTheDocument();
-    expect(screen.getByLabelText("workflow seed")).toHaveValue(42);
-    expect(screen.getByLabelText("workflow synthetic records")).toHaveValue(30);
+    expect(screen.getByLabelText(fa.mlWorkflowBuilder.seedAria)).toHaveValue(42);
+    expect(screen.getByLabelText(fa.mlWorkflowBuilder.syntheticRecordsAria)).toHaveValue(30);
     expect(screen.getByRole("option", { name: "sync (محدود)" })).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: fa.mlWorkflowBuilder.runButton }),

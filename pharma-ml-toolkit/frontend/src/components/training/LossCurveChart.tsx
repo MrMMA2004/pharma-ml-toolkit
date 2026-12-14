@@ -29,13 +29,16 @@ import { useEffect, useMemo, useState } from "react";
 import { PlotlyFigure } from "@/components/charts/PlotlyFigure";
 import type { PlotPoint, PlotTrace } from "@/components/charts/PlotlyFigure";
 import type { TrainingMetricsPoint } from "@/services/dl/client";
+import { fmtN, useTranslation } from "@/services/i18n";
 
 export interface LossCurveChartProps {
   readonly points: readonly TrainingMetricsPoint[];
   /**
    * part26 R15 — the accessible description of THIS mounting (the
-   * Monitor stage keeps the default "live" wording; a result card
-   * charting the FINAL history passes its own honest label).
+   * Monitor stage keeps the default "live" wording, which now rides
+   * the ``chartChrome`` branch's ``liveCurveAria`` under the live
+   * locale; a result card charting the FINAL history passes its own
+   * honest label, and the caller's explicit label still WINS).
    */
   readonly ariaLabel?: string;
 }
@@ -50,8 +53,18 @@ interface EpochDetail {
 
 export function LossCurveChart({
   points,
-  ariaLabel = "the live train and validation loss per epoch",
+  ariaLabel,
 }: LossCurveChartProps) {
+  // (part27 Phase 6, r580 — the chart-family chrome lane) the live
+  // training curve rides the live locale through the ``chartChrome``
+  // branch: the default aria, the two legend trace names, the axis
+  // titles, the under-two-epochs note and the clicked-point detail
+  // template with its best-val suffix localize (the traces rebuild
+  // with the locale so the legend follows); the caller's explicit
+  // ``ariaLabel`` prop still WINS (the r550 chart-instrument
+  // precedent) and the Plotly hovertemplates stay machine payloads.
+  const { t } = useTranslation();
+  const chartChrome = t.chartChrome;
   const [detail, setDetail] = useState<EpochDetail | null>(null);
   // part23 §5.3 — no stale detail across a new telemetry set
   useEffect(() => {
@@ -74,7 +87,7 @@ export function LossCurveChart({
       {
         type: "scatter",
         mode: "lines+markers",
-        name: "train loss",
+        name: chartChrome.legendTrainLoss,
         x: train.map((p) => p.epoch),
         y: train.map((p) => p.value),
         customdata: train.map((p) => [p.epoch]),
@@ -85,7 +98,7 @@ export function LossCurveChart({
       {
         type: "scatter",
         mode: "lines+markers",
-        name: "validation loss",
+        name: chartChrome.legendValLoss,
         x: val.map((p) => p.epoch),
         y: val.map((p) => p.value),
         customdata: val.map((p) => [p.epoch]),
@@ -94,7 +107,7 @@ export function LossCurveChart({
         marker: { size: 4 },
       },
     ];
-  }, [points]);
+  }, [points, chartChrome.legendTrainLoss, chartChrome.legendValLoss]);
   // part23 §5.3 — the click reads the point's own customdata epoch and
   // hands back that epoch's COMPLETE telemetry record (both losses +
   // the running-best marker the envelope carries); an unknown epoch
@@ -119,8 +132,7 @@ export function LossCurveChart({
   if (points.length < 2) {
     return (
       <p className="text-sm text-[var(--color-muted-foreground)]">
-        Waiting for at least two epochs of telemetry — the backend
-        publishes one `training.metrics` envelope per epoch.
+        {chartChrome.tooFewPointsNote}
       </p>
     );
   }
@@ -129,12 +141,12 @@ export function LossCurveChart({
       <PlotlyFigure
         data={traces}
         layout={{
-          xaxis: { title: { text: "epoch" } },
-          yaxis: { title: { text: "loss" } },
+          xaxis: { title: { text: chartChrome.epochAxisTitle } },
+          yaxis: { title: { text: chartChrome.lossAxisTitle } },
           margin: { l: 56, r: 12, t: 8, b: 40 },
         }}
         height={260}
-        ariaLabel={ariaLabel}
+        ariaLabel={ariaLabel ?? chartChrome.liveCurveAria}
         onPointSelect={handlePointSelect}
       />
       {detail !== null ? (
@@ -142,7 +154,11 @@ export function LossCurveChart({
           className="mt-1 text-[11px] text-[var(--color-foreground)]"
           aria-live="polite"
         >
-          {`epoch ${detail.epoch} · train loss ${detail.trainLoss === null ? "—" : detail.trainLoss.toFixed(4)} · val loss ${detail.valLoss === null ? "—" : detail.valLoss.toFixed(4)}${detail.bestSoFar ? " · best validation loss so far (the envelope's own best_val)" : ""}`}
+          {fmtN(chartChrome.epochDetailTemplate, [
+            String(detail.epoch),
+            detail.trainLoss === null ? "—" : detail.trainLoss.toFixed(4),
+            detail.valLoss === null ? "—" : detail.valLoss.toFixed(4),
+          ]) + (detail.bestSoFar ? chartChrome.bestValNoteTemplate : "")}
         </p>
       ) : null}
     </div>

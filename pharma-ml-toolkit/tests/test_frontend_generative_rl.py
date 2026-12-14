@@ -126,7 +126,8 @@ def test_the_page_carries_the_third_method_card() -> None:
     )
     assert "RL optimization (REINVENT-style)" in src
     # the prior select over the session registry
-    assert 'aria-label="the RL lane\'s prior"' in src
+    # (r562-591, the aria long-tail class: the literal moved to the branch -- the lookup pin, intent unchanged)
+    assert 'aria-label={generateStrings.rlPriorAria}' in src
     # the verdict card + the step curve through PlotlyFigure
     # (the r550-552 lane moved the verdict card's title into the
     # generativeGenerate branch's rlVerdictTitle — the page consumes

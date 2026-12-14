@@ -1,0 +1,17 @@
+# branch: generativeValidate — the r576 aria-label lane (wave 1)
+#
+# part27 Phase 6 (r576 — the aria-label long tail, the thirty-rounds
+# firing r562-r591): the Validate stage's three aria labels, the
+# SELFIES-robustness annex's two select arias, and the Filter stage's
+# two PROSE placeholders ride the live locale. English values
+# byte-identical to the page's pre-flight literals; the Persian is a
+# real translation (MOSES, SELFIES, SMILES stay Latin inside the
+# Persian prose). Spliced inside the ``generativeValidate`` branch of
+# en.ts (the r552 branch — 29 keys pre-splice, 36 post-splice).
+    referenceSourceAria: "metrics reference source",
+    headlineMetricsAria: "moses headline metrics",
+    propertyShiftsTableAria: "moses property shifts",
+    selfiesDatasetAria: "the SELFIES robustness dataset",
+    selfiesSmilesColumnAria: "the SELFIES robustness smiles column",
+    lowerBoundPlaceholder: "no lower bound",
+    upperBoundPlaceholder: "no upper bound",

@@ -22,6 +22,7 @@ import { ArrowDownToLine } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PlotlyFigure, type PlotTrace } from "@/components/charts/PlotlyFigure";
 import type { ExplainResult } from "@/services/ml/client";
+import { fmtN, useTranslation } from "@/services/i18n";
 
 /**
  * The mean-|SHAP| ranking as a REAL bar chart (top 12 features, the
@@ -36,6 +37,12 @@ export function ShapRankingBar({
     readonly mean_abs_shap: number;
   }[];
 }) {
+  // (part27 Phase 6, r580 — the chart-family chrome lane) the ranking
+  // bar's caption, its instrument aria and its axis title ride the
+  // live locale through the ``chartChrome`` branch; the feature names,
+  // the mean-|SHAP| figures and the Plotly hovertemplate stay machine.
+  const { t } = useTranslation();
+  const chartChrome = t.chartChrome;
   const rows = ranking.slice(0, 12);
   const traces = useMemo<readonly PlotTrace[]>(
     () => [
@@ -55,11 +62,11 @@ export function ShapRankingBar({
   );
   const layout = useMemo(
     () => ({
-      xaxis: { title: { text: "mean |SHAP|" } },
+      xaxis: { title: { text: chartChrome.rankingBarAxisTitle } },
       yaxis: { autorange: "reversed", tickfont: { size: 10 } },
       margin: { l: 120, r: 12, t: 8, b: 40 },
     }),
-    [],
+    [chartChrome.rankingBarAxisTitle],
   );
   if (rows.length === 0) {
     return null;
@@ -68,14 +75,19 @@ export function ShapRankingBar({
   return (
     <div className="mt-3">
       <p className="mb-2 text-xs font-medium text-[var(--color-foreground)]">
-        Mean |SHAP| ranking (Plotly) — top {rows.length} of{" "}
-        {ranking.length} features
+        {fmtN(chartChrome.rankingCaptionTemplate, [
+          String(rows.length),
+          String(ranking.length),
+        ])}
       </p>
       <PlotlyFigure
         data={traces}
         layout={layout}
         height={height}
-        ariaLabel={`the mean absolute SHAP value bar chart over the top ${rows.length} of ${ranking.length} ranked features`}
+        ariaLabel={fmtN(chartChrome.rankingBarAriaTemplate, [
+          String(rows.length),
+          String(ranking.length),
+        ])}
       />
     </div>
   );
@@ -90,6 +102,11 @@ export function ShapRankingBar({
  * true figure.
  */
 function ShapStrip({ result }: { result: ExplainResult }) {
+  // (r580) the beeswarm preview's instrument aria and its caption
+  // ride the branch; the feature names and the strip geometry stay
+  // machine
+  const { t } = useTranslation();
+  const chartChrome = t.chartChrome;
   const rows = result.preview.features.slice(0, 6);
   const rowHeight = 26;
   const labelWidth = 96;
@@ -98,7 +115,7 @@ function ShapStrip({ result }: { result: ExplainResult }) {
     <div className="mt-3">
       <svg
         role="img"
-        aria-label="SHAP beeswarm preview: one dot per explained sample per top feature"
+        aria-label={chartChrome.beeswarmAria}
         viewBox={`0 0 100 ${rows.length * rowHeight}`}
         className="w-full"
         style={{ maxHeight: rows.length * rowHeight }}
@@ -188,10 +205,7 @@ function ShapStrip({ result }: { result: ExplainResult }) {
         })}
       </svg>
       <p className="mt-1 text-[11px] text-[var(--color-muted-foreground)]">
-        beeswarm preview: the top {rows.length} features, one dot per
-        explained sample (x = the SHAP value normalized per strip;
-        colour = the feature&apos;s own value, amber = low → teal =
-        high). The beeswarm artifact carries the true figure.
+        {fmtN(chartChrome.beeswarmCaptionTemplate, [String(rows.length)])}
       </p>
     </div>
   );
@@ -216,6 +230,16 @@ export function ExplainResultCard({
   onDownload: (artifactId: string) => void;
   footer?: ReactNode;
 }) {
+  // (r580) the ranking table's headers, the all-features note's
+  // singular/plural column forms, the download button and the
+  // bytes/sha256 line ride the ``chartChrome`` branch; the six
+  // provenance badges (engine:/model:/task:/explained-rows/
+  // features:/base value:) stay MACHINE — the r525 explainability
+  // twin's adjudication (machine report lines, never dictionary
+  // chrome) — as do the feature names, the figures, the artifact
+  // identities and the caller's artifact-status strings
+  const { t } = useTranslation();
+  const chartChrome = t.chartChrome;
   return (
     <div className="mt-4 rounded-lg border border-[var(--color-border)] p-4">
       <div className="flex flex-wrap gap-2">
@@ -247,10 +271,10 @@ export function ExplainResultCard({
             <thead className="sticky top-0 bg-[var(--color-muted)]">
               <tr>
                 <th scope="col" className="whitespace-nowrap px-2 py-1 text-left font-semibold text-[var(--color-foreground)]">
-                  feature
+                  {chartChrome.rankingHeaderFeature}
                 </th>
                 <th scope="col" className="whitespace-nowrap px-2 py-1 text-left font-semibold text-[var(--color-foreground)]">
-                  mean |SHAP|
+                  {chartChrome.rankingHeaderMeanAbsShap}
                 </th>
               </tr>
             </thead>
@@ -272,11 +296,16 @@ export function ExplainResultCard({
           </table>
         </div>
         <p className="border-t border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2 text-[11px] text-[var(--color-muted-foreground)]">
-          All {result.ranking.length} features ranked (descending mean
-          |SHAP|) — the preview matrices below carry only the top{" "}
-          {result.preview.features.length} column
-          {result.preview.features.length === 1 ? "" : "s"} (the
-          route&apos;s own {result.preview.max_features}-column bound).
+          {fmtN(
+            result.preview.features.length === 1
+              ? chartChrome.rankingNoteOneColumnTemplate
+              : chartChrome.rankingNoteColumnsTemplate,
+            [
+              String(result.ranking.length),
+              String(result.preview.features.length),
+              String(result.preview.max_features),
+            ],
+          )}
         </p>
       </div>
 
@@ -294,11 +323,13 @@ export function ExplainResultCard({
                 onClick={() => onDownload(artifact.artifact_id)}
               >
                 <ArrowDownToLine aria-hidden className="h-4 w-4" />
-                Download {artifact.filename}
+                {fmtN(chartChrome.downloadButtonTemplate, [artifact.filename])}
               </Button>
               <span className="text-[11px] text-[var(--color-muted-foreground)]">
-                {artifact.size_bytes} bytes · sha256{" "}
-                {artifact.sha256.slice(0, 16)}…
+                {fmtN(chartChrome.artifactMetaTemplate, [
+                  String(artifact.size_bytes),
+                  artifact.sha256.slice(0, 16),
+                ])}
               </span>
               {artifactStatuses[artifact.artifact_id] !== undefined ? (
                 <span className="text-[11px] font-medium text-[var(--color-foreground)]">

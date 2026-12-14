@@ -128,7 +128,8 @@ def test_the_pure_lane_builders_exist() -> None:
 def test_the_page_carries_the_auto_lane_and_the_override_rules() -> None:
     page = PAGE.read_text(encoding="utf-8")
     # the picker is an accessible radiogroup of the four sources
-    assert 'aria-label="auto grid source"' in page
+    # # (r562-591, the aria long-tail class: the literal moved to the branch -- the lookup pin, intent unchanged)
+    assert 'aria-label={bindingSiteStrings.autoGridSourceAria}' in page
     assert 'role="radio"' in page
     # the preview + apply lanes exist
     assert "const handleAutoPreview = useCallback" in page
@@ -141,7 +142,8 @@ def test_the_page_carries_the_auto_lane_and_the_override_rules() -> None:
     # the provenance rides the dock request
     assert "gridProvenance," in page
     # the live provenance readout is labelled for a11y
-    assert 'aria-label="grid provenance"' in page
+    # # (r562-591, the aria long-tail class: the literal moved to the branch -- the lookup pin, intent unchanged)
+    assert 'aria-label={bindingSiteStrings.gridProvenanceAria}' in page
     # the DOCKSTRING pick records its own provenance
     assert "setGridProvenance(dockstringProvenance(view.name));" in page
 

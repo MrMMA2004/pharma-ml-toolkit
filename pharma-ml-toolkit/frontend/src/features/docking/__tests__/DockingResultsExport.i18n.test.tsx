@@ -322,12 +322,16 @@ describe("the Inspect Poses + Analyze Interactions + Visualize + Export stages u
     expect(
       screen.getByText(fa.dockingResultsExport.rmsdPosesLabel),
     ).toBeInTheDocument();
-    // the machine tokens stay Latin inside the Persian prose
+    // the machine tokens stay Latin inside the Persian prose; the
+    // consensus-weights placeholder follows the locale (the r562-591
+    // aria long-tail class)
     expect(screen.getByText("SMILES")).toBeInTheDocument();
     expect(
       screen.getByText("POST /api/v1/docking/pose-rmsd"),
     ).toBeInTheDocument();
-    expect(screen.getByPlaceholderText("e.g. 1, 1")).toBeInTheDocument();
+    expect(
+      screen.getByPlaceholderText(fa.dockingResultsExport.consensusWeightsPlaceholder),
+    ).toBeInTheDocument();
     expect(
       screen.getByText("POST /api/v1/docking/scoring/ligand-efficiency"),
     ).toBeInTheDocument();

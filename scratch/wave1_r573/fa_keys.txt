@@ -1,0 +1,21 @@
+# branch: dlGnn
+    explainMethodAria: "روشِ توضیح",
+    graphsToExplainAria: "گراف‌هایی که توضیح شوند",
+    itersLabel: "iters (روش‌های بهینه‌ساز)",
+    labelsInputLabel: "labels (فقط pgexplainer — فهرستِ JSON)",
+
+# branch: dlMpnn
+    molecularDatasetAria: "مجموعه‌دادهٔ مسیرِ مولکولی",
+    smilesColumnAria: "ستونِ SMILES",
+    smilesPredictAria: "SMILESهایی که پیش‌بینی شوند",
+
+# branch: dlSequence
+    cnnSourceAria: "منبعِ CNN",
+    cnnTaskAria: "کارِ CNN",
+    workflowArtifactsTitle: "مصنوعاتِ جریان‌کارِ یادگیریِ عمیق",
+
+# branch: dlAutoencoder
+    latentDimAria: "بُعدِ نهفتهٔ خودرمزگذار",
+
+# branch: dlSelectDataset
+    requestFailedPrefix: "درخواست شکست خورد:",

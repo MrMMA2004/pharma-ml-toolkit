@@ -1,0 +1,48 @@
+# branch: pkpdDiagnostics — the r583 import-bridge aria key-append
+# (the PK/PD + MD + Generative page-tails lane, wave 3)
+#
+# The Persian twin of the r583 key-append (same key inventory as
+# en_keys.txt): real Persian under the flight-1 rules — the "the
+# registered dataset" aria matches the ``vizVariables``
+# bridgeDatasetAriaLabel voice byte-for-byte, the columns ride the
+# established ستونِ … idiom, and no machine tokens live inside these
+# three prose arias. The main session splices these three keys INSIDE
+# the ``pkpdDiagnostics`` branch of fa.ts (103 flat keys pre-splice,
+# 106 post-splice).
+    bridgeDatasetAria: "مجموعه‌دادهٔ ثبت‌شده",
+    bridgeTimeColumnAria: "ستونِ زمان‌ها",
+    bridgeConcColumnAria: "ستونِ غلظت",
+
+# branch: pkpdFit — the r583 artifacts-card title key-append (wave 3)
+#
+# The Persian twin: the PK/PD machine token stays Latin inside the
+# Persian prose (the docking artifactsCardTitle form
+# «مصنوع‌هایِ گردش‌کارِ …»). The main session splices this key INSIDE
+# the ``pkpdFit`` branch of fa.ts.
+    artifactsCardTitle: "مصنوع‌هایِ گردش‌کارِ PK/PD",
+
+# branch: mdLoadTopology — the r583 trajectory-playback title key-append (wave 3)
+#
+# The Persian twin: the 3D machine token stays Latin inside the
+# Persian prose; the digit-carrying key name rides outside the flat
+# extractor (the docking ligand3dTitle precedent — the bilingual
+# guard pins the direct source line). The main session splices this
+# key INSIDE the ``mdLoadTopology`` branch of fa.ts (the extractor's
+# 32-key count stays true through the splice).
+    trajectory3dTitle: "بازپخشِ مسیر (3D)",
+
+# branch: mdInspect — the r583 artifacts-card title key-append (wave 3)
+#
+# The Persian twin: the domain name rides the established
+# «پویایی‌شناسی مولکولی» translation with the ezafe idiom. The main
+# session splices this key INSIDE the ``mdInspect`` branch of fa.ts
+# (44 flat keys pre-splice, 45 post-splice).
+    artifactsCardTitle: "مصنوع‌هایِ گردش‌کارِ پویایی‌شناسیِ مولکولی",
+
+# branch: generativeGenerate — the r583 artifacts-card title key-append (wave 3)
+#
+# The Persian twin: the domain rides the workspace's own «مولد»
+# voice (the هوش مصنوعی مولد registry label's adjective). The main
+# session splices this key INSIDE the ``generativeGenerate`` branch
+# of fa.ts (59 flat keys pre-splice, 60 post-splice).
+    artifactsCardTitle: "مصنوع‌هایِ گردش‌کارِ مولد",

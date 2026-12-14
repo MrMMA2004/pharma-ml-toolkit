@@ -1,0 +1,13 @@
+# branch: mlAdmet — the r563 aria-label lane (wave 1)
+#
+# The Persian twin of the r563 ADMET key-append (real Persian; ADMET and
+# SMILES stay Latin inside the Persian prose). Spliced inside the
+# ``mlAdmet`` branch of fa.ts.
+    smilesBatchAria: "دُفعِ SMILESِ ADMET",
+
+# branch: mlDta — the r563 aria-label lane (wave 1)
+#
+# The Persian twin of the r563 DTA key-append (real Persian; DTA stays
+# Latin inside the Persian prose). Spliced inside the ``mlDta`` branch
+# of fa.ts.
+    pairsBatchAria: "دُفعِ جفت‌های DTA",

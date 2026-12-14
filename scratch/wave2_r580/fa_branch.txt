@@ -1,0 +1,61 @@
+
+  /**
+   * Persian twin of ``chartChrome`` (a real translation; the machine
+   * tokens — Plotly, SHAP, ROC, PR, Q–Q, sha256, training.metrics,
+   * best_val, Ball-and-stick, x — stay Latin inside the Persian
+   * prose; the machine VALUES — the task word, the row counts, the
+   * residual stats, the class labels, the epochs and losses, the
+   * feature names and mean-|SHAP| figures, the engine/model/task
+   * identities (the six provenance badges stay machine whole — the
+   * r525 explainability twin's adjudication, pinned under the fa
+   * locale), the sha256 prefixes and byte counts, the
+   * caller-supplied labels (the LossCurveChart aria prop, the
+   * Molecule3D title/description/bond-note props, the
+   * artifact-status strings), the Plotly hovertemplates, and the 3D
+   * lane's own pinned machine chrome (the tests/test_molecular3d.py
+   * source pins) — stay machine component-local; the numerals ride
+   * the {0}/{1} slots machine).
+   */
+  chartChrome: {
+    noEvaluationNote: "در این پاسخ بلوکِ ارزیابی نیست — پیش‌بینی‌هایِ درون‌ردیفی هیچ مقدارِ واقعیِ هم‌راستایی برای رسم ندارند (آن‌ها را مسیرِ حالتِ مجموعه‌داده رسم می‌کند).",
+    sharedHeadingTemplate: "نمودارهایِ ارزیابیِ مشترک (Plotly) — {0}",
+    regressionDiagnosticsWord: "دیاگناستیک‌هایِ رگرسیون",
+    classificationDiagnosticsWord: "دیاگناستیک‌هایِ دسته‌بندی",
+    noPlottablePairsWord: "زوجِ قابلِ رسم وجود ندارد",
+    boundSampleTemplate: " · {0} ازِ {1} ردیف رسم شد (سقفِ نمونهٔ خودِ مسیر)",
+    boundAllTemplate: " · {0} ردیف رسم شد",
+    residualDistributionTitle: "توزیعِ باقیمانده‌ها (باقیمانده‌هایِ خودِ نمونه)",
+    qqTitle: "Q–Q نرمالِ باقیمانده‌ها",
+    residualSummaryTemplate: "خلاصهٔ باقیمانده — میانگین {0} · میانه {1} · std {2} · بازه [{3}، {4}] رویِ {5} باقیماندهٔ عددی",
+    perClassMetricsTitle: "سنجه‌هایِ به‌ازای‌کلاس رویِ نمونه",
+    rocCurvesTitle: "منحنی‌هایِ ROC (یک-دربرابر-بقیه، به‌ازایِ کلاس)",
+    prCurvesTitle: "منحنی‌هایِ Precision–Recall (یک-دربرابر-بقیه، به‌ازایِ کلاس)",
+    calibrationTitle: "نمودارِ اتکاپذیری (کلاسِ مثبت)",
+    noCurvesNote: "نمودارهایِ ROC/PR/کالیبراسیون نیست — این پاسخ بلوکِ احتمال نداشت (در فراخوانِ predict احتمال‌ها را بخواهید؛ منحنی‌ها به نمره‌هایِ واقعیِ کلاس نیاز دارند).",
+    noPairsEmptyState: "هیچ زوجِ عددیِ قابلِ رسمی در نمونهٔ ارزیابی نیست — مسیرِ توازن به مقدارهایِ عددیِ واقعی/پیش‌بینی‌شده نیاز دارد.",
+    liveCurveAria: "زیانِ زندهٔ آموزش و اعتبارسنجی به‌ازایِ هم‌سطح",
+    legendTrainLoss: "زیانِ آموزش",
+    legendValLoss: "زیانِ اعتبارسنجی",
+    epochAxisTitle: "هم‌سطح",
+    lossAxisTitle: "زیان",
+    tooFewPointsNote: "در انتظارِ دست‌کم دو هم‌سطحِ تله‌متری هستیم — پس‌زمینه در هر هم‌سطح یک پوشهٔ `training.metrics` منتشر می‌کند.",
+    epochDetailTemplate: "هم‌سطحِ {0} · زیانِ آموزش {1} · زیانِ اعتبارسنجی {2}",
+    bestValNoteTemplate: " · بهترین زیانِ اعتبارسنجی تاکنون (best_valِ خودِ پوشه)",
+    emptyStateNote: "هنوز چیزی برای رسم نیست — نمایِ سه‌بعدی فقط ساختارهایی را می‌کشد که واقعاً رسیده‌اند.",
+    defaultDescription: "Ball-and-stick، مدار/بزرگ‌نمایی/جابه‌جاییِ تعاملی — برای بازرسی روی یک اتم کلیک کنید.",
+    sceneFailedTitle: "ساختِ صحنهٔ سه‌بعدی شکست خورد.",
+    sceneFailedFallbackMessage: "صحنهٔ سه‌بعدی نمی‌توانست ساخته شود",
+    playButton: "پخش",
+    pauseButton: "توقف",
+    rankingCaptionTemplate: "رتبه‌بندیِ میانگینِ |SHAP| (Plotly) — برترینِ {0} ازِ {1} ویژگی",
+    rankingBarAriaTemplate: "نمودارِ میله‌ایِ میانگینِ مقدارِ مطلقِ SHAP رویِ برترینِ {0} ازِ {1} ویژگیِ رتبه‌بندی‌شده",
+    rankingBarAxisTitle: "میانگین |SHAP|",
+    beeswarmAria: "پیش‌نمایشِ beeswarmِ SHAP: یک نقطه به‌ازایِ هر نمونهٔ تبیین‌شده در هر ویژگیِ برتر",
+    beeswarmCaptionTemplate: "پیش‌نمایشِ beeswarm: {0} ویژگیِ برتر، یک نقطه به‌ازایِ هر نمونهٔ تبیین‌شده (x = مقدارِ SHAPِ نرمال‌شده در هر نوار؛ رنگ = مقدارِ خودِ ویژگی، کهربایی = کم ← فیروزه‌ای = زیاد). مصنوعِ beeswarm شکلِ واقعی را حمل می‌کند.",
+    rankingHeaderFeature: "ویژگی",
+    rankingHeaderMeanAbsShap: "میانگین |SHAP|",
+    rankingNoteOneColumnTemplate: "همهٔ {0} ویژگی رتبه‌بندی شد (میانگینِ |SHAP| نزولی) — ماتریس‌هایِ پیش‌نمایشِ پایین فقط {1} ستونِ برتر را حمل می‌کنند (سقفِ {2}-ستونیِ خودِ مسیر)",
+    rankingNoteColumnsTemplate: "همهٔ {0} ویژگی رتبه‌بندی شد (میانگینِ |SHAP| نزولی) — ماتریس‌هایِ پیش‌نمایشِ پایین فقط {1} ستونِ برتر را حمل می‌کنند (سقفِ {2}-ستونیِ خودِ مسیر)",
+    downloadButtonTemplate: "دریافتِ {0}",
+    artifactMetaTemplate: "{0} بایت · sha256 {1}…",
+  },

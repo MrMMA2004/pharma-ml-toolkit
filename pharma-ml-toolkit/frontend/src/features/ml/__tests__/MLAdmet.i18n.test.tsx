@@ -252,13 +252,13 @@ describe("the ML ADMET lane under the live locale (r512)", () => {
       screen.queryByText(/The part13 §11\.1 lane/),
     ).not.toBeInTheDocument();
 
-    // the label template follows with the machine cap; the aria
-    // chrome stays machine page-local
+    // the label template follows with the machine cap; the aria chrome
+    // follows the locale too (the r562-591 aria long-tail class)
     expect(
       screen.getByText(fa.mlAdmet.smilesLabelTemplate.replace("{0}", "100")),
     ).toBeInTheDocument();
     expect(
-      screen.getByLabelText("ADMET SMILES batch"),
+      screen.getByLabelText(fa.mlAdmet.smilesBatchAria),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: fa.mlAdmet.scoreButton }),
@@ -327,7 +327,7 @@ describe("the ML ADMET lane under the live locale (r512)", () => {
     expect(
       screen.getByRole("button", { name: fa.mlAdmet.scoreButton }),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText("ADMET SMILES batch")).toBeInTheDocument();
+    expect(screen.getByLabelText(fa.mlAdmet.smilesBatchAria)).toBeInTheDocument();
     expect(
       screen.queryByText(/The part13 §11\.1 lane/),
     ).not.toBeInTheDocument();

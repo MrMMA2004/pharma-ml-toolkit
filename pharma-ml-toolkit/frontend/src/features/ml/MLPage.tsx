@@ -967,12 +967,13 @@ function describeError(error: unknown): string {
 
 /** A dismissible error banner (§8.3: clear, actionable errors). */
 function ErrorBanner({ message }: { message: string }) {
+  const { t } = useTranslation();
   return (
     <div
       role="alert"
       className="rounded-md border border-[var(--color-destructive)] bg-[var(--color-destructive)]/10 px-3 py-2 text-sm text-[var(--color-foreground)]"
     >
-      <span className="font-medium">Request failed:</span>{" "}
+      <span className="font-medium">{t.mlSelectDataset.requestFailedPrefix}</span>{" "}
       <span className="text-[var(--color-muted-foreground)]">{message}</span>
     </div>
   );
@@ -5719,7 +5720,7 @@ export function MLPage({
                 <label className="text-xs text-[var(--color-muted-foreground)]">
                   {adStrings.knnTrainLabel}
                   <textarea
-                    aria-label="the x_train matrix"
+                    aria-label={adStrings.knnTrainMatrixAria}
                     value={knnTrainText}
                     onChange={(event) => setKnnTrainText(event.target.value)}
                     rows={6}
@@ -5730,7 +5731,7 @@ export function MLPage({
                 <label className="text-xs text-[var(--color-muted-foreground)]">
                   {adStrings.knnTestLabel}
                   <textarea
-                    aria-label="the x_test matrix"
+                    aria-label={adStrings.knnTestMatrixAria}
                     value={knnTestText}
                     onChange={(event) => setKnnTestText(event.target.value)}
                     rows={6}
@@ -5766,7 +5767,7 @@ export function MLPage({
                 <label className="text-xs text-[var(--color-muted-foreground)]">
                   metric
                   <select
-                    aria-label="the kNN metric"
+                    aria-label={adStrings.knnMetricAria}
                     value={knnMetric}
                     onChange={(event) => setKnnMetric(event.target.value as KnnMetric)}
                     className="mt-1 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
@@ -5844,7 +5845,7 @@ export function MLPage({
                 <label className="text-xs text-[var(--color-muted-foreground)]">
                   {adStrings.boxMetadataLabel}
                   <textarea
-                    aria-label="the persisted bundle's metadata JSON"
+                    aria-label={adStrings.boxMetadataAria}
                     value={boxMetadataText}
                     onChange={(event) => setBoxMetadataText(event.target.value)}
                     rows={8}
@@ -5855,7 +5856,7 @@ export function MLPage({
                 <label className="text-xs text-[var(--color-muted-foreground)]">
                   {adStrings.boxRowsLabel}
                   <textarea
-                    aria-label="the rows to check"
+                    aria-label={adStrings.boxRowsAria}
                     value={boxRowsText}
                     onChange={(event) => setBoxRowsText(event.target.value)}
                     rows={8}
@@ -5868,7 +5869,7 @@ export function MLPage({
                 <label className="text-xs text-[var(--color-muted-foreground)]">
                   {adStrings.boxBridgeLabel}
                   <select
-                    aria-label="the box-bridge dataset"
+                    aria-label={adStrings.boxBridgeDatasetAria}
                     value={boxBridgeDatasetId}
                     onChange={(event) => setBoxBridgeDatasetId(event.target.value)}
                     className="mt-1 block w-56 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
@@ -5970,7 +5971,7 @@ export function MLPage({
                 <label className="text-xs text-[var(--color-muted-foreground)]">
                   {adStrings.driftReferenceLabel}
                   <select
-                    aria-label="the drift reference kind"
+                    aria-label={adStrings.driftReferenceKindAria}
                     value={driftRefKind}
                     onChange={(event) =>
                       setDriftRefKind(event.target.value as "model" | "dataset")
@@ -5985,7 +5986,7 @@ export function MLPage({
                   <label className="text-xs text-[var(--color-muted-foreground)]">
                     {adStrings.driftModelLabel}
                     <select
-                      aria-label="the drift reference model"
+                      aria-label={adStrings.driftReferenceModelAria}
                       value={driftModelId}
                       onChange={(event) => setDriftModelId(event.target.value)}
                       className="mt-1 block w-56 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
@@ -6005,7 +6006,7 @@ export function MLPage({
                   <label className="text-xs text-[var(--color-muted-foreground)]">
                     {adStrings.driftDatasetLabel}
                     <select
-                      aria-label="the drift reference dataset"
+                      aria-label={adStrings.driftReferenceDatasetAria}
                       value={driftDatasetId}
                       onChange={(event) => setDriftDatasetId(event.target.value)}
                       className="mt-1 block w-56 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
@@ -6025,7 +6026,7 @@ export function MLPage({
                 <label className="text-xs text-[var(--color-muted-foreground)]">
                   {adStrings.driftCurrentLabel}
                   <select
-                    aria-label="the drift current dataset"
+                    aria-label={adStrings.driftCurrentDatasetAria}
                     value={driftCurrentDatasetId}
                     onChange={(event) => setDriftCurrentDatasetId(event.target.value)}
                     className="mt-1 block w-56 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
@@ -6208,7 +6209,7 @@ export function MLPage({
                   onChange={(event) => setAdmetSmilesText(event.target.value)}
                   rows={3}
                   spellCheck={false}
-                  aria-label="ADMET SMILES batch"
+                  aria-label={admetStrings.smilesBatchAria}
                   className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-2 font-mono text-xs"
                 />
               </label>
@@ -6283,7 +6284,7 @@ export function MLPage({
                   onChange={(event) => setDtaPairsText(event.target.value)}
                   rows={4}
                   spellCheck={false}
-                  aria-label="DTA pairs batch"
+                  aria-label={dtaStrings.pairsBatchAria}
                   className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-2 font-mono text-xs"
                 />
               </label>
@@ -6859,7 +6860,7 @@ export function MLPage({
                       model: event.target.value,
                     }))
                   }
-                  aria-label="multiobjective model"
+                  aria-label={mooStrings.modelAria}
                   className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-1 font-mono text-xs"
                 />
               </label>
@@ -6873,7 +6874,7 @@ export function MLPage({
                       task: event.target.value as MultiobjectiveParams["task"],
                     }))
                   }
-                  aria-label="multiobjective task"
+                  aria-label={mooStrings.taskAria}
                   className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-1 text-xs"
                 >
                   <option value="classification">classification</option>
@@ -6890,7 +6891,7 @@ export function MLPage({
                       sampler: event.target.value as MultiobjectiveParams["sampler"],
                     }))
                   }
-                  aria-label="multiobjective sampler"
+                  aria-label={mooStrings.samplerAria}
                   className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-1 text-xs"
                 >
                   <option value="tpe">tpe</option>
@@ -6907,7 +6908,7 @@ export function MLPage({
                       weight_mode: event.target.value as MultiobjectiveParams["weight_mode"],
                     }))
                   }
-                  aria-label="multiobjective weight_mode"
+                  aria-label={mooStrings.weightModeAria}
                   className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-1 text-xs"
                 >
                   <option value="spread">spread</option>
@@ -6927,7 +6928,7 @@ export function MLPage({
                     onChange={(event) =>
                       toggleMoObjective(label, event.target.checked)
                     }
-                    aria-label={`multiobjective objective ${label}`}
+                    aria-label={fmtN(mooStrings.objectiveAriaTemplate, [label])}
                     className="h-4 w-4"
                   />
                   {label}
@@ -7109,7 +7110,7 @@ export function MLPage({
                   onChange={(event) =>
                     handleWfTemplateChange(event.target.value)
                   }
-                  aria-label="workflow template"
+                  aria-label={builderStrings.templateAria}
                   className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-1 text-xs"
                 >
                   {(wfTemplates?.templates ?? []).map((t) => (
@@ -7126,7 +7127,7 @@ export function MLPage({
                   onChange={(event) =>
                     setWfMode(event.target.value as "sync" | "job")
                   }
-                  aria-label="workflow run mode"
+                  aria-label={builderStrings.runModeAria}
                   className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-1 text-xs"
                 >
                   <option value="sync">{builderStrings.syncOptionLabel}</option>
@@ -7141,7 +7142,7 @@ export function MLPage({
                   type="number"
                   value={wfSeed}
                   onChange={(event) => setWfSeed(Number(event.target.value))}
-                  aria-label="workflow seed"
+                  aria-label={builderStrings.seedAria}
                   className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-1 font-mono text-xs"
                 />
               </label>
@@ -7156,7 +7157,7 @@ export function MLPage({
                   onChange={(event) =>
                     setWfNSynthetic(Number(event.target.value))
                   }
-                  aria-label="workflow synthetic records"
+                  aria-label={builderStrings.syntheticRecordsAria}
                   className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-1 font-mono text-xs"
                 />
               </label>
@@ -7166,7 +7167,7 @@ export function MLPage({
               <textarea
                 value={wfSpecText}
                 onChange={(event) => setWfSpecText(event.target.value)}
-                aria-label="workflow spec"
+                aria-label={builderStrings.specAria}
                 rows={8}
                 spellCheck={false}
                 className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-2 font-mono text-xs"
@@ -7344,7 +7345,7 @@ export function MLPage({
                           <tr
                             className="cursor-pointer border-t border-[var(--color-border)] hover:bg-[var(--color-accent)]/50"
                             tabIndex={0}
-                            aria-label={`workflow run ${row.run_id}`}
+                            aria-label={fmtN(builderStrings.runAriaTemplate, [row.run_id])}
                             onClick={() => void toggleWorkflowRunDetail(row.run_id)}
                             onKeyDown={(event) => {
                               if (event.key === "Enter" || event.key === " ") {
@@ -7695,7 +7696,7 @@ export function MLPage({
                   <label className="text-xs text-[var(--color-muted-foreground)]">
                     {semiStrings.baseEstimatorLabel}
                     <select
-                      aria-label="the semi-supervised regression base estimator"
+                      aria-label={semiStrings.regressionBaseEstimatorAria}
                       value={ssrBaseEstimator}
                       onChange={(event) => setSsrBaseEstimator(event.target.value)}
                       className="mt-1 w-44 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
@@ -7709,7 +7710,7 @@ export function MLPage({
                   <label className="text-xs text-[var(--color-muted-foreground)]">
                     mask_fraction
                     <input
-                      aria-label="the semi-supervised regression mask fraction"
+                      aria-label={semiStrings.regressionMaskFractionAria}
                       type="number"
                       min={0.05}
                       max={0.9}
@@ -7723,7 +7724,7 @@ export function MLPage({
                   <label className="text-xs text-[var(--color-muted-foreground)]">
                     ensemble_size
                     <input
-                      aria-label="the semi-supervised regression ensemble size"
+                      aria-label={semiStrings.regressionEnsembleSizeAria}
                       type="number"
                       min={2}
                       max={20}
@@ -7735,7 +7736,7 @@ export function MLPage({
                   <label className="text-xs text-[var(--color-muted-foreground)]">
                     accept_quantile
                     <input
-                      aria-label="the semi-supervised regression accept quantile"
+                      aria-label={semiStrings.regressionAcceptQuantileAria}
                       type="number"
                       min={0.05}
                       max={0.95}
@@ -7748,7 +7749,7 @@ export function MLPage({
                   <label className="text-xs text-[var(--color-muted-foreground)]">
                     max_iter
                     <input
-                      aria-label="the semi-supervised regression max iterations"
+                      aria-label={semiStrings.regressionMaxIterationsAria}
                       type="number"
                       min={1}
                       max={50}
@@ -7760,7 +7761,7 @@ export function MLPage({
                   <label className="text-xs text-[var(--color-muted-foreground)]">
                     holdout_fraction
                     <input
-                      aria-label="the semi-supervised regression holdout fraction"
+                      aria-label={semiStrings.regressionHoldoutFractionAria}
                       type="number"
                       min={0.1}
                       max={0.5}
@@ -7773,7 +7774,7 @@ export function MLPage({
                   <label className="text-xs text-[var(--color-muted-foreground)]">
                     random state
                     <input
-                      aria-label="the semi-supervised regression random state"
+                      aria-label={semiStrings.regressionRandomStateAria}
                       type="number"
                       value={ssrRandomState}
                       onChange={(event) => setSsrRandomState(Number(event.target.value))}
@@ -7982,7 +7983,7 @@ export function MLPage({
                       min={0.05}
                       max={0.5}
                       value={cfAlpha}
-                      aria-label="conformal alpha"
+                      aria-label={xaiStrings.alphaAria}
                       onChange={(event) =>
                         setCfAlpha(Number(event.target.value))
                       }
@@ -7996,7 +7997,7 @@ export function MLPage({
                       min={2}
                       max={500}
                       value={cfCalRows}
-                      aria-label="conformal calibration rows"
+                      aria-label={xaiStrings.calibrationRowsAria}
                       onChange={(event) =>
                         setCfCalRows(Number(event.target.value))
                       }
@@ -8010,7 +8011,7 @@ export function MLPage({
                       min={1}
                       max={500}
                       value={cfTestRows}
-                      aria-label="conformal test rows"
+                      aria-label={xaiStrings.testRowsAria}
                       onChange={(event) =>
                         setCfTestRows(Number(event.target.value))
                       }
@@ -8022,7 +8023,7 @@ export function MLPage({
                       {xaiStrings.smilesColumnLabel}
                       <select
                         value={cfSmilesColumn}
-                        aria-label="conformal smiles column"
+                        aria-label={xaiStrings.smilesColumnAria}
                         onChange={(event) =>
                           setCfSmilesColumn(event.target.value)
                         }
@@ -8039,7 +8040,7 @@ export function MLPage({
                       {xaiStrings.conditionalLabel}
                       <select
                         value={cfConditional}
-                        aria-label="conformal conditional mode"
+                        aria-label={xaiStrings.conditionalModeAria}
                         onChange={(event) =>
                           setCfConditional(
                             event.target.value as "split" | "label",
@@ -8139,7 +8140,7 @@ export function MLPage({
                     {cfRegResult.intervals !== null ? (
                       <div className="overflow-hidden rounded-lg border border-[var(--color-border)]">
                         <div className="max-h-56 overflow-auto">
-                          <table className="w-full border-collapse text-xs" aria-label="conformal interval rows">
+                          <table className="w-full border-collapse text-xs" aria-label={xaiStrings.intervalRowsAria}>
                             <thead className="sticky top-0 bg-[var(--color-muted)]">
                               <tr>
                                 {[xaiStrings.headerRow, xaiStrings.headerPrediction, xaiStrings.headerLower, xaiStrings.headerUpper].map((header) => (
@@ -8187,7 +8188,7 @@ export function MLPage({
                     {cfRegResult.coverage_diagnostics !== null ? (
                       <div className="overflow-hidden rounded-lg border border-[var(--color-border)]">
                         <div className="max-h-56 overflow-auto">
-                          <table className="w-full border-collapse text-xs" aria-label="conformal coverage table">
+                          <table className="w-full border-collapse text-xs" aria-label={xaiStrings.coverageTableAria}>
                             <thead className="sticky top-0 bg-[var(--color-muted)]">
                               <tr>
                                 {[xaiStrings.headerScaffoldGroup, xaiStrings.headerNTest, xaiStrings.headerNCovered, xaiStrings.headerCoverage, xaiStrings.headerLower, xaiStrings.headerUpper, xaiStrings.headerMeanSize].map((header) => (
@@ -8249,7 +8250,7 @@ export function MLPage({
                     {cfClsResult.sets !== null ? (
                       <div className="overflow-hidden rounded-lg border border-[var(--color-border)]">
                         <div className="max-h-56 overflow-auto">
-                          <table className="w-full border-collapse text-xs" aria-label="conformal label-set rows">
+                          <table className="w-full border-collapse text-xs" aria-label={xaiStrings.labelSetRowsAria}>
                             <thead className="sticky top-0 bg-[var(--color-muted)]">
                               <tr>
                                 {[xaiStrings.headerRow, xaiStrings.headerPredictionSet, xaiStrings.headerSetSize, xaiStrings.headerCovered].map((header) => (
@@ -8310,7 +8311,7 @@ export function MLPage({
                     {cfClsResult.per_class !== null ? (
                       <div className="overflow-hidden rounded-lg border border-[var(--color-border)]">
                         <div className="max-h-56 overflow-auto">
-                          <table className="w-full border-collapse text-xs" aria-label="conformal per-class coverage table">
+                          <table className="w-full border-collapse text-xs" aria-label={xaiStrings.perClassCoverageTableAria}>
                             <thead className="sticky top-0 bg-[var(--color-muted)]">
                               <tr>
                                 {[xaiStrings.headerClass, xaiStrings.headerNTest, xaiStrings.headerNCovered, xaiStrings.headerCoverage, xaiStrings.headerLower, xaiStrings.headerUpper, xaiStrings.headerMeanSize].map((header) => (
@@ -8362,7 +8363,7 @@ export function MLPage({
                 <select
                   value={mrStrategy}
                   onChange={(event) => setMrStrategy(event.target.value)}
-                  aria-label="multiresponse strategy"
+                  aria-label={mrsStrings.strategyAria}
                   className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-1 text-xs"
                 >
                   {(mrRegistry?.strategies ?? []).map((s) => (
@@ -8380,7 +8381,7 @@ export function MLPage({
                   <select
                     value={mrBase}
                     onChange={(event) => setMrBase(event.target.value)}
-                    aria-label="multiresponse base estimator"
+                    aria-label={mrsStrings.baseEstimatorAria}
                     className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-1 text-xs"
                   >
                     {mrSelectedStrategy.base_keys.map((b) => (
@@ -8402,7 +8403,7 @@ export function MLPage({
                         | "per_target",
                     )
                   }
-                  aria-label="multiresponse missing strategy"
+                  aria-label={mrsStrings.missingStrategyAria}
                   className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-1 text-xs"
                 >
                   <option value="complete_case">
@@ -8423,7 +8424,7 @@ export function MLPage({
                     setMrTargetColumns([]);
                     setMrGroupColumn("");
                   }}
-                  aria-label="multiresponse dataset"
+                  aria-label={mrsStrings.datasetAria}
                   className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-1 text-xs"
                 >
                   <option value="">{mrsStrings.demoOption}</option>
@@ -8442,7 +8443,7 @@ export function MLPage({
                   max={10}
                   value={mrCvFolds}
                   onChange={(event) => setMrCvFolds(Number(event.target.value))}
-                  aria-label="multiresponse cv folds"
+                  aria-label={mrsStrings.cvFoldsAria}
                   className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-1 text-xs"
                 />
               </label>
@@ -8455,7 +8456,7 @@ export function MLPage({
                   step={0.05}
                   value={mrTestSize}
                   onChange={(event) => setMrTestSize(Number(event.target.value))}
-                  aria-label="multiresponse test size"
+                  aria-label={mrsStrings.testSizeAria}
                   className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-1 text-xs"
                 />
               </label>
@@ -8467,7 +8468,7 @@ export function MLPage({
                   max={2147483647}
                   value={mrRandomState}
                   onChange={(event) => setMrRandomState(Number(event.target.value))}
-                  aria-label="multiresponse random seed"
+                  aria-label={mrsStrings.randomSeedAria}
                   className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-1 text-xs"
                 />
               </label>
@@ -8478,7 +8479,7 @@ export function MLPage({
                   value={mrGroupColumn}
                   onChange={(event) => setMrGroupColumn(event.target.value)}
                   placeholder={mrsStrings.groupColumnPlaceholder}
-                  aria-label="multiresponse group column"
+                  aria-label={mrsStrings.groupColumnAria}
                   className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-1 font-mono text-xs"
                 />
               </label>
@@ -8489,7 +8490,7 @@ export function MLPage({
                   value={mrWeightsText}
                   onChange={(event) => setMrWeightsText(event.target.value)}
                   placeholder={mrsStrings.targetWeightsPlaceholder}
-                  aria-label="multiresponse target weights"
+                  aria-label={mrsStrings.targetWeightsAria}
                   className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-1 font-mono text-xs"
                 />
               </label>
@@ -8499,7 +8500,7 @@ export function MLPage({
                   checked={mrPreprocess}
                   onChange={(event) => setMrPreprocess(event.target.checked)}
                   className="h-4 w-4"
-                  aria-label="multiresponse preprocess"
+                  aria-label={mrsStrings.preprocessAria}
                 />
                 {mrsStrings.featurePreprocessLabel}
               </label>
@@ -8509,7 +8510,7 @@ export function MLPage({
                   checked={mrTargetScaling}
                   onChange={(event) => setMrTargetScaling(event.target.checked)}
                   className="h-4 w-4"
-                  aria-label="multiresponse target scaling"
+                  aria-label={mrsStrings.targetScalingAria}
                 />
                 {mrsStrings.targetScalingLabel}
               </label>
@@ -8540,7 +8541,7 @@ export function MLPage({
                               : prev.filter((c) => c !== col),
                           );
                         }}
-                        aria-label={`feature column ${col}`}
+                        aria-label={fmtN(mrsStrings.featureColumnAriaTemplate, [col])}
                       />
                       {col}
                     </label>
@@ -8572,7 +8573,7 @@ export function MLPage({
                               : prev.filter((c) => c !== col),
                           );
                         }}
-                        aria-label={`target column ${col}`}
+                        aria-label={fmtN(mrsStrings.targetColumnAriaTemplate, [col])}
                       />
                       {col}
                     </label>
@@ -8727,7 +8728,7 @@ export function MLPage({
                       onChange={(event) =>
                         setMrResidualTarget(event.target.value)
                       }
-                      aria-label="multiresponse residual target"
+                      aria-label={mrsStrings.residualTargetAria}
                       className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-1 text-xs"
                     >
                       {Object.keys(mrResult.residuals.per_target).map(
@@ -8833,7 +8834,7 @@ export function MLPage({
                     onChange={(event) =>
                       setMrPredictRowsText(event.target.value)
                     }
-                    aria-label="multiresponse predict rows"
+                    aria-label={mrsStrings.predictRowsAria}
                     placeholder={JSON.stringify(
                       [
                         {
@@ -8855,7 +8856,7 @@ export function MLPage({
                       onChange={(event) =>
                         setMrPredictModelId(event.target.value)
                       }
-                      aria-label="multiresponse predict model id"
+                      aria-label={mrsStrings.predictModelIdAria}
                       placeholder={mrsStrings.predictModelIdPlaceholder}
                       className="w-56 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-1 font-mono text-xs"
                     />
@@ -9015,7 +9016,7 @@ export function MLPage({
                                 return next;
                               });
                             }}
-                            aria-label={`rsm factor ${i + 1} name`}
+                            aria-label={fmtN(doeStrings.factorNameAriaTemplate, [String(i + 1)])}
                             className="w-full rounded border border-[var(--color-border)] bg-[var(--color-background)] px-1 py-0.5 font-mono text-xs"
                           />
                         </td>
@@ -9030,7 +9031,7 @@ export function MLPage({
                                 return next;
                               });
                             }}
-                            aria-label={`rsm factor ${i + 1} low`}
+                            aria-label={fmtN(doeStrings.factorLowAriaTemplate, [String(i + 1)])}
                             className="w-24 rounded border border-[var(--color-border)] bg-[var(--color-background)] px-1 py-0.5 font-mono text-xs"
                           />
                         </td>
@@ -9045,7 +9046,7 @@ export function MLPage({
                                 return next;
                               });
                             }}
-                            aria-label={`rsm factor ${i + 1} high`}
+                            aria-label={fmtN(doeStrings.factorHighAriaTemplate, [String(i + 1)])}
                             className="w-24 rounded border border-[var(--color-border)] bg-[var(--color-background)] px-1 py-0.5 font-mono text-xs"
                           />
                         </td>
@@ -9060,7 +9061,7 @@ export function MLPage({
                                 return next;
                               });
                             }}
-                            aria-label={`rsm factor ${i + 1} unit`}
+                            aria-label={fmtN(doeStrings.factorUnitAriaTemplate, [String(i + 1)])}
                             className="w-20 rounded border border-[var(--color-border)] bg-[var(--color-background)] px-1 py-0.5 font-mono text-xs"
                           />
                         </td>
@@ -9068,7 +9069,7 @@ export function MLPage({
                           <Button
                             size="sm"
                             variant="outline"
-                            aria-label={`rsm remove factor ${i + 1}`}
+                            aria-label={fmtN(doeStrings.removeFactorAriaTemplate, [String(i + 1)])}
                             disabled={rsmFactorRows.length <= 2}
                             onClick={() => {
                               setRsmFactorRows((prev) => prev.filter((_, j) => j !== i));
@@ -9113,7 +9114,7 @@ export function MLPage({
                         | "full_factorial",
                     )
                   }
-                  aria-label="rsm design"
+                  aria-label={doeStrings.designAria}
                   className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-1 text-xs"
                 >
                   {(rsmRegistry?.designs ?? []).map((d) => (
@@ -9132,7 +9133,7 @@ export function MLPage({
                       event.target.value as "rotatable" | "faced" | "custom",
                     )
                   }
-                  aria-label="rsm alpha type"
+                  aria-label={doeStrings.alphaTypeAria}
                   className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-1 text-xs"
                 >
                   <option value="rotatable">{doeStrings.alphaRotatableOption}</option>
@@ -9148,7 +9149,7 @@ export function MLPage({
                   max={50}
                   value={rsmCenterPoints}
                   onChange={(event) => setRsmCenterPoints(Number(event.target.value))}
-                  aria-label="rsm center points"
+                  aria-label={doeStrings.centerPointsAria}
                   className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-1 text-xs"
                 />
               </label>
@@ -9160,7 +9161,7 @@ export function MLPage({
                   max={2147483647}
                   value={rsmSeed}
                   onChange={(event) => setRsmSeed(Number(event.target.value))}
-                  aria-label="rsm seed"
+                  aria-label={doeStrings.seedAria}
                   className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-1 text-xs"
                 />
               </label>
@@ -9170,7 +9171,7 @@ export function MLPage({
                   checked={rsmRandomize}
                   onChange={(event) => setRsmRandomize(event.target.checked)}
                   className="h-4 w-4"
-                  aria-label="rsm randomize"
+                  aria-label={doeStrings.randomizeAria}
                 />
                 {doeStrings.randomizeLabel}
               </label>
@@ -9180,7 +9181,7 @@ export function MLPage({
                   checked={rsmBlocks}
                   onChange={(event) => setRsmBlocks(event.target.checked)}
                   className="h-4 w-4"
-                  aria-label="rsm blocks"
+                  aria-label={doeStrings.blocksAria}
                 />
                 {doeStrings.blocksLabel}
               </label>
@@ -9285,7 +9286,7 @@ export function MLPage({
                     );
                     setRsmResponseColumns([]);
                   }}
-                  aria-label="rsm dataset"
+                  aria-label={doeStrings.datasetAria}
                   className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-1 text-xs"
                 >
                   <option value="">
@@ -9307,7 +9308,7 @@ export function MLPage({
                   step={0.01}
                   value={rsmConfidence}
                   onChange={(event) => setRsmConfidence(Number(event.target.value))}
-                  aria-label="rsm confidence"
+                  aria-label={doeStrings.confidenceAria}
                   className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-1 text-xs"
                 />
               </label>
@@ -9336,7 +9337,7 @@ export function MLPage({
                               : prev.filter((c) => c !== col),
                           );
                         }}
-                        aria-label={`rsm response column ${col}`}
+                        aria-label={fmtN(doeStrings.responseColumnAriaTemplate, [col])}
                         className="h-4 w-4"
                       />
                       {col}
@@ -9587,7 +9588,7 @@ export function MLPage({
                     type="text"
                     value={rsmPredictModelId}
                     onChange={(event) => setRsmPredictModelId(event.target.value)}
-                    aria-label="rsm predict model id"
+                    aria-label={doeStrings.predictModelIdAria}
                     className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-1 font-mono text-xs"
                   />
                 </label>
@@ -9596,7 +9597,7 @@ export function MLPage({
                   <textarea
                     value={rsmPredictText}
                     onChange={(event) => setRsmPredictText(event.target.value)}
-                    aria-label="rsm predict points"
+                    aria-label={doeStrings.predictPointsAria}
                     rows={3}
                     placeholder='[{"temperature_c": 70, "ph": 7, "substrate_mM": 30}]'
                     className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-1 font-mono text-xs"
@@ -9680,7 +9681,7 @@ export function MLPage({
                 <select
                   value={rsmContourPairX ?? ""}
                   onChange={(event) => setRsmContourPairX(event.target.value)}
-                  aria-label="rsm contour factor x"
+                  aria-label={doeStrings.contourFactorXAria}
                   className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-1 text-xs"
                 >
                   {(rsmFitResult?.configuration.factors ?? rsmRegistry?.demo_dataset.factors ?? []).map(
@@ -9697,7 +9698,7 @@ export function MLPage({
                 <select
                   value={rsmContourPairY ?? ""}
                   onChange={(event) => setRsmContourPairY(event.target.value)}
-                  aria-label="rsm contour factor y"
+                  aria-label={doeStrings.contourFactorYAria}
                   className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-1 text-xs"
                 >
                   {(rsmFitResult?.configuration.factors ?? rsmRegistry?.demo_dataset.factors ?? []).map(
@@ -9718,7 +9719,7 @@ export function MLPage({
                       event.target.value as "response" | "desirability",
                     )
                   }
-                  aria-label="rsm contour mode"
+                  aria-label={doeStrings.contourModeAria}
                   className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-1 text-xs"
                 >
                   <option value="response">{doeStrings.responseSurfaceOption}</option>
@@ -9737,7 +9738,7 @@ export function MLPage({
                   onChange={(event) =>
                     setRsmContourGrid(Number(event.target.value))
                   }
-                  aria-label="rsm contour grid"
+                  aria-label={doeStrings.contourGridAria}
                   className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-1 text-xs"
                 />
               </label>
@@ -9749,7 +9750,7 @@ export function MLPage({
                     onChange={(event) =>
                       setRsmContourResponse(event.target.value)
                     }
-                    aria-label="rsm contour response"
+                    aria-label={doeStrings.contourResponseAria}
                     className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-1 text-xs"
                   >
                     {(rsmFitResult?.model.rsm.responses ?? rsmRegistry?.demo_dataset.responses ?? []).map(
@@ -9887,7 +9888,7 @@ export function MLPage({
                                     [r]: { ...choice, goal },
                                   }));
                                 }}
-                                aria-label={`rsm goal for ${r}`}
+                                aria-label={fmtN(doeStrings.goalForAriaTemplate, [r])}
                                 className="rounded border border-[var(--color-border)] bg-[var(--color-background)] px-1 py-0.5 text-xs"
                               >
                                 <option value="maximize">{doeStrings.goalMaximizeOption}</option>
@@ -9906,7 +9907,7 @@ export function MLPage({
                                     [r]: { ...choice, low: event.target.value },
                                   }));
                                 }}
-                                aria-label={`rsm low for ${r}`}
+                                aria-label={fmtN(doeStrings.lowForAriaTemplate, [r])}
                                 className="w-20 rounded border border-[var(--color-border)] bg-[var(--color-background)] px-1 py-0.5 font-mono text-xs"
                               />
                             </td>
@@ -9920,7 +9921,7 @@ export function MLPage({
                                     [r]: { ...choice, high: event.target.value },
                                   }));
                                 }}
-                                aria-label={`rsm high for ${r}`}
+                                aria-label={fmtN(doeStrings.highForAriaTemplate, [r])}
                                 className="w-20 rounded border border-[var(--color-border)] bg-[var(--color-background)] px-1 py-0.5 font-mono text-xs"
                               />
                             </td>
@@ -9938,7 +9939,7 @@ export function MLPage({
                                     },
                                   }));
                                 }}
-                                aria-label={`rsm target for ${r}`}
+                                aria-label={fmtN(doeStrings.targetForAriaTemplate, [r])}
                                 className="w-20 rounded border border-[var(--color-border)] bg-[var(--color-background)] px-1 py-0.5 font-mono text-xs disabled:opacity-50"
                               />
                             </td>
@@ -9957,7 +9958,7 @@ export function MLPage({
                                     },
                                   }));
                                 }}
-                                aria-label={`rsm weight for ${r}`}
+                                aria-label={fmtN(doeStrings.weightForAriaTemplate, [r])}
                                 className="w-16 rounded border border-[var(--color-border)] bg-[var(--color-background)] px-1 py-0.5 font-mono text-xs"
                               />
                             </td>
@@ -11311,6 +11312,8 @@ function WilliamsScatter({
  *  artifacts, the honest error/skip carries) — the fields the ledger
  *  summary row never carries. */
 function WorkflowRunDetailBlock({ run }: { run: WorkflowRunRecordView }) {
+  const { t } = useTranslation();
+  const builderStrings = t.mlWorkflowBuilder;
   return (
     <div className="rounded-md border border-[var(--color-border)] bg-[var(--color-muted)]/30 p-3">
       <p className="text-xs font-medium text-[var(--color-foreground)]">
@@ -11324,7 +11327,7 @@ function WorkflowRunDetailBlock({ run }: { run: WorkflowRunRecordView }) {
         {run.completed_at ? ` → ${run.completed_at}` : ""}
       </p>
       <div className="mt-2 overflow-x-auto">
-        <table className="w-full text-left text-[11px]" aria-label="The run's node records">
+        <table className="w-full text-left text-[11px]" aria-label={builderStrings.runNodeRecordsAria}>
           <thead className="text-[var(--color-muted-foreground)]">
             <tr>
               <th scope="col" className="py-1 font-normal">node</th>

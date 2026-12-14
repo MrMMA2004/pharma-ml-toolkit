@@ -1,0 +1,12 @@
+# branch: systemLedger — the r582 audit-trail placeholder key-append
+# (the shared-cards lane, wave 2)
+#
+# The Persian twin of the r582 key-append (same key inventory as
+# en_keys.txt): real Persian, the "e.g." prose translated ("مثلاً")
+# with the machine VALUE tokens (ds-abc123, artifact.download) kept
+# Latin inside the Persian prose — the capabilityCensus
+# detailPlaceholder precedent's own form. The main session splices
+# these two keys INSIDE the ``auditTrail`` sub-object of fa.ts (the
+# nested splice — NOT a new top-level branch).
+    subjectIdPlaceholder: "مثلاً ds-abc123",
+    eventTypePlaceholder: "مثلاً artifact.download",

@@ -298,7 +298,7 @@ export function UnsupervisedLearningLane({
             <label className="text-sm">
               <span className="mb-1 block font-medium text-[var(--color-foreground)]">{unsupervisedStrings.methodLabel}</span>
               <select
-                aria-label="the clustering method"
+                aria-label={unsupervisedStrings.clusteringMethodAria}
                 value={method}
                 onChange={(event) => setMethod(event.target.value as ClusterMethod)}
                 className={SELECT_CLASS}
@@ -356,7 +356,7 @@ export function UnsupervisedLearningLane({
                   {unsupervisedStrings.kLabel}
                 </span>
                 <input
-                  aria-label="the k-means k"
+                  aria-label={unsupervisedStrings.kmeansKAria}
                   value={kText}
                   onChange={(event) => setKText(event.target.value)}
                   placeholder="scan"
@@ -371,7 +371,7 @@ export function UnsupervisedLearningLane({
                     {unsupervisedStrings.componentsLabel}
                   </span>
                   <input
-                    aria-label="the GMM components"
+                    aria-label={unsupervisedStrings.gmmComponentsAria}
                     value={gmmComponentsText}
                     onChange={(event) => setGmmComponentsText(event.target.value)}
                     placeholder="sweep"
@@ -382,7 +382,7 @@ export function UnsupervisedLearningLane({
                 <label className="text-sm">
                   <span className="mb-1 block font-medium text-[var(--color-foreground)]">covariance</span>
                   <select
-                    aria-label="the GMM covariance type"
+                    aria-label={unsupervisedStrings.gmmCovarianceTypeAria}
                     value={covarianceType}
                     onChange={(event) =>
                       setCovarianceType(
@@ -400,7 +400,7 @@ export function UnsupervisedLearningLane({
                 <label className="text-sm">
                   <span className="mb-1 block font-medium text-[var(--color-foreground)]">criterion</span>
                   <select
-                    aria-label="the GMM criterion"
+                    aria-label={unsupervisedStrings.gmmCriterionAria}
                     value={criterion}
                     onChange={(event) => setCriterion(event.target.value as "bic" | "aic")}
                     className={SELECT_CLASS}
@@ -426,7 +426,7 @@ export function UnsupervisedLearningLane({
                 <label className="text-sm">
                   <span className="mb-1 block font-medium text-[var(--color-foreground)]">linkage</span>
                   <select
-                    aria-label="the hierarchical linkage"
+                    aria-label={unsupervisedStrings.hierarchicalLinkageAria}
                     value={linkage}
                     onChange={(event) =>
                       setLinkage(
@@ -635,7 +635,7 @@ export function UnsupervisedLearningLane({
                 {unsupervisedStrings.nComponentsLabel}
               </span>
               <input
-                aria-label="the PCA components"
+                aria-label={unsupervisedStrings.pcaComponentsAria}
                 value={pcaComponentsText}
                 onChange={(event) => setPcaComponentsText(event.target.value)}
                 placeholder="auto"

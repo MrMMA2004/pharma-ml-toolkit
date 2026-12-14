@@ -150,13 +150,16 @@ def test_the_page_carries_the_molecular_lane() -> None:
     assert '{stage === "directed-mpnn" && (' in src, (
         "the molecular lane stage gate was removed"
     )
-    assert 'aria-label="the molecular lane\'s dataset"' in src
-    assert 'aria-label="the SMILES column"' in src
+    # # (r562-591, the aria long-tail class: the literal moved to the branch -- the lookup pin, intent unchanged)
+    assert 'aria-label={mpnnStrings.molecularDatasetAria}' in src
+    assert 'aria-label={mpnnStrings.smilesColumnAria}' in src
     # the held-out verdict card
     assert "MpnnModelCard" in src
     assert "held-out RMSE" in src
     # the molecular models' OWN prediction path over raw SMILES
-    assert 'aria-label="the SMILES to predict"' in src
+    # (r562-591, the aria long-tail class: the literal moved to the
+    # ``dlMpnn`` branch -- the lookup pin, intent unchanged)
+    assert 'aria-label={mpnnStrings.smilesPredictAria}' in src
     assert "mpnnStrings.rejectedCellTemplate" in src
     # the honest task gate (the route's own refusal mirrored)
     assert "mpnnStrings.taskGateTemplate" in src
