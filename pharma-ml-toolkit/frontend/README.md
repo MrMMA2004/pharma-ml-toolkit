@@ -50,7 +50,7 @@ node scripts/capture-screenshots.mjs --round <round> \
   --session-token <session-token>
 ```
 
-The script writes `r<round>-introduction-desktop.png` and `r<round>-machine-learning-desktop.png` into `docs/gui/screenshots/`. It refuses to replace a file that already exists unless you pass `--force`, because a capture is evidence. Then set `CAPTURE_ROUND` in `scripts/check_github_page.py` to the new round; the page check fails until the page shows the newest capture.
+The CI job `studio-e2e` runs the same script after its smoke test and fails when either capture is missing. The script writes `r<round>-introduction-desktop.png` and `r<round>-machine-learning-desktop.png` into `docs/gui/screenshots/` on your machine, and into the job's artifact directory in CI. It refuses to replace a file that already exists unless you pass `--force`, because a capture is evidence. Then set `CAPTURE_ROUND` in `scripts/check_github_page.py` to the new round; the page check fails until the page shows the newest capture.
 
 ## Native Tauri shell and sidecar
 

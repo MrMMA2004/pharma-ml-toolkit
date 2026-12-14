@@ -147,7 +147,7 @@ To run the same checks locally, see the [contribution guide](CONTRIBUTING.md) an
 The page shows evidence. It is not a certificate. Read these limits with every claim above.
 
 - **The interface images are browser captures.** They come from a development build in a browser, not from a packaged Windows install on a clean machine.
-- **The nightly job has not yet reported on this checkout.** The newest recorded nightly result comes from an earlier commit. Use the Nightly badge for the current result.
+- **Nightly results live on the Nightly badge, not here.** The nightly job runs on its own schedule, and this page never restates its result. Read the badge for the current one.
 - **Sixteen drawing tests need a system library.** The RDKit drawing tests need `libXrender`. On a machine without it they skip with that reason, and a skip is not a pass.
 - **The published installer is unsigned.** Installer signing stays certificate-gated.
 
