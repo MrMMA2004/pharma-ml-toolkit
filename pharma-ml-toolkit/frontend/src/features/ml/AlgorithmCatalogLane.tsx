@@ -192,8 +192,9 @@ export function AlgorithmCatalogLane() {
 
   const runSearch = useCallback(() => {
     const trimmed = query.trim();
+    const needQuery = algorithmCatalogStrings.needQuery;
     if (!trimmed) {
-      setError(algorithmCatalogStrings.needQuery);
+      setError(needQuery);
       return;
     }
     setBusy("search");
@@ -203,7 +204,7 @@ export function AlgorithmCatalogLane() {
       .then((view) => setSearchCards([...view.algorithms]))
       .catch((cause: unknown) => setError(describeError(cause)))
       .finally(() => setBusy(null));
-  }, [query]);
+  }, [query, algorithmCatalogStrings.needQuery]);
 
   const shown = useMemo(
     () => searchCards ?? cards,

@@ -212,9 +212,13 @@ export function Molecule3D({
   // message through a latest-ref — the effect's identity stays keyed
   // on [webgl, height] so a locale switch never rebuilds (and camera-
   // resets) a constructed scene, while any LATER failure still
-  // composes from the live dictionary
+  // composes from the live dictionary; the ref write rides its own
+  // every-render effect (the react-compiler's render-may-not-write-
+  // refs rule, the CI's Studio-frontend/Web-console lint lane)
   const chartChromeRef = useRef(chartChrome);
-  chartChromeRef.current = chartChrome;
+  useEffect(() => {
+    chartChromeRef.current = chartChrome;
+  }, [chartChrome]);
   if (bondNote.trim() === "") {
     throw new Error("Molecule3D: the display-bond honesty note is required");
   }
