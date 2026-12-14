@@ -68,6 +68,7 @@ class GitHubPageValidationTests(unittest.TestCase):
             '[Changelog](pharma-ml-toolkit/CHANGELOG.md)\n'
             '[Install](pharma-ml-toolkit/README.md#installation)\n'
             '[![Source version](https://img.shields.io/badge/source%20version-1.2.172-087f6a)](pharma-ml-toolkit/VERSION)\n'
+            '[v1.2.172 release](https://github.com/MrMMA2004/pharma-ml-toolkit/releases/tag/v1.2.172)\n'
             '**Source version in this checkout:** `v1.2.172`\n'
             'This is not clinical decision support. It is not currently published on PyPI.\n'
             'The supported desktop is React + Tauri 2. The separate Next.js console is distinct.\n'
@@ -132,6 +133,24 @@ class GitHubPageValidationTests(unittest.TestCase):
         stale = self.readme.replace("source%20version-1.2.172-", "source%20version-1.2.171-")
         self.write("README.md", stale)
         with self.assertRaisesRegex(ValueError, "source-version badge"):
+            self.validate()
+
+    def test_release_record_link_must_match_the_checkout(self):
+        self.validate()
+        self.write(
+            "README.md",
+            self.readme.replace("releases/tag/v1.2.172", "releases/tag/v1.2.171"),
+        )
+        with self.assertRaisesRegex(ValueError, "README must link the v1.2.172 release record"):
+            self.validate()
+
+    def test_stale_versioned_release_link_is_rejected(self):
+        self.write(
+            "README.md",
+            self.readme
+            + "[old](https://github.com/MrMMA2004/pharma-ml-toolkit/releases/download/v1.2.160/x.zip)\n",
+        )
+        with self.assertRaisesRegex(ValueError, "links release 1.2.160, expected 1.2.172"):
             self.validate()
 
     def test_studio_capture_must_exist_and_be_large_enough(self):

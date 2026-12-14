@@ -209,6 +209,15 @@ def main() -> None:
                 f"({rounds[newest]}); update the page or say why it stays"
             )
 
+    # The page must point at the release record of THIS checkout, not at a
+    # tag that a later edit left behind. Both the versioned tag link and any
+    # versioned download link are checked against the VERSION carrier.
+    if f"releases/tag/v{version}" not in text:
+        fail(f"README must link the v{version} release record")
+    for tag in re.findall(r"releases/(?:tag|download)/(?:v|pharma-ml-toolkit-v)([0-9.]+)", text):
+        if tag != version:
+            fail(f"README links release {tag}, expected {version}")
+
     archive = ROOT / f"download/pharma-ml-toolkit-v{version}.zip"
     if not archive.is_file():
         fail(f"current release archive is missing: {archive.relative_to(ROOT)}")

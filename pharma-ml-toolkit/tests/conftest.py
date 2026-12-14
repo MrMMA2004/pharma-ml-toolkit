@@ -19,6 +19,42 @@ def pytest_addoption(parser: pytest.Parser) -> None:
     )
 
 
+# Headless RDKit drawing needs a system graphics library. A minimal Linux
+# image does not carry it, and ``rdkit.Chem.Draw`` then raises ImportError
+# when it is imported. Turn only that environmental error into a skip with
+# the reason stated. The run stays honest: the summary counts a skip, and a
+# skip is never a pass. Every other ImportError still fails the test.
+_MISSING_DRAWING_LIBRARIES = ("libXrender", "libcairo")
+
+
+def _missing_drawing_library(error: BaseException) -> str | None:
+    """Name the absent drawing library, or return None for any other error."""
+    if not isinstance(error, ImportError):
+        return None
+    message = str(error)
+    for name in _MISSING_DRAWING_LIBRARIES:
+        if name in message:
+            return name
+    return None
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_makereport(item: pytest.Item, call: pytest.CallInfo) -> Any:
+    """Report a missing RDKit drawing library as a skip, not a failure."""
+    report = yield
+    if report.failed and call.excinfo is not None:
+        missing = _missing_drawing_library(call.excinfo.value)
+        if missing:
+            report.outcome = "skipped"
+            report.longrepr = (
+                str(getattr(item, "path", "")),
+                getattr(item, "location", ("", 0, ""))[1],
+                f"Skipped: RDKit drawing needs the system library {missing}; "
+                "install it to run this test. A skip is not a pass.",
+            )
+    return report
+
+
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
     if config.getoption("--standalone-release"):
         skip = pytest.mark.skip(reason="requires checkout-only files or Git remote metadata")

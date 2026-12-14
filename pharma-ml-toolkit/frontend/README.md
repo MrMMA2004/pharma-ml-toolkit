@@ -33,6 +33,25 @@ PHARMAML_DEV_BACKEND_PORT=<port> VITE_PHARMAML_TOKEN=<session-token> npm run dev
 
 Vite proxies relative `/api` and WebSocket requests to the local backend. The token is session-scoped: keep it local, do not commit it or paste it into shared logs, and do not use this dev-only channel in a production build. Without a backend and the two environment values, the frontend startup gate will report that it cannot connect; it does not fabricate backend results.
 
+## Capture the README screenshots
+
+The root README shows two Studio captures. Rebuild them with the script below, so the numbers on the page stay reproducible. The script needs a machine that can launch Chromium: a desktop, or the CI runner, not a minimal Linux image.
+
+```bash
+# Terminal 1: the API backend. Copy the port and token from its PHARMAML-READY line.
+python -m pharmaml.api
+
+# Terminal 2: the frontend, with the backend port and token in its environment.
+PHARMAML_DEV_BACKEND_PORT=<port> VITE_PHARMAML_TOKEN=<session-token> npm run dev
+
+# Terminal 3: capture the Introduction page and the Machine Learning page.
+node scripts/capture-screenshots.mjs --round <round> \
+  --url http://localhost:5174 --backend http://127.0.0.1:<port> \
+  --session-token <session-token>
+```
+
+The script writes `r<round>-introduction-desktop.png` and `r<round>-machine-learning-desktop.png` into `docs/gui/screenshots/`. It refuses to replace a file that already exists unless you pass `--force`, because a capture is evidence. Then set `CAPTURE_ROUND` in `scripts/check_github_page.py` to the new round; the page check fails until the page shows the newest capture.
+
 ## Native Tauri shell and sidecar
 
 The Rust host starts a frozen Python sidecar from `src-tauri/resources/backend/pharmaml-backend/pharmaml-backend.exe`. That generated Windows resource directory is **not checked into the source tree**. The repository's [Windows release workflow](../../.github/workflows/windows-release.yml) builds and stages the sidecar on a Windows runner before bundling the app. Consequently, `cargo tauri dev` or `cargo tauri build` is not a complete fresh-checkout launch recipe: the native shell needs a compatible sidecar staged at that path first. A successful hosted build or install-smoke run also does not establish independent clean-machine verification.

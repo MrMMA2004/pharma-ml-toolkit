@@ -1,0 +1,174 @@
+#!/usr/bin/env node
+/**
+ * Capture the README's Studio screenshots, so the page's evidence can be
+ * rebuilt by anyone.
+ *
+ * The script talks to servers you start yourself. It writes one file per
+ * capture and refuses to replace a file that already exists unless you pass
+ * --force, because a screenshot is evidence and a silent overwrite would
+ * hide which build produced it.
+ *
+ * Start the two servers first, from `pharma-ml-toolkit/frontend`:
+ *
+ *   npm run dev                                   # Studio frontend, port 5174
+ *   uvicorn pharmaml.api.app:app --port 8000      # FastAPI sidecar (for the demo table)
+ *
+ * Then run, from the same directory:
+ *
+ *   node scripts/capture-screenshots.mjs --round 460 \
+ *     --backend http://127.0.0.1:8000 --session-token <token>
+ *
+ * The token is the one from the backend's `PHARMAML-READY` handshake. It
+ * rides the `X-Session-Token` header, and the script never writes it to a
+ * file or to its output.
+ *
+ * Without --backend the script captures only the Introduction page and says
+ * that the Machine Learning capture was skipped. A missing capture is never
+ * reported as a successful one.
+ */
+
+import { mkdir, access } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { chromium } from "@playwright/test";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const DEFAULT_OUT = path.resolve(HERE, "../../docs/gui/screenshots");
+
+function parseArgs(argv) {
+  const options = {
+    url: "http://127.0.0.1:5174",
+    backend: null,
+    sessionToken: process.env.PHARMAML_SESSION_TOKEN || null,
+    round: null,
+    outDir: DEFAULT_OUT,
+    force: false,
+  };
+  for (let index = 0; index < argv.length; index += 1) {
+    const arg = argv[index];
+    const value = () => {
+      const next = argv[index + 1];
+      if (!next || next.startsWith("--")) {
+        throw new Error(`${arg} needs a value`);
+      }
+      index += 1;
+      return next;
+    };
+    if (arg === "--url") options.url = value();
+    else if (arg === "--backend") options.backend = value().replace(/\/$/, "");
+    else if (arg === "--session-token") options.sessionToken = value();
+    else if (arg === "--round") options.round = value();
+    else if (arg === "--out-dir") options.outDir = path.resolve(value());
+    else if (arg === "--force") options.force = true;
+    else if (arg === "--help" || arg === "-h") options.help = true;
+    else throw new Error(`unknown argument: ${arg}`);
+  }
+  return options;
+}
+
+async function exists(file) {
+  try {
+    await access(file);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function settle(page) {
+  await page.waitForLoadState("networkidle");
+  // One short pause lets a chart or table finish its own render.
+  await page.waitForTimeout(750);
+}
+
+async function loadDemoSample(backend, sessionToken) {
+  const headers = { "content-type": "application/json" };
+  if (sessionToken) headers["X-Session-Token"] = sessionToken;
+  const response = await fetch(`${backend}/api/v1/samples/qsar-classification/load`, {
+    method: "POST",
+    headers,
+  });
+  if (!response.ok) {
+    throw new Error(
+      `demo sample load failed: ${response.status} ${await response.text()}` +
+        (response.status === 401 || response.status === 403
+          ? " — pass the handshake token with --session-token"
+          : ""),
+    );
+  }
+  return response.json();
+}
+
+async function capture(page, file, options) {
+  if (!options.force && (await exists(file))) {
+    throw new Error(`refusing to overwrite ${file}; pass --force to replace it`);
+  }
+  await page.screenshot({ path: file, fullPage: false });
+  console.log(`wrote ${file}`);
+}
+
+async function main() {
+  const options = parseArgs(process.argv.slice(2));
+  if (options.help) {
+    console.log(
+      "usage: node scripts/capture-screenshots.mjs --round N " +
+        "[--url URL] [--backend URL] [--session-token TOKEN] [--out-dir DIR] [--force]",
+    );
+    return;
+  }
+  if (!options.round || !/^\d+$/.test(options.round)) {
+    throw new Error("--round N is required (the capture round number)");
+  }
+  await mkdir(options.outDir, { recursive: true });
+
+  const browser = await chromium.launch();
+  try {
+    const desktop = await browser.newContext({
+      viewport: { width: 1600, height: 1000 },
+      deviceScaleFactor: 1,
+    });
+    const page = await desktop.newPage();
+
+    await page.goto(options.url, { waitUntil: "load" });
+    await settle(page);
+    await capture(
+      page,
+      path.join(options.outDir, `r${options.round}-introduction-desktop.png`),
+      options,
+    );
+
+    if (!options.backend) {
+      console.log(
+        "skipped the Machine Learning capture: no --backend given, so the " +
+          "bundled QSAR demo cannot be loaded",
+      );
+      return;
+    }
+    const sample = await loadDemoSample(options.backend, options.sessionToken);
+    console.log(`loaded the demo sample: ${JSON.stringify(sample).slice(0, 200)}`);
+
+    await page.getByRole("button", { name: "Machine Learning" }).click();
+    await settle(page);
+    const shorter = await browser.newContext({
+      viewport: { width: 1600, height: 720 },
+      deviceScaleFactor: 1,
+    });
+    const ml = await shorter.newPage();
+    await ml.goto(options.url, { waitUntil: "load" });
+    await ml.getByRole("button", { name: "Machine Learning" }).click();
+    await settle(ml);
+    await capture(
+      ml,
+      path.join(options.outDir, `r${options.round}-machine-learning-desktop.png`),
+      options,
+    );
+  } finally {
+    await browser.close();
+  }
+}
+
+main().catch((error) => {
+  console.error(`capture failed: ${error.message}`);
+  process.exit(1);
+});

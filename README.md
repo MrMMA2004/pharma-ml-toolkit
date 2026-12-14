@@ -122,7 +122,7 @@ For supported checkpoint objectives and refusal behavior, see the [genetic check
 
 ## Version and release evidence
 
-**Source version in this checkout:** `v1.2.296` ([`VERSION`](pharma-ml-toolkit/VERSION)). Use [GitHub Releases](https://github.com/MrMMA2004/pharma-ml-toolkit/releases) for the published release record, installer availability, checksums, and software bill of materials. This project is distributed from its source repository and GitHub releases; it is not currently published on PyPI.
+**Source version in this checkout:** `v1.2.296` ([`VERSION`](pharma-ml-toolkit/VERSION)). Read the [v1.2.296 release record](https://github.com/MrMMA2004/pharma-ml-toolkit/releases/tag/v1.2.296) and [GitHub Releases](https://github.com/MrMMA2004/pharma-ml-toolkit/releases) for installer availability, checksums, and the software bill of materials. This project is distributed from its source repository and GitHub releases; it is not currently published on PyPI.
 
 The Windows build and hosted-runner installer-smoke workflows provide useful CI evidence, but they are **not** a substitute for a separate clean-machine offline install and upgrade check; that owner-side check is still not recorded. Installer signing also remains certificate-gated. Read the [changelog](pharma-ml-toolkit/CHANGELOG.md) and the [Windows release workflow](.github/workflows/windows-release.yml) for recorded changes and build scope.
 
@@ -141,6 +141,15 @@ Each automated check runs in [GitHub Actions](https://github.com/MrMMA2004/pharm
 Some checks need optional packages, a compatible engine, a Windows runner or browser libraries. When a check cannot run in a given environment, the workflow says so by skipping or failing that lane; a skip is not a pass. The separate clean-machine offline install and upgrade check is still **not recorded** (see [Version and release evidence](#version-and-release-evidence)), and installer signing remains certificate-gated.
 
 To run the same checks locally, see the [contribution guide](CONTRIBUTING.md) and the [installation guide](pharma-ml-toolkit/README.md#testing).
+
+## What this page does not prove
+
+The page shows evidence. It is not a certificate. Read these limits with every claim above.
+
+- **The interface images are browser captures.** They come from a development build in a browser, not from a packaged Windows install on a clean machine.
+- **The nightly job has not yet reported on this checkout.** The newest recorded nightly result comes from an earlier commit. Use the Nightly badge for the current result.
+- **Sixteen drawing tests need a system library.** The RDKit drawing tests need `libXrender`. On a machine without it they skip with that reason, and a skip is not a pass.
+- **The published installer is unsigned.** Installer signing stays certificate-gated.
 
 ## Documentation
 
