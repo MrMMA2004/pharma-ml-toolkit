@@ -22427,3 +22427,9 @@ The counter moves 326 -> **356** at this close (the firing's thirty runs).
 **R591 — the 386th recorded run** (the firing's terminal round — the Visualization Choose stage's chrome, `vizChoose`, the wave-4 tail's last lane).
 
 The counter moves 356 -> **386** at this close (the firing's thirty runs).
+
+## worklog: the r562-r591 close's push-CI verification
+
+**The firing's first terminal `97605d4a` — Push on main completed/success; its CI failed one job (Web console / the lint lane): the firing's own two rides tripped the react-compiler rules — AlgorithmCatalogLane's `runSearch` useCallback read the dictionary without declaring it in the deps (preserve-manual-memoization) and Molecule3D's chartChrome latest-ref write ran during render (Cannot access refs during render). The fix terminal `8c6a27ee`: both rides trued (the deps array carries the `needQuery` pointer; the ref write rides its own every-render effect, the scene-lifecycle effect's `[webgl, height]` identity unchanged), reproduced locally BEFORE the push (`bun run lint` rc=0 after two errors, tsc rc=0, the catalog twins + the molecular3d guards green) — the local pre-push reproduction being the r487 lesson applied.**
+
+**The fix terminal `8c6a27ee` — Push on main [completed/success] + CI [completed/success], BOTH GREEN at the terminal** (after the two flaked jobs re-flew: the Docstring examples job green on its attempt-2 re-run, and the API surface job green on its attempt-3 re-run — the flaky class honestly recorded: the identical tree failed the same job on two runner flights while the local CI-exact command (`pytest tests/api --cov=pharmaml.api --cov-fail-under=85`) flew green whole at 1,485 passed / 5 skipped / coverage 91.75% — the same job also failed once on the concurrent lane's `453d7076` terminal, the nondeterministic runner class; the docstring leg verified green locally too at 963 passed / 3 skipped). **The firing's close is CI-verified whole.**
