@@ -95,6 +95,36 @@ class CallSite:
 # --------------------------------------------------------------------------
 # backend inventory (live)
 # --------------------------------------------------------------------------
+def _walk_api_routes(routes: list[Any], prefix: str = "") -> Any:
+    """Yield ``(route, full_prefix)`` for every API route.
+
+    FastAPI 0.166 (Starlette 1.10) keeps an included router as a single
+    ``_IncludedRouter`` entry in ``app.routes``; the concrete
+    ``APIRoute`` objects live on its ``original_router``, and the mount
+    prefix (``/api/v1``) rides ``include_context.prefix`` instead of the
+    route path.  Older releases flattened everything into
+    ``app.routes``.  Walk both shapes, accumulating the nested
+    prefixes, so this inventory reads the same app on either stack.
+    """
+    for route in routes:
+        cls = type(route).__name__
+        if cls in ("APIRoute", "APIWebSocketRoute"):
+            yield route, prefix
+            continue
+        inner = getattr(route, "original_router", None)
+        if inner is None:
+            inner = getattr(route, "router", None)
+        context = getattr(route, "include_context", None)
+        mounted = getattr(context, "prefix", "") or ""
+        # a plain Mount keeps its prefix on the route itself
+        mounted = mounted or getattr(route, "path", "")
+        inner_routes = getattr(inner, "routes", None)
+        if inner_routes:
+            yield from _walk_api_routes(
+                list(inner_routes), f"{prefix}{mounted}".rstrip("/")
+            )
+
+
 def live_backend() -> tuple[dict[str, Any], list[BackendOp], list[str]]:
     from pharmaml.api import create_app
 
@@ -103,12 +133,11 @@ def live_backend() -> tuple[dict[str, Any], list[BackendOp], list[str]]:
     ops: list[BackendOp] = []
     ws_paths: list[str] = []
 
-    for route in app.routes:
+    for route, prefix in _walk_api_routes(list(app.routes)):
         cls = type(route).__name__
+        full_path = f"{prefix}{route.path}" or "/"
         if cls == "APIWebSocketRoute":
-            ws_paths.append(route.path)
-            continue
-        if cls != "APIRoute":
+            ws_paths.append(full_path)
             continue
         try:
             srcfile = inspect.getsourcefile(route.endpoint)
@@ -121,7 +150,7 @@ def live_backend() -> tuple[dict[str, Any], list[BackendOp], list[str]]:
             else (srcfile or "<unknown>")
         )
         for method in sorted(route.methods - {"HEAD", "OPTIONS"}):
-            path = route.path
+            path = full_path
             item = schema["paths"].get(path, {}).get(method.lower(), {})
             op_id = item.get("operationId", "")
             req_schema = None

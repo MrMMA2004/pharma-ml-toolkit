@@ -479,8 +479,8 @@ jobs:
           # job died in 2s on "unrecognized arguments: --cov").
           python -m pip install -c requirements.txt -e ".[api]" \
             pytest==9.0.2 pytest-cov==7.0.0 psutil==7.2.2 httpx==0.28.1 \
-            fastapi==0.128.0 uvicorn==0.44.0 python-multipart==0.0.24 \
-            websockets==16.0
+            fastapi==0.166.0 uvicorn==0.56.0 python-multipart==0.0.34 \
+            websockets==16.1.1
 
       # No optional wheel is installed yet, so the torch-backed lanes
       # must answer their honest 422 (never a 500).  The probe starts
@@ -627,8 +627,8 @@ jobs:
           python -m pip install -r requirements.txt
           python -m pip install -c requirements.txt -e ".[api]" \
             pytest==9.0.2 pytest-cov==7.0.0 psutil==7.2.2 httpx==0.28.1 \
-            fastapi==0.128.0 uvicorn==0.44.0 python-multipart==0.0.24 \
-            websockets==16.0
+            fastapi==0.166.0 uvicorn==0.56.0 python-multipart==0.0.34 \
+            websockets==16.1.1
           python -m pip install -c requirements.txt \
             rdkit==2026.9.1 mordred==1.2.0 meeko==0.8.0 gemmi==0.7.5 \
             selfies==2.1.1 MDAnalysis==2.11.0 \
