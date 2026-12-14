@@ -1363,3 +1363,56 @@ def compute_devices() -> dict:
     CUDA-less host gets exactly that statement, never a fake selector.
     """
     return _compute_devices_report()
+
+
+# ---------------------------------------------------------------------------
+# part27 Phase 8 (r603 — the thirty-rounds firing) — the ComputeScheduler
+# read-only state lane: the live budget readout the Performance
+# Monitoring panel and any honest UI surface render from.  One GET,
+# camelCase keys by the R16 contract convention.
+
+
+@router.get("/compute-scheduler")
+def compute_scheduler_state(request: Request) -> dict:
+    """part27 Phase 8 — the central compute lane's live budget state.
+
+    The global worker/native-thread/RAM budgets, what is in use right
+    now, and the admission telemetry history (requested vs admitted
+    workers per job, every clamp advisory verbatim).  When the backend
+    runs WITHOUT the scheduler wired (the standalone library lane),
+    the answer says exactly that — an honest ``enabled: false``, never
+    a fabricated budget.
+    """
+    scheduler = getattr(request.app.state, "compute_scheduler", None)
+    if scheduler is None:
+        return {
+            "enabled": False,
+            "note": (
+                "The central ComputeScheduler is not wired on this "
+                "backend instance; the per-job parallelism policy "
+                "(ml.parallelism) still governs training workers."
+            ),
+            "measuredAt": datetime.now(timezone.utc).isoformat(),
+        }
+    state = scheduler.state()
+    return {
+        "enabled": True,
+        "measuredAt": datetime.now(timezone.utc).isoformat(),
+        "workerBudget": {
+            "maxTotalWorkers": state["max_total_workers"],
+            "inUse": state["workers_in_use"],
+            "free": state["workers_free"],
+        },
+        "nativeThreadBudget": {
+            "maxTotalThreads": state["max_native_threads"],
+            "inUse": state["native_threads_in_use"],
+            "free": state["native_threads_free"],
+        },
+        "ramBudget": {
+            "budgetBytes": state["ram_budget_bytes"],
+            "inUseBytes": state["ram_in_use_bytes"],
+            "freeBytes": state["ram_free_bytes"],
+        },
+        "liveJobs": state["live_jobs"],
+        "admissions": scheduler.telemetry()[-20:],
+    }

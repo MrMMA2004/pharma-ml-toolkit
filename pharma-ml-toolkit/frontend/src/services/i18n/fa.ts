@@ -505,6 +505,14 @@ export const fa: Dictionary = {
     failingTitle: "تصویرِ لحظه‌ای ناکام می‌شود",
     systemSection: "سیستم — میزبان",
     applicationSection: "برنامه — فرایندِ پس‌زمینه",
+    computeSection: "بودجهٔ محاسبه — خطِ مرکزی",
+    computeWorkers: "بودجهٔ کارگرها (درِ استفاده / بیشینه)",
+    computeNativeThreads: "نخ‌های بومی (درِ استفاده / بیشینه)",
+    computeRam: "بودجهٔ RAM (درِ استفاده / کل)",
+    computeLiveJobs: "کارهای دارایِ بودجه",
+    computeLastAdvisory: "تازترینِ تذکرِ محدودسازی",
+    computeDisabled:
+      "خطِ مرکزیِ محاسبه روی این پس‌زمینه سیم‌کشی نشده — سیاستِ تک‌کار حکم می‌راند",
     rows: {
       cpuCores: "هسته‌های CPU",
       cpuUtilization: "به‌کارگیریِ CPU",

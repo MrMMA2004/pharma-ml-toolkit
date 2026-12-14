@@ -26,8 +26,12 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const resourcesMock = vi.hoisted(() => vi.fn());
+const schedulerMock = vi.hoisted(() => vi.fn());
 vi.mock("@/services/system/client", () => ({
-  systemApi: { resources: () => resourcesMock() },
+  systemApi: {
+    resources: () => resourcesMock(),
+    computeScheduler: () => schedulerMock(),
+  },
 }));
 
 import { ResourceMonitorHost } from "@/components/system/ResourceMonitor";
@@ -589,5 +593,83 @@ describe("part25 Phase 11 items 67/68 — meters, tabular digits, last update (a
       // restore jsdom's own prototype getter for the rest of the file
       delete (document as { hidden?: boolean }).hidden;
     }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// part27 Phase 8 (r604/r605 — the thirty-rounds firing) — the central
+// compute lane's budget section in the expanded panel
+
+describe("part27 Phase 8 — the compute-budget section (r604/r605)", () => {
+  it("renders the live budgets from the scheduler answer when expanded", async () => {
+    resourcesMock.mockResolvedValue(psutilSnapshot());
+    schedulerMock.mockResolvedValue({
+      enabled: true,
+      measuredAt: "2026-12-15T12:00:00+00:00",
+      workerBudget: { max: 7, inUse: 3, free: 4 },
+      nativeThreadBudget: { max: 8, inUse: 6, free: 2 },
+      ramBudget: { budgetBytes: 1_600_000_000, inUseBytes: 600_000_000, freeBytes: 1_000_000_000 },
+      liveJobs: ["job-abc", "job-def"],
+      admissions: [
+        {
+          jobId: "job-abc",
+          requestedWorkers: 4,
+          admittedWorkers: 3,
+          nativeThreadsPerWorker: 2,
+          totalNativeThreads: 6,
+          ramEstimateBytes: 600_000_000,
+          advisory:
+            "worker budget clamp: requested 4, the remaining global budget admits 3",
+          admittedAt: "2026-12-15T11:59:00+00:00",
+        },
+      ],
+    });
+    await renderPanel();
+    // the section rides the EXPANDED view only — expand it
+    await userEvent.click(
+      screen.getByRole("button", { name: "Toggle detail" }),
+    );
+    const section = await screen.findByTestId("compute-budget-section");
+    expect(section).toBeInTheDocument();
+    expect(
+      screen.getByText("Worker budget (in use / max)"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("3 / 7")).toBeInTheDocument();
+    expect(screen.getByText("6 / 8")).toBeInTheDocument();
+    expect(screen.getByText("job-abc, job-def")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "worker budget clamp: requested 4, the remaining global budget admits 3",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("the disabled scheduler renders the honest note, never a fabricated budget", async () => {
+    resourcesMock.mockResolvedValue(psutilSnapshot());
+    schedulerMock.mockResolvedValue({
+      enabled: false,
+      measuredAt: "2026-12-15T12:00:00+00:00",
+      note: "The central ComputeScheduler is not wired on this backend instance",
+    });
+    await renderPanel();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Toggle detail" }),
+    );
+    const section = await screen.findByTestId("compute-budget-section");
+    expect(section).toBeInTheDocument();
+    expect(
+      screen.getByText(/the central compute lane is not wired/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("3 / 7")).toBeNull();
+  });
+
+  it("a failed scheduler fetch never fails the resource snapshot (honest degradation)", async () => {
+    resourcesMock.mockResolvedValue(psutilSnapshot());
+    schedulerMock.mockRejectedValue(new Error("route absent"));
+    await renderPanel();
+    // the host metrics still render (the panel did not error out)
+    expect(await screen.findByText(/v1\.2\.240/)).toBeInTheDocument();
+    // and no budget section exists at all
+    expect(screen.queryByTestId("compute-budget-section")).toBeNull();
   });
 });

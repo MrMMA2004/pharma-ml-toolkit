@@ -47,15 +47,18 @@ def test_flagged_colors_are_exactly_the_light_set() -> None:
     assert "#56B4E9" in flagged          # Sky does not
 
 
-def test_dark_theme_flags_the_mint_pair() -> None:
-    """The token-export companions for green (#63D3AC) and sky
-    (#8DD6AC) converge to near-identical mint tints — the non-color
-    encoding tells that pair apart, exactly as §12 demands."""
+def test_dark_theme_flags_the_blue_sky_pair() -> None:
+    """The blue companion (#69BDE8) and the canvas's SHARED sky
+    (#56B4E9) are both light blues (1.10:1, ~1°) — the non-color
+    encoding tells that pair apart, exactly as §12 demands.
+    (r598: the legacy twin's dark sky trued from the drifted mint
+    companion #8DD6AC to the canvas's own shared token; the
+    discipline moved with the honest collapsed pair.)"""
     palette = _studio_dark()
     flagged = {c for c in palette.series if _needs_marker(palette, c)}
     assert flagged == set(MARKER_DISCIPLINE_DARK)
-    assert "#63D3AC" in flagged and "#8DD6AC" in flagged
-    assert "#69BDE8" not in flagged      # blue companion holds
+    assert "#69BDE8" in flagged and "#56B4E9" in flagged
+    assert "#63D3AC" not in flagged      # the green companion holds
 
 
 def test_foreign_light_palette_has_no_discipline() -> None:
@@ -101,14 +104,14 @@ def test_line_gains_symbol_exactly_when_flagged(studio_app) -> None:
     assert yellow.opts.get("symbolBrush") is not None
 
 
-def test_dark_line_gains_symbol_only_for_the_mint_pair(studio_app) -> None:
+def test_dark_line_gains_symbol_only_for_the_blue_sky_pair(studio_app) -> None:
     panel = PlotPanel()
     panel.apply_palette(_studio_dark())
     x = np.linspace(0.0, 1.0, 12)
     for index in range(7):
         panel.line(x, x, label=f"s{index}", index=index)
         item = panel._plot.listDataItems()[-1]
-        if index in (2, 5):  # green/sky companions: flagged
+        if index in (0, 5):  # blue companion + the shared sky: flagged (r598)
             assert item.opts.get("symbol") is not None, index
         else:
             assert item.opts.get("symbol") is None, index

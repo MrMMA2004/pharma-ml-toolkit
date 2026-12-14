@@ -12,6 +12,11 @@ history preserved):
 * :mod:`pharmaml.runtime.jobs` — the Job Manager (managed jobs with
   cooperative cancellation, progress/stage events, the persisted job
   history under the persistence backend);
+* :mod:`pharmaml.runtime.compute_scheduler` — the central compute
+  lane (part27 Phase 8, r600): the global worker / native-thread /
+  RAM budgets the JobManager's expensive jobs draw through, the
+  visible clamps, and the admission telemetry (the overcommit
+  prevention);
 * :mod:`pharmaml.runtime.stores` — the session-scoped stores
   (datasets / trained models / priors / artifacts, the honest caps
   with oldest-first eviction);
@@ -53,6 +58,12 @@ The science is untouched: nothing here reimplements an algorithm;
 
 from __future__ import annotations
 
+from pharmaml.runtime.compute_scheduler import (
+    RAM_HEADROOM,
+    AdmissionRefused,
+    ComputeBudget,
+    ComputeScheduler,
+)
 from pharmaml.runtime.events import (
     EventBus,
     EventEnvelope,
@@ -118,10 +129,14 @@ __all__ = [
     "MAX_TRAINED_MODELS",
     "MAX_UPLOAD_BYTES",
     "MIGRATIONS",
+    "RAM_HEADROOM",
     "SCHEMA_VERSION",
+    "AdmissionRefused",
     "ArtifactRecord",
     "ArtifactStore",
     "CancelledJob",
+    "ComputeBudget",
+    "ComputeScheduler",
     "DatasetRecord",
     "DatasetStore",
     "EventBus",

@@ -528,6 +528,14 @@ export const en = {
     failingTitle: "snapshot failing",
     systemSection: "System — host",
     applicationSection: "Application — backend process",
+    computeSection: "Compute budget — central lane",
+    computeWorkers: "Worker budget (in use / max)",
+    computeNativeThreads: "Native threads (in use / max)",
+    computeRam: "RAM budget (in use / total)",
+    computeLiveJobs: "Jobs holding budgets",
+    computeLastAdvisory: "Latest clamp advisory",
+    computeDisabled:
+      "the central compute lane is not wired on this backend — the per-job policy governs",
     rows: {
       cpuCores: "CPU cores",
       cpuUtilization: "CPU utilization",

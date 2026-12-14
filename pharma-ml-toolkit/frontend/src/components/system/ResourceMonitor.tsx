@@ -51,6 +51,7 @@ import { useSettings } from "@/hooks/useSettings";
 import { useTranslation } from "@/services/i18n";
 import { getSettingsStore } from "@/services/settings/store";
 import { systemApi } from "@/services/system/client";
+import type { ComputeSchedulerAnswer } from "@/services/system/compute";
 import {
   KEYBOARD_GEOMETRY_STEP,
   clampGeometry,
@@ -175,6 +176,12 @@ export function ResourceMonitorPanel() {
   const rows = monitor.rows;
   const intervalMs = settings.resourceMonitor.updateIntervalMs;
   const [snapshot, setSnapshot] = useState<ResourceSnapshot | null>(null);
+  // part27 Phase 8 (r604): the central compute lane's live budget —
+  // fetched on the SAME cadence, rendered as its own section (the
+  // disabled branch renders the honest note, never a fabricated budget)
+  const [scheduler, setScheduler] = useState<ComputeSchedulerAnswer | null>(
+    null,
+  );
   const [error, setError] = useState<string | null>(null);
   // item 67 — the wall-clock moment of the last SUCCESSFUL fetch: null
   // until the first answer arrives, and a failed poll never restamps
@@ -209,6 +216,17 @@ export function ResourceMonitorPanel() {
           if (!cancelled) {
             setError(e instanceof Error ? e.message : String(e));
           }
+        }
+        // the compute-budget read rides the same tick (read-only, cheap;
+        // a failure here never fails the resource snapshot)
+        try {
+          const sched = await systemApi.computeScheduler();
+          if (!cancelled && sched != null) {
+            setScheduler(sched);
+          }
+        } catch {
+          // the honest degradation: no scheduler section, the host
+          // metrics stand on their own
         }
       }
       if (!cancelled) {
@@ -555,6 +573,59 @@ export function ResourceMonitorPanel() {
                   </div>
                 )}
               </section>
+              {/* part27 Phase 8 (r604): the central compute lane's live
+                  budget — its own section, rendered only when the
+                  answer landed (the disabled branch is the honest
+                  note, an absent answer renders nothing) */}
+              {scheduler != null ? (
+                <section
+                  aria-label={monitor.computeSection}
+                  data-testid="compute-budget-section"
+                  className="mt-2 border-t border-[var(--color-border)] pt-2"
+                >
+                  <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--color-muted-foreground)]">
+                    {monitor.computeSection}
+                  </div>
+                  {scheduler.enabled ? (
+                    <>
+                      <Row
+                        label={monitor.computeWorkers}
+                        value={`${scheduler.workerBudget.inUse} / ${scheduler.workerBudget.max}`}
+                      />
+                      <Row
+                        label={monitor.computeNativeThreads}
+                        value={`${scheduler.nativeThreadBudget.inUse} / ${scheduler.nativeThreadBudget.max}`}
+                      />
+                      <Row
+                        label={monitor.computeRam}
+                        value={`${formatBytes(scheduler.ramBudget.inUseBytes)} / ${formatBytes(scheduler.ramBudget.budgetBytes)}`}
+                      />
+                      <Row
+                        label={monitor.computeLiveJobs}
+                        value={
+                          scheduler.liveJobs.length > 0
+                            ? scheduler.liveJobs.join(", ")
+                            : "—"
+                        }
+                      />
+                      {scheduler.admissions.length > 0 ? (
+                        <Row
+                          label={monitor.computeLastAdvisory}
+                          value={
+                            scheduler.admissions[
+                              scheduler.admissions.length - 1
+                            ]!.advisory ?? "—"
+                          }
+                        />
+                      ) : null}
+                    </>
+                  ) : (
+                    <div className="text-[11px] text-[var(--color-muted-foreground)]">
+                      {monitor.computeDisabled}
+                    </div>
+                  )}
+                </section>
+              ) : null}
               <div className="mt-2 border-t border-[var(--color-border)] pt-2 text-[10px] leading-snug text-[var(--color-muted-foreground)]">
                 {system ? (system.notes ?? []).map((note) => (
                   <div key={note}>{note}</div>

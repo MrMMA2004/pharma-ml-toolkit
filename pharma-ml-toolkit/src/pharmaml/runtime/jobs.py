@@ -119,6 +119,16 @@ class JobManager:
     backend, every state transition also upserts the job row into
     SQLite — the part11 Phase Eleven job-history-across-restarts
     contract (the audit trail survives the process).
+
+    When constructed with a :class:`ComputeScheduler` (part27
+    Phase 8, r601), every *expensive* job additionally draws its
+    worker budget through the central lane — the overcommit
+    prevention (two heavy jobs admitted together now share the
+    global worker/thread/RAM budgets instead of each resolving
+    their own) — and the budget frees in the same ``finally`` that
+    frees the expensive slot.  Jobs submitted without the
+    ``requested_workers`` hint ride the scheduler untouched (the
+    cheap lane stays cheap).
     """
 
     def __init__(
@@ -127,11 +137,13 @@ class JobManager:
         max_concurrent_expensive_jobs: int = 2,
         worker_threads: int = 4,
         persistence: Any = None,
+        compute_scheduler: Any = None,
     ) -> None:
         self._bus = bus
         self._jobs: dict[str, _JobHandle] = {}
         self._lock = threading.RLock()
         self._persistence = persistence
+        self._compute_scheduler = compute_scheduler
         self._executor = ThreadPoolExecutor(
             max_workers=worker_threads,
             thread_name_prefix="pharmaml-job",
@@ -166,6 +178,8 @@ class JobManager:
         *,
         configuration: dict | None = None,
         expensive: bool = True,
+        requested_workers: int | None = None,
+        matrix_bytes: int = 0,
         **kwargs: Any,
     ) -> JobRecord:
         """Queue a callable as a managed job and return its record.
@@ -173,6 +187,14 @@ class JobManager:
         ``cancel_event`` is injected automatically when ``fn`` accepts
         such a parameter; otherwise cancellation is honestly recorded
         as unsupported for this operation.
+
+        With the scheduler wired (part27 Phase 8, r601) and a
+        ``requested_workers`` hint, the job draws its worker budget
+        through the central lane: ``compute_budget`` is injected when
+        ``fn`` accepts such a parameter (the cooperative-injection
+        pattern); the admission is visible — a clamped budget carries
+        its advisory — and the reservation frees in the same
+        ``finally`` that frees the expensive slot, on every outcome.
         """
         if self._shutdown:
             raise RuntimeError("JobManager is shut down; new jobs rejected.")
@@ -180,6 +202,7 @@ class JobManager:
         params = inspect.signature(fn).parameters
         cooperative = "cancel_event" in params
         self_aware = "job_id" in params
+        budget_aware = "compute_budget" in params
         record = JobRecord(
             job_id=job_id,
             operation=operation,
@@ -202,11 +225,31 @@ class JobManager:
             run_kwargs["cancel_event"] = handle.cancel_event
         if self_aware:
             run_kwargs["job_id"] = job_id
+        # the central-lane hint: the admission itself happens at job
+        # START (inside _run, after the expensive slot) so the budget
+        # measures only what is actually running
+        scheduler_budget: dict[str, Any] = {}
+        if self._compute_scheduler is not None and requested_workers is not None:
+            scheduler_budget = {
+                "requested_workers": requested_workers,
+                "matrix_bytes": matrix_bytes,
+            }
 
         def _run() -> Any:
             if expensive:
                 self._expensive_slots.acquire()
+            budget = None
             try:
+                # the central admission (r601): the budget draws at job
+                # START, never at submit — a queued job reserves nothing
+                if scheduler_budget:
+                    budget = self._compute_scheduler.admit(
+                        job_id,
+                        scheduler_budget["requested_workers"],
+                        matrix_bytes=scheduler_budget.get("matrix_bytes", 0),
+                    )
+                    if budget_aware:
+                        run_kwargs["compute_budget"] = budget
                 if handle.cancel_event.is_set():
                     raise CancelledJob("Cancelled before start.")
                 with self._lock:
@@ -262,6 +305,8 @@ class JobManager:
             finally:
                 if expensive:
                     self._expensive_slots.release()
+                if budget is not None:
+                    self._compute_scheduler.release(job_id)
 
         handle.future = self._executor.submit(_run)
         return record

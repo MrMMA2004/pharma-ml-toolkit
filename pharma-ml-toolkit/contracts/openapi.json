@@ -19761,6 +19761,30 @@
         ]
       }
     },
+    "/api/v1/system/compute-scheduler": {
+      "get": {
+        "description": "part27 Phase 8 \u2014 the central compute lane's live budget state.\n\nThe global worker/native-thread/RAM budgets, what is in use right\nnow, and the admission telemetry history (requested vs admitted\nworkers per job, every clamp advisory verbatim).  When the backend\nruns WITHOUT the scheduler wired (the standalone library lane),\nthe answer says exactly that \u2014 an honest ``enabled: false``, never\na fabricated budget.",
+        "operationId": "compute_scheduler_state_api_v1_system_compute_scheduler_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Compute Scheduler State Api V1 System Compute Scheduler Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Compute Scheduler State",
+        "tags": [
+          "system"
+        ]
+      }
+    },
     "/api/v1/system/diagnostics": {
       "get": {
         "description": "The \u00a715.5 read-only diagnostics answer (see the section notes).",

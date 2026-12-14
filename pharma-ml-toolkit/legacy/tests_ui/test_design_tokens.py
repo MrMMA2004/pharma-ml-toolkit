@@ -177,7 +177,7 @@ def test_scientific_palette_dark_companions_from_token_export() -> None:
     """Dark theme carries each series' lighter companion value."""
     assert SCIENTIFIC_CATEGORICAL_DARK == (
         "#69BDE8", "#F49A6A", "#63D3AC", "#E4A6CF",
-        "#F0CC68", "#8DD6AC", "#E1E7EB")
+        "#F0CC68", "#56B4E9", "#E1E7EB")
 
 
 def test_scientific_palette_legible_and_distinct_per_theme() -> None:
@@ -237,7 +237,7 @@ def test_marker_discipline_is_programmatic() -> None:
     assert marker_discipline("light") == frozenset(
         {"#E69F00", "#56B4E9"})
     assert marker_discipline("dark") == frozenset(
-        {"#63D3AC", "#8DD6AC"})
+        {"#69BDE8", "#56B4E9"})
 
 
 def test_typography_fallback_chains() -> None:

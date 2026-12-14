@@ -344,3 +344,90 @@ class TestPolicySharedWithTheRoute:
             # the run ledger carries the same pair (n_jobs_requested /
             # n_jobs_effective ride the run record); the response's
             # parallelism block is the user-facing report
+
+
+# ---------------------------------------------------------------------------
+# part27 Phase 8 (r611 — the thirty-rounds firing) — the consistency
+# contract + the spawn entrypoint lane
+
+class TestPhase8ConsistencyR611:
+    """Phase 8's exit-gate member the suite lacked, stated verbatim:
+    "Parallel and sequential paths produce consistent outputs under
+    controlled seeds within estimator-appropriate tolerances" — plus
+    the Windows-spawn contract's importable half (the freeze-support
+    entrypoint exists; the full Windows-machine leg stays honestly
+    untested on this Linux sandbox, recorded in the module docstring
+    of the guard, not silently claimed)."""
+
+    def test_parallel_and_sequential_agree_under_fixed_seed(self):
+        """n_jobs=1 vs n_jobs=2 over the same fixed-seed dataset: the
+        trained artifact's own reproducibility contract (the seed
+        controls the science; the worker count must not)."""
+        import numpy as np
+
+        from pharmaml.ml.training import train_model
+
+        rng = np.random.default_rng(8)
+        n = 120
+        X = pd.DataFrame(
+            {
+                "a": rng.normal(size=n),
+                "b": rng.normal(size=n),
+            }
+        )
+        y = pd.Series(2.0 * X["a"] - 1.0 * X["b"] + 0.05 * rng.normal(size=n))
+        runs = {}
+        for workers in (1, 2):
+            result = train_model(
+                "ridge",
+                task="regression",
+                X_train=X,
+                y_train=y,
+                tune=False,
+                cv=3,
+                n_jobs=workers,
+                preprocess=True,
+                random_state=42,
+            )
+            runs[workers] = result
+        # the fitted coefficients agree within the estimator-appropriate
+        # tolerance (a linear-model fit is deterministic up to BLAS
+        # reductions — the seed controls the science, the worker
+        # count must not).  The ridge pipeline's final step carries
+        # the coefficients; the parallelism block states the executed
+        # count honestly on both runs.
+        a, b = runs[1], runs[2]
+        coef_a = a.model[-1].coef_
+        coef_b = b.model[-1].coef_
+        assert abs(float(coef_a[0]) - float(coef_b[0])) <= 1e-9
+        assert abs(float(coef_a[1]) - float(coef_b[1])) <= 1e-9
+        assert a.parallelism["executed"] == 1
+        assert b.parallelism["executed"] == 2
+
+    def test_the_spawn_entrypoint_contract_is_present(self):
+        """The Windows-spawn lane's importable half: the package main
+        guards its entrypoint (the freeze-support-compatible shape —
+        `if __name__ == "__main__":` in the module the frozen runtime
+        boots), so a spawn worker re-importing the package never
+        re-executes the server boot.  The honest scope note: the full
+        Windows-machine spawn test (real TerminatedWorkerError
+        reproduction on packaged EXE) is NOT runnable on this Linux
+        sandbox — recorded here so the claim is never silently made."""
+        from pathlib import Path
+
+        import pharmaml
+
+        init_src = Path(
+            pharmaml.__file__
+        ).read_text(encoding="utf-8")
+        main_src = (Path(pharmaml.__file__).parent / "__main__.py").read_text(
+            encoding="utf-8"
+        )
+        assert 'if __name__ == "__main__"' in main_src, (
+            "the __main__ module lost its entrypoint guard — a spawn "
+            "worker re-importing it would re-boot the server"
+        )
+        assert "app.run" not in init_src, (
+            "the package __init__ boots a server at import time — the "
+            "spawn re-import would re-enter it"
+        )

@@ -24,6 +24,8 @@ TOOLKIT = REPO / "pharma-ml-toolkit"
 SCRATCH = REPO / "scratch"
 PY = "/home/z/.venv/bin/python"
 LEGS = ["a-c", "d-e", "f-g", "h-l", "m-o", "p", "q-s", "t-v", "w-z", "api"]
+# the evidence-name prefix (arg 2, default the r592 housekeeping class)
+PREFIX = sys.argv[2] if len(sys.argv) > 2 else "hk387"
 
 
 def letter_leg(lo: str, hi: str) -> list[str]:
@@ -105,7 +107,7 @@ def run_gate() -> int:
             cwd=TOOLKIT, capture_output=True, text=True, check=False,
             timeout=2700,
         )
-        ev = SCRATCH / f"hk387_gate_{name}.txt"
+        ev = SCRATCH / f"{PREFIX}_gate_{name}.txt"
         ev.write_text((proc.stdout or "") + (proc.stderr or ""))
         trailer(ev, "gate", leg=name, files=len(paths), rc=proc.returncode,
                 duration=f"{int(time.time() - t0)}s", log=str(ev))

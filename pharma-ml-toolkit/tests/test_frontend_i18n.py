@@ -787,6 +787,9 @@ def test_the_app_shell_consumes_the_dictionary() -> None:
         "monitor.fetching",
         "monitor.systemSection",
         "monitor.applicationSection",
+        "monitor.computeSection",
+        "monitor.computeWorkers",
+        "monitor.computeDisabled",
     ):
         assert key in monitor, f"the monitor lost the {key} lookup"
     # the row/meter labels resolve the dictionary (spot the lookups)
@@ -829,6 +832,13 @@ def test_the_app_shell_branches_are_bilingual() -> None:
         "failingTitle",
         "systemSection",
         "applicationSection",
+        "computeSection",
+        "computeWorkers",
+        "computeNativeThreads",
+        "computeRam",
+        "computeLiveJobs",
+        "computeLastAdvisory",
+        "computeDisabled",
         "cpuCores",
         "cpuUtilization",
         "loadAverage",

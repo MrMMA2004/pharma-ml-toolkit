@@ -65,6 +65,7 @@ from pharmaml.exceptions import (
 
 _logger = logging.getLogger(__name__)
 
+from ..runtime.compute_scheduler import ComputeScheduler
 from .audit import AuditStore
 from .events import EventBus
 from .jobs import JobManager
@@ -117,7 +118,14 @@ def create_app(
         Persistence(Path(resolved).expanduser()) if resolved else None
     )
 
-    job_manager = JobManager(bus, persistence=persistence)
+    # part27 Phase 8 (r602): the central compute lane — the global
+    # worker/native-thread/RAM budgets every expensive job draws
+    # through (the overcommit prevention), owned by the lifespan
+    compute_scheduler = ComputeScheduler()
+
+    job_manager = JobManager(
+        bus, persistence=persistence, compute_scheduler=compute_scheduler
+    )
 
     app = FastAPI(
         title="PharmaML Studio local backend",
@@ -131,6 +139,7 @@ def create_app(
     app.state.bus = bus
     app.state.job_manager = job_manager
     app.state.persistence = persistence
+    app.state.compute_scheduler = compute_scheduler
     # part25 Phase 8/9 — the append-only audit trail (downloads,
     # digest mismatches, and every lifecycle action)
     app.state.audit_store = AuditStore(persistence=persistence)
@@ -245,7 +254,9 @@ def create_app(
     @app.on_event("startup")
     async def _revive_jobs_after_lifespan_restart() -> None:
         if app.state.job_manager.is_shutdown:
-            app.state.job_manager = JobManager(bus, persistence=persistence)
+            app.state.job_manager = JobManager(
+                bus, persistence=persistence, compute_scheduler=compute_scheduler
+            )
 
     @app.on_event("shutdown")
     async def _shutdown_jobs() -> None:

@@ -16,7 +16,7 @@ tests/test_threat_model_surfaces.py::test_import_surface_byte_caps_are_enforced
 tests/test_threat_model_surfaces.py::test_download_surface_digest_header_matches_body
 tests/test_threat_model_surfaces.py::test_dataset_surface_extension_allowlist
 tests/test_threat_model_surfaces.py::test_deletion_surface_bulk_delete_reports_per_id_outcomes
-  /home/z/my-project/pharma-ml-toolkit/src/pharmaml/api/__init__.py:245: DeprecationWarning: 
+  /home/z/my-project/pharma-ml-toolkit/src/pharmaml/api/__init__.py:254: DeprecationWarning: 
           on_event is deprecated, use lifespan dependencies instead.
   
           Read more about it in the
@@ -38,7 +38,7 @@ tests/test_threat_model_surfaces.py::test_import_surface_byte_caps_are_enforced
 tests/test_threat_model_surfaces.py::test_download_surface_digest_header_matches_body
 tests/test_threat_model_surfaces.py::test_dataset_surface_extension_allowlist
 tests/test_threat_model_surfaces.py::test_deletion_surface_bulk_delete_reports_per_id_outcomes
-  /home/z/my-project/pharma-ml-toolkit/src/pharmaml/api/__init__.py:250: DeprecationWarning: 
+  /home/z/my-project/pharma-ml-toolkit/src/pharmaml/api/__init__.py:261: DeprecationWarning: 
           on_event is deprecated, use lifespan dependencies instead.
   
           Read more about it in the
@@ -118,4 +118,4 @@ tests/test_viz_md_plots.py::TestPlotMDCorrelation::test_constant_series_nan_disc
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
 
-[gate] leg=t-v files=16 rc=0 duration=52s log=/home/z/my-project/scratch/hk387_gate_t-v.txt
+[gate] leg=t-v files=16 rc=0 duration=54s log=/home/z/my-project/scratch/hk387_gate_t-v.txt

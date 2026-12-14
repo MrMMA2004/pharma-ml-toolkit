@@ -93,8 +93,9 @@ vi.mock("@/components/charts/PlotlyFigure", () => ({
 }));
 
 import { EvaluationCharts } from "@/components/evaluation/EvaluationCharts";
+import { PrCurveChart } from "@/components/evaluation/PrCurveChart";
 import { buildEvaluationExportRows, buildPredictionExportRows } from "@/components/evaluation/exportRows";
-import type { PredictResponse } from "@/services/ml/client";
+import type { PredictResponse, PrCurveSeries } from "@/services/ml/client";
 
 const PARITY_LABEL =
   "the actual-versus-predicted parity scatter over the evaluation sample";
@@ -659,5 +660,90 @@ describe("part21 §3.1 — the shared evaluation charts (classification family)"
     renderCharts(relabeled);
     expect(screen.getByText("active-0")).toBeInTheDocument();
     expect(screen.getByText("active-2")).toBeInTheDocument();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// part27 Phase 7 (r594 — the thirty-rounds firing) — the multi-class
+// series-differentiation contract on the REAL curve construction
+
+describe("the PR curve family rides the series-differentiation engine (r594)", () => {
+  const PR_LABEL =
+    "the one-vs-rest precision-recall curves per class over the evaluation sample";
+
+  function manyClasses(n: number): PrCurveSeries[] {
+    // n one-vs-rest curves — the >5-category family the Phase-7 text
+    // names; the walk itself is minimal (any monotone walk charts)
+    return Array.from({ length: n }, (_, i) => ({
+      label: `class-${i}`,
+      recall: [0, 0.5, 1],
+      precision: [1, 0.8, 0.6],
+      thresholds: [1, 0.7, 0.4],
+      average_precision: 0.5 + (i % 10) / 100,
+      prevalence: 1 / n,
+      n_pos: 1,
+    }));
+  }
+
+  it("series 0-6 ride the seven-token set solid; series 7+ re-hue dashed", () => {
+    render(
+      <PrCurveChart curves={manyClasses(12)} />,
+    );
+    const traces = stubState.figures.get(PR_LABEL)?.data;
+    expect(traces).toBeDefined();
+    // 12 curves + 12 prevalence baselines = 24 traces, interleaved
+    // curve, baseline, curve, baseline, ...
+    expect(traces).toHaveLength(24);
+    // series 0: chart-1, solid
+    const s0 = traces![0]!["line"] as Record<string, unknown>;
+    expect(s0["color"]).toBe("var(--chart-1)");
+    expect(s0["dash"]).toBe("solid");
+    // series 6: chart-7, still solid (the seventh token)
+    const s6 = traces![12]!["line"] as Record<string, unknown>;
+    expect(s6["color"]).toBe("var(--chart-7)");
+    expect(s6["dash"]).toBe("solid");
+    // series 7: the SECOND appearance of chart-1 — now dashed
+    const s7 = traces![14]!["line"] as Record<string, unknown>;
+    expect(s7["color"]).toBe("var(--chart-1)");
+    expect(s7["dash"]).toBe("dash");
+    // series 11: chart-5, dashed (the 12-class chart's last curve)
+    const s11 = traces![22]!["line"] as Record<string, unknown>;
+    expect(s11["color"]).toBe("var(--chart-5)");
+    expect(s11["dash"]).toBe("dash");
+  });
+
+  it("the prevalence baselines keep their own dot rung (decoration, not data)", () => {
+    render(
+      <PrCurveChart curves={manyClasses(3)} />,
+    );
+    const traces = stubState.figures.get(PR_LABEL)?.data;
+    expect(traces).toHaveLength(6);
+    // every odd trace is the class's prevalence baseline: same hue as
+    // its curve, width 1, the dot rung, non-interactive
+    for (let i = 0; i < 3; i += 1) {
+      const curve = traces![i * 2]!["line"] as Record<string, unknown>;
+      const base = traces![i * 2 + 1]!["line"] as Record<string, unknown>;
+      expect(base["color"]).toBe(curve["color"]);
+      expect(base["dash"]).toBe("dot");
+      expect(base["width"]).toBe(1);
+      expect(traces![i * 2 + 1]!["interactive"]).toBe(false);
+    }
+  });
+
+  it("the 28-series roof stays pairwise distinguishable in the chart", () => {
+    // the engine's contract proven through the component: every
+    // curve trace differs from every other on (color, dash)
+    render(
+      <PrCurveChart curves={manyClasses(28)} />,
+    );
+    const traces = stubState.figures.get(PR_LABEL)?.data;
+    expect(traces).toHaveLength(56);
+    const styles = new Set<string>();
+    for (let i = 0; i < 28; i += 1) {
+      const line = traces![i * 2]!["line"] as Record<string, unknown>;
+      styles.add(`${line["color"]}|${line["dash"]}`);
+    }
+    // 28 distinct (hue, dash) pairs — no two curves share both axes
+    expect(styles.size).toBe(28);
   });
 });

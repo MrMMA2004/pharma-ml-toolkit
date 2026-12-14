@@ -4175,6 +4175,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/system/compute-scheduler": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Compute Scheduler State
+         * @description part27 Phase 8 — the central compute lane's live budget state.
+         *
+         *     The global worker/native-thread/RAM budgets, what is in use right
+         *     now, and the admission telemetry history (requested vs admitted
+         *     workers per job, every clamp advisory verbatim).  When the backend
+         *     runs WITHOUT the scheduler wired (the standalone library lane),
+         *     the answer says exactly that — an honest ``enabled: false``, never
+         *     a fabricated budget.
+         */
+        get: operations["compute_scheduler_state_api_v1_system_compute_scheduler_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/system/diagnostics": {
         parameters: {
             query?: never;
@@ -9486,6 +9513,10 @@ export interface components {
         };
         /** ValidationError */
         ValidationError: {
+            /** Context */
+            ctx?: Record<string, never>;
+            /** Input */
+            input?: unknown;
             /** Location */
             loc: (string | number)[];
             /** Message */
@@ -16495,6 +16526,28 @@ export interface operations {
         };
     };
     compute_devices_api_v1_system_compute_devices_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    compute_scheduler_state_api_v1_system_compute_scheduler_get: {
         parameters: {
             query?: never;
             header?: never;
