@@ -72,22 +72,24 @@ record, so a future failure is read against it instead of guessed at.
 Both cases were read from the 15 Dec 2026 Nightly logs. Neither is a code
 change; both are results that only one machine state produces.
 
-- **The pareto front size: two RDKit builds, two answers.** The seed-42
-  druglike run read `7 of 36` on one machine and `8 of 35` on the nightly
-  runner. The cause is the RDKit build, not the seed. `requirements.txt` and
-  every CI science lane install rdkit 2026.9.1; the Nightly's heavy lane
-  installs `packaging/windows/installer-requirements.txt`, which pinned
-  2026.9.3. Installing each build in turn reproduces each reading exactly, and
-  the suite was stable across six `PYTHONHASHSEED` values on one build. The
-  2026.9.3 build rejects one generated molecule and removes one band tie, so
-  the pool goes 36 to 35 and the front 7 to 8. `tests/test_cli_features.py`
-  now asserts the exact pair for the build in use and fails on an unrecorded
-  build, asking for its own numbers.
+- **The pareto front size: one RDKit build, one answer (resolved).** The
+  seed-42 druglike run read `7 of 36` on one machine and `8 of 35` on the
+  nightly runner. The cause was the RDKit build, not the seed.
+  `requirements.txt` and every CI science lane install rdkit 2026.9.1, but
+  `packaging/windows/installer-requirements.txt` (which the Nightly's heavy
+  lane installs) had drifted to 2026.9.3, under a comment that called it a
+  normalized spelling of 2026.09.1. Installing each build in turn reproduces
+  each reading exactly, and the suite was stable across six `PYTHONHASHSEED`
+  values on one build. The 2026.9.3 build rejects one generated molecule and
+  removes one band tie, so the pool goes 36 to 35 and the front 7 to 8.
 
-  This is a real divergence between the tested stack and the shipped stack,
-  not only a test detail. Read any generative result against the RDKit build
-  that produced it, and align the two pins before you claim the installer was
-  tested by CI.
+  The project ships **2026.9.1**: every CI lane, the verified numeric
+  spot-checks and the QA record were probed on it. The installer pin is back
+  at `rdkit==2026.9.1`, so the tested stack and the shipped stack match.
+  `tests/test_cli_features.py` asserts `7 of 36` exactly and fails on an
+  unrecorded build. `tests/test_dependency_pins_in_sync.py` fails if the
+  optional rdkit pin in `requirements.txt` and the installer pin differ
+  again.
 - **Cooperative cancellation.** Two API tests expected a cancelled job and got
   `COMPLETED`: `test_population_cancel_never_failed` and
   `test_cancellation_lands_between_adam_steps`. They passed in the focused API

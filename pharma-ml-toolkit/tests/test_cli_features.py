@@ -1618,17 +1618,15 @@ class TestGenerativeRunPlotFlag:
         assert plt.get_fignums() == []
 
 
-# The pareto front is exact for a given RDKit build, and this repository pins
-# two of them: `requirements.txt` and every CI science lane install rdkit
-# 2026.9.1, while `packaging/windows/installer-requirements.txt` (what the
-# Nightly's heavy lane installs) pins 2026.9.3. The 2026.9.3 build rejects one
-# of the generated molecules and drops one band tie, so the same seed reads
-# "7 of 36" on 2026.09.1 and "8 of 35" on 2026.09.3. Both readings were
-# reproduced by hand. An unrecorded build fails and asks for its own numbers
-# instead of passing on a range.
+# The pareto front is exact for a given RDKit build. Every pin in this
+# repository now names rdkit 2026.9.1: requirements.txt, the CI science
+# lanes, and packaging/windows/installer-requirements.txt (what the Nightly's
+# heavy lane installs). The 2026.9.3 build used to live in the installer only;
+# it rejects one of the generated molecules and drops one band tie, so the
+# same seed read "8 of 35" there and "7 of 36" on 2026.09.1. An unrecorded
+# build fails and asks for its own numbers instead of passing on a range.
 _EXPECTED_FRONT = {
     "2026.09.1": (7, 36),
-    "2026.09.3": (8, 35),
 }
 
 

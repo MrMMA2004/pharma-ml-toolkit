@@ -39,11 +39,7 @@ openpyxl==3.1.5
 tqdm==4.70.1
 
 # ---- Cheminformatics (descriptors, fingerprints) ------------------------
-# 2026.9.3 is a later build than the 2026.9.1 that requirements.txt and the
-# CI science lanes install; it is not a normalized spelling of 2026.09.1.
-# The two builds disagree on real output (see TEST_PROFILES.md, the pareto
-# front), so read a result against the build that produced it.
-rdkit==2026.9.3
+rdkit==2026.9.1             # same build as requirements.txt and the CI science lanes
 mordred==1.2.0
 
 # ---- Docking preparation (SMILES -> PDBQT, receptor grids) --------------
