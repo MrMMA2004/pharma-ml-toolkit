@@ -103,6 +103,8 @@ def main(argv: list[str] | None = None) -> int:
         "of dead -- for a monthly (or slower) schedule that landed on the "
         "default branch after its first cron slot and cannot have fired yet; "
         "a non-empty history is still judged by the age limit as usual",
+    )
+    parser.add_argument(
         "--workflow-added-at",
         help=(
             "ISO 8601 time the workflow first entered the default branch; "

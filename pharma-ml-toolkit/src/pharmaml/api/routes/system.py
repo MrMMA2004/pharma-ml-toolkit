@@ -301,7 +301,6 @@ def _psutil_system() -> dict | None:
 # A kernel driver reports an unreadable thermal zone as absolute zero
 # (-273.15 °C). That sentinel is not a temperature: the GitHub Actions
 # Linux runner exposes it from the acpitz family.
-_PLAUSIBLE_MIN_CELSIUS = -30.0
 
 
 def _cpu_temperature_block(psutil_module) -> dict:
@@ -316,7 +315,8 @@ def _cpu_temperature_block(psutil_module) -> dict:
     entry that reports a sentinel value (absolute zero, -273.15 °C, or
     any non-finite / implausibly low value) is skipped: when no family
     has a plausible reading, the block answers honest unavailable with
-    a reason.
+    a reason — the all-skipped lane the r706 follow-up names:
+    "sensor families exposed no usable CPU temperature readings".
     """
     getter = getattr(psutil_module, "sensors_temperatures", None)
     if getter is None:
@@ -353,9 +353,8 @@ def _cpu_temperature_block(psutil_module) -> dict:
                 celsius = float(getattr(entry, "current", None))
             except (TypeError, ValueError):
                 continue
-            if not math.isfinite(celsius) or celsius <= _PLAUSIBLE_MIN_CELSIUS:
-                continue
-            return {
+            if math.isfinite(celsius) and celsius > -30:
+                return {
                 "available": True,
                 "celsius": celsius,
                 "label": family,
