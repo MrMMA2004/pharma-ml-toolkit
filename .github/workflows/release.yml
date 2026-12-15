@@ -49,3 +49,38 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: pharma-ml-toolkit/dist/*
+      # (r708 merge-aware): the install-smoke's asset-integrity leg
+      # requires SHA256SUMS.txt to cover EVERY asset on the release --
+      # this lane's zip/wheel/sdist included. The windows-release lane's
+      # step 22 keeps the entries it does not own; this step does the
+      # mirror image: keep the windows lane's entries, (re)append this
+      # lane's, and clobber-upload the merged file.
+      - name: Append this lane's checksums to the release SHA256SUMS
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          sums="dist/SHA256SUMS.txt"
+          url=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" \
+                --jq '.assets[] | select(.name == "SHA256SUMS.txt") | .browser_download_url' \
+                | head -n 1 || true)
+          if [ -n "$url" ] && curl -sfL "$url" -o /tmp/existing-sums.txt; then
+            cp /tmp/existing-sums.txt "$sums"
+          else
+            : > "$sums"
+          fi
+          grep -v -E '  (pharma-ml-toolkit-v[^ ]+\.zip|pharmaml-[^ ]+\.whl|pharmaml-[^ ]+\.tar\.gz)$' \
+            "$sums" > /tmp/keep.txt || true
+          mv /tmp/keep.txt "$sums"
+          for f in dist/pharma-ml-toolkit-v*.zip dist/pharmaml-*.whl dist/pharmaml-*.tar.gz; do
+            [ -f "$f" ] || continue
+            base=$(basename "$f")
+            h=$(sha256sum "$f" | cut -d" " -f1)
+            if ! grep -q "  $base\$" "$sums"; then
+              printf '%s  %s\n' "$h" "$base" >> "$sums"
+            fi
+          done
+          cat "$sums"
+          gh release upload "$tag" "$sums" --clobber

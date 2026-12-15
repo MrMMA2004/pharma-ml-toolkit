@@ -1,0 +1,4 @@
+2026-12-15T22:58:46.8139197Z [36;1m    Write-Host "::error::unlisted asset rides the release: $($f.Name) — SHA256SUMS.txt must cover it"[0m
+2026-12-15T22:58:48.4395261Z ##[error]unlisted asset rides the release: pharma-ml-toolkit-v1.2.296.zip — SHA256SUMS.txt must cover it
+2026-12-15T22:58:48.4748473Z ##[error]Process completed with exit code 1.
+2026-12-15T22:58:49.4193366Z SHA256 digest of uploaded artifact zip is 7e0e7dabd78bfc4ba820d7184e0098a43d7e233f61948910052643cae5bf2e2b

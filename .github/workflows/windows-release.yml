@@ -373,8 +373,17 @@ jobs:
           $manifest | ConvertTo-Json | Set-Content "$env:RELEASE_DIR/RELEASE_MANIFEST.json"
 
       # ---- 22. SHA-256 checksums -------------------------------
-      - name: "22. Generate SHA256SUMS.txt"
+      # (r708 merge-aware): the release also carries the source-lane
+      # assets (the release.yml zip/wheel/sdist) whose entries this
+      # directory does not own -- the install-smoke's step 3 requires
+      # SHA256SUMS.txt to cover EVERY asset on the release, so keep the
+      # not-ours entries from the existing sums file instead of
+      # clobbering them; the release.yml append step does the mirror
+      # image for its own assets.
+      - name: "22. Generate SHA256SUMS.txt (merge-aware)"
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = "Stop"
           Get-ChildItem $env:RELEASE_DIR -File |
@@ -382,6 +391,22 @@ jobs:
               $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower()
               "$hash  $($_.Name)" | Add-Content "$env:RELEASE_DIR/SHA256SUMS.txt"
             }
+          $version = (Get-Content VERSION -Raw).Trim()
+          $oldUrl = gh api "repos/$env:GITHUB_REPOSITORY/releases/tags/v$version" `
+            --jq '.assets[] | select(.name == "SHA256SUMS.txt") | .browser_download_url' `
+            2>$null | Select-Object -First 1
+          if ($oldUrl) {
+            $remote = (Invoke-WebRequest -Uri $oldUrl -UseBasicParsing).Content -split "`n" |
+              Where-Object { $_ -match "^[0-9a-f]{64}  " }
+            $owned = Get-Content "$env:RELEASE_DIR/SHA256SUMS.txt" |
+              ForEach-Object { ($_ -split "  ", 2)[1] }
+            foreach ($line in $remote) {
+              $n = ($line -split "  ", 2)[1]
+              if ($n -and ($owned -notcontains $n)) {
+                Add-Content "$env:RELEASE_DIR/SHA256SUMS.txt" $line
+              }
+            }
+          }
           Get-Content "$env:RELEASE_DIR/SHA256SUMS.txt"
 
       # ---- 22b. SBOM generation (round 304, part12 Phase-3) ------
