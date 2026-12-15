@@ -50,7 +50,7 @@ class TestContractDrift:
         )
         app = create_app(token=TEST_TOKEN)
         live = json.loads(json.dumps(app.openapi(), sort_keys=True))
-        committed = json.loads(CONTRACT.read_text())
+        committed = json.loads(CONTRACT.read_text(encoding="utf-8"))
         # The helper groups the difference by section and names each JSON
         # pointer.  A bare dict comparison hid the cause: a dependency bump
         # and a real route change produced the same wall of text.
@@ -61,7 +61,7 @@ class TestContractDrift:
         )
 
     def test_served_openapi_matches_the_committed_contract(self, client):
-        committed = json.loads(CONTRACT.read_text())
+        committed = json.loads(CONTRACT.read_text(encoding="utf-8"))
         served = client.get(
             "/api/openapi.json", headers=auth_headers()
         ).json()
@@ -72,23 +72,23 @@ class TestDriftGateSelfTest:
     """A gate that cannot fail proves nothing, so mutate the input."""
 
     def test_a_changed_leaf_is_reported(self):
-        committed = json.loads(CONTRACT.read_text())
-        live = json.loads(CONTRACT.read_text())
+        committed = json.loads(CONTRACT.read_text(encoding="utf-8"))
+        live = json.loads(CONTRACT.read_text(encoding="utf-8"))
         live["info"]["title"] = "some other title"
         matches, lines = compare(live, committed)
         assert not matches, "a changed title was not reported"
         assert any("/info/title" in line for line in lines), lines
 
     def test_a_removed_route_is_reported(self):
-        live = json.loads(CONTRACT.read_text())
-        committed = json.loads(CONTRACT.read_text())
+        live = json.loads(CONTRACT.read_text(encoding="utf-8"))
+        committed = json.loads(CONTRACT.read_text(encoding="utf-8"))
         committed["paths"].pop("/api/v1/health")
         matches, lines = compare(live, committed)
         assert not matches, "a removed route was not reported"
         assert any("/api/v1/health" in line for line in lines), lines
 
     def test_an_identical_pair_has_no_lines(self):
-        schema = json.loads(CONTRACT.read_text())
+        schema = json.loads(CONTRACT.read_text(encoding="utf-8"))
         matches, lines = compare(schema, schema)
         assert matches, lines
         assert lines == [], lines
@@ -96,7 +96,7 @@ class TestDriftGateSelfTest:
 
 class TestContractShape:
     def test_every_path_is_versioned_under_api_v1(self):
-        schema = json.loads(CONTRACT.read_text())
+        schema = json.loads(CONTRACT.read_text(encoding="utf-8"))
         assert schema["paths"]
         for path in schema["paths"]:
             assert path.startswith("/api/v1/"), (
@@ -104,7 +104,7 @@ class TestContractShape:
             )
 
     def test_the_database_surface_is_in_the_contract(self):
-        schema = json.loads(CONTRACT.read_text())
+        schema = json.loads(CONTRACT.read_text(encoding="utf-8"))
         for path in (
             "/api/v1/database",
             "/api/v1/database/jobs",
@@ -116,7 +116,7 @@ class TestContractShape:
             assert path in schema["paths"], f"missing {path}"
 
     def test_the_nine_workspace_domains_are_represented(self):
-        schema = json.loads(CONTRACT.read_text())
+        schema = json.loads(CONTRACT.read_text(encoding="utf-8"))
         domains = {
             "datasets": "/api/v1/datasets",
             "chemistry": "/api/v1/chemistry/descriptors",
@@ -141,7 +141,7 @@ class TestContractShape:
         assert not missing, f"workspace domains missing: {missing}"
 
     def test_health_schema_is_typed(self):
-        schema = json.loads(CONTRACT.read_text())
+        schema = json.loads(CONTRACT.read_text(encoding="utf-8"))
         health = schema["paths"]["/api/v1/health"]["get"]
         assert "200" in health["responses"]
         ref = health["responses"]["200"].get(

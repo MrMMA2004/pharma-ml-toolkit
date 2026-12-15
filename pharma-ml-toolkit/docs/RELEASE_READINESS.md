@@ -3094,3 +3094,21 @@ own terms. The release ships at the round's terminal.
 - The pins re-trued measurement-last at this close: the collection 10,725 -> 10,744 / 0 errors (623 files = 384 test + 239 src doctest); the census 2,517 -> 2,522 files / 743,835 -> 744,505 lines (the offline replica); the registry pair unchanged 33 + 24; the component pair unchanged 2,040 / 294 (the branches touched no frontend code); the FEATURES §5 boundary table gains the absent-RDKit depiction row.
 - The zip ritual: the four tracked homes verified byte-identical (33bfeea1 / 33,733,156 B) and the offsite home rebuilt from the durable zip after the rollback wiped it; **NO-RELEASE stands — v1.2.296; the homes honestly stale against the absorbed tree until the next authorized ship** (no re-ship without an owner Release authorization for a NEW version; the same-version re-ship rides the next authorized ship per the standing rule).
 - NOT DONE: the remaining part27 residuals (the Phase-8 Windows real-estimator legs, the Phase-16 uninstall/install-smoke machine legs, the Phase-18 Windows packaging legs) honestly untested on this Linux sandbox; the CI-trigger repair BLOCKED (the documented storage-layer instability); the Windows-machine spawn/EXE legs honestly untested; signing BLOCKED; F-356-02 OPEN; Figma BLOCKED.
+
+
+## The R705 addendum — the interactive part27-finish firing's opening window (the 500th recorded run)
+
+The seventh sandbox-rollback recovery (HEAD at the round-186 checkpoint, the remote wiped, the venv gutted, the dep stores gone) recovered whole: the PAT re-recovered 600-mode API-validated (never printed), main ff-synced to the durable r704 close c2ad4a3b (the tracked diff empty — no post-push work), the venv re-repaired to the pins, the dep stores rebuilt, the daemon green.
+
+The r676-class CI-trigger blocker RECONCILED against durable state: the remote ci.yml carries `branches: [main]` (verified through the contents API) and CI-on-push ran green at c2ad4a3b — the mangled `ain]` views were the sandbox read layer, never the durable content; the dispatch write+read-back pairs (uninstaller-matrix, security-scan, windows-release) all verified live.
+
+The authorized ship's initiation (the owner's release directive; the r307 same-version rule — v1.2.296 stands): the zip homes re-trued 33bfeea1/33,733,156 B -> aa9a6ee5/34,165,245 B across the four tracked homes + the offsite (testzip, the 15 proofs, composition, and token-shaped leak scans all green). The tracked-ghost PAT literal swept from scratch/mp_text.txt (byte-level, the index verified token-free). The verification-and-close rides the R706 section below.
+
+
+## The R706 addendum — the verification-and-close window (the 501st recorded run)
+
+The Windows pipeline catches, each honest first-flight and fixed: the rust-toolchain action ref (the durable tree's @1.120.0 — a nonexistent rust version — repaired to the r394 pin @1.92.0 through the stdin-plumbing path with the API read-back green; the first proven durable casualty of the r676-class write instability); the superpowers manifest determinism sort (the flavour-dependent Path-object comparison reordered SKILL.md on the runner — fixed to the as_posix() string sort); the OpenAPI contract locale decode (the contract drift tests' locale-dependent read_text — now explicit utf-8 across the test, the export writer, and the diff tool).
+
+The local evidence: the ten-chunk gate all-ten green (the a-c SIGKILL makeup + the w-z double in-flight makeup); the vitest battery 2,040 tests / 294 files with the single timeout flake re-proven green in isolation; the collection 10,744 / 0 errors; the census 2,522 files with the LINES carrier re-trued to 744,515; the registry pair 33 + 24; the frontend tsc rc=0; the Linux CI green at both fix commits; security-scan #12 green (the severity gate standing honestly partial-by-policy per the P1 register).
+
+The release lane: the tag v1.2.296 re-pointed at the terminal for the Windows-release rebuild of the EXE/MSI; the install-smoke and uninstaller-matrix dispatches riding the same terminal; their outcomes verified in the R707 close below.

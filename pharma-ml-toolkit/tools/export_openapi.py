@@ -57,7 +57,7 @@ def main(argv: list[str] | None = None) -> int:
             f"({len(schema['paths'])} paths)"
         )
         return 0
-    CONTRACT.write_text(rendered)
+    CONTRACT.write_text(rendered, encoding="utf-8")
     print(
         f"wrote {CONTRACT.relative_to(REPO)} "
         f"({len(schema['paths'])} paths, "

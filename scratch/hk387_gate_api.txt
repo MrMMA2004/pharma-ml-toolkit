@@ -376,4 +376,4 @@ tests/api/test_multiresponse.py::TestStrategies::test_every_strategy_key_trains_
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
 
-[gate] leg=api files=1 rc=0 duration=600s log=/home/z/my-project/scratch/hk387_gate_api.txt
+[gate] leg=api files=1 rc=0 duration=667s log=/home/z/my-project/scratch/hk387_gate_api.txt

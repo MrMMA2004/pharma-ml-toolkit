@@ -118,7 +118,7 @@ def main(argv: list[str] | None = None) -> int:
 
     app = create_app(token="contract-diff")  # no request is served
     live = json.loads(json.dumps(app.openapi(), sort_keys=True))
-    committed = json.loads(contract_path.read_text())
+    committed = json.loads(contract_path.read_text(encoding="utf-8"))
     matches, lines = compare(live, committed)
     if matches:
         print("contract matches the live schema")

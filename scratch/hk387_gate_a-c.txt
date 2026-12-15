@@ -118,4 +118,4 @@ tests/test_comparison.py::TestCompareSignificanceCLI::test_wilcoxon_and_correcti
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
 
-[gate] leg=a-c files=63 rc=0 duration=113s log=/home/z/my-project/scratch/hk387_gate_a-c.txt
+[gate] leg=a-c files=63 rc=0 duration=190s log=/home/z/my-project/scratch/hk387_gate_a-c.txt

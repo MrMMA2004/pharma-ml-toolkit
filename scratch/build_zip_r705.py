@@ -24,6 +24,7 @@ OFFSITE = Path.home() / "pharma-ml-toolkit-zips"
 
 EXCLUDES = [
     ".pytest_cache/*", "*/.pytest_cache/*", "__pycache__/*", "*/__pycache__/*",
+    ".hypothesis", ".hypothesis/*", "*/.hypothesis/*",
     "*.pyc", "catboost_info/*", "*/catboost_info/*",
     "*.log", "*/*.log",
     "artifacts/*", "examples/artifacts/*", "frontend/dist/*",
