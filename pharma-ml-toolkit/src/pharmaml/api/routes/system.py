@@ -298,6 +298,12 @@ def _psutil_system() -> dict | None:
     }
 
 
+# A kernel driver reports an unreadable thermal zone as absolute zero
+# (-273.15 °C). That sentinel is not a temperature: the GitHub Actions
+# Linux runner exposes it from the acpitz family.
+_PLAUSIBLE_MIN_CELSIUS = -30.0
+
+
 def _cpu_temperature_block(psutil_module) -> dict:
     """The honest CPU temperature (part27 Phase 17 / r656): a real
     sensor reading or the provider's own reason — never an estimate,
@@ -306,7 +312,11 @@ def _cpu_temperature_block(psutil_module) -> dict:
     Windows does not expose CPU sensors through this provider
     (``NotImplementedError`` is psutil's own statement, surfaced
     verbatim as the reason); a provider without the API, or an empty
-    sensor table, answers the same honest unavailable shape.
+    sensor table, answers the same honest unavailable shape. A sensor
+    entry that reports a sentinel value (absolute zero, -273.15 °C, or
+    any non-finite / implausibly low value) is skipped: when no family
+    has a plausible reading, the block answers honest unavailable with
+    a reason.
     """
     getter = getattr(psutil_module, "sensors_temperatures", None)
     if getter is None:
@@ -338,25 +348,28 @@ def _cpu_temperature_block(psutil_module) -> dict:
             "reason": "no CPU sensor exposed by this provider",
         }
     for family, entries in readings.items():
-        for entry in entries:
-            if entry is None:
-                continue
+        for entry in entries or ():
             try:
-                celsius = float(entry.current)
-            except (AttributeError, TypeError, ValueError):
+                celsius = float(getattr(entry, "current", None))
+            except (TypeError, ValueError):
                 continue
-            if math.isfinite(celsius) and celsius > -30:
-                return {
-                    "available": True,
-                    "celsius": celsius,
-                    "label": family,
-                    "reason": None,
-                }
+            if not math.isfinite(celsius) or celsius <= _PLAUSIBLE_MIN_CELSIUS:
+                continue
+            return {
+                "available": True,
+                "celsius": celsius,
+                "label": family,
+                "reason": None,
+            }
     return {
         "available": False,
         "celsius": None,
         "label": None,
-        "reason": "sensor families exposed no usable CPU temperature readings",
+        "reason": (
+            "the provider's CPU sensors reported no physically plausible "
+            "reading (a kernel sentinel such as -273.15 °C is not a "
+            "temperature)"
+        ),
     }
 
 

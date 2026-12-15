@@ -197,6 +197,58 @@ class TestRichTelemetryLane:
             "reason": None,
         }
 
+    def test_cpu_temperature_sentinel_is_never_returned_as_a_temperature(
+        self,
+    ):
+        """Kernel drivers report an unreadable sensor as absolute zero
+        (-273.15 °C — the GitHub Actions Linux runner's acpitz zone).
+        That sentinel is not a temperature: the block answers honest
+        unavailable with a reason."""
+        import pharmaml.api.routes.system as sysroute
+
+        class _Sentinel:
+            current = -273.15
+
+        class FakePsutilAbsoluteZero:
+            @staticmethod
+            def sensors_temperatures():
+                return {"acpitz": [_Sentinel()]}
+
+        block = sysroute._cpu_temperature_block(FakePsutilAbsoluteZero)
+        assert block["available"] is False
+        assert block["celsius"] is None
+        assert block["label"] is None
+        assert block["reason"]
+
+    def test_cpu_temperature_skips_sentinel_and_uses_plausible_family(
+        self,
+    ):
+        """A sentinel family is skipped; a later real reading is used
+        with its own family label."""
+        import pharmaml.api.routes.system as sysroute
+
+        class _Sentinel:
+            current = -273.15
+
+        class _Real:
+            current = 51.0
+
+        class FakePsutilMixed:
+            @staticmethod
+            def sensors_temperatures():
+                return {
+                    "acpitz": [_Sentinel()],
+                    "coretemp": [_Real()],
+                }
+
+        block = sysroute._cpu_temperature_block(FakePsutilMixed)
+        assert block == {
+            "available": True,
+            "celsius": 51.0,
+            "label": "coretemp",
+            "reason": None,
+        }
+
     def test_cpu_temperature_skips_sensor_sentinel_and_uses_real_reading(
         self,
     ):
@@ -235,7 +287,11 @@ class TestRichTelemetryLane:
             "available": False,
             "celsius": None,
             "label": None,
-            "reason": "sensor families exposed no usable CPU temperature readings",
+            "reason": (
+                "the provider's CPU sensors reported no physically plausible "
+                "reading (a kernel sentinel such as -273.15 °C is not a "
+                "temperature)"
+            ),
         }
 
     def test_process_block_answers_rss_and_threads(self, client):
