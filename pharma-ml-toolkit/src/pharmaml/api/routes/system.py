@@ -32,6 +32,7 @@ import contextlib
 import importlib
 import logging
 import logging.handlers
+import math
 import os
 import shutil
 import subprocess
@@ -336,15 +337,26 @@ def _cpu_temperature_block(psutil_module) -> dict:
             "label": None,
             "reason": "no CPU sensor exposed by this provider",
         }
-    family = next(iter(readings))
-    entry = readings[family][0] if readings[family] else None
+    for family, entries in readings.items():
+        for entry in entries:
+            if entry is None:
+                continue
+            try:
+                celsius = float(entry.current)
+            except (AttributeError, TypeError, ValueError):
+                continue
+            if math.isfinite(celsius) and celsius > -30:
+                return {
+                    "available": True,
+                    "celsius": celsius,
+                    "label": family,
+                    "reason": None,
+                }
     return {
-        "available": entry is not None,
-        "celsius": float(entry.current) if entry is not None else None,
-        "label": family,
-        "reason": None if entry is not None else (
-            f"the {family} sensor family exposed no reading"
-        ),
+        "available": False,
+        "celsius": None,
+        "label": None,
+        "reason": "sensor families exposed no usable CPU temperature readings",
     }
 
 
