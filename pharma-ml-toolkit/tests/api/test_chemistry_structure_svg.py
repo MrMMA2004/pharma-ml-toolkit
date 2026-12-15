@@ -114,3 +114,17 @@ class TestStructureSvg:
             ethanol = self._post(client, {"smiles": "CCO"})
             benzene = self._post(client, {"smiles": "c1ccccc1"})
         assert ethanol["svg"] != benzene["svg"]
+
+    def test_an_absent_rdkit_answers_the_typed_422(self, monkeypatch):
+        # the API surface lane installs no RDKit; a bare ImportError
+        # answered 500 there until the depiction module raised the
+        # typed DependencyError (which the app maps to 422 with a hint)
+        monkeypatch.setitem(sys.modules, "rdkit", None)
+        with self._client() as client:
+            response = client.post(
+                "/api/v1/chemistry/structure/svg",
+                headers={"X-Session-Token": TEST_TOKEN},
+                json={"smiles": "CCO"},
+            )
+        assert response.status_code == 422, response.text
+        assert "pip install" in response.json()["detail"]

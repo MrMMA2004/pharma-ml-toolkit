@@ -175,6 +175,32 @@ jobs:
             --junitxml="/tmp/junit-shard-${{ matrix.shard }}.xml"
           echo "shard ${{ matrix.shard }} wall time: $(( SECONDS - start_seconds )) s"
 
+      # The run's annotation said only "Process completed with exit code 1",
+      # so the failing node ids waited for someone with a token and a log
+      # download. Print them as ::error lines from the report above.
+      - name: Name the failing tests in this shard
+        if: failure()
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          python - <<'PY'
+          import os
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          report = Path(f"/tmp/junit-shard-{os.environ['SHARD']}.xml")
+          if not report.is_file():
+              print("::error::this shard left no junit report, so the failing tests cannot be named")
+              raise SystemExit(0)
+          named = 0
+          for case in ET.parse(report).iter('testcase'):
+              for bad in list(case.findall('failure')) + list(case.findall('error')):
+                  named += 1
+                  text = f"{case.get('classname')}::{case.get('name')}\n{bad.text or bad.get('message', '')}"
+                  text = text[:30000].replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+                  print(f"::error::{text}")
+          print(f"named {named} failing test(s) in shard {os.environ['SHARD']}")
+          PY
+
       - name: Keep the coverage data and the junit report
         if: always()
         uses: actions/upload-artifact@v4
@@ -246,11 +272,37 @@ jobs:
           tests/test_stress_performance.py
           tests/test_windows_pipeline.py
           tests/test_dependency_policy.py
+          --junitxml="/tmp/junit-heavy.xml"
           -o addopts="-q --tb=short -rs"
+
+      # A red run's annotations said only "Process completed with exit code
+      # 1", so the failing node ids were reachable only by downloading the
+      # log with a token. Turn the junit report into ::error lines instead.
+      - name: Name the failing heavy tests
+        if: failure()
+        run: |
+          python - <<'PY'
+          import os
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          report = Path("/tmp/junit-heavy.xml")
+          if not report.is_file():
+              print("::error::the heavy lane left no junit report, so the failing tests cannot be named")
+              raise SystemExit(0)
+          for case in ET.parse(report).iter('testcase'):
+              for bad in list(case.findall('failure')) + list(case.findall('error')):
+                  text = f"{case.get('classname')}::{case.get('name')}\n{bad.text or bad.get('message', '')}"
+                  text = text[:30000].replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+                  print(f"::error::{text}")
+          PY
 
   coverage:
     name: Coverage and shard timings
     needs: full-suite
+    # A failed shard cancelled this job, so the package-wide coverage number
+    # and its 70% floor were unreported exactly on the red nights that need
+    # them. Run anyway; the combine step still fails when data is missing.
+    if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

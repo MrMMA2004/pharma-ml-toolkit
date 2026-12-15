@@ -52,6 +52,29 @@ node scripts/capture-screenshots.mjs --round <round> \
 
 The CI job `studio-e2e` runs the same script after its smoke test and fails when either capture is missing. The script writes `r<round>-introduction-desktop.png` and `r<round>-machine-learning-desktop.png` into `docs/gui/screenshots/` on your machine, and into the job's artifact directory in CI. It refuses to replace a file that already exists unless you pass `--force`, because a capture is evidence. Then set `CAPTURE_ROUND` in `scripts/check_github_page.py` to the new round; the page check fails until the page shows the newest capture.
 
+CI passes `--prefix ci-r<run number>`, so its artifact files are named `ci-r<run number>-...`. A run number is not a capture round: the page check treats the newest `r<round>` file as the capture the page must show, and a CI artifact must not enter that sequence.
+
+### Move a CI artifact onto the page
+
+Download the `studio-captures` artifact from a CI run, then promote it as one reviewed round. The promoter copies both files under the round name and updates `CAPTURE_ROUND` and the page label together:
+
+```bash
+python scripts/promote_studio_captures.py --round <round> --from <downloaded artifact directory>
+python scripts/check_github_page.py
+```
+
+It refuses a missing capture, a file that is not a PNG, an older round, and an existing target file without `--force`.
+
+### Compare a fresh capture with the page's capture
+
+The comparison tool needs Pillow. It prints the changed share, writes a diff image with the changed pixels in red, and fails above the limit you set:
+
+```bash
+python scripts/compare_studio_captures.py \
+  ../docs/gui/screenshots/r<old>-introduction-desktop.png <new capture> \
+  --max-change 0.25 --diff-out /tmp/introduction-diff.png
+```
+
 ## Native Tauri shell and sidecar
 
 The Rust host starts a frozen Python sidecar from `src-tauri/resources/backend/pharmaml-backend/pharmaml-backend.exe`. That generated Windows resource directory is **not checked into the source tree**. The repository's [Windows release workflow](../../.github/workflows/windows-release.yml) builds and stages the sidecar on a Windows runner before bundling the app. Consequently, `cargo tauri dev` or `cargo tauri build` is not a complete fresh-checkout launch recipe: the native shell needs a compatible sidecar staged at that path first. A successful hosted build or install-smoke run also does not establish independent clean-machine verification.

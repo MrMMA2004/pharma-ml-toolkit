@@ -33,6 +33,12 @@ jobs:
         run: |
           python -m pip install --upgrade pip build
           python -m build
+      # The landing page requires `download/pharma-ml-toolkit-v<version>.zip`,
+      # and this workflow published only the sdist and the wheel, so that
+      # archive was made by hand. Build it here, from the tracked files, so a
+      # release always carries the file name the page looks for.
+      - name: Build the versioned source archive
+        run: python tools/build_source_archive.py --out dist
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:

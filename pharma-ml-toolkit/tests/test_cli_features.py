@@ -1618,6 +1618,31 @@ class TestGenerativeRunPlotFlag:
         assert plt.get_fignums() == []
 
 
+# The pareto front is exact for a given RDKit build. Every pin in this
+# repository now names rdkit 2026.9.1: requirements.txt, the CI science
+# lanes, and packaging/windows/installer-requirements.txt (what the Nightly's
+# heavy lane installs). The 2026.9.3 build used to live in the installer only;
+# it rejects one of the generated molecules and drops one band tie, so the
+# same seed read "8 of 35" there and "7 of 36" on 2026.09.1. An unrecorded
+# build fails and asks for its own numbers instead of passing on a range.
+_EXPECTED_FRONT = {
+    "2026.09.1": (7, 36),
+}
+
+
+def _expected_front() -> tuple[int, int]:
+    """Return the (front size, molecule pool) this RDKit build produces."""
+    rdkit = pytest.importorskip("rdkit")
+    version = rdkit.__version__
+    if version not in _EXPECTED_FRONT:
+        raise AssertionError(
+            f"rdkit {version} has no recorded pareto front; run the seed-42 "
+            "druglike command, record its `N of M molecules non-dominated` "
+            "line in _EXPECTED_FRONT, and say which build produced it"
+        )
+    return _EXPECTED_FRONT[version]
+
+
 class TestGenerativeRunParetoFlag:
     """`generative run --pareto`: the multi-objective trade-off report.
 
@@ -1631,8 +1656,10 @@ class TestGenerativeRunParetoFlag:
     def test_pareto_on_multi_recipe_prints_front_audit_and_table(
         self, tmp_path, capsys
     ):
-        # seed-42 druglike run: 7 of 36 molecules non-dominated (pinned,
-        # deterministic); the deepest-rank line is the round's story.
+        # seed-42 druglike run: the front size is exact for the RDKit build
+        # in use (see _EXPECTED_FRONT). The deepest-rank line is the round's
+        # story.
+        front_size, pool_size = _expected_front()
         code = main([
             "generative", "run",
             "--method", "ga", "--recipe", "druglike",
@@ -1643,18 +1670,20 @@ class TestGenerativeRunParetoFlag:
         out = capsys.readouterr().out
         assert "pareto   : Pareto front over 3 objectives" in out
         assert "[qed, mw_band, tpsa_band]" in out
-        assert "7 of 36 molecules non-dominated" in out
+        assert (
+            f"{front_size} of {pool_size} molecules non-dominated" in out
+        ), f"expected {front_size} of {pool_size} for this RDKit build:\n{out}"
         assert "deepest front member sits at leaderboard rank" in out
         assert "dominates" in out  # the front table's trade-off column
-        assert "(front truncated to 3 of 7 non-dominated molecules" in out
+        assert f"(front truncated to 3 of {front_size} non-dominated molecules" in out
 
     def test_pareto_keep_prunes_to_most_isolated_with_honest_summary(
         self, tmp_path, capsys
     ):
-        # the same pinned seed-42 druglike run (7 of 36 non-dominated),
-        # pruned to the 3 most isolated: the summary reports the ORIGINAL
-        # front size + the cut, and the table carries the crowding column
-        # (inf = the trade-off corners that must survive)
+        # the same seed-42 druglike run, pruned to the 3 most isolated: the
+        # summary reports the ORIGINAL front size + the cut, and the table
+        # carries the crowding column (inf = the corners that must survive).
+        front_size, pool_size = _expected_front()
         code = main([
             "generative", "run",
             "--method", "ga", "--recipe", "druglike",
@@ -1663,8 +1692,8 @@ class TestGenerativeRunParetoFlag:
         ])
         assert code == 0
         out = capsys.readouterr().out
-        assert "7 of 36 molecules non-dominated" in out  # original size
-        assert "pruned to the 3 most isolated of 7 by crowding distance" in out
+        assert f"{front_size} of {pool_size} molecules non-dominated" in out  # original
+        assert f"pruned to the 3 most isolated of {front_size} by crowding distance" in out
         assert "crowding" in out  # the front table's isolation column
         assert "inf" in out       # corner members survive as +inf
         # the rank-truncation warning must NOT fire: prune already selected

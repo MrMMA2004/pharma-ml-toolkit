@@ -49,10 +49,16 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Validate landing page and citation metadata
+      # The two extra modules guard the page's evidence chain: the capture
+      # promoter that moves a CI artifact onto the page, and the watchdog
+      # script that schedule-watchdog.yml runs. Both are stdlib tests, so
+      # they need no extra install.
+      - name: Validate the landing page, its evidence chain, and its contracts
         run: |
           python scripts/check_github_page.py
-          python -m unittest discover -s tests -p 'test_github_page.py' -v
+          for module in test_github_page.py test_schedule_health.py test_promote_studio_captures.py; do
+            python -m unittest discover -s tests -p "$module" -v
+          done
 
   studio-frontend:
     name: Studio frontend
@@ -208,16 +214,23 @@ jobs:
             exit 1
           fi
 
+      # The files are named `ci-r<run number>-...`, not `r<round>-...`. A run
+      # number is not a capture round: the page check treats the newest
+      # `r<round>` capture as the one the page must show, so a CI artifact
+      # must stay out of that sequence. `scripts/promote_studio_captures.py`
+      # turns a reviewed artifact into a page round.
       - name: Capture both Studio screenshots
         run: |
           out="$RUNNER_TEMP/captures"
+          prefix="ci-r${GITHUB_RUN_NUMBER}"
           node frontend/scripts/capture-screenshots.mjs \
             --round "$GITHUB_RUN_NUMBER" \
+            --prefix "$prefix" \
             --url http://127.0.0.1:5174 \
             --backend "http://127.0.0.1:$PHARMAML_BACKEND_PORT" \
             --out-dir "$out"
           for name in introduction machine-learning; do
-            file="$out/r${GITHUB_RUN_NUMBER}-${name}-desktop.png"
+            file="$out/${prefix}-${name}-desktop.png"
             if [ ! -s "$file" ]; then
               echo "::error::the capture lane did not write $file"
               exit 1

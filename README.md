@@ -111,20 +111,20 @@ For supported checkpoint objectives and refusal behavior, see the [genetic check
 ## Preview the Studio interface
 
 <p align="center">
-  <img src="pharma-ml-toolkit/docs/gui/screenshots/r460-introduction-desktop.png" width="960" alt="Round 460 browser capture of PharmaML Studio: the header, the ten-workspace navigation bar, and the Introduction start page.">
+  <img src="pharma-ml-toolkit/docs/gui/screenshots/r461-introduction-desktop.png" width="960" alt="Round 460 browser capture of PharmaML Studio: the header, the ten-workspace navigation bar, and the Introduction start page.">
 </p>
 
 <p align="center">
-  <img src="pharma-ml-toolkit/docs/gui/screenshots/r460-machine-learning-desktop.png" width="960" alt="Round 460 browser capture of the Machine Learning workspace: the 29 workflow stages and the Select Dataset table with the bundled QSAR classification demo loaded.">
+  <img src="pharma-ml-toolkit/docs/gui/screenshots/r461-machine-learning-desktop.png" width="960" alt="Round 460 browser capture of the Machine Learning workspace: the 29 workflow stages and the Select Dataset table with the bundled QSAR classification demo loaded.">
 </p>
 
-<p><em>This is a round 460 browser capture: the Introduction start page, then the Machine Learning workspace with the bundled QSAR classification demo loaded (420 rows, 11 columns). It is not evidence of a packaged Windows launch or a clean-machine installation. The design-directions evidence card is captured separately <a href="pharma-ml-toolkit/docs/gui/screenshots/r432-design-directions-desktop.png">here</a>. See the current <a href="pharma-ml-toolkit/frontend/README.md">frontend development notes</a> for the desktop app structure.</em></p>
+<p><em>This is a round 461 browser capture: the Introduction start page, then the Machine Learning workspace with the bundled QSAR classification demo loaded (420 rows, 11 columns). It is not evidence of a packaged Windows launch or a clean-machine installation. The design-directions evidence card is captured separately <a href="pharma-ml-toolkit/docs/gui/screenshots/r432-design-directions-desktop.png">here</a>. See the current <a href="pharma-ml-toolkit/frontend/README.md">frontend development notes</a> for the desktop app structure.</em></p>
 
 ## Version and release evidence
 
-**Source version in this checkout:** `v1.2.296` ([`VERSION`](pharma-ml-toolkit/VERSION)). Read the [v1.2.296 release record](https://github.com/MrMMA2004/pharma-ml-toolkit/releases/tag/v1.2.296) and [GitHub Releases](https://github.com/MrMMA2004/pharma-ml-toolkit/releases) for installer availability, checksums, and the software bill of materials. This project is distributed from its source repository and GitHub releases; it is not currently published on PyPI.
+**Source version in this checkout:** `v1.2.296` ([`VERSION`](pharma-ml-toolkit/VERSION)). Read the [v1.2.296 release record](https://github.com/MrMMA2004/pharma-ml-toolkit/releases/tag/v1.2.296) and [GitHub Releases](https://github.com/MrMMA2004/pharma-ml-toolkit/releases) for installer availability, checksums, the software bill of materials, and the versioned source archive (`pharma-ml-toolkit-v<version>.zip`). The release workflow builds that archive from the tracked files with `tools/build_source_archive.py`, so its name and contents follow the checkout. This project is distributed from its source repository and GitHub releases; it is not currently published on PyPI.
 
-The Windows build and hosted-runner installer-smoke workflows provide useful CI evidence, but they are **not** a substitute for a separate clean-machine offline install and upgrade check; that owner-side check is still not recorded. Installer signing also remains certificate-gated. Read the [changelog](pharma-ml-toolkit/CHANGELOG.md) and the [Windows release workflow](.github/workflows/windows-release.yml) for recorded changes and build scope.
+The Windows build and hosted-runner installer-smoke workflows provide useful CI evidence, but they are **not** a substitute for a separate clean-machine offline install and upgrade check; that owner-side check is still not recorded. Installer signing also remains certificate-gated. Two producers write a file named `pharma-ml-toolkit-v<version>.zip`: the release workflow, from the tracked files, and the archive committed under [`download/`](download/README.md), from a working-tree snapshot. Compare the SHA-256 in the release record before you treat one as the other. Read the [changelog](pharma-ml-toolkit/CHANGELOG.md) and the [Windows release workflow](.github/workflows/windows-release.yml) for recorded changes and build scope.
 
 ## How the project is checked
 
@@ -135,6 +135,7 @@ Each automated check runs in [GitHub Actions](https://github.com/MrMMA2004/pharm
 | Every push and pull request ([`ci.yml`](.github/workflows/ci.yml)) | Lint and type check of the Python package; the focused core tests on Python 3.10, 3.11 and 3.12; the API suite against a real local server, with a runtime probe that must answer without server errors; the Studio frontend build, component tests, and a Chromium smoke test of the built interface; chemistry and docking, generative scoring, MD Studio, and scikit-learn compatibility lanes; the GitHub page and citation metadata check |
 | Windows runners ([`windows-release.yml`](.github/workflows/windows-release.yml), [`windows-install-smoke.yml`](.github/workflows/windows-install-smoke.yml), [`uninstaller-matrix.yml`](.github/workflows/uninstaller-matrix.yml), and the `windows-engine-*` jobs in [`ci.yml`](.github/workflows/ci.yml)) | Build, installer smoke, uninstaller and bundled-engine checks for the Windows application |
 | Security and packaging scans ([`security-scan.yml`](.github/workflows/security-scan.yml), [`penetration-test.yml`](.github/workflows/penetration-test.yml)) | Dependency, static and API-route security checks, and the packaging audit |
+| Every day ([`schedule-watchdog.yml`](.github/workflows/schedule-watchdog.yml)) | Fails when the Nightly or the monthly dependency-freshness schedule has no recent successful run, so a schedule that stops firing is visible instead of silent |
 | Every night ([`nightly.yml`](.github/workflows/nightly.yml)) | The full Python suite, split across shards, against the same pinned dependency stack the Windows installer ships; the torch and Qt lanes run in one separate job so those large wheels are installed once. The run prints every skip reason, records the slowest tests, and reports one combined coverage number for the whole package |
 | Monthly ([`dependency-freshness.yml`](.github/workflows/dependency-freshness.yml)) | The API suite against the newest release each declared range allows, so a newer package that breaks it is seen before a user finds it. This lane changes no file |
 
@@ -148,7 +149,7 @@ The page shows evidence. It is not a certificate. Read these limits with every c
 
 - **The interface images are browser captures.** They come from a development build in a browser, not from a packaged Windows install on a clean machine.
 - **Nightly results live on the Nightly badge, not here.** The nightly job runs on its own schedule, and this page never restates its result. Read the badge for the current one.
-- **Sixteen drawing tests need a system library.** The RDKit drawing tests need `libXrender`. On a machine without it they skip with that reason, and a skip is not a pass.
+- **Some drawing tests need a system library.** The RDKit drawing tests need `libXrender`. On a machine without it they skip with that reason, and a skip is not a pass.
 - **The published installer is unsigned.** Installer signing stays certificate-gated.
 
 ## Documentation

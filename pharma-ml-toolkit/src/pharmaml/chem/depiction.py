@@ -74,9 +74,8 @@ def structure_svg(
         from rdkit.Chem.rdDepictor import Compute2DCoords
     except ImportError as exc:
         raise DependencyError(
-            "RDKit is required for 2D structure depiction. "
-            "From the toolkit package root, run:  "
-            "python -m pip install -e '.[chem]'"
+            "RDKit is required for 2D structure depiction. From the toolkit "
+            "package root, run:  python -m pip install -e '.[chem]'"
         ) from exc
 
     for name, value in (("width", width), ("height", height)):

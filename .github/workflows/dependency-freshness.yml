@@ -49,15 +49,20 @@ jobs:
       - name: Report what resolved
         run: python -m pip list --format=columns | head -60
 
+      # The command names are `pip-audit` and `pip-licenses`, not the module
+      # names: `python -m pip-audit` fails with "No module named pip-audit",
+      # and the old `|| true` hid that, so this lane audited nothing. The
+      # audit stays informational here (security-scan.yml is the gate) but it
+      # now says what it found instead of passing silently.
       - name: Audit dependencies for known vulnerabilities
         run: |
           python -m pip install pip-audit
-          python -m pip-audit --strict || true
+          pip-audit --strict || echo "::warning title=pip-audit::pip-audit reported findings for the newest allowed versions; see the log above"
 
       - name: Report the installed licenses
         run: |
           python -m pip install pip-licenses
-          python -m pip-licenses --format=markdown --output-file=/tmp/licenses.md
+          pip-licenses --format=markdown --output-file=/tmp/licenses.md
           head -40 /tmp/licenses.md
 
       - name: The pinned installer set must still resolve

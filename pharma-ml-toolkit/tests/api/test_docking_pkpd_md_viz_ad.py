@@ -650,25 +650,36 @@ class TestPkPdPopulation:
         assert progress[-1]["payload"]["stage"] == "simulated 120/120 subjects"
 
     def test_population_cancel_never_failed(self, client):
+        # The cancel must arrive while the job runs; a job that ended first
+        # reports COMPLETED, and that is not a cancellation defect. The 201
+        # time points finished in ~0.8 s on a busy runner and outran the
+        # cancel request, so this case uses the route's own maximum of 2000
+        # time points to make the run long enough to interrupt.
         r = client.post(
             "/api/v1/pkpd/population",
             headers=auth_headers(),
             json={
                 "theta": [10.0, 1.0, 0.25], "omega_diag": [0.09],
-                "times": [float(t) for t in range(201)],
+                "times": [float(t) for t in range(2000)],
                 "n_subjects": 20000, "seed": 1,
             },
         )
         assert r.status_code == 200
         job_id = r.json()["job"]["job_id"]
-        deadline = time.monotonic() + 10.0
+        deadline = time.monotonic() + 30.0
+        saw_running = False
         while time.monotonic() < deadline:
             job = client.get(
                 f"/api/v1/jobs/{job_id}", headers=auth_headers()
             ).json()
             if job["state"] == "RUNNING":
+                saw_running = True
                 break
             time.sleep(0.01)
+        assert saw_running, (
+            "the population job never reported RUNNING, so the cancel below "
+            "could not land while it was running"
+        )
         cancel = client.post(
             f"/api/v1/jobs/{job_id}/cancel", headers=auth_headers()
         )
