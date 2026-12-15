@@ -163,6 +163,9 @@ def _molecule_frame(path: Path, fmt: str, tmp: Path) -> tuple[pd.DataFrame, dict
         smi_to_csv(path, smi_csv)
         frame = pd.read_csv(smi_csv, encoding="utf-8-sig")
         ingestion = {
+            # part27 Phase 15 (r688) — the owning workflow rides the
+            # derived provenance (the ownership guard's approved shape)
+            "workflow": "datasets",
             "kind": "molecule-ingestion",
             "format": "smi",
             "records_total": len(frame),
@@ -186,6 +189,9 @@ def _molecule_frame(path: Path, fmt: str, tmp: Path) -> tuple[pd.DataFrame, dict
     dropped = int(frame.attrs.get("sdf_dropped_records", 0))
     total = int(frame.attrs.get("sdf_total_records", len(frame)))
     ingestion = {
+        # part27 Phase 15 (r688) — the owning workflow rides the
+        # derived provenance (the ownership guard's approved shape)
+        "workflow": "datasets",
         "kind": "molecule-ingestion",
         "format": fmt,
         "records_total": total,
@@ -747,6 +753,112 @@ def bulk_restore_datasets(
     }
 
 
+class BulkPreviewRequest(BaseModel):
+    """The pre-execution confirmation surface's request (REQ-37).
+
+    The SAME validated shape the bulk-delete lane rides (the mode it
+    will preview), without the purge confirmation — a preview never
+    mutates anything.
+    """
+
+    dataset_ids: list[str] = Field(min_length=1, max_length=MAX_BULK_IDS)
+    mode: Literal["soft", "purge"] = "soft"
+
+
+@router.post("/bulk-preview")
+def bulk_preview_datasets(req: BulkPreviewRequest, request: Request) -> dict:
+    """The pre-execution names + dependencies preview (REQ-37).
+
+    What the bulk action WOULD do, computed BEFORE any mutation: each
+    dataset's own name, its trash state, the dependency counts (what
+    SURVIVES the deletion — the no-cascade rule), the per-mode
+    reversibility verdict, and whether the id is actionable at all in
+    this mode (a live id under ``soft``, an already-trashed id under
+    ``purge``; the wrong-state and unknown ids are named honestly,
+    never silently skipped).  Read-only by design — the bulk-delete
+    lane stays the only mutation.
+    """
+    store: DatasetStore = request.app.state.dataset_store
+    seen: dict[str, int] = {}
+    for dataset_id in req.dataset_ids:
+        seen[dataset_id] = seen.get(dataset_id, 0) + 1
+    duplicates = sorted(k for k, n in seen.items() if n > 1)
+    unique_ids = list(seen.keys())
+    rows: list[dict] = []
+    n_actionable = 0
+    for dataset_id in unique_ids:
+        record = store.get_any(dataset_id)
+        if record is None:
+            rows.append(
+                {
+                    "dataset_id": dataset_id,
+                    "name": None,
+                    "known": False,
+                    "in_trash": False,
+                    "actionable": False,
+                    "reason": "unknown dataset id (nothing by that id "
+                    "is registered in this session)",
+                    "n_models": 0,
+                    "n_runs": 0,
+                    "n_artifacts": 0,
+                    "n_rows": 0,
+                }
+            )
+            continue
+        deps = _dataset_dependencies(request, dataset_id)
+        in_trash = record.deleted_at is not None
+        actionable = (
+            not in_trash if req.mode == "soft" else in_trash
+        )
+        if actionable:
+            n_actionable += 1
+        reason = (
+            "already in the trash (soft delete is a no-op; the purge "
+            "mode is the actionable one)"
+            if in_trash and req.mode == "soft"
+            else (
+                "live (the purge only removes trashed datasets — "
+                "soft-delete it first)"
+                if not in_trash and req.mode == "purge"
+                else None
+            )
+        )
+        rows.append(
+            {
+                "dataset_id": dataset_id,
+                "name": record.name,
+                "known": True,
+                "in_trash": in_trash,
+                "actionable": actionable,
+                "reason": reason,
+                "n_models": len(deps["models"]),
+                "n_runs": len(deps["runs"]),
+                "n_artifacts": len(deps["artifacts"]),
+                "n_rows": int(record.frame.shape[0]),
+            }
+        )
+    return {
+        "action": "bulk-preview",
+        "mode": req.mode,
+        "rows": rows,
+        "n_ids": len(unique_ids),
+        "n_actionable": n_actionable,
+        "reversibility": (
+            "every soft deletion is restorable from the trash "
+            "(deleted_at keeps its timestamp; the vault copy survives)"
+            if req.mode == "soft"
+            else "the purge is PERMANENT — trashed datasets and their "
+            "vault copies are removed for good (the surviving models/"
+            "runs/artifacts keep their honest references)"
+        ),
+        "duplicates": duplicates,
+        "cascade_policy": (
+            "deleting a dataset never deletes the records that "
+            "reference it — the preview names them and they survive"
+        ),
+    }
+
+
 @router.get("/{dataset_id}")
 def dataset_view(dataset_id: str, request: Request) -> dict:
     store: DatasetStore = request.app.state.dataset_store
@@ -1019,6 +1131,9 @@ def _endpoint_prepare_body(
         data = path.read_bytes()
         dataset = load_dataset(path, target=out_col, task="regression")
     provenance = {
+        # part27 Phase 15 (r688) — the owning workflow rides the
+        # derived provenance (the ownership guard's approved shape)
+        "workflow": "datasets",
         "kind": "endpoint-prepared",
         "source_dataset_id": dataset_id,
         "smiles_column": report.smiles_col,

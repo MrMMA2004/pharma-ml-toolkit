@@ -243,7 +243,11 @@ def _analyze_body(
                 provenance={
                     "workflow": "ml",
                     "model_id": model_record.model_id,
-                    "context": {"lane": "applicability-domain"},
+                    # part27 Phase 15 (r686) — the lane rides as its own
+                    # key (the approved shape, never the hand-rolled
+                    # double nesting) + the run context at hand
+                    "lane": "applicability-domain",
+                    **({"job_id": job_id} if job_id else {}),
                 },
             )
             artifact = record.view()
@@ -398,7 +402,8 @@ def _williams_body(
                 provenance={
                     "workflow": "ml",
                     "model_id": model_record.model_id,
-                    "context": {"lane": "williams-plot"},
+                    "lane": "williams-plot",
+                    **({"job_id": job_id} if job_id else {}),
                 },
             )
             artifact = record.view()

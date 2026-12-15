@@ -1297,7 +1297,13 @@ def _study_body(
                     content_type="image/png",
                     data=data,
                     meta={"panel": name, "n_frames": traj.n_frames, "seed": seed},
-                    provenance={"workflow": "md"},
+                    # part27 Phase 15 (r686) — the run context at hand
+                    # rides the owned artifacts' provenance (the job
+                    # lane's own id; the sync lane answers none)
+                    provenance={
+                        "workflow": "md",
+                        **({"job_id": job_id} if job_id else {}),
+                    },
                 )
                 artifacts.append(record.view())
     _report(95, "registering the artifacts")
@@ -1350,6 +1356,19 @@ def study(req: StudyRequest, request: Request) -> dict:
 #: The upload whitelist (the topology/trajectory suffixes the reader
 #: itself accepts, minus the dual-role `.pdb` overlap).
 _LOAD_SUFFIXES = sorted(TOPOLOGY_SUFFIXES | TRAJECTORY_SUFFIXES)
+
+#: part27 Phase 12 (r672) — the content types the preserved
+#: ``kind="md-source"`` originals register under (text formats get
+#: their textual type; binary trajectory formats are octet-stream).
+_MD_SOURCE_CONTENT_TYPES = {
+    ".pdb": "chemical/x-pdb",
+    ".gro": "text/plain; charset=utf-8",
+    ".psf": "text/plain; charset=utf-8",
+    ".xtc": "application/octet-stream",
+    ".dcd": "application/octet-stream",
+    ".trr": "application/octet-stream",
+    ".tpr": "application/octet-stream",
+}
 
 
 def _suffix_of(filename: str | None) -> str:
@@ -1487,6 +1506,39 @@ async def load_trajectory_route(
             "n_atoms": int(traj.n_atoms),
         },
     )
+    # part27 Phase 12 (r672) — the uploaded ORIGINALS preserved as the
+    # session's own ``kind="md-source"`` artifacts (the same
+    # digest-verified registration every upload lane rides): the
+    # topology and the trajectory bytes both survive their own decode,
+    # linked to the trajectory record that owns them — the study/figure
+    # lanes' provenance cites them by id, never a re-derivation.
+    artifact_store = request.app.state.artifact_store
+    source_artifacts: dict[str, Any] = {}
+    _source_parts = [
+        ("topology", top_bytes, top_name),
+        ("trajectory", traj_bytes, traj_name),
+    ]
+    for role, data, name in _source_parts:
+        if data is None or not name:
+            continue
+        suffix = Path(name).suffix.lower()
+        content_type = _MD_SOURCE_CONTENT_TYPES.get(
+            suffix, "application/octet-stream"
+        )
+        original = artifact_store.register(
+            kind="md-source",
+            filename=name,
+            content_type=content_type,
+            data=data,
+            meta={
+                "role": role,
+                "filename": name,
+                "size_bytes": len(data),
+                "trajectory_id": record.trajectory_id,
+            },
+            provenance={"workflow": "md"},
+        )
+        source_artifacts[role] = original.view()
     bundle = _metric_bundle(traj)
     # part23 §3.2 — the time axis + unit metadata: first/last/dt over
     # the DECODED frames (MDAnalysis reports time in ps; coordinates
@@ -1514,6 +1566,7 @@ async def load_trajectory_route(
         "meta": record.meta,
         "mdanalysis": True,
         "time_axis": time_axis,
+        "source_artifacts": source_artifacts,
         "units": {"coordinates": "angstrom", "time": "ps"},
         **bundle,
     }

@@ -90,6 +90,8 @@ type RowStatus =
       readonly sizeBytes: number;
       readonly digestPrefix: string;
       readonly digestVerified: boolean | null;
+      /** part27 Phase 16 (r683) — REQ-36's read-back verdict. */
+      readonly readBackVerified: boolean | null;
     }
   | { readonly kind: "refused" }
   | { readonly kind: "cancelled" }
@@ -114,12 +116,21 @@ function rowStatusText(
         status.digestVerified === true
           ? fmtN(strings.digestVerifiedTemplate, [status.digestPrefix])
           : strings.digestUnverifiedNote;
+      // part27 Phase 16 (r683) — REQ-36: the read-back verdict's own
+      // note rides the status (a null verdict renders nothing — the
+      // browser anchor + the cancelled dialog never claim parity)
+      const readBackNote =
+        status.readBackVerified === null
+          ? ""
+          : status.readBackVerified
+            ? ` ${strings.readBackVerifiedNote}`
+            : ` ${strings.readBackMismatchNote}`;
       return status.channel === "tauri-save-dialog"
         ? fmtN(strings.savedTauriTemplate, [
             formatBytes(status.sizeBytes),
             status.path ?? "",
             digestNote,
-          ])
+          ]) + readBackNote
         : fmtN(strings.downloadedBrowserTemplate, [
             status.filename,
             formatBytes(status.sizeBytes),
@@ -290,6 +301,7 @@ export function WorkflowArtifactsCard({
           sizeBytes: result.size_bytes,
           digestPrefix: result.sha256.slice(0, 12),
           digestVerified: result.digest_verified,
+          readBackVerified: result.read_back_verified,
         },
       }));
     } catch (cause) {

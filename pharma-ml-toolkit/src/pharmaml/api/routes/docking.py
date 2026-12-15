@@ -24,7 +24,10 @@ REAL backend (part10's row four).
   required) — a receptor ``.pdb`` / ``.pdbqt`` / ``.cif`` / ``.mmcif``
   through the SAME :func:`prepare_protein` the paste lane rides (the
   engine detects mmCIF itself) and a ligand ``.sdf`` / ``.mol`` /
-  ``.smi`` parsed server-side by RDKit; both originals register as
+  ``.mol2`` / ``.smi`` parsed server-side by RDKit (part27 Phase 11:
+  the ``.mol2`` lane rides RDKit's own MolFromMol2Block, the
+  file's-own-tables provenance cross-check served as
+  ``mol2_provenance``); both originals register as
   ``kind="structure"`` artifacts, the cleaned receptor additionally as
   the download lane's own ``kind="receptor-pdbqt"`` artifact.  Sync
   only — the parsing is sub-second, so no job mode.
@@ -82,6 +85,7 @@ from pharmaml.application.docking import (
     engine_catalog,
     parse_ligand_structure,
     run_docking_campaign,
+    summarize_mol2,
 )
 from pharmaml.docking.contacts import (
     INTERACTION_CLASSES,
@@ -550,8 +554,10 @@ def ligand_pdbqt(req: LigandPdbqtRequest, request: Request) -> dict:
 #: does not cover)
 _IMPORT_RECEPTOR_SUFFIXES = (".pdb", ".pdbqt", ".cif", ".mmcif")
 
-#: the ligand upload whitelist (``.smiles`` is the ``.smi`` alias)
-_IMPORT_LIGAND_SUFFIXES = (".sdf", ".mol", ".smi", ".smiles")
+#: the ligand upload whitelist (``.smiles`` is the ``.smi`` alias;
+#: ``.mol2`` — part27 Phase 11, r664 — the SYBYL MOL2 record route
+#: through RDKit's own MolFromMol2Block)
+_IMPORT_LIGAND_SUFFIXES = (".sdf", ".mol", ".mol2", ".smi", ".smiles")
 
 #: the reject rows served in a response / a 422 detail (part23 §2.1's
 #: bounded honesty — the count always rides alongside)
@@ -567,6 +573,7 @@ _RECEPTOR_CONTENT_TYPES = {
 _LIGAND_CONTENT_TYPES = {
     ".sdf": "chemical/x-mdl-sdfile",
     ".mol": "chemical/x-mdl-sdfile",
+    ".mol2": "chemical/x-mol2",
     ".smi": "chemical/x-daylight-smiles",
     ".smiles": "chemical/x-daylight-smiles",
 }
@@ -624,8 +631,8 @@ async def import_structures(
 
     Two OPTIONAL multipart file parts, at least one required: a
     ``receptor`` (``.pdb`` / ``.pdbqt`` / ``.cif`` / ``.mmcif``) and a
-    ``ligand`` (``.sdf`` / ``.mol`` / ``.smi`` / ``.smiles``).  The
-    transport rules answer first and are wheel-independent (the suffix
+    ``ligand`` (``.sdf`` / ``.mol`` / ``.mol2`` / ``.smi`` / ``.smiles``).
+    The transport rules answer first and are wheel-independent (the suffix
     whitelist 415, the datasets lane's shared 64 MiB cap 413, the empty
     file 422); the decode boundary then rides the SAME engines the
     paste lanes serve, never a parallel implementation:
@@ -664,7 +671,7 @@ async def import_structures(
             detail=(
                 "upload at least one structure file (a receptor "
                 "(.pdb / .pdbqt / .cif / .mmcif) and/or a ligand "
-                "(.sdf / .mol / .smi))"
+                "(.sdf / .mol / .mol2 / .smi))"
             ),
         )
 
@@ -766,6 +773,13 @@ async def import_structures(
             "original_artifact_id": original.artifact_id,
             "original_artifact": original.view(),
         }
+        # part27 Phase 11 (r664) — the MOL2 provenance cross-check: the
+        # file's own tables as the comparison surface (the per-block
+        # removeHs=False counts), served only on the .mol2 lane
+        if suffix == ".mol2":
+            ligand_payload["mol2_provenance"] = json_safe(
+                summarize_mol2(text)
+            )
 
     return {"receptor": receptor_payload, "ligand": ligand_payload}
 
@@ -1010,6 +1024,10 @@ class DockFigureRequest(BaseModel):
     )
     control_score: float | None = None
     control_source: str | None = Field(default=None, max_length=120)
+    # part27 Phase 15 (r687) — the caller's run context (the dock
+    # job's id at hand) riding the figure's provenance; the sync lane
+    # answers none (never a fabricated run reference)
+    job_id: str | None = Field(default=None, max_length=64)
     title: str | None = Field(default=None, max_length=120)
     format: Literal["PNG", "SVG", "TIFF", "JPEG"] = "PNG"
     dpi: int = Field(default=150, ge=72, le=300)
@@ -1182,7 +1200,13 @@ def docking_figure(family: str, req: DockFigureRequest, request: Request) -> dic
         content_type=_FIGURE_CONTENT_TYPES[extension],
         data=data,
         meta=meta,
-        provenance={"workflow": "docking"},
+        # part27 Phase 15 (r687) — the caller's run context rides the
+        # owned artifact's provenance (the job lane's own id; the
+        # sync lane answers none)
+        provenance={
+            "workflow": "docking",
+            **({"job_id": req.job_id} if req.job_id else {}),
+        },
     )
     return {"family": family, "artifact": record.view()}
 

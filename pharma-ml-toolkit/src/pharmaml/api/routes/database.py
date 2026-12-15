@@ -168,7 +168,10 @@ def create_backup(req: BackupRequest, request: Request) -> dict:
         },
         provenance={
             "workflow": "database",
-            "context": {"lane": "backup"},
+            # part27 Phase 15 (r686) — the lane rides as its own key
+            # (the approved shape, never the hand-rolled double
+            # nesting); the sync backup lane carries no job context
+            "lane": "backup",
         },
     )
     return {"artifact": record.view()}

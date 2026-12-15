@@ -32,6 +32,8 @@ import {
   parseCampaignResultView,
   parseDockRows,
   parseJobProgressPayload,
+  parseDockingDiagnostics,
+  poseQualityWarnings,
   type CampaignCensusView,
   type CampaignResultView,
   type ConsensusResponse,
@@ -62,6 +64,8 @@ import {
   type Molecule3DAtom,
 } from "@/components/molecular3d/Molecule3D";
 import { GridBoxViewer } from "@/components/docking/GridBoxViewer";
+// part27 Phase 11 (r669) — the structured engine-failure report panel
+import { EngineDiagnosticsPanel } from "@/components/docking/EngineDiagnosticsPanel";
 import { WorkflowArtifactsCard } from "@/components/artifacts/WorkflowArtifactsCard";
 import {
   SUGGESTED_SPACINGS,
@@ -148,7 +152,8 @@ const TABLE_EXPORT_MAX_ROWS = 5000;
  * part23 §3.1 — the import lane's own suffix whitelists, mirrored from
  * the route's `_IMPORT_RECEPTOR_SUFFIXES` / `_IMPORT_LIGAND_SUFFIXES`
  * (the client-side check is UX honesty; the route's own 415 is the
- * authority).
+ * authority). part27 Phase 11 (r664): the ligand whitelist gains the
+ * SYBYL ``.mol2`` record route (RDKit's own MolFromMol2Block).
  */
 const RECEPTOR_IMPORT_SUFFIXES: readonly string[] = [
   ".pdb",
@@ -159,6 +164,7 @@ const RECEPTOR_IMPORT_SUFFIXES: readonly string[] = [
 const LIGAND_IMPORT_SUFFIXES: readonly string[] = [
   ".sdf",
   ".mol",
+  ".mol2",
   ".smi",
   ".smiles",
 ];
@@ -2609,7 +2615,14 @@ export function DockingPage({  stageRequest = null,
 
   const dockRowColumns = useMemo(
     () =>
-      dockRowsView === null ? [] : unionRowKeys(dockRowsView.rows),
+      dockRowsView === null
+        ? []
+        : // part27 Phase 11 (r669) — the diagnostics column renders
+          // through its own panel below the table (never the raw
+          // object-dump the union keys would render)
+          unionRowKeys(dockRowsView.rows).filter(
+            (key) => key !== "diagnostics",
+          ),
     [dockRowsView],
   );
 
@@ -2857,7 +2870,7 @@ export function DockingPage({  stageRequest = null,
               />
               <ImportDropZone
                 label={receptorStrings.ligandStructuresLabel}
-                accept=".sdf,.mol,.smi,.smiles"
+                accept=".sdf,.mol,.mol2,.smi,.smiles"
                 staged={ligandImport}
                 dragOver={ligandDragOver}
                 disabled={importBusy}
@@ -4260,6 +4273,33 @@ export function DockingPage({  stageRequest = null,
                 </tbody>
               </table>
             </div>
+            {/* part27 Phase 11 (r669) — the failed rows' own structured
+                engine-failure reports, each rendered through the panel
+                (a null report renders nothing — never an empty shell) */}
+            <div
+              data-testid="dock-diagnostics-section"
+              className="mt-2"
+            >
+              {dockRowsView.rows.map((row, i) => {
+                const diag = parseDockingDiagnostics(row["diagnostics"]);
+                if (diag === null) {
+                  return null;
+                }
+                const label =
+                  typeof row["name"] === "string" && row["name"] !== ""
+                    ? (row["name"] as string)
+                    : typeof row["smiles"] === "string" && row["smiles"] !== ""
+                      ? (row["smiles"] as string)
+                      : `row ${i}`;
+                return (
+                  <EngineDiagnosticsPanel
+                    key={i}
+                    diagnostics={diag}
+                    rowLabel={label}
+                  />
+                );
+              })}
+            </div>
           </div>
         ) : (
           <p className="mt-3 text-sm text-[var(--color-muted-foreground)]">
@@ -4416,6 +4456,24 @@ export function DockingPage({  stageRequest = null,
                     </tbody>
                   </table>
                 </div>
+                {/* part27 Phase 11 (r669) — the campaign's failed rows'
+                    own structured engine-failure reports (the typed row
+                    already carries the parsed view; a null report
+                    renders nothing) */}
+                <div
+                  data-testid="campaign-diagnostics-section"
+                  className="mt-2"
+                >
+                  {campaignResult.rows.map((row, i) =>
+                    row.diagnostics === null ? null : (
+                      <EngineDiagnosticsPanel
+                        key={i}
+                        diagnostics={row.diagnostics}
+                        rowLabel={row.log_file ?? `row ${i}`}
+                      />
+                    ),
+                  )}
+                </div>
               </div>
             ) : null}
           </CardContent>
@@ -4472,6 +4530,21 @@ export function DockingPage({  stageRequest = null,
                     {vinaResult.n_poses} poses parsed — the table below
                     feeds Visualize, Analyze and Export verbatim
                   </p>
+                  {/* part27 Phase 11 (r669) — the honest, data-derived
+                      pose-quality warnings over the engine's own parsed
+                      numbers (a null-affinity row never contributes a
+                      verdict; no warnings render nothing) */}
+                  {poseQualityWarnings(vinaResult.poses).map((code) => (
+                    <p
+                      key={code}
+                      data-testid={`pose-quality-${code}`}
+                      className="mt-2 text-xs text-[var(--color-destructive)]"
+                    >
+                      {code === "positive"
+                        ? engineDockStrings.qualityPositiveWarning
+                        : engineDockStrings.qualitySinglePoseWarning}
+                    </p>
+                  ))}
                   <div className="mt-2 max-h-56 overflow-auto rounded-md border border-[var(--color-border)]">
                     <table className="w-full border-collapse text-xs">
                       <thead className="sticky top-0 bg-[var(--color-muted)]">

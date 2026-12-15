@@ -515,3 +515,109 @@ class TestSourceFileLifecycle:
             assert client.get(
                 "/api/v1/datasets", headers=_auth()
             ).json()["datasets"] == []
+
+
+# ---------------------------------------------------------------------------
+# part27 Phase 16 (r677) — the pre-execution bulk-preview lane (REQ-37)
+# ---------------------------------------------------------------------------
+
+
+def test_bulk_preview_names_and_dependencies_before_any_mutation() -> None:
+    """The soft-mode preview: every id's own name, its trash state,
+    its dependency counts, and the restorable verdict — computed
+    BEFORE any mutation (the store is untouched by the preview)."""
+    with _client() as client:
+        ds = _upload(client)
+        before = client.get("/api/v1/datasets", headers=_auth()).json()
+        response = client.post(
+            "/api/v1/datasets/bulk-preview",
+            headers=_auth(),
+            json={"dataset_ids": [ds, "DS-000000"], "mode": "soft"},
+        )
+        assert response.status_code == 200, response.text
+        body = response.json()
+        assert body["action"] == "bulk-preview"
+        assert body["mode"] == "soft"
+        assert body["n_ids"] == 2
+        assert body["n_actionable"] == 1
+        rows = {row["dataset_id"]: row for row in body["rows"]}
+        known = rows[ds]
+        assert known["known"] is True
+        assert known["name"] == "toy"
+        assert known["in_trash"] is False
+        assert known["actionable"] is True
+        assert known["reason"] is None
+        assert known["n_rows"] == 8
+        unknown = rows["DS-000000"]
+        assert unknown["known"] is False
+        assert unknown["name"] is None
+        assert unknown["actionable"] is False
+        assert "unknown dataset id" in unknown["reason"]
+        # the restorable verdict is the soft mode's own statement
+        assert "restorable" in body["reversibility"]
+        # read-only by design: the dataset list is unchanged
+        after = client.get("/api/v1/datasets", headers=_auth()).json()
+        assert after["datasets"] == before["datasets"]
+
+
+def test_bulk_preview_states_the_purge_verdict_over_trashed_ids() -> None:
+    """The purge-mode preview over a trashed id: actionable, the
+    PERMANENT verdict stated, and the no-cascade policy riding the
+    answer — still read-only (the purge itself never ran)."""
+    with _client() as client:
+        ds = _upload(client)
+        client.post(
+            "/api/v1/datasets/bulk-delete",
+            headers=_auth(),
+            json={"dataset_ids": [ds], "mode": "soft"},
+        )
+        response = client.post(
+            "/api/v1/datasets/bulk-preview",
+            headers=_auth(),
+            json={"dataset_ids": [ds], "mode": "purge"},
+        )
+        assert response.status_code == 200, response.text
+        body = response.json()
+        row = body["rows"][0]
+        assert row["in_trash"] is True
+        assert row["actionable"] is True
+        assert "PERMANENT" in body["reversibility"]
+        assert "never deletes" in body["cascade_policy"]
+        # read-only: the trashed record still exists after the preview
+        trash = client.get("/api/v1/datasets/trash", headers=_auth()).json()
+        assert trash["count"] == 1
+
+
+def test_bulk_preview_names_the_wrong_state_honestly() -> None:
+    """A live id under purge / a trashed id under soft: the preview
+    states why each is not actionable, never silently skips it."""
+    with _client() as client:
+        ds = _upload(client)
+        client.post(
+            "/api/v1/datasets/bulk-delete",
+            headers=_auth(),
+            json={"dataset_ids": [ds], "mode": "soft"},
+        )
+        response = client.post(
+            "/api/v1/datasets/bulk-preview",
+            headers=_auth(),
+            json={"dataset_ids": [ds], "mode": "soft"},
+        )
+        row = response.json()["rows"][0]
+        assert row["actionable"] is False
+        assert "no-op" in row["reason"]
+        response = client.post(
+            "/api/v1/datasets/bulk-preview",
+            headers=_auth(),
+            json={"dataset_ids": [ds], "mode": "purge"},
+        )
+        # and a live id under purge (upload a fresh one)
+        ds2 = _upload(client, "toy2.csv")
+        response = client.post(
+            "/api/v1/datasets/bulk-preview",
+            headers=_auth(),
+            json={"dataset_ids": [ds2], "mode": "purge"},
+        )
+        row2 = response.json()["rows"][0]
+        assert row2["actionable"] is False
+        assert "soft-delete it first" in row2["reason"]

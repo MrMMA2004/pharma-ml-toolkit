@@ -74,6 +74,8 @@ const LOAD_ANSWER = {
     n_atoms: 327,
   },
   mdanalysis: true,
+  time_axis: null,
+  source_artifacts: {},
   n_frames: 1,
   n_atoms: 327,
   rmsd: [0],

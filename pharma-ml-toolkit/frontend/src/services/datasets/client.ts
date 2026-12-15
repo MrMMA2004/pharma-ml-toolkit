@@ -217,6 +217,37 @@ export interface BulkLifecycleResponse {
   readonly summary: Readonly<Record<string, number>>;
 }
 
+/**
+ * part27 Phase 16 (r678) — one pre-execution preview row (REQ-37): the
+ * dataset's own name, its trash state, whether the mode can act on it
+ * at all, the honest reason when it cannot, and the dependency counts
+ * that SURVIVE the deletion (never cascaded, never guessed).
+ */
+export interface BulkPreviewRow {
+  readonly dataset_id: string;
+  readonly name: string | null;
+  readonly known: boolean;
+  readonly in_trash: boolean;
+  readonly actionable: boolean;
+  readonly reason: string | null;
+  readonly n_models: number;
+  readonly n_runs: number;
+  readonly n_artifacts: number;
+  readonly n_rows: number;
+}
+
+/** The pre-execution preview answer (read-only by design). */
+export interface BulkPreviewResponse {
+  readonly action: "bulk-preview";
+  readonly mode: "soft" | "purge";
+  readonly rows: readonly BulkPreviewRow[];
+  readonly n_ids: number;
+  readonly n_actionable: number;
+  readonly reversibility: string;
+  readonly duplicates: readonly string[];
+  readonly cascade_policy: string;
+}
+
 /** One dataset's dependency preview (what SURVIVES its deletion). */
 export interface DatasetDependencies {
   readonly dataset_id?: string;
@@ -258,6 +289,59 @@ function parseBulkResponse(
     outcomes: outcomes as readonly BulkOutcomeRow[],
     duplicates: duplicates as readonly string[],
     summary: summary as Readonly<Record<string, number>>,
+  };
+}
+
+/**
+ * part27 Phase 16 (r678) — narrow the pre-execution preview answer
+ * (REQ-37).  Every field is the route's own verdict, narrowed
+ * honestly: an unknown id keeps its ``null`` name and its own
+ * reason; the ``soft`` / ``purge`` mode rides verbatim; the
+ * reversibility + cascade statements are the route's own strings.
+ */
+export function parseBulkPreviewResponse(
+  raw: Record<string, unknown>,
+): BulkPreviewResponse {
+  const rows = raw["rows"];
+  if (!Array.isArray(rows)) {
+    throw new Error("the bulk-preview answer is malformed (rows)");
+  }
+  const mode = raw["mode"] === "purge" ? "purge" : "soft";
+  const text = (value: unknown): string =>
+    typeof value === "string" ? value : "";
+  return {
+    action: "bulk-preview",
+    mode,
+    rows: rows.map(
+      (rowRaw): BulkPreviewRow => {
+        if (typeof rowRaw !== "object" || rowRaw === null) {
+          throw new Error("the bulk-preview row is not an object");
+        }
+        const row = rowRaw as Record<string, unknown>;
+        const num = (value: unknown): number =>
+          typeof value === "number" && Number.isFinite(value) ? value : 0;
+        return {
+          dataset_id: text(row["dataset_id"]),
+          name: typeof row["name"] === "string" ? row["name"] : null,
+          known: row["known"] === true,
+          in_trash: row["in_trash"] === true,
+          actionable: row["actionable"] === true,
+          reason: typeof row["reason"] === "string" ? row["reason"] : null,
+          n_models: num(row["n_models"]),
+          n_runs: num(row["n_runs"]),
+          n_artifacts: num(row["n_artifacts"]),
+          n_rows: num(row["n_rows"]),
+        };
+      },
+    ),
+    n_ids: typeof raw["n_ids"] === "number" ? raw["n_ids"] : rows.length,
+    n_actionable:
+      typeof raw["n_actionable"] === "number" ? raw["n_actionable"] : 0,
+    reversibility: text(raw["reversibility"]),
+    duplicates: Array.isArray(raw["duplicates"])
+      ? (raw["duplicates"] as readonly string[])
+      : [],
+    cascade_policy: text(raw["cascade_policy"]),
   };
 }
 
@@ -405,6 +489,23 @@ export const datasetsApi = {
       { dataset_ids: datasetIds },
     );
     return parseBulkResponse(raw);
+  },
+
+  /**
+   * `POST /api/v1/datasets/bulk-preview` — part27 Phase 16 (r678):
+   * the pre-execution confirmation surface (REQ-37).  Read-only by
+   * design: the names + dependencies + reversibility verdict BEFORE
+   * the bulk-delete lane mutates anything.
+   */
+  async bulkPreview(
+    datasetIds: readonly string[],
+    mode: "soft" | "purge",
+  ): Promise<BulkPreviewResponse> {
+    const raw = await api.post<Record<string, unknown>>(
+      "/api/v1/datasets/bulk-preview",
+      { dataset_ids: datasetIds, mode },
+    );
+    return parseBulkPreviewResponse(raw);
   },
 
   /** `POST /api/v1/datasets/{id}/profile` — the REAL profile_frame. */

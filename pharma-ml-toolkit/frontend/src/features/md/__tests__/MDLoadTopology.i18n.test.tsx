@@ -104,6 +104,8 @@ const LOAD_ANSWER = {
     n_atoms: 327,
   },
   mdanalysis: true,
+  time_axis: null,
+  source_artifacts: {},
   n_frames: 2,
   n_atoms: 327,
   rmsd: [0, 0.12],
@@ -576,7 +578,7 @@ describe("the r549 dictionaries (the data guards)", () => {
     expect(Object.keys(fa.mdLoadTopology).sort()).toEqual(
       Object.keys(en.mdLoadTopology).sort(),
     );
-    expect(Object.keys(en.mdLoadTopology)).toHaveLength(33);
+    expect(Object.keys(en.mdLoadTopology)).toHaveLength(35);
 
     // the frozen English anchors (the LIVE en values, exact string
     // equality — the pre-flight literals verbatim, the JSX entities

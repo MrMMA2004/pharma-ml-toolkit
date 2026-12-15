@@ -51,6 +51,13 @@ vi.mock("@/services/artifacts/client", () => ({
   artifactsApi: { download: vi.fn() },
 }));
 
+// r684: the figures' download rides the REAL save lane — the module
+// mock answers the SavedArtifact shape directly
+const saveMocks = vi.hoisted(() => ({ save: vi.fn() }));
+vi.mock("@/services/artifacts/download", () => ({
+  saveArtifact: saveMocks.save,
+}));
+
 const statusMock = vi.mocked(amrApi.status);
 const isolatesMock = vi.mocked(amrApi.isolates);
 const demoMock = vi.mocked(amrApi.loadDemoCohort);
@@ -178,17 +185,23 @@ beforeEach(() => {
   demoMock.mockResolvedValue({ loaded: 6, ast_panel_loaded: 16, synthetic: true });
   figureMock.mockReset();
   downloadMock.mockReset();
+  saveMocks.save.mockReset();
 });
 
 describe("the part26 R20 AMR figure lane", () => {
   it("round-trips the AST heatmap: the artifact line + the known-answer headline + the digest-verified download", async () => {
     figureMock.mockResolvedValue(AST_ARTIFACT);
-    downloadMock.mockResolvedValue({
-      blob: new Blob(["png-bytes"]),
+    saveMocks.save.mockResolvedValue({
+      saved: true,
+      channel: "browser-anchor",
       filename: "amr-ast-heatmap.png",
+      path: null,
+      size_bytes: 9,
       sha256: AST_ARTIFACT.sha256,
       actual_sha256: AST_ARTIFACT.sha256,
       digest_verified: true,
+      read_back_verified: null,
+      cancelled: false,
     });
     const user = await gotoStage(/ast & breakpoints/i);
 
@@ -204,15 +217,25 @@ describe("the part26 R20 AMR figure lane", () => {
     // the stats companion's headline — the hand-checkable demo-panel
     // known answers, visible without opening the figure
     expect(
-      screen.getByText("16 cells · 6 S / 0 I / 6 R / 4 NO_BREAKPOINT"),
+      // r675: the headline now carries the provider-table provenance
+      // suffix (the mock meta's own table_versions compose into it)
+      screen.getByText(
+        "16 cells · 6 S / 0 I / 6 R / 4 NO_BREAKPOINT · breakpoint tables: 16.1",
+      ),
     ).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /download/i }));
     await waitFor(() => {
-      expect(downloadMock).toHaveBeenCalledWith("ART-000001");
+      expect(saveMocks.save).toHaveBeenCalledWith({
+        artifact_id: "ART-000001",
+        filename: "amr-ast-heatmap.png",
+        sha256: AST_ARTIFACT.sha256,
+      });
     });
     expect(
-      await screen.findByText(/digest verified: ab12cd34ef56ab12…/),
+      await screen.findByText(
+        "downloaded amr-ast-heatmap.png (digest verified ab12cd34ef56ab12…)",
+      ),
     ).toBeInTheDocument();
   });
 
@@ -290,12 +313,17 @@ describe("the part26 R20 AMR figure lane", () => {
       discordance: [],
     });
     figureMock.mockResolvedValue(CONCORDANCE_ARTIFACT);
-    downloadMock.mockResolvedValue({
-      blob: new Blob(["png-bytes"]),
+    saveMocks.save.mockResolvedValue({
+      saved: true,
+      channel: "browser-anchor",
       filename: "amr-gene-phenotype-concordance.png",
+      path: null,
+      size_bytes: 9,
       sha256: CONCORDANCE_ARTIFACT.sha256,
       actual_sha256: CONCORDANCE_ARTIFACT.sha256,
       digest_verified: true,
+      read_back_verified: null,
+      cancelled: false,
     });
     const user = await gotoStage(/genomics/i);
 
@@ -340,10 +368,16 @@ describe("the part26 R20 AMR figure lane", () => {
 
     await user.click(screen.getByRole("button", { name: /download/i }));
     await waitFor(() => {
-      expect(downloadMock).toHaveBeenCalledWith("ART-000003");
+      expect(saveMocks.save).toHaveBeenCalledWith({
+        artifact_id: "ART-000003",
+        filename: "amr-gene-phenotype-concordance.png",
+        sha256: CONCORDANCE_ARTIFACT.sha256,
+      });
     });
     expect(
-      await screen.findByText(/digest verified: ef56ab12cd34ef56…/),
+      await screen.findByText(
+        "downloaded amr-gene-phenotype-concordance.png (digest verified ef56ab12cd34ef56…)",
+      ),
     ).toBeInTheDocument();
   });
 

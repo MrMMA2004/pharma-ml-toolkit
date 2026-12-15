@@ -80,6 +80,7 @@ __all__ = [
     "engine_catalog",
     "parse_ligand_structure",
     "run_docking_campaign",
+    "summarize_mol2",
 ]
 
 #: the engines the catalog probes (the bundled vina / autogrid4 /
@@ -91,6 +92,98 @@ ENGINES = ("vina", "autogrid4", "autodock4")
 #: the bounded snippet a rejected SDF/MOL record contributes to its
 #: ``input`` field (the record's own title line)
 _IMPORT_SNIPPET_CHARS = 80
+
+
+#: the SYBYL MOL2 multi-molecule record marker (part27 Phase 11 — the
+#: ``@<TRIPOS>MOLECULE`` sections delimit one record each)
+_MOL2_MOLECULE_MARKER = "@<TRIPOS>MOLECULE"
+
+
+def _split_mol2_blocks(text: str) -> list[str]:
+    """Split SYBYL MOL2 text into its ``@<TRIPOS>MOLECULE`` records.
+
+    A multi-molecule ``.mol2`` carries one ``@<TRIPOS>MOLECULE`` section
+    per molecule; the split re-attaches the marker so each block is a
+    self-contained MOL2 record ``MolFromMol2Block`` can parse.  Leading
+    comment/blank text before the first marker is not a molecule and is
+    dropped (the count stays the file's own records).
+    """
+    parts = text.split(_MOL2_MOLECULE_MARKER)
+    blocks: list[str] = []
+    for part in parts[1:]:
+        block = _MOL2_MOLECULE_MARKER + part
+        if part.strip():
+            blocks.append(block)
+    return blocks
+
+
+def _count_mol2_rows(block: str, section: str) -> int:
+    """Count one MOL2 section's own data rows (textual, parse-free)."""
+    marker = f"@<TRIPOS>{section}"
+    count = 0
+    inside = False
+    for line in block.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("@<TRIPOS>"):
+            inside = stripped == marker
+            continue
+        if inside and stripped and not stripped.startswith("#"):
+            count += 1
+    return count
+
+
+def summarize_mol2(text: str) -> dict[str, Any]:
+    """The MOL2 provenance cross-check (part27 Phase 11, r664).
+
+    The file's OWN tables are the comparison surface: a per-block
+    re-parse with ``removeHs=False`` so the atom/bond counts are the
+    file's own ``@<TRIPOS>ATOM`` / ``@<TRIPOS>BOND`` tables' counts,
+    never the H-stripped view a sanitize-default parse would give; a
+    block that fails the count-parse still carries its tables counted
+    textually with the parse's own honest note (never a guessed
+    number).  Served as ``mol2_provenance`` on the import answer.
+    """
+    Chem = require_rdkit()
+    blocks = _split_mol2_blocks(text)
+    molecules: list[dict[str, Any]] = []
+    for index, block in enumerate(blocks, start=1):
+        lines = block.splitlines()
+        # the MOLECULE section's first data line is the molecule's own name
+        name = lines[1].strip() if len(lines) > 1 else f"molecule {index}"
+        mol = Chem.MolFromMol2Block(block, removeHs=False)
+        table_atoms = _count_mol2_rows(block, "ATOM")
+        table_bonds = _count_mol2_rows(block, "BOND")
+        molecule_row: dict[str, Any] = {
+            "name": name or f"molecule {index}",
+            "table_atoms": table_atoms,
+            "table_bonds": table_bonds,
+        }
+        if mol is None:
+            molecule_row["parsed_atoms"] = None
+            molecule_row["parsed_bonds"] = None
+            molecule_row["note"] = (
+                "the block failed the RDKit MOL2 parse — the counts stay "
+                "the file's own tables, never guessed"
+            )
+        else:
+            molecule_row["parsed_atoms"] = mol.GetNumAtoms()
+            molecule_row["parsed_bonds"] = mol.GetNumBonds()
+            agrees = (
+                mol.GetNumAtoms() == table_atoms
+                and mol.GetNumBonds() == table_bonds
+            )
+            molecule_row["note"] = (
+                "the parse agrees with the file's own tables"
+                if agrees
+                else "the parse differs from the file's own tables "
+                "(the file's tables are the stated surface)"
+            )
+        molecules.append(molecule_row)
+    return {
+        "format": "mol2",
+        "blocks": len(blocks),
+        "molecules": molecules,
+    }
 
 
 def engine_catalog() -> list[dict[str, Any]]:
@@ -179,6 +272,32 @@ def parse_ligand_structure(
     elif suffix == ".mol":
         rows = [Chem.MolFromMolBlock(text)]
         records = [text.strip()]
+    elif suffix == ".mol2":
+        # part27 Phase 11 (r664) — the SYBYL MOL2 lane: each
+        # ``@<TRIPOS>MOLECULE`` record parses through RDKit's own
+        # MOL2 reader into canonical SMILES + the MOLECULE-record name;
+        # every failed record is a served reject row (the record's own
+        # name line as the bounded snippet), never a silent drop.
+        blocks = _split_mol2_blocks(text)
+        for row, block in enumerate(blocks, start=1):
+            lines = block.splitlines()
+            name_line = lines[1].strip() if len(lines) > 1 else f"record {row}"
+            mol = Chem.MolFromMol2Block(block)
+            if mol is None:
+                rejected.append(
+                    {
+                        "row": row,
+                        "input": name_line[:_IMPORT_SNIPPET_CHARS],
+                        "reason": "RDKit could not parse this MOL2 record "
+                        "(malformed SYBYL block)",
+                    }
+                )
+                continue
+            smiles.append(Chem.MolToSmiles(mol))
+            names.append(
+                mol.GetProp("_Name").strip() if mol.HasProp("_Name") else ""
+            )
+        return smiles, names, rejected
     else:  # .smi / .smiles — the SMILES-name dialect, one per line
         for row, line in enumerate(text.splitlines(), start=1):
             stripped = line.strip()
@@ -392,7 +511,8 @@ def run_docking_campaign(
         manager.report_progress(job_id, 92, "the post-run census")
     post_census = campaign_census(campaign_dir)
     # the engine's own rows: one DockingRunResult per ligand (the
-    # stem rides the log/pose filename)
+    # stem rides the log/pose filename); part27 Phase 11 (r666) — each
+    # failed row carries its own structured report (None on ok rows)
     rows = [
         {
             "log_file": str(result.log_file) if result.log_file else None,
@@ -400,6 +520,7 @@ def run_docking_campaign(
             "skipped": bool(result.skipped),
             "seconds": float(result.seconds),
             "error": result.error,
+            "diagnostics": result.diagnostics,
         }
         for result in results
     ]

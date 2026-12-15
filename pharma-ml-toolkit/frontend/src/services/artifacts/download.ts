@@ -66,6 +66,14 @@ export interface SavedArtifact {
    * mismatch throws before the save).
    */
   readonly digest_verified: boolean | null;
+  /**
+   * part27 Phase 16 (r682) — REQ-36's read-back verdict: `true` = the
+   * Tauri broker re-read its own write and the byte count the OS
+   * persisted equals `bytes_written`; `null` = the lane has no
+   * read-back (the browser anchor + the cancelled dialog) — never
+   * fabricated parity.
+   */
+  readonly read_back_verified: boolean | null;
   /** `true` when the Tauri dialog was cancelled (nothing landed). */
   readonly cancelled: boolean;
 }
@@ -118,6 +126,9 @@ interface TauriSaveOutcome {
   readonly saved: boolean;
   readonly path: string | null;
   readonly bytes_written: number;
+  /** part27 Phase 16 (r681) — REQ-36: the broker's own read-back byte
+   * count (`None` on the cancelled dialog — the honest absence). */
+  readonly read_back_bytes: number | null;
 }
 
 /**
@@ -175,6 +186,7 @@ export async function saveArtifact(
         sha256: download.sha256,
         actual_sha256: download.actual_sha256,
         digest_verified: download.digest_verified,
+        read_back_verified: null,
         cancelled: true,
       };
     }
@@ -187,6 +199,15 @@ export async function saveArtifact(
       sha256: download.sha256,
       actual_sha256: download.actual_sha256,
       digest_verified: download.digest_verified,
+      // part27 Phase 16 (r682) — REQ-36: the broker's own read-back
+      // count against the write's own count (a `null` read-back is
+      // the honest absence — never a fabricated parity)
+      read_back_verified:
+        outcome.read_back_bytes === null
+          ? null
+          : outcome.read_back_bytes === outcome.bytes_written
+            ? true
+            : false,
       cancelled: false,
     };
   }
@@ -216,6 +237,7 @@ export async function saveArtifact(
     sha256: download.sha256,
     actual_sha256: download.actual_sha256,
     digest_verified: download.digest_verified,
+    read_back_verified: null,
     cancelled: false,
   };
 }

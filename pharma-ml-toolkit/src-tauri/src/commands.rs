@@ -71,6 +71,13 @@ pub struct SaveArtifactOutcome {
     pub saved: bool,
     pub path: Option<String>,
     pub bytes_written: u64,
+    /// part27 Phase 16 (r681) — REQ-36's read-back verification: the
+    /// broker re-reads its own write from disk (`std::fs::read`) so
+    /// the byte count the OS actually persisted is stated, never
+    /// just assumed from the write's own success.  `None` when no
+    /// write happened (the cancelled dialog) — never a fabricated
+    /// parity.
+    pub read_back_bytes: Option<u64>,
 }
 
 /// `invoke("save_artifact", { filename, bytes })` — the Phase-8
@@ -109,6 +116,8 @@ pub async fn save_artifact(
             saved: false,
             path: None,
             bytes_written: 0,
+            // the honest absent answer rides the cancelled dialog too
+            read_back_bytes: None,
         });
     };
     // rfd 0.15.4's sync `save_file()` returns `Option<PathBuf>` directly
@@ -116,9 +125,23 @@ pub async fn save_artifact(
     // runner — the r418 code rode uncompiled until this release fire)
     std::fs::write(&path, &bytes)
         .map_err(|err| format!("writing {} failed: {err}", path.display()))?;
+    // part27 Phase 16 (r681) — REQ-36: the post-write read-back
+    // verification.  A "digest verified" message without a successful
+    // destination write + read-back is insufficient per the phase's
+    // own rule: the broker RE-READS the file it just wrote and states
+    // the byte count the OS actually persisted (the frontend compares
+    // it against `bytes_written`).  A failed read-back is an ERROR —
+    // never a silently-claimed verified save.
+    let read_back = std::fs::read(&path).map_err(|err| {
+        format!(
+            "the read-back verification of {} failed: {err}",
+            path.display()
+        )
+    })?;
     Ok(SaveArtifactOutcome {
         saved: true,
         path: Some(path.display().to_string()),
         bytes_written: bytes.len() as u64,
+        read_back_bytes: Some(read_back.len() as u64),
     })
 }

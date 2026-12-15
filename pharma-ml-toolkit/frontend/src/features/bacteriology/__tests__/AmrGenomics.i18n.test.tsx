@@ -64,6 +64,13 @@ vi.mock("@/services/artifacts/client", () => ({
   artifactsApi: { download: artifactsMocks.download },
 }));
 
+// r684: the figures' download rides the REAL save lane — the module
+// mock answers the SavedArtifact shape directly
+const saveMocks = vi.hoisted(() => ({ save: vi.fn() }));
+vi.mock("@/services/artifacts/download", () => ({
+  saveArtifact: saveMocks.save,
+}));
+
 const statusMock = vi.mocked(amrApi.status);
 const isolatesMock = vi.mocked(amrApi.isolates);
 const demoMock = vi.mocked(amrApi.loadDemoCohort);
@@ -220,6 +227,7 @@ beforeEach(() => {
   uploadMock.mockReset();
   figureMock.mockReset();
   downloadMock.mockReset();
+  saveMocks.save.mockReset();
   URL.createObjectURL = vi.fn(() => "blob:amr-figure");
   URL.revokeObjectURL = vi.fn();
   window.localStorage.clear();
@@ -561,12 +569,17 @@ describe("the Genomics stage lane under the live locale (phase 6 r556)", () => {
 
   it("round-trips the genome-qc figure: the request, the artifact line, the machine headline, the digest-verified download", async () => {
     figureMock.mockResolvedValueOnce(QC_ARTIFACT);
-    downloadMock.mockResolvedValue({
-      blob: new Blob(["png-bytes"]),
+    saveMocks.save.mockResolvedValue({
+      saved: true,
+      channel: "browser-anchor",
       filename: "amr-genome-qc.png",
+      path: null,
+      size_bytes: 9,
       sha256: QC_ARTIFACT.sha256,
       actual_sha256: QC_ARTIFACT.sha256,
       digest_verified: true,
+      read_back_verified: null,
+      cancelled: false,
     });
     await renderAtStage(stageLabel(en));
 
@@ -611,16 +624,23 @@ describe("the Genomics stage lane under the live locale (phase 6 r556)", () => {
       ),
     ).toBeInTheDocument();
 
-    // the digest-verified download (the handler-composed status
-    // stays machine)
+    // r684: the download rides the REAL save lane (the mocked
+    // saveArtifact) — the composed browser-lane status carries the
+    // saved name + the digest verdict
     await userEvent.click(
       within(qcCard).getByRole("button", { name: en.amrGenomics.downloadButton }),
     );
     await waitFor(() => {
-      expect(downloadMock).toHaveBeenCalledWith("ART-000004");
+      expect(saveMocks.save).toHaveBeenCalledWith({
+        artifact_id: "ART-000004",
+        filename: "amr-genome-qc.png",
+        sha256: QC_ARTIFACT.sha256,
+      });
     });
     expect(
-      await screen.findByText("digest verified: ab12cd34ef56ab12…"),
+      await screen.findByText(
+        "downloaded amr-genome-qc.png (digest verified ab12cd34ef56ab12…)",
+      ),
     ).toBeInTheDocument();
   });
 
@@ -849,7 +869,7 @@ describe("the r556 dictionaries (the data guards)", () => {
     expect(Object.keys(fa.amrGenomics).sort()).toEqual(
       Object.keys(en.amrGenomics).sort(),
     );
-    expect(Object.keys(en.amrGenomics)).toHaveLength(89);
+    expect(Object.keys(en.amrGenomics)).toHaveLength(97);
 
     // the frozen English anchors (the LIVE en values, exact string
     // equality — the pre-flight literals verbatim)

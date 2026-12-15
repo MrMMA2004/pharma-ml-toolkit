@@ -240,3 +240,37 @@ def test_load_answer_carries_the_time_axis_and_units(client) -> None:
         assert axis["dt"] is None
     assert axis["units"] == "ps"
     assert body["units"] == {"coordinates": "angstrom", "time": "ps"}
+
+
+@pytest.mark.skipif(
+    not mdanalysis_available(),
+    reason="the optional MDAnalysis wheel is absent",
+)
+def test_load_preserves_the_sources_as_md_source_artifacts(client) -> None:
+    """part27 Phase 12 (r672) — the uploaded ORIGINALS register as the
+    session's own ``kind="md-source"`` artifacts, linked to the
+    trajectory record that owns them (digest-verified, role-tagged)."""
+    data = CRN_PDB.read_bytes()
+    response = client.post(
+        "/api/v1/md/load",
+        files={"topology": ("1crn.pdb", data)},
+        headers=auth_headers(),
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    sources = body["source_artifacts"]
+    assert "topology" in sources
+    top = sources["topology"]
+    assert top["filename"] == "1crn.pdb"
+    assert top["content_type"] == "chemical/x-pdb"
+    assert top["kind"] == "md-source"
+    assert top["meta"]["role"] == "topology"
+    assert top["meta"]["size_bytes"] == len(data)
+    assert top["meta"]["trajectory_id"] == body["trajectory_id"]
+    # the digest the store computes rides the artifact's own view
+    assert top["sha256"] is not None and len(top["sha256"]) == 64
+    # the artifact listing carries the preserved source (one row here:
+    # a self-contained multi-model pdb has no separate trajectory part)
+    listing = client.get("/api/v1/artifacts", headers=auth_headers())
+    kinds = [row["kind"] for row in listing.json()["artifacts"]]
+    assert kinds.count("md-source") == 1

@@ -53,6 +53,25 @@ const CAMPAIGN_RESULT = {
       skipped: false,
       seconds: 2.1,
       error: "Vina produced no new non-empty pose file",
+      // r666: the failed row's own structured engine-failure report
+      // (the EngineDiagnosticsPanel's source)
+      diagnostics: {
+        engine: "/opt/engines/vina",
+        engine_version: null,
+        resolved_executable: "/opt/engines/vina",
+        command: "/opt/engines/vina --receptor r.pdbqt",
+        returncode: 0,
+        stdout: null,
+        stderr: null,
+        failed_stage: "engine-invocation",
+        receptor: null,
+        receptor_bytes: null,
+        ligand: "/data/campaigns/x/lig3",
+        ligand_bytes: null,
+        expected_output: null,
+        expected_output_exists: null,
+        diagnostic_log: null,
+      },
     },
   ],
   census: CENSUS,
@@ -99,13 +118,19 @@ describe("parseCampaignResultView — the DOCK-2 result relay", () => {
       skipped: true,
       seconds: 0.0,
       error: null,
+      // r666: every row carries the structured diagnostics slot too
+      // (null on ok rows — the failed row's own report below)
+      diagnostics: null,
     });
     // the fresh row: skipped false, seconds the engine measured
     expect(parsed.rows[1]?.skipped).toBe(false);
     expect(parsed.rows[1]?.seconds).toEqual(12.5);
-    // the failed row: its own error, never a fake ok
+    // the failed row: its own error, never a fake ok — and its own
+    // structured engine-failure report (r666: the panel's source)
     expect(parsed.rows[2]?.ok).toBe(false);
     expect(parsed.rows[2]?.error).toContain("no new non-empty pose file");
+    const failedDiag = parsed.rows[2]?.diagnostics;
+    expect(failedDiag?.failed_stage).toBe("engine-invocation");
     expect(parsed.census).toEqual(CENSUS);
     // the note states the engine's own heuristic caveats honestly
     expect(parsed.note).toContain("file-presence heuristic");

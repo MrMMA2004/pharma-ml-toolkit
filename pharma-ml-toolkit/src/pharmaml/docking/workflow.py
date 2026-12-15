@@ -99,8 +99,9 @@ from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_compl
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any
 
-from pharmaml.exceptions import DockingError
+from pharmaml.exceptions import DockingError, DockingExecutionError
 from pharmaml.logger import get_logger
 from pharmaml.utils.io import safe_filename, safe_path_component
 
@@ -159,6 +160,52 @@ class DockingRunResult:
     stderr: str | None = None
     command: str | None = None
     diagnostic_log: Path | None = None
+
+    @property
+    def diagnostics(self) -> dict[str, Any] | None:
+        """The structured engine-failure report (part27 Phase 11, r666).
+
+        Assembled from the result's own evidence belt — the shell-quoted
+        command (the engine + resolved executable are its own first
+        token), the return code, both truncated streams, the failed
+        stage, the diagnostic-log path, and the honest ``None`` for the
+        fields this layer cannot know (``engine_version`` — the probe
+        answers its own honest absence at the raise-sites that use
+        :func:`execution_error`; the receptor/ligand byte sizes).
+        ``None`` on ok rows: a successful run carries no report.
+        """
+        if self.ok:
+            return None
+        engine = (
+            self.command.split()[0] if self.command else None
+        )
+        return {
+            "engine": engine,
+            "engine_version": None,
+            "resolved_executable": engine,
+            "command": self.command,
+            "returncode": self.returncode,
+            "stdout": self.stdout,
+            "stderr": self.stderr,
+            "failed_stage": "engine-invocation",
+            "receptor": None,
+            "receptor_bytes": None,
+            "ligand": str(self.directory) if self.directory else None,
+            "ligand_bytes": None,
+            "expected_output": (
+                str(self.log_file) if self.log_file is not None else None
+            ),
+            "expected_output_exists": (
+                bool(self.log_file.exists())
+                if self.log_file is not None
+                else None
+            ),
+            "diagnostic_log": (
+                str(self.diagnostic_log)
+                if self.diagnostic_log is not None
+                else None
+            ),
+        }
 
 
 #: Cap on decoded engine stdout/stderr kept on the result (bytes of
@@ -253,6 +300,111 @@ def _engine_failure_result(
         command=command_repr,
         diagnostic_log=diagnostic_log,
     )
+
+
+def engine_version(
+    engine: str, engine_dir: str | Path | None = None
+) -> str | None:
+    """Probe the engine's own ``--version`` answer (part27 Phase 11, r665).
+
+    The answer is the engine's FIRST non-empty version line, verbatim —
+    never a guessed or hard-coded version string.  ``None`` is the
+    honest absence: the engine does not resolve, cannot launch, or
+    never answered the probe on this host (the GUI renders its own
+    "not available" mark for exactly this case).
+    """
+    try:
+        prefix = engine_argv(engine, engine_dir)
+    except (DockingError, OSError):
+        return None
+    try:
+        proc = subprocess.run(
+            [*prefix, "--version"],
+            capture_output=True,
+            timeout=30.0,
+            check=False,
+        )
+    except (subprocess.SubprocessError, OSError):
+        return None
+    stdout = _decode_engine_stream(proc.stdout)
+    stderr = _decode_engine_stream(proc.stderr)
+    for stream in (stdout, stderr):
+        for line in stream.splitlines():
+            stripped = line.strip()
+            if stripped:
+                return stripped
+    return None
+
+
+def _file_size(path: str | Path | None) -> int | None:
+    """The honest file size (``None`` when the path is absent/unknown)."""
+    if path is None:
+        return None
+    try:
+        return Path(path).stat().st_size
+    except OSError:
+        return None
+
+
+def execution_error(
+    exc: BaseException,
+    cmd: Sequence[str],
+    stage: str,
+    *,
+    receptor: str | Path | None = None,
+    ligand: str | Path | None = None,
+    expected_output: str | Path | None = None,
+    engine_dir: str | Path | None = None,
+) -> DockingExecutionError:
+    """Translate one raw engine failure into the typed report (r665).
+
+    part27 Phase 11's own rule: never display only the Python
+    ``CalledProcessError`` — this assembles the structured report the
+    API rows and the GUI's diagnostics panel render: the engine, its
+    own ``--version`` answer (or the honest ``None``), the resolved
+    executable, the shell-quoted command (redacted through
+    :func:`_safe_command_repr`), the return code, the failed stage,
+    the receptor/ligand paths with their byte sizes, the
+    expected-output existence verdict, both truncated streams, and the
+    diagnostic-log path.  The message itself stays concise (the
+    exception class + its own text + the stage).
+    """
+    from pharmaml.exceptions import DockingExecutionError
+
+    returncode = getattr(exc, "returncode", None)
+    stdout = _decode_engine_stream(getattr(exc, "stdout", None)) or None
+    stderr = _decode_engine_stream(getattr(exc, "stderr", None)) or None
+    command_repr = _safe_command_repr(cmd)
+    engine = str(cmd[0]) if cmd else "<unknown engine>"
+    resolved = str(cmd[0]) if cmd else None
+    report: dict[str, Any] = {
+        "engine": engine,
+        "engine_version": engine_version(str(engine), engine_dir),
+        "resolved_executable": resolved,
+        "command": command_repr,
+        "returncode": returncode,
+        "stdout": stdout,
+        "stderr": stderr,
+        "failed_stage": stage,
+        "receptor": str(receptor) if receptor is not None else None,
+        "receptor_bytes": _file_size(receptor),
+        "ligand": str(ligand) if ligand is not None else None,
+        "ligand_bytes": _file_size(ligand),
+        "expected_output": (
+            str(expected_output) if expected_output is not None else None
+        ),
+        "expected_output_exists": (
+            Path(expected_output).exists()
+            if expected_output is not None
+            else None
+        ),
+        "diagnostic_log": None,
+    }
+    message = (
+        f"engine failure ({stage}): {type(exc).__name__}: {exc}"
+        f" | returncode={returncode}"
+    )
+    return DockingExecutionError(message, report)
 
 
 @dataclass(frozen=True, slots=True)

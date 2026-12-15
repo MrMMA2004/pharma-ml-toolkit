@@ -46,6 +46,7 @@ import { fmtN, useTranslation } from "@/services/i18n";
 import {
   cpkColor,
   displayRadius,
+  inferDisplayBonds,
   type InferredBond,
 } from "@/services/molecular3d/pdbqt";
 import type { Molecule3DAtom } from "@/components/molecular3d/Molecule3D";
@@ -358,6 +359,10 @@ interface SceneRefs {
   boxFaces: THREE.Mesh<THREE.BoxGeometry, THREE.MeshBasicMaterial>;
   ligandGroup: THREE.Group;
   axesGroup: THREE.Group;
+  // part27 Phase 11 (r670) — the receptor's own display bonds (the
+  // faint thin cylinders over the point cloud)
+  receptorBondGroup: THREE.Group;
+  receptorBondMaterial: THREE.MeshStandardMaterial;
   sprite: THREE.Texture | null;
   sphereGeometry: THREE.SphereGeometry;
   bondGeometry: THREE.CylinderGeometry;
@@ -391,6 +396,14 @@ function disposeScene(refs: SceneRefs): void {
   refs.receptorPoints.material.dispose();
   refs.bindingPoints.geometry.dispose();
   refs.bindingPoints.material.dispose();
+  // part27 Phase 11 (r670) — the receptor bonds' own teardown (the
+  // meshes share the cylinder geometry + the shared material, disposed
+  // exactly once here)
+  for (const child of refs.receptorBondGroup.children) {
+    refs.receptorBondGroup.remove(child);
+  }
+  refs.scene.remove(refs.receptorBondGroup);
+  refs.receptorBondMaterial.dispose();
   refs.boxEdges.geometry.dispose();
   refs.boxEdges.material.dispose();
   refs.boxFaces.geometry.dispose();
@@ -570,6 +583,21 @@ export function GridBoxViewer({
       const ligandGroup = new THREE.Group();
       sceneThree.add(ligandGroup);
 
+      // part27 Phase 11 (r670) — the receptor's display bonds: the
+      // receptor renders molecular bonds, not only the atom point
+      // cloud (the same ball-and-stick vocabulary the ligand rides,
+      // but faint/thin translucent cylinders so the cloud stays the
+      // primary surface)
+      const receptorBondGroup = new THREE.Group();
+      sceneThree.add(receptorBondGroup);
+      const receptorBondMaterial = new THREE.MeshStandardMaterial({
+        color: 0x9aa0a6,
+        metalness: 0.1,
+        roughness: 0.6,
+        transparent: true,
+        opacity: 0.45,
+      });
+
       // the coordinate reference frame triad (rebuilt per structure fit)
       const axesGroup = new THREE.Group();
       sceneThree.add(axesGroup);
@@ -593,6 +621,8 @@ export function GridBoxViewer({
         boxFaces,
         ligandGroup,
         axesGroup,
+        receptorBondGroup,
+        receptorBondMaterial,
         sprite,
         sphereGeometry,
         bondGeometry,
@@ -700,6 +730,44 @@ export function GridBoxViewer({
     const replacement = buildCloud(receptorAtoms, refs.receptorPoints.material);
     refs.receptorPoints.geometry = replacement.geometry;
     refs.receptorPoints.visible = showProtein && receptorAtoms.length > 0;
+
+    // part27 Phase 11 (r670) — the receptor's own display bonds over
+    // the SAME atoms the cloud renders (the shared bond cylinder
+    // geometry at a thinner scale, the translucent shared material;
+    // the teardown removes the meshes, the dispose lane handles the
+    // shared resources exactly once)
+    while (refs.receptorBondGroup.children.length > 0) {
+      const child =
+        refs.receptorBondGroup.children[refs.receptorBondGroup.children.length - 1]!;
+      refs.receptorBondGroup.remove(child);
+    }
+    for (const bond of inferDisplayBonds(receptorAtoms)) {
+      const a = receptorAtoms[bond.a];
+      const b = receptorAtoms[bond.b];
+      if (a === undefined || b === undefined) {
+        continue;
+      }
+      const start = new THREE.Vector3(a.x, a.y, a.z);
+      const end = new THREE.Vector3(b.x, b.y, b.z);
+      const direction = end.clone().sub(start);
+      const length = direction.length();
+      if (length <= 1e-6) {
+        continue;
+      }
+      const cylinder = new THREE.Mesh(
+        refs.bondGeometry,
+        refs.receptorBondMaterial,
+      );
+      cylinder.position.copy(start).add(end).multiplyScalar(0.5);
+      cylinder.quaternion.setFromUnitVectors(
+        new THREE.Vector3(0, 1, 0),
+        direction.clone().normalize(),
+      );
+      cylinder.scale.set(0.6, length, 0.6);
+      refs.receptorBondGroup.add(cylinder);
+    }
+    refs.receptorBondGroup.visible =
+      showProtein && receptorAtoms.length > 0;
 
     // the reference-frame triad: drawn at the receptor bbox minimum
     // corner when atoms arrived, else at the BOX minimum corner (part23
@@ -864,6 +932,7 @@ export function GridBoxViewer({
       return;
     }
     refs.receptorPoints.visible = showProtein && receptorAtoms.length > 0;
+    refs.receptorBondGroup.visible = showProtein && receptorAtoms.length > 0;
     const malformed = extents === null;
     refs.boxEdges.visible = showBox && !malformed;
     refs.boxFaces.visible = showBox && !malformed;

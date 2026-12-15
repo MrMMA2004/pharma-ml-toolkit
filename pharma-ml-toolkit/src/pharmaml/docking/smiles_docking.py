@@ -150,7 +150,7 @@ def _entries_frame(prepared: list[dict[str, Any]]) -> Any:
         [
             {key: entry.get(key, "") for key in (
                 "index", "name", "smiles", "ok", "best_score", "poses",
-                "seconds", "folder", "output", "error",
+                "seconds", "folder", "output", "error", "diagnostics",
             )}
             for entry in prepared
         ]
@@ -158,6 +158,31 @@ def _entries_frame(prepared: list[dict[str, Any]]) -> Any:
     return frame.sort_values(
         by=["ok", "best_score"], ascending=[False, True], kind="stable"
     ).reset_index(drop=True)
+
+
+def _preserved_failure_log_text(
+    diag: dict[str, Any] | None,
+) -> str | None:
+    """Read the failure log's own text BEFORE the sweep deletes it
+    (part27 Phase 11, r666 — the swept-lane preservation).
+
+    ``keep_folders=False`` deletes the workspace roots after the run;
+    a failure's durable ``<output>.failure.log`` lived there, so its
+    text is read into the row's ``diagnostic_log_text`` first — the
+    engine's own words survive the sweep, never re-derived.  ``None``
+    when there is no report, no log path, or the read fails (the
+    panel renders no preserved-log block for exactly that case).
+    """
+    if diag is None:
+        return None
+    path = diag.get("diagnostic_log")
+    if not path:
+        return None
+    try:
+        text = Path(path).read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return None
+    return text or None
 
 
 def _progress_sink(
@@ -564,6 +589,10 @@ def dock_smiles_array(
                 entry["seconds"] = result.seconds
                 if not result.ok:
                     entry["error"] = result.error or "vina failed"
+                    # part27 Phase 11 (r666) — the failure's own
+                    # structured report rides the row (the panel's
+                    # source); never a raw CalledProcessError dump
+                    entry["diagnostics"] = result.diagnostics
                     return entry
                 best, poses = _vina_best(out.read_text(encoding="utf-8", errors="ignore"))
                 entry["best_score"] = best
@@ -579,6 +608,8 @@ def dock_smiles_array(
                 entry["seconds"] = result.seconds
                 if not result.ok:
                     entry["error"] = result.error or "autodock4 failed"
+                    # part27 Phase 11 (r666) — the twin lane
+                    entry["diagnostics"] = result.diagnostics
                     return entry
                 dlg = folder / "r.dlg"
                 best, poses = _autodock_best(dlg)
@@ -694,6 +725,16 @@ def dock_smiles_array(
         )
 
     if not keep_folders:
+        # part27 Phase 11 (r666) — the swept-lane preservation runs
+        # BEFORE the rmtree: each failed row's diagnostic-log text is
+        # read into its report (``diagnostic_log_text``) so the
+        # engine's own words survive the workspace sweep
+        for entry in prepared:
+            diag = entry.get("diagnostics")
+            if isinstance(diag, dict):
+                preserved = _preserved_failure_log_text(diag)
+                if preserved is not None:
+                    diag["diagnostic_log_text"] = preserved
         shutil.rmtree(root, ignore_errors=True)
         for entry in prepared:
             entry["folder"] = "" if not entry["ok"] else entry["folder"]

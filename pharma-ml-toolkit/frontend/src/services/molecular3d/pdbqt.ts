@@ -242,9 +242,19 @@ function parseAtomRecord(line: string): PdbqtAtom | null {
  * `(r_cov_a + r_cov_b) × tolerance` Ångström of each other. Skipped
  * entirely above {@link BOND_INFERENCE_ATOM_LIMIT} atoms (the O(n²)
  * pass would stall the UI; the honest no-bonds note surfaces then).
+ *
+ * part27 Phase 11 (r670): the parameter is the structural minimum the
+ * heuristic itself consumes (`x`/`y`/`z`/`element`) — the GridBox
+ * viewer feeds its receptor `Molecule3DAtom` rows directly (every
+ * `PdbqtAtom` satisfies the shape; the existing callers are unchanged).
  */
 export function inferDisplayBonds(
-  atoms: readonly PdbqtAtom[],
+  atoms: readonly {
+    readonly element: string;
+    readonly x: number;
+    readonly y: number;
+    readonly z: number;
+  }[],
   tolerance = 1.25,
 ): readonly InferredBond[] {
   if (atoms.length > BOND_INFERENCE_ATOM_LIMIT) {

@@ -75,6 +75,14 @@ def main() -> int:
             "theta": [100.0, 1.5, 0.25], "omega_diag": [0.09],
             "times": GRID, "n_subjects": 20, "seed": 42, "mode": "sync",
         })
+        # part27 Phase 13 (r674) — the ODE family (the contract table's
+        # own last lane): one bolus into a one-compartment decay, the
+        # engine's own grammar + grid + per-state profile arrays
+        evidence["ode"] = post("/api/v1/pkpd/ode", {
+            "model": "cmt(centr)\nd/dt(centr) = -ke * centr\nke = 0.25",
+            "events": [{"amt": 100.0, "time": 0.0}],
+            "times": GRID,
+        })
 
         # -- the Stage-4 PK-4 sensitivity lane (the tornado) ----------
         evidence["sensitivity(iv-bolus,AUC_inf)"] = post(
@@ -98,10 +106,10 @@ def main() -> int:
         return 0
 
     # -- the human-readable trace report ------------------------------
-    print("== part25 Phase 7 — the Stage-4/5 chart-lane trace report ==")
+    print("== part25 Phase 7 / part27 Phase 13 — the Stage-4/5 chart-lane trace report ==")
     for family in (
         "iv-bolus", "bateman", "superposition", "pbpk", "pd",
-        "population(sync)",
+        "population(sync)", "ode",
     ):
         body = evidence[family]
         assert isinstance(body, dict)

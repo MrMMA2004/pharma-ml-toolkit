@@ -46,6 +46,27 @@ export interface BulkResults {
 }
 
 /**
+ * part27 Phase 16 (r679) — the pre-execution preview projection (the
+ * REQ-37 confirmation surface): each selected id's own name, its
+ * actionability + the honest reason, the dependency count that
+ * SURVIVES, and the mode's own reversibility verdict.  ``null`` from
+ * the loader renders no panel (never a guessed shell).
+ */
+export interface BulkPreviewData {
+  readonly mode: "soft" | "purge";
+  readonly rows: readonly {
+    readonly id: string;
+    readonly name: string | null;
+    readonly known: boolean;
+    readonly actionable: boolean;
+    readonly reason: string | null;
+    readonly nDependencies: number;
+  }[];
+  readonly nActionable: number;
+  readonly reversibility: string;
+}
+
+/**
  * The kind of row the bar counts — keyed into the ``bulkBar.nouns``
  * branch for the noun slot (the flight-14 guard pins the parity: a
  * kind without a noun entry fails the build).
@@ -77,6 +98,13 @@ export interface BulkActionBarProps {
     action: "delete" | "restore" | "purge",
   ) => Promise<void>;
   readonly onDismissResults: () => void;
+  /**
+   * part27 Phase 16 (r679) — the optional pre-execution preview
+   * loader (REQ-37): when supplied, the confirm panels load + render
+   * the names/dependencies/reversibility verdict BEFORE the buttons
+   * commit anything.  Absent = the prior panels, unchanged.
+   */
+  readonly onPreview?: () => Promise<BulkPreviewData | null>;
 }
 
 export function BulkActionBar({
@@ -90,6 +118,7 @@ export function BulkActionBar({
   results,
   onConfirm,
   onDismissResults,
+  onPreview,
 }: BulkActionBarProps) {
   // (part27 Phase 6, flight 14) the bar's chrome rides the live
   // locale through the shared ``bulkBar`` branch; the noun slot is
@@ -101,6 +130,82 @@ export function BulkActionBar({
   const [confirming, setConfirming] = useState(false);
   const [purgeAcknowledged, setPurgeAcknowledged] = useState(false);
   const count = selectedIds.length;
+
+  // part27 Phase 16 (r679) — the pre-execution preview (REQ-37): the
+  // confirm panels load the names + dependencies + reversibility
+  // verdict BEFORE any button commits; a failed load renders its own
+  // note (never a guessed shell), an absent loader renders nothing
+  const [preview, setPreview] = useState<BulkPreviewData | null>(null);
+  const [previewBusy, setPreviewBusy] = useState(false);
+  const [previewFailed, setPreviewFailed] = useState(false);
+  useEffect(() => {
+    if (!confirming || onPreview === undefined) {
+      setPreview(null);
+      setPreviewBusy(false);
+      setPreviewFailed(false);
+      return;
+    }
+    let cancelled = false;
+    setPreview(null);
+    setPreviewFailed(false);
+    setPreviewBusy(true);
+    onPreview()
+      .then((data) => {
+        if (cancelled) return;
+        setPreview(data);
+        setPreviewBusy(false);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setPreviewBusy(false);
+        setPreviewFailed(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [confirming, onPreview]);
+
+  const previewPanel = previewBusy || previewFailed || preview === null ? (
+    previewBusy ? (
+      <p className="mt-2 text-xs text-muted-foreground" role="status">
+        {strings.previewBusy}
+      </p>
+    ) : previewFailed ? (
+      <p className="mt-2 text-xs text-muted-foreground" role="alert">
+        {strings.previewLoadFailed}
+      </p>
+    ) : null
+  ) : (
+    <div
+      data-testid="bulk-preview-panel"
+      className="mt-2 rounded border border-border bg-muted/40 p-2"
+    >
+      <p className="text-xs font-medium">{strings.previewTitle}</p>
+      <p className="mt-1 text-xs text-muted-foreground">
+        {fmt2(
+          strings.previewDepsTemplate,
+          String(preview.nActionable),
+          String(preview.rows.length),
+        )}
+      </p>
+      <ul className="mt-1 text-xs">
+        {preview.rows.map((row) => (
+          <li key={row.id} className="py-0.5">
+            <span className="font-mono">{row.id}</span> —{" "}
+            {row.name ?? strings.previewUnknown}
+            {row.actionable ? "" : ` (${row.reason ?? ""})`}{" "}
+            · {row.nDependencies}
+          </li>
+        ))}
+      </ul>
+      <p className="mt-1 text-xs text-muted-foreground">
+        {(preview.mode === "purge"
+          ? strings.previewPurgeVerdict
+          : strings.previewSoftVerdict)}{" "}
+        {preview.reversibility}
+      </p>
+    </div>
+  );
 
   // a changing selection invalidates an open confirm panel
   useEffect(() => {
@@ -185,6 +290,7 @@ export function BulkActionBar({
             <p className="text-sm">
               {fmt2(strings.deleteConfirmTemplate, String(count), noun(count))}
             </p>
+            {onPreview !== undefined ? previewPanel : null}
             <div className="mt-2 flex gap-2">
               <Button
                 size="sm"
@@ -217,6 +323,7 @@ export function BulkActionBar({
             <p className="mt-1 text-sm">
               {fmt2(strings.purgeConfirmBodyTemplate, noun(count), noun(count))}
             </p>
+            {onPreview !== undefined ? previewPanel : null}
             <label className="mt-2 flex items-start gap-2 text-sm">
               <input
                 type="checkbox"

@@ -152,13 +152,45 @@ export interface TrajectoryLoadMetaView {
   readonly n_atoms: number;
 }
 
+/**
+ * part23 §3.2 — the DECODED time axis over the reader's own frames
+ * (first/last/dt in ps; the honest null when the reader carries no
+ * time axis — never fabricated, never assumed).
+ */
+export interface MdTimeAxisView {
+  readonly first: number;
+  readonly last: number;
+  readonly dt: number | null;
+  readonly n: number;
+  readonly units: string;
+}
+
+/**
+ * part27 Phase 12 (r673) — one preserved uploaded original's own
+ * artifact view (the ``kind="md-source"`` registration the load lane
+ * serves, role-tagged and linked to the trajectory id).
+ */
+export interface MdSourceArtifactView {
+  readonly artifact_id: string;
+  readonly kind: string;
+  readonly filename: string;
+  readonly content_type: string;
+  readonly size_bytes: number;
+  readonly sha256: string;
+  readonly meta: Readonly<Record<string, unknown>>;
+}
+
 /** The `POST /api/v1/md/load` answer: the session trajectory id + the
  * same REAL metric bundle the analyze route serves (no `source` key —
- * the file lane names itself through `mdanalysis: true` + the meta). */
+ * the file lane names itself through `mdanalysis: true` + the meta);
+ * part27 Phase 12 — the decoded time axis + the preserved
+ * ``md-source`` originals ride the same answer. */
 export interface TrajectoryLoadResponse {
   readonly trajectory_id: string;
   readonly meta: TrajectoryLoadMetaView;
   readonly mdanalysis: boolean;
+  readonly time_axis: MdTimeAxisView | null;
+  readonly source_artifacts: Readonly<Record<string, MdSourceArtifactView>>;
   readonly n_frames: number;
   readonly n_atoms: number;
   readonly rmsd: readonly number[];
@@ -1249,6 +1281,57 @@ export function parseTrajectoryLoad(
   }
   const topology = metaRaw["topology"];
   const trajectoryName = metaRaw["trajectory"];
+  // part27 Phase 12 (r673) — the decoded time axis + the preserved
+  // md-source originals, narrowed honestly (nulls stay nulls; the
+  // honest absence renders its own note, never a fabricated value)
+  const timeAxisRaw = r["time_axis"];
+  const time_axis: MdTimeAxisView | null =
+    typeof timeAxisRaw === "object" && timeAxisRaw !== null
+      ? (() => {
+          const axis = expectObject(timeAxisRaw, `${what} time_axis`);
+          const first = asNumber(axis["first"]);
+          const last = asNumber(axis["last"]);
+          const n = asNumber(axis["n"]);
+          if (first === null || last === null || n === null) {
+            return null;
+          }
+          return {
+            first,
+            last,
+            dt: asNumber(axis["dt"]),
+            n,
+            units: asString(axis["units"]),
+          };
+        })()
+      : null;
+  const sourcesRaw = r["source_artifacts"];
+  const source_artifacts: Record<string, MdSourceArtifactView> = {};
+  if (typeof sourcesRaw === "object" && sourcesRaw !== null) {
+    for (const [role, value] of Object.entries(
+      sourcesRaw as Record<string, unknown>,
+    )) {
+      if (typeof value !== "object" || value === null) {
+        continue;
+      }
+      const view = expectObject(value, `${what} source_artifacts[${role}]`);
+      const artifact_id = asString(view["artifact_id"]);
+      const sha256 = asString(view["sha256"]);
+      if (artifact_id === "" || sha256 === "") {
+        continue;
+      }
+      source_artifacts[role] = {
+        artifact_id,
+        kind: asString(view["kind"]),
+        filename: asString(view["filename"]),
+        content_type: asString(view["content_type"]),
+        size_bytes: asNumber(view["size_bytes"]) ?? 0,
+        sha256,
+        meta: typeof view["meta"] === "object" && view["meta"] !== null
+          ? (view["meta"] as Record<string, unknown>)
+          : {},
+      };
+    }
+  }
   return {
     trajectory_id: trajectoryId,
     mdanalysis: true,
@@ -1261,6 +1344,8 @@ export function parseTrajectoryLoad(
       n_frames: nFrames,
       n_atoms: nAtoms,
     },
+    time_axis,
+    source_artifacts,
     n_frames: nFrames,
     n_atoms: nAtoms,
     rmsd,

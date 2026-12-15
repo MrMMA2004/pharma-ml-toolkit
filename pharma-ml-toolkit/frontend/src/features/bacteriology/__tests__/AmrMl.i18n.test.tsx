@@ -61,6 +61,13 @@ vi.mock("@/services/artifacts/client", () => ({
   artifactsApi: { download: artifactsMocks.download },
 }));
 
+// r684: the figures' download rides the REAL save lane — the module
+// mock answers the SavedArtifact shape directly
+const saveMocks = vi.hoisted(() => ({ save: vi.fn() }));
+vi.mock("@/services/artifacts/download", () => ({
+  saveArtifact: saveMocks.save,
+}));
+
 const statusMock = vi.mocked(amrApi.status);
 const tasksMock = vi.mocked(amrApi.mlTasks);
 const cohortMock = vi.mocked(amrApi.generateMlCohort);
@@ -239,6 +246,7 @@ beforeEach(() => {
   trainMock.mockReset();
   figureMock.mockReset();
   downloadMock.mockReset();
+  saveMocks.save.mockReset();
   URL.createObjectURL = vi.fn(() => "blob:amr-figure");
   URL.revokeObjectURL = vi.fn();
   window.localStorage.clear();
@@ -498,12 +506,17 @@ describe("the AMR ML stage lane under the live locale (phase 6 r557)", () => {
 
   it("round-trips the amr-ml-roc figure: the request, the artifact line, the machine headline, the digest-verified download", async () => {
     figureMock.mockResolvedValueOnce(ROC_ARTIFACT);
-    downloadMock.mockResolvedValue({
-      blob: new Blob(["png-bytes"]),
+    saveMocks.save.mockResolvedValue({
+      saved: true,
+      channel: "browser-anchor",
       filename: "amr-ml-roc.png",
+      path: null,
+      size_bytes: 9,
       sha256: ROC_ARTIFACT.sha256,
       actual_sha256: ROC_ARTIFACT.sha256,
       digest_verified: true,
+      read_back_verified: null,
+      cancelled: false,
     });
     await renderAtStage(stageLabel(en));
 
@@ -561,10 +574,16 @@ describe("the AMR ML stage lane under the live locale (phase 6 r557)", () => {
       }),
     );
     await waitFor(() => {
-      expect(downloadMock).toHaveBeenCalledWith("ART-000007");
+      expect(saveMocks.save).toHaveBeenCalledWith({
+        artifact_id: "ART-000007",
+        filename: "amr-ml-roc.png",
+        sha256: ROC_ARTIFACT.sha256,
+      });
     });
     expect(
-      await screen.findByText("digest verified: ab12cd34ef56ab12…"),
+      await screen.findByText(
+        "downloaded amr-ml-roc.png (digest verified ab12cd34ef56ab12…)",
+      ),
     ).toBeInTheDocument();
   });
 

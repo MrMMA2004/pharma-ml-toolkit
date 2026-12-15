@@ -80,6 +80,29 @@ class DockingParseError(DockingError):
     """Raised when a docking log/output file cannot be parsed."""
 
 
+class DockingExecutionError(DockingError):
+    """Raised when a docking ENGINE invocation fails (part27 Phase 11,
+    r665 — Vina exit status 1, a timeout, or an OS failure).
+
+    Never a raw ``CalledProcessError`` dump at the user: the message is
+    the concise translation and :attr:`diagnostics` carries the
+    structured report the workflow layer assembles — the engine's own
+    ``--version`` answer (or its honest absence), the resolved
+    executable, the shell-quoted command, the return code, the failed
+    stage, the receptor/ligand byte sizes, the expected-output
+    existence, both truncated streams, and the diagnostic-log path.
+    Callers who ignore it behave exactly as before.
+    """
+
+    def __init__(
+        self,
+        message: str,
+        diagnostics: dict | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.diagnostics: dict = dict(diagnostics) if diagnostics else {}
+
+
 class MDAnalysisError(PharmaMLError):
     """Raised for invalid molecular-dynamics inputs: non-3D coordinate
     arrays, atom-count mismatches between topology and trajectory,

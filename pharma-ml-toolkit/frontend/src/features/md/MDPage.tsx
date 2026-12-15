@@ -2725,13 +2725,44 @@ export function MDPage({  stageRequest = null,
                   </Button>
                 </div>
                 {loadResult !== null ? (
-                  <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                    {fmtN(loadStrings.uploadResultTemplate, [
-                      loadResult.trajectory_id,
-                      String(loadResult.meta.n_frames),
-                      String(loadResult.meta.n_atoms),
-                    ])}
-                  </p>
+                  <>
+                    <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
+                      {fmtN(loadStrings.uploadResultTemplate, [
+                        loadResult.trajectory_id,
+                        String(loadResult.meta.n_frames),
+                        String(loadResult.meta.n_atoms),
+                      ])}
+                    </p>
+                    {/* part27 Phase 12 (r673) — the decoded time axis +
+                        the preserved sources, each rendered from the
+                        parsed answer alone (the honest absent note when
+                        the reader carried no axis, never a guess) */}
+                    <p
+                      data-testid="md-time-axis-line"
+                      className="mt-1 text-xs text-[var(--color-muted-foreground)]"
+                    >
+                      {loadResult.time_axis === null
+                        ? loadStrings.uploadTimeAxisAbsentNote
+                        : `${loadResult.time_axis.first} -> ${loadResult.time_axis.last} ${loadResult.time_axis.units}` +
+                          (loadResult.time_axis.dt === null
+                            ? ""
+                            : ` · dt ${loadResult.time_axis.dt} ${loadResult.time_axis.units}`) +
+                          ` · ${loadResult.time_axis.n} point(s)`}
+                    </p>
+                    <p
+                      data-testid="md-sources-line"
+                      className="mt-1 text-xs text-[var(--color-muted-foreground)]"
+                    >
+                      {fmtN(loadStrings.uploadSourcesTemplate, [
+                        Object.entries(loadResult.source_artifacts)
+                          .map(
+                            ([role, view]) =>
+                              `${view.filename} (${role}, ${view.size_bytes} B)`,
+                          )
+                          .join(", ") || "—",
+                      ])}
+                    </p>
+                  </>
                 ) : null}
               </div>
             ) : (

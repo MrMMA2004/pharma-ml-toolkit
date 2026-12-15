@@ -481,3 +481,96 @@ class TestBothPartsTogether:
         kinds = [row["kind"] for row in listing.json()["artifacts"]]
         assert kinds.count("structure") == 2
         assert kinds.count("receptor-pdbqt") == 1
+
+
+#: part27 Phase 11 (r671) — a REAL minimal SYBYL MOL2 record: ONE
+#: ethanol (C2H6O, 9 atoms, 8 bonds) with the file's own
+#: @<TRIPOS>MOLECULE/ATOM/BOND tables the provenance cross-check counts.
+TINY_MOL2 = "\n".join([  # noqa: FLY002
+    "# ethanol.mol2 — the r671 test fixture (C2H6O, 9 atoms, 8 bonds;",
+    "# the O carries exactly its two bonds: C2 + one H)",
+    "@<TRIPOS>MOLECULE",
+    "ethanol",
+    "9 8 1 0 0",
+    "SMALL",
+    "NO_CHARGES",
+    "",
+    "",
+    "@<TRIPOS>ATOM",
+    "      1  C1    0.0000    0.0000    0.0000  C.3  1  UNK1  0.000",
+    "      2  C2    1.5200    0.0000    0.0000  C.3  1  UNK1  0.000",
+    "      3  O1    2.5100    0.8900    0.0000  O.3  1  UNK1  0.000",
+    "      4  H1   -1.0900    0.0000    0.0000  H    1  UNK1  0.000",
+    "      5  H2   -0.3630    1.0270    0.0000  H    1  UNK1  0.000",
+    "      6  H3   -0.3630   -0.5140    0.8900  H    1  UNK1  0.000",
+    "      7  H4    1.8830   -0.5140    0.8900  H    1  UNK1  0.000",
+    "      8  HO    2.3230    1.8090    0.0000  H    1  UNK1  0.000",
+    "      9  H5    1.8830    0.5140   -0.8900  H    1  UNK1  0.000",
+    "@<TRIPOS>BOND",
+    "    1    1    2  1",
+    "    2    1    4  1",
+    "    3    1    5  1",
+    "    4    1    6  1",
+    "    5    2    7  1",
+    "    6    2    9  1",
+    "    7    2    3  1",
+    "    8    3    8  1",
+]) + "\n"
+
+
+class TestMol2LigandLane:
+    """part27 Phase 11 (r664/r671) — the SYBYL MOL2 ligand import."""
+
+    def test_the_mol2_round_trip_with_the_provenance(self, client):
+        response = client.post(
+            "/api/v1/docking/import",
+            files={"ligand": ("ethanol.mol2", TINY_MOL2.encode())},
+            headers=auth_headers(),
+        )
+        assert response.status_code == 200, response.text
+        ligand = response.json()["ligand"]
+        assert ligand["smiles"] == ["CCO"]
+        assert ligand["names"] == ["ethanol"]
+        assert ligand["n_molecules"] == 1
+        assert ligand["n_rejected"] == 0
+        # the file's OWN tables as the comparison surface: the atom/
+        # bond counts agree with the @<TRIPOS> tables (9 atoms, 8 bonds
+        # — the removeHs=False cross-check, never the H-stripped view)
+        prov = ligand["mol2_provenance"]
+        assert prov["format"] == "mol2"
+        assert prov["blocks"] == 1
+        molecule = prov["molecules"][0]
+        assert molecule["name"] == "ethanol"
+        assert molecule["table_atoms"] == 9
+        assert molecule["table_bonds"] == 8
+        assert molecule["parsed_atoms"] == 9
+        assert molecule["parsed_bonds"] == 8
+        assert "agrees with the file's own tables" in molecule["note"]
+
+    def test_the_honest_422_for_a_broken_mol2(self, client):
+        broken = "@<TRIPOS>MOLECULE\nbroken\n@@ nonsense\n"
+        response = client.post(
+            "/api/v1/docking/import",
+            files={"ligand": ("broken.mol2", broken.encode())},
+            headers=auth_headers(),
+        )
+        assert response.status_code == 422, response.text
+        detail = response.json()["detail"]
+        assert "malformed SYBYL block" in detail
+        # the reject row names the record's own first line
+        assert "row 1" in detail
+        assert "broken" in detail
+
+    def test_the_mol2_content_type_registers(self, client):
+        response = client.post(
+            "/api/v1/docking/import",
+            files={"ligand": ("ethanol.mol2", TINY_MOL2.encode())},
+            headers=auth_headers(),
+        )
+        assert response.status_code == 200, response.text
+        listing = client.get("/api/v1/artifacts", headers=auth_headers())
+        row = next(
+            r for r in listing.json()["artifacts"]
+            if r["kind"] == "structure" and r["filename"].endswith(".mol2")
+        )
+        assert row["content_type"] == "chemical/x-mol2"

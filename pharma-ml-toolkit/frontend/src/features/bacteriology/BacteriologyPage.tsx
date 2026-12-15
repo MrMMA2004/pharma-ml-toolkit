@@ -43,8 +43,11 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { amrApi } from "@/services/amr/client";
-import { artifactsApi } from "@/services/artifacts/client";
 import type { ArtifactView } from "@/services/artifacts/client";
+// part27 Phase 16 (r684) — the AMR figures' download rides the REAL
+// save lane (the digest-verified, dialog-driven, read-back-verified
+// broker) — the ad-hoc anchor-click lane is retired
+import { saveArtifact } from "@/services/artifacts/download";
 import { fmt, fmt2, fmtN, useTranslation } from "@/services/i18n";
 import {
   WorkflowShell,
@@ -1453,7 +1456,9 @@ const AMR_FIGURE_FORMATS = ["PNG", "SVG", "TIFF", "JPEG"] as const;
 /** The per-family headline from the artifact's stats companion (the
  *  meta the route attaches — the same known answers the engine tests
  *  pin, surfaced in the card so the numbers are visible without
- *  opening the figure). */
+ *  opening the figure).  part27 Phase 14 (r675): the provider-table
+ *  provenance rides the headline TOO (below) — never only inside the
+ *  figure image. */
 function amrFigureHeadline(
   family: AmrFigureFamily,
   meta: Readonly<Record<string, unknown>>,
@@ -1498,6 +1503,34 @@ function amrFigureHeadline(
           : "—"
       }`;
   }
+}
+
+/**
+ * part27 Phase 14 (r675) — the provider-table provenance suffix the
+ * headline carries: the stats companion's OWN ``table_versions`` +
+ * ``category_systems`` (the versioned EUCAST/CLSI/FDA tables the
+ * interpretation engine reports — the figure image carries them, but
+ * the headline must not leave them image-only).  Empty lists compose
+ * nothing (a family whose stats carry no tables renders no suffix —
+ * never a guessed provider).
+ */
+function amrProvenanceSuffix(
+  meta: Readonly<Record<string, unknown>>,
+): string {
+  const strings = (key: string): readonly string[] =>
+    Array.isArray(meta[key])
+      ? (meta[key] as unknown[]).map((value) => String(value))
+      : [];
+  const versions = strings("table_versions");
+  const systems = strings("category_systems");
+  const parts: string[] = [];
+  if (versions.length > 0) {
+    parts.push(`breakpoint tables: ${versions.join(", ")}`);
+  }
+  if (systems.length > 0) {
+    parts.push(`category systems: ${systems.join(", ")}`);
+  }
+  return parts.length > 0 ? ` · ${parts.join(" · ")}` : "";
 }
 
 /** One figure lane card — the families offered, an optional demo-seed
@@ -1619,24 +1652,46 @@ function AmrFiguresCard({
     if (!figure) {
       return;
     }
-    artifactsApi
-      .download(figure.artifact_id)
-      .then((dl) => {
-        const status =
-          dl.digest_verified === true
-            ? `digest verified: ${dl.actual_sha256?.slice(0, 16)}…`
-            : dl.digest_verified === null
-              ? "downloaded; local digest unavailable (insecure context) — the route's X-Artifact-SHA256 was received"
-              : "DIGEST MISMATCH — the downloaded bytes differ from the route's promise";
-        const url = URL.createObjectURL(dl.blob);
-        const anchor = document.createElement("a");
-        anchor.href = url;
-        anchor.download = dl.filename;
-        document.body.appendChild(anchor);
-        anchor.click();
-        anchor.remove();
-        URL.revokeObjectURL(url);
-        setDigest(status);
+    // part27 Phase 16 (r684) — the REAL save lane: the broker opens
+    // the native save dialog pre-filled with the sanitized filename,
+    // writes the digest-verified bytes, and re-reads its own write
+    // (REQ-36).  The ad-hoc blob-URL anchor click is retired (no
+    // unverified write, no revoke race, no dialog-less dump).  The
+    // composed status rides the branch's own keys.
+    saveArtifact({
+      artifact_id: figure.artifact_id,
+      filename: figure.filename,
+      sha256: figure.sha256,
+    })
+      .then((result) => {
+        if (result.cancelled) {
+          setDigest(genomicsStrings.saveCancelledNote);
+          return;
+        }
+        const digestPart =
+          result.digest_verified === true
+            ? fmtN(genomicsStrings.saveDigestVerifiedTemplate, [
+                (result.actual_sha256 ?? result.sha256).slice(0, 16),
+              ])
+            : result.digest_verified === null
+              ? genomicsStrings.saveDigestUnverifiedNote
+              : genomicsStrings.saveDigestMismatchNote;
+        const readBackNote =
+          result.read_back_verified === null
+            ? ""
+            : result.read_back_verified
+              ? ` ${genomicsStrings.saveReadBackVerifiedNote}`
+              : ` ${genomicsStrings.saveReadBackMismatchNote}`;
+        const base =
+          result.channel === "tauri-save-dialog"
+            ? fmtN(genomicsStrings.saveSavedTauriTemplate, [
+                result.filename,
+                result.path ?? "",
+              ])
+            : fmtN(genomicsStrings.saveSavedBrowserTemplate, [
+                result.filename,
+              ]);
+        setDigest(`${base} (${digestPart})${readBackNote}`);
       })
       .catch((e: unknown) =>
         setError(e instanceof Error ? e.message : String(e)),
@@ -1740,6 +1795,7 @@ function AmrFiguresCard({
           <div className="grid gap-2">
             <p className="text-xs text-[var(--color-muted-foreground)]">
               {amrFigureHeadline(family, figure.meta)}
+              {amrProvenanceSuffix(figure.meta)}
             </p>
             <div className="flex flex-wrap items-center gap-3">
               <p className="text-xs text-[var(--color-muted-foreground)]">

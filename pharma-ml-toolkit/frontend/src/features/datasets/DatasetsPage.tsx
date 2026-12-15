@@ -9,7 +9,11 @@ import {
   Upload,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { BulkActionBar, type BulkResults } from "@/components/datasets/BulkActionBar";
+import {
+  BulkActionBar,
+  type BulkPreviewData,
+  type BulkResults,
+} from "@/components/datasets/BulkActionBar";
 import { DescriptorCatalogPanel } from "./DescriptorCatalogPanel";
 import { DemoDataSection } from "@/components/demo/DemoDataSection";
 import {
@@ -895,6 +899,73 @@ export function DatasetsPage({
   const selectAllBulk = useCallback(() => {
     setBulkSelected(datasets.map((entry) => entry.dataset_id));
   }, [datasets]);
+
+  // part27 Phase 16 (r679) — the pre-execution preview loaders (REQ-37):
+  // each maps the route's own preview answer into the bar's shared
+  // projection; a failed load answers null (the bar renders its own
+  // note — never a guessed shell).  Read-only by design: the
+  // bulk-preview route never mutates anything.
+  const liveBulkPreview = useCallback(
+    async (): Promise<BulkPreviewData | null> => {
+      if (bulkSelected.length === 0) {
+        return null;
+      }
+      try {
+        const response = await datasetsApi.bulkPreview(
+          bulkSelected,
+          "soft",
+        );
+        return {
+          mode: "soft",
+          rows: response.rows.map((row) => ({
+            id: row.dataset_id,
+            name: row.name,
+            known: row.known,
+            actionable: row.actionable,
+            reason: row.reason,
+            nDependencies:
+              row.n_models + row.n_runs + row.n_artifacts,
+          })),
+          nActionable: response.n_actionable,
+          reversibility: response.reversibility,
+        };
+      } catch {
+        return null;
+      }
+    },
+    [bulkSelected],
+  );
+
+  const trashBulkPreview = useCallback(
+    async (): Promise<BulkPreviewData | null> => {
+      if (trashSelected.length === 0) {
+        return null;
+      }
+      try {
+        const response = await datasetsApi.bulkPreview(
+          trashSelected,
+          "purge",
+        );
+        return {
+          mode: "purge",
+          rows: response.rows.map((row) => ({
+            id: row.dataset_id,
+            name: row.name,
+            known: row.known,
+            actionable: row.actionable,
+            reason: row.reason,
+            nDependencies:
+              row.n_models + row.n_runs + row.n_artifacts,
+          })),
+          nActionable: response.n_actionable,
+          reversibility: response.reversibility,
+        };
+      } catch {
+        return null;
+      }
+    },
+    [trashSelected],
+  );
 
   const confirmBulk = useCallback(
     async (action: "delete" | "restore" | "purge") => {
@@ -1982,6 +2053,7 @@ export function DatasetsPage({
             results={bulkResults}
             onConfirm={confirmBulk}
             onDismissResults={() => setBulkResults(null)}
+            onPreview={liveBulkPreview}
           />
           {bulkError !== null ? (
             <div className="mt-2">
@@ -2172,6 +2244,7 @@ export function DatasetsPage({
                   results={bulkResults}
                   onConfirm={confirmBulk}
                   onDismissResults={() => setBulkResults(null)}
+                  onPreview={trashMode === "purge" ? trashBulkPreview : undefined}
                 />
                 <div className="mt-3 overflow-hidden rounded-lg border border-[var(--color-border)]">
                   <div className="max-h-48 overflow-auto">

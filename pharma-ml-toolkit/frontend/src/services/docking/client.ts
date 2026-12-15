@@ -289,6 +289,43 @@ export interface VinaPoseRow {
   readonly rmsd_lb: number | null;
 }
 
+/**
+ * part27 Phase 11 (r667) — the structured engine-failure report the
+ * failed dock/campaign rows carry.  Every field is the backend's own
+ * report, narrowed honestly: an absent field stays ``null`` (the
+ * panel renders its own "not available" mark, never a fabricated
+ * value).  ``diagnostic_log_text`` rides only the swept job lane that
+ * preserved the log's text before deleting the workspace.
+ */
+export interface DockingDiagnosticsView {
+  readonly engine: string | null;
+  readonly engine_version: string | null;
+  readonly resolved_executable: string | null;
+  readonly command: string | null;
+  readonly returncode: number | null;
+  readonly stdout: string | null;
+  readonly stderr: string | null;
+  readonly failed_stage: string | null;
+  readonly receptor: string | null;
+  readonly receptor_bytes: number | null;
+  readonly ligand: string | null;
+  readonly ligand_bytes: number | null;
+  readonly expected_output: string | null;
+  readonly expected_output_exists: boolean | null;
+  readonly diagnostic_log: string | null;
+  readonly diagnostic_log_text: string | null;
+}
+
+/**
+ * part27 Phase 11 (r667) — the honest, data-derived pose-quality
+ * warning codes the parsed Vina pose table renders (never a guessed
+ * verdict): ``"positive"`` every affinity is zero-or-positive (no
+ * favorable pose at all in the engine's own numbers);
+ * ``"single-pose"`` exactly one pose reported (no ranking spread to
+ * compare against).
+ */
+export type PoseQualityWarning = "positive" | "single-pose";
+
 /** `POST /parse/vina` — the parsed pose table. */
 export interface VinaParseResponse {
   readonly n_poses: number;
@@ -401,13 +438,16 @@ export interface CampaignCensusView {
   readonly collisions: number;
 }
 
-/** DOCK-2 — one campaign result row (the engine's own DockingRunResult). */
+/** DOCK-2 — one campaign result row (the engine's own DockingRunResult;
+ * part27 Phase 11 (r667) — a failed row carries its structured
+ * engine-failure report, null on ok rows). */
 export interface CampaignRowView {
   readonly log_file: string | null;
   readonly ok: boolean;
   readonly skipped: boolean;
   readonly seconds: number | null;
   readonly error: string | null;
+  readonly diagnostics: DockingDiagnosticsView | null;
 }
 
 /** DOCK-2 — the campaign job's relayed result. */
@@ -596,6 +636,12 @@ export interface DockFigureOptions {
   readonly controlScore?: number | null;
   /** The control's provenance label (control ligand id / run id). */
   readonly controlSource?: string | null;
+  /**
+   * part27 Phase 15 (r687) — the caller's run context (the dock
+   * job's id at hand) riding the figure's provenance; absent = the
+   * sync lane (never a fabricated run reference).
+   */
+  readonly jobId?: string | null;
   readonly title?: string | null;
   readonly format: "PNG" | "SVG" | "TIFF" | "JPEG";
   readonly dpi?: number;
@@ -1198,6 +1244,9 @@ export const dockingApi = {
         : undefined,
       control_score: options.controlScore ?? undefined,
       control_source: options.controlSource ?? undefined,
+      // part27 Phase 15 (r687) — the caller's run context rides the
+      // request (absent = the sync lane)
+      job_id: options.jobId ?? undefined,
       title: options.title ?? undefined,
       format: options.format,
       dpi: options.dpi ?? 150,
@@ -1494,6 +1543,72 @@ export function parseVinaParseResponse(
     n_poses: typeof r["n_poses"] === "number" ? r["n_poses"] : poses.length,
     poses: poses.map((row, i) => parseVinaPoseRow(row, `${what} poses[${i}]`)),
   };
+}
+
+/**
+ * part27 Phase 11 (r667) — narrow one failed row's structured
+ * engine-failure report.  Non-object payloads answer ``null`` (an ok
+ * row carries no report; a string or an array is never a report): the
+ * panel renders nothing rather than a guessed shell.  Every field is
+ * narrowed honestly — a non-finite returncode never rides the report,
+ * an empty string stays the honest absence ``null``.
+ */
+export function parseDockingDiagnostics(
+  raw: unknown,
+): DockingDiagnosticsView | null {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+    return null;
+  }
+  const r = raw as Record<string, unknown>;
+  const finite = (value: unknown): number | null =>
+    typeof value === "number" && Number.isFinite(value) ? value : null;
+  const text = (value: unknown): string | null =>
+    typeof value === "string" && value !== "" ? value : null;
+  const verdict = (value: unknown): boolean | null =>
+    typeof value === "boolean" ? value : null;
+  return {
+    engine: text(r["engine"]),
+    engine_version: text(r["engine_version"]),
+    resolved_executable: text(r["resolved_executable"]),
+    command: text(r["command"]),
+    returncode: finite(r["returncode"]),
+    stdout: text(r["stdout"]),
+    stderr: text(r["stderr"]),
+    failed_stage: text(r["failed_stage"]),
+    receptor: text(r["receptor"]),
+    receptor_bytes: finite(r["receptor_bytes"]),
+    ligand: text(r["ligand"]),
+    ligand_bytes: finite(r["ligand_bytes"]),
+    expected_output: text(r["expected_output"]),
+    expected_output_exists: verdict(r["expected_output_exists"]),
+    diagnostic_log: text(r["diagnostic_log"]),
+    diagnostic_log_text: text(r["diagnostic_log_text"]),
+  };
+}
+
+/**
+ * part27 Phase 11 (r667) — the honest, data-derived pose-quality
+ * warning codes over the engine's own parsed numbers (never a guessed
+ * verdict): ``"positive"`` when every affinity is zero-or-positive (no
+ * favorable pose at all — the engine's own numbers say so);
+ * ``"single-pose"`` when exactly one pose is reported (no ranking
+ * spread).  A null affinity row never contributes a verdict; an empty
+ * pose table answers the empty list (the page renders no warnings).
+ */
+export function poseQualityWarnings(
+  poses: readonly VinaPoseRow[],
+): readonly PoseQualityWarning[] {
+  const warnings: PoseQualityWarning[] = [];
+  if (poses.length === 1) {
+    warnings.push("single-pose");
+  }
+  const affinities = poses
+    .map((pose) => pose.affinity)
+    .filter((affinity): affinity is number => affinity !== null);
+  if (affinities.length > 0 && affinities.every((a) => a >= 0)) {
+    warnings.push("positive");
+  }
+  return warnings;
 }
 
 /**
@@ -1804,6 +1919,7 @@ export function parseCampaignResultView(
         skipped: row["skipped"] === true,
         seconds: asNumber(row["seconds"]),
         error: typeof row["error"] === "string" ? row["error"] : null,
+        diagnostics: parseDockingDiagnostics(row["diagnostics"]),
       });
     }
   }
