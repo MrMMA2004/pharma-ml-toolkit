@@ -4,6 +4,9 @@ name: Schedule watchdog
 # schedule after 60 days of repository inactivity, and a wrong cron entry shows
 # nothing at all. Silence would look like health: the Nightly badge keeps the
 # last result it had. This lane turns the silence into a failure.
+#
+# It checks liveness, not greenness: a schedule that fires and then fails is
+# the Nightly badge's business. Only a schedule that stops firing is silent.
 
 on:
   schedule:

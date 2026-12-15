@@ -83,11 +83,14 @@ class ScheduleHealthTests(unittest.TestCase):
         )
         code, _, err = self.run_watch("--max-age-hours", "36")
         self.assertEqual(code, 1)
-        self.assertIn("no successful schedule run", err)
+        self.assertIn("no schedule run", err)
         code, _, _ = self.run_watch("--max-age-hours", "36", "--event", "any")
         self.assertEqual(code, 0)
 
-    def test_a_failed_run_is_not_a_success(self):
+    def test_a_failed_run_still_proves_the_schedule_fired(self):
+        # A schedule that fires and then fails is the Nightly badge's
+        # business. This script watches for silence, so a failed run counts
+        # unless --require-success is given.
         self.runs(
             [
                 {
@@ -102,7 +105,10 @@ class ScheduleHealthTests(unittest.TestCase):
                 },
             ]
         )
-        code, _, err = self.run_watch("--max-age-hours", "36")
+        code, out, err = self.run_watch("--max-age-hours", "36")
+        self.assertEqual(code, 0, err)
+        self.assertIn("age 9.9 h", out)
+        code, _, err = self.run_watch("--max-age-hours", "36", "--require-success")
         self.assertEqual(code, 1)
         self.assertIn("STALE", err)
 

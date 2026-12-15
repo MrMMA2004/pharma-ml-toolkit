@@ -67,6 +67,29 @@ record, so a future failure is read against it instead of guessed at.
   are fast. The lane publishes no per-test durations, so the headroom is a
   known choice, not a measurement of every run.
 
+## Two results that move with the machine
+
+Both cases were read from the 15 Dec 2026 Nightly logs. Neither is a code
+change; both are results that only one machine state produces.
+
+- **The pareto front size.** `tests/test_cli_features.py` printed 7
+  non-dominated molecules out of 36 for the seed-42 druglike run on a
+  development machine (checked with six different `PYTHONHASHSEED` values, all
+  7), and 8 on the nightly runner under the same pins. The exact size is not
+  stable, so the test now pins what the output must agree on: the summary
+  count and the truncation line must state the same number, and the number
+  must sit inside the run's 36 molecules.
+- **Cooperative cancellation.** Two API tests expected a cancelled job and got
+  `COMPLETED`: `test_population_cancel_never_failed` and
+  `test_cancellation_lands_between_adam_steps`. They passed in the focused API
+  lane and failed in the loaded full-suite shard. The cause is the race, not
+  the state machine: the 201-time, 20 000-subject population run finished in
+  about 0.8 s, so the cancel request arrived after the job ended, and a job
+  that ends first reports `COMPLETED`. Both cases now use the route's own
+  maximum workload so the cancel lands while the job runs, and the population
+  case fails loudly if the job never reported `RUNNING`. The assertion stays
+  strict: an accepted cancel must end `CANCELLED`.
+
 For interrupted release publication, see
 [read-only recovery inventory](INTERRUPTED_RELEASE_RECOVERY.md).
 

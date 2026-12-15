@@ -196,10 +196,21 @@ def test_the_job_lane_completes_with_the_fit_payload(client: TestClient) -> None
 
 
 def test_cancellation_lands_between_adam_steps(client: TestClient) -> None:
+    # The cancel must arrive while the fit runs; a fit that ended first
+    # reports COMPLETED, and that is not a cancellation defect. On a busy
+    # runner the 8-subject, 2000-step fit finished before the cancel request
+    # arrived, so this case uses the route's own maximum subject count. The
+    # assertion stays strict: once the cancel is accepted, the job must end
+    # CANCELLED.
     submission = client.post(
         "/api/v1/pkpd/nlme/fit",
         headers=auth_headers(),
-        json={**DEMO_BODY, "mode": "job", "iterations": 2000},
+        json={
+            **DEMO_BODY,
+            "mode": "job",
+            "iterations": 2000,
+            "n_subjects": 40,
+        },
     )
     assert submission.status_code == 200, submission.text
     job_id = submission.json()["job"]["job_id"]
