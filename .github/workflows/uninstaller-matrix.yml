@@ -135,7 +135,7 @@ jobs:
 
       # ---- 7. Rust toolchain + cache ----------------------------------
       - name: "7. Set up the Rust toolchain (MSVC)"
-        uses: dtolnay/rust-toolchain@1.120.0
+        uses: dtolnay/rust-toolchain@1.92.0
         with:
           targets: x86_64-pc-windows-msvc
 

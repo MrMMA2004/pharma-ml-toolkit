@@ -1,5 +1,4 @@
 #!/bin/sh
-case "$1" in
-  *sername*) printf "%s\n" "MrMMA2004" ;;
-  *) cat /home/z/my-project/.credentials/github_pat ;;
-esac
+# GIT_ASKPASS helper: answers git credential prompt from the 600-mode file.
+# The token never appears on a command line, URL, or terminal output.
+exec cat /home/z/my-project/scratch/.pat_credential
