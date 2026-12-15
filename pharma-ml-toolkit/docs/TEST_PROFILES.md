@@ -72,13 +72,22 @@ record, so a future failure is read against it instead of guessed at.
 Both cases were read from the 15 Dec 2026 Nightly logs. Neither is a code
 change; both are results that only one machine state produces.
 
-- **The pareto front size.** `tests/test_cli_features.py` printed 7
-  non-dominated molecules out of 36 for the seed-42 druglike run on a
-  development machine (checked with six different `PYTHONHASHSEED` values, all
-  7), and 8 on the nightly runner under the same pins. The exact size is not
-  stable, so the test now pins what the output must agree on: the summary
-  count and the truncation line must state the same number, and the number
-  must sit inside the run's 36 molecules.
+- **The pareto front size: two RDKit builds, two answers.** The seed-42
+  druglike run read `7 of 36` on one machine and `8 of 35` on the nightly
+  runner. The cause is the RDKit build, not the seed. `requirements.txt` and
+  every CI science lane install rdkit 2026.9.1; the Nightly's heavy lane
+  installs `packaging/windows/installer-requirements.txt`, which pinned
+  2026.9.3. Installing each build in turn reproduces each reading exactly, and
+  the suite was stable across six `PYTHONHASHSEED` values on one build. The
+  2026.9.3 build rejects one generated molecule and removes one band tie, so
+  the pool goes 36 to 35 and the front 7 to 8. `tests/test_cli_features.py`
+  now asserts the exact pair for the build in use and fails on an unrecorded
+  build, asking for its own numbers.
+
+  This is a real divergence between the tested stack and the shipped stack,
+  not only a test detail. Read any generative result against the RDKit build
+  that produced it, and align the two pins before you claim the installer was
+  tested by CI.
 - **Cooperative cancellation.** Two API tests expected a cancelled job and got
   `COMPLETED`: `test_population_cancel_never_failed` and
   `test_cancellation_lands_between_adam_steps`. They passed in the focused API
