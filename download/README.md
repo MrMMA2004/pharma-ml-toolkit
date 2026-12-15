@@ -2,11 +2,18 @@ Here are all the generated files.
 
 `pharma-ml-toolkit-v<version>.zip` is the versioned source archive for the
 version in `pharma-ml-toolkit/VERSION`. The root page check requires that exact
-file name, and `.github/workflows/release.yml` builds the same archive with
-`pharma-ml-toolkit/tools/build_source_archive.py` and attaches it to the
-release. The archive holds the tracked files under the toolkit root and skips
-`download/`, `dist-archive/` and `dist/`, so it never contains a copy of
-itself.
+file name. Two producers write a file with this name, and they do not build the
+same bytes:
 
-The rest of this directory holds screenshots from earlier rounds. They are
-record-level evidence for those rounds, not files the page shows.
+- `.github/workflows/release.yml` attaches the archive built by
+  `pharma-ml-toolkit/tools/build_source_archive.py`. It holds the tracked files
+  only.
+- The copy committed here comes from `pharma-ml-toolkit/tools/build_zip.py`, a
+  working-tree snapshot with its own leak and CRC checks.
+
+Both are source archives, and both name the version they hold. Compare the
+SHA-256 in the release record before you treat one as the other.
+
+This directory holds no screenshots any more. Round captures live in
+`pharma-ml-toolkit/docs/gui/screenshots/`, where the page check reads them; the
+older web-console screenshots were removed in round 461.

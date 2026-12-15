@@ -57,7 +57,14 @@ class GitHubPageValidationTests(unittest.TestCase):
             self.write(name, "# Document\n")
         self.write("download/pharma-ml-toolkit-v1.2.172.zip", "test")
         self.png("pharma-ml-toolkit/docs/assets/github-social-preview.png", 1280, 640)
-        self.png("pharma-ml-toolkit/docs/gui/screenshots/r460-introduction-desktop.png", 1280, 800)
+        # The fixture follows the round the checker carries, so promoting a
+        # fresh capture does not break these tests.
+        self.round = check.CAPTURE_ROUND
+        self.png(
+            f"pharma-ml-toolkit/docs/gui/screenshots/r{self.round}-introduction-desktop.png",
+            1280,
+            800,
+        )
         self.write(
             "pharma-ml-toolkit/docs/assets/github-hero.svg",
             '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 340"/>',
@@ -73,8 +80,8 @@ class GitHubPageValidationTests(unittest.TestCase):
             'This is not clinical decision support. It is not currently published on PyPI.\n'
             'The supported desktop is React + Tauri 2. The separate Next.js console is distinct.\n'
             'The independent clean-machine check is not recorded.\n'
-            'Round 460 browser capture; not evidence of a packaged Windows launch.\n'
-            '<img src="pharma-ml-toolkit/docs/gui/screenshots/r460-introduction-desktop.png" alt="Studio browser preview">\n'
+            f'Round {self.round} browser capture; not evidence of a packaged Windows launch.\n'
+            f'<img src="pharma-ml-toolkit/docs/gui/screenshots/r{self.round}-introduction-desktop.png" alt="Studio browser preview">\n'
         )
         self.write("README.md", self.readme)
         self.root_patch = patch.object(check, "ROOT", self.root)
@@ -104,8 +111,11 @@ class GitHubPageValidationTests(unittest.TestCase):
             check.main()
 
     def test_newer_capture_round_is_rejected(self):
-        self.png("pharma-ml-toolkit/docs/gui/screenshots/r500-newer-desktop.png", 1280, 800)
-        with self.assertRaisesRegex(ValueError, "round 500 is the newest capture"):
+        newer = self.round + 40
+        self.png(
+            f"pharma-ml-toolkit/docs/gui/screenshots/r{newer}-newer-desktop.png", 1280, 800
+        )
+        with self.assertRaisesRegex(ValueError, f"round {newer} is the newest capture"):
             self.validate()
 
     def test_a_ci_capture_is_not_a_page_round(self):
@@ -161,17 +171,20 @@ class GitHubPageValidationTests(unittest.TestCase):
             self.validate()
 
     def test_studio_capture_must_exist_and_be_large_enough(self):
-        path = self.root / "pharma-ml-toolkit/docs/gui/screenshots/r460-introduction-desktop.png"
-        path.unlink()
+        name = f"pharma-ml-toolkit/docs/gui/screenshots/r{self.round}-introduction-desktop.png"
+        (self.root / name).unlink()
         with self.assertRaisesRegex(ValueError, "Studio capture is missing"):
             self.validate()
-        self.png("pharma-ml-toolkit/docs/gui/screenshots/r460-introduction-desktop.png", 400, 300)
+        self.png(name, 400, 300)
         with self.assertRaisesRegex(ValueError, "Studio capture is too small"):
             self.validate()
 
     def test_screenshot_must_be_labeled_as_a_browser_preview(self):
-        self.write("README.md", self.readme.replace("Round 460 browser capture", "Current app"))
-        with self.assertRaisesRegex(ValueError, "round 460 browser capture"):
+        self.write(
+            "README.md",
+            self.readme.replace(f"Round {self.round} browser capture", "Current app"),
+        )
+        with self.assertRaisesRegex(ValueError, f"round {self.round} browser capture"):
             self.validate()
         self.write("README.md", self.readme.replace("not evidence of a packaged Windows launch", "verified installer"))
         with self.assertRaisesRegex(ValueError, "distinguish the browser capture"):

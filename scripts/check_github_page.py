@@ -24,7 +24,7 @@ VERSION_FILE = ROOT / "pharma-ml-toolkit/VERSION"
 
 # The interface capture the landing page shows. Both the image and its label
 # move together when a newer browser capture replaces it.
-CAPTURE_ROUND = 460
+CAPTURE_ROUND = 461
 CAPTURE_PATH = (
     f"pharma-ml-toolkit/docs/gui/screenshots/r{CAPTURE_ROUND}-introduction-desktop.png"
 )
