@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 """Compare two Studio captures and report how much of the page changed.
 
-A fresh capture is only useful as evidence when you can see what moved. This
-script compares an older capture with a newer one, writes a diff image that
-marks the changed pixels in red, and fails when the changed share is above a
-limit you set::
+A fresh capture is only useful as evidence when you can see what moved. This script compares an older capture with a newer one, writes a diff image that
+marks the changed pixels in red on black, and fails when the changed share is
+above a limit you set::
 
     python scripts/compare_studio_captures.py \\
         old/r460-introduction-desktop.png new/r461-introduction-desktop.png \\
@@ -25,14 +24,30 @@ import sys
 from pathlib import Path
 
 
+def difference_channels(difference, chops):
+    """Return one band holding the largest channel difference per pixel."""
+    bands = difference.split()
+    largest = bands[0]
+    for band in bands[1:]:
+        largest = chops.lighter(largest, band)
+    return largest
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("before", help="the older capture")
     parser.add_argument("after", help="the newer capture")
     parser.add_argument("--max-change", type=float, default=0.25)
-    parser.add_argument("--pixel-tolerance", type=int, default=8)
+    parser.add_argument(
+        "--pixel-tolerance",
+        type=int,
+        default=8,
+        help="colour levels that must differ before a pixel counts as changed (0-255)",
+    )
     parser.add_argument("--diff-out", help="write a diff image here (changed pixels in red)")
     args = parser.parse_args(argv)
+    if not 0 <= args.pixel_tolerance <= 255:
+        parser.error("--pixel-tolerance must be between 0 and 255")
 
     try:
         from PIL import Image, ImageChops
@@ -60,21 +75,19 @@ def main(argv: list[str] | None = None) -> int:
                 file=sys.stderr,
             )
             return 1
-        difference = ImageChops.difference(before, after)
         # One value per pixel: the largest channel difference.
-        split = difference.split()
-        largest = split[0]
-        for band in split[1:]:
-            largest = ImageChops.lighter(largest, band)
-        changed = sum(1 for value in largest.getdata() if value > args.pixel_tolerance)
+        largest = difference_channels(ImageChops.difference(before, after), ImageChops)
+        # A histogram counts the changed pixels in one pass, and stays correct
+        # when Pillow changes its pixel accessor.
+        changed = sum(largest.histogram()[args.pixel_tolerance + 1 :])
         total = before.size[0] * before.size[1]
         share = changed / total
 
         if args.diff_out:
+            # Red where the page changed, black where it did not.
             marker = largest.point(lambda value: 255 if value > args.pixel_tolerance else 0)
-            grey = before.convert("L").point(lambda value: value // 3)
-            diff = Image.merge("RGB", (marker, grey.point(lambda _: 0), grey.point(lambda _: 0)))
-            diff.save(Path(args.diff_out))
+            black = Image.new("L", before.size, 0)
+            Image.merge("RGB", (marker, black, black)).save(Path(args.diff_out))
             print(f"wrote the diff image to {args.diff_out}")
 
     print(

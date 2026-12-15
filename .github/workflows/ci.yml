@@ -49,10 +49,16 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Validate landing page and citation metadata
+      # The two extra modules guard the page's evidence chain: the capture
+      # promoter that moves a CI artifact onto the page, and the watchdog
+      # script that schedule-watchdog.yml runs. Both are stdlib tests, so
+      # they need no extra install.
+      - name: Validate the landing page, its evidence chain, and its contracts
         run: |
           python scripts/check_github_page.py
-          python -m unittest discover -s tests -p 'test_github_page.py' -v
+          for module in test_github_page.py test_schedule_health.py test_promote_studio_captures.py; do
+            python -m unittest discover -s tests -p "$module" -v
+          done
 
   studio-frontend:
     name: Studio frontend
