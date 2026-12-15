@@ -30,6 +30,10 @@ composition is tested, never the hardware lied about:
 
 from __future__ import annotations
 
+import sys
+import types
+import warnings
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -200,7 +204,10 @@ class TestDlBlock:
     def test_cpu_only_host_is_the_honest_empty_not_a_fake(self, client):
         # this sandbox's real branch: torch 2.14.1+cpu — the honest
         # false/empty answers, never fabricated availability
-        if _torch_cuda_firsthand():
+        cuda_available = _torch_cuda_firsthand()
+        if cuda_available is None:
+            pytest.skip("torch is not installed")
+        if cuda_available:
             pytest.skip("this host reports a CUDA device to torch")
         body = _get(client).json()
         dl = body["computeDevices"]["dl"]
@@ -326,6 +333,24 @@ class TestDockingBlock:
         assert "AutoDock-GPU is NOT integrated" in note
         assert "no GPU option exists" in note
 
+    def test_engine_probe_errors_do_not_disclose_host_paths(self, monkeypatch):
+        private_detail = "/runner/private/engine-install"
+
+        def fail_probe(name, settings):
+            raise FileNotFoundError(private_detail)
+
+        monkeypatch.setattr(
+            "pharmaml.docking.workflow.engine_argv", fail_probe
+        )
+
+        block = system_route._docking_device_block()
+
+        assert all(
+            "FileNotFoundError" in engine["note"]
+            and private_detail not in engine["note"]
+            for engine in block["engines"]
+        )
+
 
 class TestMeasuredOnceCache:
     def test_second_query_serves_the_same_measurement(self, client):
@@ -334,12 +359,25 @@ class TestMeasuredOnceCache:
         assert first == second
         assert first["measuredAt"] == second["measuredAt"]
 
-    def test_busting_the_cache_re_measures(self, client, fresh_measure):
+    def test_busting_the_cache_re_measures(
+        self, client, fresh_measure, monkeypatch
+    ):
+        calls = 0
+        original_probe = system_route._dl_device_block
+
+        def count_probe_calls():
+            nonlocal calls
+            calls += 1
+            return original_probe()
+
+        monkeypatch.setattr(
+            system_route, "_dl_device_block", count_probe_calls
+        )
         first = _get(client).json()
         system_route._compute_report_cache = None
         second = _get(client).json()
         assert first["computeDevices"] == second["computeDevices"]
-        assert first["measuredAt"] == second["measuredAt"] or True
+        assert calls == 2
         # the re-measured answer must still be the honest host truth
         dl = second["computeDevices"]["dl"]
         expected = _torch_cuda_firsthand()
@@ -373,8 +411,79 @@ class TestLightgbmClassifier:
         assert "no OpenCL device" in reason
 
     def test_anything_else_is_an_honest_probe_failure(self):
+        private_detail = "/runner/private/model-cache.bin"
         status, reason = system_route._lightgbm_gpu_status(
-            ValueError("unexpected")
+            ValueError(private_detail)
         )
         assert status == "probe-failed"
         assert "ValueError" in reason
+        assert private_detail not in reason
+
+    def test_xgboost_failure_reason_omits_provider_exception(
+        self, monkeypatch
+    ):
+        private_detail = "/runner/private/model-cache.bin"
+
+        class FakeClassifier:
+            def __init__(self, **kwargs):
+                pass
+
+            def fit(self, x, y):
+                raise RuntimeError(private_detail)
+
+        fake_xgboost = types.ModuleType("xgboost")
+        fake_xgboost.__version__ = "test"
+        fake_xgboost.build_info = lambda: {"USE_CUDA": True}
+        fake_xgboost.XGBClassifier = FakeClassifier
+        monkeypatch.setitem(sys.modules, "xgboost", fake_xgboost)
+
+        block = system_route._xgboost_gpu_block()
+
+        assert block["gpuSupport"] == "build-only"
+        assert "RuntimeError" in block["reason"]
+        assert private_detail not in block["reason"]
+
+    def test_xgboost_fallback_reason_omits_provider_warning(
+        self, monkeypatch
+    ):
+        private_detail = "/runner/private/model-cache.bin"
+
+        class FakeClassifier:
+            def __init__(self, **kwargs):
+                pass
+
+            def fit(self, x, y):
+                warnings.warn(f"CUDA fallback: {private_detail}")
+
+        fake_xgboost = types.ModuleType("xgboost")
+        fake_xgboost.__version__ = "test"
+        fake_xgboost.build_info = lambda: {"USE_CUDA": True}
+        fake_xgboost.XGBClassifier = FakeClassifier
+        monkeypatch.setitem(sys.modules, "xgboost", fake_xgboost)
+
+        block = system_route._xgboost_gpu_block()
+
+        assert block["gpuSupport"] == "build-only"
+        assert "falling back to CPU" in block["reason"]
+        assert private_detail not in block["reason"]
+
+    def test_catboost_failure_reason_omits_provider_exception(
+        self, monkeypatch
+    ):
+        private_detail = "/runner/private/model-cache.bin"
+
+        def fail_device_probe():
+            raise RuntimeError(private_detail)
+
+        fake_catboost = types.ModuleType("catboost")
+        fake_catboost.__version__ = "test"
+        fake_utils = types.ModuleType("catboost.utils")
+        fake_utils.get_gpu_device_count = fail_device_probe
+        monkeypatch.setitem(sys.modules, "catboost", fake_catboost)
+        monkeypatch.setitem(sys.modules, "catboost.utils", fake_utils)
+
+        block = system_route._catboost_gpu_block()
+
+        assert block["gpuSupport"] == "probe-failed"
+        assert "RuntimeError" in block["reason"]
+        assert private_detail not in block["reason"]

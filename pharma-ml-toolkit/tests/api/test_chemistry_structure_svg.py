@@ -10,6 +10,7 @@ the bounded canvas (no unbounded sizes).
 
 from __future__ import annotations
 
+import sys
 import xml.etree.ElementTree as ET
 
 from fastapi.testclient import TestClient
@@ -60,6 +61,22 @@ class TestStructureSvg:
             )
         assert response.status_code == 422, response.text
         assert "unparseable SMILES" in response.json()["detail"]
+
+    def test_missing_rdkit_is_an_actionable_422(self, monkeypatch):
+        app = create_app(token=TEST_TOKEN)
+        with TestClient(
+            app,
+            base_url="http://127.0.0.1",
+            raise_server_exceptions=False,
+        ) as client:
+            monkeypatch.setitem(sys.modules, "rdkit", None)
+            response = client.post(
+                "/api/v1/chemistry/structure/svg",
+                headers={"X-Session-Token": TEST_TOKEN},
+                json={"smiles": "CCO"},
+            )
+        assert response.status_code == 422, response.text
+        assert "pip install -e '.[chem]'" in response.json()["detail"]
 
     def test_a_blank_smiles_is_rejected_before_the_engine(self):
         with self._client() as client:

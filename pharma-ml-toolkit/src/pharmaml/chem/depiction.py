@@ -34,7 +34,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from pharmaml.exceptions import DataValidationError
+from pharmaml.exceptions import DataValidationError, DependencyError
 
 #: The default drawing canvas (the inspector's compact figure).
 DEFAULT_WIDTH = 300
@@ -68,9 +68,16 @@ def structure_svg(
     str
         The SVG document text (``MolDraw2DSVG`` output).
     """
-    from rdkit import Chem
-    from rdkit.Chem.Draw import rdMolDraw2D
-    from rdkit.Chem.rdDepictor import Compute2DCoords
+    try:
+        from rdkit import Chem
+        from rdkit.Chem.Draw import rdMolDraw2D
+        from rdkit.Chem.rdDepictor import Compute2DCoords
+    except ImportError as exc:
+        raise DependencyError(
+            "RDKit is required for 2D structure depiction. "
+            "From the toolkit package root, run:  "
+            "python -m pip install -e '.[chem]'"
+        ) from exc
 
     for name, value in (("width", width), ("height", height)):
         if (

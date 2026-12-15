@@ -66,6 +66,11 @@ class _FakeReading:
 
     current = 42.5
 
+
+class _FakeUnavailableReading:
+    current = -273.15
+
+
 class TestPackagedDependencyContract:
     """RC-3's packaging half: psutil must ship in the installer set."""
 
@@ -190,6 +195,47 @@ class TestRichTelemetryLane:
             "celsius": 42.5,
             "label": "coretemp",
             "reason": None,
+        }
+
+    def test_cpu_temperature_skips_sensor_sentinel_and_uses_real_reading(
+        self,
+    ):
+        """A Linux thermal-zone sentinel is unavailable, not a sensor
+        value; a later real CPU reading must still be considered."""
+        import pharmaml.api.routes.system as sysroute
+
+        class FakePsutilSentinel:
+            @staticmethod
+            def sensors_temperatures():
+                return {
+                    "thermal_zone0": [_FakeUnavailableReading()],
+                    "coretemp": [_FakeReading()],
+                }
+
+        block = sysroute._cpu_temperature_block(FakePsutilSentinel)
+        assert block == {
+            "available": True,
+            "celsius": 42.5,
+            "label": "coretemp",
+            "reason": None,
+        }
+
+    def test_cpu_temperature_with_only_sentinels_is_honest_unavailable(
+        self,
+    ):
+        import pharmaml.api.routes.system as sysroute
+
+        class FakePsutilSentinel:
+            @staticmethod
+            def sensors_temperatures():
+                return {"thermal_zone0": [_FakeUnavailableReading()]}
+
+        block = sysroute._cpu_temperature_block(FakePsutilSentinel)
+        assert block == {
+            "available": False,
+            "celsius": None,
+            "label": None,
+            "reason": "sensor families exposed no usable CPU temperature readings",
         }
 
     def test_process_block_answers_rss_and_threads(self, client):

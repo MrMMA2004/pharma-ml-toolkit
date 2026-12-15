@@ -995,7 +995,7 @@ def structure_svg(req: StructureSvgRequest) -> dict:
 
     try:
         svg = depict(req.smiles, width=req.width, height=req.height)
-    except DataValidationError as exc:
+    except (DataValidationError, DependencyError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return {"svg": svg, "width": req.width, "height": req.height}
 

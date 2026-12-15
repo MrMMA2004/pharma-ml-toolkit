@@ -211,9 +211,11 @@ def parse_ncbi_names(names_dmp: str) -> dict[int, dict[str, Any]]:
                     f"for tax_id {tax_id} ({row['name']!r} vs {name!r})"
                 )
             row["name"] = name
-        elif name_class in _SYNONYM_CLASSES:
-            if name not in row["synonyms"]:
-                row["synonyms"].append(name)
+        elif (
+            name_class in _SYNONYM_CLASSES
+            and name not in row["synonyms"]
+        ):
+            row["synonyms"].append(name)
         if len(row["synonyms"]) > IMPORT_LIMITS.max_synonyms:
             raise NcbiTaxdumpError(
                 f"names.dmp line {lineno}: tax_id {tax_id} exceeds the "

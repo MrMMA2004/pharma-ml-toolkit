@@ -32,6 +32,7 @@ import contextlib
 import importlib
 import logging
 import logging.handlers
+import math
 import os
 import shutil
 import subprocess
@@ -336,15 +337,26 @@ def _cpu_temperature_block(psutil_module) -> dict:
             "label": None,
             "reason": "no CPU sensor exposed by this provider",
         }
-    family = next(iter(readings))
-    entry = readings[family][0] if readings[family] else None
+    for family, entries in readings.items():
+        for entry in entries:
+            if entry is None:
+                continue
+            try:
+                celsius = float(entry.current)
+            except (AttributeError, TypeError, ValueError):
+                continue
+            if math.isfinite(celsius) and celsius > -30:
+                return {
+                    "available": True,
+                    "celsius": celsius,
+                    "label": family,
+                    "reason": None,
+                }
     return {
-        "available": entry is not None,
-        "celsius": float(entry.current) if entry is not None else None,
-        "label": family,
-        "reason": None if entry is not None else (
-            f"the {family} sensor family exposed no reading"
-        ),
+        "available": False,
+        "celsius": None,
+        "label": None,
+        "reason": "sensor families exposed no usable CPU temperature readings",
     }
 
 
@@ -1047,14 +1059,20 @@ def _lightgbm_gpu_status(error: BaseException | None) -> tuple[str, str]:
         )
     message = str(error)
     if "was not enabled" in message or "GPU Tree Learner" in message:
-        return ("unavailable", f"the installed build is CPU-only: {message}")
+        return (
+            "unavailable",
+            "the installed build is CPU-only (GPU Tree Learner is not enabled)",
+        )
     if "OpenCL" in message:
         return (
             "build-only",
             ("the build carries the GPU tree learner but no OpenCL device "
-             f"answered: {message}"),
+             "answered"),
         )
-    return ("probe-failed", f"{type(error).__name__}: {message}")
+    return (
+        "probe-failed",
+        f"the GPU probe failed with {type(error).__name__}",
+    )
 
 
 def _lightgbm_gpu_block() -> dict:
@@ -1181,8 +1199,8 @@ def _xgboost_gpu_block() -> dict:
             **base,
             "gpuSupport": "build-only" if build_cuda else "probe-failed",
             "reason": (
-                f"the device='cuda' probe fit raised {type(exc).__name__}: "
-                f"{exc} ({build_claim})"
+                f"the device='cuda' probe fit raised {type(exc).__name__} "
+                f"({build_claim})"
             ),
         }
     if fallback:
@@ -1191,8 +1209,8 @@ def _xgboost_gpu_block() -> dict:
             "gpuSupport": "build-only",
             "reason": (
                 "the device='cuda' probe fit completed only by falling "
-                "back to CPU (xgboost's own warning: "
-                f"{' / '.join(fallback)}; {build_claim}) — no CUDA device "
+                "back to CPU (xgboost reported a GPU/CUDA fallback; "
+                f"{build_claim}) — no CUDA device "
                 "ran the fit"
             ),
         }
@@ -1234,7 +1252,7 @@ def _catboost_gpu_block() -> dict:
             "gpuSupport": "probe-failed",
             "reason": (
                 f"catboost's own get_gpu_device_count() raised "
-                f"{type(exc).__name__}: {exc}"
+                f"{type(exc).__name__}"
             ),
             "probe": "catboost.utils.get_gpu_device_count()",
         }
@@ -1308,7 +1326,7 @@ def _docking_device_block() -> dict:
             engine_argv(name, None)
             launchable = True
         except Exception as exc:  # noqa: BLE001 — the boundary is the answer
-            boundary = str(exc)
+            boundary = type(exc).__name__
         engines.append(
             {
                 "name": name,
