@@ -75,20 +75,68 @@ def _release(version: str) -> tuple[int, ...]:
     return tuple(int(part) for part in version.split("."))
 
 
-def test_optional_rdkit_pin_matches_the_installer():
-    """rdkit is commented in requirements.txt and shipped by the installer.
+#: Optional lines in requirements.txt that are starting hints, not the
+#: shipped pin.  They name plotting, reporting and UI helpers; their version
+#: does not change a numeric test result, and the installer file is the
+#: source of truth for the shipped stack (it receives the dependency bumps).
+#: Every other optional pin shared with the installer -- the science stack
+#: (rdkit, mordred, meeko, gemmi) and the model families -- must match it.
+_HINT_ONLY = frozenset(
+    {"fpdf2", "httpx", "matplotlib", "numba", "pillow", "pyqtgraph",
+     "pyside6", "selfies"}
+)
 
-    The two drifted once: the installer carried 2026.9.3 while every CI
+
+def test_optional_pins_named_by_the_installer_match_it():
+    """A science pin that is optional in requirements.txt must match the installer.
+
+    rdkit drifted once: the installer carried 2026.9.3 while every CI
     lane, the verified numeric spot-checks and the QA record used
-    2026.9.1. The Nightly heavy lane then produced a different pareto
-    front (8 of 35 against 7 of 36) from the rest of CI.
+    2026.9.1, and the Nightly heavy lane produced a different pareto
+    front (8 of 35 against 7 of 36). The gradient-boosting pins lagged on
+    the same carriers, so they were aligned too. Only the helper hints in
+    ``_HINT_ONLY`` may lag, and a new shared pin that differs fails here
+    until someone decides which side it belongs to.
     """
     optional = _optional_pins(CORE)
     installer = pins(INSTALLER)
-    assert "rdkit" in optional, "requirements.txt no longer records the rdkit pin"
-    assert _release(optional["rdkit"]) == _release(installer["rdkit"]), (
-        "requirements.txt and installer-requirements.txt name different "
-        f"rdkit builds: {optional['rdkit']} against {installer['rdkit']}"
+    shared = sorted(set(optional) & set(installer))
+    assert shared, "no optional requirements.txt pin is also an installer pin"
+    drift = {
+        name: (optional[name], installer[name])
+        for name in shared
+        if _release(optional[name]) != _release(installer[name])
+    }
+    unexpected = {name: pair for name, pair in drift.items() if name not in _HINT_ONLY}
+    assert unexpected == {}, (
+        "requirements.txt optional pins and installer-requirements.txt name "
+        f"different builds (name: requirements, installer): {unexpected}"
+    )
+
+
+WORKFLOWS = ROOT.parent / ".github" / "workflows"
+_RDKIT_PIN = re.compile(r"rdkit==([0-9][0-9A-Za-z.]*)")
+
+
+def test_ci_workflow_rdkit_pins_match_the_installer():
+    """Every literal rdkit pin in CI must name the shipped build.
+
+    rdkit is optional in requirements.txt, so the workflow steps that
+    exercise chemistry repeat the pin by hand. The Nightly heavy lane
+    installs the installer file and the shards repeated rdkit==2026.9.1,
+    so the two must agree with the installer's pin.
+    """
+    installer = pins(INSTALLER)
+    expected = _release(installer["rdkit"])
+    found: dict[str, list[str]] = {}
+    for path in sorted(WORKFLOWS.glob("*.yml")):
+        for version in _RDKIT_PIN.findall(path.read_text(encoding="utf-8")):
+            found.setdefault(version, []).append(path.name)
+    assert found, "no workflow carries a literal rdkit pin"
+    drift = {v: files for v, files in found.items() if _release(v) != expected}
+    assert drift == {}, (
+        f"CI workflow rdkit pins differ from installer-requirements.txt "
+        f"({installer['rdkit']}): {drift}"
     )
 
 

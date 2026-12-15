@@ -101,6 +101,31 @@ change; both are results that only one machine state produces.
   case fails loudly if the job never reported `RUNNING`. The assertion stays
   strict: an accepted cancel must end `CANCELLED`.
 
+## The API surface lane installs no optional wheels
+
+- **A new route answered 500 there.** On the PR merge run `49491068488`, the
+  runtime probe found `POST /api/v1/chemistry/structure/svg` at 500. That lane
+  installs `.[api]` and no RDKit. `pharmaml.chem.depiction` imported RDKit bare,
+  so the absent wheel came out as an `ImportError`, and the app had no typed
+  answer for it. The module now raises `DependencyError`, which the app maps to
+  422 with the pip hint. `tests/api/test_chemistry_structure_svg.py` blocks the
+  RDKit import and pins that 422.
+- **The drawing tests need a system library.** RDKit's `MolDraw2D` loads
+  `libXrender.so.1`. A machine without it fails the tests that need a real SVG
+  (5 of 8 here); the runner has the library. The other three tests, including
+  the absent-RDKit case, pass without it.
+
+## Optional pins in requirements.txt
+
+- The commented pins in `requirements.txt` are starting hints. The installer
+  file is the shipped stack and it receives the dependency bumps. The science
+  pins (rdkit, mordred, meeko, gemmi, xgboost, lightgbm, catboost) must match
+  the installer, and `tests/test_dependency_pins_in_sync.py` fails otherwise.
+  Eight helper hints may lag and are listed in `_HINT_ONLY`: fpdf2, httpx,
+  matplotlib, numba, pillow, pyqtgraph, pyside6, selfies. A second test reads
+  the literal rdkit pins in `ci.yml` and `nightly.yml` and requires the
+  installer's build.
+
 For interrupted release publication, see
 [read-only recovery inventory](INTERRUPTED_RELEASE_RECOVERY.md).
 
