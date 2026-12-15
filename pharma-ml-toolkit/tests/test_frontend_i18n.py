@@ -12947,14 +12947,12 @@ def test_the_amr_genomics_lane_consumes_the_dictionary() -> None:
         assert machine_pin in region, f"the machine pin left: {machine_pin}"
 
     # the stats-companion headline composer stays a machine
-    # page-local literal (the MEASURED report rule) and the
-    # handler-composed digest statuses stay machine
+    # page-local literal (the MEASURED report rule); the digest
+    # statuses RETIRED to the dictionary (r683-r685: the save-status
+    # key pairs — the branch test pins their English anchors now)
     for chart_pin in (
         "function amrFigureHeadline(",
         "NO_BREAKPOINT",
-        "digest verified: ",
-        "DIGEST MISMATCH \u2014 the downloaded bytes differ from the route's promise",
-        "the route's X-Artifact-SHA256 was received",
         "the demo cohort registered no isolates",
         "the surveillance-trend family needs the imported surveillance records",
     ):
@@ -13084,9 +13082,9 @@ def test_the_amr_genomics_branch_is_bilingual() -> None:
     fa_branch = _ts_branch(I18N / "fa.ts", "amrGenomics")
 
     # the flat parser's letter-only key pattern drops the one
-    # digit-keyed value (n50Label) — 88 letter-keyed entries stand,
-    # identical in both locales
-    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 88
+    # digit-keyed value (n50Label) — 96 letter-keyed entries stand,
+    # identical in both locales (r685: +8 the save-status key pairs)
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 96
 
     # the digit-keyed value the flat parser drops: the EN raw line
     # pinned verbatim; the FA key present with the Latin N50 token
@@ -13129,6 +13127,30 @@ def test_the_amr_genomics_branch_is_bilingual() -> None:
         "imported gene-call set and a called interpretation; "
         "anything else answers with the honest 422 — no fabricated "
         "panel."
+    )
+
+    # r685: the save-status anchors (the r683/r684 lanes retired the
+    # page-local digest literals — the dictionary is the one home now)
+    assert en_branch["saveSavedTauriTemplate"] == "saved {0} -> {1}"
+    assert en_branch["saveSavedBrowserTemplate"] == "downloaded {0}"
+    assert en_branch["saveDigestVerifiedTemplate"] == "digest verified {0}…"
+    assert en_branch["saveDigestUnverifiedNote"] == (
+        "route digest received; local re-computation unavailable"
+    )
+    assert en_branch["saveDigestMismatchNote"] == (
+        "DIGEST MISMATCH — the bytes differ from the registry's promise; "
+        "the save was refused"
+    )
+    assert en_branch["saveCancelledNote"] == (
+        "the save was cancelled (the dialog was closed)"
+    )
+    assert en_branch["saveReadBackVerifiedNote"] == (
+        "(read-back verified — the broker re-read the file it wrote and "
+        "the byte count matches)"
+    )
+    assert en_branch["saveReadBackMismatchNote"] == (
+        "(READ-BACK MISMATCH — the broker re-read a different byte count "
+        "than it wrote)"
     )
 
     # the Latin machine tokens stay Latin inside the LIVE Persian prose
@@ -13212,7 +13234,7 @@ def test_the_amr_genomics_ride_is_pinned() -> None:
         "amr-genome-qc.png",
         "genome-qc",
         "2 uploads",
-        "digest verified: ab12cd34ef56ab12…",
+        "digest verified ab12cd34ef56ab12…",  # r684: the composed save-lane status (colon retired with the literal)
         "FASTQ is NOT accepted",
         "در حالِ درون‌ریزی…",
         'getSettingsStore().update({ language: "fa" })',
@@ -15624,7 +15646,7 @@ def test_the_amr_ml_ride_is_pinned() -> None:
         'getSettingsStore().update({ language: "fa" })',
         "renderAtStage",
         "gotoStage",
-        "digest verified: ab12cd34ef56ab12\u2026",
+        "digest verified ab12cd34ef56ab12\u2026",  # r684: the composed save-lane status (colon retired with the literal)
     ):
         assert pin in twin, f"the twin lost the lane pin: {pin}"
 
@@ -15970,7 +15992,7 @@ def test_the_docking_receptor_lane_consumes_the_dictionary() -> None:
     # composition, and the pdbqt/pdb option values
     for machine_pin in (
         'accept=".pdb,.pdbqt,.cif,.mmcif"',
-        'accept=".sdf,.mol,.smi,.smiles"',
+        'accept=".sdf,.mol,.mol2,.smi,.smiles"',  # r664: the MOL2 ligand route joins the accept list
         'placeholder="REMARK  Name = receptor&#10;ATOM      1  CA  ALA A   1 ..."',
         'placeholder="A"',
         "value={receptorText}",
@@ -16473,7 +16495,7 @@ def test_the_docking_engine_dock_branch_is_bilingual() -> None:
     en_branch = _ts_branch(I18N / "en.ts", "dockingEngineDock")
     fa_branch = _ts_branch(I18N / "fa.ts", "dockingEngineDock")
 
-    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 58
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 77
 
     # the English frozen anchors (the LIVE en values, exact string
     # equality — the pre-flight literals verbatim)
@@ -17302,7 +17324,7 @@ def test_the_md_load_topology_branch_is_bilingual() -> None:
     en_branch = _ts_branch(I18N / "en.ts", "mdLoadTopology")
     fa_branch = _ts_branch(I18N / "fa.ts", "mdLoadTopology")
 
-    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 32
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 34
 
     # the English frozen anchors (the LIVE en values, exact string
     # equality — the pre-flight literals verbatim)
@@ -21868,7 +21890,7 @@ def test_the_workflow_artifacts_card_branch_is_bilingual() -> None:
     en_branch = _ts_branch(I18N / "en.ts", "workflowArtifactsCard")
     fa_branch = _ts_branch(I18N / "fa.ts", "workflowArtifactsCard")
 
-    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 37
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 39
 
     # the English frozen anchors (the pre-flight literals verbatim)
     assert en_branch["titleTemplate"] == "Workflow artifacts — {0}"
@@ -24257,7 +24279,7 @@ def test_the_pkpd_md_gen_tails_branch_is_bilingual() -> None:
     for branch_name, expected_len in (
         ("pkpdDiagnostics", 106),
         ("pkpdFit", 44),
-        ("mdLoadTopology", 32),
+        ("mdLoadTopology", 34),  # r673: +2 the preserved-sources lane
         ("mdInspect", 45),
         ("generativeGenerate", 65),
     ):

@@ -6,12 +6,12 @@
 ........................................................................ [ 26%]
 ........................................................................ [ 30%]
 ........................................................................ [ 35%]
-........................................................................ [ 39%]
-........................................................................ [ 44%]
-........................................................................ [ 48%]
+.........................................................FFF............ [ 39%]
+.....F...F...F.....F.................................................... [ 44%]
+..........F.................F........................................... [ 48%]
 ........................................................................ [ 53%]
-..............................................................F.....F... [ 57%]
-F....................................................................... [ 61%]
+........................................................................ [ 57%]
+..............................F.........F............................... [ 61%]
 ........................................................................ [ 66%]
 ........................................................................ [ 70%]
 ........................................................................ [ 75%]
@@ -22,19 +22,76 @@ F....................................................................... [ 61%]
 ........................................................................ [ 97%]
 ..........................................                               [100%]
 =================================== FAILURES ===================================
-_____________ test_the_error_view_is_the_honest_unavailable_state ______________
-tests/test_frontend_resource_monitor.py:111: in test_the_error_view_is_the_honest_unavailable_state
-    assert "Resource snapshot unavailable" in panel
-E   AssertionError: assert 'Resource snapshot unavailable' in '/**\n * part16 §8 — the floating Resource Monitor panel.\n *\n * A compact floating panel, never a full-window surfac...onitor.title}\n        </span>\n      </Button>\n      {visible ? <ResourceMonitorPanel /> : null}\n    </>\n  );\n}\n'
-_______________ test_the_header_entry_mounts_on_every_workspace ________________
-tests/test_frontend_resource_monitor.py:189: in test_the_header_entry_mounts_on_every_workspace
-    assert "Resource monitor" in app_test, "the shell integration test carries the §8 lane"
-E   AssertionError: the shell integration test carries the §8 lane
-E   assert 'Resource monitor' in 'import { render, screen } from "@testing-library/react";\nimport userEvent from "@testing-library/user-event";\nimpor...${id}"`),\n        `the exact-section routing condition must include ${id}`,\n      ).toBe(true);\n    }\n  });\n});\n'
-________________ test_the_vitest_suites_cover_the_lane_honestly ________________
-tests/test_frontend_resource_monitor.py:242: in test_the_vitest_suites_cover_the_lane_honestly
-    assert "floating resource-monitor entry in the header" in app_test
-E   assert 'floating resource-monitor entry in the header' in 'import { render, screen } from "@testing-library/react";\nimport userEvent from "@testing-library/user-event";\nimpor...${id}"`),\n        `the exact-section routing condition must include ${id}`,\n      ).toBe(true);\n    }\n  });\n});\n'
+______________ test_the_amr_genomics_lane_consumes_the_dictionary ______________
+tests/test_frontend_i18n.py:12961: in test_the_amr_genomics_lane_consumes_the_dictionary
+    assert chart_pin in region, f"the chart/composer pin left: {chart_pin}"
+E   AssertionError: the chart/composer pin left: digest verified: 
+E   assert 'digest verified: ' in "function GenomicsStage() {\n  // part27 Phase 6 (r556 — the thirty-rounds firing continuing) the\n  // stage's own ch...-------\n// Stage 8 — Epidemiology\n// ---------------------------------------------------------------------------\n\n"
+__________________ test_the_amr_genomics_branch_is_bilingual ___________________
+tests/test_frontend_i18n.py:13089: in test_the_amr_genomics_branch_is_bilingual
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 88
+E   AssertionError: assert (['accessionHe...leLabel', ...] == ['accessionHe...leLabel', ...]
+E     
+E     Use -v to get more diff and 96 == 88)
+E    +  where 96 = len({'accessionHeader': 'Accession', 'ambiguousFractionLabel': 'Ambiguous fraction', 'ambiguousHeader': 'Ambiguous', 'antimicrobialHeader': 'Antimicrobial', ...})
+_____________________ test_the_amr_genomics_ride_is_pinned _____________________
+tests/test_frontend_i18n.py:13222: in test_the_amr_genomics_ride_is_pinned
+    assert pin in twin, f"the twin lost the lane pin: {pin}"
+E   AssertionError: the twin lost the lane pin: digest verified: ab12cd34ef56ab12…
+E   assert 'digest verified: ab12cd34ef56ab12…' in 'import { act, render, screen, waitFor, within } from "@testing-library/react";\nimport userEvent from "@testing-libra...d literally (the busy label)\n    expect(fa.amrGenomics.importingLabel).toBe("در حالِ درون\u200cریزی…");\n  });\n});\n'
+________________________ test_the_amr_ml_ride_is_pinned ________________________
+tests/test_frontend_i18n.py:15629: in test_the_amr_ml_ride_is_pinned
+    assert pin in twin, f"the twin lost the lane pin: {pin}"
+E   AssertionError: the twin lost the lane pin: digest verified: ab12cd34ef56ab12…
+E   assert 'digest verified: ab12cd34ef56ab12…' in 'import { act, render, screen, waitFor, within } from "@testing-library/react";\nimport userEvent from "@testing-libra...r pinned literally (the training busy label)\n    expect(fa.amrMl.trainingLabel).toBe("در حالِ آموزش…");\n  });\n});\n'
+____________ test_the_docking_receptor_lane_consumes_the_dictionary ____________
+tests/test_frontend_i18n.py:15993: in test_the_docking_receptor_lane_consumes_the_dictionary
+    assert machine_pin in region, f"the machine pin left: {machine_pin}"
+E   AssertionError: the machine pin left: accept=".sdf,.mol,.smi,.smiles"
+E   assert 'accept=".sdf,.mol,.smi,.smiles"' in '{stage === "receptor" && (\n        <>\n        {receptorError !== null ? <ErrorBanner message={receptorError} /> : n...tion>\n              </CardHeader>\n            </Card>\n          )}\n        </div>\n        </>\n      )}\n\n      '
+_______________ test_the_docking_engine_dock_branch_is_bilingual _______________
+tests/test_frontend_i18n.py:16476: in test_the_docking_engine_dock_branch_is_bilingual
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 58
+E   AssertionError: assert (['campaignBut...ndsAria', ...] == ['campaignBut...ndsAria', ...]
+E     
+E     Use -v to get more diff and 77 == 58)
+E    +  where 77 = len({'campaignButton': 'Run the campaign', 'campaignCensusButton': 'read the census', 'campaignDescription': 'POST /api/v1...on disk; re-submit with the same campaign_id to skip the completed ligands.', 'campaignIdAria': 'the campaign id', ...})
+________________ test_the_md_load_topology_branch_is_bilingual _________________
+tests/test_frontend_i18n.py:17305: in test_the_md_load_topology_branch_is_bilingual
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 32
+E   assert (['coordsPlace...leLabel', ...] == ['coordsPlace...leLabel', ...]
+E     
+E     Use -v to get more diff and 34 == 32)
+E    +  where 34 = len({'coordsPlaceholder': 'x y z\nx y z\n\n(blank line = next frame)', 'description': "One trajectory source feeds every a...otation about z accumulated per frame (radians); 0 keeps the helix stationary.', 'driftLabel': 'Rotational drift', ...})
+_____________ test_the_workflow_artifacts_card_branch_is_bilingual _____________
+tests/test_frontend_i18n.py:21871: in test_the_workflow_artifacts_card_branch_is_bilingual
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 37
+E   assert (['artifactNou...ription', ...] == ['artifactNou...ription', ...]
+E     
+E     Use -v to get more diff and 39 == 37)
+E    +  where 39 = len({'artifactNoun': 'artifact', 'busyLine': "loading the workflow's artifacts…", 'cancelledMessage': 'save cancelled (the dialog was closed)', 'captionTemplate': 'The artifacts produced by the {0} workflow', ...})
+________________ test_the_pkpd_md_gen_tails_branch_is_bilingual ________________
+tests/test_frontend_i18n.py:24267: in test_the_pkpd_md_gen_tails_branch_is_bilingual
+    assert len(en_branch) == expected_len, branch_name
+E   AssertionError: mdLoadTopology
+E   assert 34 == 32
+E    +  where 34 = len({'coordsPlaceholder': 'x y z\nx y z\n\n(blank line = next frame)', 'description': "One trajectory source feeds every a...otation about z accumulated per frame (radians); 0 keeps the helix stationary.', 'driftLabel': 'Rotational drift', ...})
+_________________ test_the_contract_carries_the_two_new_paths __________________
+tests/test_frontend_runs.py:280: in test_the_contract_carries_the_two_new_paths
+    assert len(paths) == 232, (  # trued r647: +2 the part27 Phase 9/10 chemistry lanes (/feature-frames/estimate + /structure/svg POSTs; 232 at the Phase-9/10 lanes); trued r600s: +1 the part27 Phase 8 /system/compute-scheduler GET (230 at the Phase-8 lane; 229 at r435); trued r435: +1 the part26 R20 /amr/figures/{family} POST (229 at r435; 228 at r434); trued r434: +2 the part26 R12 /amr genome lanes (isolates/{isolate_id}/genomes/upload POST + genomes/uploads GET; 228 at r434; 226 at r433); trued r433: +1 the part26 R14 /chemistry/feature-frames/register POST (226 at r433; 225 at r432); trued r430: +1 the part26 R21 /semi-supervised/regression/train POST (224 at r430; 223 at r423); trued r432: +1 the part26 R16 /system/compute-devices GET (225 at r432; 224 at r430); trued r423: +3 the part25 Phase-16 /amr lanes (workspace-audit GET + taxonomy/import POST + taxonomy/imports GET; 223 at r423; 220 at r422); trued r422: +10 the part25 Phase-14/15 lanes (cleaning catalog/preview/apply/undo/derived GET+POSTs; sampling catalog GET + draw POST; algorithms + search + {name} GETs; 220 at r422; 210 at r421); trued r421: +6 the part25 Phase-12/13 /distributions family (catalog GET + evaluate/quantiles/sample/summary/diagnostics POSTs; 204 at r418); trued r418: +9 the part25 Phase-8/9 lanes (artifacts/workflow-summary + audit GET; datasets/trash + bulk-delete + bulk-restore + {id}/dependencies; runs/trash + bulk-delete + bulk-restore; 195 at r417); trued r416: +1 the part25 Phase-6 /docking/grid-site/preview POST (194 at r415); trued r414: +1 the part25 Phase-4 chemistry/sa-score POST (193 at r413); trued r413: +3 the part25 Phase-3 lanes (descriptor-catalog GET + descriptor-estimate POST + ml/feature-selection POST; 190 at r410); trued r410: +2 the part24 Batch-1 G-7/G-9 lanes (the runs/compare POST + the runs/{run_id}/environment-card GET; 188 at r409)
+E   AssertionError: the contract must pin 190 paths (112 + the runs pair + the r351 quality path + the r352 diagnostics pair + the r358 part17 §5 multiresponse quartet + the r359 part17 §6 rsm septet + the r365 part18 unsupervised trio + the r365 part18 RL trio + the r367 part18 DL architecture octet + the r382 ML-4 pca sibling + the r383 ML-5 drift path + the r383 DL-2 gnn-explain path + the r408 part24 AMR lanes)
+E   assert 233 == 232
+E    +  where 233 = len({'/api/v1/admet/endpoints': {'get': {'operationId': 'endpoints_api_v1_admet_endpoints_get', 'responses': {'200': {'con...Successful Response'}, '422': {'content': {'application/json': {...}}, 'description': 'Validation Error'}}, ...}}, ...})
+______________________ test_dataset_rest_surface_covered _______________________
+tests/test_frontend_services.py:302: in test_dataset_rest_surface_covered
+    assert backend == expected | quality_lane, (
+E   AssertionError: the backend dataset routes moved: {'/api/v1/datasets': {'GET', 'POST'}, '/api/v1/datasets/trash': {'GET'}, '/api/v1/datasets/bulk-delete': {'POST'}, '/api/v1/datasets/bulk-restore': {'POST'}, '/api/v1/datasets/bulk-preview': {'POST'}, '/api/v1/datasets/{dataset_id}': {'DELETE', 'GET'}, '/api/v1/datasets/{dataset_id}/dependencies': {'GET'}, '/api/v1/datasets/{dataset_id}/preview': {'GET'}, '/api/v1/datasets/{dataset_id}/column/{column}': {'GET'}, '/api/v1/datasets/{dataset_id}/profile': {'POST'}, '/api/v1/datasets/{dataset_id}/quality': {'POST'}, '/api/v1/datasets/{dataset_id}/split': {'POST'}, '/api/v1/datasets/{dataset_id}/endpoint': {'POST'}}
+E   assert {'/api/v1/dat...{'POST'}, ...} == {'/api/v1/dat... {'GET'}, ...}
+E     
+E     Omitting 12 identical items, use -vv to show
+E     Left contains 1 more item:
+E     {'/api/v1/datasets/bulk-preview': {'POST'}}
+E     Use -v to get more diff
 =============================== warnings summary ===============================
 tests/test_features.py::TestFilterLowVariance::test_inf_poisoned_column_is_cut
 tests/test_features.py::TestFilterLowVariance::test_inf_column_agrees_with_ranker_undefined
@@ -52,11 +109,19 @@ tests/test_freeze_equivalent.py::TestSmokeDriver::test_full_unfrozen_run_verdict
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
 =========================== short test summary info ============================
-FAILED tests/test_frontend_resource_monitor.py::test_the_error_view_is_the_honest_unavailable_state
-FAILED tests/test_frontend_resource_monitor.py::test_the_header_entry_mounts_on_every_workspace
-FAILED tests/test_frontend_resource_monitor.py::test_the_vitest_suites_cover_the_lane_honestly
+FAILED tests/test_frontend_i18n.py::test_the_amr_genomics_lane_consumes_the_dictionary
+FAILED tests/test_frontend_i18n.py::test_the_amr_genomics_branch_is_bilingual
+FAILED tests/test_frontend_i18n.py::test_the_amr_genomics_ride_is_pinned - As...
+FAILED tests/test_frontend_i18n.py::test_the_amr_ml_ride_is_pinned - Assertio...
+FAILED tests/test_frontend_i18n.py::test_the_docking_receptor_lane_consumes_the_dictionary
+FAILED tests/test_frontend_i18n.py::test_the_docking_engine_dock_branch_is_bilingual
+FAILED tests/test_frontend_i18n.py::test_the_md_load_topology_branch_is_bilingual
+FAILED tests/test_frontend_i18n.py::test_the_workflow_artifacts_card_branch_is_bilingual
+FAILED tests/test_frontend_i18n.py::test_the_pkpd_md_gen_tails_branch_is_bilingual
+FAILED tests/test_frontend_runs.py::test_the_contract_carries_the_two_new_paths
+FAILED tests/test_frontend_services.py::test_dataset_rest_surface_covered - A...
 
-[gate] leg=f-g files=78 rc=1 duration=104s log=/home/z/my-project/scratch/hk387_gate_f-g.txt
+[gate] leg=f-g files=78 rc=1 duration=116s log=/home/z/my-project/scratch/hk387_gate_f-g.txt
 ........................................................................ [  4%]
 .................................................................s...... [  8%]
 ........................................................................ [ 13%]
@@ -97,4 +162,4 @@ tests/test_freeze_equivalent.py::TestSmokeDriver::test_full_unfrozen_run_verdict
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
 
-[gate] leg=f-g MAKEUP files=78 rc=0 duration=100s
+[gate] leg=f-g MAKEUP files=78 rc=0 duration=101s

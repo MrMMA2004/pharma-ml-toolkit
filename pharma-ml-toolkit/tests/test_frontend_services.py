@@ -298,6 +298,9 @@ def test_dataset_rest_surface_covered() -> None:
         "/api/v1/datasets/bulk-delete": {"POST"},
         "/api/v1/datasets/bulk-restore": {"POST"},
         "/api/v1/datasets/{dataset_id}/dependencies": {"GET"},
+        # part27 Phase 16 (r677) — REQ-37: the pre-execution
+        # confirmation surface (read-only by design)
+        "/api/v1/datasets/bulk-preview": {"POST"},
     }
     assert backend == expected | quality_lane, (
         f"the backend dataset routes moved: {backend}"
