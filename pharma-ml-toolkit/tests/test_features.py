@@ -1198,6 +1198,39 @@ class TestFakmlFamilies:
         assert values.shape == (1, 9)
         assert np.isnan(values).all()
 
+    def test_family_failures_accounting(self, monkeypatch) -> None:
+        """(part27 Phase 9) The per-family honest failure accounting.
+
+        A family whose per-molecule pipeline fails keeps the row as an
+        all-NaN block -- the report must COUNT that per family (the 3D
+        convergence/failure counts), while a healthy compute answers
+        zero for every family and a mixed request keeps the other
+        families' finite blocks unaffected by the 3D failure.
+        """
+        from pharmaml.chem import descriptors as descriptors_module
+
+        def broken(mol_h, n_conformers):  # pragma: no cover - stub
+            raise ValueError("embedding exploded")
+
+        # the mixed request: the 3D family fails while the bit family
+        # stays finite -- the accounting must be per family
+        monkeypatch.setattr(descriptors_module, "_shape_vector", broken)
+        frame, report = compute_feature_frame(
+            [ASPIRIN, ETHANOL], families=("maccs", "shape_3d")
+        )
+        assert report.n_valid == 2
+        assert report.families == {"maccs": 167, "shape_3d": 9}
+        assert report.family_failures == {"maccs": 0, "shape_3d": 2}
+        # the finite family's block is untouched by the 3D failure
+        assert np.isfinite(frame.to_numpy()[:, :167]).all()
+
+        # the healthy compute: every family answers zero
+        monkeypatch.undo()
+        _frame2, report2 = compute_feature_frame(
+            [ASPIRIN, ETHANOL], families=("maccs",)
+        )
+        assert report2.family_failures == {"maccs": 0}
+
     def test_shape_3d_single_atom_degenerate_zeros(self) -> None:
         """A single-atom molecule embeds to a POINT: finite zeros, kept.
 

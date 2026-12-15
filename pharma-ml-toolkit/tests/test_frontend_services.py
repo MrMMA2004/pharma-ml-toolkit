@@ -434,6 +434,12 @@ def test_chemistry_rest_surface_covered() -> None:
         # part26 Phase 6 (r433, R14): the playground-parity lane —
         # the 20-family feature-frame engine over a dataset column.
         "/api/v1/chemistry/feature-frames/register": {"POST"},
+        # part27 Phase 9 (r624): the family-aware pre-run estimate —
+        # the engine's own plan arithmetic behind the route.
+        "/api/v1/chemistry/feature-frames/estimate": {"POST"},
+        # part27 Phase 10 (r631): the RDKit MolDraw2DSVG depiction
+        # lane — the point-detail inspector's structure source.
+        "/api/v1/chemistry/structure/svg": {"POST"},
     }
     assert backend == expected, f"the backend chemistry routes moved: {backend}"
 

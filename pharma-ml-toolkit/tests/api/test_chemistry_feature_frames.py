@@ -320,3 +320,183 @@ class TestFeatureFramesRegister:
         )
         assert got.status_code == 200
         assert got.json()["shape"] == before["shape"]
+
+
+# ------------------------------------------- part27 Phase 9: the estimate
+
+
+class TestFeatureFramesEstimate:
+    """``POST /api/v1/chemistry/feature-frames/estimate`` — the
+    pre-run plan estimate (part27 Phase 9: family-aware control
+    schemas, planned widths, honest memory arithmetic, no fabricated
+    wall-clock)."""
+
+    def test_widths_come_from_the_engine_plan(self, client):
+        r = client.post(
+            "/api/v1/chemistry/feature-frames/estimate",
+            headers=auth_headers(),
+            json={"families": ["estate", "erg", "maccs"], "n_rows": 7},
+        )
+        assert r.status_code == 200, r.text
+        body = r.json()
+        assert body["columns"] == 79 + 315 + 167
+        assert body["families"]["estate"]["width"] == 79
+        assert body["families"]["erg"]["columns_prefix"] == "erg_"
+        assert body["n_rows"] == 7
+        assert body["itemsize_bytes"] == 8
+        assert body["estimated_bytes"] == (79 + 315 + 167) * 7 * 8
+        assert "transient" in body["note"]
+
+    def test_estimate_widths_match_a_real_compute(self, client):
+        # the honest pin: the estimate and a REAL compute over the
+        # same config must agree family-for-family (the plan is the
+        # compute's own column builder, not an independent estimate).
+        ds = _upload_smiles(client)
+        families = ["estate", "maccs"]
+        est = client.post(
+            "/api/v1/chemistry/feature-frames/estimate",
+            headers=auth_headers(),
+            json={"families": families, "n_rows": 5},
+        )
+        assert est.status_code == 200, est.text
+        run = client.post(
+            "/api/v1/chemistry/feature-frames/register",
+            headers=auth_headers(),
+            json={"dataset_id": ds["dataset_id"], "families": families, "mode": "sync"},
+        )
+        assert run.status_code == 200, run.text
+        planned = est.json()["families"]
+        actual = run.json()["families_columns"]
+        assert planned.keys() == actual.keys()
+        for family in families:
+            assert planned[family]["width"] == actual[family]
+
+    def test_morgan_bits_drive_only_the_radius_families(self, client):
+        base = client.post(
+            "/api/v1/chemistry/feature-frames/estimate",
+            headers=auth_headers(),
+            json={"families": ["ecfp", "maccs"], "n_rows": 1},
+        )
+        assert base.status_code == 200
+        narrow = client.post(
+            "/api/v1/chemistry/feature-frames/estimate",
+            headers=auth_headers(),
+            json={
+                "families": ["ecfp", "maccs"],
+                "morgan_bits": 512,
+                "n_rows": 1,
+            },
+        )
+        assert narrow.status_code == 200
+        assert base.json()["families"]["ecfp"]["width"] == 2048
+        assert narrow.json()["families"]["ecfp"]["width"] == 512
+        # the fixed-width family ignores the knob by the engine's design
+        assert (
+            narrow.json()["families"]["maccs"]["width"]
+            == base.json()["families"]["maccs"]["width"]
+            == 167
+        )
+
+    def test_the_control_schema_is_family_aware(self, client):
+        r = client.post(
+            "/api/v1/chemistry/feature-frames/estimate",
+            headers=auth_headers(),
+            json={"families": ["ecfp", "maccs", "shape_3d"], "n_rows": 1},
+        )
+        assert r.status_code == 200, r.text
+        fam = r.json()["families"]
+        assert set(fam["ecfp"]["controls"]) == {
+            "as_counts", "include_chirality", "morgan_bits", "morgan_radius",
+        }
+        # fixed-width families consume NO knob
+        assert fam["maccs"]["controls"] == []
+        # n_conformers bounds only the 3D family
+        assert fam["shape_3d"]["controls"] == ["n_conformers"]
+
+    def test_the_3d_families_carry_the_honest_cost_class(self, client):
+        r = client.post(
+            "/api/v1/chemistry/feature-frames/estimate",
+            headers=auth_headers(),
+            json={"families": ["maccs", "shape_3d", "rism"], "n_rows": 1},
+        )
+        assert r.status_code == 200, r.text
+        fam = r.json()["families"]
+        assert fam["maccs"]["cost"] == "linear"
+        assert fam["shape_3d"]["cost"] == "expensive_per_molecule"
+        assert fam["rism"]["cost"] == "expensive_per_molecule"
+
+    def test_unknown_family_is_a_typed_422_with_the_valid_list(self, client):
+        r = client.post(
+            "/api/v1/chemistry/feature-frames/estimate",
+            headers=auth_headers(),
+            json={"families": ["typo"], "n_rows": 1},
+        )
+        assert r.status_code == 422, r.text
+        assert "valid families are" in r.json()["detail"]
+
+    def test_bad_n_rows_is_a_422(self, client):
+        r = client.post(
+            "/api/v1/chemistry/feature-frames/estimate",
+            headers=auth_headers(),
+            json={"families": ["maccs"], "n_rows": 0},
+        )
+        assert r.status_code == 422, r.text
+
+    def test_bool_knobs_are_rejected(self, client):
+        r = client.post(
+            "/api/v1/chemistry/feature-frames/estimate",
+            headers=auth_headers(),
+            json={"families": ["maccs"], "n_rows": 3, "morgan_bits": True},
+        )
+        assert r.status_code == 422, r.text
+
+
+class TestFamilyFailuresAccounting:
+    """part27 Phase 9 — the per-family honest failure counts ride the
+    register answer and the derived-dataset provenance (the 3D
+    convergence/failure counts, never silently absorbed)."""
+
+    def test_healthy_compute_answers_zero_failures(self, client):
+        ds = _upload_smiles(client)
+        r = client.post(
+            "/api/v1/chemistry/feature-frames/register",
+            headers=auth_headers(),
+            json={
+                "dataset_id": ds["dataset_id"],
+                "families": ["estate", "maccs"],
+                "mode": "sync",
+            },
+        )
+        assert r.status_code == 200, r.text
+        body = r.json()
+        assert body["families_failures"] == {"estate": 0, "maccs": 0}
+        derived = body["dataset"]["derived"]
+        assert derived["family_failures"] == {"estate": 0, "maccs": 0}
+
+    def test_failed_3d_pipeline_counts_per_family(self, client, monkeypatch):
+        from pharmaml.chem import descriptors as descriptors_module
+
+        def broken(mol_h, n_conformers):  # pragma: no cover - stub
+            raise ValueError("embedding exploded")
+
+        monkeypatch.setattr(descriptors_module, "_shape_vector", broken)
+        ds = _upload_smiles(client)
+        r = client.post(
+            "/api/v1/chemistry/feature-frames/register",
+            headers=auth_headers(),
+            json={
+                "dataset_id": ds["dataset_id"],
+                "families": ["maccs", "shape_3d"],
+                "mode": "sync",
+            },
+        )
+        assert r.status_code == 200, r.text
+        body = r.json()
+        # 4 kept rows: the 3D pipeline failed for every one of them
+        # (the honest stub), the bit family stayed finite
+        assert body["counts"]["n_kept"] == 4
+        assert body["families_failures"] == {"maccs": 0, "shape_3d": 4}
+        assert body["dataset"]["derived"]["family_failures"] == {
+            "maccs": 0,
+            "shape_3d": 4,
+        }

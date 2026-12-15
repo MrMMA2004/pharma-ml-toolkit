@@ -47,6 +47,9 @@ type StandardizeRequestDto = components["schemas"]["StandardizeRequest"];
 type FramesRegisterRequestDto = components["schemas"]["FramesRegisterRequest"];
 type FeatureFrameRegisterRequestDto =
   components["schemas"]["FeatureFrameRegisterRequest"];
+type FeatureFrameEstimateRequestDto =
+  components["schemas"]["FeatureFrameEstimateRequest"];
+type StructureSvgRequestDto = components["schemas"]["StructureSvgRequest"];
 type SAScoreRequestDto = components["schemas"]["SAScoreRequest"];
 
 /** The descriptor engine's own request cap (chemistry.py's max_length). */
@@ -177,6 +180,10 @@ export interface FeatureFrameReport {
   readonly column: string;
   readonly families: readonly string[];
   readonly familiesColumns: Readonly<Record<string, number>>;
+  /** part27 Phase 9 — the per-family honest failure counts (kept rows
+   *  whose block for that family is entirely NaN; the 3D convergence
+   *  / failure counts). */
+  readonly familiesFailures: Readonly<Record<string, number>>;
   readonly counts: {
     readonly n_rows: number;
     readonly n_kept: number;
@@ -185,6 +192,34 @@ export interface FeatureFrameReport {
   };
   readonly rejected: readonly StandardizeRejectedRow[];
   readonly dataset: StandardizeDerivedDataset;
+}
+
+/** One family's row in the estimate answer (part27 Phase 9). */
+export interface FeatureFrameFamilyEstimate {
+  readonly width: number;
+  readonly columnsPrefix: string;
+  /** The knobs this family's computer actually consumes (may be empty). */
+  readonly controls: readonly string[];
+  /** "linear" | "expensive_per_molecule" (shape_3d/rism embed 3D). */
+  readonly cost: string;
+}
+
+/** `POST /api/v1/chemistry/feature-frames/estimate`'s answer. */
+export interface FeatureFrameEstimate {
+  readonly families: Readonly<Record<string, FeatureFrameFamilyEstimate>>;
+  readonly columns: number;
+  readonly nRows: number;
+  readonly itemsizeBytes: number;
+  readonly estimatedBytes: number;
+  readonly note: string;
+}
+
+/** `POST /api/v1/chemistry/structure/svg`'s answer (part27 Phase 10). */
+export interface StructureSvgAnswer {
+  /** The complete SVG document text (RDKit's own drawing). */
+  readonly svg: string;
+  readonly width: number;
+  readonly height: number;
 }
 
 /** The feature-frame lane's knobs (the engine's FeatureConfig). */
@@ -437,6 +472,59 @@ export const chemistryApi = {
       job: parseJobView(raw["job"], "feature-frames/register(job)"),
     };
   },
+
+  /**
+   * `POST /api/v1/chemistry/feature-frames/estimate` — part27 Phase 9:
+   * the pre-run plan estimate for the feature-frame lane. The engine's
+   * own plan answers the per-family widths; the control map answers
+   * which knobs each family actually consumes (a fixed-width family
+   * consumes none); the memory arithmetic is columns x rows x 8 (the
+   * output frame's own float64) with the honest transient-copies note.
+   * Sync-only: the plan touches no molecule.
+   */
+  async featureFramesEstimate(
+    families: readonly string[],
+    nRows: number,
+    options?: Partial<Pick<FeatureFrameRegisterOptions, "morganRadius" | "morganBits" | "asCounts" | "includeChirality" | "nConformers">>,
+  ): Promise<FeatureFrameEstimate> {
+    const request: FeatureFrameEstimateRequestDto = {
+      families: [...families],
+      morgan_radius: options?.morganRadius ?? 2,
+      morgan_bits: options?.morganBits ?? 2048,
+      as_counts: options?.asCounts ?? false,
+      include_chirality: options?.includeChirality ?? false,
+      n_conformers: options?.nConformers ?? 3,
+      n_rows: nRows,
+    };
+    const raw = (await api.post(
+      "/api/v1/chemistry/feature-frames/estimate",
+      request,
+    )) as Record<string, unknown>;
+    return parseFeatureFrameEstimate(raw);
+  },
+
+  /**
+   * `POST /api/v1/chemistry/structure/svg` — part27 Phase 10: the 2D
+   * structure depiction (RDKit's own MolDraw2DSVG, deterministic per
+   * SMILES on a fixed backend build). The inspector's structure lane:
+   * a parseable SMILES answers the real SVG document; an unparseable
+   * one 422s (the explicit unavailable state — never a blank drawing).
+   */
+  async structureSvg(
+    smiles: string,
+    options?: Partial<{ width: number; height: number }>,
+  ): Promise<StructureSvgAnswer> {
+    const request: StructureSvgRequestDto = {
+      smiles,
+      width: options?.width ?? 300,
+      height: options?.height ?? 200,
+    };
+    const raw = (await api.post(
+      "/api/v1/chemistry/structure/svg",
+      request,
+    )) as Record<string, unknown>;
+    return parseStructureSvg(raw);
+  },
 };
 
 // -- validation helpers (§8.1) ------------------------------------------
@@ -671,6 +759,17 @@ export function parseFeatureFrameReport(
       familiesColumns[family] = columns;
     }
   }
+  const familiesFailuresRaw = r["families_failures"];
+  const familiesFailures: Record<string, number> = {};
+  if (typeof familiesFailuresRaw === "object" && familiesFailuresRaw !== null) {
+    for (const [family, failures] of Object.entries(
+      familiesFailuresRaw as Record<string, unknown>,
+    )) {
+      if (typeof failures === "number") {
+        familiesFailures[family] = failures;
+      }
+    }
+  }
   const rejected = parseRejectedRows(r["rejected"], `${what}: rejected`);
   return {
     source_dataset_id:
@@ -682,6 +781,7 @@ export function parseFeatureFrameReport(
         )
       : [],
     familiesColumns,
+    familiesFailures,
     counts: {
       n_rows: typeof counts["n_rows"] === "number" ? counts["n_rows"] : 0,
       n_kept: typeof counts["n_kept"] === "number" ? counts["n_kept"] : 0,
@@ -870,3 +970,57 @@ export const saScoreApi = {
     return raw as unknown as SAScoreResponse;
   },
 };
+
+/** Parse the estimate answer (part27 Phase 9) — the same §8.1
+ *  untrusted-answer discipline as every other chemistry payload: the
+ *  server's own contract is trusted only through the typed narrow. */
+export function parseFeatureFrameEstimate(
+  raw: unknown,
+): FeatureFrameEstimate {
+  const what = "feature-frames/estimate";
+  const r = expectObject(raw, what);
+  const familiesRaw = expectObject(r["families"], `${what}: families`);
+  const families: Record<string, FeatureFrameFamilyEstimate> = {};
+  for (const [family, entry] of Object.entries(familiesRaw)) {
+    const e = expectObject(entry, `${what}: family ${family}`);
+    families[family] = {
+      width: typeof e["width"] === "number" ? e["width"] : 0,
+      columnsPrefix:
+        typeof e["columns_prefix"] === "string" ? e["columns_prefix"] : "",
+      controls: Array.isArray(e["controls"])
+        ? (e["controls"] as unknown[]).filter(
+            (control): control is string => typeof control === "string",
+          )
+        : [],
+      cost: typeof e["cost"] === "string" ? e["cost"] : "linear",
+    };
+  }
+  return {
+    families,
+    columns: typeof r["columns"] === "number" ? r["columns"] : 0,
+    nRows: typeof r["n_rows"] === "number" ? r["n_rows"] : 0,
+    itemsizeBytes:
+      typeof r["itemsize_bytes"] === "number" ? r["itemsize_bytes"] : 0,
+    estimatedBytes:
+      typeof r["estimated_bytes"] === "number" ? r["estimated_bytes"] : 0,
+    note: typeof r["note"] === "string" ? r["note"] : "",
+  };
+}
+
+/** Parse the structure-svg answer (part27 Phase 10) — the §8.1
+ *  untrusted-answer discipline: the SVG must be a string and the
+ *  canvas a pair of numbers, anything else is the typed refusal. */
+export function parseStructureSvg(raw: unknown): StructureSvgAnswer {
+  const what = "structure/svg";
+  const r = expectObject(raw, what);
+  const svg = r["svg"];
+  if (typeof svg !== "string" || svg.length === 0) {
+    throw new Error(`${what}: expected a non-empty svg string`);
+  }
+  const width = r["width"];
+  const height = r["height"];
+  if (typeof width !== "number" || typeof height !== "number") {
+    throw new Error(`${what}: expected numeric canvas dimensions`);
+  }
+  return { svg, width, height };
+}

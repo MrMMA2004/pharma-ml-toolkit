@@ -572,6 +572,17 @@ describe("the chart-family chrome lane under the live locale (r580)", () => {
           fmt2(en.chartChrome.boundSampleTemplate, "12", "500"),
       ),
     ).toBeInTheDocument();
+    // part27 Phase 10 — the keyboard sample picker rides the same
+    // branch: the title + the row buttons (the first rows' own
+    // composed labels)
+    expect(
+      screen.getByText(en.chartChrome.samplePickerTitle),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", {
+        name: fmtN(en.chartChrome.samplePickerRowTemplate, ["0", "0", "0.05"]),
+      }),
+    ).toBeInTheDocument();
     // the equal-counts bound renders the short template
     const balanced = classificationResult(true);
     const balancedEvaluation = balanced.evaluation!;

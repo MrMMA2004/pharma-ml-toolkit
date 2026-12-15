@@ -22977,6 +22977,8 @@ def test_the_chart_chrome_lane_consumes_the_dictionary() -> None:
         "chartChrome.calibrationTitle",
         "chartChrome.noCurvesNote",
         "chartChrome.noPairsEmptyState",
+        "chartChrome.samplePickerTitle",
+        "chartChrome.samplePickerRowTemplate",
     ):
         assert pin in evaluation, f"the lane lookup left EvaluationCharts: {pin}"
 
@@ -23142,7 +23144,7 @@ def test_the_chart_chrome_branch_is_bilingual() -> None:
     en_branch = _ts_branch(I18N / "en.ts", "chartChrome")
     fa_branch = _ts_branch(I18N / "fa.ts", "chartChrome")
 
-    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 41
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 43  # trued r634: +2 the part27 Phase-10 keyboard sample picker (samplePickerTitle + samplePickerRowTemplate; 41 at the r580 chart-chrome close)
 
     # the English frozen anchors (the pre-flight literals verbatim)
     assert en_branch["noEvaluationNote"] == (
@@ -23315,6 +23317,8 @@ def test_the_chart_chrome_ride_is_pinned() -> None:
         "en.chartChrome.artifactMetaTemplate",
         "en.chartChrome.rankingNoteColumnsTemplate",
         "en.chartChrome.regressionDiagnosticsWord",
+        "en.chartChrome.samplePickerTitle",
+        "en.chartChrome.samplePickerRowTemplate",
         "en.chartChrome.noPlottablePairsWord",
         "en.chartChrome.boundAllTemplate",
         "en.chartChrome.epochAxisTitle",

@@ -4170,6 +4170,8 @@ export const fa: Dictionary = {
     rankingNoteColumnsTemplate: "همهٔ {0} ویژگی رتبه‌بندی شد (میانگینِ |SHAP| نزولی) — ماتریس‌هایِ پیش‌نمایشِ پایین فقط {1} ستونِ برتر را حمل می‌کنند (سقفِ {2}-ستونیِ خودِ مسیر)",
     downloadButtonTemplate: "دریافتِ {0}",
     artifactMetaTemplate: "{0} بایت · sha256 {1}…",
+    samplePickerTitle: "انتخابگر نمونه با صفحه‌کلید — همان ردیف‌های نقاط نمودار تطابق",
+    samplePickerRowTemplate: "ردیف {0} — واقعی {1} · پیش‌بینی {2}",
   },
   /**
    * Persian twin of ``demoDataSection`` (a real translation; the

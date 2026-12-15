@@ -181,6 +181,7 @@ import json
 import os
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
+from dataclasses import field as dataclass_field
 from typing import Any
 
 import numpy as np
@@ -252,6 +253,7 @@ __all__ = [
     "VarianceFilterResult",
     "compute_feature_frame",
     "descriptor_catalog",
+    "family_estimate",
     "family_of_column",
     "filter_low_variance",
     "rank_features",
@@ -281,11 +283,22 @@ class FeatureReport:
         Mapping family name -> number of columns produced, in canonical
         :data:`FEATURE_FAMILIES` order (only the requested families
         appear).
+    family_failures:
+        (part27 Phase 9) Mapping family name -> the number of KEPT rows
+        whose block for that family is entirely NaN -- the per-family
+        honest failure accounting (the 3D families' convergence/failure
+        counts: a ``shape_3d``/``rism`` molecule whose embedding
+        pipeline failed keeps its row as all-NaN instead of dropping
+        it, and this count makes that visible per family).  Zero for
+        every family whose computers either compute finite values or
+        raise (a raised molecule is a ``dropped`` row, never a silent
+        NaN).
     """
 
     smiles: list[str]
     dropped: list[tuple[int, str]]
     families: dict[str, int]
+    family_failures: dict[str, int] = dataclass_field(default_factory=dict)
 
     @property
     def total_columns(self) -> int:
@@ -785,6 +798,111 @@ def descriptor_catalog() -> list[str]:
 
     names, _computer = _descriptor_computer()
     return list(names)
+
+
+#: The knobs each family's computer actually consumes (part27 Phase 9 --
+#: the family-aware control schema).  A family absent from this table
+#: consumes NONE of the request knobs -- it is fixed-width and
+#: fixed-mode by the engine's design.  ``morgan_bits`` rides only the
+#: five ``_RADIUS_FAMILIES`` (the width-driving set); ``as_counts``
+#: flips the count-flavoured families; ``n_conformers`` bounds the
+#: ETKDG embedding of ``shape_3d`` only; ``descriptors`` subsets the
+#: ``descriptors`` family.
+_FAMILY_CONTROLS: dict[str, tuple[str, ...]] = {
+    "descriptors": ("descriptors",),
+    "ecfp": ("morgan_radius", "morgan_bits", "as_counts", "include_chirality"),
+    "ecfp3": ("morgan_radius", "morgan_bits", "as_counts", "include_chirality"),
+    "morgan_full": (
+        "morgan_radius", "morgan_bits", "as_counts", "include_chirality",
+    ),
+    "morgan_scaffold": ("morgan_radius", "morgan_bits", "include_chirality"),
+    "fcfp": ("morgan_radius", "morgan_bits", "include_chirality"),
+    "fcfp_count": ("morgan_radius", "include_chirality"),
+    "shape_3d": ("n_conformers",),
+}
+
+#: The two families whose computer embeds 3D geometry per molecule
+#: (ETKDGv3 conformers + force-field relax) -- the honest cost class
+#: the estimate reports instead of a fabricated wall-clock number.
+_EXPENSIVE_FAMILIES: tuple[str, ...] = ("shape_3d", "rism")
+
+
+def family_estimate(config: FeatureConfig, n_rows: int) -> dict[str, Any]:
+    """part27 Phase 9 -- the pre-run plan estimate for one config.
+
+    The planned widths come from the ENGINE's own :func:`_family_plan`
+    -- the same column-building loop the compute runs -- so the answer
+    is exact plan arithmetic, never an independent re-derivation that
+    could drift from the real output.  Memory is the output frame's
+    own dtype (float64, 8 bytes/cell) times columns times rows; the
+    honest transient-copies note rides along (no fabricated
+    wall-clock numbers -- the 3D families carry the
+    ``expensive_per_molecule`` cost class instead).
+
+    The per-family ``controls`` answer the family-aware schema
+    requirement: which request knobs the family's computer actually
+    consumes.  A fixed-width family answers an empty list -- it never
+    claims the Morgan knobs.
+
+    Examples
+    --------
+    >>> est = family_estimate(FeatureConfig(families=("ecfp", "maccs")), 100)
+    >>> (est["columns"], est["families"]["maccs"]["width"])
+    (2215, 167)
+    >>> est["families"]["ecfp"]["controls"]
+    ['as_counts', 'include_chirality', 'morgan_bits', 'morgan_radius']
+    >>> est["families"]["maccs"]["controls"]
+    []
+    >>> est["families"]["maccs"]["columns_prefix"]
+    'maccs_bit_'
+    >>> est["estimated_bytes"] == 2215 * 100 * 8
+    True
+    >>> family_estimate(FeatureConfig(families=("ecfp",)), 0)
+    Traceback (most recent call last):
+        ...
+    ValueError: n_rows must be a positive integer, got 0
+    >>> est3d = family_estimate(FeatureConfig(families=("shape_3d", "rism")), 10)
+    >>> [est3d["families"][f]["cost"] for f in ("shape_3d", "rism")]
+    ['expensive_per_molecule', 'expensive_per_molecule']
+    >>> family_estimate(FeatureConfig(families=("ecfp",), morgan_bits=1024), 5)["columns"]
+    1024
+    """
+    if isinstance(n_rows, bool) or not isinstance(n_rows, int) or n_rows <= 0:
+        raise ValueError(f"n_rows must be a positive integer, got {n_rows!r}")
+    _computers, columns, family_widths = _family_plan(
+        list(config.families), int(config.n_conformers), config=config
+    )
+    families_answer: dict[str, Any] = {}
+    for family, width in family_widths.items():
+        families_answer[family] = {
+            "width": int(width),
+            "columns_prefix": FAMILY_PREFIXES[family],
+            "controls": sorted(_FAMILY_CONTROLS.get(family, ())),
+            "cost": (
+                "expensive_per_molecule"
+                if family in _EXPENSIVE_FAMILIES
+                else "linear"
+            ),
+        }
+    total_columns = len(columns)
+    # the plan's own self-consistency: the flat column list and the
+    # per-family widths must agree exactly (they are built together).
+    assert total_columns == sum(family_widths.values())
+    return {
+        "families": families_answer,
+        "columns": int(total_columns),
+        "n_rows": int(n_rows),
+        "itemsize_bytes": 8,
+        "estimated_bytes": int(total_columns) * int(n_rows) * 8,
+        "note": (
+            "arithmetic estimate: columns x rows x itemsize (the output "
+            "frame's own float64); actual peak memory includes transient "
+            "copies during computation. No wall-clock estimate is made -- "
+            "shape_3d and rism carry the expensive_per_molecule cost "
+            "class (per-molecule 3D embedding)."
+        ),
+    }
+
 
 
 @dataclass(slots=True, frozen=True)
@@ -1461,7 +1579,29 @@ def _finish_batch(
         matrix = np.zeros((0, len(columns)), dtype=float)
     frame = pd.DataFrame(matrix, columns=columns, dtype=float)
     frame.index = pd.Index(valid_positions, name="original_index")
-    report = FeatureReport(smiles=valid_smiles, dropped=dropped, families=family_widths)
+    # (part27 Phase 9) the per-family honest failure accounting: a
+    # KEPT row whose block for one family is entirely NaN is that
+    # family's per-molecule computation failure (the shape_3d/rism
+    # contract keeps the row as NaN instead of dropping it).  The
+    # blocks are the canonical-order slices of the family_widths walk,
+    # so the offsets are the same arithmetic the columns were built by.
+    family_failures: dict[str, int] = {}
+    if matrix.shape[0]:
+        offset = 0
+        for family, width in family_widths.items():
+            block = matrix[:, offset : offset + width]
+            family_failures[family] = int(
+                np.count_nonzero(np.all(np.isnan(block), axis=1))
+            )
+            offset += width
+    else:
+        family_failures = {family: 0 for family in family_widths}
+    report = FeatureReport(
+        smiles=valid_smiles,
+        dropped=dropped,
+        families=family_widths,
+        family_failures=family_failures,
+    )
     _LOG.info(
         "Computed %d feature columns for %d molecules (%d dropped)",
         frame.shape[1],

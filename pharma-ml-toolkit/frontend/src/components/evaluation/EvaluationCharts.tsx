@@ -22,6 +22,7 @@
  */
 import { useEffect, useMemo, useState } from "react";
 
+import { Button } from "@/components/ui/button";
 import type {
   EvaluationBlock,
   EvaluationRow,
@@ -150,6 +151,32 @@ export function EvaluationCharts({
       {isRegression ? (
         <>
           <ParityChart rows={numericRows} onRowSelect={setSelected} />
+          {/* part27 Phase 10 — the keyboard path to the same rows: the
+              canvas points are pointer-only, so the SAME sample rows
+              ride as focusable buttons (each selects the same row the
+              point click would — the identical inspector opens; the
+              visible text is the accessible name) */}
+          <div className="mt-2">
+            <p className="text-[11px] text-[var(--color-muted-foreground)]">
+              {chartChrome.samplePickerTitle}
+            </p>
+            <div className="mt-1 flex flex-wrap gap-1">
+              {numericRows.slice(0, 8).map((row, index) => (
+                <Button
+                  key={`sample-${index}`}
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setSelected(row)}
+                >
+                  {fmtN(chartChrome.samplePickerRowTemplate, [
+                    String(row.name),
+                    String(row.actual),
+                    String(row.predicted),
+                  ])}
+                </Button>
+              ))}
+            </div>
+          </div>
           {evaluation.residual_diagnostics !== null ? (
             <>
               <ChartPanel title={chartChrome.residualDistributionTitle}>
@@ -217,6 +244,11 @@ export function EvaluationCharts({
         task={evaluation.task}
         modelId={modelId}
         datasetId={datasetId}
+        // part27 Phase 10 — the target's own units when the answer
+        // carried them (the inspector's unit-labelled values), and the
+        // SMILES source column as the structure lane's provenance
+        targetUnits={evaluation.target_units}
+        smilesColumn={evaluation.smiles_col}
         // part23 §5.3 — the class-probability vector of the selected
         // row, read from the answer's own probabilities block (the
         // backend builds evaluation.rows and probabilities.rows over

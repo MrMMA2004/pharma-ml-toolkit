@@ -5074,6 +5074,8 @@ export const en = {
     rankingNoteColumnsTemplate: "All {0} features ranked (descending mean |SHAP|) — the preview matrices below carry only the top {1} columns (the route's own {2}-column bound)",
     downloadButtonTemplate: "Download {0}",
     artifactMetaTemplate: "{0} bytes · sha256 {1}…",
+    samplePickerTitle: "Keyboard sample picker — the same rows as the parity points",
+    samplePickerRowTemplate: "row {0} — actual {1} · predicted {2}",
   },
   /**
    * part27 Phase 6 (r581 — the shared-cards lane, the thirty-rounds

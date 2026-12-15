@@ -97,6 +97,22 @@ import { PrCurveChart } from "@/components/evaluation/PrCurveChart";
 import { buildEvaluationExportRows, buildPredictionExportRows } from "@/components/evaluation/exportRows";
 import type { PredictResponse, PrCurveSeries } from "@/services/ml/client";
 
+// part27 Phase 10 — the inspector's structure lane rides the real
+// chemistry client; the networked surface is mocked (the module keeps
+// its types + the parser the inspector consumes)
+const structureSvgMock = vi.hoisted(() => vi.fn());
+vi.mock("@/services/chemistry/client", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/services/chemistry/client")>();
+  return {
+    ...actual,
+    chemistryApi: {
+      ...actual.chemistryApi,
+      structureSvg: structureSvgMock,
+    },
+  };
+});
+
 const PARITY_LABEL =
   "the actual-versus-predicted parity scatter over the evaluation sample";
 const ROC_LABEL =
@@ -106,6 +122,7 @@ const CONFUSION_LABEL =
 
 beforeEach(() => {
   stubState.figures.clear();
+  structureSvgMock.mockReset();
 });
 
 function regressionResult(): PredictResponse {
@@ -379,6 +396,106 @@ describe("part21 §3.1 — the shared evaluation charts (regression family)", ()
     expect(screen.getByText("0=0.250 · 1=0.750")).toBeInTheDocument();
   });
 
+  it("part27 Phase 10: the point-click inspector depicts the row's own SMILES — the real 2D drawing, the textual alternative, the unit labels, and the Escape lane", async () => {
+    const user = userEvent.setup();
+    const result = regressionResult();
+    const evaluationBlock = result.evaluation!;
+    // row 0 carries the SMILES; the answer carries units + the column
+    const withSmiles: PredictResponse = {
+      ...result,
+      evaluation: {
+        ...evaluationBlock,
+        target_units: "log10 µM",
+        smiles_col: "smiles",
+        rows: evaluationBlock.rows.map((row, i) => ({
+          ...row,
+          smiles: i === 0 ? "CCO" : null,
+        })),
+      },
+    };
+    structureSvgMock.mockResolvedValue({
+      svg: "<svg>ethanol</svg>",
+      width: 300,
+      height: 200,
+    });
+    renderCharts(withSmiles);
+    const parity = chartRoot(PARITY_LABEL);
+    await user.click(within(parity).getByText("select-trace-0-point-0"));
+    // the structure image renders the row's own SMILES depiction
+    const img = await screen.findByTestId("eval-row-structure");
+    expect(img.getAttribute("src")).toContain(
+      encodeURIComponent("<svg>ethanol</svg>"),
+    );
+    // the textual alternative to the drawing: the SMILES itself
+    // (the SMILES field carries it too — both are the honest text)
+    expect(screen.getAllByText("CCO").length).toBeGreaterThanOrEqual(2);
+    // the unit-labelled values + the structure provenance
+    expect(screen.getByText("actual y (log10 µM)")).toBeInTheDocument();
+    expect(screen.getByText("structures from")).toBeInTheDocument();
+    // the Escape lane clears the modal (the open-attribute path)
+    await user.keyboard("{Escape}");
+    expect(screen.queryByTestId("eval-row-structure")).toBeNull();
+  });
+
+  it("part27 Phase 10: an absent SMILES answers the explicit unavailable state — never a blank box", async () => {
+    const user = userEvent.setup();
+    // every row lacks a SMILES: the explicit state, no depiction call
+    renderCharts(regressionResult());
+    const parity = chartRoot(PARITY_LABEL);
+    await user.click(within(parity).getByText("select-trace-0-point-0"));
+    expect(
+      screen.getByText(/no SMILES carried by this dataset — no structure available/),
+    ).toBeInTheDocument();
+    expect(structureSvgMock).not.toHaveBeenCalled();
+  });
+
+  it("part27 Phase 10: a refused depiction answers the explicit error state", async () => {
+    const user = userEvent.setup();
+    const result = regressionResult();
+    const evaluationBlock = result.evaluation!;
+    const withSmiles: PredictResponse = {
+      ...result,
+      evaluation: {
+        ...evaluationBlock,
+        rows: evaluationBlock.rows.map((row, i) => ({
+          ...row,
+          smiles: i === 0 ? "CCO" : null,
+        })),
+      },
+    };
+    structureSvgMock.mockRejectedValueOnce(
+      new Error("unparseable SMILES 'CCO'"),
+    );
+    renderCharts(withSmiles);
+    const parity = chartRoot(PARITY_LABEL);
+    await user.click(within(parity).getByText("select-trace-0-point-0"));
+    expect(
+      await screen.findByTestId("eval-row-structure-error"),
+    ).toHaveTextContent(/structure unavailable: unparseable SMILES 'CCO'/);
+    // the textual alternative stays visible through the failure
+    expect(screen.getAllByText("CCO").length).toBeGreaterThanOrEqual(1);
+  });
+
+
+  it("part27 Phase 10: the keyboard sample picker opens the same inspector as the point click (the keyboard path to the same rows)", async () => {
+    const user = userEvent.setup();
+    renderCharts(regressionResult());
+    // the picker's row buttons are focusable and select the same row
+    const button = screen.getByRole("button", {
+      name: "row 0 — actual 0 · predicted 0.05",
+    });
+    await user.click(button);
+    await waitFor(() => {
+      expect(screen.getByText("Selected sample (the point's own metadata)")).toBeInTheDocument();
+    });
+    expect(screen.getByText("mdl-test")).toBeInTheDocument();
+    // the structure lane renders its absent-SMILES state (this
+    // fixture's rows carry no SMILES)
+    expect(
+      screen.getByText(/no SMILES carried by this dataset — no structure available/),
+    ).toBeInTheDocument();
+  });
+
   it("marks the parity reference trace non-interactive (the multi-trace guard)", () => {
     renderCharts(regressionResult());
     const traces = stubState.figures.get(PARITY_LABEL)?.data;
@@ -391,6 +508,30 @@ describe("part21 §3.1 — the shared evaluation charts (regression family)", ()
     // reach onPointSelect as sample rows
     expect(traces![1]!["name"]).toBe("y = x");
     expect(traces![1]!["interactive"]).toBe(false);
+  });
+
+  it("part27 Phase 10: the parity hover carries EXACTLY Actual and Predicted — never row IDs, SMILES or residual", () => {
+    renderCharts(regressionResult());
+    const traces = stubState.figures.get(PARITY_LABEL)?.data;
+    expect(traces).toBeDefined();
+    const samples = traces![0]! as {
+      customdata?: readonly (readonly unknown[])[];
+      hovertemplate?: string;
+    };
+    // customdata is trimmed to the actual/predicted pair — no other
+    // field rides the wire where a template could print it
+    expect(Array.isArray(samples.customdata)).toBe(true);
+    expect(samples.customdata![0]).toHaveLength(2);
+    expect(samples.customdata![0]![0]).toBe(0); // actual of row 0
+    expect(samples.customdata![0]![1]).toBe(0.05); // predicted of row 0
+    // the template prints exactly the two requested values
+    const template = samples.hovertemplate ?? "";
+    expect(template).toContain("actual %{customdata[0]");
+    expect(template).toContain("predicted %{customdata[1]");
+    // and nothing else leaks: no row identity, no SMILES, no residual
+    expect(template).not.toContain("row");
+    expect(template).not.toContain("residual");
+    expect(template).not.toContain("%{customdata[2]");
   });
 
   it("never selects a sample from a reference-trace payload (belt and suspenders)", async () => {
