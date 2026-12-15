@@ -85,9 +85,17 @@ def _build_manifest(sp_root: Path) -> dict:
     scripts/build_ecc_manifest.py convention, applied to
     skills/superpowers/ with this import's pinned provenance)."""
     skills: list[dict] = []
-    for d in sorted(p for p in sp_root.iterdir() if p.is_dir()):
+    # r706 (the Windows Release #72 catch): the canonical walk sorts by the
+    # POSIX STRING of the relative path -- never by Path objects, whose
+    # comparison is flavour-dependent (posix = case-sensitive, windows =
+    # casefolded), which reordered SKILL.md against the committed manifest
+    # on the windows-2022 runner (the test_ecc_manifest.py as_posix()
+    # convention -- now identical here).
+    for d in sorted((p for p in sp_root.iterdir() if p.is_dir()),
+                    key=lambda p: p.name):
         files = []
-        for f in sorted(p for p in d.rglob("*") if p.is_file()):
+        for f in sorted((p for p in d.rglob("*") if p.is_file()),
+                        key=lambda p: p.relative_to(d).as_posix()):
             rel = f.relative_to(d).as_posix()
             files.append({"path": rel, "sha256": _sha256(f),
                           "bytes": f.stat().st_size})
