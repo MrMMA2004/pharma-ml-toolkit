@@ -16,7 +16,7 @@ import pytest
 TOOLKIT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOOLKIT / "tools"))
 
-import build_source_archive  # noqa: E402
+import build_source_archive
 
 needs_git = pytest.mark.skipif(
     shutil.which("git") is None,

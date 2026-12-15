@@ -27,7 +27,7 @@ import argparse
 import json
 import os
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 
@@ -35,7 +35,7 @@ def parse_time(text: str) -> datetime:
     """Parse a GitHub timestamp, which ends in Z."""
     if not isinstance(text, str) or not text.strip():
         raise ValueError(f"run timestamp is missing: {text!r}")
-    moment = datetime.fromisoformat(text.strip().replace("Z", "+00:00"))
+    moment = datetime.fromisoformat(text.strip())
     if moment.tzinfo is None:
         raise ValueError(f"run timestamp has no time zone: {text!r}")
     return moment
@@ -70,7 +70,7 @@ def load_runs(path: str) -> list[dict]:
     text = sys.stdin.read() if path == "-" else Path(path).read_text(encoding="utf-8")
     payload = json.loads(text or "[]")
     if not isinstance(payload, list):
-        raise ValueError("the run list must be a JSON array")
+        raise TypeError("the run list must be a JSON array")
     return [run for run in payload if isinstance(run, dict)]
 
 
@@ -100,7 +100,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"::error title=Schedule watchdog::{args.workflow}: {exc}", file=sys.stderr)
         return 2
 
-    now = parse_time(args.now) if args.now else datetime.now(timezone.utc)
+    now = parse_time(args.now) if args.now else datetime.now(UTC)
     limit = timedelta(hours=args.max_age_hours)
     counts = f"{len(runs)} run(s) in the list, event={args.event}"
     wanted = "successful " if args.require_success else ""

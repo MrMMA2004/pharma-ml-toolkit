@@ -9,13 +9,12 @@ from __future__ import annotations
 import contextlib
 import importlib.util
 import io
-import sys
 from pathlib import Path
 
 import pytest
 
 PIL = pytest.importorskip("PIL", reason="Pillow is not installed, so the capture comparison cannot run")
-from PIL import Image  # noqa: E402
+from PIL import Image
 
 MODULE_PATH = Path(__file__).resolve().parents[2] / "scripts/compare_studio_captures.py"
 spec = importlib.util.spec_from_file_location("compare_captures", MODULE_PATH)
@@ -48,7 +47,7 @@ def test_a_whole_page_change_is_reported_and_marked(tmp_path):
     before = write_png(tmp_path / "before.png", (0, 0, 0))
     after = write_png(tmp_path / "after.png", (255, 255, 255))
     diff = tmp_path / "diff.png"
-    code, out, err = run(str(before), str(after), "--max-change", "0.5", "--diff-out", str(diff))
+    code, out, _err = run(str(before), str(after), "--max-change", "0.5", "--diff-out", str(diff))
     assert code == 1
     assert "2048 of 2048 pixels changed" in out
     assert diff.is_file()

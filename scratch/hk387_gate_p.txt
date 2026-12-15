@@ -12,4 +12,4 @@ tests/test_power.py::TestCLIPowerFlag::test_wilcoxon_power_points_back_at_paired
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
 
-[gate] leg=p files=22 rc=0 duration=97s log=/home/z/my-project/scratch/hk387_gate_p.txt
+[gate] leg=p files=22 rc=0 duration=94s log=/home/z/my-project/scratch/hk387_gate_p.txt

@@ -4,22 +4,22 @@
 ........................................................................ [ 18%]
 ........................................................................ [ 23%]
 ........................................................................ [ 28%]
-........................................................................ [ 33%]
+........................................................................ [ 32%]
 ........................................................................ [ 37%]
 ........................................................................ [ 42%]
-........................................................................ [ 47%]
-.....................sssss.............................................. [ 51%]
+........................................................................ [ 46%]
+.......................sssss............................................ [ 51%]
 ........................................................................ [ 56%]
 ........................................................................ [ 61%]
-........................................................................ [ 66%]
-......................................................................s. [ 70%]
-........................................................................ [ 75%]
-........................................................................ [ 80%]
-........................................................................ [ 85%]
+........................................................................ [ 65%]
+........................................................................ [ 70%]
+s....................................................................... [ 75%]
+........................................................................ [ 79%]
+........................................................................ [ 84%]
 ........................................................................ [ 89%]
-........................................................................ [ 94%]
-........................................................................ [ 99%]
-............                                                             [100%]
+........................................................................ [ 93%]
+........................................................................ [ 98%]
+....................                                                     [100%]
 =============================== warnings summary ===============================
 ../../.venv/lib/python3.12/site-packages/ddtrace/internal/module.py:313
   /home/z/.venv/lib/python3.12/site-packages/ddtrace/internal/module.py:313: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
@@ -37,7 +37,7 @@ tests/api/test_chemistry_catalog.py: 9 warnings
 tests/api/test_chemistry_compute_rejects.py: 4 warnings
 tests/api/test_chemistry_feature_frames.py: 19 warnings
 tests/api/test_chemistry_sa_score.py: 17 warnings
-tests/api/test_chemistry_structure_svg.py: 7 warnings
+tests/api/test_chemistry_structure_svg.py: 9 warnings
 tests/api/test_cleaning.py: 13 warnings
 tests/api/test_compute_scheduler.py: 4 warnings
 tests/api/test_contracts.py: 2 warnings
@@ -131,7 +131,7 @@ tests/api/test_chemistry_catalog.py: 18 warnings
 tests/api/test_chemistry_compute_rejects.py: 8 warnings
 tests/api/test_chemistry_feature_frames.py: 38 warnings
 tests/api/test_chemistry_sa_score.py: 34 warnings
-tests/api/test_chemistry_structure_svg.py: 14 warnings
+tests/api/test_chemistry_structure_svg.py: 18 warnings
 tests/api/test_cleaning.py: 26 warnings
 tests/api/test_compute_scheduler.py: 8 warnings
 tests/api/test_contracts.py: 4 warnings
@@ -225,7 +225,7 @@ tests/api/test_chemistry_catalog.py: 9 warnings
 tests/api/test_chemistry_compute_rejects.py: 4 warnings
 tests/api/test_chemistry_feature_frames.py: 19 warnings
 tests/api/test_chemistry_sa_score.py: 17 warnings
-tests/api/test_chemistry_structure_svg.py: 7 warnings
+tests/api/test_chemistry_structure_svg.py: 9 warnings
 tests/api/test_cleaning.py: 13 warnings
 tests/api/test_compute_scheduler.py: 4 warnings
 tests/api/test_contracts.py: 2 warnings
@@ -376,4 +376,4 @@ tests/api/test_multiresponse.py::TestStrategies::test_every_strategy_key_trains_
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
 
-[gate] leg=api files=1 rc=0 duration=626s log=/home/z/my-project/scratch/hk387_gate_api.txt
+[gate] leg=api files=1 rc=0 duration=600s log=/home/z/my-project/scratch/hk387_gate_api.txt

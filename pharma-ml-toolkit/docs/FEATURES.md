@@ -225,6 +225,7 @@ shipped environment and tested green; these rows are about what happens
 | `xgboost` / `lightgbm` / `catboost` families | optional imports in `ml/models.py` | clean `OptionalDependencyError`; registry skips the family |
 | Torch DNN / residual DNN | optional import in `ml/neural.py` | clean refusal; the numpy MLP remains available |
 | SHAP explanations | `ml/explain.py` + `scripts/shap_bridge.py` | clean refusal; permutation importances remain |
+| 2D structure depiction | optional `rdkit` wheel (`[chem]` extra) in `chem/depiction.py` | typed `DependencyError` naming the fix; the API's `/chemistry/structure/svg` route answers 422 with the `pip install -e '.[chem]'` hint — never a bare 500 |
 | `meeko`/`gemmi` prep paths | `docking/receptor.py`, `chem/standardize.py` | fallback parsers; prep card reports the limitation |
 | **Docking execution itself** | compatible Vina runtime + user-supplied receptor PDBQT | the source/ZIP bundles Windows engines; native builds or Wine may be needed; Studio focuses on prep/parse/rescore/consensus; **scores are user or engine-generated inputs** — a target-table entry is not a docking result (the `dockstring.py` docstring's own contract) |
 | **Real MD trajectories** | external GROMACS/PLUMED (never bundled) | analysis runs on the deterministic synthetic demos; XVG/COLVAR parsers accept real exports when the user supplies them |
