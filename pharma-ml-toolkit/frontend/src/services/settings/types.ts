@@ -58,6 +58,13 @@ export interface AppSettings {
   readonly resourceMonitor: {
     readonly updateIntervalMs: number;
     readonly visible: boolean;
+    /**
+     * part27 Phase 17 (r657) — the user's OWN warning thresholds (null =
+     * off, the default): never a hardware/vendor claim, clearly labeled
+     * as user-set in the panel.
+     */
+    readonly cpuThresholdPercent: number | null;
+    readonly memoryThresholdPercent: number | null;
   };
 }
 
@@ -80,6 +87,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   resourceMonitor: {
     updateIntervalMs: 2_000,
     visible: true,
+    cpuThresholdPercent: null,
+    memoryThresholdPercent: null,
   },
 };
 
@@ -95,7 +104,12 @@ export interface SettingsPatch {
   readonly charts?: { readonly colorblindSafe?: boolean; readonly defaultExportFormat?: ChartExportFormat };
   readonly notifications?: { readonly jobCompletionToasts?: boolean };
   readonly execution?: { readonly defaultParallelism?: number };
-  readonly resourceMonitor?: { readonly updateIntervalMs?: number; readonly visible?: boolean };
+  readonly resourceMonitor?: {
+    readonly updateIntervalMs?: number;
+    readonly visible?: boolean;
+    readonly cpuThresholdPercent?: number | null;
+    readonly memoryThresholdPercent?: number | null;
+  };
 }
 
 /**
@@ -122,6 +136,7 @@ export const SETTINGS_ERROR_CODES = [
   "parallelism-range",
   "interval-range",
   "monitor-visible-type",
+  "monitor-threshold-range",
 ] as const;
 
 export type SettingsErrorCode = (typeof SETTINGS_ERROR_CODES)[number];

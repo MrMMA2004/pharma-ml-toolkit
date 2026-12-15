@@ -134,10 +134,14 @@ export const en = {
       jobToasts: "Job completion toasts",
     },
     monitor: {
-      title: "Resource monitor",
+      title: "Performance monitoring",
       interval: "Monitor update interval (ms)",
       showOnLaunch: "Show on launch",
-      hint: "Consumed by the Phase-8 floating resource monitor when that lane ships (the roadmap's #5); persisted here so the choice survives it.",
+      cpuThreshold: "CPU warning threshold (%)",
+      memoryThreshold: "Memory warning threshold (%)",
+      thresholdHint:
+        "Your own thresholds, clearly labeled as user-set — never a hardware or vendor claim; leave empty to keep them off.",
+      hint: "Consumed by the floating performance-monitoring panel (the Phase 17 rename of the former resource monitor); persisted here so the choice survives restarts.",
     },
     diagnostics: {
       title: "Diagnostics",
@@ -180,6 +184,8 @@ export const en = {
     "parallelism-range": "execution.defaultParallelism must be an integer in {0}",
     "interval-range": "resourceMonitor.updateIntervalMs must be an integer in {0}",
     "monitor-visible-type": "resourceMonitor.visible must be a boolean",
+    "monitor-threshold-range":
+      "the warning thresholds must be empty (off) or integers in 1..100",
   },
   /**
    * part27 Phase 6 (flight 3 — the startup surface): the boot gate's
@@ -516,11 +522,13 @@ export const en = {
     jobCancelled: "cancelled",
   },
   resourceMonitor: {
-    panelAria: "Resource monitor",
+    title: "Performance monitoring",
+    panelAria: "Performance monitoring",
     moveAria: "Move panel (drag or arrow keys)",
     resizeAria: "Resize panel (drag or arrow keys)",
     toggleAria: "Toggle detail",
-    closeAria: "Close resource monitor",
+    closeAria: "Close performance monitoring",
+    snapshotUnavailable: "Performance snapshot unavailable",
     compactAria: "Compact summary",
     compactJobs: "Jobs",
     fetching: "fetching the first snapshot…",
@@ -539,6 +547,12 @@ export const en = {
     rows: {
       cpuCores: "CPU cores",
       cpuUtilization: "CPU utilization",
+      cpuTemperature: "CPU temperature",
+      cpuTemperatureUnavailable:
+        "CPU temperature not available from this provider — no value is estimated",
+      aboveYourThreshold: "above your threshold",
+      cpuThresholdMarker: "your CPU threshold",
+      memoryThresholdMarker: "your memory threshold",
       loadAverage: "Load average (1/5/15)",
       memoryUsedTotal: "Memory used / total",
       memoryUsage: "Memory usage",

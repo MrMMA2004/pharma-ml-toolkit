@@ -1,4 +1,4 @@
-............F.FF......F..sFF............................................ [ 38%]
+............F.F.......F..sFF............................................ [ 38%]
 F...........F..F..F..F..F............................................... [ 77%]
 ...........................................                              [100%]
 =================================== FAILURES ===================================
@@ -32,17 +32,6 @@ E     Bun v1.3.14 (Linux x64 baseline)
 E     
 E   assert 1 == 0
 E    +  where 1 = CompletedProcess(args=['/usr/local/bin/bun', 'run', 'scratch/probe_session_report_131.ts'], returncode=1, stdout='', s...error: Cannot find package 'zustand' from '/home/z/my-project/src/lib/store.ts'\n\nBun v1.3.14 (Linux x64 baseline)\n").returncode
-___ TestSessionReportSections.test_bridge_composes_the_surgery_image_section ___
-tests/test_web_parity.py:624: in test_bridge_composes_the_surgery_image_section
-    payload = json.loads(Path("/tmp/sr_payload_131.json").read_text())
-                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-../../.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/pathlib.py:1027: in read_text
-    with self.open(mode='r', encoding=encoding, errors=errors) as f:
-         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-../../.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/pathlib.py:1013: in open
-    return io.open(self, mode, buffering, encoding, errors, newline)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/sr_payload_131.json'
 ___________ TestSessionReportOrder.test_collector_walking_order_pins ___________
 tests/test_web_parity.py:762: in test_collector_walking_order_pins
     _run([BUN, "run", "scratch/probe_session_report_132.ts"], REPO_ROOT)
@@ -181,7 +170,6 @@ E    +  where 1 = CompletedProcess(args=['/usr/local/bin/bun', 'run', 'scratch/p
 =========================== short test summary info ============================
 FAILED tests/test_web_parity.py::TestSessionReportContract::test_session_report_round_trip
 FAILED tests/test_web_parity.py::TestSessionReportSections::test_collector_section_control_pins
-FAILED tests/test_web_parity.py::TestSessionReportSections::test_bridge_composes_the_surgery_image_section
 FAILED tests/test_web_parity.py::TestSessionReportOrder::test_collector_walking_order_pins
 FAILED tests/test_web_parity.py::TestSessionReportPreview::test_figure_sketch_bounds_pins
 FAILED tests/test_web_parity.py::TestSessionReportPreview::test_preview_caps_and_section_stream_pins
@@ -192,9 +180,9 @@ FAILED tests/test_web_parity.py::TestPreviewContentsSpotlight::test_the_legs_and
 FAILED tests/test_web_parity.py::TestPreviewKeyboardSpotlight::test_the_keyboard_map_pins
 FAILED tests/test_web_parity.py::TestLigandReportContract::test_the_collector_walks_the_ligands_group
 
-[gate] leg=w-z files=7 rc=1 duration=179s log=/home/z/my-project/scratch/hk387_gate_w-z.txt
+[gate] leg=w-z files=7 rc=1 duration=183s log=/home/z/my-project/scratch/hk387_gate_w-z.txt
 .........................s.............................................. [ 38%]
 ........................................................................ [ 77%]
 ...........................................                              [100%]
 
-[gate] leg=w-z MAKEUP files=7 rc=0 duration=185s
+[gate] leg=w-z MAKEUP files=7 rc=0 duration=251s

@@ -124,10 +124,15 @@ function Meter({
   label,
   percent,
   caption,
+  thresholdPercent,
+  thresholdMarkerLabel,
 }: {
   label: string;
   percent: number | null;
   caption?: string;
+  /** part27 Phase 17 (r657) — the user's own threshold marker (off = undefined). */
+  thresholdPercent?: number | null;
+  thresholdMarkerLabel?: string;
 }) {
   if (percent === null) {
     return (
@@ -139,6 +144,10 @@ function Meter({
     );
   }
   const width = Math.min(100, Math.max(0, percent));
+  const thresholdWidth =
+    thresholdPercent === null || thresholdPercent === undefined
+      ? null
+      : Math.min(100, Math.max(0, thresholdPercent));
   return (
     <div
       role="progressbar"
@@ -148,11 +157,20 @@ function Meter({
       aria-valuenow={Math.round(percent)}
       className="flex items-center gap-2 py-0.5"
     >
-      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--color-muted)]">
+      <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-[var(--color-muted)]">
         <div
           className="h-full rounded-full bg-[var(--color-primary)]"
           style={{ width: `${width}%` }}
         />
+        {thresholdWidth !== null ? (
+          <div
+            data-testid="user-threshold-marker"
+            title={thresholdMarkerLabel}
+            aria-hidden="true"
+            className="absolute top-[-1px] h-[5px] w-px bg-[var(--color-foreground)]"
+            style={{ left: `${thresholdWidth}%` }}
+          />
+        ) : null}
       </div>
       {caption !== undefined ? (
         <span className="shrink-0 font-mono text-[11px] tabular-nums text-[var(--color-muted-foreground)]">
@@ -175,6 +193,11 @@ export function ResourceMonitorPanel() {
   const monitor = t.resourceMonitor;
   const rows = monitor.rows;
   const intervalMs = settings.resourceMonitor.updateIntervalMs;
+  // part27 Phase 17 (r657) — the user's own thresholds (null = off);
+  // the markers/badges are labeled as user-set, never hardware claims
+  const cpuThresholdPercent = settings.resourceMonitor.cpuThresholdPercent;
+  const memoryThresholdPercent =
+    settings.resourceMonitor.memoryThresholdPercent;
   const [snapshot, setSnapshot] = useState<ResourceSnapshot | null>(null);
   // part27 Phase 8 (r604): the central compute lane's live budget —
   // fetched on the SAME cadence, rendered as its own section (the
@@ -403,7 +426,7 @@ export function ResourceMonitorPanel() {
               : "bg-[var(--color-destructive)]"
           }`}
         />
-        <span className="text-xs font-semibold">Resource monitor</span>
+        <span className="text-xs font-semibold">{monitor.title}</span>
         <span className="ml-auto flex items-center gap-1.5">
           <span className="rounded border border-[var(--color-border)] px-1 py-0.5 font-mono text-[10px] tabular-nums text-[var(--color-muted-foreground)]">
             {Math.max(POLL_FLOOR_MS, intervalMs)}ms
@@ -442,7 +465,7 @@ export function ResourceMonitorPanel() {
       {snapshot === null && error !== null ? (
         <div className="px-3 py-3 text-[11px] text-[var(--color-muted-foreground)]">
           <div className="font-semibold text-[var(--color-foreground)]">
-            Resource snapshot unavailable
+            {monitor.snapshotUnavailable}
           </div>
           <div className="mt-1 break-words">{error}</div>
           <div className="mt-2">
@@ -481,7 +504,20 @@ export function ResourceMonitorPanel() {
                 </div>
                 <Row label={rows.cpuCores} value={system?.cpu_count === null || system?.cpu_count === undefined ? "—" : String(system.cpu_count)} />
                 <Row label={rows.cpuUtilization} value={formatPercent(cpuPercent)} />
-                <Meter label={rows.cpuUtilization} percent={cpuPercent} caption={formatPercent(cpuPercent)} />
+                <Meter
+                  label={rows.cpuUtilization}
+                  percent={cpuPercent}
+                  caption={formatPercent(cpuPercent)}
+                  thresholdPercent={cpuThresholdPercent}
+                  thresholdMarkerLabel={rows.cpuThresholdMarker}
+                />
+                {cpuThresholdPercent !== null &&
+                cpuPercent !== null &&
+                cpuPercent > cpuThresholdPercent ? (
+                  <div className="py-0.5 text-[10px] leading-snug text-[var(--color-foreground)]" data-testid="cpu-threshold-note">
+                    {monitor.panelAria}: {rows.aboveYourThreshold} ({cpuThresholdPercent}%)
+                  </div>
+                ) : null}
                 <Row
                   label={rows.loadAverage}
                   value={
@@ -490,6 +526,25 @@ export function ResourceMonitorPanel() {
                       : "—"
                   }
                 />
+                {/* part27 Phase 17 (r656) — the honest CPU temperature:
+                    a real sensor reading, or the provider's own reason
+                    (never an estimate, never a placeholder number). */}
+                <Row
+                  label={rows.cpuTemperature}
+                  value={
+                    system?.cpu_temperature?.available &&
+                    system.cpu_temperature.celsius !== null
+                      ? `${system.cpu_temperature.celsius.toFixed(1)} °C`
+                      : "—"
+                  }
+                />
+                {system?.cpu_temperature &&
+                !system.cpu_temperature.available &&
+                system.cpu_temperature.reason ? (
+                  <div className="py-0.5 text-[10px] leading-snug text-[var(--color-muted-foreground)]">
+                    {rows.cpuTemperatureUnavailable}
+                  </div>
+                ) : null}
                 <Row
                   label={rows.memoryUsedTotal}
                   value={
@@ -498,7 +553,20 @@ export function ResourceMonitorPanel() {
                       : "—"
                   }
                 />
-                <Meter label={rows.memoryUsage} percent={memoryPercent} caption={formatPercent(memoryPercent)} />
+                <Meter
+                  label={rows.memoryUsage}
+                  percent={memoryPercent}
+                  caption={formatPercent(memoryPercent)}
+                  thresholdPercent={memoryThresholdPercent}
+                  thresholdMarkerLabel={rows.memoryThresholdMarker}
+                />
+                {memoryThresholdPercent !== null &&
+                memoryPercent !== null &&
+                memoryPercent > memoryThresholdPercent ? (
+                  <div className="py-0.5 text-[10px] leading-snug text-[var(--color-foreground)]" data-testid="memory-threshold-note">
+                    {monitor.panelAria}: {rows.aboveYourThreshold} ({memoryThresholdPercent}%)
+                  </div>
+                ) : null}
                 <Row
                   label={rows.memoryAvailable}
                   value={system?.memory ? formatBytes(system.memory.available) : "—"}
@@ -677,16 +745,23 @@ export function ResourceMonitorHost() {
 
   return (
     <>
+      {/* part27 Phase 17 (r655) — the header icon carries its visible
+          text label, never an icon-only affordance (the same lane for
+          the settings entry beside it). */}
       <Button
         variant="ghost"
-        size="icon"
+        size="sm"
         aria-label={t.resourceMonitor.panelAria}
         aria-expanded={visible}
         onClick={() => {
           store.update({ resourceMonitor: { visible: !visible } });
         }}
+        className="gap-1.5 font-medium"
       >
         <Activity className="h-4 w-4" aria-hidden="true" />
+        <span className="hidden text-xs sm:inline">
+          {t.resourceMonitor.title}
+        </span>
       </Button>
       {visible ? <ResourceMonitorPanel /> : null}
     </>

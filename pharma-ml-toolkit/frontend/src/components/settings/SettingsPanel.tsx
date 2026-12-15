@@ -377,6 +377,44 @@ export function SettingsPanel() {
           checked={settings.resourceMonitor.visible}
           onChange={() => { void store.update({ resourceMonitor: { visible: !settings.resourceMonitor.visible } }); }}
         />
+        {/* part27 Phase 17 (r657) — the user's own warning thresholds:
+            empty means off (null); never a hardware claim. */}
+        <label className="flex items-center gap-2 py-1 text-xs text-[var(--color-foreground)]">
+          {t.settings.monitor.cpuThreshold}
+          <input
+            key={String(settings.resourceMonitor.cpuThresholdPercent)}
+            type="number"
+            min={1}
+            max={100}
+            className="w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+            value={settings.resourceMonitor.cpuThresholdPercent ?? ""}
+            onChange={(event) => {
+              const raw = event.target.value;
+              const parsed = raw === "" ? null : Number(raw);
+              if (parsed === null || (Number.isInteger(parsed) && parsed >= 1 && parsed <= 100)) {
+                commit(() => store.update({ resourceMonitor: { cpuThresholdPercent: parsed } }));
+              }
+            }}
+          />
+        </label>
+        <label className="flex items-center gap-2 py-1 text-xs text-[var(--color-foreground)]">
+          {t.settings.monitor.memoryThreshold}
+          <input
+            key={String(settings.resourceMonitor.memoryThresholdPercent)}
+            type="number"
+            min={1}
+            max={100}
+            className="w-20 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+            value={settings.resourceMonitor.memoryThresholdPercent ?? ""}
+            onChange={(event) => {
+              const raw = event.target.value;
+              const parsed = raw === "" ? null : Number(raw);
+              if (parsed === null || (Number.isInteger(parsed) && parsed >= 1 && parsed <= 100)) {
+                commit(() => store.update({ resourceMonitor: { memoryThresholdPercent: parsed } }));
+              }
+            }}
+          />
+        </label>
         <p className="mt-0.5 text-[11px] leading-snug text-[var(--color-muted-foreground)]">
           {t.settings.monitor.hint}
         </p>

@@ -293,6 +293,58 @@ def _psutil_system() -> dict | None:
             "percent": sw.percent,
         },
         "disk": _disk_block(),
+        "cpu_temperature": _cpu_temperature_block(psutil),
+    }
+
+
+def _cpu_temperature_block(psutil_module) -> dict:
+    """The honest CPU temperature (part27 Phase 17 / r656): a real
+    sensor reading or the provider's own reason — never an estimate,
+    never a fabricated number.
+
+    Windows does not expose CPU sensors through this provider
+    (``NotImplementedError`` is psutil's own statement, surfaced
+    verbatim as the reason); a provider without the API, or an empty
+    sensor table, answers the same honest unavailable shape.
+    """
+    getter = getattr(psutil_module, "sensors_temperatures", None)
+    if getter is None:
+        return {
+            "available": False,
+            "celsius": None,
+            "label": None,
+            "reason": (
+                "this psutil build does not expose sensors_temperatures"
+            ),
+        }
+    try:
+        readings = getter()
+    except NotImplementedError:
+        return {
+            "available": False,
+            "celsius": None,
+            "label": None,
+            "reason": (
+                "the platform does not expose CPU sensors through this "
+                "provider (psutil's own NotImplementedError on Windows)"
+            ),
+        }
+    if not readings:
+        return {
+            "available": False,
+            "celsius": None,
+            "label": None,
+            "reason": "no CPU sensor exposed by this provider",
+        }
+    family = next(iter(readings))
+    entry = readings[family][0] if readings[family] else None
+    return {
+        "available": entry is not None,
+        "celsius": float(entry.current) if entry is not None else None,
+        "label": family,
+        "reason": None if entry is not None else (
+            f"the {family} sensor family exposed no reading"
+        ),
     }
 
 
@@ -306,6 +358,15 @@ def _stdlib_system() -> dict:
         "memory": None,
         "swap": None,
         "disk": _disk_block(),
+        "cpu_temperature": {
+            "available": False,
+            "celsius": None,
+            "label": None,
+            "reason": (
+                "CPU temperature is absent without psutil "
+                "(the optional §15 reference) — never estimated"
+            ),
+        },
         "notes": [
             ("memory, swap and cpu_percent are absent without psutil "
              "(the optional §15 reference) — nulled, never fabricated"),

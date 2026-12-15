@@ -108,7 +108,11 @@ def test_no_simulated_values_anywhere_in_the_panel() -> None:
 
 def test_the_error_view_is_the_honest_unavailable_state() -> None:
     panel = _read(COMPONENTS / "ResourceMonitor.tsx")
-    assert "Resource snapshot unavailable" in panel
+    # part27 Phase 17 (r654): the literal rides the dictionary now — the
+    # component consumes the parsed key, the dictionary carries the text
+    assert "{monitor.snapshotUnavailable}" in panel
+    en = _read(SRC / "services" / "i18n" / "en.ts")
+    assert 'snapshotUnavailable: "Performance snapshot unavailable"' in en
     flat = re.sub(r"\s+", " ", panel)
     assert "no values are simulated" in flat
     types_ = _read(SYSTEM / "types.ts")
@@ -186,7 +190,9 @@ def test_the_header_entry_mounts_on_every_workspace() -> None:
     # to the §10 gear — present on every workspace by construction
     assert "<ResourceMonitorHost />" in app.split("<main")[0]
     app_test = _read(SRC / "app" / "__tests__" / "App.test.tsx")
-    assert "Resource monitor" in app_test, "the shell integration test carries the §8 lane"
+    assert "Performance monitoring" in app_test, (
+        "the shell integration test carries the §8 lane"
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -239,4 +245,4 @@ def test_the_vitest_suites_cover_the_lane_honestly() -> None:
         assert clause in monitor_test, f"the suite lost the §8 clause: {clause}"
     # the App integration test carries the header-entry lane
     app_test = _read(SRC / "app" / "__tests__" / "App.test.tsx")
-    assert "floating resource-monitor entry in the header" in app_test
+    assert "floating performance-monitoring entry in the header" in app_test

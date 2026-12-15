@@ -60,6 +60,12 @@ def auth_headers():
     return {"X-Session-Token": TEST_TOKEN}
 
 
+
+class _FakeReading:
+    """The minimal psutil-like sensor entry for the r656 guard."""
+
+    current = 42.5
+
 class TestPackagedDependencyContract:
     """RC-3's packaging half: psutil must ship in the installer set."""
 
@@ -107,6 +113,84 @@ class TestRichTelemetryLane:
         assert system["memory"]["available"] > 0
         assert isinstance(system["swap"]["total"], int)
         assert system["disk"]["total"] > 0
+
+    def test_cpu_temperature_is_real_or_explained_never_estimated(
+        self, client, monkeypatch
+    ):
+        """part27 Phase 17 (r656) — the CPU temperature block carries a
+        REAL sensor reading or the provider's own reason; a missing
+        sensor never becomes a fabricated number."""
+        r = client.get("/api/v1/system/resources", headers=auth_headers())
+        assert r.status_code == 200, r.text
+        block = r.json()["system"]["cpu_temperature"]
+        assert set(block) == {"available", "celsius", "label", "reason"}
+        if block["available"]:
+            assert isinstance(block["celsius"], float)
+            assert block["celsius"] > -30  # a physically plausible reading
+            assert block["label"]
+            assert block["reason"] is None
+        else:
+            assert block["celsius"] is None
+            assert block["reason"], "unavailable without a reason is silent"
+
+    def test_cpu_temperature_windows_platform_answers_honest_unavailable(
+        self, client, monkeypatch
+    ):
+        """psutil's own NotImplementedError (the Windows statement)
+        surfaces as the reason — never an exception, never a number."""
+        import pharmaml.api.routes.system as sysroute
+
+        class FakePsutilNoSensors:
+            @staticmethod
+            def sensors_temperatures():
+                raise NotImplementedError("platform not supported")
+
+        block = sysroute._cpu_temperature_block(FakePsutilNoSensors)
+        assert block == {
+            "available": False,
+            "celsius": None,
+            "label": None,
+            "reason": (
+                "the platform does not expose CPU sensors through this "
+                "provider (psutil's own NotImplementedError on Windows)"
+            ),
+        }
+
+    def test_cpu_temperature_empty_sensor_table_is_honest_unavailable(
+        self,
+    ):
+        """No exposed sensor family answers unavailable-with-reason."""
+        import pharmaml.api.routes.system as sysroute
+
+        class FakePsutilEmpty:
+            @staticmethod
+            def sensors_temperatures():
+                return {}
+
+        block = sysroute._cpu_temperature_block(FakePsutilEmpty)
+        assert block["available"] is False
+        assert block["celsius"] is None
+        assert block["reason"] == "no CPU sensor exposed by this provider"
+
+    def test_cpu_temperature_real_reading_carries_label(
+        self,
+    ):
+        """A provider with a real reading answers available with the
+        sensor family's own label — never a re-derived value."""
+        import pharmaml.api.routes.system as sysroute
+
+        class FakePsutilReal:
+            @staticmethod
+            def sensors_temperatures():
+                return {"coretemp": [_FakeReading()]}
+
+        block = sysroute._cpu_temperature_block(FakePsutilReal)
+        assert block == {
+            "available": True,
+            "celsius": 42.5,
+            "label": "coretemp",
+            "reason": None,
+        }
 
     def test_process_block_answers_rss_and_threads(self, client):
         r = client.get("/api/v1/system/resources", headers=auth_headers())

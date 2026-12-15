@@ -73,4 +73,4 @@ tests/test_subgroups.py::TestSubgroupGapScan::test_nan_p_value_is_left_out_of_th
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
 
-[gate] leg=q-s files=43 rc=0 duration=118s log=/home/z/my-project/scratch/hk387_gate_q-s.txt
+[gate] leg=q-s files=43 rc=0 duration=117s log=/home/z/my-project/scratch/hk387_gate_q-s.txt

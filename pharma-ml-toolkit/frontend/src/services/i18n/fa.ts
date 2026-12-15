@@ -132,10 +132,14 @@ export const fa: Dictionary = {
       jobToasts: "اعلانِ پایانِ کارها",
     },
     monitor: {
-      title: "پایشِ منابع",
+      title: "پایشِ کارایی",
       interval: "بازهٔ به‌روزرسانیِ پایش (میلی‌ثانیه)",
       showOnLaunch: "نمایش در آغاز",
-      hint: "توسط پایشِ شناورِ فازِ هشتم مصرف می‌شود هنگامی که آن مسیر عرضه شود (شمارهٔ ۵ نقشهٔ راه)؛ اینجا ذخیره می‌شود تا انتخاب، آن روز را نیز پاس دهد.",
+      cpuThreshold: "آستانهٔ هشدارِ CPU (٪)",
+      memoryThreshold: "آستانهٔ هشدارِ حافظه (٪)",
+      thresholdHint:
+        "آستانه‌های خودِ شما، با برچسبِ تنظیم‌شده توسط کاربر — هرگز ادعای سخت‌افزاری یا فروشنده‌ای نیست؛ خالی بگذارید تا خاموش بمانند.",
+      hint: "توسط پنلِ شناورِ پایشِ کارایی مصرف می‌شود (نامِ فازِ ۱۷ برای پایشگرِ منابع)؛ اینجا ذخیره می‌شود تا انتخاب، راه‌اندازی‌های بعدی را نیز پاس دهد.",
     },
     diagnostics: {
       title: "عیب‌یابی",
@@ -177,6 +181,8 @@ export const fa: Dictionary = {
     "parallelism-range": "execution.defaultParallelism باید عددیِ صحیح در {0} باشد",
     "interval-range": "resourceMonitor.updateIntervalMs باید عددیِ صحیح در {0} باشد",
     "monitor-visible-type": "resourceMonitor.visible باید بولی باشد",
+    "monitor-threshold-range":
+      "آستانه‌های هشدار باید خالی (خاموش) یا عدد صحیح در 1..100 باشند",
   },
   /**
    * پروازِ ۳ فازِ ۶ part27 — سطحِ راه‌اندازی: تیترهای صادقانهٔ خطا (قاعدهٔ
@@ -493,11 +499,13 @@ export const fa: Dictionary = {
     jobCancelled: "لغو شد",
   },
   resourceMonitor: {
-    panelAria: "پایشگرِ منابع",
+    title: "پایشِ کارایی",
+    panelAria: "پایشِ کارایی",
     moveAria: "جابه‌جاییِ پنل (کشیدن یا کلیدهای جهت‌دار)",
     resizeAria: "تغییرِ اندازهٔ پنل (کشیدن یا کلیدهای جهت‌دار)",
     toggleAria: "تغییرِ نمایشِ جزئیات",
-    closeAria: "بستنِ پایشگرِ منابع",
+    closeAria: "بستنِ پایشِ کارایی",
+    snapshotUnavailable: "تصویرِ لحظه‌ایِ کارایی در دسترس نیست",
     compactAria: "خلاصهٔ فشرده",
     compactJobs: "کارها",
     fetching: "در حالِ واکشیِ نخستین تصویرِ لحظه‌ای…",
@@ -516,6 +524,12 @@ export const fa: Dictionary = {
     rows: {
       cpuCores: "هسته‌های CPU",
       cpuUtilization: "به‌کارگیریِ CPU",
+      cpuTemperature: "دمای CPU",
+      cpuTemperatureUnavailable:
+        "دمای CPU از این ارائه‌دهنده در دسترس نیست — هیچ عددی تخمین زده نمی‌شود",
+      aboveYourThreshold: "بالاتر از آستانهٔ شما",
+      cpuThresholdMarker: "آستانهٔ CPUِ شما",
+      memoryThresholdMarker: "آستانهٔ حافظهٔ شما",
       loadAverage: "میانگینِ بار (1/5/15)",
       memoryUsedTotal: "حافظهٔ استفاده‌شده / کل",
       memoryUsage: "استفاده از حافظه",

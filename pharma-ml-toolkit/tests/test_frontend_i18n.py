@@ -153,7 +153,7 @@ def test_the_dictionary_covers_the_settings_panel_surface() -> None:
         "Charts",
         "Scientific execution defaults",
         "Notifications",
-        "Resource monitor",
+        "Performance monitoring",
         "Diagnostics",
         "Language",
         "Reset all settings to defaults",
@@ -864,14 +864,14 @@ def test_the_app_shell_branches_are_bilingual() -> None:
     for key in monitor_keys:
         assert f"{key}:" in en, f"en lost the {key} entry"
         assert f"{key}:" in fa, f"fa lost the {key} entry"
-    assert 'panelAria: "Resource monitor"' in en
+    assert 'panelAria: "Performance monitoring"' in en
     assert 'systemSection: "System — host"' in en
     assert 'fetching: "fetching the first snapshot…"' in en
     assert 'jobsActive: "Jobs (active)"' in en
     # the Persian branch is real with the template placeholders intact
     assert 'tagline: "میزکارِ محاسباتیِ برون‌خطِ داروسازی"' in fa
     assert 'jobToast: "کار {0} {1}"' in fa
-    assert 'panelAria: "پایشگرِ منابع"' in fa
+    assert 'panelAria: "پایشِ کارایی"' in fa
     # the mixed-script rule: the canonical acronyms stay Latin
     assert 'pid: "PID"' in fa
     assert "CPU" in fa and "GPU" in fa
@@ -888,7 +888,7 @@ def test_the_app_shell_keeps_the_machine_data_machine() -> None:
         "the tagline re-froze off the dictionary"
     )
     monitor = _read(MONITOR)
-    assert 'aria-label="Resource monitor"' not in monitor, (
+    assert 'aria-label="Performance monitoring"' not in monitor, (
         "the panel aria re-froze off the dictionary"
     )
     assert "backend live" not in monitor, "the health tooltip re-froze"
