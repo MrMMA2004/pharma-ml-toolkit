@@ -97,3 +97,24 @@ What this round added is the executable evidence that was missing
 around them: the offline-runtime configuration audit, the
 data-directory design proof, the PySide6 decision record, and the
 signing assessment deliverable.
+
+---
+
+## Follow-up (2026-12-15) — owner-run clean-machine install/upgrade check still pending
+
+No genuine Windows 10/11 x64 clean machine was available in this
+follow-up, so the install/upgrade check stays **BLOCKED** and no
+clean-machine result is claimed. When the owner can run it on a clean
+machine, the bundled suite covers the install, upgrade, user-data
+retention and uninstall legs:
+
+```
+powershell -ExecutionPolicy Bypass -File scripts/windows/validate-clean-machine.ps1 `
+  -Installer <PharmaML_Studio_Setup_vX.Y.Z.exe> `
+  -Msi <PharmaML_Studio_vX.Y.Z.msi> -Full
+```
+
+The script writes its transcript and machine-readable report under
+`logs/windows-tests/clean-machine/`. Record the PASS / FAIL / BLOCKED
+rows here and in the Blocker Register (C-3/C-5) only after that run
+completes — the runner lane does not convert this gate to a pass.

@@ -394,7 +394,9 @@ MODEL_REGISTRY: dict[str, ModelSpec] = {
         name="logistic_regression",
         task="classification",
         factory=lambda: LogisticRegression(max_iter=5000, random_state=42),
-        param_grid={"C": [0.01, 0.1, 1.0, 10.0], "penalty": ["l2"]},
+        # penalty was always l2 (the default); scikit-learn 1.10 removed the
+        # parameter, so the grid carries C alone.
+        param_grid={"C": [0.01, 0.1, 1.0, 10.0]},
         notes="Linear baseline (upgrades Logistic regression.py)",
     ),
     "ridge_classifier": ModelSpec(

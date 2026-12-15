@@ -45,6 +45,14 @@ jobs:
           # the pins and see what the ranges resolve to today.
           python -m pip install -e ".[api,dev,chem,explain,reports]"
           python -m pip install selfies meeko gemmi MDAnalysis
+          # tests/api also exercises the deep-learning lanes. Without torch,
+          # those tests answer the honest 422 "requires torch" and fail around
+          # it -- a missing install, not a version signal. Install the newest
+          # torch the range allows from the CPU index (no CUDA tree) plus its
+          # small dependencies, the same pattern nightly.yml uses.
+          python -m pip install filelock sympy networkx jinja2 fsspec
+          python -m pip install --no-deps \
+            --index-url https://download.pytorch.org/whl/cpu "torch>=2.0"
 
       - name: Report what resolved
         run: python -m pip list --format=columns | head -60

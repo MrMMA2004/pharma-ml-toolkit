@@ -40,12 +40,17 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# The shipped stack pins rdkit 2026.9.1, and the descriptor snapshots and
+# pareto-front tests were verified on that build. Keep the range below the
+# unvalidated 2026.9.2/2026.9.3 patches: 2026.9.3 changed the zero-heavy-atom
+# descriptor result ([H] now computes instead of being dropped by the
+# rejected-row accounting tests).
 chem = [
-    "rdkit>=2023.9",
+    "rdkit>=2023.9,<2026.9.2",
     "mordred>=1.2",
 ]
 docking = [
-    "rdkit>=2023.9",
+    "rdkit>=2023.9,<2026.9.2",
     "meeko>=0.5",
     "gemmi>=0.6",
 ]

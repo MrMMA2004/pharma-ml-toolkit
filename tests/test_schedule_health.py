@@ -112,6 +112,37 @@ class ScheduleHealthTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("STALE", err)
 
+    def test_no_scheduled_run_yet_passes_in_the_bootstrap_grace(self):
+        self.runs([])
+        code, out, err = self.run_watch(
+            "--max-age-hours",
+            "960",
+            "--workflow-added-at",
+            "2026-12-10T00:00:00Z",
+        )
+        self.assertEqual(code, 0, err)
+        self.assertIn("bootstrap", out)
+        self.assertEqual(err, "")
+
+    def test_no_scheduled_run_still_fails_after_the_bootstrap_grace(self):
+        self.runs([])
+        code, _, err = self.run_watch(
+            "--max-age-hours",
+            "36",
+            "--workflow-added-at",
+            "2026-12-10T00:00:00Z",
+        )
+        self.assertEqual(code, 1)
+        self.assertIn("no schedule run", err)
+
+    def test_a_malformed_workflow_added_at_is_an_error(self):
+        self.runs([])
+        code, _, err = self.run_watch(
+            "--max-age-hours", "960", "--workflow-added-at", "not-a-time"
+        )
+        self.assertEqual(code, 2)
+        self.assertIn("watchdog", err)
+
     def test_a_malformed_run_list_is_an_error_not_a_pass(self):
         self.path.write_text("{not json", encoding="utf-8")
         code, _, err = self.run_watch("--max-age-hours", "36")

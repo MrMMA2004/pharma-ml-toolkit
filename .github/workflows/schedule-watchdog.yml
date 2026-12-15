@@ -36,8 +36,15 @@ jobs:
         run: |
           gh run list --workflow nightly.yml --event schedule --limit 20 \
             --json workflowName,createdAt,conclusion,status,event > "$RUNNER_TEMP/nightly-runs.json"
-          python scripts/check_schedule_health.py --workflow nightly.yml \
-            --runs "$RUNNER_TEMP/nightly-runs.json" --max-age-hours 36
+          # A workflow added to the default branch cannot have a scheduled run
+          # yet. Pass its first commit date so the first max-age window is a
+          # bootstrap grace; after that window, silence still fails.
+          added=$(gh api --paginate \
+            "repos/${GITHUB_REPOSITORY}/commits?path=.github/workflows/nightly.yml&per_page=100" \
+            --jq '.[].commit.committer.date' | tail -n 1)
+          args=(--workflow nightly.yml --runs "$RUNNER_TEMP/nightly-runs.json" --max-age-hours 36)
+          if [ -n "$added" ]; then args+=(--workflow-added-at "$added"); fi
+          python scripts/check_schedule_health.py "${args[@]}"
 
       # dependency-freshness.yml runs monthly; 40 days leaves room for a late
       # queue, and still fails before two cycles pass unnoticed.
@@ -45,8 +52,15 @@ jobs:
         run: |
           gh run list --workflow dependency-freshness.yml --event schedule --limit 20 \
             --json workflowName,createdAt,conclusion,status,event > "$RUNNER_TEMP/freshness-runs.json"
-          python scripts/check_schedule_health.py --workflow dependency-freshness.yml \
-            --runs "$RUNNER_TEMP/freshness-runs.json" --max-age-hours 960
+          # dependency-freshness.yml first landed on main on 2026-12-15; its
+          # monthly cron has not been due yet. The first-commit date gives it
+          # one 40-day bootstrap window, then silence still fails.
+          added=$(gh api --paginate \
+            "repos/${GITHUB_REPOSITORY}/commits?path=.github/workflows/dependency-freshness.yml&per_page=100" \
+            --jq '.[].commit.committer.date' | tail -n 1)
+          args=(--workflow dependency-freshness.yml --runs "$RUNNER_TEMP/freshness-runs.json" --max-age-hours 960)
+          if [ -n "$added" ]; then args+=(--workflow-added-at "$added"); fi
+          python scripts/check_schedule_health.py "${args[@]}"
 
       - name: Keep the run lists
         if: always()

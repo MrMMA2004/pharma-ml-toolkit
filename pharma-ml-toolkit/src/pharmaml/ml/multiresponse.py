@@ -244,7 +244,9 @@ class MultiResponseStrategy:
             if self.mechanism == "wrapper":
                 return MultiOutputRegressor(estimator=base, n_jobs=None)
             order = params.pop("order", None)
-            return RegressorChain(base_estimator=base, order=order)
+            # estimator= is the current keyword; base_estimator was removed
+            # from the chain class in newer scikit-learn releases.
+            return RegressorChain(estimator=base, order=order)
         return self.factory(params, seed)
 
 
